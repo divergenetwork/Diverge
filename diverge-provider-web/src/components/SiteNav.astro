@@ -129,35 +129,40 @@ const out = [
     .site-nav__sep { padding: 8px 32px; }
   }
 
+  /* Desktop sizes are in --u (Layout.astro): 1px up to 1919, then growing
+     to 4/3 px at 2560, as the home page's nav does. */
   @media (min-width: 1280px) {
+    .site-nav { --snu: var(--u, 1px); }
     .site-nav__menu-button, .site-nav__menu { display: none; }
-    .site-nav__bar { align-items: flex-end; padding: 0 0 0 16px; }
-    .site-nav__home { position: relative; align-self: center; margin: 0; }
-    .site-nav__home::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 4px; }
+    .site-nav__bar { height: calc(69 * var(--snu)); align-items: flex-end; padding: 0 0 0 calc(16 * var(--snu)); }
+    .site-nav__home { position: relative; align-self: center; margin: 0; padding: calc(11 * var(--snu)) calc(16 * var(--snu)); }
+    .site-nav__lockup { width: calc(204 * var(--snu)); }
+    .site-nav__rule { height: calc(4 * var(--snu)); }
+    .site-nav__home::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(-4 * var(--snu)); height: calc(4 * var(--snu)); }
     .site-nav__home:hover::after { background: var(--sn-ink); }
     .site-nav__home:active::after { background: var(--sn-ink-2); }
-    .site-nav__right { display: flex; align-items: flex-end; gap: 16px; }
-    .site-nav__tabs { display: flex; align-items: flex-end; gap: 4px; }
-    .site-nav__tab { position: relative; display: grid; place-items: center; height: 58px; padding: 1px 16px 0; color: var(--sn-ink-2); font-size: 16px; }
+    .site-nav__right { display: flex; align-items: flex-end; gap: calc(16 * var(--snu)); }
+    .site-nav__tabs { display: flex; align-items: flex-end; gap: calc(4 * var(--snu)); }
+    .site-nav__tab { position: relative; display: grid; place-items: center; height: calc(58 * var(--snu)); padding: calc(1 * var(--snu)) calc(16 * var(--snu)) 0; color: var(--sn-ink-2); font-size: calc(16 * var(--snu)); }
     .site-nav__tab::after { content: attr(data-label); font-weight: 600; height: 0; visibility: hidden; overflow: hidden; }
     .site-nav__tab span, .site-nav__tab::after { grid-area: 1 / 1; }
-    .site-nav__tab::before { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 4px; }
+    .site-nav__tab::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(-4 * var(--snu)); height: calc(4 * var(--snu)); }
     .site-nav__tab:hover { background: var(--sn-rule); color: var(--sn-ink); }
     .site-nav__tab:hover::before { background: var(--sn-ink); }
     .site-nav__tab:active { background: var(--sn-step); }
     .site-nav__tab[aria-current="page"] { background: var(--sn-raised); color: var(--sn-ink); font-weight: 600; }
     .site-nav__tab[aria-current="page"]::before { background: var(--sn-here); }
-    .site-nav__pink { position: relative; display: flex; align-items: flex-start; gap: 1px; height: 69px; padding: 0 22px 0 22.19px; }
-    .site-nav__arc { position: absolute; left: 0; top: 0; width: 167px; height: 73px; }
+    .site-nav__pink { position: relative; display: flex; align-items: flex-start; gap: calc(1 * var(--snu)); height: calc(69 * var(--snu)); padding: 0 calc(22 * var(--snu)) 0 calc(22.19 * var(--snu)); }
+    .site-nav__arc { position: absolute; left: 0; top: 0; width: calc(167 * var(--snu)); height: calc(73 * var(--snu)); }
     .site-nav__arc svg { display: block; width: 100%; height: 100%; }
-    .site-nav__icon { position: relative; display: flex; justify-content: center; height: 69px; color: var(--sn-plum); }
+    .site-nav__icon { position: relative; display: flex; justify-content: center; height: calc(69 * var(--snu)); color: var(--sn-plum); }
     .site-nav__icon:hover { color: var(--sn-rule); }
     /* On pink the focus ring is plum, and inside the bar so it isn't cut off. */
     .site-nav__icon:focus-visible { outline-color: var(--sn-plum); outline-offset: -4px; }
     .site-nav__home:focus-visible { outline-offset: -2px; }
-    .site-nav__icon--github { width: 55.89px; padding-top: 21.56px; }
-    .site-nav__icon--github svg { width: 35.89px; height: 35.89px; }
-    .site-nav__icon--discord { width: 65.92px; padding-top: 16.54px; }
-    .site-nav__icon--discord svg { width: 45.92px; height: 45.92px; }
+    .site-nav__icon--github { width: calc(55.89 * var(--snu)); padding-top: calc(21.56 * var(--snu)); }
+    .site-nav__icon--github svg { width: calc(35.89 * var(--snu)); height: calc(35.89 * var(--snu)); }
+    .site-nav__icon--discord { width: calc(65.92 * var(--snu)); padding-top: calc(16.54 * var(--snu)); }
+    .site-nav__icon--discord svg { width: calc(45.92 * var(--snu)); height: calc(45.92 * var(--snu)); }
   }
 </style>

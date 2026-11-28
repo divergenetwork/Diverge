@@ -6,6 +6,7 @@ import { defineConfig } from "astro/config";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import rehypeSlug from "rehype-slug";
 
+import { codeTheme } from "./src/code-theme.mjs";
 import { remarkInclude, remarkVersionLinks } from "./src/include.mjs";
 
 // The Diverge Provider Protocol specification.
@@ -27,11 +28,11 @@ export default defineConfig({
   markdown: {
     // Shiki highlights at build time into inline-styled spans — the
     // zero-JS gate stays true, and the raw .md twins keep plain fenced
-    // blocks. One theme, since the site is dark-only; its token colors
-    // are the mark's family (gold, rose, iris on lavender), and Layout
-    // paints the block's background from the page's own palette.
+    // blocks. One theme, since the site is dark-only: the site's own
+    // palette (src/code-theme.mjs), so the block's ground and words are
+    // the page's.
     shikiConfig: {
-      theme: "rose-pine-moon",
+      theme: codeTheme,
     },
     // A fenced block whose meta names a crate file is that file, read
     // at build time, and a module's root-relative links are carried
