@@ -1,0 +1,51 @@
+# The Diverge home page: built once, served static.
+#
+# Build from the WORKSPACE ROOT — the page's colours come from the
+# shared theme beside it (diverge-theme/theme.css):
+#
+#     podman build -f diverge-landing-web/Containerfile \
+#         -t localhost/diverge-landing-web .
+#
+# Two stages, the same shape as diverge-provider-web's. The first is
+# the same `pnpm build` a developer runs; it resizes the pictures to
+# WebP with sharp, which the lockfile carries for Alpine (linuxmusl).
+# The second is nginx, unprivileged, holding nothing but dist/. Base
+# images pinned by the same digests as the Protocol site's; bump the
+# two together.
+
+# node:22-alpine.
+FROM docker.io/library/node:22-alpine@sha256:76789712cd1ae89a1225eac9077010d68987a423588042dac30446f502f1858c AS build
+
+# The workspace's pnpm, by the version the root manifest names.
+RUN corepack enable && corepack prepare pnpm@10.25.0 --activate
+
+WORKDIR /build
+
+# The workspace manifests and every member's package.json: the one
+# lockfile lists every importer, and a frozen install checks them.
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc ./
+COPY diverge-landing-web/package.json diverge-landing-web/
+COPY diverge-provider-web/package.json diverge-provider-web/
+COPY diverge-sdk-js/package.json diverge-sdk-js/
+COPY diverge-viewer/package.json diverge-viewer/
+RUN pnpm install --frozen-lockfile --filter diverge-landing-web
+
+# The shared colours site.css imports, and nothing else of the repo.
+COPY diverge-theme diverge-theme
+
+COPY diverge-landing-web diverge-landing-web
+RUN pnpm --filter diverge-landing-web run build
+
+# nginxinc/nginx-unprivileged:1.29-alpine: nginx as uid 101, listening
+# on 8080, writing only under /tmp — so the container runs read-only
+# with a tmpfs there and no capability at all.
+FROM docker.io/nginxinc/nginx-unprivileged:1.29-alpine@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6 AS serve
+
+COPY diverge-landing-web/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /build/diverge-landing-web/dist /usr/share/nginx/html
+
+EXPOSE 8080
+
+# The home page answers, or the container is unhealthy.
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s \
+    CMD wget -q --spider http://127.0.0.1:8080/ || exit 1
