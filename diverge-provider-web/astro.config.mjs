@@ -20,6 +20,9 @@ export default defineConfig({
   // trailing-slash policy chosen once means no 301 chains and no
   // split page identity.
   trailingSlash: "always",
+  // The CSP allows inline styles only (nginx.conf), so every stylesheet is
+  // inlined, however large it grows: the site nav and its font faces too.
+  build: { inlineStylesheets: "always" },
   integrations: [react(), mdx(), sitemap()],
   markdown: {
     // Shiki highlights at build time into inline-styled spans — the

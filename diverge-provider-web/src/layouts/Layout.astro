@@ -4,6 +4,7 @@
 // scripts, no external fonts, no analytics, no cookies, nothing
 // fetched from anywhere else.
 import { absolute } from "../spec";
+import SiteNav from "../components/SiteNav.astro";
 
 interface Props {
   title: string;
@@ -295,6 +296,7 @@ const canonical = absolute(path);
     </style>
   </head>
   <body>
+    <SiteNav />
     <slot />
   </body>
 </html>
