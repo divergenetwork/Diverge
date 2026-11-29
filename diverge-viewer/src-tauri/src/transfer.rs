@@ -81,6 +81,19 @@ impl Transfers {
     async fn finish(&self, id: u32) {
         self.0.lock().await.remove(&id);
     }
+
+    /// The page that asked for them is going: every transfer is
+    /// cancelled, since nothing is left to show it or to stop it.
+    async fn cancel_all(&self) {
+        for (_, cancel) in self.0.lock().await.drain() {
+            let _ = cancel.send(());
+        }
+    }
+}
+
+/// A page starting to load cancels every transfer the old page began.
+pub async fn page_loading(app: &AppHandle) {
+    app.state::<Transfers>().cancel_all().await;
 }
 
 /// Stop the transfer with this id. A transfer that is over is nothing.
@@ -106,8 +119,10 @@ pub async fn files_cancel(transfers: State<'_, Transfers>, id: u32) -> Result<()
 /// 3. The bytes so far are told on `progress`, at most every [`TELL`].
 /// 4. A file that did not finish is removed; a directory keeps what
 ///    landed.
-/// 5. Cancelling drops the stream, which tells the daemon (see
-///    [`credit`](diverge_sdk::wire::credit)).
+/// 5. Cancelling — ✕, or the page starting to load — drops the
+///    stream, which sends the download's cancel (see
+///    [`cancel`](diverge_sdk::wire::cancel)): the daemon stops where it
+///    arrives.
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub async fn files_download(
@@ -303,7 +318,9 @@ fn local(base: &Path, relative: &[String]) -> Option<PathBuf> {
 ///    pieces as the wire takes them.
 /// 3. The bytes so far are told on `progress`, at most every [`TELL`].
 /// 4. The first upload that does not land ends the rest, and is the
-///    outcome. Cancelling drops the exchange, which tells the daemon.
+///    outcome. Cancelling — ✕, or the page starting to load — drops
+///    the exchange, which sends the upload's cancel: the daemon stops
+///    where it arrives.
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub async fn files_upload(

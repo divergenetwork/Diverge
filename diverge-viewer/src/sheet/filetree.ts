@@ -39,7 +39,8 @@ function open(files: Exclude<Files, { volume: unknown }>, route: Route) {
  *    container that stopped is a state, not a failure. A volume's
  *    answer ends nothing.
  * 4. `stop` cancels a watch, at once if it is open and as soon as it
- *    opens if not; after it, nothing more is told.
+ *    opens if not, and gives up a volume's ask, which sends its cancel;
+ *    after it, nothing more is told.
  * 5. The watch and the ask are both served along `route` (`relayed`).
  */
 export function readTree(files: Files, route: Route, changed: (root: Root, touched: string[][]) => void, ended: (why: string, failed: boolean) => void): Following {
@@ -50,9 +51,10 @@ export function readTree(files: Files, route: Route, changed: (root: Root, touch
   };
   // Rule 2.
   if ("volume" in files) {
+    const giving = new AbortController();
     void (async () => {
       try {
-        const answer = await daemon.endpoints.volumes.filetree.client.execute(handle, { volume: files.volume, path: [], ...relayed(route) });
+        const answer = await daemon.endpoints.volumes.filetree.client.execute(handle, { volume: files.volume, path: [], ...relayed(route) }, giving.signal);
         if (stopped) return;
         if (typeof answer === "object" && "tree" in answer) return changed(new shared.filetree.response.Root(answer.tree), []);
         // Rule 3.
@@ -65,7 +67,13 @@ export function readTree(files: Files, route: Route, changed: (root: Root, touch
         fail(error);
       }
     })();
-    return { stop: () => void (stopped = true) };
+    // Rule 4.
+    return {
+      stop() {
+        stopped = true;
+        giving.abort();
+      },
+    };
   }
   void (async () => {
     try {

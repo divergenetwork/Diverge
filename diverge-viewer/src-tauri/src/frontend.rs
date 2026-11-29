@@ -310,28 +310,16 @@ async fn forward(State(served): State<Arc<Served>>, mut request: Request) -> Res
     };
     // Rule 3: the body, streamed beside the answer.
     if !upgrade {
-        let writer = writer.clone();
-        let mut ended = served.ended.clone();
-        let mut body = request.into_body().into_data_stream();
-        tokio::spawn(async move {
-            loop {
-                tokio::select! {
-                    piece = body.next() => match piece {
-                        Some(Ok(bytes)) => {
-                            if !writer.body(&bytes).await {
-                                return;
-                            }
-                        }
-                        Some(Err(_)) => return,
-                        None => break,
-                    },
-                    () = closed(&mut ended) => return,
-                }
-            }
-            writer.end().await;
-        });
+        tokio::spawn(stream_body(request.into_body(), writer.clone(), served.ended.clone()));
     }
-    let answered = match answers.next().await {
+    // The head, waited for while the frontend stays open: one closed
+    // first drops the answer, whose reader sends the request's cancel.
+    let mut closing = served.ended.clone();
+    let first = tokio::select! {
+        first = answers.next() => first,
+        () = closed(&mut closing) => return page(StatusCode::SERVICE_UNAVAILABLE, "the frontend was closed"),
+    };
+    let answered = match first {
         Some(Said::Head(head)) => head,
         // Rule 5.
         Some(Said::NotFound) => return page(StatusCode::NOT_FOUND, "the tool was not found, or is not running"),
@@ -352,6 +340,11 @@ async fn forward(State(served): State<Arc<Served>>, mut request: Request) -> Res
             response = response.header(name, value);
         }
     }
+    // An upgrade the program did not take is a request with no body:
+    // ended, so the program is not left waiting for one.
+    if upgrade && !switching {
+        writer.end().await;
+    }
     // Rule 4.
     if switching && let Some(upgrading) = upgrading {
         let ended = served.ended.clone();
@@ -362,6 +355,45 @@ async fn forward(State(served): State<Arc<Served>>, mut request: Request) -> Res
     let mut ended = served.ended.clone();
     let body = async_stream(answers, async move { closed(&mut ended).await });
     response.body(Body::from_stream(body)).unwrap_or_else(|_| page(StatusCode::BAD_GATEWAY, "the answer could not be made"))
+}
+
+/// Rule 3: a plain request's body, sent on as the daemon takes it.
+///
+/// The sending and the frontend closing are two futures, polled
+/// together, and neither waits on the other:
+///
+/// 1. **The body.** Each piece goes on once the daemon has taken the
+///    last, which keeps them in order; the body's end is the request's
+///    end. A piece the daemon will not take, or a body the frame broke
+///    off, ends the sending, and the request's end is not sent.
+/// 2. **The frontend closing** is watched for at all times, a piece
+///    waiting for room included, and ends the sending.
+///
+/// Nothing here cancels the request: its answer is read by the
+/// response, whose reader, let go of, sends the cancel.
+async fn stream_body(body: Body, writer: Writer, mut ended: watch::Receiver<bool>) {
+    let mut body = body.into_data_stream();
+    // Rule 1.
+    let sending = async {
+        while let Some(piece) = body.next().await {
+            let Ok(bytes) = piece else {
+                return false;
+            };
+            if !writer.body(&bytes).await {
+                return false;
+            }
+        }
+        true
+    };
+    tokio::select! {
+        whole = sending => {
+            if whole {
+                writer.end().await;
+            }
+        }
+        // Rule 2.
+        () = closed(&mut ended) => {}
+    }
 }
 
 /// The answer's body pieces, until its end, an error, or `ended`.

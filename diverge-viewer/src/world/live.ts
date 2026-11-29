@@ -172,6 +172,11 @@ export function follow(route: Route, changed: (world: Snapshot) => void, event: 
           const [stream, c] = await spec.open();
           cancel = c;
           cancels.add(c);
+          // Stopped while it opened: cancelled now, not at its first frame.
+          if (stopped) {
+            await c.cancel();
+            break;
+          }
           // Rule 2: what this opening tells before its `listed`.
           let told: shared.listing.Key[] | null = [];
           for await (const frame of stream) {

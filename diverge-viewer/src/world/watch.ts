@@ -60,6 +60,9 @@ export function keeper(): Keeper & Watching {
  * 1. Every change is handed on, `listed` included, in the order read.
  * 2. A list that ends, fails or is refused is opened again `AGAIN`
  *    milliseconds later, until the keeper stops.
+ * 3. A list the keeper stopped while it opened is let go of as soon as
+ *    it opens, which sends its cancel; one open when it stops is
+ *    cancelled by the keeper.
  */
 export function keep<T, F>(spec: Opened<T, F>, each: (change: shared.listing.Change<T>) => void, k: Keeper): void {
   void (async () => {
@@ -67,12 +70,20 @@ export function keep<T, F>(spec: Opened<T, F>, each: (change: shared.listing.Cha
       try {
         const [stream, cancel] = await spec.open();
         k.cancels.add(cancel);
-        for await (const frame of stream) {
-          if (k.stopped()) break;
-          const change = spec.change(frame);
-          if (change !== null) each(change);
+        try {
+          // Rule 3: a stop while it opened is not waited on for a frame.
+          if (k.stopped()) {
+            await cancel.cancel();
+            break;
+          }
+          for await (const frame of stream) {
+            if (k.stopped()) break;
+            const change = spec.change(frame);
+            if (change !== null) each(change);
+          }
+        } finally {
+          k.cancels.delete(cancel);
         }
-        k.cancels.delete(cancel);
       } catch {
         // Rule 2: tried again below.
       }

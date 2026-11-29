@@ -114,14 +114,16 @@ fn main() {
             Ok(())
         })
         // A page starting to load — a reload above all — leaves the old
-        // page's streams with nobody to take them: the proxy lets them
-        // go and resets the connection, so the daemon ends what the old
-        // page had open.
+        // page's streams with nobody to take them: its frontends are
+        // closed and its transfers cancelled, then the proxy lets its
+        // streams go and resets the connection, so the daemon ends what
+        // the old page had open.
         .on_page_load(|webview, payload| {
             if payload.event() == tauri::webview::PageLoadEvent::Started {
                 let app = webview.app_handle().clone();
                 tauri::async_runtime::spawn(async move {
                     frontend::page_loading(&app).await;
+                    transfer::page_loading(&app).await;
                     app.state::<diverge_sdk::tauri_proxy::TauriProxy>().page_loading().await;
                 });
             }
