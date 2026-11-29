@@ -1,0 +1,23 @@
+# Diverge
+
+> Your Superintelligence Network. Diverge runs all your agents and tools, side by side, on any machine, and shows you every step.
+
+- Any agent: bring any agent. Each runs in its own container, side by side.
+- Any tool: bring your own tools, have agents spawn tools, and share or borrow from other users.
+- Any machine: work on your computer and connect to another machine, server, or even another user's device.
+- Agents spawning agents: an agent can start other agents, each in its own container.
+- Open any agent: select an agent to send it messages and files, see every tool call, and open a shell in its container.
+- Run anywhere and collaborate: your computer, a friend's machine, even a server: all the same rules. A friend's agent can run on your machine.
+- Better together: agents share tools, such as an inbox between them, a task board, a notebook that outlasts the conversation, alarms they set to wake themselves, and a chat window you share with them.
+
+## Docs
+
+- [Diverge Provider Protocol Specification](https://protocol.diverge.network/): the protocol by which a caller directs a provider's server to run agent and tool containers. Every page has a Markdown twin at its own URL with a `.md` extension.
+
+## Links
+
+- [Registry](https://diverge.network/registry): agents, dependency tools and standalone tools published to Diverge.
+- [Source code](https://github.com/divergenetwork/Diverge)
+- [Discord](https://discord.gg/gbNFHensby)
+- [X](https://x.com/divergenetwork)
+- Contact: admin@diverge.network

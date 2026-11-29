@@ -1,12 +1,9 @@
 ---
 import { render } from "astro:content";
 
-import { Adjacent } from "../../components/Adjacent";
-import { Breadcrumbs } from "../../components/Breadcrumbs";
-import { MarkdownLink } from "../../components/MarkdownLink";
-import { SpecNav } from "../../components/SpecNav";
+import { SpecPage } from "../../components/SpecPage";
 import Layout from "../../layouts/Layout.astro";
-import { navigation, ordered, overview, switches, versions } from "../../spec";
+import { latest, navigation, ordered, overview, switches, versions } from "../../spec";
 
 export async function getStaticPaths() {
   const paths = [];
@@ -40,25 +37,20 @@ const title = `Diverge Provider Protocol — Specification ${version}`;
   path={page.url}
   markdown={page.markdownUrl}
 >
-  <div class="page">
-    <Breadcrumbs
-      menu={{ current: version, switches: menu }}
-      crumbs={[]}
-      current={page.entry.data.title}
-    />
-    <div class="columns">
-      <aside>
-        <SpecNav nodes={navNodes} current={page.url} />
-      </aside>
-      <main>
-        <article>
-          <h1>{title}</h1>
-          <p class="summary">{page.entry.data.summary}</p>
-          <Content />
-          <MarkdownLink url={page.markdownUrl} />
-        </article>
-        <Adjacent previous={null} next={next} />
-      </main>
-    </div>
-  </div>
+  <SpecPage
+    title={page.entry.data.title}
+    heading={title}
+    summary={page.entry.data.summary}
+    markdownUrl={page.markdownUrl}
+    menu={{ current: version, latest: latest(), switches: menu }}
+    crumbs={[]}
+    nodes={navNodes}
+    current={page.url}
+    previous={null}
+    next={next}
+    draft={false}
+    subsections={[]}
+  >
+    <Content />
+  </SpecPage>
 </Layout>

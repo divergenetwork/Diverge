@@ -1,0 +1,124 @@
+---
+// The hero (Figma "section / hero"): the mural with the app window sitting
+// whole on its bottom edge ("the line"), the headline and subline, then the
+// three cards. The cards are one list: three columns from 768, and on the
+// phone a swipeable gallery, one card at a time.
+import { Image, getImage } from "astro:assets";
+import mural from "../assets/pictures/hero-mural.jpg";
+import posterSrc from "../assets/posters/hero-poster.jpg";
+import cardAgent from "../assets/figma/card-any-agent.png";
+import cardTool from "../assets/figma/card-any-tool.png";
+import cardMachine from "../assets/figma/card-any-machine.png";
+
+const poster = await getImage({ src: posterSrc, width: 1600, format: "webp" });
+const cards = [
+  { title: "Any Agent", body: ["Bring any agent.", "Each runs in its own container, side by side."], img: cardAgent, measure: "m240" },
+  { title: "Any Tool", body: ["Bring your own tools, have agents spawn tools, and share or borrow from other users."], img: cardTool, measure: "m240" },
+  { title: "Any Machine", body: ["Work on your computer and connect to another machine, server, or even another user’s device."], img: cardMachine, measure: "m280" },
+];
+const heroAlt = "The Diverge app: three agents, reviewer, scribe and tester, at work with their tools on the board, and the outliner listing everything on it.";
+---
+<section class="hero" aria-labelledby="headline">
+  <div class="stage">
+    <Image class="mural" src={mural} alt="" widths={[1440, 2160, 2880]} sizes="(min-width: 1280px) 100vw, 150vw" loading="eager" fetchpriority="high" />
+    <div class="window has-pause">
+      <button class="pic pic--video" type="button" data-open="always" data-title="The app" aria-label={`Open large: ${heroAlt}`}>
+        <video muted playsinline loop preload="metadata" poster={poster.src} data-loop>
+          <source src="/_landing/media/hero-loop-1512.mp4" type="video/mp4" media="(max-width: 1279px)" />
+          <source src="/_landing/media/hero-loop.mp4" type="video/mp4" />
+        </video>
+      </button>
+      <button class="pause" type="button" aria-label="Pause the app video" data-state="playing"></button>
+    </div>
+  </div>
+
+  <div class="under">
+    <h1 id="headline" class="trim">Your Superintelligence Network</h1>
+    <p class="trim">Diverge runs all your agents and tools, side by side, on any machine, and shows you every step.</p>
+  </div>
+
+  <div class="cards-wrap has-pause" data-gallery role="region" aria-roledescription="carousel" aria-label="What Diverge runs">
+    <ul class="cards" data-track>
+      {cards.map((c, i) => (
+        <li class="card" aria-roledescription="slide" aria-label={`${i + 1} of ${cards.length}: ${c.title}`}>
+          <div class="pic card__media"><Image src={c.img} alt="" widths={[300, 416, 832, 1248]} sizes="(min-width: 1280px) 30vw, (min-width: 768px) 33vw, 150px" /></div>
+          <div class="copy card__copy">
+            <h2 class="trim">{c.title}</h2>
+            <p class:list={["trim", c.measure]}>{c.body.map((line, i) => (<>{i > 0 && <br />}{line}</>))}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+    <div class="dots" aria-hidden="true">{cards.map((_, i) => <span class:list={["dot", { on: i === 0 }]} />)}</div>
+    <button class="pause" type="button" aria-label="Pause the cards" data-state="playing"></button>
+  </div>
+</section>
+
+<style>
+  .hero { display: flex; flex-direction: column; }
+
+  /* The stage. --s is "Figma pixels to CSS": the 1440 stage scaled.
+     Phone and tablet: the window spans the content width (capped at 850, the
+     window at 1280, so the step to the desktop layout is seamless). */
+  .stage {
+    --s: calc((100cqi - 32px) / 956);
+    position: relative; overflow: hidden; height: calc(632 * var(--s));
+  }
+  .mural { position: absolute; top: 0; left: 50%; width: calc(1440 * var(--s)); max-width: none; height: 100%; transform: translateX(-50%); object-fit: cover; }
+  .window {
+    position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: calc(956 * var(--s)); height: calc(600 * var(--s));
+    border-radius: 8px; overflow: hidden; background: var(--bg);
+    box-shadow: 0 calc(12 * var(--s)) calc(24 * var(--s)) rgb(0 0 0 / 0.42);
+  }
+  .pic--video { display: block; width: 100%; height: 100%; padding: 0; border: 0; cursor: zoom-in; }
+  /* The window clips, so the focus ring sits inside it; hover shows a cream edge. */
+  .pic--video:focus-visible { outline-offset: -4px; }
+  .pic--video:hover { box-shadow: inset 0 0 0 1px var(--line-hover); }
+  .pic--video video { width: 100%; height: 100%; object-fit: cover; }
+
+  .under { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 16px 16px 24px; text-align: center; }
+  h1 { font-family: var(--serif); font-size: 20px; line-height: 30px; color: var(--text); }
+  .under p { font-size: 14px; line-height: 20px; color: var(--text-2); }
+
+  /* Phone: one card at a time, picture left and words right. */
+  .cards-wrap { position: relative; padding: 24px 16px 12px; }
+  .cards { display: flex; gap: 16px; margin: 0; padding: 0; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .cards::-webkit-scrollbar { display: none; }
+  .card { flex: 0 0 100%; display: flex; gap: 16px; min-height: 105px; scroll-snap-align: start; }
+  .card__media { flex: 0 0 150px; }
+  .card__media :global(img) { object-fit: contain; }
+  .card__copy { flex: 1; min-width: 0; padding: 12px; gap: 12px; }
+  .dots { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+  .dot.on { background: var(--text); }
+  .cards-wrap .pause { right: 16px; bottom: 0; }
+
+  @media (min-width: 768px) {
+    .stage { --s: min(calc((100cqi - 64px) / 956), calc(850px / 956)); }
+    .window { border-radius: 12px; }
+    .under { gap: 24px; padding: 16px 32px 32px; }
+    h1 { font-size: 40px; line-height: 48px; white-space: nowrap; }
+    .under p { font-size: 16px; line-height: 20px; max-width: 400px; }
+    /* Three columns; the gallery's dots, pause button and loop copy go. */
+    .cards-wrap { padding: 0 var(--m); }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; overflow: visible; }
+    .card { flex-direction: column; gap: 0; min-height: 0; background: var(--surface); overflow: hidden; }
+    .card[data-clone], .dots, .cards-wrap .pause { display: none; }
+    .card__media { flex: none; height: 224px; }
+    .card__copy { padding: var(--copy-pad); gap: var(--copy-gap); }
+  }
+
+  @media (min-width: 1280px) {
+    .stage { --s: calc(100cqi / 1440); }
+    .window { border-radius: calc(12 * var(--u)); }
+    .under { gap: calc(24 * var(--u)); padding: calc(16 * var(--u)) 0 calc(40 * var(--u)); }
+    h1 { font-size: calc(72 * var(--u)); line-height: calc(80 * var(--u)); }
+    .under p { font-size: calc(24 * var(--u)); line-height: calc(32 * var(--u)); max-width: none; }
+    .cards { gap: var(--gutter); }
+    .card__media { height: calc(224 * var(--u)); }
+    .card__media :global(img) { object-fit: cover; }
+    .card__copy p.m240 { max-width: calc(240 * var(--u)); }
+    .card__copy p.m280 { max-width: calc(280 * var(--u)); }
+  }
+</style>

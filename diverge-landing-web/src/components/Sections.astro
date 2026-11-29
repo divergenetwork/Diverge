@@ -1,0 +1,199 @@
+---
+// The five sections under the hero (Figma: agents, open any agent, run
+// anywhere, better together, protocol). On the phone, the pictures open large.
+import { Image, getImage } from "astro:assets";
+import boardPosterSrc from "../assets/posters/open-board-poster.jpg";
+import agents from "../assets/pictures/agents-spawning.png";
+import three from "../assets/pictures/open-three.png";
+import logs from "../assets/pictures/open-logs.png";
+import run from "../assets/pictures/run-anywhere.png";
+import toolbox from "../assets/pictures/better-toolbox.png";
+import chat from "../assets/pictures/better-chat.png";
+import inbox from "../assets/pictures/better-inbox.png";
+import map from "../assets/pictures/protocol-map.png";
+
+const boardPoster = await getImage({ src: boardPosterSrc, width: 1200, format: "webp" });
+const W = [600, 1200, 2000, 2624];
+const full = "(min-width: 1280px) 85vw, 100vw";
+const alt = {
+  agents: "A planner agent starts a scout, the scout starts triage, and triage starts a tester. Each runs in its own container with its own memory and courier tools.",
+  board: "Selecting the reviewer agent on the board: gold brackets mark it and its connections light up.",
+  three: "The reviewer selected among three agents.",
+  logs: "The reviewer's panel: a log of its tool calls, tabs for logs, filesystem and console, and a box to message it.",
+  run: "A friend's agent working on your computer: the friend connects to your reviewer, which uses the courier and your notes beside your scribe.",
+  toolbox: "Two agents, reviewer and scribe, sharing five tools: courier, taskboard, memory, alarm and chat.",
+  chat: "The chat tool's page: github.admin asks what's left before the release; the reviewer says one review and asks scribe to start the release notes.",
+  inbox: "Reviewer and scribe passing work through a shared courier.",
+};
+---
+<section class="section agents" aria-labelledby="agents-title">
+  <div class="agents__box">
+    <div class="pic agents__pic" data-open="phone" data-title="Agents Spawning Agents"><Image src={agents} alt={alt.agents} widths={W} sizes={full} /></div>
+    <div class="agents__title"><h2 id="agents-title" class="trim">Agents Spawning Agents: Containerization</h2></div>
+  </div>
+</section>
+
+<section class="section open" aria-labelledby="open-title">
+  <div class="open__row">
+    <!-- The pause button sits beside the picture, not inside it, so it never opens the viewer. -->
+    <div class="open__board has-pause">
+      <div class="pic open__video" data-open="phone" data-title="Open Any Agent: the board" data-alt={alt.board}>
+        <video muted playsinline loop preload="metadata" poster={boardPoster.src} aria-label={alt.board} data-loop>
+          <source src="/_landing/media/open-board-loop.mp4" type="video/mp4" />
+        </video>
+      </div>
+      <button class="pause" type="button" aria-label="Pause the board video" data-state="playing"></button>
+    </div>
+    <div class="open__side">
+      <div class="copy">
+        <h2 id="open-title" class="trim">Open Any Agent</h2>
+        <p class="trim">Select an agent to send it messages and files, see every tool call, and open a shell in its container.</p>
+      </div>
+      <div class="pic open__three" data-open="phone" data-title="Open Any Agent: three agents"><Image src={three} alt={alt.three} widths={[400, 800, 1248]} sizes="(min-width: 768px) 30vw, 50vw" /></div>
+    </div>
+  </div>
+  <div class="pic open__logs" data-open="phone" data-title="The agent's panel"><Image src={logs} alt={alt.logs} widths={W} sizes={full} /></div>
+</section>
+
+<section class="section run" aria-labelledby="run-title">
+  <div class="run__box">
+    <div class="pic run__pic" data-open="phone" data-title="Run Anywhere"><Image src={run} alt={alt.run} widths={W} sizes={full} /></div>
+    <div class="copy run__copy">
+      <h2 id="run-title" class="trim">Run Anywhere &amp; <br />Collaborate Seamlessly</h2>
+      <p class="trim">Your computer, a friend’s machine, even a server: all the same rules. Let your friend’s agent run on your machine.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section better" aria-labelledby="better-title">
+  <div class="pic better__toolbox" data-open="phone" data-title="Better Together: the toolbox"><Image src={toolbox} alt={alt.toolbox} widths={W} sizes={full} /></div>
+  <div class="better__row">
+    <div class="pic better__chat" data-open="phone" data-title="The chat tool"><Image src={chat} alt={alt.chat} widths={[600, 1200, 1800, 2592]} sizes="(min-width: 768px) 60vw, 100vw" /></div>
+    <div class="better__side">
+      <div class="copy">
+        <h2 id="better-title" class="trim">Better Together</h2>
+        <p class="trim">Give your agents tools to share: an inbox between them, a task board, a notebook that outlasts the conversation, alarms they set to wake themselves, and a chat window you share with them.</p>
+      </div>
+      <div class="pic better__inbox" data-open="phone" data-title="Better Together: the inbox"><Image src={inbox} alt={alt.inbox} widths={[400, 800, 1248]} sizes="(min-width: 768px) 30vw, 50vw" /></div>
+    </div>
+  </div>
+</section>
+
+<section class="section protocol" aria-label="The protocol">
+  <div class="protocol__box">
+    <div class="pic protocol__map" data-open="phone" data-title="The Provider Protocol"><Image src={map} alt="" widths={W} sizes={full} /></div>
+    <a class="protocol__button" href="https://protocol.diverge.network"><span class="trim">Provider Protocol Specification</span></a>
+  </div>
+</section>
+
+<style>
+  /* ---------- phone (drawn at 390) */
+  .agents__box { position: relative; }
+  .agents__pic { aspect-ratio: 358 / 208; }
+  .agents__title { position: absolute; left: 0; right: 0; bottom: 16px; background: var(--surface); padding: 8px; }
+  .agents__title h2, .protocol__button span { font-family: var(--serif); font-size: var(--h2); line-height: var(--h2-lh); color: var(--text); }
+
+  .open { display: flex; flex-direction: column; gap: 8px; }
+  .open__row { display: flex; flex-direction: column; gap: 16px; }
+  .open__board { position: relative; overflow: hidden; background: var(--bg); aspect-ratio: 358 / 176; }
+  .open__video { width: 100%; height: 100%; }
+  .open__board video { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+  /* Phone: the row is as tall as the copy; the picture fills it, cropped from the top. */
+  .open__side { display: flex; }
+  .open__side .copy { flex: 1; min-width: 0; }
+  .open__three { flex: 0 0 48.9%; }
+  .open__three :global(img) { object-position: 50% 0; }
+  .open__logs { aspect-ratio: 358 / 109; }
+
+  /* Phone: the copy box overlaps the picture's foot by 17, as drawn, at any width. */
+  .run__box { position: relative; }
+  .run__pic { aspect-ratio: 358 / 254; }
+  .run__pic :global(img) { object-position: 17.7% 50%; }
+  .run__copy { position: relative; margin-top: -17px; }
+
+  .better { display: flex; flex-direction: column; }
+  .better__toolbox { aspect-ratio: 358 / 181; }
+  .better__row { display: flex; flex-direction: column-reverse; gap: 16px; }
+  .better__side { display: flex; gap: 16px; }
+  .better__side > * { flex: 1 1 0; min-width: 0; }
+  .better__inbox { height: 166px; }
+  .better__inbox :global(img) { object-fit: contain; }
+  .better__chat { aspect-ratio: 358 / 209; }
+
+  .protocol__box { display: flex; flex-direction: column; align-items: center; padding-bottom: 8px; }
+  .protocol__map { width: 100%; aspect-ratio: 358 / 144; }
+  .protocol__button {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 14px;
+    background: var(--accent); text-decoration: underline; text-decoration-color: var(--on-accent);
+  }
+  .protocol__button span { color: var(--on-accent); white-space: nowrap; }
+  .protocol__button:hover { background: var(--line-hover); }
+  .protocol__button:active { background: var(--text-2); }
+
+  /* ---------- tablet (drawn at 768) */
+  @media (min-width: 768px) {
+    .agents__pic { aspect-ratio: 704 / 279; }
+    .agents__title { left: 50%; right: auto; bottom: 17px; transform: translateX(-50%); padding: 16px; }
+    .agents__title h2 { white-space: nowrap; }
+
+    .open { gap: 0; }
+    .open__row { display: grid; grid-template-columns: 434fr 254fr; gap: 16px; }
+    .open__board { aspect-ratio: 434 / 319; }
+    .open__board video { object-position: 50% 50%; }
+    .open__side { flex-direction: column; }
+    .open__side .copy { flex: none; }
+    /* The small board fills what the copy leaves, so the column ends with the big board at any width. */
+    .open__three { flex: 1; min-height: 159px; }
+    .open__three :global(img) { position: absolute; inset: 0; object-fit: contain; object-position: 50% 50%; }
+    .open__logs { aspect-ratio: 704 / 215; }
+
+    .run__box { aspect-ratio: 704 / 321; }
+    .run__pic { position: absolute; inset: 0; aspect-ratio: auto; }
+    .run__pic :global(img) { object-position: 29.3% 50%; }
+    .run__copy { position: absolute; right: 0; bottom: 0; margin: 0; width: 324px; }
+
+    .better { gap: 16px; }
+    .better__toolbox { aspect-ratio: 704 / 279; }
+    .better__row { display: grid; grid-template-columns: 434fr 254fr; gap: 16px; }
+    .better__chat { aspect-ratio: 434 / 253; align-self: start; }
+    .better__side { flex-direction: column; gap: 0; }
+    .better__side > * { flex: none; }
+    .better__inbox { height: 198px; }
+
+    .protocol__box { position: relative; display: block; padding: 0; }
+    .protocol__map { aspect-ratio: 704 / 279; }
+    .protocol__button { position: absolute; top: 18.6%; left: 50%; transform: translateX(-50%); padding: 12px 20px; }
+  }
+
+  /* ---------- desktop (drawn at 1280, 1440, 1920) */
+  @media (min-width: 1280px) {
+    /* 1312 x 520 in shape, but never under 512 tall (at 1280 the picture is drawn 512, zoomed in). */
+    .agents__pic, .protocol__map { aspect-ratio: auto; height: max(calc((100cqi - 2 * var(--m)) * 520 / 1312), calc(512 * var(--u))); }
+    .agents__title { bottom: calc(32 * var(--u)); padding: calc(24 * var(--u)); }
+
+    .open__row { grid-template-columns: repeat(3, 1fr); gap: var(--gutter); }
+    .open__board { grid-column: span 2; aspect-ratio: 864 / 424; }
+    /* The board video keeps its own shape, top-aligned; the board cuts its foot. */
+    .open__video { height: auto; }
+    .open__board video { height: auto; aspect-ratio: 864 / 482; object-position: 50% 50%; }
+    .open__three { flex: 1; aspect-ratio: auto; min-height: 0; }
+    .open__three :global(img) { object-fit: cover; }
+    .open__logs { aspect-ratio: 1312 / 400; }
+
+    .run__box { aspect-ratio: 1312 / 424; }
+    .run__pic :global(img) { object-position: 50% 50%; }
+    .run__copy { width: calc(528 * var(--u)); }
+
+    .better { gap: var(--gutter); }
+    .better__toolbox { aspect-ratio: 1312 / 520; }
+    .better__row { grid-template-columns: repeat(3, 1fr); gap: var(--gutter); }
+    .better__chat { grid-column: span 2; aspect-ratio: 864 / 504; }
+    .better__side { align-self: stretch; }
+    /* The inbox fills what the copy leaves, so its bottom meets the chat's. */
+    .better__side > .better__inbox { flex: 1; height: auto; min-height: 0; }
+    /* Out of the flow, so the picture's own height never stretches the row past the chat. */
+    .better__inbox :global(img) { position: absolute; inset: 0; object-fit: cover; }
+
+    .protocol__button { top: 18.46%; padding: calc(16 * var(--u)) calc(24 * var(--u)); min-height: calc(44 * var(--u)); }
+  }
+</style>

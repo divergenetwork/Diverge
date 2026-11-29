@@ -5,6 +5,7 @@ import { SpecPage } from "../../components/SpecPage";
 import Layout from "../../layouts/Layout.astro";
 import {
   flattened,
+  latest,
   navigation,
   switches,
   versions,
@@ -61,7 +62,7 @@ const crumbs = trail.map((ancestor) => ({
     title={section.entry.data.title}
     summary={section.entry.data.summary}
     markdownUrl={section.markdownUrl}
-    menu={{ current: section.version, switches: menu }}
+    menu={{ current: section.version, latest: latest(), switches: menu }}
     crumbs={crumbs}
     nodes={nodes}
     current={section.url}

@@ -1,0 +1,125 @@
+---
+// The footer (Figma 762:5470): the logo, four link columns, the company line.
+// Privacy and Terms are left out until those pages exist (ruled 11/28).
+import { Image } from "astro:assets";
+import art from "../assets/pictures/footer-art.jpg";
+import Logo from "./Logo.astro";
+
+const cols = [
+  { head: "Site", links: [
+    { label: "Diverge", href: "/" },
+    { label: "Registry", href: "https://diverge.network/registry" },
+    { label: "Protocol", href: "https://protocol.diverge.network" },
+  ] },
+  { head: "Community", links: [
+    { label: "GitHub", href: "https://github.com/divergenetwork/Diverge", out: true },
+    { label: "Discord", href: "https://discord.gg/gbNFHensby", out: true },
+    { label: "X", href: "https://x.com/divergenetwork", out: true },
+  ] },
+];
+const team = [
+  { name: "Maya", x: "https://x.com/divergemaya", gh: "https://github.com/mayagore" },
+  { name: "Ronald", x: "https://x.com/divergeronld", gh: "https://github.com/WiggidyW" },
+];
+---
+<footer class="footer">
+  <Image class="footer__art" src={art} alt="" widths={[1440, 2880]} sizes="100vw" />
+  <div class="footer__in">
+    <a class="footer__brand" href="/" aria-label="Diverge, home"><Logo variant="footer" class="footer__logo" /></a>
+    <nav class="groups" aria-label="Footer">
+      {cols.map((c) => (
+        <div class="col">
+          <p class="head trim">{c.head}</p>
+          <ul>
+            {c.links.map((l) => (
+              <li><a class="link" href={l.href} target={l.out ? "_blank" : undefined} rel={l.out ? "noopener" : undefined}><span class="trim">{l.label}</span></a></li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      <div class="col">
+        <p class="head trim">Team</p>
+        <ul>
+          {team.map((t) => (
+            <li class="person">
+              <span class="name trim">{t.name}</span>
+              <a class="link" href={t.x} target="_blank" rel="noopener" aria-label={`${t.name} on X`}><span class="trim">X</span></a>
+              <a class="link" href={t.gh} target="_blank" rel="noopener" aria-label={`${t.name} on GitHub`}><span class="trim">GitHub</span></a>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div class="col">
+        <p class="head trim">Contact</p>
+        <ul><li><a class="link" href="mailto:admin@diverge.network"><span class="trim">admin@diverge.network</span></a></li></ul>
+      </div>
+    </nav>
+    <p class="company trim">© 2026 Objective Artificial Intelligence, Inc.<span class="sep"> · </span><br class="br" />Incorporated 2025</p>
+  </div>
+</footer>
+
+<style>
+  .footer { position: relative; overflow: hidden; }
+  .footer__art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .footer::before { content: ""; position: absolute; inset: 0; z-index: 1; background: color-mix(in srgb, var(--bg) 89%, transparent); }
+  .footer__in { position: relative; z-index: 2; }
+
+  .head, .name, .link span, .company { font-size: 12px; line-height: 16px; }
+  .head { color: var(--text-3); }
+  .name { color: var(--text-2); }
+  .company { color: var(--text-3); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  /* inline-flex: the label becomes a block, so its cap-height trim applies (27 tall rows at desktop, as drawn). */
+  .link { position: relative; display: inline-flex; padding: 8px 0; color: var(--text); text-decoration: none; }
+  .link::after { content: ""; position: absolute; left: 0; right: 0; bottom: 4px; height: 1px; }
+  .link:hover::after { background: var(--line-hover); }
+  .link:active span { color: var(--text-2); }
+  .link:active::after { background: var(--text-2); }
+  .person { display: flex; align-items: center; gap: 12px; }
+  .col { display: flex; flex-direction: column; gap: 8px; }
+
+  /* Phone: centred and stacked; the columns in a 2 x 2 grid. */
+  .footer__in { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 48px 16px; }
+  .footer__logo { width: 200px; }
+  .groups { display: grid; grid-template-columns: repeat(2, minmax(0, 150px)); gap: 16px 24px; }
+  /* The logo link: the cream bar under it on hover, as in the nav. */
+  .footer__brand { position: relative; display: block; }
+  .footer__brand::after { content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 4px; }
+  .footer__brand:hover::after { background: var(--line-hover); }
+  .footer__brand:active::after { background: var(--text-2); }
+  .person .name { width: 40px; }
+  .company { text-align: center; }
+  .sep { display: none; }
+
+  /* Tablet: centred, the four columns in one row. */
+  @media (min-width: 768px) {
+    .footer__in { gap: 32px; padding: 56px 32px; }
+    .footer__logo { width: 254px; }
+    .groups { display: flex; gap: 40px; }
+    .head, .name, .link span, .company { font-size: 14px; line-height: 20px; }
+    .person { gap: 14px; }
+    .person .name { width: 46px; }
+    .sep { display: inline; }
+    .br { display: none; }
+    /* Drawn as a 26-tall row (the hidden Privacy/Terms links set its height). */
+    .company { padding-block: 8px; }
+  }
+
+  /* Desktop: the logo left, the columns over the right half (columns 7 to 12). */
+  @media (min-width: 1280px) {
+    .footer__in {
+      display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--gutter);
+      align-items: start; gap: 0 var(--gutter); padding: calc(64 * var(--u)) var(--m);
+    }
+    /* The logo takes columns 1 to 5, at most 528 wide (475 at 1280, as drawn). */
+    .footer__brand { grid-column: 1 / 6; grid-row: 1; }
+    .footer__logo { width: min(calc(528 * var(--u)), 100%); }
+    .groups { grid-column: 7 / -1; grid-row: 1; display: flex; justify-content: space-between; gap: 0; }
+    .company { grid-column: 1 / -1; grid-row: 2; margin-top: calc(40 * var(--u)); padding-block: 0; text-align: left; }
+    .head, .name, .link span, .company { font-size: calc(16 * var(--u)); line-height: calc(20 * var(--u)); }
+    .col { gap: calc(8 * var(--u)); }
+    .link { padding: calc(8 * var(--u)) 0; }
+    .person { gap: calc(16 * var(--u)); }
+    .person .name { width: calc(52 * var(--u)); }
+  }
+</style>

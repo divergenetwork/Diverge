@@ -1,0 +1,145 @@
+---
+// Diverge's site footer, the same as the home page's (diverge.network):
+// the logo, four link columns (Site, Community, Team, Contact) and the
+// company line, over the footer picture at 89% ground. Privacy and Terms
+// are left out until those pages exist.
+//
+// No script. The logo and the picture are files of this site, which the
+// policy allows (img-src 'self'); the sizes grow at 1920 and up with the
+// rest of the page (--u, Layout.astro).
+import mark from "../assets/site-footer/footer-mark.svg?url";
+import wordmark from "../assets/site-footer/footer-wordmark.svg?url";
+import art1440 from "../assets/site-footer/footer-art-1440.webp?url";
+import art2880 from "../assets/site-footer/footer-art-2880.webp?url";
+
+const home = "https://diverge.network/";
+const cols = [
+  { head: "Site", links: [
+    { label: "Diverge", href: home },
+    { label: "Registry", href: "https://diverge.network/registry" },
+    { label: "Protocol", href: "/" },
+  ] },
+  { head: "Community", links: [
+    { label: "GitHub", href: "https://github.com/divergenetwork/Diverge", out: true },
+    { label: "Discord", href: "https://discord.gg/gbNFHensby", out: true },
+    { label: "X", href: "https://x.com/divergenetwork", out: true },
+  ] },
+];
+const team = [
+  { name: "Maya", x: "https://x.com/divergemaya", gh: "https://github.com/mayagore" },
+  { name: "Ronald", x: "https://x.com/divergeronld", gh: "https://github.com/WiggidyW" },
+];
+---
+<footer class="site-footer">
+  <img class="site-footer__art" src={art1440} srcset={`${art1440} 1440w, ${art2880} 2880w`} sizes="100vw" alt="" loading="lazy" decoding="async" />
+  <div class="site-footer__in">
+    <a class="site-footer__brand" href={home} aria-label="Diverge, home">
+      <span class="site-footer__lockup" aria-hidden="true">
+        <img class="site-footer__mark" src={mark} alt="" />
+        <span class="site-footer__box"><img class="site-footer__word" src={wordmark} alt="" /></span>
+      </span>
+    </a>
+    <nav class="site-footer__groups" aria-label="Footer">
+      {cols.map((c) => (
+        <div class="site-footer__col">
+          <p class="site-footer__head">{c.head}</p>
+          <ul>
+            {c.links.map((l) => (
+              <li><a class="site-footer__link" href={l.href} target={l.out ? "_blank" : undefined} rel={l.out ? "noopener" : undefined}><span>{l.label}</span></a></li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      <div class="site-footer__col">
+        <p class="site-footer__head">Team</p>
+        <ul>
+          {team.map((t) => (
+            <li class="site-footer__person">
+              <span class="site-footer__name">{t.name}</span>
+              <a class="site-footer__link" href={t.x} target="_blank" rel="noopener" aria-label={`${t.name} on X`}><span>X</span></a>
+              <a class="site-footer__link" href={t.gh} target="_blank" rel="noopener" aria-label={`${t.name} on GitHub`}><span>GitHub</span></a>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div class="site-footer__col">
+        <p class="site-footer__head">Contact</p>
+        <ul><li><a class="site-footer__link" href="mailto:admin@diverge.network"><span>admin@diverge.network</span></a></li></ul>
+      </div>
+    </nav>
+    <p class="site-footer__company">© 2026 Objective Artificial Intelligence, Inc.<span class="site-footer__sep"> · </span><br class="site-footer__br" />Incorporated 2025</p>
+  </div>
+</footer>
+
+<style is:global>
+  /* As the home page's footer (Figma 762:5470), in this site's palette
+     (Layout.astro). Text boxes are trimmed to cap height and baseline, as
+     Figma draws them. */
+  .site-footer { position: relative; overflow: hidden; color: var(--text); }
+  .site-footer__art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+  .site-footer::before { content: ""; position: absolute; inset: 0; z-index: 1; background: color-mix(in srgb, var(--bg) 89%, transparent); }
+  .site-footer__in { position: relative; z-index: 2; }
+  /* :where() keeps these resets weak, so each part's own spacing below wins. */
+  :where(.site-footer) ul { list-style: none; margin: 0; padding: 0; }
+  :where(.site-footer) p { margin: 0; }
+  .site-footer__head, .site-footer__name, .site-footer__link span, .site-footer__company { font-size: 12px; line-height: 16px; text-box: trim-both cap alphabetic; }
+  @supports not (text-box: trim-both cap alphabetic) {
+    .site-footer__head, .site-footer__name, .site-footer__link span, .site-footer__company { margin-block: calc((1cap - 1lh) / 2); }
+  }
+  .site-footer__head, .site-footer__company { color: var(--text-3); }
+  .site-footer__name { color: var(--text-2); }
+  .site-footer__link { position: relative; display: inline-flex; padding: 8px 0; color: var(--text); text-decoration: none; }
+  .site-footer__link::after { content: ""; position: absolute; left: 0; right: 0; bottom: 4px; height: 1px; }
+  .site-footer__link:hover::after { background: var(--line-hover); }
+  .site-footer__link:active span { color: var(--text-2); }
+  .site-footer__link:active::after { background: var(--text-2); }
+  .site-footer__person { display: flex; align-items: center; gap: 12px; }
+  .site-footer__col { display: flex; flex-direction: column; gap: 8px; }
+
+  /* The lockup: mark and wordmark kept in ratio (Figma 335:57). */
+  .site-footer__lockup { position: relative; display: block; width: 200px; aspect-ratio: 204 / 47; }
+  .site-footer__mark { position: absolute; left: 0; top: 0; height: 100%; width: 23.04%; }
+  .site-footer__box { position: absolute; left: 33.33%; right: -0.15%; top: 0; bottom: 0; }
+  .site-footer__word { position: absolute; left: 0; right: 0.06%; top: -5.57%; bottom: -0.32%; width: 99.94%; height: 105.89%; }
+  .site-footer__brand { position: relative; display: block; }
+  .site-footer__brand::after { content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 4px; }
+  .site-footer__brand:hover::after { background: var(--line-hover); }
+  .site-footer__brand:active::after { background: var(--text-2); }
+
+  /* Phone: centred and stacked; the columns in a 2 x 2 grid. */
+  .site-footer__in { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 48px 16px; }
+  .site-footer__groups { display: grid; grid-template-columns: repeat(2, minmax(0, 150px)); gap: 16px 24px; }
+  .site-footer__person .site-footer__name { width: 40px; }
+  .site-footer__company { text-align: center; }
+  .site-footer__sep { display: none; }
+
+  /* Tablet: centred, the four columns in one row. */
+  @media (min-width: 768px) {
+    .site-footer__in { gap: 32px; padding: 56px 32px; }
+    .site-footer__lockup { width: 254px; }
+    .site-footer__groups { display: flex; gap: 40px; }
+    .site-footer__head, .site-footer__name, .site-footer__link span, .site-footer__company { font-size: 14px; line-height: 20px; }
+    .site-footer__person { gap: 14px; }
+    .site-footer__person .site-footer__name { width: 46px; }
+    .site-footer__sep { display: inline; }
+    .site-footer__br { display: none; }
+    .site-footer__company { padding-block: 8px; }
+  }
+
+  /* Desktop: the logo left, the columns over the right half (columns 7 to 12). */
+  @media (min-width: 1280px) {
+    .site-footer__in {
+      display: grid; grid-template-columns: repeat(12, 1fr);
+      align-items: start; gap: 0 var(--gutter); padding: calc(64 * var(--u)) var(--m);
+    }
+    .site-footer__brand { grid-column: 1 / 6; grid-row: 1; }
+    .site-footer__lockup { width: min(calc(528 * var(--u)), 100%); }
+    .site-footer__groups { grid-column: 7 / -1; grid-row: 1; display: flex; justify-content: space-between; gap: 0; }
+    .site-footer__company { grid-column: 1 / -1; grid-row: 2; margin-top: calc(40 * var(--u)); padding-block: 0; text-align: left; }
+    .site-footer__head, .site-footer__name, .site-footer__link span, .site-footer__company { font-size: calc(16 * var(--u)); line-height: calc(20 * var(--u)); }
+    .site-footer__col { gap: calc(8 * var(--u)); }
+    .site-footer__link { padding: calc(8 * var(--u)) 0; }
+    .site-footer__person { gap: calc(16 * var(--u)); }
+    .site-footer__person .site-footer__name { width: calc(52 * var(--u)); }
+  }
+</style>
