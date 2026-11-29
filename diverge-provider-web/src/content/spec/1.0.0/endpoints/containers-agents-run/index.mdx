@@ -195,10 +195,9 @@ about the client, which may open any channel at any time.
   operates, on infrastructure a third party supplies, or through an
   intermediary, and every requirement of this section holds however
   it deploys.
-- **No timeout.** The server times nothing out: not a fetch, not a
-  deploy, not a channel, not the scope. A container whose entrypoint
-  never listens is served as a container whose exchanges the proxy
-  cannot serve.
+- **A program that does not listen.** A container whose program does
+  not listen is served as a container whose exchanges the proxy cannot
+  serve.
 - **The conduit.** The server relays the bytes of every relayed
   exchange verbatim. It does not read them, does not alter them,
   does not reorder frames within one channel, and does not send an

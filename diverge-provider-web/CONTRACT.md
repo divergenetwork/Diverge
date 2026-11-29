@@ -385,9 +385,8 @@ end the Connection on account of it.
 states is unread for a given frame type, and shall not prescribe a
 value for it.
 
-(d) The Provider shall acknowledge nothing at the frame layer, shall
-impose no timeout at the frame layer, and shall treat a stream as
-ended at its finish frame and nowhere else. The Provider shall pace
+(d) The Provider shall acknowledge nothing at the frame layer, and
+shall treat a stream as ended at its finish frame and nowhere else. The Provider shall pace
 every stream by credits as the Specification states: it shall send no
 response, channel request or channel response on a stream without room
 on it, shall return room on every stream it reads when it takes a frame off that stream, and shall close the Connection on a frame that arrives without room. The Provider shall send no credit other than one that returns room, and shall send no frame to say that it reads no more of a stream. The Provider shall send no cancel to its Client. On a cancel that its Client sends, the Provider shall act when the cancel arrives, without regard to room: it shall send nothing further on the Scope or the Channel cancelled except the Channel Response Finish of the cancel's own Channel and the finish of what was cancelled, and shall stop the work of what was cancelled; and it shall disregard a cancel that names a Scope or a Channel that has ended.
@@ -1460,8 +1459,8 @@ on the Identity's account; (c) send a second id on a run Scope; (d) send an erro
 the main stream of a run Scope after the id; (e) retry any ask; (f)
 read, inspect, parse, log the content of, or act upon the content of
 a Relayed Exchange, save to the extent necessary to relay it; (g)
-impose a timeout on any fetch, Deployment, Channel, Scope or
-Connection; (h) send a Response where the Specification states a Bare
+end a fetch, Deployment, Channel, Scope or Connection other than as
+the Specification states; (h) send a Response where the Specification states a Bare
 Finish, or a Bare Finish where the Specification states a Response;
 (i) mint a container id or a connection id that is derivable from
 anything a Client chose; or (j) serve a Scope under an Identity other
@@ -1499,8 +1498,8 @@ Container live on a `filesystem::fuse_serve` Scope, answering the nine
 asks from the Container's filesystem, every change in place and none
 refused on its own account, and every filetree of the Scope with the
 directory's tree and every change in it, under `/proc`, `/sys` and
-`/dev` nothing; that ignores text data frames; and that imposes no
-timeout. Where the Provider uses a program other than
+`/dev` nothing; that ignores text data frames; and that serves every
+Scope and Channel until it ends as the Specification states. Where the Provider uses a program other than
 the one Diverge publishes, the Provider warrants that program's
 conformance.
 

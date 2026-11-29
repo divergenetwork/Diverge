@@ -39,8 +39,7 @@ and the stream of responses that answers it.
 - **Only the responder ends a channel.** The responder ends a channel
   with its finish. An opener stops a channel only by the channel's
   [cancel](/frames/cancels/), where the request of its scope defines
-  one for it, and the responder then sends the finish. A channel for
-  which no cancel is defined is not stopped apart from its scope. An
+  one for it, and the responder then sends the finish. An
   opener that reads no more of the responses sends nothing, and the
   channel stays open. A channel is open from its request until its
   finish.

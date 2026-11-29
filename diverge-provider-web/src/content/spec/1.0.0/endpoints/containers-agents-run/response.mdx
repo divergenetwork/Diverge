@@ -154,9 +154,9 @@ follows the finish.
   [begin response](/container-proxy-endpoints/agents-begin/response/),
   where the proxy produces both and relays neither from the agent's
   server. The server sends no byte `8` before the id, none while a
-  loop is open, and no byte `9` while none is. An agent is quiet
-  between a `9` and the next `8`; quiet between an `8` and its `9`
-  is an agent still working.
+  loop is open, and no byte `9` while none is. Between a `9` and the
+  next `8` the agent is idle; between an `8` and its `9` it is
+  working, whether or not a chunk is sent.
 - **Malformed.** A payload with no byte, a payload whose first byte
   is none of `0` to `11`, a payload whose bytes after `0` do not
   parse as the id, a payload whose bytes after `1`, `2`, `3`, `4` or

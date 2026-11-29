@@ -16,7 +16,7 @@ says in reply is the main stream of the scope, as
 - **The request.** The tag byte `2` followed by the batch as JSON.
   [Request](/container-proxy-endpoints/agents-begin/client/enqueue/request/) states its form.
 - **The response.** Exactly one channel response, sent when the fate
-  of the batch is known, however long that takes, and the channel
+  of the batch is known, and the channel
   response finish. The fate is the fate of every message of the
   batch. [Response](/container-proxy-endpoints/agents-begin/client/enqueue/response/) states the
   sequence.
@@ -62,5 +62,5 @@ says in reply is the main stream of the scope, as
   still waiting, the content of their messages concatenated into one,
   in the order stated above. A container that refuses that content
   refuses every batch of it.
-- **No timeout.** The server holds the channel open until the fate is
-  known.
+- **Held until the fate.** The server holds the channel open until the
+  fate is known.

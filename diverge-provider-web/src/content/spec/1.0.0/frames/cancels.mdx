@@ -46,11 +46,8 @@ is a cancel by itself.
   scope or a channel that has ended, or that was never opened, changes
   nothing; the receiver sends the finish of the cancel's own channel
   and nothing more.
-- **A channel with no cancel.** A channel for which the request of its
-  scope defines no cancel is not stopped apart from its scope.
-- **A request that answers once defines no cancel.** A request whose
-  answer is exactly one response and its finish has nothing left to
-  stop once answered.
+- **What ends a channel.** A channel ends at its finish, at the cancel
+  that the request of its scope defines for it, and with its scope.
 
 **Remark.** A cancel is the one way to stop a scope or a channel
 before its finish; a reader that takes no further frame stops nothing,

@@ -87,7 +87,7 @@ The `messages` object the server holds out states the rate: at most
 
 ## The rules that hold throughout
 
-- **No timeout.** The server times nothing out. A queued message waits
-  until its fate is known, however long that is.
+- **Held until its fate.** The server holds a queued message until its
+  fate is known.
 - **No store.** The server keeps the message only while it is queued
   or sent and not yet taken.
