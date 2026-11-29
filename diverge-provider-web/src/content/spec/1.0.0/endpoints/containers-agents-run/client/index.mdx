@@ -28,6 +28,12 @@ The client opens each of these channels on the scope, as [Channels](/frames/chan
 | `16` | [terminal-close](/endpoints/containers-agents-run/client/terminal-close/) |
 | `17` | unused |
 | `18` | [daemon](/endpoints/containers-agents-run/client/daemon/) |
+| `19` | [filetree-cancel](/endpoints/containers-agents-run/client/filetree-cancel/) |
+| `20` | [read-cancel](/endpoints/containers-agents-run/client/read-cancel/) |
+| `21` | [exec-cancel](/endpoints/containers-agents-run/client/exec-cancel/) |
+| `22` | [terminal-detach](/endpoints/containers-agents-run/client/terminal-detach/) |
+| `23` | [write-cancel](/endpoints/containers-agents-run/client/write-cancel/) |
+| `24` | [transfer-cancel](/endpoints/containers-agents-run/client/transfer-cancel/) |
 
 The channel request is defined by `diverge-sdk-rs/src/provider/endpoints/containers/agents/run/client/channel_request/frame.rs`:
 

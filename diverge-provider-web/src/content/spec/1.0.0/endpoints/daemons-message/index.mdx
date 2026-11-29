@@ -10,9 +10,7 @@ A client opens the scope with a request whose payload is the tag byte
 server queues the message in the receiver's mailbox, which a
 [daemons::listen](/endpoints/daemons-listen/) scope holds open, and
 sends exactly one response when the message's fate is known; the
-response finish follows it. A client that cancels while the message is
-queued ends the scope with the response finish and no response before
-it. A connection holds at most one daemons::message scope open at a
+response finish follows it. A client that cancels ends the scope: the server sends no response, and sends the response finish. A connection holds at most one daemons::message scope open at a
 time, as [One open at a time](/endpoints/#one-open-at-a-time)
 provides. The server serves the request for every identity connected
 to it, whether or not the sender or the receiver holds a
@@ -55,11 +53,13 @@ whether or not the sender holds a mailbox open.
    the message, the server sends exactly one response, the byte `1`.
    The response finish follows either.
 5. **The server takes the message back.** When it receives the
-   client's [cancel](/endpoints/daemons-message/client/cancel/) while the
-   message is queued, the server removes the message from the mailbox,
-   sends no response, and sends the response finish. When the client
-   reads no more of the scope, or its connection ends, the server
-   removes the message from the mailbox and ends the scope.
+   client's [cancel](/endpoints/daemons-message/client/cancel/), the
+   server removes the message from the mailbox if it is still queued,
+   sends no response, and sends the response finish, as
+   [Cancels](/frames/cancels/) provides. The client is not told
+   whether the message was removed. When the client's connection ends,
+   the server removes the message from the mailbox if it is still
+   queued.
 
 ## The window
 
@@ -74,7 +74,7 @@ The `messages` object the server holds out states the rate: at most
   identity holds a [daemons::announce](/endpoints/daemons-announce/)
   scope open. No identity sends outside a window.
 - **What counts.** A send answered by the byte `0` or the byte `1`,
-  and a send cancelled while queued, count toward the window. A send
+  and a send cancelled, count toward the window. A send
   answered by the byte `2`, `3` or `4` does not count.
 - **The beginning.** A window begins at the first send it counts and
   ends `seconds` seconds after. A send counted after a window has

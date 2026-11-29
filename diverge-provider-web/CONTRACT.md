@@ -390,9 +390,7 @@ impose no timeout at the frame layer, and shall treat a stream as
 ended at its finish frame and nowhere else. The Provider shall pace
 every stream by credits as the Specification states: it shall send no
 response, channel request or channel response on a stream without room
-on it, shall return room on every stream it reads when it takes a
-frame off that stream, and shall close the Connection on a frame that
-arrives without room.
+on it, shall return room on every stream it reads when it takes a frame off that stream, and shall close the Connection on a frame that arrives without room. The Provider shall send no credit other than one that returns room, and shall send no frame to say that it reads no more of a stream. The Provider shall send no cancel to its Client. On a cancel that its Client sends, the Provider shall act when the cancel arrives, without regard to room: it shall send nothing further on the Scope or the Channel cancelled except the Channel Response Finish of the cancel's own Channel and the finish of what was cancelled, and shall stop the work of what was cancelled; and it shall disregard a cancel that names a Scope or a Channel that has ended.
 
 (e) The Provider shall send exactly one Response Finish on each
 Scope, and only the Provider shall send it. The Provider shall finish
@@ -807,11 +805,7 @@ shall discard the layer at the Response Finish, leaving the Volume as
 it was before the FUSE serve. For a `read_only` Volume the Provider
 shall answer every write, truncate, setattr, removal, rename and mkdir
 with the byte `2` and shall not change the Volume, and shall answer
-every stat, read and listing as for any Volume. On the Client's cancel
-the Provider shall answer every ask still open, send the Response
-Finish, and release the Volume; on the close of the Connection it
-shall release the Volume. The Provider shall send nothing on the
-cancel's Channel.
+every stat, read and listing as for any Volume. On the Client's cancel the Provider shall send no answer to an ask still open, shall answer the cancel's Channel by a Bare Finish, shall send the Response Finish, and shall release the Volume; on the close of the Connection it shall release the Volume.
 
 (h) **Capacity.** The Provider shall answer every
 `volumes::create_capacity` request with the largest size in bytes of a
@@ -1385,8 +1379,7 @@ Proxy on that Channel as a Channel Response on the Client's Channel,
 byte for byte, in order, and the Proxy's Channel Response Finish as
 the Client's Channel Response Finish, answering a Channel Request that
 does not decode by a Bare Finish; (f) end the Scope by the Response
-Finish, after the last answer, when it receives the Client's `cancel`
-Channel request, when the Client's Connection ends, and when the run
+Finish when it receives the Client's `cancel` Channel request, sending no answer to an ask still open and answering the cancel's Channel by a Bare Finish, when the Client's Connection ends, and when the run
 of the Container ends, stopping the `filesystem::fuse_serve` Scope on
 the Proxy and holding and releasing nothing of the Container. The
 Provider shall serve a Container of either family alike, shall serve

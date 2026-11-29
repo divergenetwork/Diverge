@@ -79,10 +79,11 @@ the error, and no channel is served.
   several, may be open at once, on one connection of the runner or on
   several.
 - **The cancel.** The client ends the scope by opening the cancel channel.
-  The server stops the FUSE serve it holds on the proxy, answers every ask
-  still open as the proxy answers it, and sends the response finish.
-  The server sends nothing on the cancel's own channel. A connection
-  that closes with a FUSE serve scope open ends the scope the same way.
+  The server stops the FUSE serve it holds on the proxy, sends no answer
+  to an ask still open, answers the cancel with the channel response
+  finish, and sends the response finish, as
+  [Cancels](/frames/cancels/) provides. A connection that closes with a
+  FUSE serve scope open ends the scope and the FUSE serve.
 - **The end of the container.** When the run of the container ends —
   the runner's cancel, or the container's own end — the server ends
   every FUSE serve of the container: every ask still open is answered or

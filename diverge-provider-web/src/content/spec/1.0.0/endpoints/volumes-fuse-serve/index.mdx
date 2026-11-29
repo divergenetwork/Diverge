@@ -109,10 +109,11 @@ follows it, and no channel is served.
   setattr, removal, rename and mkdir with the read-only byte: the
   change is refused, and the volume is as it was.
 - **The cancel.** The client ends the scope by opening the cancel channel.
-  The server answers every ask still open, sends the response finish,
-  and gives the volume back. The server sends nothing on the cancel's
-  own channel. A connection that closes with a FUSE serve scope open ends
-  the scope the same way: the server gives the volume back.
+  The server sends no answer to an ask still open, answers the cancel
+  with the channel response finish, sends the response finish, and
+  gives the volume back, as [Cancels](/frames/cancels/) provides. A
+  connection that closes with a FUSE serve scope open ends the scope,
+  and the server gives the volume back.
 - **The error.** An error states that the volume is not served, and
   that nothing was determined about the volume. A volume absent from
   the client's listing, an `ephemeral` volume whose `overlay_disk`

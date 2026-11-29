@@ -124,10 +124,10 @@ No frame follows the response finish.
   open at once. The server answers each on its own channel, in
   whatever order it answers them.
 - **The cancel.** The client ends the scope by opening the cancel
-  channel. The server answers every ask still open, sends nothing on
-  the cancel's own channel, and sends the response finish. A
-  connection that closes with the scope open ends the scope the same
-  way.
+  channel. The server sends no answer to an ask still open, answers
+  the cancel with the channel response finish, and sends the response
+  finish, as [Cancels](/frames/cancels/) provides. A connection that
+  closes with the scope open ends the scope.
 - **Not served.** A server that will not serve the request sends the
   response finish with no response before it and serves no channel,
   as [Endpoints](/endpoints/) provides for a request not served.

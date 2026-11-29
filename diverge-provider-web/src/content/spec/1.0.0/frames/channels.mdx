@@ -36,11 +36,14 @@ and the stream of responses that answers it.
   `6`), each quoting the opener's channel number. The responses form
   one ordered stream, paced as [Credits](/frames/credits/) states, and
   the finish is its end.
-- **Only the responder ends a channel.** The opener has no frame with
-  which to end or cancel the exchange. An opener that reads no more of
-  the responses abandons them with a [credit](/frames/credits/), and
-  the responder still ends the channel with its finish. A channel is
-  open from its request until its finish.
+- **Only the responder ends a channel.** The responder ends a channel
+  with its finish. An opener stops a channel only by the channel's
+  [cancel](/frames/cancels/), where the request of its scope defines
+  one for it, and the responder then sends the finish. A channel for
+  which no cancel is defined is not stopped apart from its scope. An
+  opener that reads no more of the responses sends nothing, and the
+  channel stays open. A channel is open from its request until its
+  finish.
 - **A finish with no response before it is meaningful.** It states
   that the request was received and could not be served, exactly as a
   scope's is.

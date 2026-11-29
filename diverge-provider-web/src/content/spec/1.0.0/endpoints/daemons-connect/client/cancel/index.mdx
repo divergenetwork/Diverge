@@ -1,0 +1,20 @@
+---
+title: 'Cancel'
+summary: 'Tag 0: the client stops the connection; the server answers with the channel response finish and ends the scope.'
+order: 0
+draft: false
+---
+
+The client stops the connection by opening this channel. The server answers
+with the channel response finish, and ends the scope as
+[Cancels](/frames/cancels/) provides.
+
+- **The request.** The payload is the tag byte `0` and nothing more.
+  [Request](/endpoints/daemons-connect/client/cancel/request/) states its form.
+- **The response.** The channel response finish, and nothing before it.
+  [Response](/endpoints/daemons-connect/client/cancel/response/) states the sequence.
+- **The effect.** When the server receives the channel request, it
+  sends nothing more on the scope except the channel response finish
+  and the response finish of the scope. The server finishes the acceptor's half of the connection.
+- **Once.** A cancel that arrives after the scope has ended changes
+  nothing.

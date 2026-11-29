@@ -59,9 +59,7 @@ that response, and no frame follows the finish.
   request was put. Blobs and manifests the registry took before the
   end remain with the registry. The image in the client's Store is
   unchanged.
-- **The channels.** Neither the client nor the server opens a channel
-  on the scope. A client that stops reading the scope ends the
-  publish where it is.
+- **The channels.** The client opens the one channel of [Client Channels](/endpoints/images-publish/client/), the cancel, which ends the publish where it is. The server opens no channel on the scope.
 - **No Store.** A server that holds out no
   [`images.store`](/capabilities/#imagesstore) capability keeps no
   Store and answers every request of this endpoint with exactly one

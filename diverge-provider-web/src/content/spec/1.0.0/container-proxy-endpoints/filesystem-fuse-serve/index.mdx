@@ -45,8 +45,9 @@ is served.
    change, until the scope ends. Asks are answered in whatever order
    the server completes them.
 4. **The server answers the cancel.** It serves no ask opened after the
-   cancel, answers every ask still open, finishes every filetree
-   channel, and sends the response finish. The server drops every
+   cancel, sends no answer to an ask still open, answers the cancel
+   with the channel response finish, and sends the response finish,
+   as [Cancels](/frames/cancels/) provides. The server drops every
    watch the scope held.
 
 ## The rules that hold throughout

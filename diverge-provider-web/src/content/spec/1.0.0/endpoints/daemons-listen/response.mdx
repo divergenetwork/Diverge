@@ -14,7 +14,7 @@ draft: false
 - **The sequence.** Zero or more responses of the byte `0`, each
   followed by one message, as messages are sent to the client's
   identity. The response finish follows the last of them, when the
-  client cancels, reads no more of the scope, or its connection ends.
+  client cancels or its connection ends.
   Or: exactly one response of the byte `1` or `2` and nothing else,
   and the response finish.
 - **One ahead.** The server sends a response of the byte `0` only

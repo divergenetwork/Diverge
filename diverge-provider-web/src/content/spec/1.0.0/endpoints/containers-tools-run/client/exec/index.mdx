@@ -15,6 +15,4 @@ sends.
 - **The response.** The command's output and its end, or one error,
   and the channel response finish. [Response](/endpoints/containers-tools-run/client/exec/response/) states the
   sequence.
-- **The kill.** The client's abandoning the channel's responses, as
-  [Credits](/frames/credits/) provides, or the end of the scope,
-  makes the server cancel the proxy's command, which kills it.
+- **The kill.** The channel's [exec-cancel](/endpoints/containers-tools-run/client/exec-cancel/), or the end of the scope, makes the server cancel the proxy's command, which kills it.

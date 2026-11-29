@@ -57,8 +57,7 @@ scope open.
    [Credits](/frames/credits/) provides. The server answers the message's
    sender delivered when the client has taken the response.
 4. **The server ends the scope.** When it receives the client's
-   [cancel](/endpoints/daemons-listen/client/cancel/), when the client
-   reads no more of the scope, or when the client's connection ends,
+   [cancel](/endpoints/daemons-listen/client/cancel/), or when the client's connection ends,
    the server closes the mailbox, answers the sender of every message
    still queued in it not listening, and sends the response finish. A
    response the server has sent and the client has not taken is

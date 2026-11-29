@@ -8,8 +8,7 @@ draft: false
 A client opens the scope with a request whose payload is the tag byte
 `7` followed by the name of a volume and the path of a subtree of it.
 The server sends exactly one response, which is either the tree or an
-error. The response finish follows the response, and no frame follows
-the finish.
+error. The response finish follows the response, and no frame follows the finish. The client may stop the walk with the one channel of [Client Channels](/endpoints/volumes-filetree/client/), the cancel; the server opens no channel on the scope.
 
 - **The request.** The request carries the name of one volume and a
   path, which may be empty.

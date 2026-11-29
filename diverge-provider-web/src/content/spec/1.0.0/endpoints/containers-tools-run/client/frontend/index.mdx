@@ -22,6 +22,4 @@ sends.
   [cancel](/container-proxy-endpoints/frontend/client/cancel/) channel.
 - **The response.** The proxy's responses, and the channel response
   finish. [Response](/endpoints/containers-tools-run/client/frontend/response/) states the sequence.
-- **The cancel.** The client's abandoning the channel's responses, as
-  [Credits](/frames/credits/) provides, or the end of the scope, makes
-  the server open the proxy's cancel channel.
+- **The cancel.** The channel's [frontend-cancel](/endpoints/containers-tools-run/client/frontend-cancel/), or the end of the scope, makes the server open the proxy's cancel channel.

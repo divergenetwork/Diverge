@@ -42,9 +42,7 @@ the scope, the cancel, which kills the command.
 
 ## The rules that hold throughout
 
-- **The kill.** The cancel, the end of the connection, or the client's
-  abandoning the scope's responses, as [Credits](/frames/credits/)
-  provides, kills the command's process group with the signal
+- **The kill.** The cancel, or the end of the connection, kills the command's process group with the signal
   `SIGKILL`. The server sends no response after it, and sends the
   response finish.
 - **No input.** The server sends nothing to the command. A command

@@ -9,8 +9,7 @@ A client opens the scope with a request whose payload is the tag byte
 `5` followed by the name of a volume and the path of one file in it.
 The server sends the bytes of the file as zero or more responses and
 the response finish, or the responses sent so far, exactly one error
-response and the response finish. Neither party opens a channel on a
-read scope.
+response and the response finish. The client opens the one channel of [Client Channels](/endpoints/volumes-read/client/), the cancel. The server opens no channel on a read scope.
 
 - **The request.** The request carries the name of one volume and the
   path of one file. [Request](/endpoints/volumes-read/request/) states

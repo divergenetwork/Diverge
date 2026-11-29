@@ -25,7 +25,8 @@ states; the frame that is sealed is the frame this layer defines.
 - **Roles.** A connection has exactly two parties: one acts as the
   **client** and one as the **server**. The roles are fixed for the
   life of the connection and are independent of which party initiated
-  it.
+  it. Only the client sends a [cancel](/frames/cancels/): the server
+  sends none to its client.
 - **Types.** Eight type values are defined. Which of them a party may
   send depends on its role:
 
@@ -71,9 +72,9 @@ states; the frame that is sealed is the frame this layer defines.
 
 The frame types each role sends are enumerated in
 [Client Frames](/frames/client/) and [Server Frames](/frames/server/);
-the requirements governing scopes, channels and their pacing are
-[Scopes](/frames/scopes/), [Channels](/frames/channels/) and
-[Credits](/frames/credits/). The
+the requirements governing scopes, channels, their pacing and their
+stopping are [Scopes](/frames/scopes/), [Channels](/frames/channels/),
+[Credits](/frames/credits/) and [Cancels](/frames/cancels/). The
 authorization frame is governed by the next layer,
 [Authorization](/authorization/), and the sealing of every frame that
 follows the handshake by the layer after it, [Sealing](/sealing/).

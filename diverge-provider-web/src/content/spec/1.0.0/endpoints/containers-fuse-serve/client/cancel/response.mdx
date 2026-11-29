@@ -1,12 +1,15 @@
 ---
 title: 'Response'
-summary: 'The sequence of channel responses that answers the channel, what ends it, and what a finish with nothing before it means.'
+summary: 'The channel response finish, with no channel response before it, and the response finish of the scope.'
 order: 2
 draft: false
 ---
 
-The server sends no channel response and no channel response finish
-on the cancel channel. What answers the cancel is the scope's response
-finish, which the server sends after the last channel response finish
-of the asks that were open when the cancel arrived. No frame follows the
-response finish.
+The server sends no channel response on the cancel's channel. It sends
+the channel response finish of the cancel's channel and the response
+finish of the scope, as [Cancels](/frames/cancels/) provides.
+
+- **Nothing else.** From the arrival of the cancel, the server sends
+  no response on the scope, and no channel request and no channel
+  response on any channel of the scope, other than these two
+  finishes.

@@ -8,8 +8,7 @@ draft: false
 The client opens the scope with a request whose payload is the tag
 byte `4` followed by the path of one file, as JSON. The server sends
 the bytes of the file as zero or more responses, or an error, and
-ends the scope by the response finish. Neither party opens a channel
-on a read scope.
+ends the scope by the response finish. The client opens the one channel of [Client Channels](/container-proxy-endpoints/filesystem-read/client/), the cancel. The server opens no channel on a read scope.
 
 - **The request.** [Request](/container-proxy-endpoints/filesystem-read/request/) states its form.
 - **The response.** [Response](/container-proxy-endpoints/filesystem-read/response/) states the sequence of
