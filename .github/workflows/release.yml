@@ -1,17 +1,36 @@
 name: Release
 
-# One release of everything, keyed off one version: the SDK crate's, in
-# diverge-sdk-rs/Cargo.toml, which version.sh keeps every other manifest
-# equal to.
+# One release of everything, keyed off one tag: `v<version>`, on the
+# commit whose version, the SDK crate's in diverge-sdk-rs/Cargo.toml
+# (which version.sh keeps every other manifest equal to), is <version>.
 #
 # WHEN IT RUNS
 #
-#   Only when it is dispatched by hand (Actions UI, or
-#   `gh workflow run release.yml --ref main`). No push starts it, whatever
-#   the push changes. A dispatch releases the version on main if the
-#   GitHub Release `v<version>` does not exist. With `force=true` it runs
-#   even if it does: every piece skips what is already published, so
-#   this is how a partly failed release is finished.
+#   • A push of a tag `v*` releases that tag's commit as the tag's
+#     version. No push of a branch starts it, whatever the push changes.
+#   • The check refuses a tag whose version is not the version in
+#     diverge-sdk-rs/Cargo.toml at its commit, stating both, and nothing
+#     is released.
+#   • A tag whose GitHub Release exists already releases nothing.
+#   • A dispatch by hand (Actions UI, or
+#     `gh workflow run release.yml --ref main -f tag=v<version> -f force=true`)
+#     finishes a partly failed release: it names the tag, and with
+#     `force=true` it runs although the release exists. Every piece skips
+#     what is already published.
+#
+# NOTES
+#
+#   The release's notes begin with `## Changes`: the subject of every
+#   commit from the previous release's tag to this one, one per line, as
+#   `git log --pretty=format:"- %s"` gives them, merges and the version
+#   bump (`chore: version ...`) left out. The previous release's tag is
+#   the tag `v<x.y.z>` of the highest version that is lower than this one
+#   and 1.0.0 or higher, among the tags reachable from this tag's
+#   commit's parent. (The tags of the repository's history before the
+#   rename, `v2.2.*`, are reachable and are higher than every 1.x; the
+#   rule never takes them for a 1.x.) Where there is none, the list is
+#   `- First release.` The text about the archives, the skills and the
+#   SDKs follows the list.
 #
 # WHAT IT RELEASES
 #
@@ -66,8 +85,15 @@ name: Release
 #   • The jobs that build nothing platform-bound run on `ubuntu-latest`.
 
 on:
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:
     inputs:
+      tag:
+        description: 'The tag to release, e.g. v1.0.1'
+        type: string
+        required: true
       force:
         description: 'Run even if v<version> exists (each piece skips what is already published)'
         type: boolean
@@ -91,33 +117,52 @@ jobs:
     outputs:
       release: ${{ steps.check.outputs.release }}
       version: ${{ steps.check.outputs.version }}
+      tag: ${{ steps.check.outputs.tag }}
+      sha: ${{ steps.check.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.ref }}
+          fetch-depth: 0
+          fetch-tags: true
       - name: Decide
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
           FORCE: ${{ inputs.force }}
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          case "$TAG" in
+            v*) ;;
+            *) echo "the tag $TAG does not begin with v" >&2; exit 1 ;;
+          esac
+          VERSION="${TAG#v}"
+          SHA="$(git rev-parse "$TAG^{commit}")"
           read_version() { awk -F'"' '/^version = "[^"]+"/ { print $2; exit }'; }
-          VERSION="$(read_version < diverge-sdk-rs/Cargo.toml)"
-          [ -n "$VERSION" ] || { echo "no version in diverge-sdk-rs/Cargo.toml" >&2; exit 1; }
+          STATED="$(git show "$SHA:diverge-sdk-rs/Cargo.toml" | read_version)"
+          [ -n "$STATED" ] || { echo "no version in diverge-sdk-rs/Cargo.toml at $SHA" >&2; exit 1; }
+          if [ "$STATED" != "$VERSION" ]; then
+            echo "the tag $TAG names version $VERSION, but diverge-sdk-rs/Cargo.toml at $SHA states $STATED: nothing is released" >&2
+            exit 1
+          fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "version: $VERSION"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "version: $VERSION, tag: $TAG, commit: $SHA"
 
           exists=false
-          if gh release view "v$VERSION" --repo "$REPO" >/dev/null 2>&1; then exists=true; fi
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then exists=true; fi
 
           release=false
           if [ "$FORCE" = "true" ]; then
             echo "dispatched with force: running, each piece skipping what is published"
             release=true
           elif [ "$exists" = "true" ]; then
-            echo "v$VERSION is released already, and force was not given: nothing to do"
+            echo "$TAG is released already, and force was not given: nothing to do"
           else
-            echo "v$VERSION is not released: releasing"
+            echo "$TAG is not released: releasing"
             release=true
           fi
           echo "release=$release" >> "$GITHUB_OUTPUT"
@@ -128,19 +173,45 @@ jobs:
     if: needs.check.outputs.release == 'true'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.sha }}
+          fetch-depth: 0
+          fetch-tags: true
       - name: Create it if it is missing
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.check.outputs.version }}
+          TAG: ${{ needs.check.outputs.tag }}
           REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
+          SHA: ${{ needs.check.outputs.sha }}
         run: |
           set -euo pipefail
-          if gh release view "v$VERSION" --repo "$REPO" >/dev/null 2>&1; then
-            echo "v$VERSION exists: left as it is"
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "$TAG exists: left as it is"
             exit 0
           fi
-          cat > notes.md <<EOF
+          # The previous release (NOTES, in the header): the highest
+          # version lower than this one and 1.0.0 or higher, among the
+          # tags reachable from this commit's parent.
+          PREVIOUS=""
+          for v in $(git tag --merged "$SHA^" --list 'v*' | grep -E '^v[1-9][0-9]*\.[0-9]+\.[0-9]+$' | sed 's/^v//' | sort -V); do
+            if [ "$v" != "$VERSION" ] && [ "$(printf '%s\n%s\n' "$v" "$VERSION" | sort -V | head -1)" = "$v" ]; then
+              PREVIOUS="$v"
+            fi
+          done
+          {
+            echo "## Changes"
+            echo
+            if [ -n "$PREVIOUS" ]; then
+              git log --no-merges --pretty=format:"- %s" "v$PREVIOUS..$SHA" | grep -v '^- chore: version ' || true
+              echo
+            else
+              echo "- First release."
+            fi
+            echo
+          } > notes.md
+          cat >> notes.md <<EOF
           Diverge $VERSION.
 
           One archive per platform, each holding every program: \`diverge\` (the CLI), \`diverge-daemon\`, \`diverge-provider\`, \`diverge-postgres\`, \`diverge-viewer\` and \`diverge-container-proxy\`. Unpack it and put the programs together in one folder on your \`PATH\`; they find one another beside themselves. Each archive has a \`.sha256\` beside it. An archive appears here as its platform finishes building.
@@ -149,7 +220,7 @@ jobs:
 
           The SDKs: [\`diverge-sdk\`](https://crates.io/crates/diverge-sdk) on crates.io and [\`@diverge/sdk\`](https://www.npmjs.com/package/@diverge/sdk) on npm, at the same version.
           EOF
-          gh release create "v$VERSION" --repo "$REPO" --target "$SHA" --title "v$VERSION" --notes-file notes.md --latest
+          gh release create "$TAG" --repo "$REPO" --verify-tag --title "$TAG" --notes-file notes.md --latest
 
   # ── The container proxy: musl Linux, once per architecture ──────────────
 
@@ -160,6 +231,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.sha }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-unknown-linux-musl
@@ -180,6 +253,8 @@ jobs:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.sha }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-unknown-linux-musl
@@ -209,6 +284,8 @@ jobs:
           - { os: windows, runs-on: windows-2025 }
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.sha }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
@@ -235,9 +312,9 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.check.outputs.version }}
+          TAG: ${{ needs.check.outputs.tag }}
           REPO: ${{ github.repository }}
-        run: gh release upload "v$VERSION" dist/diverge-* --clobber --repo "$REPO"
+        run: gh release upload "$TAG" dist/diverge-* --clobber --repo "$REPO"
 
   binaries-aarch64:
     name: archive (${{ matrix.os }}-aarch64)
@@ -253,6 +330,8 @@ jobs:
           - { os: windows, runs-on: windows-11-arm }
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.sha }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
@@ -277,9 +356,9 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.check.outputs.version }}
+          TAG: ${{ needs.check.outputs.tag }}
           REPO: ${{ github.repository }}
-        run: gh release upload "v$VERSION" dist/diverge-* --clobber --repo "$REPO"
+        run: gh release upload "$TAG" dist/diverge-* --clobber --repo "$REPO"
 
   # ── The skills: one archive, the same for every platform ────────────────
   skills:
@@ -289,14 +368,16 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.sha }}
       - name: Pack
         run: bash package-skills.sh dist
       - name: Upload to the release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.check.outputs.version }}
+          TAG: ${{ needs.check.outputs.tag }}
           REPO: ${{ github.repository }}
-        run: gh release upload "v$VERSION" dist/diverge-skills-* --clobber --repo "$REPO"
+        run: gh release upload "$TAG" dist/diverge-skills-* --clobber --repo "$REPO"
 
   # ── The SDKs ────────────────────────────────────────────────────────────
   # Each skips a version that is published already, so a run that is
@@ -311,6 +392,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.sha }}
       - uses: dtolnay/rust-toolchain@stable
       - name: Publish diverge-sdk
         env:
@@ -333,6 +416,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.sha }}
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
