@@ -41,11 +41,12 @@ export async function execute<Q, A>(handle: Handle, request: Q, encode: Encode<Q
 
 /** The one answer on `scope`, read and decoded. */
 export async function answer<A>(scope: Scope, decode: Decode<A>): Promise<A> {
-  // One frame is the answer; the rest, the finish included, is read by
-  // nobody, and the server is told so.
-  scope.requestReceiver.abandon();
+  // One frame is the answer. The scope's requests are read by nobody,
+  // and the finish that follows the answer is taken and let go of: a
+  // request answered once has no cancel, and nothing is left to stop.
+  scope.requestReceiver.letGo();
   const bytes = await scope.responseReceiver.next();
-  scope.responseReceiver.abandon();
+  scope.responseReceiver.disarm();
   if (bytes === undefined) {
     throw new OneShotError("closed");
   }

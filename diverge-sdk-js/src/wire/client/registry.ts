@@ -1,12 +1,15 @@
 // Where frames should go: the registrations the router reads.
 
 import { CHANNEL_RESPONSE_FINISH, RESPONSE_FINISH } from "../frame/kind.js";
+import type { Cancels } from "../cancel.js";
 import { Receiver } from "./receiver.js";
-import { REQUESTS, REQUESTS_ABANDONED, RESPONSES, RESPONSES_ABANDONED, Window } from "./window.js";
+import { REQUESTS, RESPONSES, Window } from "./window.js";
 
 /**
  * One open scope: its two receivers, the channels this end opened in
- * it, and this end's room on what it sends there (see `window.ts`).
+ * it, this end's room on what it sends there (see `window.ts`), what
+ * its request says of cancels (see `../cancel.ts`), and whether this
+ * end has sent the scope's cancel.
  */
 export interface Entry {
   /** The scope's own answer. */
@@ -19,13 +22,17 @@ export interface Entry {
   readonly asked: Window;
   /** This end's room on each channel the server opened, by the server's number. */
   readonly answers: Map<number, Window>;
+  /** What the scope's request says of cancels. */
+  readonly cancels: Cancels;
+  /** This end sent the scope's cancel: nothing more is sent in it. */
+  cancelled: boolean;
 }
 
 /** How a credit is sent: the stream it names, and what it says. */
 export type Post = (scope: number, channel: number, kind: number) => void;
 
 /** Whether a whole frame is a finish, which takes no room. */
-function finishes(frame: Uint8Array): boolean {
+export function finishes(frame: Uint8Array): boolean {
   return frame[0] === RESPONSE_FINISH || frame[0] === CHANNEL_RESPONSE_FINISH;
 }
 
@@ -37,7 +44,7 @@ function crediting(post: Post, scope: number, channel: number, requests: boolean
         post(scope, channel, requests ? REQUESTS : RESPONSES);
       }
     },
-    abandoned: () => post(scope, channel, requests ? REQUESTS_ABANDONED : RESPONSES_ABANDONED),
+    finishes,
   });
 }
 
@@ -68,14 +75,16 @@ export class Registry {
     return this.#scopes.get(scope);
   }
 
-  /** Register a scope, its receivers and its room fresh. */
-  open(scope: number): Entry {
+  /** Register a scope, its receivers and its room fresh, and what its request says of cancels. */
+  open(scope: number, cancels: Cancels): Entry {
     const entry: Entry = {
       responseReceiver: crediting(this.#post, scope, 0, false),
       requestReceiver: crediting(this.#post, scope, 0, true),
       channels: new Map(),
       asked: new Window(),
       answers: new Map(),
+      cancels,
+      cancelled: false,
     };
     this.#scopes.set(scope, entry);
     return entry;
@@ -90,6 +99,20 @@ export class Registry {
     const receiver = crediting(this.#post, scope, channel, false);
     entry.channels.set(channel, receiver);
     return receiver;
+  }
+
+  /**
+   * This end sent the scope's cancel: it is marked so, and every
+   * window under it ends, so a send that waits fails `scope` and a
+   * later one is refused. The scope stays registered until its
+   * finish, which the server sends where the cancel arrives.
+   */
+  cancelScope(entry: Entry): void {
+    entry.cancelled = true;
+    entry.asked.end("scope");
+    for (const window of entry.answers.values()) {
+      window.end("scope");
+    }
   }
 
   /** Remove a scope: close its receivers and its channels', and end its windows. */

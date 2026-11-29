@@ -7,9 +7,10 @@ import { Error } from "../../../../../../../shared/error.js";
 /**
  * A message's answer, at most one per scope, when the fate is known,
  * before the finish: delivered — the receiver's reader took it — not
- * listening, not found, forbidden, or a failure. A cancel in time is
- * answered by none: the daemon finishes the scope with no response
- * before the finish.
+ * listening, not found, forbidden, or a failure. Or none at all: the
+ * client's cancel ends the scope where it arrives, with the finish and
+ * no response before it, and nothing says whether the receiver had
+ * taken the message.
  */
 export const Frame = z.union([
   /** The receiver's reader took the message. Tag `0`. */

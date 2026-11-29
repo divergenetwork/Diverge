@@ -2,6 +2,7 @@
 
 import { json, tagged } from "../../../../../../wire/encode.js";
 import type { Respond } from "./respond.js";
+import { scope, type Cancels } from "../../../../../../wire/cancel.js";
 
 /**
  * What a client asks the daemon for while a listen is open.
@@ -24,3 +25,9 @@ const RESPOND = 1;
 export function encode(frame: Frame): Uint8Array {
   return frame === "cancel" ? Uint8Array.of(CANCEL) : tagged(RESPOND, json(frame.respond));
 }
+
+/**
+ * What the request says of cancels (see `wire/cancel.ts`): `cancel`
+ * ends its scope, and none of its channels is cancelled apart from it.
+ */
+export const CANCELS: Cancels = scope(CANCEL);

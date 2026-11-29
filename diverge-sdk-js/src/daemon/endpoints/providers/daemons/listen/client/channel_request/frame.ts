@@ -1,10 +1,12 @@
 // The one channel a client opens on a listen scope: the cancel.
 
+import { scope, type Cancels } from "../../../../../../../wire/cancel.js";
+
 /**
  * What a client asks the daemon for while a listen is open: one thing,
- * `cancel`, tag `0`, carrying nothing. Nothing comes back on this
- * channel — the daemon sends no channel response and no finish on it;
- * what comes back is the scope's finish: the daemon stops listening
+ * `cancel`, tag `0`, carrying nothing. It needs no room and the daemon acts on it where it arrives,
+ * answering its channel with a bare finish and sending nothing more
+ * on the scope; what follows is the scope's finish: the daemon stops listening
  * and finishes the scope, and frames it had already sent precede the
  * finish, since a cancel is a request and not a recall. A cancel of
  * a listen that has already finished changes nothing.
@@ -18,3 +20,9 @@ const CANCEL = 0;
 export function encode(_frame: Frame): Uint8Array {
   return Uint8Array.of(CANCEL);
 }
+
+/**
+ * What the request says of cancels (see `wire/cancel.ts`): `cancel`
+ * ends its scope, and none of its channels is cancelled apart from it.
+ */
+export const CANCELS: Cancels = scope(CANCEL);

@@ -9,8 +9,8 @@ import * as response from "../server/response/index.js";
 /**
  * Send the request and hand back the command's stream — each item a
  * `response.Item`, stdout and stderr with their bytes — and the cancel
- * that kills it. Leaving the stream early abandons it, which kills the
- * command too.
+ * that kills it. Leaving the stream early lets go of it, which sends
+ * its cancel: the daemon kills the command where the cancel arrives.
  */
 export function execute(handle: Handle, frame: request.Frame): Promise<[ExecuteStream<response.Item>, Cancel]> {
   return executeCancellable(handle, frame, request.encode, response.decode);

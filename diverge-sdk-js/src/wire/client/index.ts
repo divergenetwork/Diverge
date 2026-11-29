@@ -12,7 +12,8 @@
 //
 // Every queue here holds one frame ahead of its reader, which paces
 // the far end (`window.ts`). The obligation on a caller is
-// therefore sharp: read what you asked for, or drop it.
+// therefore sharp: read what you asked for, or let go of it, which
+// sends its cancel where it has one (`../cancel.ts`).
 
 export * from "./handle.js";
 export * from "./scope.js";

@@ -24,7 +24,7 @@ export type Content = Uint8Array | AsyncIterable<Uint8Array>;
  * opens a channel for, with the file's path as the request named it,
  * or `null` for the one file of a file upload. `null` back is a file
  * the caller has no content for: the channel is refused with an
- * error, and the daemon abandons that file and answers the scope
+ * error, and the daemon gives up that file and answers the scope
  * with its error.
  */
 export type Source = (path: string | null) => Content | null;
@@ -69,15 +69,18 @@ export class UploadError extends Error {
  * channel's responses in pieces of at most `CHUNK_SIZE`, and the
  * channel finishes. A file `source` has no content for, or content
  * that throws partway, sends the channel's own error and finishes
- * it; the daemon abandons that file and answers the scope with its
+ * it; the daemon gives up that file and answers the scope with its
  * error. The first frame on the scope's response receiver is the
  * answer, whichever the daemon chose, and this returns it; a daemon
  * that answers before asking for anything — a volume it cannot find,
  * forbidden — is read the same way, and no content is sent.
  *
  * Content channels are answered on their own, so files stream at
- * once; one still streaming when the answer arrives is abandoned
- * with the scope. The two receivers are read together: each one's
+ * once; one still streaming when the answer arrives ends with the
+ * scope. An upload that ends with no answer — the caller's own
+ * failure, a frame that will not read — is let go of, which sends the
+ * upload's cancel, and the daemon stops it where the cancel arrives.
+ * The two receivers are read together: each one's
  * pending read is kept, and only the one that resolved is read
  * again, so no frame is lost to the race.
  */
@@ -95,12 +98,21 @@ export async function execute<Q, A>(
   } catch (error) {
     throw new UploadError(error instanceof OpenError ? error.kind : "send", error);
   }
+  let answered = false;
   try {
-    return await exchange(handle, scope, decodeAsk, decode, source);
+    const answer = await exchange(handle, scope, decodeAsk, decode, source);
+    answered = true;
+    return answer;
   } finally {
-    // The answer is in, or the exchange failed: nothing more is read.
-    scope.requestReceiver.abandon();
-    scope.responseReceiver.abandon();
+    // The asks are read no more. The answer in, only the scope's
+    // finish is left: it is taken and let go of, and no cancel is
+    // sent. With none, the upload is let go of, and cancelled.
+    scope.requestReceiver.letGo();
+    if (answered) {
+      scope.responseReceiver.disarm();
+    } else {
+      scope.responseReceiver.letGo();
+    }
   }
 }
 
@@ -198,7 +210,7 @@ async function send(handle: Handle, scope: number, channel: number, content: Con
   return true;
 }
 
-/** The channel's own error: the daemon abandons the file. Whether it was taken. */
+/** The channel's own error: the daemon gives up the file. Whether it was taken. */
 function refuse(handle: Handle, scope: number, channel: number, message: string): Promise<boolean> {
   return deliver(handle, scope, channel, channel_response.encode({ error: message }));
 }

@@ -13,7 +13,7 @@ import * as response from "../server/response/index.js";
  * Send the request and hand back the terminal's output — each item a
  * `response.Item`, stdout with its bytes — and the `Terminal` that
  * writes its stdin, resizes it and closes it. Leaving the stream early
- * abandons the scope, which kills the shell too.
+ * lets go of it, which sends its close: the daemon kills the shell.
  */
 export async function execute(handle: Handle, frame: request.Frame): Promise<[ExecuteStream<response.Item>, Terminal]> {
   const scope = await open(handle, frame, request.encode);
@@ -50,7 +50,7 @@ export class Terminal {
     return this.#send({ resize: size }, true);
   }
 
-  /** Kill the shell; the scope's finish, its answer, arrives on the output. */
+  /** Kill the shell where the close arrives; the scope's finish follows on the output, and nothing else. */
   close(): Promise<void> {
     return this.#send("close", false);
   }
@@ -62,7 +62,7 @@ export class Terminal {
       if (wait) {
         await channel.responseReceiver.next();
       }
-      channel.responseReceiver.abandon();
+      channel.responseReceiver.letGo();
     } catch (error) {
       if (error instanceof SendError && error.kind === "scope") {
         return;

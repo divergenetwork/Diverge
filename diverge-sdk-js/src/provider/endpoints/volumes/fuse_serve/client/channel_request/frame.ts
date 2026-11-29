@@ -2,6 +2,7 @@
 
 import * as mount from "../../../../../../container_proxy/outside/endpoints/fuse/mount/server/channel_request/frame.js";
 import { FuseError } from "../../../../../../shared/containers/fuse/error.js";
+import { scope, type Cancels } from "../../../../../../wire/cancel.js";
 
 /**
  * What a caller asks for on a served scope: one of the nine asks a
@@ -11,8 +12,8 @@ import { FuseError } from "../../../../../../shared/containers/fuse/error.js";
  * | tag | asks for |
  * |-----|----------|
  * | `0`–`8` | an `ask`: one of the nine, under its own tag; one answer, then the finish |
- * | `9` | `cancel`: carries nothing, and nothing answers on its channel; the scope's finish does |
- * | `10` | `filetree`: carries nothing; the tree as the serve sees it, then one frame per change, for the scope's life |
+ * | `9` | `cancel`: carries nothing; the scope's cancel, needing no room and acted on where it arrives: a bare finish answers its channel, then the scope's finish, and nothing else |
+ * | `10` | `filetree`: carries nothing; the tree as the serve sees it, then one frame per change, for the scope's life: stopped with its scope, by no cancel of its own |
  */
 export type Frame = { readonly ask: mount.Frame } | "cancel" | "filetree";
 
@@ -44,3 +45,9 @@ export function decode(bytes: Uint8Array): Frame {
       return { ask: mount.decode(bytes) };
   }
 }
+
+/**
+ * What the request says of cancels (see `wire/cancel.ts`): `cancel`
+ * ends its scope, and none of its channels is cancelled apart from it.
+ */
+export const CANCELS: Cancels = scope(CANCEL);

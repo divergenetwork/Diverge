@@ -11,7 +11,9 @@ import { ChannelStreamError } from "./error.js";
  * and is never an item. A refusal, a frame that could not be read,
  * a frame that does not belong on a channel, or the connection
  * ending is a `ChannelStreamError`, terminal: nothing is read after
- * it. A stream that is not read grows a queue nobody drains.
+ * it. Leaving the loop before the finish, or `close`, lets go of the
+ * channel, which sends its own cancel where it has one (see
+ * `wire/cancel.ts`); a channel with none goes on until its scope ends.
  */
 export class ChannelStream<T, R> implements AsyncIterable<T> {
   #receiver: Receiver<Uint8Array> | undefined;
@@ -64,18 +66,17 @@ export class ChannelStream<T, R> implements AsyncIterable<T> {
   }
 
   #end(error: ChannelStreamError<R>): ChannelStreamError<R> {
-    this.#receiver?.abandon();
-    this.#receiver = undefined;
+    this.close();
     return error;
   }
 
-  /** Read nothing more: the far end is told. */
-  abandon(): void {
-    this.#receiver?.abandon();
+  /** Read nothing more: the channel is let go of, and its cancel sent where it has one and has not finished. */
+  close(): void {
+    this.#receiver?.letGo();
     this.#receiver = undefined;
   }
 
-  /** Reading to the end; leaving the loop early abandons the rest. */
+  /** Reading to the end; leaving the loop early closes it. */
   async *[Symbol.asyncIterator](): AsyncIterator<T> {
     try {
       for (;;) {
@@ -86,7 +87,7 @@ export class ChannelStream<T, R> implements AsyncIterable<T> {
         yield item;
       }
     } finally {
-      this.abandon();
+      this.close();
     }
   }
 }

@@ -10,7 +10,7 @@ import { UnaryError } from "./error.js";
  * the first frame on it, a channel response, read by `answered`; a
  * finish before any answer is `unanswered`; a refusal is the
  * `refused` error carrying it. What follows the answer — the finish
- * — is left unread.
+ * — is taken and let go of: a channel answered once has no cancel.
  */
 export async function unary<T, R>(handle: Handle, scope: number, payload: Uint8Array, answered: Answered<T, R>): Promise<T> {
   let channel;
@@ -19,9 +19,9 @@ export async function unary<T, R>(handle: Handle, scope: number, payload: Uint8A
   } catch (cause) {
     throw new UnaryError<R>("send", cause);
   }
-  // One frame is the answer; the finish behind it is read by nobody.
+  // One frame is the answer; the finish behind it is taken and let go of.
   const bytes = await channel.responseReceiver.next();
-  channel.responseReceiver.abandon();
+  channel.responseReceiver.disarm();
   if (bytes === undefined) {
     throw new UnaryError<R>("closed");
   }

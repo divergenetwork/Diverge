@@ -11,8 +11,8 @@ import * as response from "../server/response/index.js";
 /**
  * Send the request and hand back its answer — each item a
  * `response.Item`, a body with its bytes — and the `Api` that
- * writes its body and cancels it. Leaving the stream early abandons the
- * scope, which drops the request too.
+ * writes its body and cancels it. Leaving the stream early lets go of it,
+ * which sends its cancel: the daemon drops the request.
  */
 export async function execute(handle: Handle, frame: request.Frame): Promise<[ExecuteStream<response.Item>, Api]> {
   const scope = await open(handle, frame, request.encode);
@@ -48,7 +48,7 @@ export class Api {
     return this.#send("end", true);
   }
 
-  /** Drop the request; the scope's finish, its answer, arrives on the answer. */
+  /** Drop the request where the cancel arrives; the scope's finish follows on the answer, and nothing else. */
   cancel(): Promise<void> {
     return this.#send("cancel", false);
   }
@@ -60,7 +60,7 @@ export class Api {
       if (wait) {
         await channel.responseReceiver.next();
       }
-      channel.responseReceiver.abandon();
+      channel.responseReceiver.letGo();
     } catch (error) {
       if (error instanceof SendError && error.kind === "scope") {
         return;

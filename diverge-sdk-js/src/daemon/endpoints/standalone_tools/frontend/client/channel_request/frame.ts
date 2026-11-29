@@ -1,6 +1,7 @@
 // The channels a client opens on a frontend request.
 
 import { tagged } from "../../../../../../wire/encode.js";
+import { scope, type Cancels } from "../../../../../../wire/cancel.js";
 
 /**
  * What a client puts into a frontend request: `body`, tag `0`, a piece
@@ -26,3 +27,9 @@ export function encode(frame: Frame): Uint8Array {
   }
   return tagged(BODY, frame.body);
 }
+
+/**
+ * What the request says of cancels (see `wire/cancel.ts`): `cancel`
+ * ends its scope, and none of its channels is cancelled apart from it.
+ */
+export const CANCELS: Cancels = scope(CANCEL);

@@ -9,9 +9,11 @@ import { open } from "./one_shot.js";
 
 /**
  * An answer not yet come: a message sent and not yet taken, say.
- * `wait` reads it, or the finish with none before it; `cancel` asks
- * the daemon to finish the scope instead, and whether an answer comes
- * then says which came first.
+ * `wait` reads it, or the finish with none before it; `cancel` ends
+ * the scope where the cancel arrives. Nothing is sent on a cancelled
+ * scope but its finish, so a cancel says nothing of whether the
+ * message had been taken: an answer the daemon sent before the cancel
+ * arrived is still read by `wait`, and none comes after it.
  */
 export class Pending<A> {
   readonly #scope: Scope;
@@ -30,19 +32,19 @@ export class Pending<A> {
    * 1. A response: the answer, decoded, whichever it is; the finish
    *    after it is read by nobody.
    * 2. The finish: no answer before it — the bare finish, `null`. A
-   *    cancel in time ends a scope so, and so does a request the
-   *    daemon could not serve. A cancel too late changes nothing, and
-   *    the answer comes as rule 1.
+   *    cancel ends a scope so, and so does a request the daemon could
+   *    not serve.
    * 3. Any other frame: the `misrouted` error.
    * 4. Nothing, the connection gone: the `closed` error.
    */
   async wait(): Promise<A | null> {
     const scope = this.#scope;
-    // One frame decides; the rest is read by nobody, and the server is
-    // told so.
-    scope.requestReceiver.abandon();
+    // One frame decides. The scope's requests are read by nobody, and
+    // the finish that follows an answer is taken and let go of, with
+    // no cancel: nothing is left to stop.
+    scope.requestReceiver.letGo();
     const bytes = await scope.responseReceiver.next();
-    scope.responseReceiver.abandon();
+    scope.responseReceiver.disarm();
     if (bytes === undefined) {
       throw new OneShotError("closed");
     }
@@ -66,7 +68,7 @@ export class Pending<A> {
     }
   }
 
-  /** Ask the daemon to finish the scope without it. */
+  /** End the scope where the cancel arrives, whether or not the answer was sent. */
   cancel(): Promise<void> {
     return this.#cancel.cancel();
   }

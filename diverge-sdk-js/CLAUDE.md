@@ -124,7 +124,8 @@ tag table is stated once, in the module, as the Rust states it.
   exchange over one of `daemon/client`'s shapes — `one_shot`
   returning the response frame, `stream.executeCancellable`
   returning the stream and its `Cancel`, `pending`, `stream.execute`
-  for a download, which has no cancel, and `upload`, whose `execute`
+  for a download, whose cancel is sent by letting go of the stream,
+  and `upload`, whose `execute`
   takes a `Source` as well: the function asked for each file's
   content, a `Uint8Array` or an async iterable of them.
 - `server/channel_request/frame.ts` on an upload: what the daemon
@@ -186,10 +187,14 @@ transport is structurally typed, so this package never imports
 included: each proxy channel ends with one empty message, and a
 command's refusal carries its kind (`wire/proxy/commands.ts`).
 Every stream is one frame ahead on either handle: a receiver credits
-its sender as its consumer takes each frame, and abandoning it — a
-loop left early, a one-shot read — tells the far end
-(`wire/client/window.ts`); through the proxy, the page's
-`wire_took` and `wire_dropped` carry those words to Rust.
+its sender as its consumer takes each frame (`wire/client/window.ts`),
+and a credit says that and nothing else. Letting go of a reader before
+its finish — a loop left early, `close` — sends the cancel of what it
+read, where there is one: the request's own for a scope's answer, the
+channel's own for a channel that has one (`wire/cancel.ts`); a reader
+of a one-answer request takes its finish and sends nothing. Through
+the proxy, the page's `wire_took` and `wire_dropped` carry those to
+Rust, whose reader, dropped, sends the cancel.
 `wire.proxy.status` and `reset` are the link's two commands; the
 Rust side of all eight is the Rust SDK's `tauri_proxy` (feature
 `tauri-proxy`).

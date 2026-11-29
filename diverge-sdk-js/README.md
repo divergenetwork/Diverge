@@ -25,7 +25,7 @@ ESM only; Node 22.18 or later, or any runtime with a global
 A handle is where requests go. There are two makers, and nothing
 above them tells the difference.
 
-**Over the wire.** `wire.client.dial(address, authenticator)` opens a
+**Over the wire.** `wire.client.dial(address, authenticator, daemon.endpoints.cancels)` opens a
 WebSocket to the daemon — `ws://<address>/` when the address carries
 no scheme, port 14980 by default — makes the handshake, and returns a
 handle that speaks the protocol itself. This is the handle for Node,
@@ -107,7 +107,7 @@ refusal carries its kind — is stated in
 | `wire_channel_response` | `scope`, `channel`, `payload` | nothing |
 | `wire_channel_response_finish` | `scope`, `channel` | nothing |
 | `wire_took` | `channel`, a channel's id | nothing |
-| `wire_dropped` | `channel`, a channel's id | nothing |
+| `wire_dropped` | `channel`, a channel's id: the page lets go of it before its finish, and its cancel is sent | nothing |
 | `wire_status` | none | a `WireStatus` |
 | `wire_reset` | none | nothing |
 
@@ -122,7 +122,7 @@ an answer.
 ```ts
 import { daemon, shared, wire } from "@diverge/sdk";
 
-const handle = await wire.client.dial("127.0.0.1:" + daemon.DEFAULT_PORT, authenticator);
+const { handle } = await wire.client.dial("127.0.0.1:" + daemon.DEFAULT_PORT, authenticator, daemon.endpoints.cancels);
 
 // One answer.
 const answer = await daemon.endpoints.accounts.get.client.execute(handle, { account: { issuer: "https://auth.example.com", subject: "ci" } });

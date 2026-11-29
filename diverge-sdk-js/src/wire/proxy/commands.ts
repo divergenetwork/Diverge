@@ -33,8 +33,12 @@
 // A CHANNEL IS PACED BY THE PAGE. A frame crosses only after the page
 // took the one before it: `wire_took(channel)`, the channel's id,
 // after each frame its consumer takes, the finish included.
-// `wire_dropped(channel)` reads no more: the forwarding ends and the
-// far end is told. Neither is refused.
+// `wire_dropped(channel)` lets go of what the channel carried before
+// its finish: the forwarding ends and the Rust side's reader is
+// dropped, which sends the cancel of what it read where there is one —
+// the request's own for a scope's answer, the channel's own for a
+// channel that has one, nothing for a scope's requests. Neither is
+// refused.
 //
 // A REFUSAL. A command that cannot send rejects with a `Refusal`:
 // `{ "kind": "connection" | "scope", "message": string }`, the Rust
@@ -78,7 +82,7 @@ export const WIRE_CHANNEL_RESPONSE_FINISH = "wire_channel_response_finish";
 export const WIRE_STATUS = "wire_status";
 /** The page took a frame off a channel: the next may come. */
 export const WIRE_TOOK = "wire_took";
-/** The page reads a channel no more: its forwarding ends, and the far end is told. */
+/** The page lets go of a channel before its finish: its forwarding ends, and its cancel is sent where it has one. */
 export const WIRE_DROPPED = "wire_dropped";
 /** `()`: back to not yet dialled. */
 export const WIRE_RESET = "wire_reset";

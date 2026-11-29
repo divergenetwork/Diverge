@@ -1,6 +1,7 @@
 // The channels a caller opens on a read scope.
 
 import { tagged } from "../../../../../../wire/encode.js";
+import { channelCancel, scope, withChannels, type Cancels } from "../../../../../../wire/cancel.js";
 import * as blob from "../../../../../../shared/containers/oci/blob/request/request.js";
 import * as manifest from "../../../../../../shared/containers/oci/manifest/request/request.js";
 import * as prove from "../../../../../../shared/containers/oci/prove/request/request.js";
@@ -16,12 +17,13 @@ import * as prove from "../../../../../../shared/containers/oci/prove/request/re
  * | `0` | `oci_manifest`: a manifest by digest; one frame, or the empty finish |
  * | `1` | `oci_blob`: a blob by digest; pieces, each appending, then the finish |
  * | `2` | `oci_prove`: the proof over the image; one frame of 32 bytes, or the empty finish |
- * | `3` | `cancel`: carries nothing, and nothing answers on its channel; the scope's finish does |
+ * | `3` | `cancel`: carries nothing; the scope's cancel, needing no room and acted on where it arrives: a bare finish answers its channel, then the scope's finish, and nothing else |
  * | `4` | `info`: carries nothing; one frame, the image's `/.diverge/DIVERGE.md` parsed, that it ships none, an error, or that it is too large |
  * | `5` | `icon_svg`: carries nothing; one frame, the image's `/.diverge/icon.svg`, that there is none, an error, or that it is too large |
  * | `6` | `icon_512`: the same, of `/.diverge/icon-512.png` |
  * | `7` | `icon_64`: the same, of `/.diverge/icon-64.png` |
  * | `8` | `enough`: carries nothing; a daemon looks no further, lets go of every source it has not kept and settles the scope; answered with the finish alone. A provider, which looks once, does nothing |
+ * | `9` | `oci_blob_cancel`: the number of an `oci_blob` channel, a `u32` big-endian; that blob's cancel, needing no room and acted on where it arrives: a bare finish answers it, and the blob's channel ends with its finish and nothing more |
  */
 export type Frame =
   | { readonly oci_manifest: manifest.Request }
@@ -32,7 +34,8 @@ export type Frame =
   | "icon_svg"
   | "icon_512"
   | "icon_64"
-  | "enough";
+  | "enough"
+  | { readonly oci_blob_cancel: number };
 
 const OCI_MANIFEST = 0;
 const OCI_BLOB = 1;
@@ -43,8 +46,9 @@ const ICON_SVG = 5;
 const ICON_512 = 6;
 const ICON_64 = 7;
 const ENOUGH = 8;
+const OCI_BLOB_CANCEL = 9;
 
-/** One byte of tag, then the ask's own JSON; the cancel, the info and the three icons are the tag alone. */
+/** One byte of tag, then the ask's own JSON; the cancel, the info and the three icons are the tag alone; a blob's cancel, the tag and the channel's number. */
 export function encode(frame: Frame): Uint8Array {
   if (frame === "cancel") {
     return Uint8Array.of(CANCEL);
@@ -64,6 +68,9 @@ export function encode(frame: Frame): Uint8Array {
   if (frame === "enough") {
     return Uint8Array.of(ENOUGH);
   }
+  if ("oci_blob_cancel" in frame) {
+    return channelCancel(OCI_BLOB_CANCEL, frame.oci_blob_cancel);
+  }
   if ("oci_manifest" in frame) {
     return tagged(OCI_MANIFEST, manifest.encode(frame.oci_manifest));
   }
@@ -72,3 +79,9 @@ export function encode(frame: Frame): Uint8Array {
   }
   return tagged(OCI_PROVE, prove.encode(frame.oci_prove));
 }
+
+/**
+ * What the request says of cancels (see `wire/cancel.ts`): `cancel`
+ * ends its scope, and an `oci_blob` channel has a cancel of its own.
+ */
+export const CANCELS: Cancels = withChannels(scope(CANCEL), [[OCI_BLOB, OCI_BLOB_CANCEL]]);

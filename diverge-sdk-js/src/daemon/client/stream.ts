@@ -10,9 +10,11 @@ import { open } from "./one_shot.js";
 /**
  * The responses on a scope, each decoded, until the finish — which
  * ends the iteration and is never an item. The connection ending
- * first is the `closed` error; there is no timeout, since a quiet
- * scope is a scope still running. A stream that is not read grows a
- * queue nobody drains: read what you asked for, or cancel it.
+ * first is the `closed` error; a quiet scope is a scope still
+ * running. Leaving the loop before the finish — `break`, `return`, a
+ * throw — or `close`, lets go of the stream, which sends its
+ * request's cancel where it has one (see `wire/cancel.ts`): the
+ * daemon stops the work where the cancel arrives.
  */
 export class ExecuteStream<T> implements AsyncIterable<T> {
   readonly #scope: Scope;
@@ -27,16 +29,19 @@ export class ExecuteStream<T> implements AsyncIterable<T> {
     this.#scope = scope;
     this.#decode = decode;
     // A stream reads its answers alone: the server's channel requests
-    // are read by nobody, and the server is told so — unless the
-    // caller reads them itself.
+    // are read by nobody, unless the caller reads them itself.
     if (!asked) {
-      scope.requestReceiver.abandon();
+      scope.requestReceiver.letGo();
     }
   }
 
-  /** Read nothing more: the daemon is told, and its sends on the scope cost nothing. */
-  abandon(): void {
-    this.#scope.responseReceiver.abandon();
+  /**
+   * Read nothing more: the stream is let go of, and where it has not
+   * finished its request's cancel is sent. Closing it twice, or after
+   * its finish, is nothing.
+   */
+  close(): void {
+    this.#scope.responseReceiver.letGo();
   }
 
   /** The scope's number, for a cancel. */
@@ -70,7 +75,7 @@ export class ExecuteStream<T> implements AsyncIterable<T> {
     }
   }
 
-  /** Reading to the end; leaving the loop early abandons the rest. */
+  /** Reading to the end; leaving the loop early closes it. */
   async *[Symbol.asyncIterator](): AsyncIterator<T> {
     try {
       for (;;) {
@@ -81,7 +86,7 @@ export class ExecuteStream<T> implements AsyncIterable<T> {
         yield item;
       }
     } finally {
-      this.abandon();
+      this.close();
     }
   }
 }
@@ -94,8 +99,9 @@ export async function execute<Q, T>(handle: Handle, request: Q, encode: Encode<Q
 
 /**
  * Send `request` and hand back its stream of answers and the cancel
- * that ends it: one channel request on the scope, after which the
- * daemon finishes the scope and what was sent before stands.
+ * that ends it: one channel request on the scope, which the daemon
+ * acts on where it arrives, finishing the scope, and what was sent
+ * before it arrived stands.
  */
 export async function executeCancellable<Q, T>(
   handle: Handle,

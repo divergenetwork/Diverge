@@ -5,7 +5,7 @@ import { HEADER_LEN, splitHeader } from "../frame/header.js";
 import type { Connection } from "../connection.js";
 import type { Receiver } from "./receiver.js";
 import type { Registry } from "./registry.js";
-import { DEPTH, REQUESTS, REQUESTS_ABANDONED, Window } from "./window.js";
+import { DEPTH, REQUESTS, RESPONSES, Window } from "./window.js";
 
 /**
  * One connection's inbound half. Reads frames and forwards each one
@@ -13,8 +13,9 @@ import { DEPTH, REQUESTS, REQUESTS_ABANDONED, Window } from "./window.js";
  * a response or its finish to the scope's own, a channel request the
  * server opens to the scope's request receiver — its window made
  * first, for whoever answers it — and a channel response or its finish
- * to the channel this end opened. A credit is applied to the window it
- * names. A frame whose scope or channel is not open is dropped, as is
+ * to the channel this end opened. A credit gives room to the window it
+ * names; one of a kind this revision does not know is nothing. A frame
+ * whose scope or channel is not open is dropped, as is
  * a runt; an auth frame after the handshake ends the loop; a frame
  * that finds its receiver full broke the credit rules and ends the
  * connection. When the loop ends every receiver closes and every
@@ -66,11 +67,11 @@ export class Router {
             break;
           case CREDIT: {
             const kind = bytes[HEADER_LEN];
-            if (kind === undefined) {
-              break;
+            if (kind === REQUESTS) {
+              entry.asked.credit();
+            } else if (kind === RESPONSES) {
+              entry.answers.get(channel)?.credit();
             }
-            const window = kind === REQUESTS || kind === REQUESTS_ABANDONED ? entry.asked : entry.answers.get(channel);
-            window?.apply(kind);
             break;
           }
           default:
@@ -87,7 +88,11 @@ export class Router {
   }
 }
 
-/** File a frame (rules 5 and 6 in `window.ts`): `false` if its receiver was full. */
+/**
+ * File a frame (rule 7 in `window.ts`): `false` if its receiver was
+ * full. A receiver that is closed, its reader having let go, takes
+ * nothing and gives no room back.
+ */
 function file(receiver: Receiver<Uint8Array> | undefined, bytes: Uint8Array): boolean {
   if (receiver === undefined || receiver.closed) {
     return true;

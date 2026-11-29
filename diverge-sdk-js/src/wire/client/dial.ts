@@ -1,5 +1,6 @@
 // Dialling a daemon: the socket, the handshake, the two halves.
 
+import type { Protocol } from "../cancel.js";
 import { encodeClientFrame } from "../frame/client.js";
 import { Connection } from "../connection.js";
 import type { Authenticator, Peer } from "./authenticator.js";
@@ -27,8 +28,13 @@ export function url(address: string): string {
  * put on, and the daemon, verified. A socket that could
  * not be made is a `ConnectionError`; a handshake that did not
  * complete, a `HandshakeError`, the socket closed.
+ *
+ * `protocol` is what each request the connection carries says of
+ * cancels (see `../cancel.ts`): for a daemon, `daemon.endpoints.cancels`.
+ * It arms every reader the handle gives back with the cancel it sends
+ * when it is let go of.
  */
-export async function dial(address: string, authenticator: Authenticator): Promise<{ handle: SocketHandle; peer: Peer }> {
+export async function dial(address: string, authenticator: Authenticator, protocol: Protocol): Promise<{ handle: SocketHandle; peer: Peer }> {
   const connection = await Connection.open(url(address));
   const peer = await authorize(connection, authenticator);
   // A credit lost to a socket that is closing is nothing: the
@@ -42,5 +48,5 @@ export async function dial(address: string, authenticator: Authenticator): Promi
   });
   const router = new Router(connection, registry);
   void router.run();
-  return { handle: new SocketHandle(connection, registry), peer };
+  return { handle: new SocketHandle(connection, registry, protocol), peer };
 }

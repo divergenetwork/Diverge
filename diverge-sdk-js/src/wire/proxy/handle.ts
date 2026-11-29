@@ -4,6 +4,7 @@ import type { Channel } from "../client/channel.js";
 import { SendError } from "../client/error.js";
 import type { Handle } from "../client/handle.js";
 import { Receiver } from "../client/receiver.js";
+import { finishes } from "../client/registry.js";
 import type { Scope } from "../client/scope.js";
 import { WIRE_CHANNEL_REQUEST, WIRE_CHANNEL_RESPONSE, WIRE_CHANNEL_RESPONSE_FINISH, WIRE_DROPPED, WIRE_REQUEST, WIRE_TOOK, bytesOf, refusalKind } from "./commands.js";
 import type { Transport } from "./transport.js";
@@ -21,12 +22,15 @@ import type { Transport } from "./transport.js";
 function feeding(transport: Transport): [Receiver<Uint8Array>, unknown] {
   const channel = transport.channel<unknown>();
   // The page's words about what it read (see `client/window.ts`): every
-  // frame taken lets the next across; abandoning ends the forwarding.
+  // frame taken lets the next across; letting go before the finish
+  // ends the forwarding, and the Rust side's reader, dropped, sends
+  // the cancel of what it read where there is one (see `../cancel.ts`).
   // A word that fails is the link gone, which ends the channel anyway.
   const say = (command: string) => {
     transport.invoke(command, { channel: channel.id }).catch(() => undefined);
   };
-  const receiver = new Receiver<Uint8Array>({ took: () => say(WIRE_TOOK), abandoned: () => say(WIRE_DROPPED) });
+  const receiver = new Receiver<Uint8Array>({ took: () => say(WIRE_TOOK), finishes });
+  receiver.arm(() => say(WIRE_DROPPED));
   channel.onmessage = (message) => {
     const bytes = bytesOf(message);
     if (bytes.length === 0) {

@@ -2,6 +2,7 @@
 
 import { json, tagged } from "../../../../../../wire/encode.js";
 import type { Open } from "../../../../../../shared/containers/terminal/open/open.js";
+import { scope, type Cancels } from "../../../../../../wire/cancel.js";
 
 /**
  * What a client asks the daemon for while a terminal is open: `close`,
@@ -28,3 +29,9 @@ export function encode(frame: Frame): Uint8Array {
   }
   return tagged(RESIZE, json(frame.resize));
 }
+
+/**
+ * What the request says of cancels (see `wire/cancel.ts`): `close`
+ * ends its scope, and none of its channels is cancelled apart from it.
+ */
+export const CANCELS: Cancels = scope(CLOSE);
