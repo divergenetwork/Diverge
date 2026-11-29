@@ -51,7 +51,7 @@ bytes = { version = "1.12.2", default-features = false }
 # carries it.
 chrono = { version = "0.4.45", default-features = false, features = ["std", "clock", "serde"] }
 # `StreamExt`, for the session's scopes as they arrive.
-futures-util = { version = "0.3.34", default-features = false, features = ["alloc"] }
+futures-util = { version = "0.3.34", default-features = false, features = ["alloc", "std"] }
 # A minted key, and its hash, as text.
 hex = "0.4.3"
 # The bytes of a minted key.

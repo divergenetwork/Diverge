@@ -1,13 +1,14 @@
 //! The agent's conversation, off the run into its log; and the two
 //! words that bracket each loop.
 
+use std::panic::AssertUnwindSafe;
 use std::sync::Arc;
 
 use diverge_sdk::daemon::agent_log::{self as log, Item};
 use diverge_sdk::provider::endpoints::containers::agents::run::client::execute::{Event, ExecuteStream};
 use diverge_sdk::provider::endpoints::containers::agents::run::server::response::AgenticLoopChunk;
 use diverge_sdk::provider::endpoints::containers::client::WaitError;
-use futures_util::StreamExt as _;
+use futures_util::{FutureExt as _, StreamExt as _};
 use tokio::sync::oneshot;
 
 use super::lifecycle::{self, End};
@@ -33,7 +34,52 @@ use crate::store::AgentId;
 /// failure kept as an `Error` item and the run failed. The end is
 /// handed to a task of its own — see
 /// [`end_agent`](stop::end_agent).
-pub async fn pump(daemon: Arc<Daemon>, run: Arc<AgentRun>, mut stream: ExecuteStream) {
+///
+/// The pump is the one owner of the run's stream, so the run is let go
+/// of only where this says. The rules:
+///
+/// 1. **The stream ends: the run ends.** Its finish, the connection, a
+///    frame that cannot be read, the provider's error: each is the end
+///    of the run, kept as above, and the run taken down.
+/// 2. **The pump is aborted: the run was stopped.** Only the run's own
+///    end aborts it — [`down_agent`](stop::ended_agent), once the run is
+///    no longer live — and that end has already told the container to
+///    stop; the stream dropped with the task sends nothing more of use.
+/// 3. **The pump panics: the run failed.** The stream is dropped as the
+///    panic unwinds, which sends the run's cancel, and the end is kept
+///    as a failure, an `Error` item in the log first, and the run taken
+///    down, as any other failure is: a run whose stream is gone is
+///    never left live.
+/// 4. **Nothing else lets the stream go.** It is moved into the pump
+///    once, when the run is live, and read here and nowhere else.
+pub async fn pump(daemon: Arc<Daemon>, run: Arc<AgentRun>, stream: ExecuteStream) {
+    // Rules 1 and 3.
+    let ended = match AssertUnwindSafe(read(&daemon, &run, stream)).catch_unwind().await {
+        Ok(ended) => ended,
+        Err(_) => {
+            let words = "the daemon's reader of the run panicked".to_string();
+            let _ = append(
+                &daemon,
+                &run,
+                Item::Error(log::Error {
+                    r#type: Default::default(),
+                    error: diverge_sdk::shared::error::Error(serde_json::json!({
+                        "kind": "run",
+                        "error": words,
+                    })),
+                }),
+            )
+            .await;
+            Ended::Failed(words)
+        }
+    };
+    run.end_as(End::Unexpected(ended.reason())).await;
+    stop::end_agent(daemon, run);
+}
+
+/// Rule 1 of [`pump`]: the stream read to its end, and how it ended.
+async fn read(daemon: &Arc<Daemon>, run: &Arc<AgentRun>, mut stream: ExecuteStream) -> Ended {
+    let (daemon, run) = (daemon.as_ref(), run.as_ref());
     let mut ended = Ended::Finished;
     while let Some(event) = stream.next().await {
         match event {
@@ -105,8 +151,7 @@ pub async fn pump(daemon: Arc<Daemon>, run: Arc<AgentRun>, mut stream: ExecuteSt
             }
         }
     }
-    run.end_as(End::Unexpected(ended.reason())).await;
-    stop::end_agent(daemon, run);
+    ended
 }
 
 /// Where the numbering of the agent's structured decisions stands,
