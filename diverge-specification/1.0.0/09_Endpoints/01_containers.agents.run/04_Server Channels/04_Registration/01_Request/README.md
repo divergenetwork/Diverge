@@ -1,0 +1,133 @@
+---
+summary: 'The payload of the channel request the server sends: the tag byte 3 and the ask, the run’s id, the dependency tool templates and the declaration of secrets as JSON.'
+files:
+  frame: diverge-sdk-rs/src/provider/endpoints/containers/agents/run/server/channel_request/frame.rs
+  request: diverge-sdk-rs/src/shared/containers/registration/request/request.rs
+  template: diverge-sdk-rs/src/shared/containers/dependencies/template.rs
+  mount: diverge-sdk-rs/src/shared/containers/dependencies/mount.rs
+  dependencies_mode: diverge-sdk-rs/src/shared/containers/dependencies/mode.rs
+  scope: diverge-sdk-rs/src/shared/containers/dependencies/scope.rs
+  declaration: diverge-sdk-rs/src/shared/containers/secrets/declaration.rs
+  secrets_mode: diverge-sdk-rs/src/shared/containers/secrets/mode.rs
+---
+
+```text
+[3][request JSON …]
+```
+
+- **`id`.** A string: the id of the run the container is registered
+  for, as the server minted it and as the response carries it after
+  the channel has ended and the values have been fed. The server has
+  entered the container among those it runs when it sends this, so a
+  [containers.fuse_serve](../../../../03_containers.fuse_serve/) naming the id is
+  answered while the channel is open.
+- **`dependencies`.** An array of dependency tool templates, in the
+  order the program declared them; absent when empty. Each is an
+  object of five members, the members of its mode, and two that may
+  be absent: `image`, an object of `digest` and `references` as the
+  [request](../../../../02_containers.tools.run/01_Request/) of a tools run
+  names one; `memory` and `disk`, limits in bytes as that request
+  states them; `arguments`, any JSON value, the `arguments` of that
+  request; `secrets`, an array of strings, the names of the secrets
+  the tool's image needs, each a name the agent's template declares,
+  whose values the client supplies when it answers the tool's own
+  registration — absent when empty; `mode`, the string `lazy` or
+  `eager`, which mode the dependency is in, with that mode's own
+  members flat beside it; `scope`, the string `instance`, `template`
+  or `global`, which both modes carry. A template carries no permissions: the
+  tool's own program declares them at the tool's own registration.
+  The volumes of a tools run are not here: the client chooses them.
+  The server relays every member and reads none.
+- **`secrets`.** A JSON object whose every member is a secret's name,
+  as the container's template declares it, to the mode the program
+  takes it in, the string `fixed` or `rotating`, in the order the
+  program declared them; absent when empty. A `fixed` secret is read:
+  the client hands the container one value at every activation and
+  takes nothing back. A `rotating` secret is held: the client locks
+  one value to the container at every activation, and the container
+  hands it back, as the program leaves it, on the `Inactive` that
+  ends the loop. A name the template does not declare is the
+  registration's error, in the client's words. A name the template
+  declares and the declaration omits is a secret the program does
+  not take, and is never fed. The server relays the declaration as
+  the proxy sent it and reads none of it.
+- **`permissions`.** Absent. An agent container declares no
+  permissions, and the server carries none on an agents-run scope.
+- **`scope`.** The string `instance`, `template` or `global`: how far
+  the tool is shared, and its database scope with it — one tool and
+  one scope per agent that declares it, one per agent template whose
+  agents declare it, or one for every agent that declares it, from
+  whatever template. A template of either mode carries exactly one
+  `scope`, and a template with none does not parse.
+- **A lazy tool's members.** `scope`, and `fuse_file_mounts` and
+  `fuse_directory_mounts`, arrays of mounts, each an object of
+  `agent_path` and `tool_path`, both arrays of path components, a
+  file or a directory of the agent container the client serves live
+  at a path of the tool container, each absent when empty. A lazy
+  template names a mount only where its `scope` is `instance`. A
+  lazy template whose `scope` is `template` or `global` and which
+  names one or more mounts does not parse.
+- **An eager tool's members.** `scope` alone. An eager template
+  names no mount.
+- **The id of a template.** A template has no name. The client names
+  a dependency by the template's id: the lowercase hexadecimal
+  SHA-256 of the template as compact JSON with absent members
+  omitted, the image's `references` absent too, the keys of every
+  object sorted bytewise at every depth, the `arguments` and every
+  object inside them included, and the `secrets` included with their
+  names sorted bytewise. One image under different names is one
+  template. Two templates with one id are one dependency, and an
+  array that holds one id twice is refused by the client as its
+  error. The container calls the tool's tools by whatever names the
+  client's merged list shows.
+- **Malformed.** A channel request whose payload does not decode as
+  stated is answered by a channel response finish that no channel
+  response precedes, and the server does nothing else for it.
+
+The channel request is defined by `diverge-sdk-rs/src/provider/endpoints/containers/agents/run/server/channel_request/frame.rs`:
+
+```rust
+{{ frame }}
+```
+
+and by `diverge-sdk-rs/src/shared/containers/registration/request/request.rs`:
+
+```rust
+{{ request }}
+```
+
+and by `diverge-sdk-rs/src/shared/containers/dependencies/template.rs`:
+
+```rust
+{{ template }}
+```
+
+and by `diverge-sdk-rs/src/shared/containers/dependencies/mount.rs`:
+
+```rust
+{{ mount }}
+```
+
+and by `diverge-sdk-rs/src/shared/containers/dependencies/mode.rs`:
+
+```rust
+{{ dependencies_mode }}
+```
+
+and by `diverge-sdk-rs/src/shared/containers/dependencies/scope.rs`:
+
+```rust
+{{ scope }}
+```
+
+and by `diverge-sdk-rs/src/shared/containers/secrets/declaration.rs`:
+
+```rust
+{{ declaration }}
+```
+
+and by `diverge-sdk-rs/src/shared/containers/secrets/mode.rs`:
+
+```rust
+{{ secrets_mode }}
+```

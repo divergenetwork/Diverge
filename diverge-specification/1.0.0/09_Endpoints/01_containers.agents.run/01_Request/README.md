@@ -1,0 +1,116 @@
+---
+summary: 'The payload is the tag byte 0 followed by the request as JSON: the image, the template id, the limits, the mounts and the arguments; no secret rides it.'
+files:
+  frame: diverge-sdk-rs/src/provider/endpoints/containers/agents/run/client/request/frame.rs
+  container: diverge-sdk-rs/src/shared/containers/request/container.rs
+  image: diverge-sdk-rs/src/shared/containers/request/image.rs
+  volume_mount: diverge-sdk-rs/src/shared/containers/request/volume_mount.rs
+  fuse_mount: diverge-sdk-rs/src/shared/containers/request/fuse_mount.rs
+---
+
+The payload of the request is the tag byte followed by the container
+as JSON, read as [Notation](../../#notation) provides.
+
+```text
+[0][container JSON …]
+```
+
+- **`image`.** An object of two fields: `{"digest":…,"references":…}`.
+  `digest` is `<algorithm>:<hex>`, the manifest digest, which
+  identifies the image; `references` is an array of objects of
+  `registry` and `name`, each a registry host and a repository path
+  under which the bytes may be fetched, absent when empty, as
+  [images.read](../../23_images.read/01_Request/) states them. The
+  `image` is the form of the request of
+  [images.read](../../23_images.read/01_Request/), and is the request of
+  the run's [oci-has](../04_Server%20Channels/03_OCI%20has/) ask. The request
+  names no source: the server consults the sources in the order that
+  [Image sources](../../#image-sources) states for a run.
+- **`template`.** A string: the id of the template the container is
+  made from, as the client names it — an agent template's, a tool
+  template's, or a dependency tool template's. The server carries it
+  verbatim in the begin scope's request beside `arguments`, so the
+  container's program is told which template it runs as, and reads
+  it for nothing else.
+- **`memory`, `disk`.** Limits in bytes: the memory the container may
+  use, and the bytes the container may write to its own filesystem.
+  Neither governs a mount.
+- **`volume_mounts`.** Ordered; the server applies them in order.
+  `volume_name` is a `name` in the client's listing; `volume_relative_path`
+  and `container_path` are components. An empty `container_path`
+  names the root, which the server refuses. What becomes of the
+  changes the container makes to the volume is the volume's `mode`,
+  as the client's listing reports it: `persistent`, every change is
+  in the volume when the container ends; `ephemeral`, the volume is
+  as it was before the run, and the container sees the volume's
+  content as of its start; `read_only`, the container cannot change
+  it. `mode` is the mode the mount means the volume to have, one of
+  the strings `persistent`, `ephemeral` and `read_only`. A mount
+  does not change the volume's mode: a volume whose mode differs
+  from `mode` refuses the run, as the [response](../02_Response/) states. A request may name one
+  volume at several paths; it is one running container holding the
+  volume, and it
+  names one mode for it, a request naming it under two modes being
+  refused the same way.
+- **`fuse_file_mounts`, `fuse_directory_mounts`.** Each names a path
+  and an `id` the client chose. Every one is mounted before the id
+  is sent. A directory mount is a tree the client serves: every entry
+  beneath its root is created, written, renamed and removed by the
+  container, each change one ask to the client, and the root alone
+  cannot be removed or renamed. A file mount is one file, overwritten
+  in place and never removed, renamed or replaced. Whether a change
+  is allowed is the client's answer to the ask; the server enforces
+  nothing.
+- **Paths.** No component of any mount's path is empty, `.` or `..`.
+  No two mounts have one path. No mount lies inside another mount: a
+  volume mount inside a FUSE mount no more than a FUSE mount inside a
+  volume mount. No mount's path is the root.
+- **Ids.** No two FUSE mounts, on either list, have one `id`.
+
+- **`arguments`.** Any JSON value. The server relays it verbatim in
+  the begin request it opens on the proxy and does not read it. What
+  the value may be is what the image's `/.diverge/DIVERGE.md` states, which the
+  [info](../../23_images.read/03_Client%20Channels/05_Info/) channel of an
+  [images.read](../../23_images.read/) scope answers.
+- **No secret.** The request carries no secret, and the server holds
+  none. Which secrets the container's program takes is its own
+  answer at its registration, carried to the client on the
+  [registration](../04_Server%20Channels/04_Registration/)
+  channel; their values are the client's answer there and, after
+  every `Inactive`, on the
+  [secrets](../03_Client%20Channels/09_Secrets/) channel.
+
+- **Malformed.** A payload with no byte, a payload whose first byte
+  is not `0`, and a payload whose bytes after the tag do not
+  parse as the request are malformed. [Endpoints](../../) states
+  how a server answers a request it cannot read.
+
+The request is defined by `diverge-sdk-rs/src/provider/endpoints/containers/agents/run/client/request/frame.rs`:
+
+```rust
+{{ frame }}
+```
+
+The container is defined by `diverge-sdk-rs/src/shared/containers/request/container.rs`:
+
+```rust
+{{ container }}
+```
+
+and by `diverge-sdk-rs/src/shared/containers/request/image.rs`:
+
+```rust
+{{ image }}
+```
+
+and by `diverge-sdk-rs/src/shared/containers/request/volume_mount.rs`:
+
+```rust
+{{ volume_mount }}
+```
+
+and by `diverge-sdk-rs/src/shared/containers/request/fuse_mount.rs`:
+
+```rust
+{{ fuse_mount }}
+```

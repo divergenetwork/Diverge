@@ -4,7 +4,7 @@ The specification of the Diverge Provider Protocol, as Markdown.
 
 ## Layout
 
-- Each version is a folder: `1.0.1/`.
+- Each version is a folder: `1.0.0/`, `1.0.1/`.
 - Each section is a folder holding exactly one file, `README.md`, which is the section, and one folder for each section beneath it.
 - A section's folder is named `NN_<title>`. `NN` is its place among its siblings, two digits from `01`, so that folders sort in reading order.
 
