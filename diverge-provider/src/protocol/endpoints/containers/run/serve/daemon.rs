@@ -17,9 +17,10 @@ use super::super::run::Run;
 /// What comes back on it is every client frame the program sent, in
 /// order, each relayed onto the caller's channel as it arrives; the
 /// proxy's finish is the program's socket ended, and this finishes the
-/// caller's channel in turn. A caller that reads no more of its
-/// channel ends the relay as well: the proxy's half is dropped, which
-/// tells the proxy it is abandoned, and the channel is finished.
+/// caller's channel in turn. The caller's scope over ends
+/// the relay as well, and the channel is finished: the half has no
+/// cancel of its own, and the proxy's half ends with the program's
+/// socket or with the run.
 ///
 /// # An id nobody announced is answered, not held
 ///
@@ -35,7 +36,7 @@ pub(crate) async fn daemon(run: Arc<Run>, channel: u32, caller_id: u32) {
         loop {
             let frame = tokio::select! {
                 frame = program.next() => frame,
-                () = run.scope.answer_gone(channel) => break,
+                () = run.scope.cancelled(channel) => break,
             };
             let Some(Ok(frame)) = frame else {
                 break;

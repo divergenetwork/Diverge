@@ -148,7 +148,7 @@ async fn next<F: Family, S: Stream + Unpin>(stream: &mut S, ending: &Ending) -> 
     tokio::select! {
         item = stream.next() => Some(item),
         () = stopped => None,
-        () = ending.run.scope.answer_gone(ending.channel) => {
+        () = ending.run.scope.cancelled(ending.channel) => {
             ending.end::<F>().await;
             None
         }

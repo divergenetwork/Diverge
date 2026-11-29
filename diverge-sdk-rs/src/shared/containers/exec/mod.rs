@@ -19,9 +19,9 @@
 //! 4. The reader paces it, as every stream is paced (see
 //!    [`credit`](crate::wire::credit)): a reader that falls behind
 //!    fills the pipe, and the command waits on its write.
-//! 5. A cancel, the reader abandoning the stream, or the connection
-//!    ending kills the command's whole process group: it answers
-//!    nothing more.
+//! 5. A cancel — which a reader that lets go of the stream sends by
+//!    itself — or the connection ending kills the command's whole
+//!    process group: it answers nothing more.
 
 pub mod request;
 pub mod response;

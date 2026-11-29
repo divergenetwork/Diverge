@@ -43,8 +43,8 @@ const SHELLS: [&str; 2] = ["/bin/bash", "/bin/sh"];
 /// 4. When the shell exits, what remains in its process group is
 ///    killed, what the terminal still holds is sent, and `Exited` or
 ///    `Signaled` is last.
-/// 5. A cancel, the client gone, or the reader abandoning the stream
-///    kills the group at once: nothing more but the finish.
+/// 5. A cancel or the client gone kills the group at once: nothing
+///    more but the finish.
 pub async fn terminal(scope: ScopeHandle, frame: request::Frame) {
     let scope = Arc::new(scope);
     let size = frame.0;
@@ -130,7 +130,7 @@ pub async fn terminal(scope: ScopeHandle, frame: request::Frame) {
             },
             // Rule 5.
             () = stopped.notified() => return stop(&scope, &mut child, group, input).await,
-            () = scope.responses_gone() => return stop(&scope, &mut child, group, input).await,
+            _ = scope.over() => return stop(&scope, &mut child, group, input).await,
         }
     };
     input.abort();

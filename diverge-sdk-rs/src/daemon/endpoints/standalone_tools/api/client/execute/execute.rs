@@ -13,8 +13,8 @@ pub type OpenError = stream::OpenError<serde_json::Error>;
 pub type ExecuteStream = stream::ExecuteStream<response::Frame, response::FrameError>;
 
 /// Send the request: its answer, and the handle that writes its body
-/// and cancels it. Dropping the stream abandons the scope, which drops
-/// the request too.
+/// and cancels it. Dropping the stream before its finish sends the
+/// cancel, which drops the request too.
 pub async fn execute(handle: &Handle, request: &request::Frame) -> Result<(ExecuteStream, Api), OpenError> {
     let scope = one_shot::open::<request::Frame, ()>(handle, request).await.map_err(OpenError::from)?;
     let api = Api { handle: handle.clone(), scope: scope.scope };

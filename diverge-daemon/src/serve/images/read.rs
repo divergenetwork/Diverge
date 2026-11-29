@@ -113,7 +113,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
                 Some(bytes) => bytes,
                 None => break,
             },
-            () = scope.responses_gone() => break,
+            _ = scope.over() => break,
             Some(_) = tasks.join_next(), if !tasks.is_empty() => continue,
         };
         let Ok(ClientFrame::ChannelRequest { channel, payload, .. }) = ClientFrame::decode(&bytes) else {
@@ -133,6 +133,9 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
                 tasks.spawn(info(Arc::clone(&scope), Arc::clone(daemon), Arc::clone(&pulls), channel, digest.clone()));
             }
             Ok(channel_request::Frame::Cancel) => break,
+            // A blob's cancel is acted on where it arrives, and none is
+            // filed here: one that is named nothing open.
+            Ok(channel_request::Frame::OciBlobCancel(_)) => scope.send_channel_response_finish(channel).await,
             Ok(channel_request::Frame::Enough) => {
                 search.enough();
                 scope.send_channel_response_finish(channel).await;
@@ -152,7 +155,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
     // Rule 5.
     let gone = tokio::select! {
         () = drain(&mut tasks) => false,
-        () = scope.responses_gone() => true,
+        _ = scope.over() => true,
     };
     if gone {
         tasks.abort_all();
@@ -210,9 +213,18 @@ async fn manifest(scope: Arc<ScopeHandle>, pulls: Arc<images::Pulls>, channel: u
 }
 
 /// The blob's pieces, each split at the chunk size, then the finish.
+/// The client's cancel of the channel, or the scope over, lets the
+/// pieces go, which cancels the blob where it is read from.
 async fn blob(scope: Arc<ScopeHandle>, pulls: Arc<images::Pulls>, channel: u32, digest: String) {
     if let Some(mut pieces) = images::blob(&pulls, &digest).await {
-        while let Some(piece) = pieces.next().await {
+        loop {
+            let piece = tokio::select! {
+                piece = pieces.next() => piece,
+                () = scope.cancelled(channel) => break,
+            };
+            let Some(piece) = piece else {
+                break;
+            };
             for body in piece.chunks(CHUNK_SIZE) {
                 respond(&scope, channel, &oci::blob::response::Frame { body }).await;
             }

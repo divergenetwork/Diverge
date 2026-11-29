@@ -41,7 +41,7 @@ use crate::protocol::singles::Single;
 ///    asked again the same way. A manager that will not answer then
 ///    is the `Error`, last.
 /// 4. The finish, when the caller's [`Cancel`](channel_request::Frame::Cancel)
-///    arrives, the caller is gone or reads no more of the listing, or
+///    arrives, the caller's connection is gone, or
 ///    the error was sent. The connection's claim on its one listing,
 ///    held with the scope, goes before it — see [`Single`].
 ///
@@ -121,9 +121,9 @@ pub async fn handle<M>(
                     Err(_) => scope.send_channel_response_finish(channel).await,
                 }
             }
-            // The caller reads no more of the listing: abandoned, and
-            // over as at the cancel.
-            () = scope.responses_gone() => break,
+            // The scope is over: the caller cancelled the listing, or
+            // its connection ended.
+            _ = scope.over() => break,
         }
     }
     scope.send_response_finish().await;

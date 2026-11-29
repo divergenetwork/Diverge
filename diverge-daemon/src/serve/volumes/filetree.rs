@@ -15,11 +15,18 @@ use crate::volumes::{self, Found};
 
 /// Answer the filetree and finish the scope.
 pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon: &Daemon) {
-    let answer = match serve(frame, who, daemon).await {
-        Ok(answer) => answer,
-        Err(error) => Frame::Error(reply::failure(&error)),
+    // The client's cancel, or its connection gone, lets the walk go,
+    // which cancels it at its provider: nothing here is held across
+    // it, and nothing is answered but the finish.
+    let answer = tokio::select! {
+        answer = serve(frame, who, daemon) => Some(answer),
+        _ = scope.over() => None,
     };
-    reply::reply(&scope, &answer).await;
+    match answer {
+        Some(Ok(answer)) => reply::reply(&scope, &answer).await,
+        Some(Err(error)) => reply::reply(&scope, &Frame::Error(reply::failure(&error))).await,
+        None => {}
+    }
     scope.send_response_finish().await;
 }
 

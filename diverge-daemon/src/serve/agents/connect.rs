@@ -146,7 +146,9 @@ async fn answer(daemon: Arc<Daemon>, scope: Arc<ScopeHandle>, run: Arc<AgentRun>
     // the agent active does.
     let context = containers::mcp::Context { cause: Cause::Connect, ..run.context(&daemon) };
     match ask {
-        channel_request::Frame::Disconnect => {}
+        // Neither reaches here: the wire acts on both where they
+        // arrive.
+        channel_request::Frame::Disconnect | channel_request::Frame::McpNotificationsCancel(_) => {}
         // Rules 1, 2 and 4.
         channel_request::Frame::McpListTools(request) => {
             let frame = match containers::mcp::list_tools(&context, request.0).await {
@@ -178,7 +180,16 @@ async fn answer(daemon: Arc<Daemon>, scope: Arc<ScopeHandle>, run: Arc<AgentRun>
         }
         channel_request::Frame::McpNotifications(_) => {
             let mut stream = containers::mcp::notifications(&context).await;
-            while let Some(item) = stream.next().await {
+            // The client's cancel of the channel, or the scope over,
+            // lets the stream go, which stops it in every tool.
+            loop {
+                let item = tokio::select! {
+                    item = stream.next() => item,
+                    () = scope.cancelled(channel) => break,
+                };
+                let Some(item) = item else {
+                    break;
+                };
                 let frame = match item {
                     Ok(notification) => mcp::notifications::response::Frame::Notification(notification),
                     Err(error) => mcp::notifications::response::Frame::Error(error),

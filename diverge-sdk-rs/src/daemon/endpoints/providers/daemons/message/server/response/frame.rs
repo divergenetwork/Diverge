@@ -10,10 +10,10 @@ use crate::wire::encode::{Encode, Writer};
 /// A message's answer.
 ///
 /// Exactly one of these per scope, before the finish that ends it, or
-/// none at all: a cancel in time — before the message was sent through
-/// a provider, or while it waited there — ends the scope with the
-/// finish and no response before it, and a cancel after the receiver
-/// had it changes nothing. The answer comes when the fate is known,
+/// none at all: the client's cancel ends the scope where it arrives,
+/// with the finish and no response before it, and nothing says whether
+/// the receiver had taken the message. The answer comes when the fate
+/// is known,
 /// which may be long after the ask: a message waits for a provider with
 /// room, and then for the receiver's reader. A payload leads with one
 /// byte saying which — `0` for [`Delivered`](Self::Delivered), `1` for

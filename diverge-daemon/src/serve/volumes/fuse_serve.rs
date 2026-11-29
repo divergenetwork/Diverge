@@ -94,7 +94,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
                 Some(bytes) => bytes,
                 None => break,
             },
-            () = scope.responses_gone() => break,
+            _ = scope.over() => break,
             _ = served.wait() => break,
             Some(_) = tasks.join_next(), if !tasks.is_empty() => continue,
         };
@@ -115,7 +115,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
     // Rule 6.
     let gone = tokio::select! {
         () = drain(&mut tasks) => false,
-        () = scope.responses_gone() => true,
+        _ = scope.over() => true,
     };
     if gone {
         tasks.abort_all();
@@ -207,7 +207,7 @@ async fn filetree(scope: Arc<ScopeHandle>, served: Arc<ExecuteHandle>, channel: 
                     Some(bytes) => bytes,
                     None => break,
                 },
-                () = scope.responses_gone() => break,
+                _ = scope.over() => break,
             };
             match ServerFrame::decode(&bytes) {
                 Ok(ServerFrame::ChannelResponse { payload, .. }) => scope.send_channel_response(channel, payload).await,

@@ -14,22 +14,27 @@
 //! 4. The reader gives room back ([`Kind::Responses`],
 //!    [`Kind::Requests`]) when its consumer TAKES a frame off the queue,
 //!    not when the frame is filed. One frame is being worked on while the
-//!    next waits; that is the whole of "one ahead".
-//! 5. A reader that is dropped before its stream's finish says so
-//!    ([`Kind::ResponsesAbandoned`], [`Kind::RequestsAbandoned`]). From
-//!    then on its sender's sends on that stream return at once and send
-//!    nothing, and a frame already on its way is discarded on arrival.
-//!    A sender may wait for it ([`Window::gone`]) and stop its work.
-//! 6. A frame that arrives on a stream whose queue is full broke rule 2,
+//!    next waits; that is the whole of "one ahead". A credit says that
+//!    and nothing else.
+//! 5. A reader that reads no more sends nothing for it: its stream
+//!    stays open, and its sender holds no room. What stops a sender is
+//!    a cancel — see [`cancel`](crate::wire::cancel) — which is a frame
+//!    of the thing it stops, and which a reader that is let go of sends
+//!    of its own accord where its stream has one ([`Receiver::arm`]).
+//! 6. A cancel needs no room and never waits, as a finish does not: it
+//!    is not filed in a reader's queue, and is acted on where it
+//!    arrives.
+//! 7. A frame that arrives on a stream whose queue is full broke rule 2,
 //!    and ends the connection. A credit for a stream the sender does not
 //!    know — one that already ended — is nothing.
-//! 7. A scope that finishes, or a connection that ends, ends every
-//!    window under it, and a send waiting on one returns ([`Ended`]).
-//! 8. Opening a scope is not paced: a server pulls requests by polling
+//! 8. A scope that finishes or is cancelled, a channel that is
+//!    cancelled, or a connection that ends, ends every window under it,
+//!    and a send waiting on one returns ([`Ended`]).
+//! 9. Opening a scope is not paced: a server pulls requests by polling
 //!    its session.
-//! 9. A sender may wait for its room to come back without spending it
-//!    ([`Window::ready`]): room back is every frame it sent on the
-//!    stream taken by the reader's consumer (rule 4) — the receipt.
+//! 10. A sender may wait for its room to come back without spending it
+//!     ([`Window::ready`]): room back is every frame it sent on the
+//!     stream taken by the reader's consumer (rule 4) — the receipt.
 //!
 //! Which bounds memory, everywhere: what can sit in a queue is one frame
 //! and one finish per stream, and a frame is at most
@@ -46,7 +51,8 @@ use tokio::sync::watch;
 /// (rule 3).
 pub const DEPTH: usize = 2;
 
-/// What a credit says, as the one byte of its payload.
+/// What a credit says, as the one byte of its payload: room for one
+/// more frame, on one of the two kinds of stream.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
     /// Room for one more frame on the response stream the header names:
@@ -54,10 +60,6 @@ pub enum Kind {
     Responses = 0,
     /// Room for one more channel request in the scope.
     Requests = 1,
-    /// That response stream's reader reads nothing more.
-    ResponsesAbandoned = 2,
-    /// The scope's channel requests are read no more.
-    RequestsAbandoned = 3,
 }
 
 impl Kind {
@@ -66,8 +68,6 @@ impl Kind {
         match byte {
             0 => Some(Kind::Responses),
             1 => Some(Kind::Requests),
-            2 => Some(Kind::ResponsesAbandoned),
-            3 => Some(Kind::RequestsAbandoned),
             _ => None,
         }
     }
@@ -85,28 +85,53 @@ pub struct Credit {
     pub kind: Kind,
 }
 
-/// Why a send that waited will not happen (rule 7).
+/// A cancel a reader sends when it is let go of before its stream's
+/// finish (rule 5): the cancel of the scope it reads the answer of, or
+/// of the one channel it reads the answer on.
+///
+/// The epochs are what make a late one nothing. A scope's or a
+/// channel's number may be minted again once it has ended, and a cancel
+/// posted from a destructor is sent whenever the connection's pump gets
+/// to it; it is sent only while the scope, and the channel, are still
+/// the ones it was made for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Cancel {
+    /// The scope the cancel is sent in.
+    pub scope: u32,
+    /// Which opening of that scope's number it was made for.
+    pub epoch: u64,
+    /// The channel it cancels, and which opening of that number it was
+    /// made for; `None` for the scope's own cancel.
+    pub channel: Option<(u32, u64)>,
+    /// The channel request's payload that is the cancel.
+    pub payload: Bytes,
+}
+
+/// What a reader posts to its connection: a credit it owes, or the
+/// cancel it sends on being let go of.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Post {
+    /// Rule 4.
+    Credit(Credit),
+    /// Rule 5.
+    Cancel(Cancel),
+}
+
+/// Why a send will not happen (rule 8).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Ended {
-    /// The scope finished.
+    /// The scope finished; or, of one channel's window, its answer
+    /// did.
     Scope,
     /// The connection ended.
     Connection,
-}
-
-/// What a sender may do now.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Go {
-    /// Send the frame: its room is spent.
-    Send,
-    /// Send nothing: the reader is gone (rule 5).
-    Skip,
+    /// The stream's reader cancelled it: the scope, or the one channel.
+    Cancelled,
 }
 
 #[derive(Debug)]
 struct State {
     room: u32,
-    abandoned: bool,
     ended: Option<Ended>,
 }
 
@@ -124,13 +149,13 @@ impl Default for Window {
 impl Window {
     /// A stream's window as it opens: room for one frame (rule 1).
     pub fn new() -> Self {
-        Window(Arc::new(watch::Sender::new(State { room: 1, abandoned: false, ended: None })))
+        Window(Arc::new(watch::Sender::new(State { room: 1, ended: None })))
     }
 
-    /// Wait for room, and spend it (rule 2); or learn there is no reader
-    /// (rule 5) or no stream (rule 7). Cancel-safe: dropped while
-    /// waiting, nothing was spent.
-    pub async fn take(&self) -> Result<Go, Ended> {
+    /// Wait for room, and spend it (rule 2); or learn there is no
+    /// stream (rule 8). Cancel-safe: dropped while waiting, nothing was
+    /// spent.
+    pub async fn take(&self) -> Result<(), Ended> {
         let mut changes = self.0.subscribe();
         loop {
             let mut verdict = None;
@@ -138,12 +163,9 @@ impl Window {
                 if let Some(ended) = state.ended {
                     verdict = Some(Err(ended));
                     false
-                } else if state.abandoned {
-                    verdict = Some(Ok(Go::Skip));
-                    false
                 } else if state.room > 0 {
                     state.room -= 1;
-                    verdict = Some(Ok(Go::Send));
+                    verdict = Some(Ok(()));
                     true
                 } else {
                     false
@@ -158,41 +180,51 @@ impl Window {
         }
     }
 
-    /// Wait for room without spending it (rule 9): `true` once the
+    /// Wait for room without spending it (rule 10): `true` once the
     /// stream has room — every frame sent on it taken — and `false`
-    /// once its reader is gone (rule 5) or the stream ended (rule 7),
-    /// which outrank room as they do in [`take`](Self::take).
-    /// Cancel-safe: nothing is spent either way.
+    /// once the stream ended (rule 8), which outranks room as it does
+    /// in [`take`](Self::take). Cancel-safe: nothing is spent either
+    /// way.
     pub async fn ready(&self) -> bool {
         let mut changes = self.0.subscribe();
-        match changes.wait_for(|state| state.room > 0 || state.abandoned || state.ended.is_some()).await {
-            Ok(state) => !state.abandoned && state.ended.is_none(),
+        match changes.wait_for(|state| state.room > 0 || state.ended.is_some()).await {
+            Ok(state) => state.ended.is_none(),
             Err(_) => false,
         }
     }
 
-    /// Resolves once the stream's reader is gone — it abandoned the
-    /// stream (rule 5) — or the stream ended (rule 7): what a sender
-    /// whose work has a cost of its own, a running command, waits on to
-    /// stop it rather than go on into nothing.
-    pub async fn gone(&self) {
-        let mut changes = self.0.subscribe();
-        let _ = changes.wait_for(|state| state.abandoned || state.ended.is_some()).await;
+    /// Why the stream ended, once it has (rule 8); `None` while it is
+    /// open.
+    pub fn ended(&self) -> Option<Ended> {
+        self.0.borrow().ended
     }
 
-    /// A credit arrived: what it says, applied.
-    pub fn apply(&self, kind: Kind) {
-        match kind {
-            Kind::Responses | Kind::Requests => self.0.send_modify(|state| state.room += 1),
-            Kind::ResponsesAbandoned | Kind::RequestsAbandoned => self.0.send_modify(|state| state.abandoned = true),
+    /// Resolves once the stream has ended (rule 8), with why: what a
+    /// sender whose work has a cost of its own, a running command,
+    /// waits on beside that work to stop it.
+    pub async fn over(&self) -> Ended {
+        let mut changes = self.0.subscribe();
+        match changes.wait_for(|state| state.ended.is_some()).await {
+            Ok(state) => state.ended.unwrap_or(Ended::Connection),
+            Err(_) => Ended::Connection,
         }
     }
 
-    /// Rule 7. The first ending stands.
-    pub fn end(&self, why: Ended) {
-        self.0.send_modify(|state| {
+    /// A credit arrived: room for one more.
+    pub fn apply(&self, _: Kind) {
+        self.0.send_modify(|state| state.room += 1);
+    }
+
+    /// Rule 8. The first ending stands, and `true` is this call having
+    /// been it: what lets two ends of one stream — a handler finishing
+    /// it, a cancel arriving for it — settle between them which sends
+    /// its finish, so that exactly one does.
+    pub fn end(&self, why: Ended) -> bool {
+        self.0.send_if_modified(|state| {
+            let first = state.ended.is_none();
             state.ended.get_or_insert(why);
-        });
+            first
+        })
     }
 }
 
@@ -200,21 +232,16 @@ impl Window {
 /// stream they name.
 #[derive(Debug)]
 struct Grant {
-    outbox: UnboundedSender<Credit>,
+    outbox: UnboundedSender<Post>,
     scope: u32,
     channel: u32,
     requests: bool,
 }
 
 impl Grant {
-    fn post(&self, abandoned: bool) {
-        let kind = match (self.requests, abandoned) {
-            (false, false) => Kind::Responses,
-            (true, false) => Kind::Requests,
-            (false, true) => Kind::ResponsesAbandoned,
-            (true, true) => Kind::RequestsAbandoned,
-        };
-        let _ = self.outbox.send(Credit { scope: self.scope, channel: self.channel, kind });
+    fn post(&self) {
+        let kind = if self.requests { Kind::Requests } else { Kind::Responses };
+        let _ = self.outbox.send(Post::Credit(Credit { scope: self.scope, channel: self.channel, kind }));
     }
 }
 
@@ -228,25 +255,40 @@ fn finishes(frame: &Bytes) -> bool {
 pub type Filer = mpsc::Sender<Bytes>;
 
 /// A reader of one stream: whole frames, header included, in the order
-/// they arrived, with its credits sent as rules 4 and 5 say.
+/// they arrived, with its credits sent as rule 4 says.
 ///
 /// Read with [`recv`](Self::recv), [`poll_recv`](Self::poll_recv) or
 /// [`try_recv`](Self::try_recv), as a tokio receiver is. `None` is the
 /// end: after the finish, or with the connection.
+///
+/// # Letting go of it
+///
+/// A reader dropped, or [`close`](Self::close)d, before its stream's
+/// finish sends the cancel it was armed with ([`arm`](Self::arm)), once
+/// (rule 5). One that was armed with none sends nothing: its stream
+/// stays open, and its sender holds no room.
 #[derive(Debug)]
 pub struct Receiver {
     queue: mpsc::Receiver<Bytes>,
     grant: Grant,
     done: bool,
+    cancel: Option<Cancel>,
 }
 
 impl Receiver {
     /// A reader and the router's end of it, for the stream `(scope,
-    /// channel)` — its channel requests if `requests` — crediting
-    /// through `outbox`.
-    pub fn new(outbox: UnboundedSender<Credit>, scope: u32, channel: u32, requests: bool) -> (Filer, Receiver) {
+    /// channel)` — its channel requests if `requests` — posting through
+    /// `outbox`. Armed with no cancel.
+    pub fn new(outbox: UnboundedSender<Post>, scope: u32, channel: u32, requests: bool) -> (Filer, Receiver) {
         let (filer, queue) = mpsc::channel(DEPTH);
-        (filer, Receiver { queue, grant: Grant { outbox, scope, channel, requests }, done: false })
+        (filer, Receiver { queue, grant: Grant { outbox, scope, channel, requests }, done: false, cancel: None })
+    }
+
+    /// Give the reader the cancel it sends when it is let go of before
+    /// its stream's finish (rule 5): the one the stream's own protocol
+    /// defines for it.
+    pub fn arm(&mut self, cancel: Cancel) {
+        self.cancel = Some(cancel);
     }
 
     /// Rule 4 for a frame taken, and the end noted.
@@ -256,8 +298,19 @@ impl Receiver {
         }
         match taken {
             Some(frame) if finishes(frame) => self.done = true,
-            Some(_) => self.grant.post(false),
+            Some(_) => self.grant.post(),
             None => self.done = true,
+        }
+    }
+
+    /// Rule 5: the cancel, where there is one and the stream is not
+    /// over, once.
+    fn let_go(&mut self) {
+        if !self.done {
+            self.done = true;
+            if let Some(cancel) = self.cancel.take() {
+                let _ = self.grant.outbox.send(Post::Cancel(cancel));
+            }
         }
     }
 
@@ -288,28 +341,31 @@ impl Receiver {
         tried
     }
 
-    /// Read nothing more (rule 5): the sender is told, and what is
-    /// already queued may still be read.
+    /// Read nothing more: what is already queued may still be read, and
+    /// nothing more is filed. Rule 5, as a drop is.
     pub fn close(&mut self) {
         self.queue.close();
-        if !self.done {
-            self.done = true;
-            self.grant.post(true);
-        }
+        self.let_go();
+    }
+
+    /// The reader has what it came for, and lets go of the stream
+    /// without stopping it: from here on a drop sends nothing. For a
+    /// scope answered by one frame, whose finish follows that frame
+    /// and is not waited for.
+    pub fn disarm(&mut self) {
+        self.cancel = None;
     }
 }
 
 impl Drop for Receiver {
     fn drop(&mut self) {
-        if !self.done {
-            self.grant.post(true);
-        }
+        self.let_go();
     }
 }
 
-/// File a frame into a reader's queue (rules 5 and 6): `Err` if the
-/// queue was full, which ends the connection; a reader that is gone
-/// takes nothing, which is fine.
+/// File a frame into a reader's queue (rule 7): `Err` if the queue was
+/// full, which ends the connection; a reader that is gone takes
+/// nothing, which is fine.
 pub fn file(filer: &Filer, frame: Bytes) -> Result<(), Overrun> {
     match filer.try_send(frame) {
         Ok(()) | Err(mpsc::error::TrySendError::Closed(_)) => Ok(()),
@@ -317,7 +373,7 @@ pub fn file(filer: &Filer, frame: Bytes) -> Result<(), Overrun> {
     }
 }
 
-/// A frame arrived with no room for it (rule 6).
+/// A frame arrived with no room for it (rule 7).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Overrun;
 

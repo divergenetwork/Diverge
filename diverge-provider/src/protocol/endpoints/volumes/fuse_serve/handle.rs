@@ -65,10 +65,10 @@ const CHANGES_BEHIND: usize = 256;
 /// flight however long the serve runs. The cancel ends the loop; the
 /// filetree channels are ended, the asks still running are awaited,
 /// the scope is finished, and the volume unmounted — in that order, so
-/// the finish follows the last answer. A caller that leaves without a
-/// cancel, or that reads no more of the scope, ends the loop the same
-/// way, and a caller that reads no more of the scope is not waited on
-/// for the asks either: they are ended with the trees.
+/// the finish follows the last answer. A caller whose connection ends
+/// without a cancel ends the loop the same way. A scope that is over
+/// is not waited on for the asks either: they are ended with the
+/// trees.
 ///
 /// # The tree is kept here
 ///
@@ -79,10 +79,10 @@ const CHANGES_BEHIND: usize = 256;
 /// `ok`. The changes travel on a broadcast every filetree channel
 /// subscribes to; a channel that falls behind by more changes than
 /// the broadcast keeps is sent a fresh snapshot, as a source that lost
-/// track of the tree does. A caller that reads no more of a filetree
-/// channel ends it, with the finish. At the cancel the broadcast is
+/// track of the tree does. A filetree channel has no cancel of
+/// its own: it ends with its serve. At the cancel the broadcast is
 /// dropped and every filetree task still running is ended — one
-/// blocked on a caller that reads nothing would otherwise hold the
+/// waiting for room to send would otherwise hold the
 /// finish forever — and the scope's finish ends their channels.
 ///
 /// # The request arrives decoded
@@ -164,7 +164,7 @@ pub async fn handle<M>(
                 Some(bytes) => bytes,
                 None => break,
             },
-            () = scope.responses_gone() => break,
+            _ = scope.over() => break,
             Some(_) = asks.join_next(), if !asks.is_empty() => continue,
             Some(_) = trees.join_next(), if !trees.is_empty() => continue,
         };
@@ -190,7 +190,7 @@ pub async fn handle<M>(
     while trees.join_next().await.is_some() {}
     let gone = tokio::select! {
         () = drain(&mut asks) => false,
-        () = scope.responses_gone() => true,
+        _ = scope.over() => true,
     };
     if gone {
         asks.abort_all();
@@ -353,15 +353,14 @@ async fn report<V: Served>(served: &V, changes: &broadcast::Sender<Tree>, path: 
 }
 
 /// One filetree channel: the snapshot, then every change until the
-/// scope ends or the caller reads no more of the channel, then the
-/// finish. A channel that fell behind is sent a fresh snapshot in
+/// scope ends, then the finish. A channel that fell behind is sent a fresh snapshot in
 /// place of the changes it missed.
 async fn watch<V: Served>(scope: Arc<ScopeHandle>, served: Arc<V>, channel: u32, mut changes: broadcast::Receiver<Tree>) {
     send_tree(&scope, channel, &Tree::Snapshot { children: walk(&*served, "").await }).await;
     loop {
         let change = tokio::select! {
             change = changes.recv() => change,
-            () = scope.answer_gone(channel) => break,
+            () = scope.cancelled(channel) => break,
         };
         match change {
             Ok(frame) => send_tree(&scope, channel, &frame).await,

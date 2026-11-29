@@ -1,8 +1,9 @@
 //! The client side of a transfer: what a client sends.
 //!
-//! [`request`] is the whole of what goes on the wire. A client asks and
-//! then listens; it has nothing to send back, so there is no `response`
-//! here the way there is on the other side.
+//! [`request`] opens the scope, and [`channel_request`] is the one
+//! channel a client opens on it: its cancel. A client asks and then
+//! listens; it has nothing else to send, so there is no `response` here
+//! the way there is on the other side.
 //!
 //! # And a way to use it
 //!
@@ -10,6 +11,8 @@
 //! a [`Handle`](crate::wire::client::handle::Handle) and the request,
 //! and get the daemon's answer.
 
+/// The one channel a client opens on the scope: its cancel.
+pub mod channel_request;
 pub mod request;
 
 pub mod execute;

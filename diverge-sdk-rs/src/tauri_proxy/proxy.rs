@@ -25,7 +25,7 @@ impl TauriProxy {
     /// use dials. Made inside the app's `setup`, where that runtime
     /// runs.
     pub fn new(address: impl Into<String>, authenticator: Arc<dyn Authenticator>, redial: Redial) -> TauriProxy {
-        let link = Link::new(address, authenticator, redial);
+        let link = Link::new(address, authenticator, redial, crate::daemon::endpoints::cancels);
         if let Redial::Every(_) = redial {
             tauri::async_runtime::spawn(link.redial());
         }
@@ -45,7 +45,9 @@ impl TauriProxy {
     /// 1. Every channel still forwarded to the page is let go: its
     ///    forwarding ends and its receiver is dropped, as
     ///    `wire_dropped` does — the page that would have taken the
-    ///    next frame is gone, and nothing else will.
+    ///    next frame is gone, and nothing else will. Each sends the
+    ///    cancel of what it read, where it has one; rule 2 ends the
+    ///    rest.
     /// 2. The connection is reset ([`Link::reset`]): it is closed, so
     ///    the daemon ends every scope the old page had open — a watch,
     ///    a console, a held container — and the new page starts on a

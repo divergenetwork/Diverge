@@ -22,8 +22,9 @@ impl ExecuteHandle {
         self.scope
     }
 
-    /// Cancel the watch. Nothing answers on the channel this opens; what
-    /// answers is the scope's own finish, which ends the stream.
+    /// Cancel the watch. The channel this opens is answered with a bare
+    /// finish; what follows is the scope's own finish, which ends the
+    /// stream.
     pub async fn cancel(&self) -> Result<(), SendError> {
         let mut payload = Vec::new();
         channel_request::Frame

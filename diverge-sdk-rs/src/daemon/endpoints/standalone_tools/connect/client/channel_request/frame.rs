@@ -20,6 +20,7 @@ use crate::wire::encode::{Encode, Writer};
 /// | `3` | [`McpCallTool`](Self::McpCallTool) |
 /// | `4` | [`McpReadResource`](Self::McpReadResource) |
 /// | `5` | [`McpNotifications`](Self::McpNotifications) |
+/// | `6` | [`McpNotificationsCancel`](Self::McpNotificationsCancel) |
 ///
 /// All but the first reach INTO the tool's container, which is the
 /// thing the client cannot reach: it runs on a provider of the serving
@@ -28,13 +29,14 @@ use crate::wire::encode::{Encode, Writer};
 pub enum Frame {
     /// Leave the tool. Tag `0`.
     ///
-    /// Carries nothing — the variant is bare — and nothing comes back
-    /// on this channel: the daemon sends no channel response and no
-    /// channel response finish on it. What comes back is the scope's
-    /// finish: the scope holds the tool no more, and a tool held by
-    /// nothing else stops. A disconnect of a scope that has finished
-    /// already, or is finishing, changes nothing; a second disconnect
-    /// changes nothing either.
+    /// Carries nothing — the variant is bare — and it is the scope's
+    /// cancel, as [`cancel`](crate::wire::cancel) states one: it needs
+    /// no room, the daemon acts on it where it arrives, and this
+    /// channel is answered with a bare finish. What follows is the
+    /// scope's finish: the scope holds the tool no more, and a tool
+    /// held by nothing else stops. A disconnect of a scope that has
+    /// finished already, or is finishing, changes nothing; a second
+    /// disconnect changes nothing either.
     Disconnect,
     /// What tools are there. Tag `1`.
     ///
@@ -69,6 +71,22 @@ pub enum Frame {
     /// [`mcp::notifications`](crate::shared::mcp::notifications) for
     /// what it asks and what answers it.
     McpNotifications(mcp::notifications::request::Request),
+    /// Stop a stream of notifications. Tag `6`.
+    ///
+    /// Carries the number of the channel it stops, as this end chose it
+    /// when it opened that channel with [`McpNotifications`](Self::McpNotifications): a `u32`, big-endian.
+    /// It is that channel's cancel, as [`cancel`](crate::wire::cancel)
+    /// states one:
+    ///
+    /// 1. It needs no room, and never waits.
+    /// 2. The daemon acts on it where it arrives: it sends nothing
+    ///    more on the channel named but its finish, and answers this
+    ///    one with a bare finish.
+    /// 3. A cancel that names a channel already finished, or one never
+    ///    opened, is answered with its finish and changes nothing.
+    /// 4. A client that lets go of that channel's answer before its
+    ///    finish sends it by itself.
+    McpNotificationsCancel(u32),
 }
 
 /// Tag for [`Frame::Disconnect`].
@@ -88,6 +106,14 @@ const MCP_READ_RESOURCE: u8 = 4;
 
 /// Tag for [`Frame::McpNotifications`].
 const MCP_NOTIFICATIONS: u8 = 5;
+
+/// Tag for [`Frame::McpNotificationsCancel`].
+const MCP_NOTIFICATIONS_CANCEL: u8 = 6;
+
+/// What the request says of cancels: [`Frame::Disconnect`] ends its scope,
+/// and each of these channels is stopped by a cancel of its own —
+/// a stream of notifications.
+pub const CANCELS: crate::wire::cancel::Cancels = crate::wire::cancel::Cancels::scope(DISCONNECT).with_channels(&[(MCP_NOTIFICATIONS, MCP_NOTIFICATIONS_CANCEL)]);
 
 /// A tag, then the exchange's request as JSON, if it has one.
 impl Encode for Frame {
@@ -122,6 +148,10 @@ impl Encode for Frame {
                 // is how you say so: there is no value to handle.
                 request.encode(out).map_err(|error| match error {})
             }
+            Frame::McpNotificationsCancel(channel) => {
+                out.extend_from_slice(&crate::wire::cancel::channel_cancel(MCP_NOTIFICATIONS_CANCEL, *channel));
+                Ok(())
+            }
         }
     }
 }
@@ -149,6 +179,7 @@ impl Decode<'_> for Frame {
             MCP_NOTIFICATIONS => Ok(Frame::McpNotifications(
                 mcp::notifications::request::Request::decode(rest).unwrap_or_else(|error| match error {}),
             )),
+            MCP_NOTIFICATIONS_CANCEL => crate::wire::cancel::channel_of(bytes).map(Frame::McpNotificationsCancel).ok_or(FrameError::Cancel),
             tag => Err(FrameError::UnknownTag(tag)),
         }
     }
@@ -166,11 +197,14 @@ pub enum FrameError {
     /// One variant for four tags, because they fail the same way and
     /// the tag already said which was meant.
     McpParams(serde_json::Error),
+    /// A channel's cancel that held no channel number.
+    Cancel,
 }
 
 impl fmt::Display for FrameError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            FrameError::Cancel => f.write_str("a channel cancel held no channel number"),
             FrameError::Empty => f.write_str("standalone tools connect channel request frame is empty"),
             FrameError::UnknownTag(tag) => write!(f, "unknown standalone tools connect channel request tag {tag}"),
             FrameError::McpParams(error) => write!(f, "mcp request params did not parse: {error}"),
@@ -181,6 +215,7 @@ impl fmt::Display for FrameError {
 impl std::error::Error for FrameError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
+            FrameError::Cancel => None,
             FrameError::McpParams(error) => Some(error),
             FrameError::Empty | FrameError::UnknownTag(_) => None,
         }

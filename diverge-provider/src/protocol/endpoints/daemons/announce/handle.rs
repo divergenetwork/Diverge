@@ -77,9 +77,9 @@ pub async fn handle(
                     Err(_) => scope.send_channel_response_finish(channel).await,
                 }
             }
-            // The caller reads no more of the scope: abandoned, and
-            // over as at the cancel.
-            () = scope.responses_gone() => break,
+            // The scope is over: the caller cancelled it, or its
+            // connection ended.
+            _ = scope.over() => break,
         }
     }
     leaving.now().await;

@@ -30,12 +30,17 @@ use crate::shared::containers::{enqueue, fuse_mount, read, transfer, write_path}
 /// at once. Clones share the scope, and [`wait`](Self::wait) on any
 /// of them reports the same end.
 ///
-/// # Dropping it does nothing
+/// # Dropping it does nothing; dropping the run's stream cancels
 ///
-/// No destructor sends a frame: a destructor could not await, could
-/// not report a failure, and could not be skipped when a caller
-/// wanted the container to outlive the value. Ending a run is
-/// [`cancel`](Self::cancel), or the connection going.
+/// A handle is a way in, and any number of clones of it may be held:
+/// dropping one sends nothing. What holds the run is its
+/// [`ExecuteStream`](super::ExecuteStream): dropped before the run's
+/// finish, it sends the run's cancel by itself, which stops the
+/// container (see [`cancel`](crate::wire::cancel)). So ending a run is
+/// [`cancel`](Self::cancel), letting go of its stream, or the
+/// connection going. A channel's stream — a file tree, a read, a
+/// command, a terminal's output — dropped before its finish sends that
+/// channel's own cancel, and the run goes on.
 #[derive(Debug, Clone)]
 pub struct ExecuteHandle(Arc<Scoped>);
 
@@ -73,8 +78,9 @@ impl ExecuteHandle {
         self.0.ended().await
     }
 
-    /// Cancel the run: stop the container. Nothing answers on the channel this opens;
-    /// what answers is the scope's own finish, on [`wait`](Self::wait).
+    /// Cancel the run: stop the container. The channel this opens is
+    /// answered with a bare finish; what follows is the scope's own
+    /// finish, on [`wait`](Self::wait).
     pub async fn cancel(&self) -> Result<(), OpenError> {
         let payload = payload(&channel_request::Frame::Cancel).map_err(OpenError::Request)?;
         self.0.bare(&payload).await.map_err(OpenError::Send)
@@ -96,7 +102,8 @@ impl ExecuteHandle {
 
     /// Run one command in the container, its output streamed (see
     /// [`exec`](crate::shared::containers::exec)). Dropping the stream
-    /// abandons it, which kills the command.
+    /// before its finish sends the channel's cancel, which kills the
+    /// command.
     pub async fn exec(&self, command: exec::request::Request) -> Result<ExecStream, OpenError> {
         let payload = payload(&channel_request::Frame::Exec(command)).map_err(OpenError::Request)?;
         self.0.open::<Exec>(&payload).await.map_err(OpenError::Send)
@@ -110,7 +117,8 @@ impl ExecuteHandle {
     }
 
     /// Stream a held terminal's output: its scrollback, then live.
-    /// Dropping the stream detaches; the terminal goes on.
+    /// Dropping the stream before its finish sends the detach; the
+    /// terminal goes on.
     pub async fn terminal_attach(&self, id: u32) -> Result<ChannelStream<TerminalOutput>, OpenError> {
         let payload = payload(&channel_request::Frame::TerminalAttach(terminal::session::Id { id })).map_err(OpenError::Request)?;
         self.0.open::<TerminalOutput>(&payload).await.map_err(OpenError::Send)

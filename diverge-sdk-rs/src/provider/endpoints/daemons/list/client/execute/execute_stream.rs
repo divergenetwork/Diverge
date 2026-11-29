@@ -20,7 +20,7 @@ use crate::wire::frame;
 /// machinery underneath is the stream's last item, and `None` follows
 /// it; so is the one refusal, [`AlreadyOpen`](ExecuteStreamError::AlreadyOpen).
 /// A daemons list has no error.
-#[must_use = "a scope that is not polled grows a queue nobody reads"]
+#[must_use = "a scope that is not polled stalls its sender"]
 #[derive(Debug)]
 pub struct ExecuteStream {
     receiver: Option<crate::wire::credit::Receiver>,

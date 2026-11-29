@@ -64,7 +64,7 @@ pub async fn handle(scope: Single<ScopeHandle>, client_identity: &Identity, acce
                 Some(bytes) => bytes,
                 None => break,
             },
-            () = scope.responses_gone() => break,
+            _ = scope.over() => break,
         };
         let Ok(ClientFrame::ChannelRequest { channel, payload, .. }) = ClientFrame::decode(&bytes) else {
             continue;

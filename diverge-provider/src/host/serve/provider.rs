@@ -256,7 +256,7 @@ impl Provider {
     /// provider is dropped after it, so nothing a scope would have
     /// torn down outlives the stop.
     async fn connection(&self, connection: Connection, client_identity: Arc<Identity>, address: IpAddr, dialled: Option<String>) {
-        let session = Session::new(connection);
+        let session = Session::new(connection, diverge_sdk::provider::endpoints::cancels);
         let mut stop = self.stop.subscribe();
         let serving = pin!(handle(
             session,

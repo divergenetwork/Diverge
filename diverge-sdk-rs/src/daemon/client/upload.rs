@@ -40,8 +40,15 @@ pub type AskDecoder = fn(&[u8]) -> Result<Option<String>, serde_json::Error>;
 /// find, forbidden — is read the same way, and no content is sent.
 ///
 /// Content channels are answered on tasks of their own, so files
-/// stream at once; one still streaming when the answer arrives is
-/// abandoned with the scope.
+/// stream at once; one still streaming when the answer arrives ends
+/// with the scope.
+///
+/// # Let go of before its answer
+///
+/// This future dropped before the daemon's answer sends the upload's
+/// cancel by itself (see [`cancel`](crate::wire::cancel)): the daemon
+/// gives the upload up where it arrives, and the content channels end
+/// with the scope.
 pub async fn execute<Q, A, E, S, F>(
     handle: &Handle,
     request: &Q,
@@ -56,10 +63,16 @@ where
 {
     let mut scope = one_shot::open::<Q, E>(handle, request).await.map_err(UploadError::from)?;
     loop {
-        let request = pin!(scope.request_receiver.recv());
-        let response = pin!(scope.response_receiver.recv());
-        match future::select(request, response).await {
-            Either::Left((Some(bytes), _)) => {
+        let next = {
+            let request = pin!(scope.request_receiver.recv());
+            let response = pin!(scope.response_receiver.recv());
+            match future::select(request, response).await {
+                Either::Left((bytes, _)) => Either::Left(bytes),
+                Either::Right((bytes, _)) => Either::Right(bytes),
+            }
+        };
+        match next {
+            Either::Left(Some(bytes)) => {
                 let Ok(frame::server::ServerFrame::ChannelRequest { channel, payload, .. }) = frame::server::ServerFrame::decode(&bytes) else {
                     continue;
                 };
@@ -69,9 +82,15 @@ where
                 };
                 tokio::spawn(answer(handle.clone(), scope.scope, channel, content));
             }
-            Either::Left((None, _)) => return Err(UploadError::Closed),
-            Either::Right((Some(bytes), _)) => return one_shot::answer(&bytes).map_err(UploadError::from),
-            Either::Right((None, _)) => return Err(UploadError::Closed),
+            Either::Left(None) => return Err(UploadError::Closed),
+            Either::Right(Some(bytes)) => {
+                // The answer is the last thing the scope says: its
+                // finish is not waited for, and nothing is left to
+                // cancel.
+                scope.response_receiver.disarm();
+                return one_shot::answer(&bytes).map_err(UploadError::from);
+            }
+            Either::Right(None) => return Err(UploadError::Closed),
         }
     }
 }

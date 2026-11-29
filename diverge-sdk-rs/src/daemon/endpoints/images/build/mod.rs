@@ -22,9 +22,12 @@
 //! that volume: a build takes the hold on a volume a container's mount
 //! takes, and reads what a container mounting it could read.
 //!
-//! A build cannot be stopped from the client's side: the provider
-//! gives its caller no way to, and a client that goes away leaves the
-//! build to finish and the image, if it is built, in the Store.
+//! A build is stopped by its
+//! [`Cancel`](client::channel_request::Frame::Cancel), which a client
+//! that lets go of the build's answer sends by itself (see
+//! [`cancel`](crate::wire::cancel)): the daemon stops the build where
+//! it arrives, and nothing is added to the Store. A client whose
+//! connection goes ends its scope the same way.
 //!
 //! Split by who SENDS, as everywhere else. A client asks — so the
 //! question is in [`client`] — and the daemon answers, so the answers

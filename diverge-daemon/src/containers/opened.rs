@@ -150,7 +150,7 @@ impl Opened {
 
     /// One command run in the container, its stream (see
     /// [`exec`](diverge_sdk::shared::containers::exec)). Dropping the
-    /// stream abandons it, which kills the command. The channel closing
+    /// stream sends its cancel, which kills the command. The channel closing
     /// with no finish is the container stopped: the stream's end.
     pub async fn exec(&self, command: diverge_sdk::shared::containers::exec::request::Request) -> Result<ExecFrames, String> {
         match self {

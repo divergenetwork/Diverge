@@ -35,9 +35,9 @@ use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 ///    digest, or `Exists`, `InsufficientCapacity`, `Unavailable`,
 ///    `ProofFailed`, `Malformed`, or the stream's error, flattened —
 ///    sent and the stream left. A stream that ends with none of them
-///    is the error that the push ended without a result. A caller
-///    that reads no more of the scope leaves the stream too, with
-///    nothing sent.
+///    is the error that the push ended without a result. The
+///    caller's cancel, or its connection gone, leaves the stream too,
+///    with nothing sent: the stream is dropped, which stops the push.
 /// 2. The finish.
 ///
 /// The push is not one of the endpoints held one at a time per
@@ -69,7 +69,7 @@ pub async fn handle<M>(
     loop {
         let item = tokio::select! {
             item = push.next() => item,
-            () = scope.responses_gone() => {
+            _ = scope.over() => {
                 ended = true;
                 break;
             }

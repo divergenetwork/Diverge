@@ -9,7 +9,7 @@ use crate::wire::encode::{Encode, Writer};
 /// [`Sending::wait`] reads the one answer — see
 /// [`response::Frame`](crate::provider::endpoints::daemons::message::server::response::Frame)
 /// — or the finish with nothing before it, and [`Sending::cancel`]
-/// takes the message back while it waits.
+/// stops the message.
 pub async fn execute(handle: &Handle, request: &request::Frame<'_>) -> Result<Sending, ExecuteError> {
     let mut payload = Vec::new();
     request.encode(&mut Writer::new(&mut payload)).map_err(ExecuteError::Request)?;

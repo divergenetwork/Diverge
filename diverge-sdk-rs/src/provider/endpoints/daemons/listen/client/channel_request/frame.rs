@@ -15,21 +15,27 @@ use crate::wire::encode::{Encode, Writer};
 pub enum Frame {
     /// End the listen. Tag `0`.
     ///
-    /// Carries nothing — the variant is bare — and nothing comes back
-    /// on this channel. What comes back is the end of the SCOPE, a
+    /// Carries nothing — the variant is bare — and it is the scope's
+    /// cancel, as [`cancel`](crate::wire::cancel) states one: it needs
+    /// no room, the provider acts on it where it arrives, and this
+    /// channel is answered with a bare finish. What follows is the end
+    /// of the SCOPE, a
     /// [`ResponseFinish`](crate::wire::frame::server::ServerFrame::ResponseFinish),
-    /// which already means nothing bearing this scope follows on any
-    /// channel. Messages the provider had sent already precede the
-    /// finish, since a cancel is a request and not a recall; a message
-    /// still queued for the caller is answered to its sender as not
-    /// listening. A cancel of a listen that has already finished, or is
-    /// finishing, changes nothing; a second cancel changes nothing
-    /// either.
+    /// after which nothing bearing this scope follows on any channel.
+    /// Messages the provider had sent already precede the finish, since
+    /// a cancel is a request and not a recall; a message still queued
+    /// for the caller is answered to its sender as not listening. A
+    /// cancel of a listen that has already finished, or is finishing,
+    /// changes nothing; a second cancel changes nothing either.
     Cancel,
 }
 
 /// Tag for [`Frame::Cancel`].
 const CANCEL: u8 = 0;
+
+/// What the request says of cancels: [`Frame::Cancel`] ends its scope,
+/// and none of its channels is cancelled apart from it.
+pub const CANCELS: crate::wire::cancel::Cancels = crate::wire::cancel::Cancels::scope(CANCEL);
 
 impl Encode for Frame {
     /// Nothing can fail: the frame is one byte.

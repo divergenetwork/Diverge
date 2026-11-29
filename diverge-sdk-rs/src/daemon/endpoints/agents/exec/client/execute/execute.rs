@@ -12,7 +12,8 @@ pub type OpenError = stream::OpenError<serde_json::Error>;
 pub type ExecuteStream = stream::ExecuteStream<response::Frame, response::FrameError>;
 
 /// Run the command: its stream, and the cancel that kills it. Dropping
-/// the stream abandons it, which kills the command too.
+/// the stream before its finish sends the cancel, which kills the
+/// command too.
 pub async fn execute(handle: &Handle, request: &request::Frame) -> Result<(ExecuteStream, Cancel), OpenError> {
     stream::execute_cancellable(handle, request, response::decode).await
 }

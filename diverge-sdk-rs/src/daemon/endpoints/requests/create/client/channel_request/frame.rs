@@ -20,10 +20,11 @@ use crate::wire::encode::{Encode, Writer};
 pub enum Frame {
     /// Take the request back. Tag `0`.
     ///
-    /// Carries nothing, and nothing comes back on this channel: the
-    /// daemon sends no channel response and no channel response
-    /// finish on it. What comes back is the scope's finish: the
-    /// request is withdrawn from every listener it was sent to, and
+    /// Carries nothing, and it is the scope's cancel, as
+    /// [`cancel`](crate::wire::cancel) states one: it needs no room,
+    /// the daemon acts on it where it arrives, and this channel is
+    /// answered with a bare finish. What follows is the scope's finish:
+    /// the request is withdrawn from every listener it was sent to, and
     /// the scope finishes with no answer. A cancel that arrives after
     /// an answer was taken changes nothing: the answer precedes the
     /// finish. A second cancel changes nothing either.
@@ -32,6 +33,10 @@ pub enum Frame {
 
 /// Tag for [`Frame::Cancel`].
 const CANCEL: u8 = 0;
+
+/// What the request says of cancels: [`Frame::Cancel`] ends its scope,
+/// and none of its channels is cancelled apart from it.
+pub const CANCELS: crate::wire::cancel::Cancels = crate::wire::cancel::Cancels::scope(CANCEL);
 
 /// One byte, laid out by hand. One tag is not a shape a format would
 /// help with.

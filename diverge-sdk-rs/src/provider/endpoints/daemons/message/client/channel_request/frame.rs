@@ -6,30 +6,39 @@ use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 
 /// What a caller asks a provider for while a message is open: the one
-/// thing, that it is done.
+/// thing, that it stops.
 ///
 /// | tag | asks for |
 /// |-----|----------|
 /// | `0` | [`Cancel`](Self::Cancel) |
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Frame {
-    /// Take the message back. Tag `0`.
+    /// Stop the message. Tag `0`.
     ///
-    /// Carries nothing — the variant is bare; the provider knows which
-    /// message, since the channel is on its scope — and nothing comes
-    /// back on this channel: the provider sends no channel response and
-    /// no channel response finish on it. A cancel is in time while the
-    /// message waits in the receiver's queue: the message is taken out,
-    /// the receiver never sees it, and the scope finishes with no
-    /// response before the finish. A cancel after the provider sent the
-    /// message to the receiver changes nothing, and the response comes
-    /// as it would have: the response, not the cancel, says which was
-    /// first. A second cancel changes nothing either.
+    /// Carries nothing — the variant is bare. It is the scope's cancel,
+    /// as [`cancel`](crate::wire::cancel) states one:
+    ///
+    /// 1. It needs no room, and never waits.
+    /// 2. The provider acts on it where it arrives: it stops delivering
+    ///    the message if it has not delivered it, and sends nothing
+    ///    more in the scope but this channel's finish, bare, and the
+    ///    scope's finish.
+    /// 3. Nothing says whether the message was stopped or had already
+    ///    been delivered: a cancelled scope ends with its finishes
+    ///    either way.
+    /// 4. A cancel of a scope that has finished changes nothing; a
+    ///    second cancel changes nothing either.
+    /// 5. A client that lets go of the scope's answer before its
+    ///    finish sends it by itself.
     Cancel,
 }
 
 /// Tag for [`Frame::Cancel`].
 const CANCEL: u8 = 0;
+
+/// What the request says of cancels: [`Frame::Cancel`] ends its scope,
+/// and none of its channels is cancelled apart from it.
+pub const CANCELS: crate::wire::cancel::Cancels = crate::wire::cancel::Cancels::scope(CANCEL);
 
 impl Encode for Frame {
     /// Nothing can fail: the frame is one byte.

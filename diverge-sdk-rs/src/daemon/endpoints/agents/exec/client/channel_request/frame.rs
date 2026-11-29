@@ -15,6 +15,10 @@ pub enum Frame {
 
 const CANCEL: u8 = 0;
 
+/// What the request says of cancels: [`Frame::Cancel`] ends its scope,
+/// and none of its channels is cancelled apart from it.
+pub const CANCELS: crate::wire::cancel::Cancels = crate::wire::cancel::Cancels::scope(CANCEL);
+
 impl Encode for Frame {
     /// Nothing can go wrong.
     type Error = std::convert::Infallible;

@@ -75,9 +75,8 @@ pub(crate) async fn read_resource<M: McpServer>(
 }
 
 /// One frame per notification for as long as the servers speak and the
-/// provider reads them; an error is the last frame; then the finish. A
-/// provider that abandons the channel ends it, however quiet the
-/// servers are.
+/// scope is open; an error is the last frame; then the finish. The
+/// scope's end ends it, however quiet the servers are.
 pub(crate) async fn notifications<M: McpServer>(
     handle: &Handle,
     scope: u32,
@@ -89,7 +88,7 @@ pub(crate) async fn notifications<M: McpServer>(
     loop {
         let notification = tokio::select! {
             next = notifications.next() => next,
-            () = handle.answer_gone(scope, channel) => return Err(Stop),
+            () = handle.answer_over(scope, channel) => return Err(Stop),
         };
         let Some(notification) = notification else {
             break;

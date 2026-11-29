@@ -46,8 +46,13 @@ pub(crate) enum Door {
 ///    `Error` in this end's words, the proxy stopped.
 /// 4. The proxy's connection ending is the container stopped: the
 ///    finish alone.
-/// 5. The caller abandoning the channel, or its scope ending, stops the
+/// 5. The caller's cancel of the channel, or its scope over, stops the
 ///    proxy's request.
+/// 6. A body the proxy's request did not take to its end — the answer
+///    ended first, or the request was stopped — is taken and discarded
+///    to its finish (see [`Answers::discard`]): this end sends its
+///    caller no cancel, and the caller ends the body at the answer's
+///    finish.
 pub(crate) async fn door<F: Family>(run: Arc<Run>, channel: u32, request: Request, door: Door) {
     let Some(ask) = F::write_ask(request.write_id) else {
         run.finish(channel).await;
@@ -61,61 +66,68 @@ pub(crate) async fn door<F: Family>(run: Arc<Run>, channel: u32, request: Reques
         Err(error) => run.respond(channel, encoded(&Frame::Error(render::proxy(error)))).await,
         Ok((mut stream, handle)) => {
             // Rule 2.
-            let mut body = Answers::open(&run.scope, &ask).await.map(|item| match item {
-                Ok(payload) => F::content(&payload),
-                Err(_) => Err(render::content_stopped()),
-            });
-            let feeding = async {
-                while let Some(piece) = body.next().await {
-                    match piece {
-                        Ok(bytes) => {
-                            if handle.body(&bytes).await.is_err() {
+            let mut answers = Answers::open(&run.scope, &ask).await;
+            {
+                let mut body = (&mut answers).map(|item| match item {
+                    Ok(payload) => F::content(&payload),
+                    Err(_) => Err(render::content_stopped()),
+                });
+                let feeding = async {
+                    while let Some(piece) = body.next().await {
+                        match piece {
+                            Ok(bytes) => {
+                                if handle.body(&bytes).await.is_err() {
+                                    return;
+                                }
+                            }
+                            Err(_) => {
+                                let _ = handle.cancel().await;
                                 return;
                             }
                         }
-                        Err(_) => {
-                            let _ = handle.cancel().await;
-                            return;
+                    }
+                    let _ = handle.end().await;
+                };
+                // The answer out, as one future of its own, so that a
+                // respond that waits for the caller to read holds neither
+                // the body going in nor the watch for the caller gone: one
+                // loop serving both stops for good once both are busy.
+                // Whether the proxy's request is to be stopped at its end.
+                let answering = async {
+                    while let Some(item) = stream.next().await {
+                        match item {
+                            // Rule 1.
+                            Ok(frame) => run.respond(channel, encoded(&frame.as_frame())).await,
+                            // Rule 4.
+                            Err(frontend::client::execute::ExecuteStreamError::Closed) => return false,
+                            // Rule 3.
+                            Err(error) => {
+                                run.respond(channel, encoded(&Frame::Error(render::proxy(error)))).await;
+                                return true;
+                            }
                         }
                     }
-                }
-                let _ = handle.end().await;
-            };
-            // The answer out, as one future of its own, so that a
-            // respond that waits for the caller to read holds neither
-            // the body going in nor the watch for the caller gone: one
-            // loop serving both stops for good once both are busy.
-            // Whether the proxy's request is to be stopped at its end.
-            let answering = async {
-                while let Some(item) = stream.next().await {
-                    match item {
-                        // Rule 1.
-                        Ok(frame) => run.respond(channel, encoded(&frame.as_frame())).await,
-                        // Rule 4.
-                        Err(frontend::client::execute::ExecuteStreamError::Closed) => return false,
-                        // Rule 3.
-                        Err(error) => {
-                            run.respond(channel, encoded(&Frame::Error(render::proxy(error)))).await;
-                            return true;
-                        }
+                    false
+                };
+                let mut answering = pin!(answering);
+                let mut feeding = pin!(feeding);
+                let mut fed = false;
+                let stop = loop {
+                    tokio::select! {
+                        stop = &mut answering => break stop,
+                        () = &mut feeding, if !fed => fed = true,
+                        // Rule 5.
+                        () = run.scope.cancelled(channel) => break true,
                     }
+                };
+                if stop {
+                    let _ = handle.cancel().await;
                 }
-                false
-            };
-            let mut answering = pin!(answering);
-            let mut feeding = pin!(feeding);
-            let mut fed = false;
-            let stop = loop {
-                tokio::select! {
-                    stop = &mut answering => break stop,
-                    () = &mut feeding, if !fed => fed = true,
-                    // Rule 5.
-                    () = run.scope.answer_gone(channel) => break true,
-                }
-            };
-            if stop {
-                let _ = handle.cancel().await;
             }
+            run.finish(channel).await;
+            // Rule 6.
+            answers.discard().await;
+            return;
         }
     }
     run.finish(channel).await;

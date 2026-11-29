@@ -19,27 +19,41 @@ use crate::provider::endpoints::containers::client::{Decoded, Scoped, WaitError}
 ///
 /// Zero or more [`Ok`], in the order the provider relayed them; then
 /// either the end — the finish, the run over as it should — or exactly
-/// one [`Err`] and the end. Every error is terminal, and it is the
-/// same ending [`ExecuteHandle::ended`](super::ExecuteHandle::ended)
-/// reports. There is no timeout: quiet between an
-/// [`Active`](Event::Active) and its [`Inactive`](Event::Inactive) is
-/// a container serving, and quiet after an `Inactive` is a container
-/// idle until the next exchange.
+/// one [`Err`] and the end. Every error is terminal, and it is the same
+/// ending [`ExecuteHandle::ended`](super::ExecuteHandle::ended)
+/// reports. Quiet between an [`Active`](Event::Active) and its
+/// [`Inactive`](Event::Inactive) is a container serving, and quiet
+/// after an `Inactive` is a container idle until the next exchange.
 ///
 /// # This is the main stream's reader
 ///
 /// Nothing else reads the run's main stream. A run whose activity
-/// nobody polls grows a queue nobody reads, and its end is never
-/// heard — `ended` waits for this. A caller that wants the end and
-/// not the activity drains this to the end.
-#[must_use = "activity that is not polled grows a queue nobody reads, and the run's end is never heard"]
+/// nobody polls stalls its sender, and its end is never heard — `ended`
+/// waits for this. A caller that wants the end and not the activity
+/// drains this to the end.
+#[must_use = "activity that is not polled stalls its sender, and the run's end is never heard"]
 pub struct ExecuteStream {
-    inner: Pin<Box<dyn Stream<Item = Result<Event, WaitError<response::FrameError>>> + Send>>,
+    /// The reading; [`None`] once dropped, so that nothing of it holds
+    /// the main stream when it is let go of.
+    inner: Option<Pin<Box<dyn Stream<Item = Result<Event, WaitError<response::FrameError>>> + Send>>>,
+    /// The scope, to let its main stream go on a drop.
+    scoped: Arc<Scoped>,
+}
+
+/// Letting go of the run's stream before the run's finish sends the
+/// run's [`Cancel`](super::super::channel_request::Frame::Cancel), which
+/// stops the container: see [`Scoped::let_go`]. A stream read to its
+/// end sends nothing.
+impl Drop for ExecuteStream {
+    fn drop(&mut self) {
+        self.inner = None;
+        self.scoped.let_go();
+    }
 }
 
 impl ExecuteStream {
     pub(super) fn new(scoped: Arc<Scoped>) -> Self {
-        let inner = stream::unfold((scoped, false), |(scoped, done)| async move {
+        let inner = stream::unfold((Arc::clone(&scoped), false), |(scoped, done)| async move {
             if done {
                 return None;
             }
@@ -50,7 +64,8 @@ impl ExecuteStream {
             }
         });
         ExecuteStream {
-            inner: Box::pin(inner),
+            inner: Some(Box::pin(inner)),
+            scoped,
         }
     }
 }
@@ -78,7 +93,10 @@ impl Stream for ExecuteStream {
     type Item = Result<Event, WaitError<response::FrameError>>;
 
     fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
-        self.inner.as_mut().poll_next(cx)
+        match self.inner.as_mut() {
+            Some(inner) => inner.as_mut().poll_next(cx),
+            None => Poll::Ready(None),
+        }
     }
 }
 

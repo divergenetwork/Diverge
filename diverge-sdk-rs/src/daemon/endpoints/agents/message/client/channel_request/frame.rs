@@ -21,21 +21,26 @@ pub enum Frame {
     /// Stop watching. Tag `0`.
     ///
     /// Carries nothing — the variant is bare; the daemon knows which
-    /// watch, since the channel is on its scope — and nothing comes
-    /// back on this channel: the daemon sends no channel response and
-    /// no channel response finish on it. What comes back is the
+    /// watch, since the channel is on its scope — and it is the scope's
+    /// cancel, as [`cancel`](crate::wire::cancel) states one: it needs
+    /// no room, the daemon acts on it where it arrives, and this
+    /// channel is answered with a bare finish. What follows is the
     /// scope's finish: the daemon stops watching and finishes the
     /// scope, and items it had already sent precede the finish. The
     /// cancel is of the watch and never of the message, which nothing
-    /// takes back: it goes to the agent, or has, as though unwatched.
-    /// A cancel on a request that does not watch, or of a watch that
-    /// has already finished, changes nothing; a second cancel changes
+    /// takes back: it goes to the agent, or has, as though unwatched. A
+    /// cancel on a request that does not watch, or of a watch that has
+    /// already finished, changes nothing; a second cancel changes
     /// nothing either.
     Cancel,
 }
 
 /// Tag for [`Frame::Cancel`].
 const CANCEL: u8 = 0;
+
+/// What the request says of cancels: [`Frame::Cancel`] ends its scope,
+/// and none of its channels is cancelled apart from it.
+pub const CANCELS: crate::wire::cancel::Cancels = crate::wire::cancel::Cancels::scope(CANCEL);
 
 /// One byte, laid out by hand. One tag is not a shape a format would
 /// help with.

@@ -59,6 +59,35 @@ impl Answers {
     }
 }
 
+impl Answers {
+    /// Take every answer still to come and keep none of it, to the
+    /// channel's finish.
+    ///
+    /// What a reader does with a stream it has no more use for. The
+    /// rules:
+    ///
+    /// 1. This end sends its client no cancel, and a stream it stopped
+    ///    reading would leave its sender without room, waiting. So it
+    ///    goes on taking: every frame is taken as it comes, which gives
+    ///    its room back, and dropped.
+    /// 2. It ends where the stream does: at the channel's finish, or at
+    ///    the scope's or the connection's end.
+    /// 3. The sender stops of its own accord, at the outcome it is
+    ///    given: the answer to what it was sending for, or the end of
+    ///    the scope.
+    pub async fn discard(mut self) {
+        self.first = None;
+        let Some(mut channel) = self.channel.take() else {
+            return;
+        };
+        while let Some(bytes) = channel.response_receiver.recv().await {
+            if matches!(answer(&bytes), Some(Answer::Finish)) {
+                break;
+            }
+        }
+    }
+}
+
 impl Stream for Answers {
     type Item = Result<Bytes, Unfinished>;
 

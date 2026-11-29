@@ -16,7 +16,7 @@ use futures_util::StreamExt as _;
 use futures_util::future::join_all;
 use tokio::sync::mpsc;
 
-use super::bring::{Failure, Step};
+use super::bring::{self, Failure, Step};
 use super::join::{self, Stopped, Taken};
 use crate::daemon::Daemon;
 use crate::judge::{self, Standing, Who};
@@ -102,7 +102,13 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Ar
     };
     // Rules 6, 7 and 9, by `join::join`.
     let (steps, said) = mpsc::unbounded_channel();
-    let (joined, ()) = tokio::join!(join::join(daemon, &provider, &handle, &held, &parts, steps), tell(scope, said));
+    // The client's cancel, or its connection gone, is the word: see
+    // [`bring::Stop`].
+    let (word, stop) = bring::stop();
+    let (joined, ()) = tokio::select! {
+        ended = async { tokio::join!(join::join(daemon, &provider, &handle, &held, &parts, steps, &stop), tell(scope, said)) } => ended,
+        never = bring::watch(scope, word) => match never {},
+    };
     let joined = match joined {
         Ok(joined) => joined,
         Err(Stopped::Brought(failure)) => return Ok(refusal(failure)),
@@ -248,7 +254,16 @@ fn most(able: &[Identity], held: &[(Identity, Vec<Listed>)], parts: &[Taken]) ->
 async fn sent(scope: &ScopeHandle, handle: &Handle, ask: &Publish) -> Result<String, Frame> {
     let failed = |error: &dyn std::fmt::Display| Frame::Error(reply::failure(&error.to_string()));
     let mut answers = publish::execute(handle, ask).await.map_err(|error| failed(&error))?;
-    while let Some(answer) = answers.next().await {
+    loop {
+        // The client's cancel, or its connection gone, lets the
+        // provider's publish go, which cancels it there.
+        let answer = tokio::select! {
+            answer = answers.next() => answer,
+            _ = scope.over() => return Err(failed(&"the request was cancelled")),
+        };
+        let Some(answer) = answer else {
+            break;
+        };
         match answer {
             Ok(Sent::Blob(blob)) => {
                 let uploaded = Uploaded {

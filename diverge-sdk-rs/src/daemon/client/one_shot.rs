@@ -24,6 +24,21 @@ use crate::wire::frame;
 /// is never read; dropping the [`Scope`] is what tells the router
 /// nobody is listening for the rest.
 ///
+/// # Let go of before its answer
+///
+/// The rules:
+///
+/// 1. A request with a cancel of its own — a transfer, a volume's
+///    file tree — is cancelled by this future dropped before the
+///    answer: the scope's receiver sends the cancel as it goes (see
+///    [`cancel`](crate::wire::cancel)), and the daemon stops the work.
+/// 2. A request with none has nothing left to stop once the daemon
+///    has it. This future dropped before the answer sends nothing; the
+///    daemon does what was asked, and its answer and finish are
+///    dropped where they land, which frees the scope's number.
+/// 3. Once the answer is read there is nothing left to stop: the
+///    receiver is disarmed, and letting go of it sends nothing.
+///
 /// # What ends the wait
 ///
 /// One frame, and there is no timeout. A daemon that never answers is
@@ -36,6 +51,8 @@ where
 {
     let mut scope = open::<Q, E>(handle, request).await?;
     let bytes = scope.response_receiver.recv().await.ok_or(Error::Closed)?;
+    // Rule 3.
+    scope.response_receiver.disarm();
     answer(&bytes)
 }
 

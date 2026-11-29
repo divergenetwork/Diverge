@@ -126,7 +126,7 @@ async fn listening(scope: &ScopeHandle, daemon: &Arc<Daemon>, party: &Party, tol
                     Err(_) => scope.send_channel_response_finish(channel).await,
                 }
             }
-            () = scope.responses_gone() => return Ok(()),
+            _ = scope.over() => return Ok(()),
         }
     }
 }

@@ -95,10 +95,16 @@ async fn from_client(scope: &Arc<ScopeHandle>, handle: &Handle, frame: request::
         platforms: frame.platforms,
     };
     let (steps, said) = mpsc::unbounded_channel();
+    let (word, stop) = bring::stop();
     let pushing = async move {
-        bring::put(handle, ask, &steps, |asks, remote, _| tokio::spawn(carry(Arc::clone(scope), handle.clone(), remote, asks))).await
+        bring::put(handle, ask, &steps, &stop, |asks, remote, _| tokio::spawn(carry(Arc::clone(scope), handle.clone(), remote, asks))).await
     };
-    let (ended, ()) = tokio::join!(pushing, tell(scope, said));
+    // The client's cancel, or its connection gone, is the word: see
+    // [`bring::Stop`].
+    let (ended, ()) = tokio::select! {
+        ended = async { tokio::join!(pushing, tell(scope, said)) } => ended,
+        never = bring::watch(scope, word) => match never {},
+    };
     match ended {
         Ended::Pushed(pushed) => {
             let added = Added {
@@ -129,12 +135,18 @@ async fn from_client(scope: &Arc<ScopeHandle>, handle: &Handle, frame: request::
 /// provider said it, what the others added staying added.
 async fn from_daemon(scope: &Arc<ScopeHandle>, handle: &Handle, frame: request::Frame, daemon: &Arc<Daemon>) -> Frame {
     let (steps, said) = mpsc::unbounded_channel();
+    let (word, stop) = bring::stop();
     let bringing = async {
-        let brought = bring::bring(daemon, handle, &frame.image, &frame.platforms, &steps).await;
+        let brought = bring::bring(daemon, handle, &frame.image, &frame.platforms, &steps, &stop).await;
         drop(steps);
         brought
     };
-    let (brought, ()) = tokio::join!(bringing, tell(scope, said));
+    // The client's cancel, or its connection gone, is the word: see
+    // [`bring::Stop`].
+    let (brought, ()) = tokio::select! {
+        ended = async { tokio::join!(bringing, tell(scope, said)) } => ended,
+        never = bring::watch(scope, word) => match never {},
+    };
     match brought {
         Brought::Pushed { bytes, source } => Frame::Pushed(Pushed {
             digest: frame.image.digest,

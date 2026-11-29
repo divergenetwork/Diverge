@@ -13,9 +13,9 @@ pub type OpenError = stream::OpenError<serde_json::Error>;
 /// The daemon's answers, in order, until the finish.
 pub type ExecuteStream = stream::ExecuteStream<response::Frame, response::FrameError>;
 
-/// Open the terminal: its output, and the handle that writes its
-/// stdin, resizes it and closes it. Dropping the stream abandons the
-/// scope, which kills the shell too.
+/// Open the terminal: its output, and the handle that writes its stdin,
+/// resizes it and closes it. Dropping the stream before its finish
+/// sends the cancel, which kills the shell too.
 pub async fn execute(handle: &Handle, request: &request::Frame) -> Result<(ExecuteStream, Terminal), OpenError> {
     let scope = one_shot::open::<request::Frame, ()>(handle, request).await.map_err(OpenError::from)?;
     let terminal = Terminal { handle: handle.clone(), scope: scope.scope };

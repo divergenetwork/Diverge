@@ -117,7 +117,7 @@ impl ImageSource {
     pub async fn blob(&self, digest: &str) -> Option<BlobStream> {
         Answers::first(&self.scope, &(self.blob)(digest))
             .await
-            .map(|answers| BlobStream { answers })
+            .map(|answers| BlobStream { answers: Some(answers) })
     }
 }
 
@@ -133,10 +133,35 @@ impl std::fmt::Debug for ImageSource {
 /// [`oci::blob`] — and there is
 /// no marker for the last: the finish ends the stream, and the
 /// receiver closing without one ends it short.
-#[must_use = "a blob that is not polled is a channel nobody reads"]
+///
+/// # Let go of before its end
+///
+/// A blob this end reads no further — a store that failed, a pull
+/// that was stopped — is still being sent. The rules:
+///
+/// 1. This end sends its caller no cancel for it.
+/// 2. Dropped before its finish, the stream's channel is taken to its
+///    finish on a task of its own, every piece discarded (see
+///    [`Answers::discard`]), so the caller is never left without room.
+/// 3. The caller stops at the outcome it is given: the end of the
+///    push or the run the blob was asked on.
+#[must_use = "a blob that is not polled is a channel that is not read"]
 #[derive(Debug)]
 pub struct BlobStream {
-    answers: Answers,
+    /// `None` once dropped.
+    answers: Option<Answers>,
+}
+
+impl Drop for BlobStream {
+    /// Rule 2. With no runtime — the process itself ending — nothing
+    /// is left to send anything.
+    fn drop(&mut self) {
+        if let Some(answers) = self.answers.take()
+            && let Ok(runtime) = tokio::runtime::Handle::try_current()
+        {
+            runtime.spawn(answers.discard());
+        }
+    }
 }
 
 impl Stream for BlobStream {
@@ -145,7 +170,10 @@ impl Stream for BlobStream {
     fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Bytes>> {
         // A channel that closed short ends the stream: the piece that
         // never came is what the registry's hash will miss.
-        match ready!(Pin::new(&mut self.get_mut().answers).poll_next(cx)) {
+        let Some(answers) = self.get_mut().answers.as_mut() else {
+            return Poll::Ready(None);
+        };
+        match ready!(Pin::new(answers).poll_next(cx)) {
             Some(Ok(piece)) => Poll::Ready(Some(piece)),
             Some(Err(_)) | None => Poll::Ready(None),
         }

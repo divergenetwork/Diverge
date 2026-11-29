@@ -105,7 +105,7 @@ pub trait ServedImage: Send + Sync {
     fn prove(&self, platform: Option<&str>, nonce: &[u8; 32]) -> impl Future<Output = Option<[u8; 32]>> + Send;
 
     /// The scope over: whatever the image held for it let go. Called
-    /// once, after the last ask is answered or abandoned; nothing is
+    /// once, after the last ask is answered or cancelled; nothing is
     /// asked of the image after.
     fn close(&self) -> impl Future<Output = ()> + Send;
 }

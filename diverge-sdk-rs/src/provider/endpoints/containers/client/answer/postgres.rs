@@ -48,7 +48,7 @@ pub(crate) async fn postgres<P: PostgresDialer>(
     let Ok(mut own) = handle.send_channel_request(scope, &half).await else {
         return finish(handle, scope, channel).await;
     };
-    let forward = tokio::spawn(async move {
+    let mut forward = tokio::spawn(async move {
         while let Some(bytes) = own.response_receiver.recv().await {
             match frame::server::ServerFrame::decode(&bytes) {
                 Ok(frame::server::ServerFrame::ChannelResponse { payload, .. }) => {
@@ -63,12 +63,18 @@ pub(crate) async fn postgres<P: PostgresDialer>(
             }
         }
     });
+    let mut joined = false;
     let sent = async {
         loop {
             let piece = tokio::select! {
                 next = from_database.next() => next,
-                // The provider reads no more: the conduit is over.
-                () = handle.answer_gone(scope, channel) => return Err(Stop),
+                // The provider's half ended — its finish, or the scope
+                // with it: the conduit is over. A provider sends no
+                // cancel; this is the outcome that stops this half.
+                _ = &mut forward => {
+                    joined = true;
+                    break;
+                }
             };
             let Some(piece) = piece else {
                 break;
@@ -83,6 +89,8 @@ pub(crate) async fn postgres<P: PostgresDialer>(
     .await;
     // Not aborted: whatever the container wrote before its socket
     // closed is still in this end's half, and the dialer is owed it.
-    let _ = forward.await;
+    if !joined {
+        let _ = forward.await;
+    }
     sent
 }

@@ -5,10 +5,8 @@ use std::sync::Arc;
 use bytes::Bytes;
 
 use diverge_sdk::provider::endpoints::info::server::response::Capabilities;
-use diverge_sdk::provider::endpoints::daemons::message::client::channel_request;
 use diverge_sdk::provider::endpoints::daemons::message::server::response;
 use diverge_sdk::shared::Identity;
-use diverge_sdk::wire::decode::Decode as _;
 use diverge_sdk::wire::encode::{Encode, Writer};
 use diverge_sdk::wire::frame::client::ClientFrame;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
@@ -33,13 +31,11 @@ use crate::protocol::singles::Single;
 ///    not be announced.
 /// 3. Until its fate: the fate, answered as
 ///    [`Delivered`](response::Frame::Delivered) or `NotListening`, then
-///    the finish. A cancel while the message waits takes it out, and
-///    the scope finishes with no response before the finish; a cancel
-///    after the receiver had it changes nothing, and the fate is
-///    waited for still. A channel request that is not a cancel is
-///    finished, and the wait goes on. The caller reading no more of
-///    the scope, or its connection ending, takes the message out and
-///    ends the scope.
+///    the finish. The caller's cancel ends the scope where it
+///    arrives, as does its connection ending: the message is taken
+///    out if the receiver has not taken it, and nothing more is said
+///    — not whether it was taken out. A channel request that is not
+///    the cancel is finished, and the wait goes on.
 /// 4. The withdrawal is a [`Release`], so a scope that panics or is
 ///    cancelled takes its message out at the drop; the connection's
 ///    claim on its one message is held with the scope, and goes before
@@ -76,19 +72,13 @@ pub async fn handle(scope: Single<ScopeHandle>, client_identity: &Identity, to: 
                 let Some(bytes) = request else {
                     break None;
                 };
-                let Ok(ClientFrame::ChannelRequest { channel, payload, .. }) = ClientFrame::decode(&bytes) else {
-                    continue;
-                };
-                match channel_request::Frame::decode(payload) {
-                    Ok(channel_request::Frame::Cancel) => {
-                        if mailbox.withdraw(id).await {
-                            break None;
-                        }
-                    }
-                    Err(_) => scope.send_channel_response_finish(channel).await,
+                // The cancel is acted on where it arrives and is not
+                // filed here: this is a request the scope has none of.
+                if let Ok(ClientFrame::ChannelRequest { channel, .. }) = ClientFrame::decode(&bytes) {
+                    scope.send_channel_response_finish(channel).await;
                 }
             }
-            () = scope.responses_gone() => break None,
+            _ = scope.over() => break None,
         }
     };
     withdrawal.now().await;

@@ -38,10 +38,15 @@
 //!   channel's id — after each frame its consumer takes, the finish
 //!   included, lets the next across, and taking it off the receiver is
 //!   what gives the far end room (see [`credit`](crate::wire::credit)).
-//!   `wire_dropped(channel)` says the page reads no more: the
-//!   forwarding ends and the receiver is dropped, which abandons the
-//!   stream. Neither is refused, and a channel no longer forwarded is
-//!   nothing to either.
+//!   `wire_dropped(channel)` says the page lets go of what the
+//!   channel carried: the forwarding ends and the receiver is dropped,
+//!   which sends the cancel of what it read — its request's, for a
+//!   scope's responses, or its own, for a channel that has one — where
+//!   the finish had not come, exactly as a receiver dropped over a
+//!   socket does (see [`cancel`](crate::wire::cancel)). A scope's
+//!   requests, and a channel with no cancel, send nothing. Neither
+//!   command is refused, and a channel no longer forwarded is nothing
+//!   to either.
 //! - **A refusal.** A command that cannot send rejects with a
 //!   [`Refusal`], serialized as
 //!   `{"kind": "connection" | "scope", "message": "..."}`:

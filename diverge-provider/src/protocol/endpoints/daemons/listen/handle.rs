@@ -80,7 +80,7 @@ pub async fn handle(scope: Single<ScopeHandle>, client_identity: &Identity, mail
                     }
                 }
             }
-            () = scope.responses_gone() => break,
+            _ = scope.over() => break,
             waiting = mailbox.next() => waiting,
         };
         let mut buffer = Vec::new();

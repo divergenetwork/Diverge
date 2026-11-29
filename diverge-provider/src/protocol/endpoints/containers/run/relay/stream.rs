@@ -23,6 +23,11 @@ pub(crate) async fn stream<R: Runs>(run: Arc<Run>, channel: u32, ask: &Ask) {
         match answer(&bytes) {
             Some(Answer::Frame(payload)) => {
                 if run.begin.respond(channel, &payload).await.is_err() {
+                    // The proxy's channel is gone. This end sends the
+                    // caller no cancel: it takes what still comes and
+                    // keeps none of it, to the stream's end or the
+                    // scope's.
+                    caller.discard().await;
                     return;
                 }
             }

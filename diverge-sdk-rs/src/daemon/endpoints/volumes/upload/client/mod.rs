@@ -3,7 +3,8 @@
 //! [`request`] opens the scope: the volume, the destination, and a
 //! directory's files. [`channel_response`] is what the client answers
 //! each content channel the daemon opens with: the file's bytes in
-//! pieces, then the finish.
+//! pieces, then the finish. [`channel_request`] is the one channel a
+//! client opens of its own: the upload's cancel.
 //!
 //! # And a way to use it
 //!
@@ -12,6 +13,8 @@
 //! and get the daemon's answer.
 
 pub mod channel_response;
+/// The one channel a client opens on the scope: its cancel.
+pub mod channel_request;
 pub mod request;
 
 pub mod execute;

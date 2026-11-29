@@ -33,9 +33,9 @@ pub(crate) enum Exchange {
 /// — the result, or the MCP error, as the container's server gave it
 /// — then the finish; or the finish alone where the proxy could not
 /// serve it. Notifications are relayed until the proxy ends them or
-/// the caller reads no more of the channel, which drops the proxy's
-/// stream — telling the proxy the session's notifications are
-/// abandoned — and finishes the channel. A close is relayed as the
+/// the caller cancels the channel, or its scope is over, which lets the
+/// proxy's stream go — sending the proxy that stream's cancel — and
+/// finishes the channel. A close is relayed as the
 /// four unary exchanges are: the proxy's `Closed` or its error, then
 /// the finish.
 pub(crate) async fn serve(run: Arc<Run>, channel: u32, exchange: Exchange) {
@@ -91,7 +91,7 @@ pub(crate) async fn serve(run: Arc<Run>, channel: u32, exchange: Exchange) {
                 loop {
                     let item = tokio::select! {
                         item = notifications.next() => item,
-                        () = run.scope.answer_gone(channel) => break,
+                        () = run.scope.cancelled(channel) => break,
                     };
                     match item {
                         Some(Ok(notification)) => {

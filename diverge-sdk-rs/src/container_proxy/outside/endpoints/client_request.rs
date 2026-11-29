@@ -161,3 +161,35 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
         Ok(request.unwrap_or(ClientRequest::Invalid(bytes)))
     }
 }
+
+/// What each request says of cancels, by its payload: the table a
+/// connection carrying a container proxy's requests is opened with, at either end
+/// — [`Session::new`](crate::wire::server::session::Session::new) and
+/// [`Handle::open`](crate::wire::client::handle::Handle::open). See
+/// [`cancel`](crate::wire::cancel).
+///
+/// The rules:
+///
+/// 1. A request is known by the tag its payload leads with, the one
+///    [`ClientRequest`] is decoded by; nothing else of it is read.
+/// 2. A request that has a `client::channel_request` says so itself,
+///    in the `CANCELS` beside its frame, and this names it.
+/// 3. Every other request — one that answers once, an unknown tag, an
+///    empty payload — has nothing that is cancelled.
+pub fn cancels(payload: &[u8]) -> crate::wire::cancel::Cancels {
+    let Some(tag) = payload.first() else {
+        return crate::wire::cancel::Cancels::NONE;
+    };
+    match *tag {
+        1 => tools::begin::client::channel_request::CANCELS,
+        3 => filesystem::tree::client::channel_request::CANCELS,
+        4 => filesystem::read::client::channel_request::CANCELS,
+        6 => filesystem::fuse_serve::client::channel_request::CANCELS,
+        7 => exec::client::channel_request::CANCELS,
+        8 => terminal::client::channel_request::CANCELS,
+        9 => frontend::client::channel_request::CANCELS,
+        10 => api::client::channel_request::CANCELS,
+        5 => filesystem::write::client::channel_request::CANCELS,
+        _ => crate::wire::cancel::Cancels::NONE,
+    }
+}

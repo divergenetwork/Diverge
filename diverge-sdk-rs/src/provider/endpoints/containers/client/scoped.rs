@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use bytes::Bytes;
 use futures_util::{Stream, StreamExt as _};
-use tokio::sync::{Mutex, Notify};
+use tokio::sync::{Mutex, Notify, watch};
 
 use super::{Answered, ChannelStream, OpenError, UnaryError, Writes, unary};
 use crate::wire::client::handle::{Handle, SendError};
@@ -73,6 +73,9 @@ pub enum Ending {
     Undecodable(String),
     /// The provider ended the scope with its own error.
     Provider(Error),
+    /// The main stream's reader was let go of before the finish, and
+    /// the scope's cancel sent.
+    LetGo,
 }
 
 /// What one main-stream frame decodes to, for `Scoped::read`.
@@ -169,6 +172,16 @@ impl Scoped {
     /// the pending set — a request that never went out, or an answer
     /// that did not come — so nothing is kept for an ask that will
     /// not arrive.
+    ///
+    /// Let go of before its answer, the rules:
+    ///
+    /// 1. The write's channel sends its cancel as it goes (see
+    ///    [`cancel`](crate::wire::cancel)), and the provider stops the
+    ///    write: the file is as it was.
+    /// 2. Content the provider had asked for already ends there, with
+    ///    an error in place of its next piece, and `content` is
+    ///    dropped: its source is read no further.
+    /// 3. Content not yet asked for is taken back, as above.
     pub(crate) async fn write<A, S, E>(
         &self,
         encode: impl FnOnce(u32) -> Result<Vec<u8>, serde_json::Error>,
@@ -180,7 +193,10 @@ impl Scoped {
         E: fmt::Display + Send + 'static,
     {
         let content = content.map(|piece| piece.map_err(|error| Error(serde_json::Value::String(error.to_string()))));
-        let write_id = self.writes.register(Box::pin(content)).await;
+        // Dropped with this future, which is what ends content the
+        // serving loop has taken: rule 2.
+        let (_held, let_go) = watch::channel(());
+        let write_id = self.writes.register(Box::pin(held(Box::pin(content), let_go))).await;
         // Taken back however this ends — answered, failed, or dropped
         // mid-await — since an answered write has had its body taken
         // already and nothing else will ask for it.
@@ -266,6 +282,44 @@ impl Scoped {
         }
     }
 
+    /// The main stream's reader is being let go of.
+    ///
+    /// The rules:
+    ///
+    /// 1. A main stream that has ended is left as it ended.
+    /// 2. One still open is let go of: its receiver is dropped, which
+    ///    sends the scope's cancel where its request has one (see
+    ///    [`cancel`](crate::wire::cancel)) — a run's `Cancel`, which
+    ///    stops the container — and the ending kept is
+    ///    [`Ending::LetGo`], for every `ended`.
+    /// 3. It is called from a destructor, so it does not wait: where
+    ///    the stream's state is held this instant, by an `ended`
+    ///    looking at it, a task of its own does the same once it is
+    ///    free. Outside a runtime there is no such task, and the
+    ///    cancel goes when the last handle on the scope does.
+    pub(crate) fn let_go(self: &Arc<Self>) {
+        match self.main.try_lock() {
+            Ok(mut main) => self.release(&mut main),
+            Err(_) => {
+                if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+                    let scoped = Arc::clone(self);
+                    runtime.spawn(async move {
+                        let mut main = scoped.main.lock().await;
+                        scoped.release(&mut main);
+                    });
+                }
+            }
+        }
+    }
+
+    /// Rules 1 and 2 of [`let_go`](Self::let_go).
+    fn release(&self, main: &mut Main) {
+        if let Main::Open(_) = main {
+            *main = Main::Ended(Ending::LetGo);
+            self.ended.notify_waiters();
+        }
+    }
+
     /// Keep the ending, wake every `ended`, and answer
     /// this reader with it.
     fn end<T, R>(&self, main: &mut Main, ending: Ending) -> Result<Option<T>, WaitError<R>> {
@@ -285,6 +339,7 @@ fn replay<T, R>(ending: &Ending) -> Result<Option<T>, WaitError<R>> {
         Ending::Misrouted => Err(WaitError::Misrouted),
         Ending::Undecodable(message) => Err(WaitError::Undecodable(message.clone())),
         Ending::Provider(error) => Err(WaitError::Provider(error.clone())),
+        Ending::LetGo => Err(WaitError::LetGo),
     }
 }
 
@@ -315,6 +370,9 @@ pub enum WaitError<R> {
     /// never came up, or is gone; the connection never was, or its
     /// runner said no.
     Provider(Error),
+    /// The main stream's reader was let go of before the scope's
+    /// finish, which sent the scope's cancel.
+    LetGo,
 }
 
 impl<R: fmt::Display> fmt::Display for WaitError<R> {
@@ -326,6 +384,7 @@ impl<R: fmt::Display> fmt::Display for WaitError<R> {
             WaitError::Response(error) => write!(f, "main stream frame did not parse: {error}"),
             WaitError::Undecodable(message) => write!(f, "main stream frame did not parse: {message}"),
             WaitError::Provider(_) => f.write_str("the provider ended the scope with an error"),
+            WaitError::LetGo => f.write_str("the scope's stream was let go of before its finish"),
         }
     }
 }
@@ -335,9 +394,25 @@ impl<R: std::error::Error + 'static> std::error::Error for WaitError<R> {
         match self {
             WaitError::Frame(error) => Some(error),
             WaitError::Response(error) => Some(error),
-            WaitError::Closed | WaitError::Misrouted | WaitError::Undecodable(_) | WaitError::Provider(_) => None,
+            WaitError::Closed | WaitError::Misrouted | WaitError::Undecodable(_) | WaitError::Provider(_) | WaitError::LetGo => None,
         }
     }
+}
+
+/// `content` for as long as the write that supplied it is held: each
+/// piece as it comes, and, once the write's future is gone — the sender
+/// of `let_go` dropped with it — one error in place of the next piece,
+/// `content` dropped, and the end. A write answered has had its content
+/// read to the end already, so this ends nothing that was wanted.
+fn held(content: super::writes::Content, let_go: watch::Receiver<()>) -> impl Stream<Item = Result<Bytes, Error>> + Send + 'static {
+    futures_util::stream::unfold(Some((content, let_go)), |state| async move {
+        let (mut content, mut let_go) = state?;
+        tokio::select! {
+            piece = content.next() => piece.map(|piece| (piece, Some((content, let_go)))),
+            // No value is ever sent: the only change is the sender gone.
+            _ = let_go.changed() => Some((Err(Error(serde_json::Value::String("the write was let go".to_string()))), None)),
+        }
+    })
 }
 
 /// A body registered under a write id, taken back out of the pending

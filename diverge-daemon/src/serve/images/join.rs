@@ -149,7 +149,7 @@ pub enum Stopped {
 ///    is not whole: the provider's merge.
 /// 3. **One whole part is itself**: nothing is merged, and the image
 ///    is the part, by its own digest.
-pub async fn join(daemon: &Arc<Daemon>, provider: &Identity, handle: &Handle, held: &[(Identity, Vec<Listed>)], parts: &[Taken], steps: mpsc::UnboundedSender<Step>) -> Result<Joined, Stopped> {
+pub async fn join(daemon: &Arc<Daemon>, provider: &Identity, handle: &Handle, held: &[(Identity, Vec<Listed>)], parts: &[Taken], steps: mpsc::UnboundedSender<Step>, stop: &bring::Stop) -> Result<Joined, Stopped> {
     let there = |digest: &str| held.iter().find(|(identity, _)| identity == provider).and_then(|(_, images)| images.iter().find(|image| image.digest == digest));
     // Rule 3, decided before anything moves.
     let merges = !(parts.len() == 1 && parts[0].whole);
@@ -169,7 +169,7 @@ pub async fn join(daemon: &Arc<Daemon>, provider: &Identity, handle: &Handle, he
                 digest: part.digest.clone(),
                 references: Vec::new(),
             };
-            bring::bring(daemon, handle, &image, &lacking, steps).await
+            bring::bring(daemon, handle, &image, &lacking, steps, stop).await
         }
     }))
     .await;
@@ -197,7 +197,13 @@ pub async fn join(daemon: &Arc<Daemon>, provider: &Identity, handle: &Handle, he
             })
             .collect(),
     };
-    match merge::execute(handle, &ask).await {
+    // The request over lets the merge go: the provider has it, and
+    // its answer is read by nobody.
+    let merged = tokio::select! {
+        merged = merge::execute(handle, &ask) => merged,
+        () = bring::stopped(stop) => return Err(Stopped::Error(reply::failure(&"the request was cancelled"))),
+    };
+    match merged {
         Ok(merge::Outcome::Merged(merged)) => Ok(Joined {
             digest: merged.digest,
             created: true,

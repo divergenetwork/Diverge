@@ -24,7 +24,7 @@ use diverge_sdk::shared::containers::exec::response::Frame;
 ///    `Error` in this end's words, the proxy stopped.
 /// 3. The proxy's connection ending is the container stopped: the
 ///    finish alone, as the command is gone with it.
-/// 4. The caller abandoning the channel, or its scope ending, stops the
+/// 4. The caller's cancel of the channel, or its scope over, stops the
 ///    proxy's command, which kills it.
 pub(crate) async fn exec(run: Arc<Run>, channel: u32, command: Request) {
     match exec::execute(&run.proxy, command).await {
@@ -44,7 +44,7 @@ pub(crate) async fn exec(run: Arc<Run>, channel: u32, command: Request) {
                     }
                 },
                 // Rule 4.
-                () = run.scope.answer_gone(channel) => {
+                () = run.scope.cancelled(channel) => {
                     let _ = handle.cancel().await;
                     break;
                 }

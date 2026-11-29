@@ -2,8 +2,9 @@
 //!
 //! The rules:
 //!
-//! 1. `Close` kills the shell; the daemon answers nothing on the
-//!    channel and finishes the scope.
+//! 1. `Close` kills the shell: it is the scope's cancel (see
+//!    [`cancel`](crate::wire::cancel)), which the daemon answers with
+//!    the channel's bare finish, and then the scope's.
 //! 2. `Stdin` and `Resize` are each answered by the channel's finish,
 //!    and nothing before it, once done. A client sends its next `Stdin`
 //!    once the last is finished, which is what keeps them in order.
@@ -31,6 +32,10 @@ pub enum Frame<'a> {
 const CLOSE: u8 = 0;
 const STDIN: u8 = 1;
 const RESIZE: u8 = 2;
+
+/// What the request says of cancels: [`Frame::Close`] ends its scope,
+/// and none of its channels is cancelled apart from it.
+pub const CANCELS: crate::wire::cancel::Cancels = crate::wire::cancel::Cancels::scope(CLOSE);
 
 impl Encode for Frame<'_> {
     /// The JSON failure of a size.

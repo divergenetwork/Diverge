@@ -19,7 +19,9 @@ pub type SendChunk<'a> = &'a (dyn for<'b> Fn(&'b ScopeHandle, &'b [String], &'b 
 /// of their paths, each file's chunks carrying its path; a zero-byte
 /// file one empty chunk; a directory with no file nothing. Nothing at
 /// the path is `NotFound` before anything is sent; a read that fails
-/// midway is the error after what was sent.
+/// midway is the error after what was sent. The client's cancel, or its
+/// connection gone, ends it where it is: the read is let go, which
+/// cancels it at its source, and no further file is read.
 pub async fn download(scope: &ScopeHandle, daemon: &Daemon, source: &Source, path: &[String], send: SendChunk<'_>) -> Result<(), Fail> {
     let files: Vec<Vec<String>> = match source.entry_at(daemon, path).await? {
         Found::File(_) => vec![Vec::new()],
@@ -29,9 +31,19 @@ pub async fn download(scope: &ScopeHandle, daemon: &Daemon, source: &Source, pat
     for relative in files {
         let mut full = path.to_vec();
         full.extend_from_slice(&relative);
-        let mut pieces = source.read(daemon, &full).await?;
+        let mut pieces = tokio::select! {
+            pieces = source.read(daemon, &full) => pieces?,
+            _ = scope.over() => return Ok(()),
+        };
         let mut sent = false;
-        while let Some(piece) = pieces.next().await {
+        loop {
+            let piece = tokio::select! {
+                piece = pieces.next() => piece,
+                _ = scope.over() => return Ok(()),
+            };
+            let Some(piece) = piece else {
+                break;
+            };
             let piece = piece.map_err(Fail::Error)?;
             send(scope, &relative, &piece).await;
             sent = true;

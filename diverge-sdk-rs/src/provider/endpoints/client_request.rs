@@ -375,3 +375,45 @@ impl std::error::Error for ClientRequestEncodeError {
         }
     }
 }
+
+/// What each request says of cancels, by its payload: the table a
+/// connection carrying a provider's requests is opened with, at either end
+/// — [`Session::new`](crate::wire::server::session::Session::new) and
+/// [`Handle::open`](crate::wire::client::handle::Handle::open). See
+/// [`cancel`](crate::wire::cancel).
+///
+/// The rules:
+///
+/// 1. A request is known by the tag its payload leads with, the one
+///    [`ClientRequest`] is decoded by; nothing else of it is read.
+/// 2. A request that has a `client::channel_request` says so itself,
+///    in the `CANCELS` beside its frame, and this names it.
+/// 3. Every other request — one that answers once, an unknown tag, an
+///    empty payload — has nothing that is cancelled.
+pub fn cancels(payload: &[u8]) -> crate::wire::cancel::Cancels {
+    let Some(tag) = payload.first() else {
+        return crate::wire::cancel::Cancels::NONE;
+    };
+    match *tag {
+        0 => containers::agents::run::client::channel_request::CANCELS,
+        1 => containers::tools::run::client::channel_request::CANCELS,
+        2 => containers::fuse_serve::client::channel_request::CANCELS,
+        3 => volumes::list::client::channel_request::CANCELS,
+        5 => volumes::read::client::channel_request::CANCELS,
+        8 => volumes::fuse_serve::client::channel_request::CANCELS,
+        14 => images::list::client::channel_request::CANCELS,
+        16 => images::build::client::channel_request::CANCELS,
+        17 => images::push::client::channel_request::CANCELS,
+        19 => images::publish::client::channel_request::CANCELS,
+        21 => images::read::client::channel_request::CANCELS,
+        24 => daemons::accept::client::channel_request::CANCELS,
+        25 => daemons::connect::client::channel_request::CANCELS,
+        26 => daemons::list::client::channel_request::CANCELS,
+        27 => daemons::listen::client::channel_request::CANCELS,
+        28 => daemons::message::client::channel_request::CANCELS,
+        29 => daemons::announce::client::channel_request::CANCELS,
+        6 => volumes::write::client::channel_request::CANCELS,
+        7 => volumes::filetree::client::channel_request::CANCELS,
+        _ => crate::wire::cancel::Cancels::NONE,
+    }
+}

@@ -21,7 +21,7 @@ use crate::shared::error::Error;
 /// scope, which is the proxy ending — or exactly one [`Err`] and the
 /// end. Every error is terminal. There is no timeout: a quiet
 /// conversation is an agent with nothing to say, or one working.
-#[must_use = "a conversation that is not polled grows a queue nobody reads"]
+#[must_use = "a conversation that is not polled stalls its sender"]
 #[derive(Debug)]
 pub struct Chunks {
     receiver: Option<crate::wire::credit::Receiver>,

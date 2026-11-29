@@ -17,7 +17,8 @@ use diverge_sdk::wire::credit::Receiver;
 use diverge_sdk::wire::decode::Decode as _;
 use diverge_sdk::wire::encode::{Encode as _, Writer};
 use diverge_sdk::wire::frame::server::ServerFrame;
-use tokio::sync::mpsc;
+use diverge_sdk::wire::server::scope_handle::ScopeHandle;
+use tokio::sync::{mpsc, watch};
 use tokio::task::{JoinHandle, JoinSet};
 
 use crate::containers::images;
@@ -36,6 +37,39 @@ pub enum Step {
 
 /// Where a [`Step`] is told.
 pub type Steps = mpsc::UnboundedSender<Step>;
+
+/// The word that the request the work is for is over: its client
+/// cancelled it, or left. `true` once it is. The rules:
+///
+/// 1. Work that brings platforms in runs on tasks of its own, and
+///    holds sources it must let go of in its own time, so it is told
+///    to stop and is never dropped.
+/// 2. Told, a search ends and lets its sources go; a push to the
+///    provider is let go, which cancels it there, and releases its
+///    source; nothing further is begun.
+/// 3. What was added before the word stays.
+pub type Stop = watch::Receiver<bool>;
+
+/// A [`Stop`] and what says it.
+pub fn stop() -> (watch::Sender<bool>, Stop) {
+    watch::channel(false)
+}
+
+/// Say the word once `scope` is over, and never return: what a handler
+/// runs beside the work it gave the [`Stop`] to, the work being what
+/// ends the two.
+pub async fn watch(scope: &ScopeHandle, word: watch::Sender<bool>) -> std::convert::Infallible {
+    scope.over().await;
+    word.send_replace(true);
+    std::future::pending().await
+}
+
+/// Resolves once the word is said. The sayer gone is the handler gone,
+/// which is the same end.
+pub async fn stopped(stop: &Stop) {
+    let mut stop = stop.clone();
+    let _ = stop.wait_for(|over| *over).await;
+}
 
 /// Why platforms were not brought in: the provider's refusals of a
 /// push, and a failure.
@@ -104,18 +138,40 @@ pub enum Brought {
 ///    all already, with no bytes and `store`.
 /// 5. **The end.** Every push is waited for, whatever another ended
 ///    as: see [`Brought`].
-pub async fn bring(daemon: &Arc<Daemon>, handle: &Handle, image: &Image, platforms: &[String], steps: &Steps) -> Brought {
+///
+/// 6. **Stopped.** The request over ([`Stop`]) ends the search and lets
+///    every source go; pushes under way are each let go, and waited
+///    for as rule 5 has it.
+pub async fn bring(daemon: &Arc<Daemon>, handle: &Handle, image: &Image, platforms: &[String], steps: &Steps, stop: &Stop) -> Brought {
     // Rule 1.
     let reach = images::Reach::Full { except: None };
     let mut search = images::search(daemon, image, reach, &[], images::Wanted::Every(platforms.to_vec()));
     let mut sources: Vec<(Arc<images::Source>, Vec<String>)> = Vec::new();
-    while let Some(found) = search.next().await {
+    let mut over = false;
+    loop {
+        let found = tokio::select! {
+            found = search.next() => found,
+            // Rule 6.
+            () = stopped(stop) => {
+                over = true;
+                break;
+            }
+        };
+        let Some(found) = found else {
+            break;
+        };
         match sources.iter_mut().find(|(source, _)| Arc::ptr_eq(source, &found.source)) {
             Some((_, platforms)) => platforms.extend(found.platforms),
             None => sources.push((found.source, found.platforms)),
         }
     }
     search.stop().await;
+    if over {
+        for (source, _) in sources {
+            images::let_go(source);
+        }
+        return Brought::Failed(Failure::Error(reply::failure(&"the request was cancelled")));
+    }
     // Rule 2.
     let found: usize = sources.iter().map(|(_, platforms)| platforms.len()).sum();
     if found != platforms.len() {
@@ -131,8 +187,8 @@ pub async fn bring(daemon: &Arc<Daemon>, handle: &Handle, image: &Image, platfor
             image: image.clone(),
             platforms: platforms.clone(),
         };
-        let (handle, steps) = (handle.clone(), steps.clone());
-        pushes.spawn(async move { (platforms, from_source(handle, ask, source, steps).await) });
+        let (handle, steps, stop) = (handle.clone(), steps.clone(), stop.clone());
+        pushes.spawn(async move { (platforms, from_source(handle, ask, source, steps, stop).await) });
     }
     // Rules 4 and 5.
     let mut pushed: Option<(u64, Came)> = None;
@@ -178,10 +234,10 @@ pub async fn bring(daemon: &Arc<Daemon>, handle: &Handle, image: &Image, platfor
 /// `source` it is for: the provider's own push executor answers each
 /// from that source's read scope, through [`Sourced`]. The source is
 /// released when the push ends, however it ends.
-async fn from_source(handle: Handle, ask: Ask, source: Arc<images::Source>, steps: Steps) -> Ended {
+async fn from_source(handle: Handle, ask: Ask, source: Arc<images::Source>, steps: Steps, stop: Stop) -> Ended {
     let pulls = Arc::new(images::Pulls::new());
     pulls.keep(source).await;
-    let ended = put(&handle, ask, &steps, |asks, remote, image| {
+    let ended = put(&handle, ask, &steps, &stop, |asks, remote, image| {
         let sourced = Arc::new(Sourced { pulls: Arc::clone(&pulls) });
         tokio::spawn(supply(asks, handle.clone(), remote, Arc::new(image), sourced))
     })
@@ -205,7 +261,11 @@ async fn from_source(handle: Handle, ask: Ask, source: Arc<images::Source>, step
 ///    no result, is the failure, in the daemon's.
 /// 3. **The answering ends with the push**: whatever answer is still
 ///    on its way then is let go.
-pub async fn put<F>(handle: &Handle, ask: Ask, steps: &Steps, answer: F) -> Ended
+/// 4. **Stopped.** The request over ([`Stop`]) ends the push as a
+///    failure, in the daemon's words: its scope on the provider is let
+///    go, which sends the push's cancel, and the provider stops
+///    pulling and keeps nothing of a platform it had not finished.
+pub async fn put<F>(handle: &Handle, ask: Ask, steps: &Steps, stop: &Stop, answer: F) -> Ended
 where
     F: FnOnce(Receiver, u32, Image) -> JoinHandle<()>,
 {
@@ -222,7 +282,12 @@ where
     let answering = answer(remote.request_receiver, remote.scope, ask.image);
     // Rule 2.
     let ended = loop {
-        let Some(bytes) = remote.response_receiver.recv().await else {
+        let received = tokio::select! {
+            received = remote.response_receiver.recv() => received,
+            // Rule 4.
+            () = stopped(stop) => break failed(&"the request was cancelled"),
+        };
+        let Some(bytes) = received else {
             break failed(&"the connection to the provider ended with the push open");
         };
         let payload = match ServerFrame::decode(&bytes) {

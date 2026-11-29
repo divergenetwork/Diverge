@@ -50,7 +50,7 @@ pub async fn dial(address: &str) -> Result<(Handle, JoinHandle<()>), DialError> 
     let socket = super::keepalive::connect(address)
         .await
         .map_err(DialError::Connect)?;
-    let (handle, router) = Handle::open(Connection::Outgoing(socket));
+    let (handle, router) = Handle::open(Connection::Outgoing(socket), diverge_sdk::container_proxy::outside::endpoints::cancels);
     let router = tokio::spawn(async move {
         // An auth frame from the proxy ends the router, which ends
         // every scope on the connection; the socket is dropped with

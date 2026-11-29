@@ -111,7 +111,7 @@ pub struct Held {
 /// answering is waited for, since an answer composed is an answer
 /// sent, and the connection counts itself out.
 pub async fn client(connection: Connection, who: Who, daemon: Arc<Daemon>, held: Option<Held>) {
-    let mut session = Session::new(connection);
+    let mut session = Session::new(connection, diverge_sdk::daemon::endpoints::cancels);
     match &who {
         Who::Account(account) => {
             if daemon.live.enter(*account).await {

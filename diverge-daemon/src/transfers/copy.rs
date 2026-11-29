@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use diverge_sdk::daemon::reference;
 use diverge_sdk::daemon::transfer::Destination;
+use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use super::{Fail, Sink, Source};
 use crate::containers::files;
@@ -13,7 +14,18 @@ use crate::volumes::{self, Found};
 /// Copy what is at `path` in `source` to `destination`: the
 /// destination resolved, every volume at either end taken, the
 /// files found and landed one by one, everything let go after.
-pub async fn copy(daemon: &Arc<Daemon>, source: Source, path: &[String], destination: Destination) -> Result<(), Fail> {
+///
+/// `scope` is the request's, and its end is the copy's. The rules:
+///
+/// 1. The client's cancel, or its connection gone, ends the copy where
+///    it is: the read and the write under way are let go, which
+///    cancels each where it runs — the source is read no further, and
+///    the file being written is as it was.
+/// 2. Files that landed before it stay.
+/// 3. Every volume taken is let go after, as for a copy that ended any
+///    other way. The answer is [`Fail::Cancelled`], which nobody is
+///    left to read.
+pub async fn copy(daemon: &Arc<Daemon>, scope: &ScopeHandle, source: Source, path: &[String], destination: Destination) -> Result<(), Fail> {
     let sink = Sink::resolve(daemon, destination).await?;
     let mut taken: Vec<reference::Volume> = Vec::new();
     let mut holds: Vec<VolumeHold> = Vec::new();
@@ -30,7 +42,11 @@ pub async fn copy(daemon: &Arc<Daemon>, source: Source, path: &[String], destina
         taken.push(volume.clone());
         holds.push(hold);
     }
-    let outcome = land(daemon, &source, path, &sink).await;
+    let outcome = tokio::select! {
+        outcome = land(daemon, &source, path, &sink) => outcome,
+        // Rule 1.
+        _ = scope.over() => Err(Fail::Cancelled),
+    };
     for hold in holds {
         hold.release().await;
     }

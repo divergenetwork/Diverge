@@ -21,21 +21,26 @@ pub enum Frame {
     /// Stop reading. Tag `0`.
     ///
     /// Carries nothing — the variant is bare; the daemon knows which
-    /// read, since the channel is on its scope — and nothing comes
-    /// back on this channel: the daemon sends no channel response and
-    /// no channel response finish on it. What comes back is the
-    /// scope's finish: the daemon stops running the filter and
-    /// finishes the scope, and values it had already sent precede
-    /// the finish, since a cancel is a request and not a recall. This
-    /// is how a watch that would never end on its own — one with no
-    /// last id and no last time — is ended. A cancel of a read that
-    /// has already finished, or is finishing, changes nothing; a
-    /// second cancel changes nothing either.
+    /// read, since the channel is on its scope — and it is the scope's
+    /// cancel, as [`cancel`](crate::wire::cancel) states one: it needs
+    /// no room, the daemon acts on it where it arrives, and this
+    /// channel is answered with a bare finish. What follows is the
+    /// scope's finish: the daemon stops running the filter and finishes
+    /// the scope, and values it had already sent precede the finish,
+    /// since a cancel is a request and not a recall. This is how a
+    /// watch that would never end on its own — one with no last id and
+    /// no last time — is ended. A cancel of a read that has already
+    /// finished, or is finishing, changes nothing; a second cancel
+    /// changes nothing either.
     Cancel,
 }
 
 /// Tag for [`Frame::Cancel`].
 const CANCEL: u8 = 0;
+
+/// What the request says of cancels: [`Frame::Cancel`] ends its scope,
+/// and none of its channels is cancelled apart from it.
+pub const CANCELS: crate::wire::cancel::Cancels = crate::wire::cancel::Cancels::scope(CANCEL);
 
 /// One byte, laid out by hand. One tag is not a shape a format would
 /// help with.

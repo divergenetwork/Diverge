@@ -4,8 +4,9 @@
 //! [`channel_response`] answers the one channel the provider opens:
 //! the content.
 //!
-//! There is no `channel_request`. A client asks nothing more of a
-//! write it started; the content is an answer, not an ask.
+//! [`channel_request`] is the one channel a client opens on it: its
+//! cancel. A client asks nothing else of a write it started; the
+//! content is an answer, not an ask.
 //!
 //! # And a way to use it
 //!
@@ -17,6 +18,8 @@
 //! socket — the same bargain [`client`](crate::wire::client) makes.
 
 pub mod channel_response;
+/// The one channel a client opens on the scope: its cancel.
+pub mod channel_request;
 pub mod request;
 
 pub mod execute;

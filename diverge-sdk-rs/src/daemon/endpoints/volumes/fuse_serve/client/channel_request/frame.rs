@@ -14,3 +14,6 @@ pub type Frame<'a> = crate::provider::endpoints::volumes::fuse_serve::client::ch
 
 /// A channel request that could not be read: the provider scope's own.
 pub type FrameError = crate::provider::endpoints::volumes::fuse_serve::client::channel_request::FrameError;
+
+/// What the request says of cancels: the provider's, as the frame is.
+pub const CANCELS: crate::wire::cancel::Cancels = crate::provider::endpoints::volumes::fuse_serve::client::channel_request::CANCELS;

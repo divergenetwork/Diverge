@@ -23,20 +23,28 @@ use crate::wire::frame;
 /// [`None`] is the provider finishing the channel as it should — the
 /// tree no longer watched, the file all read, the loop over.
 /// [`Closed`](ChannelStreamError::Closed) is the connection going away
-/// mid-way, and the two are worth telling apart: one says the
-/// exchange is over, the other says nothing at all. There is no
-/// timeout, here or anywhere in this protocol: a quiet channel is a
-/// channel still running.
+/// mid-way, and the two are worth telling apart: one says the exchange
+/// is over, the other says nothing at all. A quiet channel is a channel
+/// still running.
 ///
-/// # Reading is not optional
+/// # Reading it, and letting go of it
 ///
-/// The queue behind this is unbounded, so a stream nobody reads stalls
-/// nothing — it grows, at whatever rate the provider is sending, and
-/// every frame is kept until somebody takes it or this is dropped.
-/// Dropping it stops this end reading and stops nothing else; the
-/// provider goes on until the exchange ends on its own terms or the
-/// scope does.
-#[must_use = "a channel that is not polled grows a queue nobody reads"]
+/// The rules:
+///
+/// 1. The channel is paced by this stream's reader (see
+///    [`credit`](crate::wire::credit)): the provider sends the next
+///    frame only once this one's was taken, so a stream nobody polls
+///    stalls its own sender and nothing else.
+/// 2. Dropped before its finish, it sends its channel's cancel where
+///    the channel has one — a file tree, a read, a command, a
+///    terminal's output, a frontend or API request, a stream of
+///    notifications, an image's blob — and the provider ends that
+///    answer where the cancel arrives (see
+///    [`cancel`](crate::wire::cancel)).
+/// 3. A channel with no cancel is not stopped apart from its scope:
+///    dropping its stream sends nothing, and the provider goes on
+///    until the exchange ends on its own terms or the scope does.
+#[must_use = "a channel that is not polled stalls its sender"]
 #[derive(Debug)]
 pub struct ChannelStream<A> {
     /// The channel's responses, until there are no more; [`None`]

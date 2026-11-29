@@ -40,7 +40,7 @@ pub(super) enum Notice {
     /// inside it for [`Some`].
     ///
     /// Sent from a destructor in both cases, so it cannot be forgotten
-    /// and covers abandonment as well as any deliberate ending.
+    /// and covers a handle let go of as well as any deliberate ending.
     ///
     /// The scope case takes every channel under it, which is why the
     /// map is nested — a scope's end is one removal rather than a scan

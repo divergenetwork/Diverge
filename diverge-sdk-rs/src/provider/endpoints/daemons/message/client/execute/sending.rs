@@ -8,10 +8,11 @@ use crate::wire::decode::Decode as _;
 use crate::wire::frame;
 
 /// A message sent and not yet answered: [`wait`](Self::wait) reads the
-/// one answer, and [`cancel`](Self::cancel) takes the message back
-/// while it waits — after which the answer, or the finish with nothing
-/// before it, says which came first.
-#[must_use = "a scope that is not waited on grows a queue nobody reads"]
+/// one answer, and [`cancel`](Self::cancel) stops the message — after
+/// which the scope ends with its finish, and nothing says whether the
+/// receiver had taken it. Let go of before its answer, it sends the
+/// cancel by itself.
+#[must_use = "a scope that is not waited on stalls its sender"]
 #[derive(Debug)]
 pub struct Sending {
     /// The cancel, to hold apart from the wait.
@@ -33,8 +34,8 @@ impl Sending {
     }
 
     /// Wait for the one answer. `None` is the finish with no response
-    /// before it: the cancel in time — the receiver never saw the
-    /// message — or a request the provider did not serve.
+    /// before it: the message was cancelled, or the request was one the
+    /// provider did not serve.
     pub async fn wait(mut self) -> Result<Option<response::Frame>, WaitError> {
         let bytes = self.receiver.recv().await.ok_or(WaitError::Closed)?;
         match frame::server::ServerFrame::decode(&bytes).map_err(WaitError::Frame)? {

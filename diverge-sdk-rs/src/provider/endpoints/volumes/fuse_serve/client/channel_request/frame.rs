@@ -28,11 +28,13 @@ pub enum Frame<'a> {
     Ask(mount::Frame<'a>),
     /// Cancel the serve: stop serving. Tag `9`.
     ///
-    /// Carries nothing, and nothing comes back on this channel: the
-    /// provider sends no channel response and no channel response
-    /// finish on it. What comes back is the scope's finish, after
-    /// every ask still being answered has been: the provider gives
-    /// the volume back and finishes. A second cancel changes nothing.
+    /// Carries nothing, and it is the scope's cancel, as
+    /// [`cancel`](crate::wire::cancel) states one: it needs no room,
+    /// the provider acts on it where it arrives, and this channel is
+    /// answered with a bare finish. What follows is the scope's finish,
+    /// and nothing else: an ask still being answered ends with the
+    /// scope, with no finish of its own. The provider gives the volume
+    /// back and finishes. A second cancel changes nothing.
     Cancel,
     /// The tree of the volume as this FUSE serve sees it, and then every
     /// change to it. Tag `10`.
@@ -54,6 +56,10 @@ const CANCEL: u8 = 9;
 
 /// Tag for [`Frame::Filetree`].
 const FILETREE: u8 = 10;
+
+/// What the request says of cancels: [`Frame::Cancel`] ends its scope,
+/// and none of its channels is cancelled apart from it.
+pub const CANCELS: crate::wire::cancel::Cancels = crate::wire::cancel::Cancels::scope(CANCEL);
 
 impl Encode for Frame<'_> {
     /// The ask's own failure; the cancel and the tree cannot fail.

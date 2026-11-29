@@ -18,21 +18,41 @@ use diverge_sdk::shared::error::Error;
 /// proxy's answer — written, or the error — then the finish. A proxy
 /// that could not serve the write at all is relayed as the finish
 /// alone.
+///
+/// How it stops:
+///
+/// 1. The caller's cancel of the channel, or its scope over, lets the
+///    proxy's write go, which cancels it there: the file is as it was.
+/// 2. Content the proxy's write did not read to its end — a cancel, or
+///    a write that failed part-way — is taken and discarded to its
+///    finish (see [`Answers::discard`]): this end sends its caller no
+///    cancel, and the caller ends the content at the write's answer.
 pub(crate) async fn write<F: Family>(run: Arc<Run>, channel: u32, write_id: u32, path: Vec<String>) {
     let Some(ask) = F::write_ask(write_id) else {
         run.finish(channel).await;
         return;
     };
-    let content = Answers::open(&run.scope, &ask).await.map(|item| match item {
-        Ok(payload) => F::content(&payload),
-        Err(_) => Err(render::content_stopped()),
-    });
-    let answer = match write::execute(&run.proxy, path, content).await {
-        Ok(()) => F::written(),
-        Err(error) => failed(error).and_then(|error| F::write_error(&error)),
+    let mut answers = Answers::open(&run.scope, &ask).await;
+    let answer = {
+        let content = (&mut answers).map(|item| match item {
+            Ok(payload) => F::content(&payload),
+            Err(_) => Err(render::content_stopped()),
+        });
+        tokio::select! {
+            written = write::execute(&run.proxy, path, content) => Some(match written {
+                Ok(()) => F::written(),
+                Err(error) => failed(error).and_then(|error| F::write_error(&error)),
+            }),
+            // Rule 1.
+            () = run.scope.cancelled(channel) => None,
+        }
     };
-    run.respond(channel, answer).await;
+    if let Some(answer) = answer {
+        run.respond(channel, answer).await;
+    }
     run.finish(channel).await;
+    // Rule 2.
+    answers.discard().await;
 }
 
 /// What a write that did not land is answered with: the proxy's own

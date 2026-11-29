@@ -155,8 +155,8 @@ fn ack(result: Result<(), Refused>) -> Option<Vec<u8>> {
 }
 
 /// One filetree channel: the subtree's stream, frame by frame, until
-/// the scope is over, the stream fails or the server reads no more of
-/// the channel, then the finish.
+/// the scope is over or the stream fails, then the finish. The channel
+/// has no cancel of its own: it ends with its serve.
 async fn stream(scope: Arc<ScopeHandle>, root: Arc<std::path::PathBuf>, channel: u32, mut over: watch::Receiver<bool>) {
     let ignore = Arc::new(tree::Ignore::new(Vec::new()));
     let mut frames = tree::stream(root.as_ref().clone(), ignore);
@@ -185,7 +185,7 @@ async fn stream(scope: Arc<ScopeHandle>, root: Arc<std::path::PathBuf>, channel:
                     break;
                 }
             }
-            () = scope.answer_gone(channel) => break,
+            () = scope.cancelled(channel) => break,
         }
     }
     scope.send_channel_response_finish(channel).await;

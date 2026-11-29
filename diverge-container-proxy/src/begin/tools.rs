@@ -104,7 +104,10 @@ pub async fn tools(proxy: Arc<Proxy>, scope: ScopeHandle, frame: request::Frame)
             Ok(channel_request::Frame::McpCloseSession(request)) => {
                 tasks.spawn(async move { tool::close_session(&proxy, &scope, channel, request).await });
             }
-            Err(_) => {
+            // A notification stream's cancel is acted on where it
+            // arrives, and none is filed here: one that is named
+            // nothing open, as a request that will not decode is.
+            Ok(channel_request::Frame::McpNotificationsCancel(_)) | Err(_) => {
                 tasks.spawn(async move { scope.send_channel_response_finish(channel).await });
             }
         }

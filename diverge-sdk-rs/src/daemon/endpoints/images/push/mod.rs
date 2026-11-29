@@ -57,8 +57,10 @@
 //!    tags: see [`grant::images`](crate::daemon::grant::images). The
 //!    source is judged by nothing: a client is the source of its own
 //!    image, and the daemon asks as itself, as it does for a run.
-//! 6. **A push cannot be stopped** from the client's side: the client
-//!    opens no channel on it.
+//! 6. **A push is stopped by its cancel**, the one channel a client
+//!    opens on it: [`Cancel`](client::channel_request::Frame::Cancel),
+//!    which a client that lets go of the push's answer sends by itself
+//!    (see [`cancel`](crate::wire::cancel)).
 //!
 //! Split by who SENDS, as everywhere else: the request, the answers to
 //! the daemon's asks and the executor are in [`client`]; the asks and

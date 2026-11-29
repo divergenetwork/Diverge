@@ -9,7 +9,7 @@ use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 use futures_util::future::join_all;
 use tokio::sync::mpsc;
 
-use super::bring::{Failure, Step};
+use super::bring::{self, Failure, Step};
 use super::join::{self, Stopped, Taken};
 use crate::daemon::Daemon;
 use crate::judge::{self, Standing, Who};
@@ -88,7 +88,13 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Ar
     };
     // Rule 5.
     let (steps, said) = mpsc::unbounded_channel();
-    let (joined, ()) = tokio::join!(join::join(daemon, &frame.provider, &handle, &held, &parts, steps), tell(scope, said));
+    // The client's cancel, or its connection gone, is the word: see
+    // [`bring::Stop`].
+    let (word, stop) = bring::stop();
+    let (joined, ()) = tokio::select! {
+        ended = async { tokio::join!(join::join(daemon, &frame.provider, &handle, &held, &parts, steps, &stop), tell(scope, said)) } => ended,
+        never = bring::watch(scope, word) => match never {},
+    };
     Ok(match joined {
         Ok(joined) => Frame::Merged(Merged {
             digest: joined.digest,

@@ -13,6 +13,15 @@ use crate::wire::credit::Receiver;
 /// The number is this end's. The server counts its own channels
 /// separately and from zero, so a server's channel `1` and this one are
 /// unrelated — which is why they never share a stream.
+///
+/// # Letting go
+///
+/// Where the scope's request gives this channel a cancel of its own,
+/// [`response_receiver`](Self::response_receiver) dropped before the
+/// channel's finish sends it, and the server ends the answer where it
+/// arrives. A channel with none is not stopped apart from its scope:
+/// dropping its receiver sends nothing. See
+/// [`cancel`](crate::wire::cancel).
 #[derive(Debug)]
 pub struct Channel {
     /// The channel's number, chosen by this end.

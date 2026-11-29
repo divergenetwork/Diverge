@@ -36,9 +36,8 @@ use crate::paths;
 ///    killed — a process meant to outlive it detaches from the group
 ///    first — and the pipes are read to their end. `Exited` with the
 ///    code, or `Signaled` with the signal, is last.
-/// 5. A cancel (any channel request), the client gone, or the reader
-///    abandoning the stream kills the whole group at once: nothing more
-///    is sent but the finish.
+/// 5. A cancel (any channel request) or the client gone kills the
+///    whole group at once: nothing more is sent but the finish.
 pub async fn exec(scope: ScopeHandle, frame: request::Frame) {
     let command = frame.0;
     // Rules 1 and 2.
@@ -96,7 +95,7 @@ pub async fn exec(scope: ScopeHandle, frame: request::Frame) {
             },
             // Rule 5.
             _ = scope.recv_channel_request() => return stop(&scope, &mut child, group).await,
-            () = scope.responses_gone() => return stop(&scope, &mut child, group).await,
+            _ = scope.over() => return stop(&scope, &mut child, group).await,
         }
     }
     // Rule 4.

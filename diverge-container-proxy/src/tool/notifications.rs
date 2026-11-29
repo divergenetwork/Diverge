@@ -20,9 +20,9 @@ use crate::reply::reply;
 /// 2. Each notification is one frame. A subscriber that fell behind
 ///    loses the oldest and goes on, which the stream does not report
 ///    — a notification is a nudge, not a record.
-/// 3. The server reading no more of the channel — it abandoned the
-///    answer, or the scope or the connection ended — is the finish,
-///    and the task ends: nothing waits on a broadcast nobody hears.
+/// 3. The server's cancel of the channel, or the scope or the
+///    connection ending, is the finish, and the task ends: nothing
+///    waits on a broadcast nobody hears.
 /// 4. The broadcast closing is the finish too. Its sender lives as
 ///    long as the session, so this is unreachable while it is held.
 pub async fn notifications(proxy: &Proxy, scope: &ScopeHandle, channel: u32, request: Sessioned<request::Request>) {
@@ -35,7 +35,7 @@ pub async fn notifications(proxy: &Proxy, scope: &ScopeHandle, channel: u32, req
     loop {
         let received = tokio::select! {
             received = receiver.recv() => received,
-            () = scope.answer_gone(channel) => break,
+            () = scope.cancelled(channel) => break,
         };
         match received {
             Ok(notification) => {

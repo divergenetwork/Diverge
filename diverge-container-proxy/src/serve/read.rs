@@ -26,9 +26,10 @@ use crate::paths;
 ///    fails mid-file is `Error` after the bodies already sent — the
 ///    file was not read whole, and this is why.
 /// 4. The finish: the read complete, or its error delivered.
-///
-/// The server opens no channel on a read, so nothing here listens
-/// for it.
+/// 5. The server's cancel, or its connection gone, ends the read where
+///    it is: no further byte of the file is read, and the file is
+///    closed. The cancel is acted on where it arrives, and is told
+///    here by the scope being over.
 pub async fn read(scope: ScopeHandle, frame: request::Frame) {
     let Some(path) = paths::absolute(&frame.0.path) else {
         error(&scope, "path", "path names no file").await;
@@ -50,7 +51,12 @@ pub async fn read(scope: ScopeHandle, frame: request::Frame) {
     let mut buffer = vec![0; CHUNK_SIZE];
     let mut sent = false;
     loop {
-        match file.read(&mut buffer).await {
+        let read = tokio::select! {
+            read = file.read(&mut buffer) => read,
+            // Rule 5.
+            _ = scope.over() => return,
+        };
+        match read {
             Ok(0) => break,
             Ok(n) => {
                 send(&scope, containers::read::response::Frame(&buffer[..n])).await;

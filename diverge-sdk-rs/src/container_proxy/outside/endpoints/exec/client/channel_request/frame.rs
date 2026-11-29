@@ -9,6 +9,10 @@ use crate::wire::encode::{Encode, Writer};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct Frame;
 
+/// What the request says of cancels: any channel request on its scope
+/// is the scope's cancel, and its payload is nothing.
+pub const CANCELS: crate::wire::cancel::Cancels = crate::wire::cancel::Cancels::any();
+
 impl Encode for Frame {
     /// Nothing to write.
     type Error = std::convert::Infallible;

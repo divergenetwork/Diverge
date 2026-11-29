@@ -15,7 +15,8 @@ use super::notice::Notice;
 use super::received::Received;
 use super::scope_handle::ScopeHandle;
 use crate::wire::connection::Connection;
-use crate::wire::credit::{self, Credit, Ended, Filer, Kind, Overrun, Receiver, Window};
+use crate::wire::cancel::{Cancelled, Cancels, Protocol};
+use crate::wire::credit::{self, Ended, Filer, Kind, Overrun, Post, Receiver, Window};
 use crate::wire::encode::{Encode, Writer};
 use crate::wire::frame::client::ClientFrame;
 use crate::wire::frame::server::ServerFrame;
@@ -123,7 +124,10 @@ pub struct Session {
     /// Where this end's readers post the credits they owe; a task of
     /// the session's own sends them, so that reading never waits on the
     /// write half.
-    outbox: UnboundedSender<Credit>,
+    outbox: UnboundedSender<Post>,
+    /// What each request says of cancels, read off its payload when its
+    /// scope opens: see [`cancel`](crate::wire::cancel).
+    protocol: Protocol,
 }
 
 /// One open scope.
@@ -148,16 +152,24 @@ struct Entry {
     answers: HashMap<u32, Window>,
     /// Where each of those windows is handed to the scope's handle.
     handed: UnboundedSender<(u32, Window)>,
+    /// Which of the scope's channel requests cancel, and what: its
+    /// request's own word, taken when the scope opened, so that no
+    /// cancel can arrive before it is known.
+    cancels: Cancels,
 }
 
 impl Entry {
-    /// Rule 7 of [`credit`], for everything under the scope.
-    fn end(&self, why: Ended) {
-        self.responses.end(why);
+    /// Rule 8 of [`credit`], for everything under the scope.
+    ///
+    /// `true` if this ended the scope's own responses: no finish, and
+    /// no cancel, had ended them before.
+    fn end(&self, why: Ended) -> bool {
+        let first = self.responses.end(why);
         self.asked.end(why);
         for window in self.answers.values() {
             window.end(why);
         }
+        first
     }
 }
 
@@ -171,7 +183,11 @@ impl Session {
     /// It neither dials nor accepts — see [`Connection`] — so what the
     /// URL is, what the TLS story is, and what authenticated the
     /// upgrade are all settled before this is called.
-    pub fn new(connection: Connection) -> Self {
+    ///
+    /// `protocol` is the table of the requests this connection carries:
+    /// what each says of cancels, by which the session acts on one where
+    /// it arrives. See [`cancel`](crate::wire::cancel).
+    pub fn new(connection: Connection, protocol: Protocol) -> Self {
         let (sink, stream) = connection.split();
         let (notice_sender, notice_receiver) = mpsc::unbounded_channel();
         let (outbox, outbox_receiver) = mpsc::unbounded_channel();
@@ -184,6 +200,7 @@ impl Session {
             notice_receiver,
             notice_sender,
             outbox,
+            protocol,
         }
     }
 
@@ -193,7 +210,7 @@ impl Session {
     /// is closed is a scope whose handle is gone, and it is overwritten
     /// rather than refused: a client may reuse a scope number once that
     /// scope has ended.
-    fn open_scope(&mut self, scope: u32) -> Option<ScopeHandle> {
+    fn open_scope(&mut self, scope: u32, payload: &[u8]) -> Option<ScopeHandle> {
         let occupied = self.scopes.get(&scope).is_some_and(|entry| !entry.requests.is_closed());
         if occupied {
             return None;
@@ -202,7 +219,8 @@ impl Session {
         let (finished, finished_channel_receiver) = mpsc::unbounded_channel();
         let (handed, answers_receiver) = mpsc::unbounded_channel();
         let (responses, asked) = (Window::new(), Window::new());
-        let entry = Entry { requests, channels: HashMap::new(), finished, responses: responses.clone(), asked: asked.clone(), answers: HashMap::new(), handed };
+        let cancels = (self.protocol)(payload);
+        let entry = Entry { requests, channels: HashMap::new(), finished, responses: responses.clone(), asked: asked.clone(), answers: HashMap::new(), handed, cancels };
         if let Some(old) = self.scopes.insert(scope, entry) {
             old.end(Ended::Scope);
         }
@@ -252,11 +270,10 @@ impl Session {
                     }
                 }
                 // A channel of this end's whose reader walked away keeps
-                // its entry: the client's finish, which an abandoned answer
-                // still sends, takes it out and gives its number back to
-                // the minter. Removing it here would leave that finish
-                // finding nothing, and the number taken for the scope's
-                // life.
+                // its entry: the client's finish takes it out and gives
+                // its number back to the minter. Removing it here would
+                // leave that finish finding nothing, and the number
+                // taken for the scope's life.
                 Notice::Closed(_, Some(_)) => {}
                 Notice::Answered(scope, channel) => {
                     if let Some(entry) = self.scopes.get_mut(&scope) {
@@ -268,19 +285,65 @@ impl Session {
     }
 
     /// Route one frame that is not a request or a token; `Err` if it
-    /// broke rule 6 of [`credit`].
+    /// broke rule 7 of [`credit`].
+    ///
+    /// A channel request is first asked whether it is a cancel — the
+    /// rules of [`cancel`](crate::wire::cancel), here:
+    ///
+    /// 1. **Before room.** A cancel is not filed in the scope's queue,
+    ///    so it spends no room and cannot overrun it.
+    /// 2. **A scope's cancel** ends every window under the scope and
+    ///    takes the scope out, which closes its inbox and every channel
+    ///    this end opened in it; the session sends the cancel's own
+    ///    finish and the scope's, in that order, and the scope's handle
+    ///    sends nothing after.
+    /// 3. **A channel's cancel** ends the window of the channel it
+    ///    names, if the client has one open under that number; the
+    ///    session sends that channel's finish and the cancel's own. The
+    ///    channel's responder sends nothing after.
+    /// 4. **A cancel for what is over** — a scope taken out, a channel
+    ///    finished, a number never opened — is finished and is nothing.
     fn route(&mut self, frame: ClientFrame<'_>, bytes: Bytes) -> Result<(), Overrun> {
         match frame {
             ClientFrame::Auth { .. } | ClientFrame::Request { .. } => Ok(()),
             // The scope's queue; its window is made and handed to the
             // handle before the request is filed, so whoever answers
             // finds it.
-            ClientFrame::ChannelRequest { scope, channel, .. } => match self.scopes.get_mut(&scope) {
+            ClientFrame::ChannelRequest { scope, channel, payload } => match self.scopes.get_mut(&scope) {
                 // The scope's handler takes no more channel requests: no
                 // one will answer this one, so it is finished at once,
                 // and neither end keeps it.
                 Some(entry) if entry.requests.is_closed() => {
-                    post(&self.sink, ServerFrame::ChannelResponseFinish { scope, channel });
+                    post(&self.sink, &[ServerFrame::ChannelResponseFinish { scope, channel }]);
+                    Ok(())
+                }
+                Some(entry) if entry.cancels.recognize(payload).is_some() => {
+                    match entry.cancels.recognize(payload) {
+                        // Rule 2.
+                        Some(Cancelled::Scope) => {
+                            // Whichever of this and the handler's own
+                            // finish ends the scope's responses first
+                            // sends the scope's finish; the other does
+                            // not.
+                            let first = self.scopes.remove(&scope).is_some_and(|entry| entry.end(Ended::Cancelled));
+                            match first {
+                                true => post(&self.sink, &[ServerFrame::ChannelResponseFinish { scope, channel }, ServerFrame::ResponseFinish { scope }]),
+                                false => post(&self.sink, &[ServerFrame::ChannelResponseFinish { scope, channel }]),
+                            }
+                        }
+                        // Rule 3.
+                        Some(Cancelled::Channel(cancelled)) => match entry.answers.remove(&cancelled) {
+                            // The same settlement, with the channel's
+                            // responder.
+                            Some(window) if window.end(Ended::Cancelled) => {
+                                post(&self.sink, &[ServerFrame::ChannelResponseFinish { scope, channel: cancelled }, ServerFrame::ChannelResponseFinish { scope, channel }]);
+                            }
+                            Some(_) => post(&self.sink, &[ServerFrame::ChannelResponseFinish { scope, channel }]),
+                            // Rule 4.
+                            None => post(&self.sink, &[ServerFrame::ChannelResponseFinish { scope, channel }]),
+                        },
+                        None => {}
+                    }
                     Ok(())
                 }
                 Some(entry) => {
@@ -310,9 +373,9 @@ impl Session {
             ClientFrame::Credit { scope, channel, kind } => {
                 if let (Some(kind), Some(entry)) = (Kind::of(kind), self.scopes.get(&scope)) {
                     match kind {
-                        Kind::Requests | Kind::RequestsAbandoned => entry.asked.apply(kind),
-                        Kind::Responses | Kind::ResponsesAbandoned if channel == 0 => entry.responses.apply(kind),
-                        Kind::Responses | Kind::ResponsesAbandoned => {
+                        Kind::Requests => entry.asked.apply(kind),
+                        Kind::Responses if channel == 0 => entry.responses.apply(kind),
+                        Kind::Responses => {
                             if let Some(window) = entry.answers.get(&channel) {
                                 window.apply(kind);
                             }
@@ -324,7 +387,7 @@ impl Session {
         }
     }
 
-    /// Rule 7 of [`credit`] for the whole connection.
+    /// Rule 8 of [`credit`] for the whole connection.
     fn end(&mut self) {
         for entry in self.scopes.values() {
             entry.end(Ended::Connection);
@@ -376,7 +439,7 @@ impl Stream for Session {
                     return Poll::Ready(Some(Received::Auth(payload)));
                 }
                 ClientFrame::Request { scope, payload } => {
-                    if let Some(handle) = this.open_scope(scope) {
+                    if let Some(handle) = this.open_scope(scope, payload) {
                         let payload = bytes.slice_ref(payload);
                         return Poll::Ready(Some(Received::Request(payload, handle)));
                     }
@@ -392,27 +455,41 @@ impl Stream for Session {
     }
 }
 
-/// One frame sent beside whatever is reading: a finish no handle is
-/// left to send. Encoded now, written by a task of its own, since the
-/// caller may be a destructor or the read loop, neither of which may
-/// wait on the write half. Nothing is sent outside a runtime.
-pub(super) fn post(sink: &Arc<Mutex<SplitSink<Connection, Bytes>>>, frame: ServerFrame<'_>) {
-    let mut buffer = Vec::new();
-    frame.encode(&mut Writer::new(&mut buffer)).unwrap_or_else(|error| match error {});
+/// Frames sent beside whatever is reading, in the order given: a
+/// finish no handle is left to send, or the finishes a cancel is
+/// answered with. Encoded now, written by one task of their own, since
+/// the caller may be a destructor or the read loop, neither of which
+/// may wait on the write half. Nothing is sent outside a runtime.
+pub(super) fn post(sink: &Arc<Mutex<SplitSink<Connection, Bytes>>>, frames: &[ServerFrame<'_>]) {
+    let mut encoded = Vec::with_capacity(frames.len());
+    for frame in frames {
+        let mut buffer = Vec::new();
+        frame.encode(&mut Writer::new(&mut buffer)).unwrap_or_else(|error| match error {});
+        encoded.push(Bytes::from(buffer));
+    }
     let Ok(runtime) = tokio::runtime::Handle::try_current() else {
         return;
     };
     let sink = Arc::clone(sink);
     runtime.spawn(async move {
-        let _ = sink.lock().await.send(Bytes::from(buffer)).await;
+        let mut sink = sink.lock().await;
+        for bytes in encoded {
+            if sink.send(bytes).await.is_err() {
+                return;
+            }
+        }
     });
 }
 
 /// Send every credit this end's readers owe, until none can owe any
 /// more or the socket is gone.
-async fn pump(mut outbox: UnboundedReceiver<Credit>, sink: Arc<Mutex<SplitSink<Connection, Bytes>>>) {
+///
+/// A server's readers are armed with no cancel — no server cancels what
+/// its client streams to it — so a cancel here is nothing.
+async fn pump(mut outbox: UnboundedReceiver<Post>, sink: Arc<Mutex<SplitSink<Connection, Bytes>>>) {
     let mut buffer = Vec::new();
-    while let Some(credit) = outbox.recv().await {
+    while let Some(posted) = outbox.recv().await {
+        let Post::Credit(credit) = posted else { continue };
         buffer.clear();
         ServerFrame::Credit { scope: credit.scope, channel: credit.channel, kind: credit.kind as u8 }
             .encode(&mut Writer::new(&mut buffer))

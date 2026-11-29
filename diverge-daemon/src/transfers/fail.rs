@@ -23,6 +23,9 @@ pub enum Fail {
     /// It failed, in a sentence; a file is at the destination whole
     /// or as it was, and files that landed stay.
     Error(String),
+    /// The client cancelled the request, or left: the copy stopped
+    /// where it was, and files that landed stay.
+    Cancelled,
 }
 
 impl Fail {
@@ -45,6 +48,7 @@ impl fmt::Display for Fail {
             Fail::Held => f.write_str("a volume at one end is held"),
             Fail::Unsupported(what) => f.write_str(what),
             Fail::Error(error) => f.write_str(error),
+            Fail::Cancelled => f.write_str("the transfer was cancelled"),
         }
     }
 }

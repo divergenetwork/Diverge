@@ -39,7 +39,7 @@ pub async fn accept(State(proxy): State<Arc<Proxy>>, upgrade: WebSocketUpgrade) 
 /// the container with them; the tasks are aborted and nothing else is
 /// cleaned up.
 async fn connection(socket: WebSocket, proxy: Arc<Proxy>) {
-    let mut session = Session::new(Connection::Incoming(socket));
+    let mut session = Session::new(Connection::Incoming(socket), diverge_sdk::container_proxy::outside::endpoints::cancels);
     let mut scopes = tokio::task::JoinSet::new();
     while let Some(received) = session.next().await {
         // Finished ones, so the set does not grow for the life of the

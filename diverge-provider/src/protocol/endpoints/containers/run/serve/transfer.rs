@@ -40,9 +40,21 @@ use diverge_sdk::shared::error::Error;
 /// transfer's, made as a write's is. A target run that ends
 /// mid-transfer closes its proxy connection, and the write answers
 /// that.
+///
+/// # The cancel
+///
+/// The caller's cancel of the channel, or its scope over, lets both
+/// scopes go, which cancels each on its proxy: the file is read no
+/// further, the write's temporary is discarded, and the destination is
+/// as it was. Nothing is answered but the finish.
 pub(crate) async fn transfer<F: Family>(run: Arc<Run>, channel: u32, path: Vec<String>, id: String, destination: Vec<String>) {
-    let answer = copy::<F>(&run, path, &id, destination).await;
-    run.respond(channel, answer).await;
+    let answer = tokio::select! {
+        answer = copy::<F>(&run, path, &id, destination) => Some(answer),
+        () = run.scope.cancelled(channel) => None,
+    };
+    if let Some(answer) = answer {
+        run.respond(channel, answer).await;
+    }
     run.finish(channel).await;
 }
 

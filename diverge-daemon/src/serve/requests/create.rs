@@ -99,7 +99,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Ar
                     break false;
                 }
             }
-            () = scope.responses_gone() => break false,
+            _ = scope.over() => break false,
         }
     };
     sending.abort();

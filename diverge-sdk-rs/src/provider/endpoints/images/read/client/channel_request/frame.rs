@@ -24,6 +24,7 @@ use crate::wire::encode::{Encode, Writer};
 /// | `6` | [`Icon512`](Self::Icon512) |
 /// | `7` | [`Icon64`](Self::Icon64) |
 /// | `8` | [`Enough`](Self::Enough) |
+/// | `9` | [`OciBlobCancel`](Self::OciBlobCancel) |
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Frame {
     /// A manifest the scope's image reaches, by digest. Tag `0`.
@@ -51,10 +52,12 @@ pub enum Frame {
     OciProve(oci::prove::request::Request),
     /// End the scope. Tag `3`.
     ///
-    /// Carries nothing — the variant is bare — and nothing comes back
-    /// on this channel: the provider sends no channel response and no
-    /// channel response finish on it. What comes back is the scope's
-    /// finish, after every ask still being answered has been.
+    /// Carries nothing — the variant is bare — and it is the scope's
+    /// cancel, as [`cancel`](crate::wire::cancel) states one: it needs
+    /// no room, the provider acts on it where it arrives, and this
+    /// channel is answered with a bare finish. What follows is the
+    /// scope's finish, and nothing else: an ask still being answered
+    /// ends with the scope, with no finish of its own.
     Cancel,
     /// The scope's image's `/.diverge/DIVERGE.md`. Tag `4`.
     ///
@@ -95,6 +98,22 @@ pub enum Frame {
     /// provider, which answers once and looks no further, answers it
     /// the same way and does nothing.
     Enough,
+    /// Stop a blob. Tag `9`.
+    ///
+    /// Carries the number of the channel it stops, as this end chose it
+    /// when it opened that channel with [`OciBlob`](Self::OciBlob): a `u32`, big-endian.
+    /// It is that channel's cancel, as [`cancel`](crate::wire::cancel)
+    /// states one:
+    ///
+    /// 1. It needs no room, and never waits.
+    /// 2. The provider acts on it where it arrives: it sends nothing
+    ///    more on the channel named but its finish, and answers this
+    ///    one with a bare finish.
+    /// 3. A cancel that names a channel already finished, or one never
+    ///    opened, is answered with its finish and changes nothing.
+    /// 4. A client that lets go of that channel's answer before its
+    ///    finish sends it by itself.
+    OciBlobCancel(u32),
 }
 
 /// Tag for [`Frame::OciManifest`].
@@ -123,6 +142,14 @@ const ICON_64: u8 = 7;
 
 /// Tag for [`Frame::Enough`].
 const ENOUGH: u8 = 8;
+
+/// Tag for [`Frame::OciBlobCancel`].
+const OCI_BLOB_CANCEL: u8 = 9;
+
+/// What the request says of cancels: [`Frame::Cancel`] ends its scope,
+/// and each of these channels is stopped by a cancel of its own —
+/// a blob.
+pub const CANCELS: crate::wire::cancel::Cancels = crate::wire::cancel::Cancels::scope(CANCEL).with_channels(&[(OCI_BLOB, OCI_BLOB_CANCEL)]);
 
 /// A tag, then the ask's own JSON; the cancel, the info and the three
 /// icons are the tag alone.
@@ -169,6 +196,10 @@ impl Encode for Frame {
                 out.extend_from_slice(&[ENOUGH]);
                 Ok(())
             }
+            Frame::OciBlobCancel(channel) => {
+                out.extend_from_slice(&crate::wire::cancel::channel_cancel(OCI_BLOB_CANCEL, *channel));
+                Ok(())
+            }
         }
     }
 }
@@ -190,6 +221,7 @@ impl Decode<'_> for Frame {
             ICON_512 => Ok(Frame::Icon512),
             ICON_64 => Ok(Frame::Icon64),
             ENOUGH => Ok(Frame::Enough),
+            OCI_BLOB_CANCEL => crate::wire::cancel::channel_of(bytes).map(Frame::OciBlobCancel).ok_or(FrameError::Cancel),
             tag => Err(FrameError::UnknownTag(tag)),
         }
     }
@@ -204,11 +236,14 @@ pub enum FrameError {
     UnknownTag(u8),
     /// An ask did not parse.
     Oci(serde_json::Error),
+    /// A channel's cancel that held no channel number.
+    Cancel,
 }
 
 impl fmt::Display for FrameError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            FrameError::Cancel => f.write_str("a channel cancel held no channel number"),
             FrameError::Empty => f.write_str("image read channel request frame is empty"),
             FrameError::UnknownTag(tag) => write!(f, "unknown image read channel request tag {tag}"),
             FrameError::Oci(error) => write!(f, "image read ask did not parse: {error}"),
@@ -219,6 +254,7 @@ impl fmt::Display for FrameError {
 impl std::error::Error for FrameError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
+            FrameError::Cancel => None,
             FrameError::Oci(error) => Some(error),
             FrameError::Empty | FrameError::UnknownTag(_) => None,
         }

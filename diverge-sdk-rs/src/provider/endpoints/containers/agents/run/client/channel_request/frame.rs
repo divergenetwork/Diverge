@@ -37,6 +37,12 @@ use crate::shared::containers::{daemon, fuse_mount, postgres, read, transfer, wr
 /// | `16` | [`TerminalClose`](Self::TerminalClose) |
 /// | `17` | unused |
 /// | `18` | [`Daemon`](Self::Daemon) |
+/// | `19` | [`FiletreeCancel`](Self::FiletreeCancel) |
+/// | `20` | [`ReadCancel`](Self::ReadCancel) |
+/// | `21` | [`ExecCancel`](Self::ExecCancel) |
+/// | `22` | [`TerminalDetach`](Self::TerminalDetach) |
+/// | `23` | [`WriteCancel`](Self::WriteCancel) |
+/// | `24` | [`TransferCancel`](Self::TransferCancel) |
 ///
 /// The first seven tags are the same in every container scope — the
 /// seventh unused in each, where an image's document was once asked
@@ -60,14 +66,14 @@ use crate::shared::containers::{daemon, fuse_mount, postgres, read, transfer, wr
 pub enum Frame {
     /// Cancel the run: stop the container. Tag `0`.
     ///
-    /// # It has no answer, and does not need one
+    /// # Its answer is a bare finish
     ///
-    /// Nothing comes back on this channel. What comes back is the end
-    /// of the SCOPE — a
+    /// It is the scope's cancel, as [`cancel`](crate::wire::cancel)
+    /// states one: it needs no room, and is acted on where it arrives.
+    /// This channel is answered with a bare finish, and then comes the
+    /// end of the SCOPE — a
     /// [`ResponseFinish`](crate::wire::frame::server::ServerFrame::ResponseFinish),
-    /// which already means nothing bearing this scope follows on any
-    /// channel. Finishing this one first would be a smaller way of
-    /// saying the same thing, moments earlier.
+    /// after which nothing bearing this scope follows on any channel.
     ///
     /// # What it adds over closing the connection
     ///
@@ -138,7 +144,8 @@ pub enum Frame {
     /// Run one command in the container, its output streamed: the
     /// provider opens an exec scope on the proxy and relays the stream,
     /// as [`exec`](crate::shared::containers::exec) states it. The
-    /// caller abandoning the channel kills the command.
+    /// channel's cancel, [`ExecCancel`](Self::ExecCancel), kills the
+    /// command.
     Exec(exec::request::Request),
     /// Start a terminal the provider holds, answered by its id (see
     /// [`session`](crate::shared::containers::terminal::session)).
@@ -164,6 +171,102 @@ pub enum Frame {
     /// its finish is the program's socket ended. See
     /// [`daemon`](crate::shared::containers::daemon) for the pair.
     Daemon(daemon::request::Daemon),
+    /// Stop a file tree. Tag `19`.
+    ///
+    /// Carries the number of the channel it stops, as this end chose it
+    /// when it opened that channel with [`Filetree`](Self::Filetree): a `u32`, big-endian.
+    /// It is that channel's cancel, as [`cancel`](crate::wire::cancel)
+    /// states one:
+    ///
+    /// 1. It needs no room, and never waits.
+    /// 2. The provider acts on it where it arrives: it sends nothing
+    ///    more on the channel named but its finish, and answers this
+    ///    one with a bare finish.
+    /// 3. A cancel that names a channel already finished, or one never
+    ///    opened, is answered with its finish and changes nothing.
+    /// 4. A client that lets go of that channel's answer before its
+    ///    finish sends it by itself.
+    FiletreeCancel(u32),
+    /// Stop a read. Tag `20`.
+    ///
+    /// Carries the number of the channel it stops, as this end chose it
+    /// when it opened that channel with [`Read`](Self::Read): a `u32`, big-endian.
+    /// It is that channel's cancel, as [`cancel`](crate::wire::cancel)
+    /// states one:
+    ///
+    /// 1. It needs no room, and never waits.
+    /// 2. The provider acts on it where it arrives: it sends nothing
+    ///    more on the channel named but its finish, and answers this
+    ///    one with a bare finish.
+    /// 3. A cancel that names a channel already finished, or one never
+    ///    opened, is answered with its finish and changes nothing.
+    /// 4. A client that lets go of that channel's answer before its
+    ///    finish sends it by itself.
+    ReadCancel(u32),
+    /// Stop a command: it is killed, as its process group. Tag `21`.
+    ///
+    /// Carries the number of the channel it stops, as this end chose it
+    /// when it opened that channel with [`Exec`](Self::Exec): a `u32`, big-endian.
+    /// It is that channel's cancel, as [`cancel`](crate::wire::cancel)
+    /// states one:
+    ///
+    /// 1. It needs no room, and never waits.
+    /// 2. The provider acts on it where it arrives: it sends nothing
+    ///    more on the channel named but its finish, and answers this
+    ///    one with a bare finish.
+    /// 3. A cancel that names a channel already finished, or one never
+    ///    opened, is answered with its finish and changes nothing.
+    /// 4. A client that lets go of that channel's answer before its
+    ///    finish sends it by itself.
+    ExecCancel(u32),
+    /// Stop following a terminal's output: the session, and its shell, live on, to be attached to again or closed by [`TerminalClose`](Self::TerminalClose). Tag `22`.
+    ///
+    /// Carries the number of the channel it stops, as this end chose it
+    /// when it opened that channel with [`TerminalOpen`](Self::TerminalOpen) or [`TerminalAttach`](Self::TerminalAttach): a `u32`, big-endian.
+    /// It is that channel's cancel, as [`cancel`](crate::wire::cancel)
+    /// states one:
+    ///
+    /// 1. It needs no room, and never waits.
+    /// 2. The provider acts on it where it arrives: it sends nothing
+    ///    more on the channel named but its finish, and answers this
+    ///    one with a bare finish.
+    /// 3. A cancel that names a channel already finished, or one never
+    ///    opened, is answered with its finish and changes nothing.
+    /// 4. A client that lets go of that channel's answer before its
+    ///    finish sends it by itself.
+    TerminalDetach(u32),
+    /// Stop a write: the content is asked for no further, and the file is as it was. Tag `23`.
+    ///
+    /// Carries the number of the channel it stops, as this end chose it
+    /// when it opened that channel with [`Write`](Self::Write): a `u32`, big-endian.
+    /// It is that channel's cancel, as [`cancel`](crate::wire::cancel)
+    /// states one:
+    ///
+    /// 1. It needs no room, and never waits.
+    /// 2. The provider acts on it where it arrives: it sends nothing
+    ///    more on the channel named but its finish, and answers this
+    ///    one with a bare finish.
+    /// 3. A cancel that names a channel already finished, or one never
+    ///    opened, is answered with its finish and changes nothing.
+    /// 4. A client that lets go of that channel's answer before its
+    ///    finish sends it by itself.
+    WriteCancel(u32),
+    /// Stop a transfer: the file is read and written no further, and the destination is as it was. Tag `24`.
+    ///
+    /// Carries the number of the channel it stops, as this end chose it
+    /// when it opened that channel with [`Transfer`](Self::Transfer): a `u32`, big-endian.
+    /// It is that channel's cancel, as [`cancel`](crate::wire::cancel)
+    /// states one:
+    ///
+    /// 1. It needs no room, and never waits.
+    /// 2. The provider acts on it where it arrives: it sends nothing
+    ///    more on the channel named but its finish, and answers this
+    ///    one with a bare finish.
+    /// 3. A cancel that names a channel already finished, or one never
+    ///    opened, is answered with its finish and changes nothing.
+    /// 4. A client that lets go of that channel's answer before its
+    ///    finish sends it by itself.
+    TransferCancel(u32),
 }
 
 /// Tag for [`Frame::Cancel`].
@@ -210,6 +313,29 @@ const TERMINAL_CLOSE: u8 = 16;
 
 /// Tag for [`Frame::Daemon`].
 const DAEMON: u8 = 18;
+
+/// Tag for [`Frame::FiletreeCancel`].
+const FILETREE_CANCEL: u8 = 19;
+
+/// Tag for [`Frame::ReadCancel`].
+const READ_CANCEL: u8 = 20;
+
+/// Tag for [`Frame::ExecCancel`].
+const EXEC_CANCEL: u8 = 21;
+
+/// Tag for [`Frame::TerminalDetach`].
+const TERMINAL_DETACH: u8 = 22;
+
+/// Tag for [`Frame::WriteCancel`].
+const WRITE_CANCEL: u8 = 23;
+
+/// Tag for [`Frame::TransferCancel`].
+const TRANSFER_CANCEL: u8 = 24;
+
+/// What the request says of cancels: [`Frame::Cancel`] ends its scope,
+/// and each of these channels is stopped by a cancel of its own —
+/// a write, a transfer, a file tree, a read, a command, and a terminal's output, opened or attached.
+pub const CANCELS: crate::wire::cancel::Cancels = crate::wire::cancel::Cancels::scope(CANCEL).with_channels(&[(WRITE, WRITE_CANCEL), (TRANSFER, TRANSFER_CANCEL), (FILETREE, FILETREE_CANCEL), (READ, READ_CANCEL), (EXEC, EXEC_CANCEL), (TERMINAL_OPEN, TERMINAL_DETACH), (TERMINAL_ATTACH, TERMINAL_DETACH)]);
 
 impl Encode for Frame {
     /// The ordinary JSON failure, from whichever half has one.
@@ -278,6 +404,30 @@ impl Encode for Frame {
                 out.extend_from_slice(&[DAEMON]);
                 request.encode(out).map_err(|error| match error {})
             }
+            Frame::FiletreeCancel(channel) => {
+                out.extend_from_slice(&crate::wire::cancel::channel_cancel(FILETREE_CANCEL, *channel));
+                Ok(())
+            }
+            Frame::ReadCancel(channel) => {
+                out.extend_from_slice(&crate::wire::cancel::channel_cancel(READ_CANCEL, *channel));
+                Ok(())
+            }
+            Frame::ExecCancel(channel) => {
+                out.extend_from_slice(&crate::wire::cancel::channel_cancel(EXEC_CANCEL, *channel));
+                Ok(())
+            }
+            Frame::TerminalDetach(channel) => {
+                out.extend_from_slice(&crate::wire::cancel::channel_cancel(TERMINAL_DETACH, *channel));
+                Ok(())
+            }
+            Frame::WriteCancel(channel) => {
+                out.extend_from_slice(&crate::wire::cancel::channel_cancel(WRITE_CANCEL, *channel));
+                Ok(())
+            }
+            Frame::TransferCancel(channel) => {
+                out.extend_from_slice(&crate::wire::cancel::channel_cancel(TRANSFER_CANCEL, *channel));
+                Ok(())
+            }
         }
     }
 }
@@ -330,6 +480,12 @@ impl Decode<'_> for Frame {
             DAEMON => daemon::request::Daemon::decode(rest)
                 .map(Frame::Daemon)
                 .map_err(FrameError::Daemon),
+            FILETREE_CANCEL => crate::wire::cancel::channel_of(bytes).map(Frame::FiletreeCancel).ok_or(FrameError::Cancel),
+            READ_CANCEL => crate::wire::cancel::channel_of(bytes).map(Frame::ReadCancel).ok_or(FrameError::Cancel),
+            EXEC_CANCEL => crate::wire::cancel::channel_of(bytes).map(Frame::ExecCancel).ok_or(FrameError::Cancel),
+            TERMINAL_DETACH => crate::wire::cancel::channel_of(bytes).map(Frame::TerminalDetach).ok_or(FrameError::Cancel),
+            WRITE_CANCEL => crate::wire::cancel::channel_of(bytes).map(Frame::WriteCancel).ok_or(FrameError::Cancel),
+            TRANSFER_CANCEL => crate::wire::cancel::channel_of(bytes).map(Frame::TransferCancel).ok_or(FrameError::Cancel),
             tag => Err(FrameError::UnknownTag(tag)),
         }
     }
@@ -362,11 +518,14 @@ pub enum FrameError {
     TerminalStdin,
     /// The daemon connection's id was not four bytes.
     Daemon(daemon::request::DaemonError),
+    /// A channel's cancel that held no channel number.
+    Cancel,
 }
 
 impl fmt::Display for FrameError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            FrameError::Cancel => f.write_str("a channel cancel held no channel number"),
             FrameError::Empty => {
                 f.write_str("agents run channel request frame is empty")
             }
@@ -404,6 +563,7 @@ impl fmt::Display for FrameError {
 impl Error for FrameError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
+            FrameError::Cancel => None,
             FrameError::Read(error)
             | FrameError::Write(error)
             | FrameError::Transfer(error)

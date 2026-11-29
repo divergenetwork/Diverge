@@ -1,8 +1,9 @@
 //! The client side of a volume read: what a client sends.
 //!
-//! [`request`] is the whole of it. A client asks and then listens; it
-//! has nothing to send back, so there is no `response` here the way
-//! there is on the other side.
+//! [`request`] opens the scope, and [`channel_request`] is the one
+//! channel a client opens on it: its cancel. A client asks and then
+//! listens; it has nothing else to send, so there is no `response` here
+//! the way there is on the other side.
 //!
 //! # And a way to use it
 //!
@@ -15,6 +16,8 @@
 //! crate that can hold a socket — the same bargain
 //! [`client`](crate::wire::client) itself makes.
 
+/// The one channel a client opens on the scope: its cancel.
+pub mod channel_request;
 pub mod request;
 
 pub mod execute;

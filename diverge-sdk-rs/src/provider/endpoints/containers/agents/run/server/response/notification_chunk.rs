@@ -35,9 +35,9 @@ pub struct NotificationChunk {
     /// degraded mode, a failure it recovered from.
     ///
     /// Fatal rather than merely wrong, because "wrong" is not a
-    /// question a caller can act on and "over" is. A provider that
-    /// hits an error and retries past it has not failed, and a caller
-    /// told otherwise would abandon a run that was still going.
+    /// question a caller can act on and "over" is. A provider that hits
+    /// an error and retries past it has not failed, and a caller told
+    /// otherwise would give up a run that was still going.
     ///
     /// Nothing here says what a provider must send either way. What is
     /// worth mentioning, and what it can recover from, is the

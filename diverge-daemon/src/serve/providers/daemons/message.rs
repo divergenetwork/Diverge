@@ -4,17 +4,14 @@ use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::Instant;
 
-use futures_util::FutureExt as _;
 use rand::seq::SliceRandom as _;
 
-use diverge_sdk::daemon::endpoints::providers::daemons::message::client::{channel_request, request};
+use diverge_sdk::daemon::endpoints::providers::daemons::message::client::request;
 use diverge_sdk::daemon::endpoints::providers::daemons::message::server::response::Frame;
 use diverge_sdk::daemon::grant::providers_daemons::Over;
 use diverge_sdk::provider::endpoints::daemons::message::client::{execute as send, request as send_request};
 use diverge_sdk::provider::endpoints::daemons::message::server::response as sent;
 use diverge_sdk::shared::Identity;
-use diverge_sdk::wire::decode::Decode as _;
-use diverge_sdk::wire::frame::client::ClientFrame;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use crate::daemon::{Daemon, Kind};
@@ -23,7 +20,7 @@ use crate::serve::reply;
 use crate::store;
 
 /// Send the message, and answer its fate: the answer, then the finish —
-/// or, for a cancel in time, the finish alone.
+/// or, for a message the client cancelled, the finish alone.
 pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon: &Arc<Daemon>) {
     let answer = match serve(&scope, frame, who, daemon).await {
         Ok(answer) => answer,
@@ -62,21 +59,26 @@ enum Excluded {
 ///    see [`Messaging`](crate::messaging::Messaging).
 /// 4. **Waits for room.** With none free with room, the message waits
 ///    for a lane freed, the soonest full window's end, a word that
-///    the listings or the providers changed, or the client's cancel — the
-///    finish alone — and then goes back to rule 2. A message never
+///    the listings or the providers changed, or the scope over (rule
+///    6), and then goes back to rule 2. A message never
 ///    waits behind another to one provider while another has room.
 /// 5. **Sent.** Counted as it goes, then the provider's answer read:
 ///    `Delivered` is the answer; `NotListening` excludes that provider
 ///    and goes back to rule 2; `RateLimited` holds that window full for
 ///    the seconds named, takes the count back, and goes back to rule 4;
 ///    a refusal of the daemon's send takes the count back, excludes the
-///    provider, and goes back to rule 2; the finish with no answer, the
-///    client having cancelled, is the finish alone; the connection
-///    ending excludes the provider.
-/// 6. **The cancel.** Before the message goes out, the client's cancel
-///    is the finish alone, nothing counted. After it goes out, the
-///    cancel is the provider send's own: the provider's finish alone is
-///    the finish alone, and an answer it sends anyway is forwarded.
+///    provider, and goes back to rule 2; the finish with no answer is
+///    a send the provider did not serve, which takes the count back
+///    and excludes the provider; the connection ending excludes the
+///    provider.
+/// 6. **The cancel.** The client's cancel ends the scope where it
+///    arrives, and this is told by the scope being over. Before the
+///    message goes out, nothing is sent and nothing counted. After it
+///    goes out, the provider's send is let go, which sends its cancel:
+///    the provider takes the message out if the receiver has not taken
+///    it. Either way nothing more is said: no answer is read from the
+///    provider and none is given the client, which is not told whether
+///    the message was stopped or had been delivered.
 /// 7. **The lane** is let go before the scope's answer, however the
 ///    send ends.
 async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<Option<Frame>, store::Error> {
@@ -96,7 +98,6 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Ar
     let messaging = &daemon.live.messaging;
     let mut excluded: Vec<(Identity, Excluded)> = Vec::new();
     let mut words = daemon.live.changes();
-    let cancelled = cancel(scope).shared();
     loop {
         // Made before anything is looked at (rule 4).
         let freed = messaging.freed();
@@ -178,8 +179,8 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Ar
                         Ok(kind) if kind != Kind::Listings && kind != Kind::Providers => {}
                         _ => break,
                     },
-                    () = cancelled.clone() => return Ok(None),
-                    () = scope.responses_gone() => return Ok(None),
+                    // Rule 6.
+                    _ = scope.over() => return Ok(None),
                 }
             }
             continue;
@@ -193,15 +194,10 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Ar
             excluded.push((provider, Excluded::Refused));
             continue;
         };
-        let cancel_send = sending.cancel().clone();
-        let mut waiting = std::pin::pin!(sending.wait());
-        // Rule 6.
+        // Rule 6: returning lets the send go, and the lane with it.
         let answered = tokio::select! {
-            answered = &mut waiting => answered,
-            () = cancelled.clone() => {
-                cancel_send.cancel().await;
-                waiting.await
-            }
+            answered = sending.wait() => answered,
+            _ = scope.over() => return Ok(None),
         };
         // Rule 7.
         drop(lane);
@@ -216,12 +212,8 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Ar
                 messaging.uncount(&provider).await;
                 excluded.push((provider, Excluded::Refused));
             }
-            // The finish alone: the cancel was in time, or the provider
-            // did not serve the request.
+            // The finish alone: the provider did not serve the request.
             Ok(None) => {
-                if cancelled.clone().now_or_never().is_some() {
-                    return Ok(None);
-                }
                 messaging.uncount(&provider).await;
                 excluded.push((provider, Excluded::Refused));
             }
@@ -230,17 +222,3 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Ar
     }
 }
 
-/// The client's one channel, read for its cancel and never answered;
-/// the inbox closing is not a cancel.
-async fn cancel(scope: &ScopeHandle) {
-    loop {
-        let Some(bytes) = scope.recv_channel_request().await else {
-            return std::future::pending().await;
-        };
-        if let Ok(ClientFrame::ChannelRequest { payload, .. }) = ClientFrame::decode(&bytes)
-            && let Ok(channel_request::Frame::Cancel) = channel_request::Frame::decode(payload)
-        {
-            return;
-        }
-    }
-}

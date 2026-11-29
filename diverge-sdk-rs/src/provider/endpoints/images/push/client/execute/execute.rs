@@ -30,8 +30,11 @@ use crate::wire::frame;
 /// Reads nothing before returning: the provider's first frame is a
 /// blob pulled, or the push's result, and all of them are the
 /// stream's. The stream ends at the provider's finish, which follows
-/// the result. A caller opens no channel on a push, so a push cannot
-/// be stopped from the caller's side, short of the connection ending.
+/// the result. A caller opens one channel on a push, its
+/// [`Cancel`](super::super::channel_request::Frame::Cancel): the
+/// stream dropped before that finish sends it by itself, and the
+/// provider stops the push where it arrives (see
+/// [`cancel`](crate::wire::cancel)).
 pub async fn execute<O: OciStore + 'static>(
     handle: &Handle,
     request: &request::Frame,

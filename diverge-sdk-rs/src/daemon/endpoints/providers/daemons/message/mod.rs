@@ -19,7 +19,11 @@
 //!    over its rate, the message waits until one has room again.
 //! 4. **The answer.** Exactly one, when the fate is known: delivered —
 //!    the receiver's reader took it — not listening, not found,
-//!    forbidden, or the error. A cancel in time is the finish alone.
+//!    forbidden, or the error.
+//! 5. **The cancel.** The client's cancel ends the scope where it
+//!    arrives. The daemon stops sending the message if it has not been
+//!    delivered, and nothing more is said but the finish: not whether
+//!    the message was stopped, and not whether the receiver had it.
 //!
 //! Split by who SENDS, as everywhere else.
 

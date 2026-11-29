@@ -19,11 +19,13 @@ use crate::wire::encode::{Encode, Writer};
 pub enum Frame {
     /// Stop listening. Tag `0`.
     ///
-    /// Carries nothing, and nothing comes back on this channel: the
-    /// daemon sends no channel response and no channel response
-    /// finish on it. What comes back is the scope's finish, after
-    /// every answer still being given has been. This is how a listen,
-    /// which never ends on its own, is ended.
+    /// Carries nothing, and it is the scope's cancel, as
+    /// [`cancel`](crate::wire::cancel) states one: it needs no room,
+    /// the daemon acts on it where it arrives, and this channel is
+    /// answered with a bare finish. What follows is the scope's finish,
+    /// and nothing else: an answer still being given ends with the
+    /// scope, with no finish of its own. This is how a listen, which
+    /// never ends on its own, is ended.
     Cancel,
     /// Answer a request. Tag `1`, then the [`Respond`] as JSON.
     ///
@@ -38,6 +40,10 @@ const CANCEL: u8 = 0;
 
 /// Tag for [`Frame::Respond`].
 const RESPOND: u8 = 1;
+
+/// What the request says of cancels: [`Frame::Cancel`] ends its scope,
+/// and none of its channels is cancelled apart from it.
+pub const CANCELS: crate::wire::cancel::Cancels = crate::wire::cancel::Cancels::scope(CANCEL);
 
 /// A tag, then the answer's JSON; the cancel is the tag alone.
 impl Encode for Frame {

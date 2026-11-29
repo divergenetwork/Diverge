@@ -14,26 +14,35 @@ use crate::wire::encode::{Encode, Writer};
 /// |-----|----------|
 /// | `0` | [`Cancel`](Self::Cancel) |
 ///
-/// One, and it answers nothing: what it does is said by the scope
-/// itself, which finishes.
+/// One: the scope's cancel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Frame {
-    /// Take the message back. Tag `0`.
+    /// Stop the message. Tag `0`.
     ///
-    /// Carries nothing — the variant is bare; the daemon knows which
-    /// message, since the channel is on its scope — and nothing comes
-    /// back on this channel: the daemon sends no channel response and
-    /// no channel response finish on it. What comes back is the scope's
-    /// own answer: a cancel in time — the message not yet sent through a
-    /// provider, or waiting there for the receiver — ends the scope with
-    /// the finish and no response before it; a cancel after the receiver
-    /// had it changes nothing, and the answer comes as it would have. A
-    /// second cancel changes nothing either.
+    /// Carries nothing — the variant is bare. It is the scope's cancel,
+    /// as [`cancel`](crate::wire::cancel) states one:
+    ///
+    /// 1. It needs no room, and never waits.
+    /// 2. The daemon acts on it where it arrives: it stops delivering
+    ///    the message if it has not delivered it, and sends nothing
+    ///    more in the scope but this channel's finish, bare, and the
+    ///    scope's finish.
+    /// 3. Nothing says whether the message was stopped or had already
+    ///    been delivered: a cancelled scope ends with its finishes
+    ///    either way.
+    /// 4. A cancel of a scope that has finished changes nothing; a
+    ///    second cancel changes nothing either.
+    /// 5. A client that lets go of the scope's answer before its
+    ///    finish sends it by itself.
     Cancel,
 }
 
 /// Tag for [`Frame::Cancel`].
 const CANCEL: u8 = 0;
+
+/// What the request says of cancels: [`Frame::Cancel`] ends its scope,
+/// and none of its channels is cancelled apart from it.
+pub const CANCELS: crate::wire::cancel::Cancels = crate::wire::cancel::Cancels::scope(CANCEL);
 
 /// One byte, laid out by hand. One tag is not a shape a format would
 /// help with.

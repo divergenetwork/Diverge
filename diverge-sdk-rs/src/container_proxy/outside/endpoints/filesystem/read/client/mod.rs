@@ -1,10 +1,10 @@
 //! The client side of a read: what the server sends.
 //!
-//! [`request`] is the whole of it — one file, once.
+//! [`request`] asks — one file, once — and [`channel_request`] is the
+//! one channel opened on the scope: its cancel.
 //!
-//! There is no `channel_request` and no `channel_response`: a read
-//! is one question, and the server has nothing more to say to one
-//! and nothing to answer on it.
+//! There is no `channel_response`: a read is one question, and nothing
+//! is asked back on it.
 //!
 //! # And a way to use it
 //!
@@ -15,6 +15,8 @@
 //! provider's server was asked for — the same bargain
 //! [`server`](crate::wire::server) makes.
 
+/// The one channel a client opens on the scope: its cancel.
+pub mod channel_request;
 pub mod request;
 
 pub mod execute;

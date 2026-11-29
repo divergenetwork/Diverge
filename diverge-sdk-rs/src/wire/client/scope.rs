@@ -29,8 +29,21 @@ use crate::wire::credit::Receiver;
 /// Each receiver holds one frame ahead of its reader and no more: the
 /// server sends the next only when this end has taken the last (see
 /// [`credit`](crate::wire::credit)). A caller that stops reading stalls
-/// that stream alone, and drops what it will not read — a dropped
-/// receiver tells the server, whose sends on it then cost nothing.
+/// that stream alone.
+///
+/// # Letting go
+///
+/// The rules, which are [`cancel`](crate::wire::cancel)'s:
+///
+/// 1. [`response_receiver`](Self::response_receiver) dropped before the
+///    scope's finish sends the request's cancel, where the request has
+///    one; the server ends the scope where the cancel arrives.
+/// 2. Where the request has no cancel — it answers once — nothing is
+///    sent: the answer, if it still comes, is dropped where it lands.
+/// 3. [`request_receiver`](Self::request_receiver) dropped sends
+///    nothing. What the server asks in the scope from then on is
+///    dropped where it lands, and stays unanswered until the scope
+///    ends.
 #[derive(Debug)]
 pub struct Scope {
     /// The scope's number, chosen by this end.

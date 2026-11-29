@@ -50,8 +50,32 @@
 //! its finish.
 //!
 //! The obligation on a caller is the same as ever: read what you
-//! asked for, or drop it. Dropping tells the far end, whose sends on
-//! that stream then cost nothing.
+//! asked for, or drop it.
+//!
+//! # Rules 3 to 7 of a cancel, at this end
+//!
+//! The rules are [`cancel`](crate::wire::cancel)'s; what each is here:
+//!
+//! 3. **No room.** [`Handle::send_channel_request`](handle::Handle::send_channel_request)
+//!    sends a payload that is one of the scope's cancels without
+//!    waiting for room, and spends none.
+//! 4. **Acted on where it arrives.** That is the server's end. This
+//!    end, having sent a scope's cancel, sends nothing more in the
+//!    scope: every later send in it returns
+//!    [`SendError::Scope`](handle::SendError::Scope), and one that was
+//!    waiting returns.
+//! 5. **Nothing for what is over.** A cancel a reader posted is sent
+//!    only while the scope, and the channel, are the ones it was made
+//!    for; a scope's cancel is sent once.
+//! 6. **Sent on letting go.** [`Handle::open`](handle::Handle::open)
+//!    takes the connection's table of cancels, and every receiver a
+//!    [`handle`] gives back is armed from it: a
+//!    [`Scope`](scope::Scope)'s response receiver with its request's
+//!    cancel, a [`Channel`](channel::Channel)'s with its channel's.
+//!    Dropped before its finish, each sends its own. One with no
+//!    cancel sends nothing.
+//! 7. **One way.** No cancel arrives at a client, so a [`router`]
+//!    files every channel request a server sends.
 
 pub mod channel;
 pub mod dial;

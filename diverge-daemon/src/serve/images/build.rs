@@ -103,8 +103,16 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Ar
         Ok(said) => said,
         Err(error) => return Ok(Frame::Error(reply::failure(&error))),
     };
-    // Rule 5.
-    while let Some(next) = said.next().await {
+    // Rule 5. The client's cancel, or its connection gone, lets the
+    // provider's build go, which cancels it there.
+    loop {
+        let next = tokio::select! {
+            next = said.next() => next,
+            _ = scope.over() => return Ok(Frame::Error(reply::failure(&"the build was cancelled"))),
+        };
+        let Some(next) = next else {
+            break;
+        };
         match next {
             Ok(Said::Output(line)) => reply::reply(scope, &Frame::Output(line)).await,
             Ok(Said::Built(built)) => {

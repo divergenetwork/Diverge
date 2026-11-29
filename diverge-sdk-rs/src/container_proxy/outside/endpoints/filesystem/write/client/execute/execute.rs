@@ -55,8 +55,8 @@ where
     };
 
     // The content is sent while the answer is listened for: a proxy
-    // that fails the write mid-way answers and reads no more, and a send
-    // waiting on room it will never give would wait forever.
+    // that fails the write mid-way answers at once, and that answer
+    // is the outcome the sending stops at.
     let streamed = {
         let sending = pin!(send(handle, scope.scope, channel, content));
         let answered = pin!(scope.response_receiver.recv());

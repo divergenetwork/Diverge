@@ -29,11 +29,16 @@ pub type McpNotificationsStream = ChannelStream<McpNotifications>;
 /// five exchanges there, and the machinery that reads them is written
 /// once.
 ///
-/// # Dropping it does nothing
+/// # Dropping it disconnects
 ///
-/// No destructor sends a frame. Ending a connect is
-/// [`disconnect`](Self::disconnect), or the connection going; the
-/// daemon finishes the scope on either, and on the tool's run ending.
+/// The handle holds the scope's answer. Dropped before the scope's
+/// finish, it sends the disconnect by itself, as
+/// [`disconnect`](Self::disconnect) does, and the daemon finishes the
+/// scope where it arrives (see [`cancel`](crate::wire::cancel)). A
+/// stream of notifications dropped before its finish sends that
+/// channel's own cancel, and the connect goes on.
+///
+/// The daemon finishes the scope on the tool's run ending, too.
 pub struct ExecuteHandle {
     handle: Handle,
     scope: u32,
@@ -112,8 +117,9 @@ impl ExecuteHandle {
         Ok(ChannelStream::new(channel.response_receiver))
     }
 
-    /// Leave the tool. Nothing answers on the channel this opens; what
-    /// answers is the scope's own finish, on [`wait`](Self::wait).
+    /// Leave the tool. The channel this opens is answered with a bare
+    /// finish; what follows is the scope's own finish, on
+    /// [`wait`](Self::wait).
     pub async fn disconnect(&self) -> Result<(), OpenError> {
         let payload = payload(&channel_request::Frame::Disconnect).map_err(OpenError::Request)?;
         self.handle.send_channel_request(self.scope, &payload).await.map(|_| ()).map_err(OpenError::Send)

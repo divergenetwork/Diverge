@@ -102,7 +102,7 @@ pub async fn attach(connection: Connection, identity: Identity, daemon: &Arc<Dae
         hold.release().await;
         return Err(Error::Unadmitted);
     }
-    let (handle, router) = Handle::open(connection);
+    let (handle, router) = Handle::open(connection, diverge_sdk::provider::endpoints::cancels);
     let mut reading: Pin<Box<dyn Future<Output = Result<(), InvalidAuthorize>> + Send>> = Box::pin(router.run());
     let answered = {
         let asked = pin!(info::client::execute::execute(&handle));

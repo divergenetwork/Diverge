@@ -93,7 +93,7 @@ async fn connection_answer<A: Acceptor>(handle: Handle, scope: u32, channel: u32
         let _ = handle.send_channel_response_finish(scope, channel).await;
         return;
     };
-    let forward = tokio::spawn(async move {
+    let mut forward = tokio::spawn(async move {
         while let Some(bytes) = own.response_receiver.recv().await {
             match frame::server::ServerFrame::decode(&bytes) {
                 Ok(frame::server::ServerFrame::ChannelResponse { payload, .. }) => {
@@ -106,13 +106,29 @@ async fn connection_answer<A: Acceptor>(handle: Handle, scope: u32, channel: u32
             }
         }
     });
-    while let Some(frame) = from_daemon.next().await {
+    let mut joined = false;
+    loop {
+        let frame = tokio::select! {
+            next = from_daemon.next() => next,
+            // The connector's half ended — its finish, or the scope
+            // with it: the connection is over. A provider sends no
+            // cancel; this is the outcome that stops this half.
+            _ = &mut forward => {
+                joined = true;
+                break;
+            }
+        };
+        let Some(frame) = frame else {
+            break;
+        };
         if handle.send_channel_response(scope, channel, frame.bytes()).await.is_err() {
             break;
         }
     }
     let _ = handle.send_channel_response_finish(scope, channel).await;
-    let _ = forward.await;
+    if !joined {
+        let _ = forward.await;
+    }
 }
 
 /// An accept that never opened.

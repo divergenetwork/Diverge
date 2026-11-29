@@ -49,7 +49,7 @@ impl Target<'_> {
             subject: self.account.subject.clone(),
         };
         let presenter = Presenter::new(identities, name).expecting(self.expected.cloned());
-        let (handle, run, _) = dial(self.address, &presenter)
+        let (handle, run, _) = dial(self.address, &presenter, diverge_sdk::daemon::endpoints::cancels)
             .await
             .map_err(|error| match error {
                 DialError::Dial(why) => Error::Dial(why),

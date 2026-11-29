@@ -14,7 +14,7 @@ use crate::wire::frame;
 /// item, in the order the provider sends them. It ends — `None` — at
 /// the provider's finish. A refusal, or a failure of the machinery
 /// underneath, is the stream's last item, and `None` follows it.
-#[must_use = "a scope that is not polled grows a queue nobody reads"]
+#[must_use = "a scope that is not polled stalls its sender"]
 #[derive(Debug)]
 pub struct ExecuteStream {
     /// The scope's responses, until the finish or an ending.

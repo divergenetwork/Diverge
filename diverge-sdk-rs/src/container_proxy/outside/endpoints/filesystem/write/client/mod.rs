@@ -3,8 +3,9 @@
 //! [`request`] opens it — the destination, once. [`channel_response`]
 //! answers the one channel the proxy opens: the content.
 //!
-//! There is no `channel_request`. The server asks nothing more of a
-//! write it started; the content is an answer, not an ask.
+//! [`channel_request`] is the one channel the server opens on it: its
+//! cancel. The server asks nothing else of a write it started; the
+//! content is an answer, not an ask.
 //!
 //! # And a way to use it
 //!
@@ -16,6 +17,8 @@
 //! [`server`](crate::wire::server) makes.
 
 pub mod channel_response;
+/// The one channel a client opens on the scope: its cancel.
+pub mod channel_request;
 pub mod request;
 
 pub mod execute;

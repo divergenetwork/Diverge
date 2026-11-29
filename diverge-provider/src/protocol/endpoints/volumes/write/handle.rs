@@ -145,6 +145,10 @@ where
         },
         Err(_) => Err(refusal::unfinished()),
     });
+    // The caller's cancel ends the scope where it arrives, and the
+    // content with it: its channel closes with no finish, which is
+    // content that stopped, and the write is abandoned as for any
+    // other — the file is as it was.
     let written = volume.write(&request.path, content).await;
     unlock.now().await;
     written.map_err(|error| response::Frame::Error(error.into()))

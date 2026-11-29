@@ -1,4 +1,4 @@
-//! One answer that may be long in coming, and may be called off.
+//! One answer that may be long in coming, and may be cancelled.
 
 use super::{Cancel, one_shot};
 use crate::wire::client::handle::Handle;
@@ -20,9 +20,10 @@ where
 
 /// A scope opened and not yet answered: a message sent and not yet
 /// taken. [`wait`](Self::wait) reads the one answer, or the finish
-/// with none before it; [`cancel`](Self::cancel) asks the daemon to
-/// call it off, and whether an answer comes then says which came first.
-#[must_use = "a scope that is not waited on grows a queue nobody reads"]
+/// with none before it; [`cancel`](Self::cancel) sends the scope's
+/// cancel, which ends it with the finish alone. Let go of before its
+/// answer, it sends the cancel by itself.
+#[must_use = "a scope that is not waited on stalls its sender"]
 #[derive(Debug)]
 pub struct Pending<A> {
     scope: Scope,
@@ -50,10 +51,10 @@ impl<A> Pending<A> {
     ///    whichever variant the daemon chose; the finish that follows
     ///    it is never read, as [`one_shot`] leaves it.
     /// 2. **The finish.** No answer before it — the bare finish:
-    ///    `Ok(None)`. A cancel that arrived in time ends a scope so, and
-    ///    so does a request the daemon could not serve, as
-    ///    [`endpoints`](crate::daemon::endpoints) states. A cancel that
-    ///    came too late changes nothing, and the answer comes as rule 1.
+    ///    `Ok(None)`. A cancel ends a scope so, and so does a request
+    ///    the daemon could not serve, as
+    ///    [`endpoints`](crate::daemon::endpoints) states. It does not
+    ///    say what the daemon had done before the cancel arrived.
     /// 3. **Anything else.** [`Error::Misrouted`](one_shot::Error::Misrouted):
     ///    no other frame can be the first on a main stream.
     /// 4. **Nothing.** The connection ended first:

@@ -29,11 +29,14 @@ pub type BlobStream = ChannelStream<OciBlob>;
 /// several may be in flight at once. The readers are the run's: the
 /// same shared frames answer the same three asks there.
 ///
-/// # Dropping it does nothing
+/// # Dropping it cancels
 ///
-/// No destructor sends a frame. Ending a read scope is
-/// [`cancel`](Self::cancel), or the connection going; the provider
-/// finishes the scope on either.
+/// The handle holds the scope's answer. Dropped before the scope's
+/// finish, it sends the scope's cancel by itself, as
+/// [`cancel`](Self::cancel) does, and the provider finishes the scope
+/// where it arrives (see [`cancel`](crate::wire::cancel)). A blob's
+/// stream dropped before its finish sends that channel's own cancel,
+/// and the scope goes on.
 pub struct ExecuteHandle {
     handle: Handle,
     scope: u32,
@@ -214,8 +217,9 @@ impl ExecuteHandle {
         unary::<Icon>(&self.handle, self.scope, &payload).await
     }
 
-    /// End the scope. Nothing answers on the channel this opens; what
-    /// answers is the scope's own finish, on [`wait`](Self::wait).
+    /// End the scope. The channel this opens is answered with a bare
+    /// finish; what follows is the scope's own finish, on
+    /// [`wait`](Self::wait).
     pub async fn cancel(&self) -> Result<(), OpenError> {
         let payload = payload(&channel_request::Frame::Cancel).map_err(OpenError::Request)?;
         self.handle.send_channel_request(self.scope, &payload).await.map(|_| ()).map_err(OpenError::Send)

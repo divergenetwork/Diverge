@@ -18,7 +18,7 @@ use crate::wire::frame;
 /// [`Exists`](response::Frame::Exists), then the end. A refusal and a
 /// provider's error are the last item, as an [`ExecuteStreamError`],
 /// with nothing after it.
-#[must_use = "a scope that is not polled grows a queue nobody reads"]
+#[must_use = "a scope that is not polled stalls its sender"]
 #[derive(Debug)]
 pub struct ExecuteStream {
     /// The scope's responses, until the finish or an ending.

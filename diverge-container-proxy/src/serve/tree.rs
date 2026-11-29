@@ -49,9 +49,9 @@ pub async fn tree(scope: ScopeHandle, frame: request::Frame) {
                 let _ = cancel;
                 break;
             }
-            // Nobody reads the tree any more: abandoned, or the
-            // connection gone. Watching on would be work for nobody.
-            () = scope.responses_gone() => break,
+            // The scope is over: cancelled, or the connection gone.
+            // Watching on would be work for nobody.
+            _ = scope.over() => break,
         }
     }
     scope.send_response_finish().await;

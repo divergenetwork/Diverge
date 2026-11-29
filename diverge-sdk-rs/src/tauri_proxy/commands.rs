@@ -82,9 +82,13 @@ pub async fn wire_took(proxy: State<'_, TauriProxy>, channel: u32) -> Result<(),
     Ok(())
 }
 
-/// The page reads the channel with this id no more: its forwarding
-/// ends, and the receiver is dropped, which tells the far end (see
-/// [`credit`](crate::wire::credit)).
+/// The page lets go of what the channel with this id carried: its
+/// forwarding ends, and the receiver is dropped, which sends the
+/// cancel of what it read where the finish had not come — the
+/// request's own for a scope's responses, the channel's own for a
+/// channel that has one, and nothing for a scope's requests or a
+/// channel with none (see [`cancel`](crate::wire::cancel)). The
+/// daemon ends what was cancelled where the cancel arrives.
 #[tauri::command]
 pub async fn wire_dropped(proxy: State<'_, TauriProxy>, channel: u32) -> Result<(), Refusal> {
     if let Some(took) = proxy.pumps().lock().await.remove(&channel) {

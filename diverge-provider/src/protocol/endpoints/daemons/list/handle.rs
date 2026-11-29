@@ -79,9 +79,9 @@ pub async fn handle(scope: Single<ScopeHandle>, listables: Arc<Listables>) {
                     Err(_) => scope.send_channel_response_finish(channel).await,
                 }
             }
-            // The caller reads no more of the listing: abandoned, and
-            // over as at the cancel.
-            () = scope.responses_gone() => break,
+            // The scope is over: the caller cancelled the listing, or
+            // its connection ended.
+            _ = scope.over() => break,
         }
     }
     scope.send_response_finish().await;

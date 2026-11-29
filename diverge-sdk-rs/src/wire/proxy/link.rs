@@ -6,6 +6,7 @@ use std::sync::Arc;
 use tokio::sync::{Mutex, Notify};
 
 use super::{Redial, Refusal, WireStatus};
+use crate::wire::cancel::Protocol;
 use crate::wire::client::dial::dial;
 use crate::wire::client::handle::{Handle, SendError};
 use crate::wire::handshake::Authenticator;
@@ -37,6 +38,7 @@ struct Shared {
     address: String,
     authenticator: Arc<dyn Authenticator>,
     redial: Redial,
+    protocol: Protocol,
     inner: Mutex<Inner>,
     /// Told when the link goes down from up, and at every reset: what
     /// the redial waits on.
@@ -81,11 +83,12 @@ impl Link {
     /// A link to the daemon at `address`, its handshake made through
     /// `authenticator`, not yet dialled, redialling as
     /// `redial` says. See [`dial`] for what an address may be.
-    pub fn new(address: impl Into<String>, authenticator: Arc<dyn Authenticator>, redial: Redial) -> Link {
+    pub fn new(address: impl Into<String>, authenticator: Arc<dyn Authenticator>, redial: Redial, protocol: Protocol) -> Link {
         Link(Arc::new(Shared {
             address: address.into(),
             authenticator,
             redial,
+            protocol,
             inner: Mutex::new(Inner { state: State::Idle, dials: 0 }),
             changed: Notify::new(),
         }))
@@ -199,7 +202,7 @@ impl Link {
 /// the link down and tells the redial; or down with the reason, which
 /// is the refusal.
 async fn dial_locked(shared: &Arc<Shared>, inner: &mut Inner) -> Result<Handle, Refusal> {
-    match dial(&shared.address, shared.authenticator.as_ref()).await {
+    match dial(&shared.address, shared.authenticator.as_ref(), shared.protocol).await {
         Ok((handle, run, _)) => {
             inner.dials += 1;
             let dialled = inner.dials;

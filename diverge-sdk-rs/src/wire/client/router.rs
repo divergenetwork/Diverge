@@ -12,7 +12,7 @@ use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 use super::handle::WeakHandle;
 use super::registration::Registration;
 use crate::wire::connection::Connection;
-use crate::wire::credit::{self, Credit, Ended, Filer, Kind, Window};
+use crate::wire::credit::{self, Ended, Filer, Kind, Post, Window};
 use crate::wire::frame::server::ServerFrame;
 
 /// One connection's inbound half.
@@ -61,22 +61,28 @@ use crate::wire::frame::server::ServerFrame;
 /// The rules:
 ///
 /// 1. **A finish takes one out**, and a closure goes out to whoever is
-///    keeping a matching record. A consumer that walked away without a
-///    finish told the server so, and a frame still on its way to it is
-///    dropped.
+///    keeping a matching record. Nothing else does: a consumer that
+///    walked away without a finish keeps its entry until the finish
+///    comes, and a frame on its way to it meanwhile is dropped.
 /// 2. **Registrations are taken on every frame**, before it is looked
 ///    up — an answered channel's window among them — so nothing waits
 ///    in the registration queue for a lookup that happens to miss.
-/// 3. **A channel this end cannot take is finished at once.** A server's
-///    channel request for a scope whose request reader is gone has no
-///    one to answer it: no window is made, and the pump sends its
-///    finish, so neither end keeps it.
-/// 4. **A request that never went out is forgotten.** Its registration
+/// 3. **A request that never went out is forgotten.** Its registration
 ///    is taken back by a [`Registration::Forget`].
-/// 5. **The router ends with its handles.** Once no
+/// 4. **The router ends with its handles.** Once no
 ///    [`Handle`](super::handle::Handle) is left, nothing can send a
 ///    credit or a request on this connection again, and the router
 ///    returns, letting the socket and every entry go.
+///
+/// # No cancel arrives here
+///
+/// A cancel is a channel request of the request it stops, and only a
+/// client sends one: no server cancels what its client streams to it
+/// (see [`cancel`](crate::wire::cancel)). So every channel request a
+/// server sends is filed, and counted, as rule 2 of
+/// [`credit`] says. What this end does with a cancel is send it: the
+/// pump sends each one a reader posted on being let go of, beside the
+/// credits.
 #[derive(Debug)]
 pub struct Router {
     /// The read half of the connection.
@@ -101,13 +107,10 @@ pub struct Router {
     /// Where the window of each channel the server opens goes, so the
     /// handle answering it can wait on it: `(scope, channel, window)`.
     windows_sender: UnboundedSender<(u32, u32, Window)>,
-    /// The credits this end's readers owe, the server's channels this
-    /// end will not answer, and the handle that sends both; taken by
+    /// The credits this end's readers owe and the cancels they send on
+    /// being let go of, and the handle that sends both; taken by
     /// [`run`](Self::run).
-    outbox: Option<(UnboundedReceiver<Credit>, UnboundedReceiver<(u32, u32)>, WeakHandle)>,
-    /// Where a server's channel this end will not answer is put, for
-    /// the pump to finish (rule 3).
-    unanswered: UnboundedSender<(u32, u32)>,
+    outbox: Option<(UnboundedReceiver<Post>, WeakHandle)>,
 }
 
 /// One open scope.
@@ -127,7 +130,7 @@ struct Entry {
 }
 
 impl Entry {
-    /// Rule 7 of [`credit`], for everything under the scope.
+    /// Rule 8 of [`credit`], for everything under the scope.
     fn end(&self, why: Ended) {
         self.asked.end(why);
         for window in self.answers.values() {
@@ -144,30 +147,28 @@ impl Router {
         registration_receiver: UnboundedReceiver<Registration>,
         closed_sender: UnboundedSender<(u32, Option<u32>)>,
         windows_sender: UnboundedSender<(u32, u32, Window)>,
-        outbox: UnboundedReceiver<Credit>,
+        outbox: UnboundedReceiver<Post>,
         handle: WeakHandle,
     ) -> Self {
-        let (unanswered, unanswered_receiver) = tokio::sync::mpsc::unbounded_channel();
         Router {
             stream,
             scopes: HashMap::new(),
             registration_receiver,
             closed_sender,
             windows_sender,
-            outbox: Some((outbox, unanswered_receiver, handle)),
-            unanswered,
+            outbox: Some((outbox, handle)),
         }
     }
 
     /// Read frames until the connection ends, sending the credits this
-    /// end owes beside them.
+    /// end owes, and its cancels, beside them.
     ///
     /// Returns when the stream ends — or, early, when a token arrives,
     /// since each end sends ONE in the [`handshake`](crate::wire::handshake)
     /// that was done before this router existed; or when a frame breaks
-    /// rule 6 of [`credit`]. Either way this is dropped, and with it every
+    /// rule 7 of [`credit`]. Either way this is dropped, and with it every
     /// queue in it: a consumer whose receiver ends without a finish lost
-    /// the connection mid-stream. Every window ends with it (rule 7).
+    /// the connection mid-stream. Every window ends with it (rule 8).
     ///
     /// A transport error is not the end. It yields no frame, so there is
     /// nothing to route and the loop takes the next one — which is the
@@ -179,13 +180,13 @@ impl Router {
     /// short to read, a type this layer does not define, a scope with no
     /// entry, a channel with no entry, a reader that has gone.
     pub async fn run(mut self) -> Result<(), InvalidAuthorize> {
-        let (outbox, unanswered, handle) = self.outbox.take().expect("a router runs once");
+        let (outbox, handle) = self.outbox.take().expect("a router runs once");
         let closed = self.closed_sender.clone();
         let read = pin!(self.read());
         // The pump ends when it can send no more; the router goes on
-        // reading until its handles are gone (rule 5).
+        // reading until its handles are gone (rule 4).
         let pump = pin!(async move {
-            pump(outbox, unanswered, handle).await;
+            pump(outbox, handle).await;
             std::future::pending::<()>().await;
         });
         let gone = pin!(closed.closed());
@@ -233,11 +234,6 @@ impl Router {
                 // SERVER's. Its window is made here and announced before
                 // the request is filed, so whoever answers finds it.
                 ServerFrame::ChannelRequest { scope, channel, .. } => match self.scopes.get_mut(&scope) {
-                    // Rule 3.
-                    Some(entry) if entry.requests.is_closed() => {
-                        let _ = self.unanswered.send((scope, channel));
-                        Ok(())
-                    }
                     Some(entry) => {
                         let window = Window::new();
                         entry.answers.insert(channel, window.clone());
@@ -264,8 +260,8 @@ impl Router {
                 ServerFrame::Credit { scope, channel, kind } => {
                     if let (Some(kind), Some(entry)) = (Kind::of(kind), self.scope(scope)) {
                         match kind {
-                            Kind::Requests | Kind::RequestsAbandoned => entry.asked.apply(kind),
-                            Kind::Responses | Kind::ResponsesAbandoned => {
+                            Kind::Requests => entry.asked.apply(kind),
+                            Kind::Responses => {
                                 if let Some(window) = entry.answers.get(&channel) {
                                     window.apply(kind);
                                 }
@@ -335,7 +331,7 @@ impl Router {
                         entry.answers.remove(&channel);
                     }
                 }
-                // Rule 4.
+                // Rule 3.
                 Registration::Forget { scope, channel: None } => {
                     self.scopes.remove(&scope);
                 }
@@ -349,23 +345,19 @@ impl Router {
     }
 }
 
-/// Send every credit this end's readers owe, and the finish of every
-/// server's channel this end will not answer (rule 3), until none can
-/// be owed any more or the handle is gone.
-async fn pump(mut outbox: UnboundedReceiver<Credit>, mut unanswered: UnboundedReceiver<(u32, u32)>, handle: WeakHandle) {
-    loop {
-        tokio::select! {
-            credit = outbox.recv() => {
-                let Some(credit) = credit else { return };
-                let Some(handle) = handle.upgrade() else { return };
-                if handle.send_credit(credit).await.is_err() {
-                    return;
-                }
-            }
-            Some((scope, channel)) = unanswered.recv() => {
-                let Some(handle) = handle.upgrade() else { return };
-                let _ = handle.send_channel_response_finish(scope, channel).await;
-            }
+/// Send every credit this end's readers owe, and every cancel one
+/// posted on being let go of, in the order they were posted, until
+/// none can be owed any more or the handle is gone. A cancel for what
+/// is over is not sent, which is no failure.
+async fn pump(mut outbox: UnboundedReceiver<Post>, handle: WeakHandle) {
+    while let Some(posted) = outbox.recv().await {
+        let Some(handle) = handle.upgrade() else { return };
+        let sent = match posted {
+            Post::Credit(credit) => handle.send_credit(credit).await,
+            Post::Cancel(cancel) => handle.send_cancel(cancel).await,
+        };
+        if matches!(sent, Err(super::handle::SendError::Connection(_))) {
+            return;
         }
     }
 }

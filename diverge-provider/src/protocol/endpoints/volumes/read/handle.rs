@@ -83,15 +83,22 @@ pub async fn handle<M>(
         }
     };
     let mut stream = pin!(stream);
-    while let Some(piece) = stream.next().await {
+    // The caller's cancel, or its connection gone, ends the read where
+    // it is: no further piece is read, and the volume is unlocked.
+    loop {
+        let piece = tokio::select! {
+            piece = stream.next() => piece,
+            _ = scope.over() => break,
+        };
         match piece {
-            Ok(bytes) => {
+            Some(Ok(bytes)) => {
                 send(&scope, &response::Frame::Body(read::response::Frame(&bytes))).await;
             }
-            Err(error) => {
+            Some(Err(error)) => {
                 send(&scope, &response::Frame::Error(error.into())).await;
                 break;
             }
+            None => break,
         }
     }
     scope.send_response_finish().await;

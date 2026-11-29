@@ -8,9 +8,12 @@ const CANCEL: [u8; 1] = [0];
 
 /// A scope's cancel, held beside its stream or its pending answer: a
 /// logs watch, a container's filetree, a message not yet taken. One
-/// channel request, carrying nothing, on the scope; the daemon answers
-/// nothing on the channel and finishes the scope, and what was sent
-/// before the finish stands.
+/// channel request, carrying nothing, on the scope, sent without
+/// waiting for room; the daemon answers the channel with a bare finish
+/// and finishes the scope where the cancel arrives, and what was sent
+/// before the finish stands (see [`cancel`](crate::wire::cancel)). A
+/// stream let go of before its finish sends the same by itself, so
+/// holding this is for ending a scope while still reading it.
 #[derive(Debug, Clone)]
 pub struct Cancel {
     handle: Handle,

@@ -49,10 +49,10 @@ use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 ///    nothing changed,
 ///    [`InsufficientCapacity`](Progress::InsufficientCapacity) and the
 ///    stream's error, flattened, sent and the stream left. A stream
-///    that ends with none of them is [`refusal::unfinished`]. A caller
-///    that reads no more of the scope leaves the stream too, with
-///    nothing sent: the stream is dropped, which the build hears as
-///    nobody listening, and its tool is killed.
+///    that ends with none of them is [`refusal::unfinished`]. The
+///    caller's cancel, or its connection gone, leaves the stream too,
+///    with nothing sent: the stream is dropped, which stops the build,
+///    and its tool is killed.
 /// 3. The hold given back, and the finish. The giving back is a
 ///    [`Release`], so a build that panics or is cancelled gives the
 ///    hold back at the drop.
@@ -115,7 +115,7 @@ pub async fn handle<M, V>(
     loop {
         let item = tokio::select! {
             item = build.next() => item,
-            () = scope.responses_gone() => {
+            _ = scope.over() => {
                 ended = true;
                 break;
             }

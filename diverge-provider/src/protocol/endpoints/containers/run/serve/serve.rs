@@ -15,8 +15,8 @@ pub(crate) enum End {
     Cancelled,
     /// The container is gone.
     Over,
-    /// The caller went away: the connection ended, or the caller reads
-    /// no more of the scope's responses.
+    /// The scope is over: the caller cancelled it, or its connection
+    /// ended.
     Gone,
 }
 
@@ -28,16 +28,22 @@ pub(crate) enum End {
 /// own through [`Family::serve`](super::super::family::Family::serve).
 /// A request that will not decode is
 /// finished with nothing — the wire's could-not-serve — and the loop
-/// goes on. A cancel ends the loop at once; channels still being served
-/// are the handler's to end.
+/// goes on.
 ///
-/// Raced against [`Run::over`] and against the caller abandoning the
-/// scope's responses, because all three are silent for arbitrarily
+/// The rules of its end:
+///
+/// 1. The caller's `Cancel` ends the scope where it arrives, in the
+///    wire: the inbox answers `None` and the scope is over, and the
+///    loop ends as [`End::Gone`]. No cancel is read here. The same is
+///    the caller's connection ending.
+/// 2. The container gone ends it as [`End::Over`].
+/// 3. Either way the handler tears the run down, and every channel
+///    still being served ends with it.
+///
+/// Raced against [`Run::over`], since both are silent for arbitrarily
 /// long, and
 /// [`recv_channel_request`](diverge_sdk::wire::server::scope_handle::ScopeHandle::recv_channel_request)
-/// is cancel-safe, so the side that loses the race loses nothing. A
-/// scope whose responses nobody reads is a run nobody is watching:
-/// it ends as [`End::Gone`], and the handler tears the run down.
+/// is cancel-safe, so the side that loses the race loses nothing.
 pub(crate) async fn serve<F: Runs>(run: &Arc<Run>) -> End {
     loop {
         let bytes = tokio::select! {
@@ -46,7 +52,7 @@ pub(crate) async fn serve<F: Runs>(run: &Arc<Run>) -> End {
                 None => return End::Gone,
             },
             () = run.over.notified() => return End::Over,
-            () = run.scope.responses_gone() => return End::Gone,
+            _ = run.scope.over() => return End::Gone,
         };
         let Ok(ClientFrame::ChannelRequest { channel, payload, .. }) = ClientFrame::decode(&bytes) else {
             continue;
@@ -84,6 +90,7 @@ pub(crate) async fn serve<F: Runs>(run: &Arc<Run>) -> End {
                 run.spawn(fuse_mount::fuse_mount::<F>(Arc::clone(&run), channel, request)).await
             }
             Opened::Exchange(exchange) => run.spawn(F::serve(Arc::clone(&run), channel, exchange)).await,
+            Opened::ChannelCancel => run.finish(channel).await,
         }
     }
 }

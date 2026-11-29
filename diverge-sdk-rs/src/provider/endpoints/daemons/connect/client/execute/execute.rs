@@ -58,7 +58,7 @@ pub async fn execute(handle: &Handle, request: &request::Frame, authenticator: &
     let unknown = std::net::IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED);
     let Handshook { connection, peer } =
         handshake::connect(Connection::Local { incoming, outgoing }, authenticator, unknown).await.map_err(ExecuteError::Handshake)?;
-    let (daemon, router) = Handle::open(connection);
+    let (daemon, router) = Handle::open(connection, crate::daemon::endpoints::cancels);
     let (ended, ended_receiver) = watch::channel(false);
     tokio::spawn(async move {
         let _ = router.run().await;
@@ -69,9 +69,18 @@ pub async fn execute(handle: &Handle, request: &request::Frame, authenticator: &
 
 /// Every response after the first, the acceptor's server frames, fed
 /// to the router whole; the finish, or the connection going, ends
-/// the feed, which ends the router.
+/// the feed, which ends the router. A router that is gone first — the
+/// daemon's handle let go of — ends the feed too, and letting go of
+/// the responses before their finish sends the connect's cancel.
 async fn inward(mut responses: crate::wire::credit::Receiver, to_router: mpsc::UnboundedSender<Bytes>) {
-    while let Some(bytes) = responses.recv().await {
+    loop {
+        let bytes = tokio::select! {
+            bytes = responses.recv() => bytes,
+            () = to_router.closed() => break,
+        };
+        let Some(bytes) = bytes else {
+            break;
+        };
         match frame::server::ServerFrame::decode(&bytes) {
             Ok(frame::server::ServerFrame::Response { payload, .. }) => match response::Frame::decode(payload) {
                 Ok(response::Frame::Frame(inner)) => {

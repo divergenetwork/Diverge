@@ -48,14 +48,14 @@ use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 ///    on the provider's half is a response on this scope, byte for
 ///    byte, behind the tag. The connector finishing its channel, or
 ///    going, finishes the acceptor's half; the acceptor finishing the
-///    provider's half, its accept scope ending, or the connector
-///    reading no more of this scope, ends the scope.
+///    provider's half, its accept scope ending, or the connector's
+///    cancel, ends the scope.
 /// 5. The finish.
 ///
-/// The provider's half, given up anywhere above, is dropped: the drop
-/// tells the acceptor its answer is abandoned, and the acceptor's
-/// finish of it, which an abandoned answer still sends, is what gives
-/// its number back on the accept scope.
+/// The provider's half, given up anywhere above, is read no further.
+/// This end sends the acceptor no cancel: the acceptor ends its answer
+/// at the finish of its own half, which every path above sends, and
+/// what it had sent before that is dropped where it lands.
 ///
 /// # The request arrives decoded
 ///
@@ -112,29 +112,45 @@ pub async fn handle(scope: ScopeHandle, request: request::Frame, client_identity
         })
     };
     let mut ended = accepting.ended();
+    // Whether the acceptor's answer on the provider's half is read to
+    // its end.
+    let mut finished = false;
     loop {
         tokio::select! {
             received = theirs.response_receiver.recv() => match received {
                 Some(bytes) => match answer(&bytes) {
                     Some(Answer::Frame(payload)) => send(&scope, response::Frame::Frame(&payload)).await,
-                    Some(Answer::Finish) => break,
+                    Some(Answer::Finish) => {
+                        finished = true;
+                        break;
+                    }
                     None => {}
                 },
-                None => break,
+                None => {
+                    finished = true;
+                    break;
+                }
             },
             _ = ended.changed() => break,
-            () = scope.responses_gone() => break,
+            _ = scope.over() => break,
         }
     }
     to_acceptor.abort();
     accepting.scope.send_channel_response_finish(daemon_half).await;
     scope.send_response_finish().await;
+    // The connector ended it first, with the acceptor's answer still
+    // open. This end sends the acceptor no cancel: it takes what the
+    // acceptor still sends and keeps none of it, and the acceptor ends
+    // its answer at the finish of its own half, sent above.
+    if !finished {
+        theirs.discard().await;
+    }
 }
 
 /// Wait for the acceptor to take the connection: its half's channel
 /// number, or `None` when the provider's half was finished first, the
 /// acceptor's connection went, its accept scope ended, or the
-/// connector on `scope` reads no more of it.
+/// connector's `scope` is over: cancelled, or its connection gone.
 async fn taken(scope: &ScopeHandle, accepting: &Accepting, half: oneshot::Receiver<u32>, theirs: &mut Channel) -> Option<u32> {
     let mut ended = accepting.ended();
     let mut half = std::pin::pin!(half);
@@ -155,7 +171,7 @@ async fn taken(scope: &ScopeHandle, accepting: &Accepting, half: oneshot::Receiv
                 None => return None,
             },
             _ = ended.changed() => return None,
-            () = scope.responses_gone() => return None,
+            _ = scope.over() => return None,
         }
     }
 }

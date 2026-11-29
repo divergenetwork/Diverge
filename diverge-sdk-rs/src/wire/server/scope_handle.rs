@@ -13,7 +13,7 @@ use super::channel::Channel;
 use super::notice::Notice;
 use super::verdict::{Hook, Verdict};
 use crate::wire::connection::Connection;
-use crate::wire::credit::{Credit, Go, Receiver, Window};
+use crate::wire::credit::{Ended, Post, Receiver, Window};
 use crate::wire::encode::{Encode, Writer};
 use crate::wire::frame::server::ServerFrame;
 
@@ -56,14 +56,40 @@ use crate::wire::frame::server::ServerFrame;
 /// [`Session`](super::session::Session) forgets the scope — and every
 /// channel opened inside it — on its next drain. It is a destructor
 /// rather than a method because that is what makes it unforgettable:
-/// abandoning a scope and ending one deliberately are the same event to
-/// the session, and neither can be omitted by a caller who did not read
-/// this.
+/// letting go of a scope and ending one deliberately are the same event
+/// to the session, and neither can be omitted by a caller who did not
+/// read this.
 ///
-/// What the CLIENT sees is another matter, and it is nothing at all: *a
-/// stream ends at its finish frame, and nowhere else*, so a scope
-/// dropped without one leaves the client's reader waiting until the
-/// socket dies. Nothing anywhere will time it out.
+/// What the CLIENT sees is the scope's finish: *a stream ends at its
+/// finish frame, and nowhere else*, so a handle dropped without having
+/// sent one sends it from the drop.
+///
+/// # A scope the client cancelled
+///
+/// The rules, which are [`cancel`](crate::wire::cancel)'s rules 3 to 7
+/// as a handler meets them:
+///
+/// 3. **No room.** A cancel is not one of the channel requests
+///    [`recv_channel_request`](Self::recv_channel_request) yields, and
+///    is acted on however many of those are unread.
+/// 4. **Acted on where it arrives.** The session ends the scope's
+///    windows, or the one channel's, and sends the finish of what was
+///    cancelled. From then on: [`over`](Self::over) resolves, or
+///    [`cancelled`](Self::cancelled) does for the channel;
+///    `recv_channel_request` yields `None`; every send on what was
+///    cancelled returns at once and sends nothing, one that was
+///    waiting for room included; a channel request opens a channel
+///    that ends at once.
+/// 5. **Nothing for what is over.** The handler's own
+///    [`send_response_finish`](Self::send_response_finish), a
+///    responder's
+///    [`send_channel_response_finish`](Self::send_channel_response_finish)
+///    and the drop each send nothing for what was cancelled: one
+///    finish is sent, by whichever of the two ended it first.
+/// 6. **Sent on letting go.** Not from this end — see rule 7.
+/// 7. **One way.** A [`Channel`] this end opened has no cancel:
+///    dropping one sends nothing, and the client's answer on it is
+///    discarded where it lands.
 ///
 /// # The request is not in here
 ///
@@ -112,7 +138,7 @@ pub struct ScopeHandle {
     /// session hands them over, by the client's number.
     answers: Mutex<(HashMap<u32, Window>, UnboundedReceiver<(u32, Window)>)>,
     /// Where this end's readers post the credits they owe.
-    outbox: UnboundedSender<Credit>,
+    outbox: UnboundedSender<Post>,
     /// Everything it takes to hand out a channel number.
     ///
     /// One lock rather than three fields, because minting reads all of
@@ -201,7 +227,7 @@ impl ScopeHandle {
         sink: Arc<Mutex<SplitSink<Connection, Bytes>>>,
         (responses, asked): (Window, Window),
         answers_receiver: UnboundedReceiver<(u32, Window)>,
-        outbox: UnboundedSender<Credit>,
+        outbox: UnboundedSender<Post>,
     ) -> Self {
         ScopeHandle {
             scope,
@@ -264,10 +290,51 @@ impl ScopeHandle {
     /// [`containers`](crate::provider::endpoints::containers) run
     /// serving a filetree channel races this against the tree it is
     /// relaying, and one of the two loses every time round.
+    ///
+    /// # None once the scope is over
+    ///
+    /// A scope the client cancelled, a scope finished, a connection
+    /// gone: each is the end of what the client asks in it, whatever is
+    /// still queued. A cancel itself is never among what this yields —
+    /// the session acts on one where it arrives, see
+    /// [`cancel`](crate::wire::cancel) — so a handler learns of it here,
+    /// as `None`, and from [`over`](Self::over).
     pub async fn recv_channel_request(&self) -> Option<Bytes> {
-        let request = self.channel_request_receiver.lock().await.recv().await;
+        let request = tokio::select! {
+            biased;
+            _ = self.responses.over() => None,
+            request = async { self.channel_request_receiver.lock().await.recv().await } => request,
+        };
         self.take_handed().await;
         request
+    }
+
+    /// Resolves once the scope is over, with why: the client cancelled
+    /// it ([`Ended::Cancelled`]), it finished ([`Ended::Scope`]), or
+    /// its connection ended ([`Ended::Connection`]). What a handler
+    /// whose work goes on beside the scope — a relay pulling from a
+    /// source, a running command — waits on to stop it. From then on
+    /// every send on the scope returns at once and sends nothing.
+    pub async fn over(&self) -> Ended {
+        self.responses.over().await
+    }
+
+    /// Why the scope is over, once it is; `None` while it is open.
+    pub fn ended(&self) -> Option<Ended> {
+        self.responses.ended()
+    }
+
+    /// Resolves once this end's answer on the client's channel
+    /// `channel` is over before its own finish: the client cancelled
+    /// that channel, or the scope is over. A channel the client never
+    /// opened, or one already answered, resolves at once. What a
+    /// responder whose answer is a stream waits on beside its source;
+    /// its sends on the channel send nothing from then on, and the
+    /// finish it still sends for a cancelled channel is nothing.
+    pub async fn cancelled(&self, channel: u32) {
+        if let Some(window) = self.answer(channel).await {
+            window.over().await;
+        }
     }
 
     /// Take in every room the session has handed over: what keeps the
@@ -284,8 +351,8 @@ impl ScopeHandle {
     ///
     /// Any number of these, then exactly one
     /// [`send_response_finish`](Self::send_response_finish). Nothing
-    /// else ends the answer: a slow one is not a finished one, and
-    /// there is no timeout anywhere in this protocol.
+    /// else ends the answer but the client's cancel of the scope: a
+    /// slow one is not a finished one.
     ///
     /// The payload is written as given, tag and all. This layer does
     /// not know what an answer says; see
@@ -302,9 +369,9 @@ impl ScopeHandle {
         if let Some(hook) = hook {
             hook(Verdict::Response(payload));
         }
-        // Without room this waits; with no reader, or no scope, it is
-        // nothing (see `credit`).
-        if self.responses.take().await != Ok(Go::Send) {
+        // Without room this waits; with no scope, it is nothing (see
+        // `credit`).
+        if self.responses.take().await.is_err() {
             return;
         }
         self.send_frame(ServerFrame::Response {
@@ -367,6 +434,20 @@ impl ScopeHandle {
         }
         self.channel_request_receiver.lock().await.close();
         *self.finished.lock().await = true;
+        // A scope the client cancelled was finished where the cancel
+        // arrived, by the session, and taken out there: nothing is left
+        // of it to tell or to send.
+        // Ending the responses here is also what settles, with a cancel
+        // arriving at this moment, which of the two sends the finish.
+        if !self.responses.end(Ended::Scope) && self.responses.ended() == Some(Ended::Cancelled) {
+            let mut answers = self.answers.lock().await;
+            let (windows, handed) = &mut *answers;
+            while handed.try_recv().is_ok() {}
+            windows.clear();
+            return;
+        }
+        // Over from here, for whatever of the handler still waits on it.
+        self.asked.end(Ended::Scope);
         // Every room on the client's channels goes with the scope, and
         // the session is told now rather than at the drop: a handle
         // kept after its finish holds nothing of it.
@@ -411,9 +492,9 @@ impl ScopeHandle {
     /// makes a session's drain-on-miss enough to close the race rather
     /// than merely narrow it.
     pub async fn send_channel_request(&self, payload: &[u8]) -> Channel {
-        // A client that reads no more channel requests, or a scope that
-        // is over, answers nothing: a channel that ends at once.
-        if self.asked.take().await != Ok(Go::Send) {
+        // A scope that is over answers nothing: a channel that ends at
+        // once.
+        if self.asked.take().await.is_err() {
             let (_, response_receiver) = Receiver::new(self.outbox.clone(), self.scope, 0, false);
             return Channel { channel: 0, response_receiver, scope: self.scope, notice_sender: self.notice_sender.clone() };
         }
@@ -469,7 +550,7 @@ impl ScopeHandle {
         payload: &[u8],
     ) {
         let Some(window) = self.answer(channel).await else { return };
-        if window.take().await != Ok(Go::Send) {
+        if window.take().await.is_err() {
             return;
         }
         self.send_frame(ServerFrame::ChannelResponse {
@@ -499,14 +580,26 @@ impl ScopeHandle {
     /// is taken in first, as [`answer`](Self::answer) takes them, so a
     /// channel finished with no response before it leaves nothing
     /// behind in the queue the rooms arrive on.
+    ///
+    /// # Nothing, for what the client cancelled
+    ///
+    /// A channel the client cancelled, and every channel of a scope it
+    /// cancelled, was finished where the cancel arrived, by the
+    /// session. A responder that finishes it afterwards, as every
+    /// responder does, sends nothing and tells nobody.
     pub async fn send_channel_response_finish(&self, channel: u32) {
-        {
+        let window = {
             let mut answers = self.answers.lock().await;
             let (windows, handed) = &mut *answers;
             while let Ok((number, window)) = handed.try_recv() {
                 windows.insert(number, window);
             }
-            windows.remove(&channel);
+            windows.remove(&channel)
+        };
+        // Ending the window here settles, with a cancel arriving at this
+        // moment, which of the two sends the channel's finish.
+        if self.responses.ended() == Some(Ended::Cancelled) || window.is_some_and(|window| !window.end(Ended::Scope) && window.ended() == Some(Ended::Cancelled)) {
+            return;
         }
         let _ = self.notice_sender.send(Notice::Answered(self.scope, channel));
         self.send_frame(ServerFrame::ChannelResponseFinish {
@@ -527,33 +620,13 @@ impl ScopeHandle {
         self.minter.lock().await.mint()
     }
 
-    /// Resolves once the client reads no more of the scope's responses
-    /// — it abandoned them, or the scope or connection ended — see
-    /// [`Window::gone`]. What a scope whose work costs something waits
-    /// on to stop it.
-    pub async fn responses_gone(&self) {
-        self.responses.gone().await;
-    }
-
     /// Whether the client took every response sent on the scope: `true`
     /// once the scope's response stream has room again — the last
     /// response taken off the client's queue — and `false` once the
-    /// client reads no more of it, or the scope or connection ended.
-    /// See [`Window::ready`]. What a scope that answers only once its
-    /// response is received waits on.
+    /// scope is over. See [`Window::ready`]. What a scope that answers
+    /// only once its response is received waits on.
     pub async fn response_taken(&self) -> bool {
         self.responses.ready().await
-    }
-
-    /// Resolves once the client reads no more of this end's answer on
-    /// its channel `channel`, or the answer is over: as
-    /// [`responses_gone`](Self::responses_gone), one level down. A
-    /// channel never opened resolves at once.
-    pub async fn answer_gone(&self, channel: u32) {
-        match self.answer(channel).await {
-            Some(window) => window.gone().await,
-            None => {}
-        }
     }
 
     /// The room on a channel the client opened: `None` for one it never
@@ -578,6 +651,9 @@ impl ScopeHandle {
     /// The lock is taken after the encoding and released with the
     /// statement, so it covers one write and nothing else.
     ///
+    /// A frame of a scope the client cancelled is not written: the
+    /// session has finished it.
+    ///
     /// A failed write is dropped. It means the connection is gone, and
     /// everything on it is about to find out on its own — there is
     /// nothing this could tell a caller that the caller is not about to
@@ -598,7 +674,16 @@ impl ScopeHandle {
                 .unwrap_or_else(|error| match error {});
             Bytes::copy_from_slice(&buffer)
         };
-        let _ = self.sink.lock().await.send(bytes).await;
+        let mut sink = self.sink.lock().await;
+        // Asked with the socket held: a scope's cancel ends its windows
+        // before its finishes are queued for this same socket, so a
+        // frame whose room was taken before the cancel either goes out
+        // ahead of those finishes or, here, not at all. Nothing of a
+        // cancelled scope follows its finish.
+        if self.responses.ended() == Some(Ended::Cancelled) {
+            return;
+        }
+        let _ = sink.send(bytes).await;
     }
 }
 
@@ -627,8 +712,9 @@ impl Drop for ScopeHandle {
         // A handle dropped unfinished — its task aborted, or panicked —
         // still ends its scope for the client, which would otherwise keep
         // it, and wait on it, for the connection's life.
-        if !*self.finished.get_mut() {
-            super::session::post(&self.sink, ServerFrame::ResponseFinish { scope: self.scope });
+        // A scope the client cancelled was finished by the session.
+        if !*self.finished.get_mut() && (self.responses.end(Ended::Scope) || self.responses.ended() != Some(Ended::Cancelled)) {
+            super::session::post(&self.sink, &[ServerFrame::ResponseFinish { scope: self.scope }]);
         }
     }
 }
@@ -679,9 +765,9 @@ struct Minter {
     /// a number freed on that signal could be minted again and route
     /// the old channel's late frames into the new one.
     ///
-    /// So a channel abandoned without a finish keeps its number until
+    /// So a channel let go of without a finish keeps its number until
     /// the connection ends. That is a leak, it is bounded by what this
-    /// scope abandoned, and it is the same one
+    /// scope let go of, and it is the same one
     /// [`client::router::Router`](crate::wire::client::router::Router)
     /// documents.
     ///

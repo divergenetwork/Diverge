@@ -7,8 +7,8 @@ use crate::wire::client::handle::Handle;
 use crate::wire::encode::{Encode, Writer};
 
 /// Run `command` in the container: its output as a stream, and the
-/// handle that cancels it. Dropping the stream abandons it, which kills
-/// the command too.
+/// handle that cancels it. Dropping the stream before its finish sends
+/// the cancel, which kills the command too.
 pub async fn execute(handle: &Handle, command: exec::request::Request) -> Result<(ExecuteStream, ExecuteHandle), ExecuteError> {
     let mut payload = Vec::new();
     request::Frame(command)

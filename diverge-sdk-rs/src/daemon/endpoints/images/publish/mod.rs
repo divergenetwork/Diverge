@@ -58,8 +58,10 @@
 //!     [`grant::images`](crate::daemon::grant::images). The sources
 //!     the parts are brought from are judged by nothing, as a push's
 //!     are not.
-//! 11. **A publish cannot be stopped** from the client's side: the
-//!     client opens no channel on it.
+//! 11. **A publish is stopped by its cancel**, the one channel a client
+//!     opens on it: [`Cancel`](client::channel_request::Frame::Cancel),
+//!     which a client that lets go of the publish's answer sends by
+//!     itself (see [`cancel`](crate::wire::cancel)).
 //!
 //! Split by who SENDS, as everywhere else: the request and the
 //! executor are in [`client`]; the answers in [`server`].

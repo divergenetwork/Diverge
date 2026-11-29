@@ -9,6 +9,10 @@ const STDIN: u8 = 0;
 const RESIZE: u8 = 1;
 const CANCEL: u8 = 2;
 
+/// What a request with this input says of cancels: [`Input::Cancel`] ends
+/// its scope, and none of its channels is cancelled apart from it.
+pub const CANCELS: crate::wire::cancel::Cancels = crate::wire::cancel::Cancels::scope(CANCEL);
+
 /// One thing a caller puts into a terminal: one byte of tag, then the
 /// bytes as they are for `Stdin`, JSON for `Resize`, nothing for `Cancel`.
 #[derive(Debug, Clone, PartialEq, Eq)]

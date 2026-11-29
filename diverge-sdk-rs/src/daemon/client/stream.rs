@@ -46,9 +46,21 @@ where
 /// each decoded to a `T`, then the end — the daemon's finish. An item
 /// that is the daemon's own `Forbidden` or `Error` is a `T` like any
 /// other, since the daemon said it; an [`Err`] is this end's, and
-/// terminal. There is no timeout: a quiet scope is a scope still
-/// running.
-#[must_use = "a scope that is not polled grows a queue nobody reads"]
+/// terminal. A quiet scope is a scope still running.
+///
+/// # Letting go
+///
+/// The rules, which are [`cancel`](crate::wire::cancel)'s:
+///
+/// 1. Dropped before the daemon's finish, the stream sends its
+///    request's cancel by itself, and the daemon ends the scope where
+///    it arrives: a watch stops, a command is killed, a transfer is
+///    given up.
+/// 2. A stream that ended in an [`Err`] of this end's has let go of
+///    its scope, and sent the same.
+/// 3. A stream read to its finish sends nothing.
+/// 4. A request with no cancel sends nothing either way.
+#[must_use = "a scope that is not polled stalls its sender"]
 #[derive(Debug)]
 pub struct ExecuteStream<T, E> {
     receiver: Option<crate::wire::credit::Receiver>,

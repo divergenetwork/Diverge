@@ -22,10 +22,11 @@ use crate::wire::credit::Receiver;
 ///    [`credit`](crate::wire::credit)), so at most one frame waits
 ///    here and one in the page. `took` closed is the page gone.
 /// 4. `deliver` answers whether the page is still listening. The
-///    first `false` ends the forwarding at once: the receiver is
-///    dropped, which frees the queue nobody reads and makes the
-///    router's sends to it fail, which the router ignores. Nothing
-///    further is delivered, the end included.
+///    first `false` ends the forwarding at once, and so does `took`
+///    closed: the receiver is dropped, which sends its cancel where it
+///    has one and its finish had not come (see
+///    [`cancel`](crate::wire::cancel)), and frees the queue nobody
+///    reads. Nothing further is delivered, the end included.
 ///
 /// Why the receiver decides and not this function: the receiver
 /// closes for exactly the reasons the page's own socket client

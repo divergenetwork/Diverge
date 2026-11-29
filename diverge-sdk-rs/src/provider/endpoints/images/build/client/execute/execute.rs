@@ -8,12 +8,14 @@ use crate::wire::encode::{Encode, Writer};
 /// Ask the provider to build the image, and read what the build says.
 ///
 /// Reads nothing before returning: the provider's first frame is the
-/// build's first line of output, or its result, and all of them are
-/// the stream's. The stream ends at the provider's finish, which
-/// follows the result; the scope's inbox is dropped, because the
-/// provider opens no channel on a build, and a caller opens none —
-/// a build cannot be stopped from the caller's side, short of the
-/// connection ending.
+/// build's first line of output, or its result, and all of them are the
+/// stream's. The stream ends at the provider's finish, which follows
+/// the result; the scope's inbox is dropped, because the provider opens
+/// no channel on a build, and a caller opens one, the build's
+/// [`Cancel`](super::super::channel_request::Frame::Cancel): the stream
+/// dropped before that finish sends it by itself, and the provider
+/// stops the build where it arrives (see
+/// [`cancel`](crate::wire::cancel)).
 pub async fn execute(handle: &Handle, request: &request::Frame) -> Result<ExecuteStream, ExecuteError> {
     let mut payload = Vec::new();
     request.encode(&mut Writer::new(&mut payload)).map_err(ExecuteError::Request)?;

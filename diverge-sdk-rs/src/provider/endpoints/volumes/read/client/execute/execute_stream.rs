@@ -16,7 +16,7 @@ use crate::shared::error::Error;
 /// the end — the provider's finish — or exactly one error and the
 /// end. Every error is terminal. There is no timeout: a quiet scope
 /// is a scope still running.
-#[must_use = "a scope that is not polled grows a queue nobody reads"]
+#[must_use = "a scope that is not polled stalls its sender"]
 #[derive(Debug)]
 pub struct ExecuteStream {
     receiver: Option<crate::wire::credit::Receiver>,

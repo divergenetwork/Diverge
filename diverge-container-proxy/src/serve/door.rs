@@ -88,8 +88,8 @@ impl Door {
 ///    proxy. A request whose head carries `Content-Length` or
 ///    `Transfer-Encoding` has a body: the client's `Body` channels,
 ///    in their order, up to `End`. Any other has none.
-/// 3. Each channel is finished once its piece is taken; a `Cancel`, the
-///    client gone, or the responses abandoned drops the request, and
+/// 3. Each channel is finished once its piece is taken; a `Cancel` or the
+///    client gone drops the request, and
 ///    only the finish follows.
 /// 4. The answer is one `Head`, its status and its headers as the
 ///    program sent them, then its body in `Body` frames of at most
@@ -152,7 +152,7 @@ pub async fn door(scope: ScopeHandle, head: frontend::request::Head, door: Door)
     let response = tokio::select! {
         response = builder.send() => response,
         () = stopped.notified() => return end(&scope, input).await,
-        () = scope.responses_gone() => return end(&scope, input).await,
+        _ = scope.over() => return end(&scope, input).await,
     };
     let response = match response {
         Ok(response) => response,
@@ -207,7 +207,7 @@ pub async fn door(scope: ScopeHandle, head: frontend::request::Head, door: Door)
     tokio::select! {
         () = out => {}
         () = stopped.notified() => {}
-        () = scope.responses_gone() => {}
+        _ = scope.over() => {}
     }
     end(&scope, input).await;
 }
@@ -274,7 +274,7 @@ async fn upgrade(scope: &ScopeHandle, upgraded: reqwest::Upgraded, mut taken: mp
         () = out => {}
         () = inward => {}
         () = stopped.notified() => {}
-        () = scope.responses_gone() => {}
+        _ = scope.over() => {}
     }
     end(scope, input).await;
 }

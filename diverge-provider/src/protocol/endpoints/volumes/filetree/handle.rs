@@ -65,7 +65,7 @@ pub async fn handle<M>(
         scope.send_response_finish().await;
         return;
     }
-    let frame = match filetree(manager, client_identity, &request).await {
+    let frame = match filetree(&scope, manager, client_identity, &request).await {
         Ok(tree) => response::Frame::Tree(tree),
         Err(frame) => frame,
     };
@@ -80,7 +80,11 @@ pub async fn handle<M>(
 /// The path checked, the volume found, locked, walked, and unlocked;
 /// or the one refusal the endpoint answers with, whichever step it
 /// came from.
+///
+/// The caller's cancel, or its connection gone, ends the walk where it
+/// is: the volume is unlocked, and nothing is answered but the finish.
 async fn filetree<M>(
+    scope: &ScopeHandle,
     manager: &M,
     client_identity: &Identity,
     request: &request::Frame,
@@ -104,7 +108,15 @@ where
             Held::Locked => response::Frame::Held,
         });
     }
-    let tree = volume.filetree(&request.path).await;
+    let tree = tokio::select! {
+        tree = volume.filetree(&request.path) => Some(tree),
+        _ = scope.over() => None,
+    };
     volume.unlock().await;
-    tree.map_err(|error| response::Frame::Error(error.into()))
+    match tree {
+        Some(tree) => tree.map_err(|error| response::Frame::Error(error.into())),
+        // Nothing is sent on a scope that is over: the frame is not
+        // delivered, and says only why there is no tree.
+        None => Err(response::Frame::Held),
+    }
 }

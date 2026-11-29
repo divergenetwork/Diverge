@@ -29,6 +29,7 @@ use crate::shared::mcp::session::Sessioned;
 /// | `7` | [`McpNotifications`](Self::McpNotifications) |
 /// | `8` | unused |
 /// | `9` | [`McpCloseSession`](Self::McpCloseSession) |
+/// | `10` | [`McpNotificationsCancel`](Self::McpNotificationsCancel) |
 ///
 /// The first two tags are the same in both begin scopes — the second
 /// unused in each — so a reader of
@@ -93,6 +94,22 @@ pub enum Frame {
     /// 4. The caller's next exchange on the same key, if one comes,
     ///    makes a new session, as a first exchange does.
     McpCloseSession(Sessioned<mcp::close_session::request::Request>),
+    /// Stop a stream of notifications. Tag `10`.
+    ///
+    /// Carries the number of the channel it stops, as this end chose it
+    /// when it opened that channel with [`McpNotifications`](Self::McpNotifications): a `u32`, big-endian.
+    /// It is that channel's cancel, as [`cancel`](crate::wire::cancel)
+    /// states one:
+    ///
+    /// 1. It needs no room, and never waits.
+    /// 2. The proxy acts on it where it arrives: it sends nothing
+    ///    more on the channel named but its finish, and answers this
+    ///    one with a bare finish.
+    /// 3. A cancel that names a channel already finished, or one never
+    ///    opened, is answered with its finish and changes nothing.
+    /// 4. A client that lets go of that channel's answer before its
+    ///    finish sends it by itself.
+    McpNotificationsCancel(u32),
 }
 
 /// Tag for [`Frame::Postgres`].
@@ -118,6 +135,14 @@ const MCP_NOTIFICATIONS: u8 = 7;
 
 /// Tag for [`Frame::McpCloseSession`].
 const MCP_CLOSE_SESSION: u8 = 9;
+
+/// Tag for [`Frame::McpNotificationsCancel`].
+const MCP_NOTIFICATIONS_CANCEL: u8 = 10;
+
+/// What the request says of cancels: its scope has none — a tool's
+/// begin ends with its connection — and a stream of notifications is
+/// stopped by a cancel of its own.
+pub const CANCELS: crate::wire::cancel::Cancels = crate::wire::cancel::Cancels::NONE.with_channels(&[(MCP_NOTIFICATIONS, MCP_NOTIFICATIONS_CANCEL)]);
 
 impl Encode for Frame {
     /// The ordinary JSON failure, from whichever ask has one.
@@ -159,6 +184,10 @@ impl Encode for Frame {
                 out.extend_from_slice(&[MCP_CLOSE_SESSION]);
                 request.encode(out)
             }
+            Frame::McpNotificationsCancel(channel) => {
+                out.extend_from_slice(&crate::wire::cancel::channel_cancel(MCP_NOTIFICATIONS_CANCEL, *channel));
+                Ok(())
+            }
         }
     }
 }
@@ -198,6 +227,7 @@ impl Decode<'_> for Frame {
             MCP_CLOSE_SESSION => Sessioned::<mcp::close_session::request::Request>::decode(rest)
                 .map(Frame::McpCloseSession)
                 .map_err(FrameError::McpParams),
+            MCP_NOTIFICATIONS_CANCEL => crate::wire::cancel::channel_of(bytes).map(Frame::McpNotificationsCancel).ok_or(FrameError::Cancel),
             tag => Err(FrameError::UnknownTag(tag)),
         }
     }
@@ -220,11 +250,14 @@ pub enum FrameError {
     /// One variant for six tags, because they fail the same way and
     /// the tag already said which was meant.
     McpParams(serde_json::Error),
+    /// A channel's cancel that held no channel number.
+    Cancel,
 }
 
 impl fmt::Display for FrameError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            FrameError::Cancel => f.write_str("a channel cancel held no channel number"),
             FrameError::Empty => {
                 f.write_str("tools begin channel request frame is empty")
             }
@@ -243,6 +276,7 @@ impl fmt::Display for FrameError {
 impl Error for FrameError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
+            FrameError::Cancel => None,
             FrameError::McpParams(error) => Some(error),
             FrameError::Postgres(error) => Some(error),
             FrameError::Daemon(error) => Some(error),

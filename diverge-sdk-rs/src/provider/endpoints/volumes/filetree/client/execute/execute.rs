@@ -42,6 +42,12 @@ use crate::shared::filetree::response::Node;
 /// hears nothing, which is what the wire says of a scope nobody
 /// opens channels on.
 ///
+/// # Let go of before its answer
+///
+/// This future dropped before the answer sends the request's cancel
+/// (see [`cancel`](crate::wire::cancel)): the provider stops the walk
+/// and unlocks the volume.
+///
 /// # What ends the wait
 ///
 /// One frame, and there is no timeout here or anywhere else in this
@@ -65,6 +71,9 @@ pub async fn execute(
         .recv()
         .await
         .ok_or(ExecuteError::Closed)?;
+    // The answer is in hand, and nothing is left to stop: letting go
+    // of the scope from here sends no cancel.
+    scope.response_receiver.disarm();
     let envelope = frame::server::ServerFrame::decode(&bytes)
         .map_err(ExecuteError::Frame)?;
     // A router puts only a response and its finish on a scope's

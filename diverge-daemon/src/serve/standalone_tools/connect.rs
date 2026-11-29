@@ -229,7 +229,9 @@ async fn answer(daemon: Arc<Daemon>, scope: Arc<ScopeHandle>, run: Arc<ToolRun>,
     containers::tool_log::session(&daemon, &run, &caller).await;
     let _flying = run.inflight.enter();
     match ask {
-        channel_request::Frame::Disconnect => {}
+        // Neither reaches here: the wire acts on both where they
+        // arrive.
+        channel_request::Frame::Disconnect | channel_request::Frame::McpNotificationsCancel(_) => {}
         channel_request::Frame::McpListTools(request) => {
             let mut params = request.0.unwrap_or_default();
             attest_request(&mut params, &*caller);
@@ -325,8 +327,18 @@ async fn answer(daemon: Arc<Daemon>, scope: Arc<ScopeHandle>, run: Arc<ToolRun>,
         }
         channel_request::Frame::McpNotifications(_) => {
             match run.handle.notifications(&caller).await {
-                Ok(mut stream) => {
-                    while let Some(item) = stream.next().await {
+                // The client's cancel of the channel, or the scope
+                // over, lets the stream go, which cancels it in the
+                // tool.
+                Ok(mut stream) => loop {
+                    let item = tokio::select! {
+                        item = stream.next() => item,
+                        () = scope.cancelled(channel) => break,
+                    };
+                    let Some(item) = item else {
+                        break;
+                    };
+                    {
                         let frame = match item {
                             Ok(mut notification) => {
                                 run.attest(notification.get_meta_mut());

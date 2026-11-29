@@ -1,6 +1,6 @@
 //! The other end of the read loop: what a caller actually holds.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::fmt;
 use std::sync::{Arc, Weak};
 
@@ -16,7 +16,8 @@ use super::registration::Registration;
 use super::router::Router;
 use super::scope::Scope;
 use crate::wire::connection::{self, Connection};
-use crate::wire::credit::{Credit, Ended, Go, Receiver, Window};
+use crate::wire::cancel::{Cancelled, Cancels, Protocol};
+use crate::wire::credit::{Cancel, Credit, Ended, Post, Receiver, Window};
 use crate::wire::encode::{Encode, Writer};
 use crate::wire::frame::client::ClientFrame;
 
@@ -61,13 +62,19 @@ impl Handle {
     /// The router is the caller's to run, on a task of its own, for as
     /// long as the connection lasts: nothing arrives anywhere until it
     /// does, and its end is the connection's.
-    pub fn open(connection: Connection) -> (Handle, Router) {
+    ///
+    /// `protocol` is the table of the requests this connection carries:
+    /// what each says of cancels — see [`cancel`](crate::wire::cancel).
+    /// It is what arms every reader this handle gives back with the
+    /// cancel it sends when it is let go of, and what lets a cancel out
+    /// without room.
+    pub fn open(connection: Connection, protocol: Protocol) -> (Handle, Router) {
         let (sink, stream) = connection.split();
         let (registration_sender, registration_receiver) = mpsc::unbounded_channel();
         let (closed_sender, closed_receiver) = mpsc::unbounded_channel();
         let (windows_sender, windows_receiver) = mpsc::unbounded_channel();
         let (outbox, outbox_receiver) = mpsc::unbounded_channel();
-        let handle = Handle(Arc::new(Mutex::new(HandleInner::new(sink, registration_sender, closed_receiver, windows_receiver, outbox))));
+        let handle = Handle(Arc::new(Mutex::new(HandleInner::new(sink, registration_sender, closed_receiver, windows_receiver, outbox, protocol))));
         let router = Router::new(stream, registration_receiver, closed_sender, windows_sender, outbox_receiver, handle.downgrade());
         (handle, router)
     }
@@ -86,6 +93,12 @@ impl Handle {
             .await
             .send_frame(ClientFrame::Credit { scope: credit.scope, channel: credit.channel, kind: credit.kind as u8 })
             .await
+    }
+
+    /// Send the cancel a reader posted on being let go of, if what it
+    /// cancels is still open — see [`HandleInner::send_cancel`].
+    pub(super) async fn send_cancel(&self, cancel: Cancel) -> Result<(), SendError> {
+        self.0.lock().await.send_cancel(cancel).await
     }
 
     /// Open a scope, and send the request that opens it.
@@ -110,8 +123,14 @@ impl Handle {
     /// The two receivers it comes back with hold one frame ahead of
     /// their reader, and the server sends the next only into the room
     /// taking the last one made (see [`credit`](crate::wire::credit)). A
-    /// caller that stops reading stalls that stream and nothing else; a
-    /// caller that will not read drops the [`Scope`].
+    /// caller that stops reading stalls that stream and nothing else.
+    ///
+    /// # Letting go
+    ///
+    /// Where the request has a cancel, the [`Scope`]'s
+    /// [`response_receiver`](Scope::response_receiver) is armed with it:
+    /// dropped before the scope's finish, it sends the cancel, and the
+    /// server ends the scope. See [`cancel`](crate::wire::cancel).
     pub async fn send_request(
         &self,
         payload: &[u8],
@@ -142,6 +161,22 @@ impl Handle {
     /// There is no nesting: what the server opens arrives on the
     /// scope's own [`request_receiver`](Scope::request_receiver),
     /// whichever channel of this end's it was prompted by.
+    ///
+    /// # Room, and cancels
+    ///
+    /// The rules:
+    ///
+    /// 1. A channel request waits for the scope's room for one, and
+    ///    spends it (see [`credit`](crate::wire::credit)).
+    /// 2. A channel request that is one of the scope's cancels waits
+    ///    for nothing and spends nothing.
+    /// 3. A scope's cancel sent here ends this end's windows under the
+    ///    scope: every later send in it returns [`SendError::Scope`],
+    ///    and nothing is sent. The scope's finish follows from the
+    ///    server.
+    /// 4. Where the channel opened has a cancel of its own, the
+    ///    [`Channel`]'s receiver is armed with it: dropped before the
+    ///    channel's finish, it sends that cancel.
     pub async fn send_channel_request(
         &self,
         scope: u32,
@@ -149,12 +184,10 @@ impl Handle {
     ) -> Result<Channel, SendError> {
         // The room is waited for unlocked: one stream waiting must not
         // take the connection from every other.
-        let asked = self.0.lock().await.asked(scope)?;
-        match asked.take().await {
-            Ok(Go::Send) => {}
-            // The server reads no more channel requests in this scope.
-            Ok(Go::Skip) => return Err(SendError::Scope),
-            Err(ended) => return Err(SendError::ended(ended)),
+        let (asked, cancel) = self.0.lock().await.asked(scope, payload)?;
+        // Rule 2.
+        if !cancel && let Err(ended) = asked.take().await {
+            return Err(SendError::ended(ended));
         }
         self.0.lock().await.send_channel_request(scope, payload).await
     }
@@ -168,8 +201,8 @@ impl Handle {
     ///
     /// Any number of these, including none, and then exactly one
     /// [`send_channel_response_finish`](Self::send_channel_response_finish).
-    /// Nothing else ends the answer: a slow one is not a finished one,
-    /// and there is no timeout anywhere in this protocol.
+    /// Nothing else ends the answer but the end of its scope: a slow one
+    /// is not a finished one.
     ///
     /// # Nothing comes back on the channel
     ///
@@ -204,12 +237,8 @@ impl Handle {
         payload: &[u8],
     ) -> Result<(), SendError> {
         let window = self.0.lock().await.answer(scope, channel)?;
-        match window.take().await {
-            Ok(Go::Send) => {}
-            // The server reads no more of this answer: the answer stops
-            // here, and its finish is still owed.
-            Ok(Go::Skip) => return Err(SendError::Abandoned),
-            Err(ended) => return Err(SendError::ended(ended)),
+        if let Err(ended) = window.take().await {
+            return Err(SendError::ended(ended));
         }
         self.0
             .lock()
@@ -218,15 +247,18 @@ impl Handle {
             .await
     }
 
-    /// Resolves once the server reads no more of the answer on its
-    /// channel `channel` in `scope` — it abandoned it, the scope ended,
-    /// or the connection did — or at once for a channel this end does
-    /// not hold. What a long answer races its next piece against, so it
-    /// stops, and finishes, when nobody is reading it.
-    pub async fn answer_gone(&self, scope: u32, channel: u32) {
+    /// Resolves once this end's answer on the server's channel
+    /// `channel` in `scope` is over before its own finish: the scope
+    /// finished, this end cancelled it, or the connection ended — or
+    /// at once for a channel this end does not hold. What an answer
+    /// that follows a source of its own waits on beside that source,
+    /// so that it ends with its scope however quiet the source is. No
+    /// server cancels an answer (see [`cancel`](crate::wire::cancel)):
+    /// while the scope is open, the answer is wanted.
+    pub async fn answer_over(&self, scope: u32, channel: u32) {
         let window = self.0.lock().await.answer(scope, channel);
         if let Ok(window) = window {
-            window.gone().await;
+            window.over().await;
         }
     }
 
@@ -329,8 +361,15 @@ struct HandleInner {
     /// Where the router hands over the window of each channel the
     /// server opens, before the request is filed.
     windows_receiver: UnboundedReceiver<(u32, u32, Window)>,
-    /// Where this end's readers post the credits they owe.
-    outbox: UnboundedSender<Credit>,
+    /// Where this end's readers post the credits they owe, and the
+    /// cancels they send on being let go of.
+    outbox: UnboundedSender<Post>,
+    /// What each request says of cancels, by its payload.
+    protocol: Protocol,
+    /// Where the next opening's epoch comes from: one per scope and per
+    /// channel opened, never repeated, so that a cancel made for one
+    /// opening of a number is not sent for a later one.
+    epochs: u64,
     /// Where the next scope number comes from.
     ///
     /// Nobody else mints one, on this connection or anywhere: a scope
@@ -399,7 +438,8 @@ impl HandleInner {
         registration_sender: UnboundedSender<Registration>,
         closed_receiver: UnboundedReceiver<(u32, Option<u32>)>,
         windows_receiver: UnboundedReceiver<(u32, u32, Window)>,
-        outbox: UnboundedSender<Credit>,
+        outbox: UnboundedSender<Post>,
+        protocol: Protocol,
     ) -> Self {
         HandleInner {
             sink,
@@ -407,6 +447,8 @@ impl HandleInner {
             closed_receiver,
             windows_receiver,
             outbox,
+            protocol,
+            epochs: 0,
             scope_counter: 0,
             scopes: HashMap::new(),
             buffer: Vec::new(),
@@ -445,8 +487,12 @@ impl HandleInner {
         payload: &[u8],
     ) -> Result<Scope, SendError> {
         self.take_back();
-        let scope = self.mint_scope();
-        let (response_filer, response_receiver) = Receiver::new(self.outbox.clone(), scope, 0, false);
+        let cancels = (self.protocol)(payload);
+        let (scope, epoch) = self.mint_scope(cancels);
+        let (response_filer, mut response_receiver) = Receiver::new(self.outbox.clone(), scope, 0, false);
+        if let Some(payload) = cancels.of_scope() {
+            response_receiver.arm(Cancel { scope, epoch, channel: None, payload });
+        }
         let (request_filer, request_receiver) = Receiver::new(self.outbox.clone(), scope, 0, true);
         let asked = self.scopes.get(&scope).map(|open| open.asked.clone()).unwrap_or_default();
         self.registration_sender
@@ -487,10 +533,25 @@ impl HandleInner {
         payload: &[u8],
     ) -> Result<Channel, SendError> {
         self.take_back();
-        let channel = mint_channel(
-            self.scopes.get_mut(&scope).ok_or(SendError::Scope)?,
-        );
-        let (response_filer, response_receiver) = Receiver::new(self.outbox.clone(), scope, channel, false);
+        self.epochs += 1;
+        let epoch = self.epochs;
+        let open = self.scopes.get_mut(&scope).ok_or(SendError::Scope)?;
+        if open.cancelled {
+            return Err(SendError::Scope);
+        }
+        let channel = mint_channel(open, epoch);
+        let (response_filer, mut response_receiver) = Receiver::new(self.outbox.clone(), scope, channel, false);
+        match open.cancels.recognize(payload) {
+            // Rule 3 of `Handle::send_channel_request`.
+            Some(Cancelled::Scope) => open.cancel(),
+            Some(Cancelled::Channel(_)) => {}
+            // Rule 4.
+            None => {
+                if let Some(payload) = open.cancels.of_channel(payload, channel) {
+                    response_receiver.arm(Cancel { scope, epoch: open.epoch, channel: Some((channel, epoch)), payload });
+                }
+            }
+        }
         self.registration_sender
             .send(Registration::Channel {
                 scope,
@@ -560,9 +621,48 @@ impl HandleInner {
 
     /// The scope's room for channel requests; [`SendError::Scope`] if it
     /// is not open.
-    fn asked(&mut self, scope: u32) -> Result<Window, SendError> {
+    fn asked(&mut self, scope: u32, payload: &[u8]) -> Result<(Window, bool), SendError> {
         self.take_back();
-        self.scopes.get(&scope).map(|open| open.asked.clone()).ok_or(SendError::Scope)
+        let open = self.scopes.get(&scope).filter(|open| !open.cancelled).ok_or(SendError::Scope)?;
+        Ok((open.asked.clone(), open.cancels.recognize(payload).is_some()))
+    }
+
+    /// Send the cancel a reader posted when it was let go of before
+    /// its stream's finish.
+    ///
+    /// The rules:
+    ///
+    /// 1. A cancel whose scope is no longer the one it was made for —
+    ///    finished, or its number opened again — is not sent.
+    /// 2. A scope's cancel is sent once: one already sent, by a caller
+    ///    or by another reader, is not sent again.
+    /// 3. A channel's cancel whose channel is no longer the one it was
+    ///    made for — finished, or its number opened again — is not
+    ///    sent.
+    /// 4. Otherwise it is sent as a channel request of its own, without
+    ///    room. Nobody reads its answer, which is its finish alone.
+    async fn send_cancel(&mut self, cancel: Cancel) -> Result<(), SendError> {
+        self.take_back();
+        self.epochs += 1;
+        let epoch = self.epochs;
+        // Rules 1 and 2.
+        let Some(open) = self.scopes.get_mut(&cancel.scope).filter(|open| open.epoch == cancel.epoch && !open.cancelled) else {
+            return Ok(());
+        };
+        match cancel.channel {
+            // Rule 3.
+            Some((channel, opened)) => {
+                if open.channels.get(&channel) != Some(&opened) {
+                    return Ok(());
+                }
+            }
+            None => open.cancel(),
+        }
+        // Rule 4.
+        let channel = mint_channel(open, epoch);
+        let (response_filer, _) = Receiver::new(self.outbox.clone(), cancel.scope, channel, false);
+        self.registration_sender.send(Registration::Channel { scope: cancel.scope, channel, response_filer }).map_err(|_| SendError::Router)?;
+        self.send_frame(ClientFrame::ChannelRequest { scope: cancel.scope, channel, payload: &cancel.payload }).await
     }
 
     /// The room on a channel the server opened. A scope that is not
@@ -570,7 +670,7 @@ impl HandleInner {
     /// [`SendError::Scope`]: nothing the server would read.
     fn answer(&mut self, scope: u32, channel: u32) -> Result<Window, SendError> {
         self.take_back();
-        self.scopes.get(&scope).and_then(|open| open.answers.get(&channel).cloned()).ok_or(SendError::Scope)
+        self.scopes.get(&scope).filter(|open| !open.cancelled).and_then(|open| open.answers.get(&channel).cloned()).ok_or(SendError::Scope)
     }
 
     /// Whether this end still has that scope.
@@ -587,7 +687,7 @@ impl HandleInner {
     /// thing it was answering ended.
     fn holds(&mut self, scope: u32) -> bool {
         self.take_back();
-        self.scopes.contains_key(&scope)
+        self.scopes.get(&scope).is_some_and(|open| !open.cancelled)
     }
 
     /// Build one frame and write it.
@@ -661,13 +761,15 @@ impl HandleInner {
     /// Never returns if all four billion are open. That is not a case
     /// worth handling — it is a client holding four billion scopes,
     /// which the map itself could not fit in memory.
-    fn mint_scope(&mut self) -> u32 {
+    fn mint_scope(&mut self, cancels: Cancels) -> (u32, u64) {
+        self.epochs += 1;
+        let epoch = self.epochs;
         loop {
             self.scope_counter = self.scope_counter.wrapping_add(1);
             let scope = self.scope_counter;
             if !self.scopes.contains_key(&scope) {
-                self.scopes.insert(scope, Open::default());
-                return scope;
+                self.scopes.insert(scope, Open { counter: 0, channels: HashMap::new(), asked: Window::new(), answers: HashMap::new(), cancels, epoch, cancelled: false });
+                return (scope, epoch);
             }
         }
     }
@@ -676,31 +778,48 @@ impl HandleInner {
 /// Take the next free channel number in one scope, and claim it.
 ///
 /// [`mint_scope`](HandleInner::mint_scope) one level down, with the
-/// same wrap for the same reason. What is shorter here is the claim: a
-/// [`HashSet`] insert answers "was it free" and takes it in one move,
-/// where a map has to be asked and then told.
+/// same wrap for the same reason. Each is claimed with the epoch of
+/// its opening.
 ///
 /// A free function because a scope's state is a
 /// `(counter, channels)` pair rather than a type — two numbers with
 /// nothing to hold them together but the entry they live in.
-fn mint_channel(open: &mut Open) -> u32 {
+fn mint_channel(open: &mut Open, epoch: u64) -> u32 {
     loop {
         open.counter = open.counter.wrapping_add(1);
-        if open.channels.insert(open.counter) {
+        if !open.channels.contains_key(&open.counter) {
+            open.channels.insert(open.counter, epoch);
             return open.counter;
         }
     }
 }
 
 /// One scope this end has open: where its next channel number comes
-/// from, which are open, its room for channel requests, and its room on
-/// each channel the server opened in it.
-#[derive(Debug, Default)]
+/// from, which are open and the epoch each was opened at, its room for
+/// channel requests, its room on each channel the server opened in it,
+/// what its request says of cancels, the epoch it was opened at, and
+/// whether this end has sent its cancel.
+#[derive(Debug)]
 struct Open {
     counter: u32,
-    channels: HashSet<u32>,
+    channels: HashMap<u32, u64>,
     asked: Window,
     answers: HashMap<u32, Window>,
+    cancels: Cancels,
+    epoch: u64,
+    cancelled: bool,
+}
+
+impl Open {
+    /// This end sent the scope's cancel: nothing more is sent in it,
+    /// and whatever waited to send returns.
+    fn cancel(&mut self) {
+        self.cancelled = true;
+        self.asked.end(Ended::Cancelled);
+        for window in self.answers.values() {
+            window.end(Ended::Cancelled);
+        }
+    }
 }
 
 /// A [`Handle`] that does not keep its connection open.
@@ -761,17 +880,14 @@ pub enum SendError {
     /// This end has no such scope open.
     ///
     /// Either it never did, or a provider finished it and the router
-    /// has said so. Nothing was sent, and nothing about the connection
-    /// is wrong — other scopes on it are unaffected.
+    /// has said so, or this end sent its cancel. Nothing was sent, and
+    /// nothing about the connection is wrong — other scopes on it are
+    /// unaffected.
     ///
     /// It is the answer worth acting on rather than logging: a caller
     /// still writing an answer into a scope that ended should stop
     /// writing it, and can carry on doing everything else.
     Scope,
-    /// The server reads no more of this answer: it abandoned the
-    /// channel. Nothing was sent; the answer stops, and its finish is
-    /// still owed, so that both ends let the channel go.
-    Abandoned,
 }
 
 impl SendError {
@@ -779,7 +895,7 @@ impl SendError {
     /// seen from the router's end.
     fn ended(ended: Ended) -> Self {
         match ended {
-            Ended::Scope => SendError::Scope,
+            Ended::Scope | Ended::Cancelled => SendError::Scope,
             Ended::Connection => SendError::Router,
         }
     }
@@ -795,7 +911,6 @@ impl fmt::Display for SendError {
                 f.write_str("the reading half is gone, so nothing was sent")
             }
             SendError::Scope => f.write_str("that scope is not open"),
-            SendError::Abandoned => f.write_str("the server reads no more of this answer"),
         }
     }
 }
@@ -804,7 +919,7 @@ impl std::error::Error for SendError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             SendError::Connection(error) => Some(error),
-            SendError::Router | SendError::Scope | SendError::Abandoned => None,
+            SendError::Router | SendError::Scope => None,
         }
     }
 }

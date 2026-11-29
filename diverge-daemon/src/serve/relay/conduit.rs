@@ -26,7 +26,7 @@ use tokio::task::JoinSet;
 /// the same thing a frame earlier, the connection not taking the
 /// request at all. The client gone first — its scope yielding no more
 /// requests — is [`End::Left`]: the remote's scope is let go, which
-/// tells the remote nobody reads it, and the conduit ends with nothing
+/// sends the remote its cancel, and the conduit ends with nothing
 /// left carrying. Nothing is sent to the client in any of these.
 pub async fn run(scope: Arc<ScopeHandle>, handle: &Handle, bytes: &[u8]) -> Result<End, SendError> {
     let mut remote = handle.send_request(bytes).await?;
@@ -112,9 +112,25 @@ async fn spawn(tasks: &Mutex<JoinSet<()>>, carrier: impl std::future::Future<Out
 }
 
 /// The remote's responses on one channel the client opened, sent to
-/// the client under the client's number, to the finish.
+/// the client under the client's number, to the finish. The rules:
+///
+/// 1. The client's cancel of the channel is acted on where it
+///    arrives, on the client's connection, and is not carried: it is
+///    not a request the conduit is handed.
+/// 2. What carries it is this: the channel cancelled, or the client's
+///    scope over, ends the carrier, and `responses` is let go, which
+///    sends the remote the same channel's cancel under the remote's
+///    number.
 async fn channel_responses_back(scope: Arc<ScopeHandle>, channel: u32, mut responses: diverge_sdk::wire::credit::Receiver) {
-    while let Some(frame) = responses.recv().await {
+    loop {
+        let frame = tokio::select! {
+            frame = responses.recv() => frame,
+            // Rule 2.
+            () = scope.cancelled(channel) => return,
+        };
+        let Some(frame) = frame else {
+            return;
+        };
         match ServerFrame::decode(&frame) {
             Ok(ServerFrame::ChannelResponse { payload, .. }) => scope.send_channel_response(channel, payload).await,
             Ok(ServerFrame::ChannelResponseFinish { .. }) => {

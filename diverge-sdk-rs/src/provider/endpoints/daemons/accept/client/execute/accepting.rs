@@ -12,12 +12,13 @@ use crate::wire::frame;
 /// the identity the provider knows the daemon by, the cancel, and the
 /// end.
 ///
-/// # Dropping it does nothing
+/// # Dropping it cancels
 ///
-/// No destructor sends a frame. Ending an accept is
-/// [`cancel`](Self::cancel), or the connection going; the task answering
-/// the provider's announcements runs until the scope's request stream
-/// ends either way.
+/// It holds the scope's answer. Dropped before the scope's finish, it
+/// sends the accept's cancel by itself, as [`cancel`](Self::cancel)
+/// does, and the provider finishes the scope where it arrives (see
+/// [`cancel`](crate::wire::cancel)). The task answering the provider's
+/// announcements runs until the scope's request stream ends.
 pub struct Accepting {
     /// The identity the provider authorized the daemon's connection
     /// under: what connectors name it by.
@@ -37,8 +38,9 @@ impl Accepting {
         }
     }
 
-    /// Cancel the accept: stop accepting. Nothing answers on the channel this opens; what
-    /// answers is the scope's own finish, on [`wait`](Self::wait).
+    /// Cancel the accept: stop accepting. The channel this opens is
+    /// answered with a bare finish; what follows is the scope's own
+    /// finish, on [`wait`](Self::wait).
     pub async fn cancel(&self) -> Result<(), SendError> {
         let mut payload = Vec::new();
         channel_request::Frame::Cancel

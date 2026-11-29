@@ -20,7 +20,7 @@ use crate::serve::reply;
 ///    the container stopped under it.
 /// 3. A stream that breaks is the error, after what was sent.
 /// 4. The client's cancel, or the client gone, drops the stream, which
-///    abandons it — and that kills the command, at the proxy.
+///    sends its cancel — and that kills the command, at the proxy.
 /// 5. The [`Opened`] is held for the whole of it: the command is a use
 ///    of the container, which holds it up.
 pub async fn exec<R>(scope: &ScopeHandle, opened: &Opened, command: exec::request::Request) -> Result<(), String>

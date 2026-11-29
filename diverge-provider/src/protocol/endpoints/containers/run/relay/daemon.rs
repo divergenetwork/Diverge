@@ -38,10 +38,12 @@ pub(crate) async fn daemon<R: Runs>(run: Arc<Run>, channel: u32, proxy_id: u32) 
         return;
     };
     let mut half = run.scope.send_channel_request(&payload).await;
+    let mut finished = true;
     while let Some(bytes) = half.response_receiver.recv().await {
         match answer(&bytes) {
             Some(Answer::Frame(payload)) => {
                 if run.begin.respond(channel, &payload).await.is_err() {
+                    finished = false;
                     break;
                 }
             }
@@ -51,4 +53,13 @@ pub(crate) async fn daemon<R: Runs>(run: Arc<Run>, channel: u32, proxy_id: u32) 
     }
     let _ = run.begin.finish(channel).await;
     run.daemons.forget(caller_id).await;
+    // The proxy's channel went first — the program's socket closed —
+    // with the caller's half still open. This end sends the caller no
+    // cancel: it takes what the daemon still says and keeps none of
+    // it (see [`Channel::discard`](diverge_sdk::wire::server::channel::Channel::discard)),
+    // and the caller ends its half at the finish of the other, which
+    // the proxy's finish already was.
+    if !finished {
+        half.discard().await;
+    }
 }

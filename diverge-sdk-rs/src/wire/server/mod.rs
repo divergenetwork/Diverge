@@ -95,6 +95,42 @@
 //! client shares the thing that makes scopes; a server shares the
 //! scope.
 //!
+//! # Rules 3 to 7 of a cancel, at this end
+//!
+//! The rules are [`cancel`](crate::wire::cancel)'s; what each is here:
+//!
+//! 3. **No room.** A [`Session`](session::Session) asks of every
+//!    channel request whether it is one of its scope's cancels before
+//!    it counts room for it: a cancel is never filed in the scope's
+//!    inbox, so it cannot be the frame that arrives without room, and
+//!    it does not wait behind the channel requests a handler has not
+//!    read.
+//! 4. **Acted on where it arrives.** A session is made with its
+//!    protocol's table of cancels
+//!    ([`Session::new`](session::Session::new)), and reads a scope's
+//!    cancels off the request that opens it — so they are known before
+//!    the scope's first channel request can arrive, and none is lost
+//!    to a handler that has not started. On a scope's cancel the
+//!    session ends every window under the scope, closes its inbox and
+//!    sends the cancel's own finish and the scope's; on a channel's,
+//!    it ends that channel's window and sends that channel's finish
+//!    and the cancel's own. A handler learns of it from
+//!    [`ScopeHandle::over`](scope_handle::ScopeHandle::over) and
+//!    [`ScopeHandle::cancelled`](scope_handle::ScopeHandle::cancelled),
+//!    and every send it makes on what was cancelled returns at once and
+//!    sends nothing.
+//! 5. **Nothing for what is over.** A cancel for a scope the session
+//!    no longer holds is dropped; one for a scope whose handle has
+//!    finished, or for a channel already answered or never opened, is
+//!    answered with its own finish and changes nothing. A scope, and a
+//!    channel, is finished exactly once: by its handler or by the
+//!    cancel, whichever ends it first.
+//! 6. **Sent on letting go.** Not from this end.
+//! 7. **One way.** A server sends no cancel: a
+//!    [`Channel`](channel::Channel) it opened and lets go of says
+//!    nothing to its client, and what the client still answers on it
+//!    is discarded where it lands.
+//!
 //! # The handshake is in front
 //!
 //! A connection reaches a [`session`] only once its

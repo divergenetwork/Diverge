@@ -69,7 +69,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Ar
         Err(error) => return Ok(Frame::Error(reply::failure(&error))),
     };
     opened.touch();
-    Ok(match transfers::copy(daemon, Source::Opened(opened), &frame.path, frame.to).await {
+    Ok(match transfers::copy(daemon, scope, Source::Opened(opened), &frame.path, frame.to).await {
         Ok(()) => Frame::Transferred,
         Err(Fail::NotFound) => Frame::NotFound,
         Err(Fail::NoDestination) => Frame::NoDestination,

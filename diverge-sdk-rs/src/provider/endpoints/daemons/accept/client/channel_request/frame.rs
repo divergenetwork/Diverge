@@ -27,8 +27,11 @@ pub enum Frame {
     Connection(daemon::request::Daemon),
     /// Cancel the accept: stop accepting. Tag `1`.
     ///
-    /// Carries nothing. Nothing answers on the channel; the scope
-    /// finishes, and every connection relayed on it ends.
+    /// Carries nothing. It is the scope's cancel, as
+    /// [`cancel`](crate::wire::cancel) states one: it needs no room,
+    /// the provider acts on it where it arrives, and this channel is
+    /// answered with a bare finish; the scope finishes, and every
+    /// connection relayed on it ends.
     Cancel,
 }
 
@@ -37,6 +40,10 @@ const CONNECTION: u8 = 0;
 
 /// Tag for [`Frame::Cancel`].
 const CANCEL: u8 = 1;
+
+/// What the request says of cancels: [`Frame::Cancel`] ends its scope,
+/// and none of its channels is cancelled apart from it.
+pub const CANCELS: crate::wire::cancel::Cancels = crate::wire::cancel::Cancels::scope(CANCEL);
 
 impl Encode for Frame {
     /// [`Infallible`](std::convert::Infallible): known bytes.

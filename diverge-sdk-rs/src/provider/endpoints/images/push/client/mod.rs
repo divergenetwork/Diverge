@@ -1,9 +1,9 @@
 //! The client side of an image push: what a client sends.
 //!
-//! [`request`] opens the scope; [`channel_response`] is what the
-//! client answers on the channels the provider opens — a manifest, a
-//! blob, a proof. A client opens no channel of its own on a push, so
-//! there is no `channel_request` here.
+//! [`request`] opens the scope; [`channel_response`] is what the client
+//! answers on the channels the provider opens — a manifest, a blob, a
+//! proof. The one channel a client opens of its own on a push is its
+//! cancel, in [`channel_request`].
 //!
 //! # And a way to use it
 //!
@@ -20,6 +20,8 @@
 //! [`client`](crate::wire::client) itself makes.
 
 pub mod channel_response;
+/// The one channel a client opens on the scope: its cancel.
+pub mod channel_request;
 pub mod request;
 
 pub mod execute;

@@ -21,3 +21,6 @@ pub type Frame<'a> = crate::provider::endpoints::volumes::fuse_serve::client::ch
 /// FUSE serve's own failures. See
 /// [`FrameError`](crate::provider::endpoints::volumes::fuse_serve::client::channel_request::FrameError).
 pub type FrameError = crate::provider::endpoints::volumes::fuse_serve::client::channel_request::FrameError;
+
+/// What the request says of cancels: the provider's, as the frame is.
+pub const CANCELS: crate::wire::cancel::Cancels = crate::provider::endpoints::volumes::fuse_serve::client::channel_request::CANCELS;

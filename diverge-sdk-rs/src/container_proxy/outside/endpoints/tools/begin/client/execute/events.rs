@@ -22,7 +22,7 @@ use crate::shared::error::Error;
 /// end. Every error is terminal. Told apart so that a proxy that
 /// finished is not mistaken for a connection that died. There is no
 /// timeout: a quiet stream is a container idle, or one serving.
-#[must_use = "activity that is not polled grows a queue nobody reads, and the begin's end is never heard"]
+#[must_use = "activity that is not polled stalls its sender, and the begin's end is never heard"]
 #[derive(Debug)]
 pub struct Events {
     receiver: Option<crate::wire::credit::Receiver>,

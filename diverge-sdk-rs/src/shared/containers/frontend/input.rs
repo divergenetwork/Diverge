@@ -9,6 +9,10 @@ const BODY: u8 = 0;
 const END: u8 = 1;
 const CANCEL: u8 = 2;
 
+/// What a request with this input says of cancels: [`Input::Cancel`] ends
+/// its scope, and none of its channels is cancelled apart from it.
+pub const CANCELS: crate::wire::cancel::Cancels = crate::wire::cancel::Cancels::scope(CANCEL);
+
 /// One thing a caller puts into a frontend request: one byte of tag,
 /// then the bytes as they are for `Body`, nothing for the rest.
 #[derive(Debug, Clone, PartialEq, Eq)]

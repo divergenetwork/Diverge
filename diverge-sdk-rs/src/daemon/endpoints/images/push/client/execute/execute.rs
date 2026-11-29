@@ -39,8 +39,10 @@ pub type ExecuteStream = stream::ExecuteStream<response::Frame, response::FrameE
 /// 2. **A store that holds nothing is a caller with no image.** Every
 ///    ask is then answered as not held, and the push succeeds only
 ///    where a registry the provider uses serves the image.
-/// 3. **There is no cancel**: a push is not stopped from the client's
-///    side, short of the connection ending.
+/// 3. **The stream dropped before the finish sends the push's cancel**,
+///    [`Cancel`](super::super::channel_request::Frame::Cancel), by
+///    itself, and the daemon stops the push where it arrives (see
+///    [`cancel`](crate::wire::cancel)).
 pub async fn execute<O: OciStore + 'static>(handle: &Handle, request: &request::Frame, store: Arc<O>) -> Result<ExecuteStream, OpenError> {
     let mut payload = Vec::new();
     request.encode(&mut Writer::new(&mut payload)).map_err(stream::OpenError::Request)?;

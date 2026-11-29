@@ -29,7 +29,8 @@ use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 ///    blob uploaded as it lands, until the one that ends it.
 /// 3. Every listing open is told of the image, by digest, when it is
 ///    published: its references may have gained one.
-/// 4. A caller that stops reading ends the publish where it is: the
+/// 4. The caller's cancel, or its connection gone, ends the publish
+///    where it is: the
 ///    stream is dropped, and what the registry already took it keeps.
 /// 5. A publish whose stream ended without saying how is an error,
 ///    and nothing is known to be published.
@@ -61,7 +62,7 @@ pub async fn handle<M>(
     loop {
         let item = tokio::select! {
             item = publish.next() => item,
-            () = scope.responses_gone() => {
+            _ = scope.over() => {
                 ended = true;
                 break;
             }

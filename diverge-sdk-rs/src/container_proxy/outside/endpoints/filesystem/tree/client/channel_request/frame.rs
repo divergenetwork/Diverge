@@ -16,14 +16,14 @@ use crate::wire::encode::{Encode, Writer};
 /// is to stop reading — which tells the proxy nothing, and leaves it
 /// watching a tree nobody is listening about.
 ///
-/// # It has no answer, and does not need one
+/// # Its answer is a bare finish
 ///
-/// Nothing comes back on this channel. What comes back is the end of
+/// It is the scope's cancel, as [`cancel`](crate::wire::cancel) states
+/// one: it needs no room, and is acted on where it arrives. This
+/// channel is answered with a bare finish, and then comes the end of
 /// the SCOPE — a
 /// [`ResponseFinish`](crate::wire::frame::server::ServerFrame::ResponseFinish),
-/// which already means nothing bearing this scope follows on any
-/// channel. Finishing this one first would be a smaller way of saying
-/// the same thing, moments earlier.
+/// after which nothing bearing this scope follows on any channel.
 ///
 /// So the server sees its tree end the way a tree always ends: the
 /// stream stops, with a finish rather than a silence.
@@ -40,6 +40,10 @@ use crate::wire::encode::{Encode, Writer};
 /// filesystem, and looking away leaves everything where it was.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct Frame;
+
+/// What the request says of cancels: any channel request on its scope
+/// is the scope's cancel, and its payload is nothing.
+pub const CANCELS: crate::wire::cancel::Cancels = crate::wire::cancel::Cancels::any();
 
 /// Nothing at all. The frame is the whole message: which scope it
 /// arrived on says which tree, and there is nothing else the server

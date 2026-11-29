@@ -26,15 +26,16 @@ use crate::wire::encode::{Encode, Writer};
 ///    `NotListening` at once, and so is one whose listen scope ends
 ///    before it took the message. The provider stores no message for
 ///    a receiver.
-/// 3. **The cancel.** A cancel in time — while the message waits in
-///    the receiver's queue — takes it out, and the scope finishes with
-///    no response before the finish. A cancel after the provider sent
-///    the message to the receiver changes nothing.
+/// 3. **The cancel.** The caller's cancel ends the scope where it
+///    arrives. A message still waiting in the receiver's queue is
+///    taken out, and the receiver never sees it; a message the
+///    receiver has is the receiver's. Either way nothing more is sent
+///    but the finishes, and nothing says which it was.
 /// 4. **The rate.** The rate limit applies to every send, whoever
 ///    sends it. A send over its identity's window is `RateLimited`,
 ///    and nothing is queued. What counts toward the window: every send
-///    answered `Delivered` or `NotListening`, and every send cancelled
-///    in time. What does not: `RateLimited`, `Unsupported` and
+///    answered `Delivered` or `NotListening`, and every send
+///    cancelled. What does not: `RateLimited`, `Unsupported` and
 ///    `AlreadyOpen`. A window begins at the first send it counts, and
 ///    lasts the provider's `seconds`.
 /// 5. **The refusals.** `NotListening`, `RateLimited`, `Unsupported`
@@ -52,11 +53,11 @@ use crate::wire::encode::{Encode, Writer};
 ///    neither being listed nor listening. The receiver need not be
 ///    listed either; it need only be listening (rule 2).
 ///
-/// # A finish with nothing is an answer
+/// # A finish with nothing
 ///
-/// The caller cancelled in time, or the request was not served: a
-/// scope that finishes with no response before it is that, not a
-/// failure.
+/// The caller cancelled, or the request was not served: a scope that
+/// finishes with no response before it is one of those, and says
+/// nothing of whether the receiver took the message.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Frame {
     /// The receiver's reader took the message (rule 1). Tag `0`.

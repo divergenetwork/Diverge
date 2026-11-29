@@ -191,4 +191,8 @@ pub(crate) enum Opened<E> {
     Api(diverge_sdk::shared::containers::api::request::Request),
     /// The family's own.
     Exchange(E),
+    /// A channel's cancel. The wire acts on one where it arrives and
+    /// files none here, so this is one that named nothing the wire
+    /// knew: its own channel is finished, and nothing else is done.
+    ChannelCancel,
 }

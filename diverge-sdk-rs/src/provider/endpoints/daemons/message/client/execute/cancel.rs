@@ -4,10 +4,10 @@ use super::super::channel_request;
 use crate::wire::client::handle::Handle;
 use crate::wire::encode::{Encode, Writer};
 
-/// The caller's word that it is done: sends the one channel request
-/// of a message, after which the scope's one answer — or the finish with
-/// nothing before it, the cancel in time — is what
-/// [`Sending::wait`](super::Sending::wait) reads.
+/// The caller's word that the message stops: sends the one channel
+/// request of a message, its cancel, after which the scope ends with
+/// its finish and [`Sending::wait`](super::Sending::wait) reads `None`.
+/// Nothing says whether the receiver had taken the message.
 #[derive(Debug, Clone)]
 pub struct Cancel {
     /// The connection the message is on.
@@ -27,9 +27,9 @@ impl Cancel {
         self.scope
     }
 
-    /// Send the cancel. Nothing is answered on its channel; the scope's
-    /// own answer is. A connection already gone takes the cancel
-    /// nowhere, and the scope has ended on its own.
+    /// Send the cancel. It is answered with the finishes alone. A
+    /// connection already gone takes the cancel nowhere, and the scope
+    /// has ended on its own.
     pub async fn cancel(&self) {
         let mut payload = Vec::new();
         channel_request::Frame::Cancel

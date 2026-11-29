@@ -1,13 +1,13 @@
 //! Answering one server-opened ask, through the caller's answerers.
 //!
-//! One module per exchange, each a function that does the whole
-//! answer — the frames, then the finish — through the handle, and
-//! [`answer`] the dispatch over [`Ask`]. Nothing here reports a
-//! failure: an answer that cannot be sent is an answer that ended, and
-//! the provider reads the channel's end for what it is. Nothing
-//! retries. An answer that stopped before its finish — the provider
-//! abandoned it, or a frame would not encode — is still finished here,
-//! once, so neither end keeps the channel.
+//! One module per exchange, each a function that does the whole answer
+//! — the frames, then the finish — through the handle, and [`answer`]
+//! the dispatch over [`Ask`]. Nothing here reports a failure: an answer
+//! that cannot be sent is an answer that ended, and the provider reads
+//! the channel's end for what it is. Nothing retries. An answer that
+//! stopped before its finish — its scope ended, or a frame would not
+//! encode — is still finished here, once, so neither end keeps the
+//! channel.
 
 mod daemon;
 mod fuse;

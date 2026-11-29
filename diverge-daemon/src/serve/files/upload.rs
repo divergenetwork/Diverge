@@ -36,7 +36,10 @@ pub enum What<'a> {
 /// path, every parent made, one file after another. A content channel
 /// that ends in an error abandons that file and is the error; files
 /// landed before it stay. Paths that are not names are the error
-/// before anything is asked.
+/// before anything is asked. The client's cancel, or its connection
+/// gone, ends it where it is: the write under way is let go, which
+/// cancels it at its destination — that file is as it was — and no
+/// further file is asked for.
 pub async fn upload(scope: Arc<ScopeHandle>, daemon: &Daemon, into: Into<'_>, path: &[String], what: What<'_>) -> Result<(), String> {
     let files: Vec<(Option<String>, Vec<String>)> = match what {
         What::File => {
@@ -60,16 +63,18 @@ pub async fn upload(scope: Arc<ScopeHandle>, daemon: &Daemon, into: Into<'_>, pa
         let pieces = content::pieces(Arc::clone(&scope), &ask).await;
         let mut destination = path.to_vec();
         destination.extend(components);
-        match into {
-            Into::Opened(opened) => {
-                opened.touch();
-                files::write(opened, &destination, pieces).await?;
+        let landing = async {
+            match into {
+                Into::Opened(opened) => {
+                    opened.touch();
+                    files::write(opened, &destination, pieces).await
+                }
+                Into::Volume(volume) => volumes::write(daemon, volume, &destination, pieces).await.map_err(|fail| fail.to_string()),
             }
-            Into::Volume(volume) => {
-                volumes::write(daemon, volume, &destination, pieces)
-                    .await
-                    .map_err(|fail| fail.to_string())?;
-            }
+        };
+        tokio::select! {
+            landed = landing => landed?,
+            _ = scope.over() => return Err("the upload was cancelled".to_string()),
         }
     }
     Ok(())

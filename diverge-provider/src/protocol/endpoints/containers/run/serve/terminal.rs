@@ -209,8 +209,8 @@ async fn pump(run: Arc<Run>, id: u32, session: Arc<Session>, mut output: termina
 }
 
 /// `terminal_attach`: the scrollback, then the output as it comes, then
-/// how the shell ended, and the finish. The caller abandoning the
-/// channel detaches; a later attach takes this one's place. A
+/// how the shell ended, and the finish. The caller's cancel of the
+/// channel — its detach — or its scope over, detaches; a later attach takes this one's place. A
 /// terminal whose shell ended unheard is told by its kept end alone,
 /// and an attach that tells an end forgets the terminal — see
 /// [`Terminals`].
@@ -263,7 +263,7 @@ pub(crate) async fn attach(run: Arc<Run>, channel: u32, id: u32) {
                 // Another attach took this one's place.
                 None => break,
             },
-            () = run.scope.answer_gone(channel) => {
+            () = run.scope.cancelled(channel) => {
                 let mut state = session.state.lock().await;
                 if state.attached.as_ref().is_some_and(|(attach, _)| *attach == mine) {
                     state.attached = None;

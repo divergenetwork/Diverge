@@ -124,8 +124,12 @@
 //! who sent it.
 //!
 //! Credit comes last because it is about the others: the reader of a
-//! stream gives its sender room for one more frame, or says it reads
-//! nothing more. See [`credit`](crate::wire::credit).
+//! stream gives its sender room for one more frame, and says nothing
+//! else. See [`credit`](crate::wire::credit).
+//!
+//! A cancel is no type of its own. It is a channel request — type `4`
+//! — of the request it stops, which needs no room and is acted on
+//! where it arrives. See [`cancel`](crate::wire::cancel).
 //!
 //! # Nothing is acknowledged
 //!

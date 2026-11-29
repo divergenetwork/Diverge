@@ -17,8 +17,11 @@ pub type ExecuteStream = stream::ExecuteStream<response::Frame, response::FrameE
 /// Ask the daemon to merge, and hand back the stream of what it
 /// answers, without reading anything: what happened as it happened,
 /// then the one answer that ends it — see [`response::Frame`] — then
-/// the daemon's finish. The daemon opens no channel on the scope, and
-/// there is no cancel.
+/// the daemon's finish. The daemon opens no channel on the scope. The
+/// stream dropped before that finish sends the request's
+/// [`Cancel`](super::super::channel_request::Frame::Cancel) by itself,
+/// and the daemon stops where it arrives (see
+/// [`cancel`](crate::wire::cancel)).
 pub async fn execute(handle: &Handle, request: &request::Frame) -> Result<ExecuteStream, OpenError> {
     let mut payload = Vec::new();
     request.encode(&mut Writer::new(&mut payload)).map_err(stream::OpenError::Request)?;

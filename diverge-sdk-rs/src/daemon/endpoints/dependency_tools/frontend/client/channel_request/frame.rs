@@ -8,8 +8,9 @@
 //!    client sends its next `Body` once the last is finished, which is
 //!    what keeps them in order.
 //! 2. `End` ends the body, and is answered by the channel's finish.
-//! 3. `Cancel` drops the request; the daemon answers nothing on the
-//!    channel and finishes the scope.
+//! 3. `Cancel` drops the request: it is the scope's cancel (see
+//!    [`cancel`](crate::wire::cancel)), which the daemon answers with
+//!    the channel's bare finish, and then the scope's.
 
 use std::fmt;
 
@@ -31,6 +32,10 @@ pub enum Frame<'a> {
 const BODY: u8 = 0;
 const END: u8 = 1;
 const CANCEL: u8 = 2;
+
+/// What the request says of cancels: [`Frame::Cancel`] ends its scope,
+/// and none of its channels is cancelled apart from it.
+pub const CANCELS: crate::wire::cancel::Cancels = crate::wire::cancel::Cancels::scope(CANCEL);
 
 impl Encode for Frame<'_> {
     /// Nothing can go wrong.

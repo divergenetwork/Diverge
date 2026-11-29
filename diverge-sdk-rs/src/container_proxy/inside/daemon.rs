@@ -36,7 +36,7 @@ impl Client {
         let (socket, _) = tokio_tungstenite::connect_async(daemon_url())
             .await
             .map_err(Error::DaemonDial)?;
-        let (handle, router) = Handle::open(Connection::Outgoing(socket));
+        let (handle, router) = Handle::open(Connection::Outgoing(socket), crate::daemon::endpoints::cancels);
         tokio::spawn(async move {
             let _ = router.run().await;
         });

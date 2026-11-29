@@ -1391,3 +1391,83 @@ impl ClientRequest<'_> {
         }
     }
 }
+
+/// What each request says of cancels, by its payload: the table a
+/// connection carrying a daemon's requests is opened with, at either end
+/// — [`Session::new`](crate::wire::server::session::Session::new) and
+/// [`Handle::open`](crate::wire::client::handle::Handle::open). See
+/// [`cancel`](crate::wire::cancel).
+///
+/// The rules:
+///
+/// 1. A request is known by the tag its payload leads with, the one
+///    [`ClientRequest`] is decoded by; nothing else of it is read.
+/// 2. A request that has a `client::channel_request` says so itself,
+///    in the `CANCELS` beside its frame, and this names it.
+/// 3. Every other request — one that answers once, an unknown tag, an
+///    empty payload — has nothing that is cancelled.
+pub fn cancels(payload: &[u8]) -> crate::wire::cancel::Cancels {
+    let Some(tag) = payload.first() else {
+        return crate::wire::cancel::Cancels::NONE;
+    };
+    match *tag {
+        3 => agents::message::client::channel_request::CANCELS,
+        5 => agents::list::client::channel_request::CANCELS,
+        11 => agents::templates::list::client::channel_request::CANCELS,
+        22 => standalone_tools::list::client::channel_request::CANCELS,
+        27 => standalone_tools::templates::list::client::channel_request::CANCELS,
+        33 => providers::list::client::channel_request::CANCELS,
+        47 => accounts::list::client::channel_request::CANCELS,
+        54 => roles::list::client::channel_request::CANCELS,
+        59 => agents::download::client::channel_request::CANCELS,
+        60 => agents::upload::client::channel_request::CANCELS,
+        62 => standalone_tools::download::client::channel_request::CANCELS,
+        63 => standalone_tools::upload::client::channel_request::CANCELS,
+        67 => volumes::list::client::channel_request::CANCELS,
+        73 => volumes::download::client::channel_request::CANCELS,
+        74 => volumes::upload::client::channel_request::CANCELS,
+        76 => agents::filetree::client::channel_request::CANCELS,
+        77 => standalone_tools::filetree::client::channel_request::CANCELS,
+        80 => postgres::list::client::channel_request::CANCELS,
+        81 => standalone_tools::connect::client::channel_request::CANCELS,
+        84 => daemons::list::client::channel_request::CANCELS,
+        89 => dependency_tools::list::client::channel_request::CANCELS,
+        94 => dependency_tools::filetree::client::channel_request::CANCELS,
+        95 => dependency_tools::download::client::channel_request::CANCELS,
+        96 => dependency_tools::upload::client::channel_request::CANCELS,
+        109 => events::list::client::channel_request::CANCELS,
+        114 => logs::client::channel_request::CANCELS,
+        115 => agents::exec::client::channel_request::CANCELS,
+        116 => standalone_tools::exec::client::channel_request::CANCELS,
+        117 => dependency_tools::exec::client::channel_request::CANCELS,
+        118 => agents::terminal::client::channel_request::CANCELS,
+        119 => standalone_tools::terminal::client::channel_request::CANCELS,
+        120 => dependency_tools::terminal::client::channel_request::CANCELS,
+        121 => standalone_tools::frontend::client::channel_request::CANCELS,
+        122 => dependency_tools::frontend::client::channel_request::CANCELS,
+        124 => agents::connect::client::channel_request::CANCELS,
+        125 => providers::daemons::list::client::channel_request::CANCELS,
+        143 => providers::daemons::listen::client::channel_request::CANCELS,
+        144 => providers::daemons::message::client::channel_request::CANCELS,
+        145 => images::read::client::channel_request::CANCELS,
+        157 => images::build::client::channel_request::CANCELS,
+        158 => volumes::fuse_serve::client::channel_request::CANCELS,
+        159 => images::list::client::channel_request::CANCELS,
+        160 => images::push::client::channel_request::CANCELS,
+        164 => images::publish::client::channel_request::CANCELS,
+        165 => requests::listen::client::channel_request::CANCELS,
+        166 => requests::create::client::channel_request::CANCELS,
+        167 => images::merge::client::channel_request::CANCELS,
+        148 => connected_standalone_tools::list::client::channel_request::CANCELS,
+        128 => identities::login::client::channel_request::CANCELS,
+        168 => postgres::compartments::list::client::channel_request::CANCELS,
+        173 => standalone_tools::api::client::channel_request::CANCELS,
+        174 => dependency_tools::api::client::channel_request::CANCELS,
+        61 => agents::transfer::client::channel_request::CANCELS,
+        64 => standalone_tools::transfer::client::channel_request::CANCELS,
+        75 => volumes::transfer::client::channel_request::CANCELS,
+        78 => volumes::filetree::client::channel_request::CANCELS,
+        97 => dependency_tools::transfer::client::channel_request::CANCELS,
+        _ => crate::wire::cancel::Cancels::NONE,
+    }
+}

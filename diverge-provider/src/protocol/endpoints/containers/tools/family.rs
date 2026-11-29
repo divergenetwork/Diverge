@@ -75,6 +75,15 @@ impl Family for Tools {
             channel_request::Frame::McpReadResource(request) => Opened::Exchange(tool::Exchange::ReadResource(request)),
             channel_request::Frame::McpNotifications(request) => Opened::Exchange(tool::Exchange::Notifications(request)),
             channel_request::Frame::McpCloseSession(request) => Opened::Exchange(tool::Exchange::CloseSession(request)),
+            channel_request::Frame::FiletreeCancel(_)
+            | channel_request::Frame::ReadCancel(_)
+            | channel_request::Frame::ExecCancel(_)
+            | channel_request::Frame::TerminalDetach(_)
+            | channel_request::Frame::WriteCancel(_)
+            | channel_request::Frame::TransferCancel(_)
+            | channel_request::Frame::FrontendCancel(_)
+            | channel_request::Frame::ApiCancel(_)
+            | channel_request::Frame::McpNotificationsCancel(_) => Opened::ChannelCancel,
         }
     }
 
