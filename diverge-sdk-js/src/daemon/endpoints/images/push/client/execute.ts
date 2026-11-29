@@ -43,7 +43,9 @@ export interface OciStore {
  *    several at once, until the scope ends.
  * 2. Every ask is finished, answered or not: the empty finish is "not
  *    held".
- * 3. There is no cancel: a push is not stopped from the client's side.
+ * 3. Leaving the stream before its finish, or `close()`, sends the
+ *    push's cancel: the daemon stops it where the cancel arrives, and
+ *    the scope's finish ends the serving.
  */
 export async function execute(handle: Handle, frame: request.Frame, store: OciStore): Promise<ExecuteStream<response.Frame>> {
   const scope = await open(handle, frame, request.encode);

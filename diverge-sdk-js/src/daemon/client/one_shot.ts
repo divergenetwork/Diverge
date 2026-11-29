@@ -28,24 +28,49 @@ export async function open<Q>(handle: Handle, request: Q, encode: Encode<Q>): Pr
  * whichever answer it is. The scope's finish follows and is not
  * waited for; the daemon opens no channel on a one-answer scope, so
  * the scope's requests are never read.
+ *
+ * `signal`, for a request that has a cancel — a transfer, a volume's
+ * file tree — is the caller giving it up before its answer: the
+ * request is let go of, which sends its cancel (see `wire/cancel.ts`),
+ * and this rejects with the signal's reason. A request with no cancel
+ * is let go of the same, and its answer is discarded where it lands.
  */
-export async function execute<Q, A>(handle: Handle, request: Q, encode: Encode<Q>, decode: Decode<A>): Promise<A> {
+export async function execute<Q, A>(handle: Handle, request: Q, encode: Encode<Q>, decode: Decode<A>, signal?: AbortSignal): Promise<A> {
   let scope: Scope;
   try {
     scope = await open(handle, request, encode);
   } catch (error) {
     throw new OneShotError(error instanceof OpenError ? error.kind : "send", error);
   }
-  return answer(scope, decode);
+  return answer(scope, decode, signal);
 }
 
-/** The one answer on `scope`, read and decoded. */
-export async function answer<A>(scope: Scope, decode: Decode<A>): Promise<A> {
+/**
+ * The one answer on `scope`, read and decoded. `signal` aborted
+ * before it lets go of the scope, which sends its cancel where it has
+ * one, and rejects with the signal's reason.
+ */
+export async function answer<A>(scope: Scope, decode: Decode<A>, signal?: AbortSignal): Promise<A> {
   // One frame is the answer. The scope's requests are read by nobody,
-  // and the finish that follows the answer is taken and let go of: a
-  // request answered once has no cancel, and nothing is left to stop.
+  // and the finish that follows the answer is taken and let go of: once
+  // answered, nothing is left to stop.
   scope.requestReceiver.letGo();
-  const bytes = await scope.responseReceiver.next();
+  const giveUp = () => scope.responseReceiver.letGo();
+  if (signal?.aborted === true) {
+    giveUp();
+    throw signal.reason;
+  }
+  signal?.addEventListener("abort", giveUp, { once: true });
+  let bytes: Uint8Array | undefined;
+  try {
+    bytes = await scope.responseReceiver.next();
+  } finally {
+    signal?.removeEventListener("abort", giveUp);
+  }
+  // Read again: the signal may have aborted while the answer was awaited.
+  if (bytes === undefined && aborted(signal)) {
+    throw signal.reason;
+  }
   scope.responseReceiver.disarm();
   if (bytes === undefined) {
     throw new OneShotError("closed");
@@ -68,4 +93,9 @@ export async function answer<A>(scope: Scope, decode: Decode<A>): Promise<A> {
     default:
       throw new OneShotError("misrouted");
   }
+}
+
+/** Whether `signal` has aborted, read now and not narrowed from an earlier read. */
+function aborted(signal: AbortSignal | undefined): signal is AbortSignal {
+  return signal?.aborted === true;
 }

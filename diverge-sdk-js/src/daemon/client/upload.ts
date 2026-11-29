@@ -91,6 +91,7 @@ export async function execute<Q, A>(
   decodeAsk: AskDecoder,
   decode: Decode<A>,
   source: Source,
+  signal?: AbortSignal,
 ): Promise<A> {
   let scope: Scope;
   try {
@@ -99,11 +100,21 @@ export async function execute<Q, A>(
     throw new UploadError(error instanceof OpenError ? error.kind : "send", error);
   }
   let answered = false;
+  // `signal` aborted before the answer: the upload is let go of, which
+  // sends its cancel, and this rejects with the signal's reason.
+  const giveUp = () => scope.responseReceiver.letGo();
+  signal?.addEventListener("abort", giveUp, { once: true });
   try {
+    if (signal?.aborted === true) {
+      throw signal.reason;
+    }
     const answer = await exchange(handle, scope, decodeAsk, decode, source);
     answered = true;
     return answer;
+  } catch (error) {
+    throw signal?.aborted === true ? signal.reason : error;
   } finally {
+    signal?.removeEventListener("abort", giveUp);
     // The asks are read no more. The answer in, only the scope's
     // finish is left: it is taken and let go of, and no cancel is
     // sent. With none, the upload is let go of, and cancelled.

@@ -8,8 +8,9 @@ import * as response from "../server/response/index.js";
 /**
  * Send the request and hand back the stream of its answers: zero or
  * more lines of the build's output, then the one answer that ends
- * it, then the daemon's finish. There is no cancel: a build is not
- * stopped from the client's side.
+ * it, then the daemon's finish.
+ * Leaving the stream before its finish, or `close()`, sends its
+ * cancel: the daemon stops it where the cancel arrives.
  */
 export function execute(handle: Handle, frame: request.Frame): Promise<stream.ExecuteStream<response.Frame>> {
   return stream.execute(handle, frame, request.encode, response.decode);

@@ -13,9 +13,13 @@ import * as response from "../server/response/index.js";
  * it, or `null` for a file upload — and hand back the daemon's one
  * answer, whichever it is: see `daemon.client.upload` for the
  * exchange.
+ *
+ * `signal` gives the request up before its answer: it is let go of,
+ * which sends its cancel, and the daemon stops it where the cancel
+ * arrives; the promise rejects with the signal's reason.
  */
-export function execute(handle: Handle, frame: request.Frame, source: upload.Source): Promise<response.Frame> {
-  return upload.execute(handle, frame, request.encode, ask, response.decode, source);
+export function execute(handle: Handle, frame: request.Frame, source: upload.Source, signal?: AbortSignal): Promise<response.Frame> {
+  return upload.execute(handle, frame, request.encode, ask, response.decode, source, signal);
 }
 
 /** The content ask, read: which file. */
