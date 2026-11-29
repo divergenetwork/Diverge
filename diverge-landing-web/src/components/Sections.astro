@@ -16,12 +16,12 @@ const boardPoster = await getImage({ src: boardPosterSrc, width: 1200, format: "
 const W = [600, 1200, 2000, 2624];
 const full = "(min-width: 1280px) 85vw, 100vw";
 const alt = {
-  agents: "A planner agent starts a scout, the scout starts triage, and triage starts a tester. Each runs in its own container with its own memory and courier tools.",
+  agents: "A planner agent starts a scout, the scout starts triage, and triage starts a tester. Each runs in its own container with its own memory, and all four share one courier.",
   board: "Selecting the reviewer agent on the board: gold brackets mark it and its connections light up.",
   three: "The reviewer selected among three agents.",
   logs: "The reviewer's panel: a log of its tool calls, tabs for logs, filesystem and console, and a box to message it.",
   run: "A friend's agent working on your computer: the friend connects to your reviewer, which uses the courier and your notes beside your scribe.",
-  toolbox: "Two agents, reviewer and scribe, sharing five tools: courier, taskboard, memory, alarm and chat.",
+  toolbox: "Two agents, reviewer and scribe, sharing courier, taskboard, alarm and chat, each with its own memory.",
   chat: "The chat tool's page: github.admin asks what's left before the release; the reviewer says one review and asks scribe to start the release notes.",
   inbox: "Reviewer and scribe passing work through a shared courier.",
 };
