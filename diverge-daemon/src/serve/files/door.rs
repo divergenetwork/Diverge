@@ -167,52 +167,79 @@ where
 }
 
 /// Rules 1 to 3: the answer out, the body in.
+///
+/// The two directions are two futures, polled together, and neither
+/// waits on the other:
+///
+/// 1. **Out.** Each frame of the answer is sent on, which waits for
+///    the client to take one before it: a reader that is slow holds
+///    this direction alone.
+/// 2. **In.** The client's channels are served as they arrive, and a
+///    `Cancel` or the client gone is seen at once, whatever the other
+///    direction waits for.
+/// 3. **The end of either is the end of both.** A request whose two
+///    directions are busy at once — an upgraded connection — would
+///    otherwise stop for good: the client waits for its piece to be
+///    taken before it reads, and the answer waits to be read.
 async fn relay<R>(scope: &ScopeHandle, output: &mut crate::containers::DoorFrames, pieces: mpsc::Sender<Bytes>) -> Result<(), String>
 where
     R: From<frontend::output::Owned> + Encode,
 {
-    let mut pieces = Some(pieces);
-    let mut serving = FuturesUnordered::new();
-    loop {
-        tokio::select! {
-            frame = output.next() => match frame {
+    // Rule 1 of the two directions.
+    let out = async {
+        while let Some(frame) = output.next().await {
+            match frame {
                 // Rule 1.
-                Some(Ok(frame)) => reply::reply(scope, &R::from(frame)).await,
+                Ok(frame) => reply::reply(scope, &R::from(frame)).await,
                 // Rule 3.
-                Some(Err(error)) => return Err(error),
-                None => return Ok(()),
-            },
-            request = scope.recv_channel_request() => {
-                // Rule 3: the client gone.
-                let Some(bytes) = request else {
-                    return Ok(());
-                };
-                let Ok(ClientFrame::ChannelRequest { channel, payload, .. }) = ClientFrame::decode(&bytes) else {
-                    continue;
-                };
-                match channel_request::Frame::decode(payload) {
-                    // Rule 3.
-                    Ok(channel_request::Frame::Cancel) => return Ok(()),
-                    // Rule 2.
-                    Ok(channel_request::Frame::Body(bytes)) => match &pieces {
-                        Some(sender) => {
-                            let sender = sender.clone();
-                            let piece = Bytes::copy_from_slice(bytes);
-                            serving.push(async move {
-                                let _ = sender.send(piece).await;
-                                channel
-                            });
-                        }
-                        None => scope.send_channel_response_finish(channel).await,
-                    },
-                    Ok(channel_request::Frame::End) => {
-                        pieces = None;
-                        scope.send_channel_response_finish(channel).await;
-                    }
-                    Err(_) => scope.send_channel_response_finish(channel).await,
-                }
+                Err(error) => return Err(error),
             }
-            Some(channel) = serving.next(), if !serving.is_empty() => scope.send_channel_response_finish(channel).await,
         }
+        Ok(())
+    };
+    // Rule 2 of the two directions.
+    let inward = async {
+        let mut pieces = Some(pieces);
+        let mut serving = FuturesUnordered::new();
+        loop {
+            tokio::select! {
+                request = scope.recv_channel_request() => {
+                    // Rule 3: the client gone.
+                    let Some(bytes) = request else {
+                        return Ok(());
+                    };
+                    let Ok(ClientFrame::ChannelRequest { channel, payload, .. }) = ClientFrame::decode(&bytes) else {
+                        continue;
+                    };
+                    match channel_request::Frame::decode(payload) {
+                        // Rule 3.
+                        Ok(channel_request::Frame::Cancel) => return Ok(()),
+                        // Rule 2.
+                        Ok(channel_request::Frame::Body(bytes)) => match &pieces {
+                            Some(sender) => {
+                                let sender = sender.clone();
+                                let piece = Bytes::copy_from_slice(bytes);
+                                serving.push(async move {
+                                    let _ = sender.send(piece).await;
+                                    channel
+                                });
+                            }
+                            None => scope.send_channel_response_finish(channel).await,
+                        },
+                        Ok(channel_request::Frame::End) => {
+                            pieces = None;
+                            scope.send_channel_response_finish(channel).await;
+                        }
+                        Err(_) => scope.send_channel_response_finish(channel).await,
+                    }
+                }
+                Some(channel) = serving.next(), if !serving.is_empty() => scope.send_channel_response_finish(channel).await,
+            }
+        }
+    };
+    // Rule 3 of the two directions.
+    tokio::select! {
+        ended = out => ended,
+        ended = inward => ended,
     }
 }

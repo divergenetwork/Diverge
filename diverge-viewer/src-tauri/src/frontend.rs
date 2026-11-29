@@ -202,6 +202,18 @@ impl Writer {
             }
         }
     }
+
+    /// Drop the request: the daemon lets its scope go.
+    async fn cancel(&self) {
+        match self {
+            Writer::Tool(w) => {
+                let _ = w.cancel().await;
+            }
+            Writer::Dependency(w) => {
+                let _ = w.cancel().await;
+            }
+        }
+    }
 }
 
 /// An answer's frames, as one stream.
@@ -365,40 +377,65 @@ fn async_stream(answers: Answers, ended: impl std::future::Future<Output = ()> +
 
 /// Rule 4: the frame's connection and the tool's, both ways, until
 /// either side ends or the frontend does.
+///
+/// The two ways are two futures, polled together, and neither waits on
+/// the other:
+///
+/// 1. **Down.** Each piece of the answer is written to the frame. The
+///    answer's end, or a write the frame will not take, ends the pipe.
+/// 2. **Up.** What the frame sends goes on as one body piece at a
+///    time, each waited for until the daemon has taken it, which keeps
+///    them in order; the frame's end ends the body, and the other way
+///    goes on. A piece the daemon will not take ends the pipe.
+/// 3. **The frontend closing** is watched for at all times, and ends
+///    the pipe.
+/// 4. **However it ends, the request is cancelled**, so the daemon lets
+///    its scope go, and the tool's connection with it.
+///
+/// One loop serving both ways stops for good once both are busy: a
+/// piece going up waits for the daemon to take it, the daemon waits
+/// for this end to read the answer, and the answer is never read. Nor
+/// does such a loop see the frame close, or the frontend.
 async fn pipe(upgrading: hyper::upgrade::OnUpgrade, mut answers: Answers, writer: Writer, mut ended: watch::Receiver<bool>) {
     let Ok(upgraded) = upgrading.await else {
+        writer.cancel().await;
         return;
     };
     let (mut reading, mut writing) = tokio::io::split(TokioIo::new(upgraded));
-    let mut buffer = vec![0u8; 64 * 1024];
-    let mut open = true;
-    loop {
-        tokio::select! {
-            read = reading.read(&mut buffer), if open => match read {
+    // Rule 1.
+    let down = async {
+        while let Some(Said::Body(bytes)) = answers.next().await {
+            if writing.write_all(&bytes).await.is_err() {
+                return;
+            }
+        }
+        let _ = writing.shutdown().await;
+    };
+    // Rule 2.
+    let up = async {
+        let mut buffer = vec![0u8; 64 * 1024];
+        loop {
+            match reading.read(&mut buffer).await {
                 Ok(n) if n > 0 => {
                     if !writer.body(&buffer[..n]).await {
                         return;
                     }
                 }
-                _ => {
-                    writer.end().await;
-                    open = false;
-                }
-            },
-            said = answers.next() => match said {
-                Some(Said::Body(bytes)) => {
-                    if writing.write_all(&bytes).await.is_err() {
-                        return;
-                    }
-                }
-                _ => {
-                    let _ = writing.shutdown().await;
-                    return;
-                }
-            },
-            () = closed(&mut ended) => return,
+                _ => break,
+            }
         }
+        writer.end().await;
+        // The frame's side is over; the tool's goes on until it ends.
+        std::future::pending::<()>().await;
+    };
+    tokio::select! {
+        () = down => {}
+        () = up => {}
+        // Rule 3.
+        () = closed(&mut ended) => {}
     }
+    // Rule 4.
+    writer.cancel().await;
 }
 
 /// Resolves once the frontend is closed; a sender gone is closed too.

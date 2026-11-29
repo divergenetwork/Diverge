@@ -187,53 +187,94 @@ pub async fn door(scope: ScopeHandle, head: frontend::request::Head, door: Door)
     // A request with no body takes no pieces: what comes is let go.
     drop(kept);
     let mut body = response.bytes_stream();
-    loop {
-        tokio::select! {
-            piece = body.next() => match piece {
-                Some(Ok(bytes)) => {
+    // The body out, as one future of its own: a send that waits for
+    // the client to read never hides a cancel or the client gone.
+    let out = async {
+        while let Some(piece) = body.next().await {
+            match piece {
+                Ok(bytes) => {
                     for chunk in bytes.chunks(CHUNK_SIZE) {
                         send(&scope, &Frame::Body(chunk)).await;
                     }
                 }
-                Some(Err(reason)) => {
+                Err(reason) => {
                     send(&scope, &Frame::Error(failure("body", &reason.to_string()))).await;
                     break;
                 }
-                None => break,
-            },
-            () = stopped.notified() => break,
-            () = scope.responses_gone() => break,
+            }
         }
+    };
+    tokio::select! {
+        () = out => {}
+        () = stopped.notified() => {}
+        () = scope.responses_gone() => {}
     }
     end(&scope, input).await;
 }
 
 /// Rule 5: both ways at once, until the program closes its side, a
 /// cancel, or the client gone.
+///
+/// The two ways are two futures, polled together, and neither waits on
+/// the other:
+///
+/// 1. **Out.** What the program writes is sent on as `Body`, which
+///    waits for the client to take one before it. Its end — the
+///    program closing its side, or a read that fails — ends the scope.
+/// 2. **In.** Every piece the client gives is taken as it comes and
+///    written to the program, so each of the client's channels is
+///    finished whatever the other way waits for. `End`, or a write the
+///    program will not take, closes the writing side; what the client
+///    gives after that is taken and let go, and the other way goes on.
+/// 3. **A cancel and the client gone** are watched for at all times,
+///    and either ends both.
+///
+/// One loop serving both ways stops for good once both are busy: the
+/// send out waits for the client to read, the client waits for its
+/// piece to be taken before it reads, and the piece is never taken.
 async fn upgrade(scope: &ScopeHandle, upgraded: reqwest::Upgraded, mut taken: mpsc::Receiver<Piece>, stopped: &Notify, input: tokio::task::JoinHandle<()>) {
     let (mut reading, mut writing) = tokio::io::split(upgraded);
-    let mut buffer = vec![0u8; CHUNK_SIZE];
-    let mut open = true;
-    loop {
-        tokio::select! {
-            read = reading.read(&mut buffer) => match read {
+    // Rule 1.
+    let out = async {
+        let mut buffer = vec![0u8; CHUNK_SIZE];
+        loop {
+            match reading.read(&mut buffer).await {
                 Ok(n) if n > 0 => send(scope, &Frame::Body(&buffer[..n])).await,
                 _ => break,
-            },
-            piece = taken.recv(), if open => match piece {
-                Some(Piece::Body(bytes)) => {
+            }
+        }
+    };
+    // Rule 2.
+    let inward = async {
+        let mut open = true;
+        while let Some(piece) = taken.recv().await {
+            if !open {
+                continue;
+            }
+            match piece {
+                Piece::Body(bytes) => {
                     if writing.write_all(&bytes).await.is_err() {
                         open = false;
                     }
                 }
-                Some(Piece::End) | None => {
+                Piece::End => {
                     let _ = writing.shutdown().await;
                     open = false;
                 }
-            },
-            () = stopped.notified() => break,
-            () = scope.responses_gone() => break,
+            }
         }
+        if open {
+            let _ = writing.shutdown().await;
+        }
+        // The client's side is over; the program's goes on until it ends.
+        std::future::pending::<()>().await;
+    };
+    // Rule 3.
+    tokio::select! {
+        () = out => {}
+        () = inward => {}
+        () = stopped.notified() => {}
+        () = scope.responses_gone() => {}
     }
     end(scope, input).await;
 }

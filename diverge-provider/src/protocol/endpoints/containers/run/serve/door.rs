@@ -81,29 +81,40 @@ pub(crate) async fn door<F: Family>(run: Arc<Run>, channel: u32, request: Reques
                 }
                 let _ = handle.end().await;
             };
-            let mut feeding = pin!(feeding);
-            let mut fed = false;
-            loop {
-                tokio::select! {
-                    item = stream.next() => match item {
+            // The answer out, as one future of its own, so that a
+            // respond that waits for the caller to read holds neither
+            // the body going in nor the watch for the caller gone: one
+            // loop serving both stops for good once both are busy.
+            // Whether the proxy's request is to be stopped at its end.
+            let answering = async {
+                while let Some(item) = stream.next().await {
+                    match item {
                         // Rule 1.
-                        Some(Ok(frame)) => run.respond(channel, encoded(&frame.as_frame())).await,
+                        Ok(frame) => run.respond(channel, encoded(&frame.as_frame())).await,
                         // Rule 4.
-                        Some(Err(frontend::client::execute::ExecuteStreamError::Closed)) | None => break,
+                        Err(frontend::client::execute::ExecuteStreamError::Closed) => return false,
                         // Rule 3.
-                        Some(Err(error)) => {
+                        Err(error) => {
                             run.respond(channel, encoded(&Frame::Error(render::proxy(error)))).await;
-                            let _ = handle.cancel().await;
-                            break;
+                            return true;
                         }
-                    },
-                    () = &mut feeding, if !fed => fed = true,
-                    // Rule 5.
-                    () = run.scope.answer_gone(channel) => {
-                        let _ = handle.cancel().await;
-                        break;
                     }
                 }
+                false
+            };
+            let mut answering = pin!(answering);
+            let mut feeding = pin!(feeding);
+            let mut fed = false;
+            let stop = loop {
+                tokio::select! {
+                    stop = &mut answering => break stop,
+                    () = &mut feeding, if !fed => fed = true,
+                    // Rule 5.
+                    () = run.scope.answer_gone(channel) => break true,
+                }
+            };
+            if stop {
+                let _ = handle.cancel().await;
             }
         }
     }
