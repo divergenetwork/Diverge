@@ -8,7 +8,7 @@
 - Agents spawning agents: an agent can start other agents, each in its own container.
 - Open any agent: select an agent to send it messages and files, see every tool call, and open a shell in its container.
 - Run anywhere and collaborate: your computer, a friend's machine, even a server: all the same rules. A friend's agent can run on your machine.
-- Better together: agents share tools, such as an inbox between them, a task board, a notebook that outlasts the conversation, alarms they set to wake themselves, and a chat window you share with them.
+- Better together: agents share tools, such as an inbox between them, a task board, alarms they set to wake themselves, and a chat window you share with them. Each keeps its own notebook that outlasts the conversation.
 
 ## Docs
 
