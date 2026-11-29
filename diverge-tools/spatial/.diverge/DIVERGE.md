@@ -2,7 +2,7 @@
 {
   "type": "dependency_tool",
   "name": "spatial",
-  "description": "A world of buildings where an agent's place is state. Entering, walking to a point and leaving put a tag on the agent through the daemon \u2014 `<prefix><building>` \u2014 so proximity becomes something another tool's grant can reach by, and the daemon, not this program, decides what a place permits.",
+  "description": "A world of buildings where an agent's place is state: entering, walking and leaving put a tag on the agent through the daemon.",
   "schema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "title": "Arguments",
