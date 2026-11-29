@@ -20,7 +20,7 @@ pub struct Update {
     /// Install no skills: the programs alone are replaced.
     #[arg(long)]
     pub skip_updating_skills: bool,
-    /// The version to install, as `1.0.0`. Absent, the version next
+    /// The version to install, as `1.0.1`. Absent, the version next
     /// after the one this program is; where there is none newer, the
     /// command says so and changes nothing.
     #[arg(long, value_name = "VERSION")]

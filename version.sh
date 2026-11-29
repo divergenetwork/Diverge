@@ -153,6 +153,7 @@ CARGO_TOMLS=(
   diverge-cli/Cargo.toml
   diverge-tools/identity-diverge-network/Cargo.toml
   diverge-examples/agents/human/Cargo.toml
+  diverge-examples/tools/human-desk/Cargo.toml
   diverge-examples/tools/alarm/Cargo.toml
   diverge-examples/tools/chat/Cargo.toml
   diverge-examples/tools/courier/Cargo.toml
