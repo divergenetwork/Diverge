@@ -46,6 +46,12 @@ sends an HTTP request, the **caller**.
    [containers.agents.run](../01_containers.agents.run/) scope is
    answered by exactly one response, the error `{"kind":"invalid"}`,
    and the response finish: an agent's container has neither door.
+   The server is running a container from the moment it first sends
+   that container's id on the scope of its run until that run ends. A
+   request naming an id the server has sent is not answered
+   `{"kind":"missing"}` while that run lasts, whatever the interval
+   between the id and the request. A request naming the id of a run
+   that has ended is answered `{"kind":"missing"}`.
 5. **The server takes the path.** A request whose `path` the identity
    of the connection already exposes, on that connection or on
    another, is answered by exactly one response, the byte `3`, and
