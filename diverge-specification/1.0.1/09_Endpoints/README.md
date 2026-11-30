@@ -1,5 +1,5 @@
 ---
-summary: 'A request’s payload begins with one tag byte designating the endpoint; thirty endpoints are defined, and a request the server cannot read is answered by a bare response finish.'
+summary: 'A request’s payload begins with one tag byte designating the endpoint; thirty-two endpoints are defined, and a request the server cannot read is answered by a bare response finish.'
 files:
   source: diverge-sdk-rs/src/shared/containers/response/source.rs
 ---
@@ -41,6 +41,8 @@ endpoint's request content, in the form the endpoint defines.
 | `27` | [daemons.listen](28_daemons.listen/) |
 | `28` | [daemons.message](29_daemons.message/) |
 | `29` | [daemons.announce](30_daemons.announce/) |
+| `30` | [expose.url](31_expose.url/) |
+| `31` | [expose.run](32_expose.run/) |
 
 The tag values are normative as tabulated. Each endpoint has its own
 section. Every section of this layer states requirements of the
@@ -97,6 +99,10 @@ Seven endpoints are held at most once each per connection:
   [daemons.accept](25_daemons.accept/) and
   [daemons.listen](28_daemons.listen/) provide for an
   identity.
+- **No other endpoint.** No endpoint other than the seven is held at
+  most once per connection. One connection holds any number of
+  [expose.run](32_expose.run/) scopes open at once, each with its
+  own path.
 
 ## Image sources
 

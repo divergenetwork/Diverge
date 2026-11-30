@@ -3,6 +3,7 @@ summary: 'The parts of the Endpoints layer a server holds out, stated in the cap
 files:
   capabilities: diverge-sdk-rs/src/provider/endpoints/info/server/response/capabilities.rs
   messages_capabilities: diverge-sdk-rs/src/provider/endpoints/info/server/response/messages_capabilities.rs
+  expose_capabilities: diverge-sdk-rs/src/provider/endpoints/info/server/response/expose_capabilities.rs
   volume_capabilities: diverge-sdk-rs/src/provider/endpoints/info/server/response/volume_capabilities.rs
 ---
 
@@ -60,6 +61,7 @@ define.
 | `volumes_ephemeral` | object, [the mode object](#the-mode-object) | every member `false`: no volume of the mode | the same, for a volume whose `mode` is `ephemeral` |
 | `volumes_read_only` | object, [the mode object](#the-mode-object) | every member `false`: no volume of the mode | the same, for a volume whose `mode` is `read_only` |
 | `messages` | object, [the messages object](#messages) | no object: no message is relayed | [daemons.listen](../09_Endpoints/28_daemons.listen/) and [daemons.message](../09_Endpoints/29_daemons.message/) |
+| `expose` | object, [the expose object](#expose) | no object: nothing is exposed | [expose.url](../09_Endpoints/31_expose.url/) and [expose.run](../09_Endpoints/32_expose.run/) |
 
 The object is defined by
 `diverge-sdk-rs/src/provider/endpoints/info/server/response/capabilities.rs`:
@@ -279,6 +281,35 @@ The object is defined by
 
 ```rust
 {{ messages_capabilities }}
+```
+
+## `expose`
+
+The server accepts HTTP requests at URLs of its own and forwards each
+to what a connected identity exposed there, as the pages of
+[expose.url](../09_Endpoints/31_expose.url/) and
+[expose.run](../09_Endpoints/32_expose.run/) define.
+
+- **The object.** The object has no member. A server that exposes
+  holds out the object, `{}`. An object with a member is malformed.
+  The URL at which an exposure is reached is no member of the object:
+  [expose.url](../09_Endpoints/31_expose.url/) answers it.
+- **Held out.** The server serves
+  [expose.url](../09_Endpoints/31_expose.url/) and
+  [expose.run](../09_Endpoints/32_expose.run/) as their pages state.
+- **Not held out.** The server exposes nothing. The server answers:
+  - an [expose.url](../09_Endpoints/31_expose.url/) request with
+    exactly one response, the byte `1` and nothing else, and the
+    response finish; it answers no base URL;
+  - an [expose.run](../09_Endpoints/32_expose.run/) request with
+    exactly one response, the byte `2` and nothing else, and the
+    response finish; it exposes no path and forwards no request.
+
+The object is defined by
+`diverge-sdk-rs/src/provider/endpoints/info/server/response/expose_capabilities.rs`:
+
+```rust
+{{ expose_capabilities }}
 ```
 
 ## What every server does

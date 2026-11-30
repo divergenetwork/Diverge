@@ -55,7 +55,7 @@ more.
 | [Capabilities](../06_Capabilities/) | the parts of the Endpoints layer a server holds out, and what it answers past them |
 | [Container Proxy](../07_Container%20Proxy/) | the one connection between the provider's server and the proxy inside a container |
 | [Container Proxy Endpoints](../08_Container%20Proxy%20Endpoints/) | the ten scopes on that connection |
-| [Endpoints](../09_Endpoints/) | the thirty scopes a client opens on the Protocol, served as the server's capabilities state |
+| [Endpoints](../09_Endpoints/) | the thirty-two scopes a client opens on the Protocol, served as the server's capabilities state |
 | [Shared](../10_Shared/) | the forms and procedures that more than one endpoint carries, among them the nonce check |
 
 The reference crate, [`diverge-sdk`](https://docs.rs/diverge-sdk),
