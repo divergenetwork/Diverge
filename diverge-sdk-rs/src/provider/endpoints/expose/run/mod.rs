@@ -40,7 +40,7 @@
 //!    caller's connection, an upgraded one included, and it stops the
 //!    request at the container's door where one was open.
 //! 7. **The header removed.** The provider removes every header named
-//!    [`diverge.network`](crate::shared::mcp::meta::KEY), in any
+//!    [`diverge.network`](crate::shared::mcp::KEY), in any
 //!    letter case, from every request it forwards.
 //!
 //! # With a container

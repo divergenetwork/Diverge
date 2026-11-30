@@ -33,7 +33,7 @@
 //!    in flight is dropped, and its connection to the caller is
 //!    closed.
 //! 6. **The header removed.** The provider removes every header named
-//!    [`diverge.network`](crate::shared::mcp::meta::KEY), in any
+//!    [`diverge.network`](crate::shared::mcp::KEY), in any
 //!    letter case, from every request it forwards, whether to a
 //!    container or to the connector. Nothing else of a request is
 //!    required to be changed.

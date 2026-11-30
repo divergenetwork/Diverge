@@ -36,7 +36,7 @@ pub struct Frame {
     /// The request's head. Its `path` is what follows the exposure's
     /// path in the URL, query included: it begins with `/`, and is `/`
     /// alone where nothing follows. No header of it is named
-    /// [`diverge.network`](crate::shared::mcp::meta::KEY).
+    /// [`diverge.network`](crate::shared::mcp::KEY).
     #[serde(flatten)]
     pub head: Head,
 }
