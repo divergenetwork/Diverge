@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::Template;
-use crate::daemon::endpoints::agents::create::client::request::Image;
+use crate::daemon::endpoints::agents::create::client::request::{FuseMount, Image, Provider};
 
 /// A [`Template`] as an answer carries it: every member of it, the
 /// `arguments` only where the request asked for them.
@@ -41,6 +41,18 @@ pub struct Shown<Type> {
     /// arguments, which has none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub arguments: Option<Value>,
+    /// The template's [`provider`](Template::provider), with its
+    /// volume mounts. Absent, the template names none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provider: Option<Provider>,
+    /// The template's
+    /// [`fuse_file_mounts`](Template::fuse_file_mounts).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fuse_file_mounts: Vec<FuseMount>,
+    /// The template's
+    /// [`fuse_directory_mounts`](Template::fuse_directory_mounts).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fuse_directory_mounts: Vec<FuseMount>,
 }
 
 impl<Type: Clone> Template<Type> {
@@ -53,6 +65,9 @@ impl<Type: Clone> Template<Type> {
             extra_memory: self.extra_memory,
             extra_disk: self.extra_disk,
             arguments: arguments.then(|| self.arguments.clone()),
+            provider: self.provider.clone(),
+            fuse_file_mounts: self.fuse_file_mounts.clone(),
+            fuse_directory_mounts: self.fuse_directory_mounts.clone(),
         }
     }
 }

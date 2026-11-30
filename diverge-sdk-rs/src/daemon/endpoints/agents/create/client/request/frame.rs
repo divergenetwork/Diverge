@@ -10,14 +10,14 @@ use crate::daemon::create::Inner;
 /// Ask the daemon to create an agent under a name, from a template.
 ///
 /// What every agent made from the template shares — the image, the
-/// limits, the arguments — is the
+/// limits, the arguments, and a provider and mounts where the
+/// template names them — is the
 /// [`template`](Inner::template), named by its id; what is this
-/// agent's own is here: the provider it runs on with the volumes it
-/// mounts there, its FUSE mounts of providers' volumes, and the name
+/// agent's own is here: a provider where the template names none,
+/// mounts beside the template's, and the name
 /// the agent is held under from then on. The dependencies its program
 /// declares are deployed by the daemon when its container starts,
-/// and nothing of them is named here. The provider is the agent's and not the template's so that a
-/// template can be shared. What a caller may not choose is not here at
+/// and nothing of them is named here. What a caller may not choose is not here at
 /// all rather than here and ignored: the container's name, its ports,
 /// its entrypoint and its environment are the provider's, because they
 /// are how the provider reaches the container and how the container
@@ -39,8 +39,8 @@ use crate::daemon::create::Inner;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Frame {
-    /// What an agent's create and a tool's share — the template, the
-    /// provider and its volumes, the FUSE mounts: see [`Inner`].
+    /// What an agent's create and a tool's share — the template, and
+    /// what the container has beyond it: see [`Inner`].
     /// Flattened, so its members are this object's own. No account:
     /// an agent container holds none.
     #[serde(flatten)]

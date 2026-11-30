@@ -5,10 +5,10 @@
 //! create and flattened into the [`Frame`]:
 //! the [`Frame`] names the
 //! [`template`](crate::daemon::endpoints::standalone_tools::templates) the tool
-//! is made from and carries what is the tool's own: the one
-//! [`Provider`] it is pinned to with the [`VolumeMount`]s it has
-//! there, if any, its [`FuseMount`]s from whichever providers hold
-//! them, and the name. The types are the agents create's, named here
+//! is made from and carries what is the tool's own beside it: a
+//! provider where the template names none, [`VolumeMount`]s on the
+//! provider in effect, [`FuseMount`]s from whichever providers hold
+//! them, and the name. [`Provider`] is the pin a template carries. The types are the agents create's, named here
 //! as well: a tool container is made of what an agent container is
 //! made of.
 

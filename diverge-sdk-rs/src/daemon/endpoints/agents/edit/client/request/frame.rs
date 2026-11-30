@@ -9,7 +9,7 @@ use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 
 /// Ask the daemon to change an agent: a patch to its editable
-/// members — its name and its mounts.
+/// members — its name, its own provider and its own mounts.
 ///
 /// The agent is named by its name or by its template and its index, as
 /// [`reference`](crate::daemon::reference) states. The patch is
@@ -20,8 +20,9 @@ use crate::wire::encode::{Encode, Writer};
 /// edit persists — the edit answers once the provider has mounted
 /// them, and what the provider mounted is what persists; a result
 /// differing in anything else is answered `Active`, and nothing
-/// changed. The agent's image, limits, provider and arguments are not
-/// edited: they are its for its life.
+/// changed. What the agent's template says — the image, the limits,
+/// the arguments, a provider and mounts where it names them — is not
+/// edited: it is the agent's for its life.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Frame {

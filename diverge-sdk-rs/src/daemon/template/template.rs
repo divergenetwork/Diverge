@@ -1,21 +1,22 @@
-//! What an agent or a tool is made from, less its name, its
-//! provider and its mounts.
+//! What an agent or a tool is made from, less its name and what its
+//! create adds.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::daemon::endpoints::agents::create::client::request::Image;
+use crate::daemon::endpoints::agents::create::client::request::{FuseMount, Image, Provider};
 
 /// Everything an agent or a tool is made from that is the same for
 /// every one made from it, and that the image does not say for itself:
 /// what it is for, the image, what it is given beyond what the image
-/// needs, and the arguments.
-/// What is not here is what differs one to
-/// the next — the name, the provider it runs on, every mount of
-/// providers' volumes — which the
+/// needs, the arguments, the provider it runs on with the volumes it
+/// mounts there, and its FUSE mounts.
+/// What is not here is what differs one to the next — the name, and
+/// what the
 /// [agent's](crate::daemon::endpoints::agents::create) or the
 /// [tool's](crate::daemon::endpoints::standalone_tools::create) create
-/// states; and what the image says of itself, in its
+/// adds: a provider where the template names none, and mounts beside
+/// the template's; and what the image says of itself, in its
 /// [document](crate::shared::containers::info::Document): the memory
 /// and the disk it needs, and, of
 /// a tool, how it is kept running. No template says any of those
@@ -40,15 +41,21 @@ use crate::daemon::endpoints::agents::create::client::request::Image;
 /// by an agent's program that declares it, and by nothing else. A
 /// template of an image of another kind is the create's error.
 ///
-/// # No provider, so that it travels
+/// # The provider and the mounts are the template's, and fixed
 ///
-/// A template is meant to be shared: handed from one caller to
-/// another, published, made again anywhere and hashed the same. A
-/// provider is one daemon's acquaintance, named by how that daemon
-/// came to know it, and a template that named one would be that
-/// daemon's alone. So the provider is the real agent's or tool's,
-/// chosen at its create, and a template says nothing about where it
-/// runs.
+/// A template may name the one provider every container made from it
+/// runs on, with the volumes of that provider each mounts, and FUSE
+/// mounts of providers' volumes. They are inside the hash: the same
+/// image pinned to two providers is two templates, and nothing of a
+/// template changes after its create. A template that names no
+/// provider leaves it to the agent's or the tool's create, and to its
+/// edit after; one that names a provider leaves no such choice. What
+/// a create adds is added beside the template's, never in place of
+/// it: the mounts a container has are the template's, in order, and
+/// its own after them. A template that names a provider, or a mount,
+/// is one daemon's: a provider is named by how that daemon came to
+/// know it. A template that names none travels, and hashes the same
+/// anywhere.
 ///
 /// Its id is its hash: see [`template`](super). What a caller may
 /// not choose is not here at all rather than here and ignored: the
@@ -108,6 +115,31 @@ pub struct Template<Type> {
     /// that typed it would have to be revised for every image that ever
     /// ran. It is handed to the container and not read here.
     pub arguments: Value,
+    /// The one provider every container made from the template runs
+    /// on, and the volumes of that provider each mounts. See
+    /// [`Provider`].
+    ///
+    /// Absent, the template names none: the agent's or the tool's
+    /// create may name one, its edit may change it, and where neither
+    /// does the daemon chooses a provider at each start. Present, it
+    /// is every such container's for its life, and a create or an
+    /// edit that names a provider of its own is refused. Absent from
+    /// the template's JSON when absent here, so a template that names
+    /// none hashes as it did before this member was.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provider: Option<Provider>,
+    /// Files of providers' volumes served live across the daemon,
+    /// mounted one each over FUSE into every container made from the
+    /// template: see [`FuseMount`]. Before the create's own, in
+    /// order. Absent from the JSON when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fuse_file_mounts: Vec<FuseMount>,
+    /// Directories of providers' volumes served live across the
+    /// daemon, mounted one each over FUSE into every container made
+    /// from the template: see [`FuseMount`]. Before the create's own,
+    /// in order. Absent from the JSON when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fuse_directory_mounts: Vec<FuseMount>,
 }
 
 impl<Type: Clone> Template<Type> {

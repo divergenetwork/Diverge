@@ -16,7 +16,8 @@ use crate::shared::permission::Grant;
 /// costs no more than the agents it names. What an agent has SAID is
 /// its [`logs`](crate::daemon::endpoints::logs), read
 /// separately; what it was made from is its template's, named by id,
-/// and its mounts are the create's, and neither is repeated here.
+/// and the mounts it added are its create's and its edits', and
+/// neither is repeated here.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Agent {

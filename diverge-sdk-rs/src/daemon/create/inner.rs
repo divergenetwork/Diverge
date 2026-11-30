@@ -2,37 +2,65 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::daemon::endpoints::agents::create::client::request::{FuseMount, Provider};
+use crate::daemon::agent_log::Identity;
+use crate::daemon::endpoints::agents::create::client::request::{FuseMount, VolumeMount};
 
-/// Everything a container is made of that its template does not say and
-/// its name is not: the template, the
-/// provider pin and its volumes, the FUSE mounts. No account is
-/// among them: no container holds one.
+/// Everything a create names beside the name: the template, and what
+/// the container has beyond its template — a provider where the
+/// template names none, volume mounts on the provider in effect, and
+/// FUSE mounts. No account is among them: no container holds one.
 /// Flattened into an
 /// [agent's](crate::daemon::endpoints::agents::create) and a
 /// [tool's](crate::daemon::endpoints::standalone_tools::create) create, so its
 /// members are the request's own.
+///
+/// # Beside the template's, never in its place
+///
+/// A [template](crate::daemon::template::Template) may name a provider
+/// with volume mounts, and FUSE mounts. Those are every container's
+/// made from it, and no create or edit changes them. What is named
+/// here is the container's own, in addition:
+///
+/// - The provider in effect is the template's where it names one, this
+///   one's where the template names none, and otherwise none: the
+///   daemon chooses a provider at each start.
+/// - The mounts in effect are the template's, in order, and these
+///   after them, list by list.
+/// - A [`provider`](Self::provider) here, the template naming one, is
+///   the create's error.
+/// - A [`volume_mounts`](Self::volume_mounts) entry here, with no
+///   provider in effect, is the create's error.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Inner {
     /// The template the container is made from, by its id — the hash
     /// its family's `templates::create` answered. An id no template of
     /// the caller's has, or one of the other family, is the create's
-    /// error. The template's image, limits and arguments are
-    /// the container's for its life.
+    /// error. Everything the template says is the container's for its
+    /// life.
     pub template: String,
-    /// The one provider the container runs on, and the volumes of that
-    /// provider made visible inside it. See [`Provider`].
+    /// The one provider the container runs on, where its template
+    /// names none: by its [`Identity`], as the daemon knows it. A
+    /// provider the daemon does not accept by that identity is the
+    /// create's error; so is this member present where the template
+    /// names a provider.
     ///
-    /// Absent, the container runs on whichever provider the daemon
-    /// chooses, and mounts no volume: a volume is a provider's own
-    /// and does not carry across, so a container with state on a
-    /// provider's disk is a container of that provider. The
-    /// container's for its life, and never the template's.
+    /// Absent, and the template naming none, the container runs on
+    /// whichever provider the daemon chooses, and mounts no volume: a
+    /// volume is a provider's own and does not carry across. An edit
+    /// may set it, change it or take it away while the container is
+    /// not running.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub provider: Option<Provider>,
+    pub provider: Option<Identity>,
+    /// Volumes of the provider in effect, made visible inside the
+    /// container, after the template's own: see [`VolumeMount`].
+    /// Ordered, and applied in order. The `volume_name` is a name in
+    /// the daemon's listing from that provider. With no provider in
+    /// effect, an entry is the create's error.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub volume_mounts: Vec<VolumeMount>,
     /// Files of providers' volumes served LIVE across the daemon,
-    /// mounted one each over FUSE.
+    /// mounted one each over FUSE, after the template's own.
     ///
     /// Each names a file by a provider, a volume of that provider's
     /// and a path in it, and its path in the container — see
@@ -47,7 +75,7 @@ pub struct Inner {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fuse_file_mounts: Vec<FuseMount>,
     /// Directories of providers' volumes served LIVE across the
-    /// daemon, mounted one each over FUSE.
+    /// daemon, mounted one each over FUSE, after the template's own.
     ///
     /// Each names a directory by a provider, a volume of that
     /// provider's and a path in it, and its path in the container —

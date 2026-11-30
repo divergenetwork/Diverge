@@ -5,10 +5,11 @@
 //! create and flattened into the [`Frame`]:
 //! the [`Frame`] names the
 //! [`template`](crate::daemon::endpoints::agents::templates) the
-//! agent is made from — its image, its limits, its arguments — and carries what is the agent's own: the one
-//! [`Provider`] it is pinned to with the [`VolumeMount`]s it has
-//! there, if any, its [`FuseMount`]s from whichever providers hold
-//! them, and the name. [`Image`] is the shape a template and a tool
+//! agent is made from, and carries what is the agent's own beside
+//! it: a provider where the template names none, [`VolumeMount`]s on
+//! the provider in effect, [`FuseMount`]s from whichever providers
+//! hold them, and the name. [`Provider`] is the pin a template
+//! carries: a provider and its volume mounts together. [`Image`] is the shape a template and a tool
 //! name their image by — a digest, and the [`Reference`]s under which
 //! its bytes may be fetched — defined here beside the mounts. The daemon's own
 //! definitions, not the provider's container request: what a daemon

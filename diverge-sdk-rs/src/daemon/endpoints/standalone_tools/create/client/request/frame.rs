@@ -11,10 +11,11 @@ use crate::wire::encode::{Encode, Writer};
 /// Ask the daemon to create a tool under a name, from a template.
 ///
 /// What every tool made from the template shares — the image, the
-/// limits, the arguments — is the
+/// limits, the arguments, and a provider and mounts where the
+/// template names them — is the
 /// [`template`](Inner::template), named by its id; what is this
-/// tool's own is here: the provider it runs on with the volumes it
-/// mounts there, its FUSE mounts of providers' volumes, and the name
+/// tool's own is here: a provider where the template names none,
+/// mounts beside the template's, and the name
 /// the tool is held under from then on. What the tool may ask of the
 /// daemon is not here: its container declares it at its registration,
 /// every time it starts — see the `permissions` of the
@@ -44,8 +45,8 @@ use crate::wire::encode::{Encode, Writer};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Frame {
-    /// What an agent's create and a tool's share — the template, the
-    /// provider and its volumes, the FUSE mounts: see [`Inner`].
+    /// What an agent's create and a tool's share — the template, and
+    /// what the container has beyond it: see [`Inner`].
     /// Flattened, so its members are this object's own.
     #[serde(flatten)]
     pub inner: Inner,

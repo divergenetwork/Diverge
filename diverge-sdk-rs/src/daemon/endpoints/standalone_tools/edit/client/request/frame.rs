@@ -9,7 +9,7 @@ use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 
 /// Ask the daemon to change a tool: a patch to its editable members —
-/// its name and its mounts.
+/// its name, its own provider and its own mounts.
 ///
 /// The tool is named by its name, or by its template and its index,
 /// as [`reference`](crate::daemon::reference) states. The patch is
@@ -19,7 +19,9 @@ use crate::wire::encode::{Encode, Writer};
 /// list, each mounted into the running container before the edit
 /// persists — the edit answers once the provider has mounted them,
 /// and what the provider mounted is what persists; a result differing
-/// in anything else is answered `Active`, and nothing changed.
+/// in anything else is answered `Active`, and nothing changed. What
+/// the tool's template says is not edited: it is the tool's for its
+/// life.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Frame {

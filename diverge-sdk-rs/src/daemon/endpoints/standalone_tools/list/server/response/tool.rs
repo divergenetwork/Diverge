@@ -14,8 +14,8 @@ use crate::shared::permission::Grant;
 ///
 /// Everything here the daemon holds for the tool's life, so a list
 /// costs no more than the tools it names. What a tool was made from
-/// is its template's, named by id, and its mounts are the create's,
-/// and neither is repeated here. A connected tool — another daemon's,
+/// is its template's, named by id, and the mounts it added are its
+/// create's and its edits', and neither is repeated here. A connected tool — another daemon's,
 /// held here — is no tool of this family: it is listed by the
 /// [`connected_standalone_tools`](crate::daemon::endpoints::connected_standalone_tools)
 /// list, and nowhere here. Nor is a dependency tool — one running
