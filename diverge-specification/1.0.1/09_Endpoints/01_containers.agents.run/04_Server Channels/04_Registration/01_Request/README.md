@@ -36,8 +36,8 @@ files:
   them at the tool's own registration. The server relays every member
   and reads none.
 - **The image of a template.** The image a template names is a
-  dependency tool's: the `type` of its
-  [document](../../../../../10_Shared/02_Document/) is `dependency_tool`. The document
+  tool's: the `type` of its
+  [document](../../../../../10_Shared/02_Document/) is `tool`. The document
   states the tool's `mode`, its `scope`, its `memory` and its `disk`. A template states none of
   those.
 - **`extra_memory`, `extra_disk`.** What the tool container is given

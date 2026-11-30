@@ -1,10 +1,9 @@
 ---
-summary: 'An image’s /.diverge/DIVERGE.md: a frontmatter between two lines that are exactly ---, which is exactly one JSON object whose member type is agent, standalone_tool or dependency_tool and whose other members are exactly those of its type, and the markdown body after it; the parsed document is one JSON object of the same type; the file is at most 1048576 bytes.'
+summary: 'An image’s /.diverge/DIVERGE.md: a frontmatter between two lines that are exactly ---, which is exactly one JSON object whose member type is agent or tool and whose other members are exactly those of its type, and the markdown body after it; the parsed document is one JSON object of the same type; the file is at most 1048576 bytes.'
 files:
   document: diverge-sdk-rs/src/shared/containers/info/document.rs
   agent: diverge-sdk-rs/src/shared/containers/info/agent.rs
-  standalone_tool: diverge-sdk-rs/src/shared/containers/info/standalone_tool.rs
-  dependency_tool: diverge-sdk-rs/src/shared/containers/info/dependency_tool.rs
+  tool: diverge-sdk-rs/src/shared/containers/info/tool.rs
   name: diverge-sdk-rs/src/shared/containers/info/name.rs
   mode: diverge-sdk-rs/src/shared/containers/info/mode.rs
   scope: diverge-sdk-rs/src/shared/containers/info/scope.rs
@@ -19,9 +18,10 @@ files:
 Every image ships at most one document, the file `DIVERGE.md` in the
 directory `.diverge` at the root of the image's filesystem: the path
 `/.diverge/DIVERGE.md`. The document states whether the image's
-program is an agent, a standalone tool or a dependency tool, what the
+program is an agent or a tool, what the
 `arguments` of a container of the image may be, what a container of
-the image needs, and, of a tool, how it is kept running. This section
+the image needs, and, of a tool, how it is kept running and how far
+it is shared. This section
 defines the file, its size, and the JSON object a server sends for
 it. The image's icons are three further files of that directory,
 which the document does not name: [Icon](../03_Icon/) defines them.
@@ -35,16 +35,20 @@ three icons.
   `---`, are the frontmatter.
 - **One JSON object.** The frontmatter is exactly one JSON object.
 - **`type`.** The object has the member `type`. Its value is exactly
-  the string `agent`, exactly the string `standalone_tool` or exactly
-  the string `dependency_tool`. A document whose `type` is `agent` is
-  an agent's document. A document whose `type` is `standalone_tool` is
-  a standalone tool's document. A document whose `type` is
-  `dependency_tool` is a dependency tool's document. The three are
-  different documents: the members a frontmatter has, besides `type`,
-  are the members of its type, stated below. The string `tool` is not
-  a `type`.
+  the string `agent` or exactly the string `tool`. A document whose
+  `type` is `agent` is an agent's document. A document whose `type` is
+  `tool` is a tool's document. The two are different documents: the
+  members a frontmatter has, besides `type`, are the members of its
+  type, stated below. The string `standalone_tool` is not a `type`,
+  and the string `dependency_tool` is not a `type`.
 - **One type.** An image has exactly one document, and a document has
   exactly one `type`. No image is of two types.
+- **A tool's image is run two ways.** The document does not state by
+  which request a tool container of the image is run. A caller runs
+  one because the caller chose to, or because an agent container's
+  program declared the image at its
+  [registration](../../09_Endpoints/01_containers.agents.run/04_Server%20Channels/04_Registration/),
+  and one image is run both ways.
 - **The members of every type.** A frontmatter of any type has the
   member `name`, a string, the member `description`, a string, the
   member `schema`, a JSON object, the member `memory` and the member
@@ -90,12 +94,9 @@ three icons.
   and `structured_decisions` is an object. An agent's frontmatter in
   which both are `false`, in which both are absent, or in which one is
   `false` and the other is absent, is not a document.
-- **The members of a standalone tool's.** A standalone tool's
-  frontmatter has the member `mode` further, and at most two members
+- **The members of a tool's.** A tool's frontmatter has the members
+  `mode` and `scope` further, both required, and at most two members
   besides: `frontend` and `api`.
-- **The members of a dependency tool's.** A dependency tool's
-  frontmatter has the members `mode` and `scope` further, and at most
-  two members besides: `frontend` and `api`.
 - **`frontend`, `api`.** The value of each is a boolean. An absent
   member has the value `false`.
 - **`mode`.** The value of `mode` is exactly the string `lazy` or
@@ -104,12 +105,12 @@ three icons.
 - **`scope`.** The value of `scope` is exactly the string `instance`
   or exactly the string `template`. It states how far a caller shares
   one tool container of the image among the agent containers that
-  declare it.
+  declare it. Every tool's frontmatter has it. It states nothing of a
+  tool container that no agent container declared.
 - **A member of another type.** A member of one type is not a member
   of another. `chat` and `structured_decisions` are members of an
-  agent's frontmatter only. `mode`, `frontend` and `api` are members
-  of a standalone tool's and of a dependency tool's only. `scope` is a member of a
-  dependency tool's only. A frontmatter that has a member of a type
+  agent's frontmatter only. `mode`, `scope`, `frontend` and `api` are
+  members of a tool's only. A frontmatter that has a member of a type
   that is not its own, whatever the member's value, `false` included,
   is not a document.
 - **No other member.** A frontmatter has no member that is not a
@@ -140,12 +141,11 @@ three icons.
 ## The document
 
 A server that reads the file sends exactly one JSON object. The object
-is an agent's document, a standalone tool's document or a dependency
-tool's document, as the file is.
+is an agent's document or a tool's document, as the file is.
 
-- **`type`.** A string: exactly `agent`, exactly `standalone_tool` or
-  exactly `dependency_tool`, the frontmatter's `type`. A reader
-  decides by this member which of the three documents the object is.
+- **`type`.** A string: exactly `agent` or exactly `tool`, the
+  frontmatter's `type`. A reader decides by this member which of the
+  two documents the object is.
 - **`name`.** A string: the frontmatter's `name`, the image's own
   name, as the image states it.
 - **`description`.** A string: the frontmatter's `description`, what
@@ -155,14 +155,14 @@ tool's document, as the file is.
 - **`memory`.** A number: the frontmatter's `memory`.
 - **`disk`.** A number: the frontmatter's `disk`.
 - **`body`.** A string: the body, verbatim.
-- **`frontend`.** In a standalone tool's document and in a dependency
-  tool's document only. Present only with the value `true`, when the
+- **`frontend`.** In a tool's document only. Present only with the
+  value `true`, when the
   frontmatter's `frontend` is `true`. It states that the image's
   program serves a frontend, as the
   [frontend](../../08_Container%20Proxy%20Endpoints/10_frontend/) endpoint provides.
   Its absence states that the program serves none.
-- **`api`.** In a standalone tool's document and in a dependency
-  tool's document only. Present only with the value `true`, when the
+- **`api`.** In a tool's document only. Present only with the value
+  `true`, when the
   frontmatter's `api` is `true`. It states that the image's program
   serves an API, as the [api](../../08_Container%20Proxy%20Endpoints/11_api/)
   endpoint provides. Its absence states that the program serves none.
@@ -179,17 +179,15 @@ tool's document, as the file is.
   program makes no structured decision.
 - **An agent's document has at least one of the two.** At least one of
   `chat` and `structured_decisions` is present.
-- **`mode`.** In a standalone tool's document and in a dependency
-  tool's document only. A string: the frontmatter's `mode`.
-- **`scope`.** In a dependency tool's document only. A string: the
-  frontmatter's `scope`.
+- **`mode`.** In a tool's document only. A string: the frontmatter's
+  `mode`.
+- **`scope`.** In a tool's document only. A string: the frontmatter's
+  `scope`.
 - **A tool's document has neither `chat` nor `structured_decisions`.**
-  A standalone tool's document has neither, and a dependency tool's
-  document has neither.
+  The server sends neither member in a tool's document.
 - **The count.** An agent's document has at least eight and at most
-  nine members. A standalone tool's document has at least eight and
-  at most ten. A dependency tool's document has at least nine and at
-  most eleven.
+  nine members. A tool's document has at least nine and at most
+  eleven.
 - **No other member.** The server sends no member further.
 
 ## Not a document
@@ -202,21 +200,18 @@ of the channel that asked states, and sends no part of the file.
 2. No later line is exactly `---`.
 3. The frontmatter is not exactly one JSON object.
 4. The object has no member `type`, or the value of `type` is not
-   exactly the string `agent`, exactly the string `standalone_tool`
-   or exactly the string `dependency_tool`.
+   exactly the string `agent` or exactly the string `tool`.
 5. The object lacks `name`, `description`, `schema`, `memory` or
-   `disk`; the object is a standalone tool's or a dependency tool's
-   and lacks `mode`; the object is a dependency tool's and lacks
-   `scope`; or a member the object has is not of the form
+   `disk`; the object is a tool's and lacks `mode` or lacks `scope`;
+   or a member the object has is not of the form
    [The file](#the-file) states for it. A `description` that is not a
    description as
    [The description](../../09_Endpoints/30_daemons.announce/01_Request/#the-description)
    defines it is such a member.
 6. The object has a member that is not a member of its type. In a
-   tool's frontmatter of either type, `chat` and
-   `structured_decisions` are such members. In an agent's, `mode`,
-   `scope`, `frontend` and `api` are. In a standalone tool's, `scope` is. In a frontmatter
-   of any type, `secrets` is.
+   tool's frontmatter, `chat` and `structured_decisions` are such
+   members. In an agent's, `mode`, `scope`, `frontend` and `api` are.
+   In a frontmatter of either type, `secrets` is.
 7. The value of `name` is not as [The file](#the-file) states the
    `name` of a frontmatter.
 8. `schema` is not an object.
@@ -239,16 +234,10 @@ An agent's document is defined by `diverge-sdk-rs/src/shared/containers/info/age
 {{ agent }}
 ```
 
-A standalone tool's document is defined by `diverge-sdk-rs/src/shared/containers/info/standalone_tool.rs`:
+A tool's document is defined by `diverge-sdk-rs/src/shared/containers/info/tool.rs`:
 
 ```rust
-{{ standalone_tool }}
-```
-
-A dependency tool's document is defined by `diverge-sdk-rs/src/shared/containers/info/dependency_tool.rs`:
-
-```rust
-{{ dependency_tool }}
+{{ tool }}
 ```
 
 The `name` of a frontmatter is defined by `diverge-sdk-rs/src/shared/containers/info/name.rs`:
