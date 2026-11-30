@@ -1,6 +1,6 @@
 ---
 {
-  "type": "standalone_tool",
+  "type": "tool",
   "name": "chat",
   "description": "A chat between a person and the agents attached to it, with a live web page.",
   "schema": {
@@ -13,6 +13,7 @@
   "memory": 268435456,
   "disk": 268435456,
   "mode": "eager",
+  "scope": "instance",
   "frontend": true
 }
 ---

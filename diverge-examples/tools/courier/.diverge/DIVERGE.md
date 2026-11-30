@@ -1,6 +1,6 @@
 ---
 {
-  "type": "dependency_tool",
+  "type": "tool",
   "name": "courier",
   "description": "An inbox between agents, pulled and never pushed.",
   "schema": {

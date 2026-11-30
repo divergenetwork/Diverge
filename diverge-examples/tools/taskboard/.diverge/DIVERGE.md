@@ -1,6 +1,6 @@
 ---
 {
-  "type": "dependency_tool",
+  "type": "tool",
   "name": "taskboard",
   "description": "A board of tasks shared by the agents that use it.",
   "schema": {

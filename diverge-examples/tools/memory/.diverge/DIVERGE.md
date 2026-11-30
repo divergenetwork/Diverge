@@ -1,6 +1,6 @@
 ---
 {
-  "type": "dependency_tool",
+  "type": "tool",
   "name": "memory",
   "description": "A notebook of notes that outlasts an agent's conversation.",
   "schema": {

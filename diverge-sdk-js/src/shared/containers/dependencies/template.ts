@@ -11,7 +11,7 @@ import { Mount } from "./mount.js";
 /**
  * One tool container an agent's program depends on: everything the
  * caller needs to deploy it that the tool's image does not say for
- * itself. The image is a dependency tool's, and its own document says
+ * itself. The image is a tool's, and its own document says
  * how the tool is kept running, how far it is shared, and the memory
  * and the disk it needs. Here:
  * the image, what the container is given beyond what the image needs,

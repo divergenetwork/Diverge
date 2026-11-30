@@ -1,6 +1,6 @@
 ---
 {
-  "type": "dependency_tool",
+  "type": "tool",
   "name": "alarm",
   "description": "Alarms an agent sets to wake itself later, once or on a schedule.",
   "schema": {

@@ -1,6 +1,6 @@
 ---
 {
-  "type": "dependency_tool",
+  "type": "tool",
   "name": "human-desk",
   "description": "The desk a person answers at as the human agent: its page, and the agent's stream.",
   "schema": {

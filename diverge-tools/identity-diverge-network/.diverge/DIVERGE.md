@@ -1,6 +1,6 @@
 ---
 {
-  "type": "standalone_tool",
+  "type": "tool",
   "name": "identity-diverge-network",
   "description": "Signs identities in at identity.diverge.network and publishes images to Diverge's registry, as an account.",
   "schema": {
@@ -13,6 +13,7 @@
   "memory": 268435456,
   "disk": 268435456,
   "mode": "lazy",
+  "scope": "instance",
   "frontend": true
 }
 ---
