@@ -20,6 +20,7 @@ use tokio::sync::{Mutex, watch};
 use super::answerers::Answerer;
 use super::images::{self, Pulls};
 use super::capable::Needs;
+use super::effective::Effective;
 use super::fuse::Mounts;
 use super::lifecycle::{self, End};
 use super::mcp::Served;
@@ -194,7 +195,10 @@ async fn start_agent(daemon: &Arc<Daemon>, agent: &Agent, cause: Cause) -> Resul
         }
         (template, attached, connected)
     };
-    let volumes = agent.provider.as_ref().map(|provider| provider.volume_mounts.as_slice()).unwrap_or(&[]);
+    // The template's provider and mounts, and the agent's own after
+    // them.
+    let effective = Effective::of_agent(&template.template, agent);
+    let volumes = effective.volume_mounts.as_slice();
     // What the container needs is the image's own to say: its
     // document, and what the template adds to it.
     let document = images::document(daemon, &build::image(&template.template.image)).await?.map_err(StartError::Document)?;
@@ -205,11 +209,11 @@ async fn start_agent(daemon: &Arc<Daemon>, agent: &Agent, cause: Cause) -> Resul
         memory: limits.0,
         disk: super::capable::overlay(limits.1, volumes),
     };
-    let candidates = provider::candidates(daemon, agent.provider.as_ref().map(|provider| &provider.identity), &needs)
+    let candidates = provider::candidates(daemon, effective.provider.as_ref(), &needs)
         .await
         .map_err(StartError::Provider)?;
     let mounts = Arc::new(
-        Mounts::build(daemon, &agent.fuse_file_mounts, &agent.fuse_directory_mounts)
+        Mounts::build(daemon, &effective.fuse_file_mounts, &effective.fuse_directory_mounts)
             .await
             .map_err(StartError::mounts)?,
     );
@@ -302,7 +306,7 @@ async fn start_agent(daemon: &Arc<Daemon>, agent: &Agent, cause: Cause) -> Resul
             scopes,
             touched,
             mounts,
-            volumes: crate::volumes::of_agent(agent),
+            volumes: effective.volumes(),
             served,
             holding: Arc::clone(&holding),
             arrival: Mutex::new(None),
@@ -395,15 +399,18 @@ pub async fn tool(daemon: &Arc<Daemon>, tool: &Tool, cause: Cause) -> Result<Arc
 
 async fn start_tool(daemon: &Arc<Daemon>, tool: &Tool, cause: Cause) -> Result<Arc<ToolRun>, StartError> {
     let touched = watch::channel(Instant::now()).0;
-    let (template, pinned) = (&tool.template, &tool.provider);
-    let (identity, container, handle, mounts, attestation, eager, stream, permissions, scopes) = {
+    let template = &tool.template;
+    let (identity, container, handle, mounts, attestation, eager, stream, permissions, scopes, volumes) = {
         let record = {
             let mut conn = daemon.store.acquire().await?;
             tools_templates::by_id(&mut conn, template, false)
                 .await?
                 .ok_or_else(|| StartError::NoTemplate(template.clone()))?
         };
-        let volumes = pinned.as_ref().map(|provider| provider.volume_mounts.as_slice()).unwrap_or(&[]);
+        // The template's provider and mounts, and the tool's own
+        // after them.
+        let effective = Effective::of_tool(&record.template, tool);
+        let volumes = effective.volume_mounts.as_slice();
         // What the container needs, and how it is kept, is the
         // image's own to say: its document, and what the template
         // adds to it.
@@ -415,11 +422,11 @@ async fn start_tool(daemon: &Arc<Daemon>, tool: &Tool, cause: Cause) -> Result<A
             memory: limits.0,
             disk: super::capable::overlay(limits.1, volumes),
         };
-        let candidates = provider::candidates(daemon, pinned.as_ref().map(|provider| &provider.identity), &needs)
+        let candidates = provider::candidates(daemon, effective.provider.as_ref(), &needs)
             .await
             .map_err(StartError::Provider)?;
         let mounts = Arc::new(
-            Mounts::build(daemon, &tool.fuse_file_mounts, &tool.fuse_directory_mounts)
+            Mounts::build(daemon, &effective.fuse_file_mounts, &effective.fuse_directory_mounts)
                 .await
                 .map_err(StartError::mounts)?,
         );
@@ -471,7 +478,7 @@ async fn start_tool(daemon: &Arc<Daemon>, tool: &Tool, cause: Cause) -> Result<A
             name: tool.name.clone(),
         };
         let eager = document.mode() == Some(Mode::Eager);
-        (identity, Some(id), ToolHandle::Run(handle), mounts, attestation, eager, stream, permissions, scopes)
+        (identity, Some(id), ToolHandle::Run(handle), mounts, attestation, eager, stream, permissions, scopes, effective.volumes())
     };
     let run = Arc::new(ToolRun {
         id: ToolKey::Record(tool.id),
@@ -490,7 +497,7 @@ async fn start_tool(daemon: &Arc<Daemon>, tool: &Tool, cause: Cause) -> Result<A
         files: Arc::new(Inflight::new()),
         touched,
         mounts,
-        volumes: crate::volumes::of_tool(tool),
+        volumes,
         ended: watch::channel(false).0,
         tasks: Mutex::new(Vec::new()),
         edits: Mutex::new(()),

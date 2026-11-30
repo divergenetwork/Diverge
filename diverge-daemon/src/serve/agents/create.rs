@@ -84,11 +84,16 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
     if let Err(why) = images::limits(&document, template.template.extra_memory, template.template.extra_disk) {
         return Ok(Frame::Error(reply::image(&why)));
     }
-    match inner::providers(&mut tx, inner.provider.as_ref(), &inner.fuse_file_mounts, &inner.fuse_directory_mounts).await? {
+    // What the create names is its own, beside the template's.
+    let pin = match inner::pin(template.template.provider.as_ref(), inner.provider.as_ref(), &inner.volume_mounts) {
+        Ok(pin) => pin,
+        Err(why) => return Ok(Frame::Error(reply::failure(&why))),
+    };
+    match inner::providers(&mut tx, pin.as_ref(), &inner.fuse_file_mounts, &inner.fuse_directory_mounts).await? {
         Checked::Ok(()) => {}
         Checked::Error(error) => return Ok(Frame::Error(reply::failure(&error))),
     }
-    match inner::mounts(&mut tx, &standing, daemon, inner.provider.as_ref(), &inner.fuse_file_mounts, &inner.fuse_directory_mounts).await? {
+    match inner::mounts(&mut tx, &standing, daemon, pin.as_ref(), &inner.fuse_file_mounts, &inner.fuse_directory_mounts).await? {
         Mounted::Ok => {}
         Mounted::Forbidden => return Ok(Frame::Forbidden),
         Mounted::Error(error) => return Ok(Frame::Error(reply::failure(&error))),
@@ -98,6 +103,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
         template: inner.template,
         name: frame.name,
         provider: inner.provider,
+        volume_mounts: inner.volume_mounts,
         fuse_file_mounts: inner.fuse_file_mounts,
         fuse_directory_mounts: inner.fuse_directory_mounts,
         creator: standing.creator.clone(),

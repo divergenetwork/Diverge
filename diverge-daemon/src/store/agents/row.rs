@@ -2,7 +2,7 @@
 
 use chrono::{DateTime, Utc};
 use diverge_sdk::daemon::creator::Creator;
-use diverge_sdk::daemon::endpoints::agents::create::client::request::{FuseMount, Provider};
+use diverge_sdk::daemon::endpoints::agents::create::client::request::{FuseMount, VolumeMount};
 use diverge_sdk::daemon::agent_log::Identity;
 use diverge_sdk::shared::permission::Grant;
 use sqlx::Row as _;
@@ -16,7 +16,7 @@ use crate::store::{AgentId, Error};
 /// templates its last registration declared: each template once, in
 /// the order of its first attachment, read off the attachments and the
 /// tools that exist rather than kept twice.
-pub(super) const SELECT: &str = "SELECT id, template, index, name, provider, fuse_file_mounts, fuse_directory_mounts, permissions, \
+pub(super) const SELECT: &str = "SELECT id, template, index, name, provider, volume_mounts, fuse_file_mounts, fuse_directory_mounts, permissions, \
      last_provider, last_deployed, last_active, tags, created, creator, \
      ARRAY(SELECT t.template FROM diverge.dependency_attachments a JOIN diverge.dependency_tools t ON t.id = a.tool \
            WHERE a.agent = diverge.agents.id GROUP BY t.template ORDER BY min(a.seq)) AS dependencies \
@@ -28,7 +28,8 @@ pub(super) const ORDER: &str = "ORDER BY created, id";
 /// The agent a row of [`SELECT`] holds.
 pub(super) fn agent(row: &PgRow) -> Result<Agent, Error> {
     let index: i64 = row.try_get("index")?;
-    let provider: Option<Json<Provider>> = row.try_get("provider")?;
+    let provider: Option<Json<Identity>> = row.try_get("provider")?;
+    let Json(volume_mounts): Json<Vec<VolumeMount>> = row.try_get("volume_mounts")?;
     let Json(fuse_file_mounts): Json<Vec<FuseMount>> = row.try_get("fuse_file_mounts")?;
     let Json(fuse_directory_mounts): Json<Vec<FuseMount>> = row.try_get("fuse_directory_mounts")?;
     let Json(permissions): Json<Vec<Grant>> = row.try_get("permissions")?;
@@ -41,6 +42,7 @@ pub(super) fn agent(row: &PgRow) -> Result<Agent, Error> {
         index: u64::try_from(index).unwrap_or(0),
         name: row.try_get("name")?,
         provider: provider.map(|Json(provider)| provider),
+        volume_mounts,
         fuse_file_mounts,
         fuse_directory_mounts,
         permissions,

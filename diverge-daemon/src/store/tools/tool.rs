@@ -2,7 +2,7 @@
 
 use chrono::{DateTime, Utc};
 use diverge_sdk::daemon::creator::{self, Creator};
-use diverge_sdk::daemon::endpoints::agents::create::client::request::{FuseMount, Provider};
+use diverge_sdk::daemon::endpoints::agents::create::client::request::{FuseMount, VolumeMount};
 use diverge_sdk::daemon::agent_log::{self as logs, Identity};
 use diverge_sdk::daemon::endpoints::standalone_tools::list::server::response;
 use diverge_sdk::shared::containers::info::Mode;
@@ -11,8 +11,8 @@ use diverge_sdk::daemon::key;
 use crate::store::ToolId;
 use diverge_sdk::shared::permission::Grant;
 
-/// A tool row: made from a template, to run on the provider it is
-/// pinned to with that provider's volumes, or on one the daemon
+/// A tool row: made from a template, to run on the provider in
+/// effect for it with that provider's volumes, or on one the daemon
 /// chooses.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Tool {
@@ -20,8 +20,13 @@ pub struct Tool {
     pub id: ToolId,
     /// The template it was made from, by id.
     pub template: String,
-    /// The provider pin and its volumes, if any.
-    pub provider: Option<Provider>,
+    /// Its own provider, where its template names none and it names
+    /// one. What is in effect is
+    /// [`Effective`](crate::containers::effective::Effective).
+    pub provider: Option<Identity>,
+    /// Its own volume mounts, on the provider in effect, beside its
+    /// template's.
+    pub volume_mounts: Vec<VolumeMount>,
     /// Its index among tools made from its template.
     pub index: u64,
     /// The name, if the tool has one.

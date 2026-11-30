@@ -2,7 +2,7 @@
 
 use chrono::{DateTime, Utc};
 use diverge_sdk::daemon::creator::{self, Creator};
-use diverge_sdk::daemon::endpoints::agents::create::client::request::{FuseMount, Provider};
+use diverge_sdk::daemon::endpoints::agents::create::client::request::{FuseMount, VolumeMount};
 use diverge_sdk::daemon::endpoints::agents::list::server::response;
 use diverge_sdk::daemon::agent_log::{self as logs, Identity};
 use diverge_sdk::daemon::key;
@@ -21,12 +21,17 @@ pub struct Agent {
     pub index: u64,
     /// The name, if the agent has one.
     pub name: Option<String>,
-    /// The provider it is pinned to, with that provider's volumes
-    /// mounted, if any.
-    pub provider: Option<Provider>,
-    /// Files of other providers' volumes, served across the daemon.
+    /// Its own provider, where its template names none and it names
+    /// one. What is in effect is
+    /// [`Effective`](crate::containers::effective::Effective).
+    pub provider: Option<Identity>,
+    /// Its own volume mounts, on the provider in effect, beside its
+    /// template's.
+    pub volume_mounts: Vec<VolumeMount>,
+    /// Its own files of providers' volumes, served across the daemon,
+    /// beside its template's.
     pub fuse_file_mounts: Vec<FuseMount>,
-    /// Directories of other providers' volumes, likewise.
+    /// Its own directories of providers' volumes, likewise.
     pub fuse_directory_mounts: Vec<FuseMount>,
     /// What its container declared it may ask of the daemon, at its
     /// registration when it last started; empty for one that declared

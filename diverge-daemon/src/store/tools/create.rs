@@ -1,7 +1,8 @@
 //! Making a tool from a template.
 
 use diverge_sdk::daemon::creator::Creator;
-use diverge_sdk::daemon::endpoints::agents::create::client::request::{FuseMount, Provider};
+use diverge_sdk::daemon::agent_log::Identity;
+use diverge_sdk::daemon::endpoints::agents::create::client::request::{FuseMount, VolumeMount};
 use sqlx::types::Json;
 use sqlx::{PgConnection, Row as _};
 
@@ -13,8 +14,10 @@ use crate::store::{Error, ToolId, counters, tool_names};
 pub struct New {
     /// The template, by id.
     pub template: String,
-    /// The provider pin and its volumes, if any.
-    pub provider: Option<Provider>,
+    /// Its own provider, if any: only where the template names none.
+    pub provider: Option<Identity>,
+    /// Its own volume mounts, beside the template's.
+    pub volume_mounts: Vec<VolumeMount>,
     /// The name, if any.
     pub name: Option<String>,
     /// Files of other providers' volumes.
@@ -47,13 +50,14 @@ pub async fn create(conn: &mut PgConnection, new: &New) -> Result<Created, Error
     let index = counters::next(conn, &format!("tools:{}", new.template)).await?;
     let inserted = sqlx::query(
         "INSERT INTO diverge.tools (template, provider, index, name, \
-         fuse_file_mounts, fuse_directory_mounts, creator) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id",
+         volume_mounts, fuse_file_mounts, fuse_directory_mounts, creator) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id",
     )
     .bind(&new.template)
     .bind(new.provider.as_ref().map(Json))
     .bind(i64::try_from(index).unwrap_or(i64::MAX))
     .bind(&new.name)
+    .bind(Json(&new.volume_mounts))
     .bind(Json(&new.fuse_file_mounts))
     .bind(Json(&new.fuse_directory_mounts))
     .bind(Json(&new.creator))

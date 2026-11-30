@@ -80,6 +80,7 @@ pub mod files;
 
 pub mod answerers;
 pub mod deploy;
+pub mod effective;
 pub mod events;
 pub mod fuse;
 pub mod images;

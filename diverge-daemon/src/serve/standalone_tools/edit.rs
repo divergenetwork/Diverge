@@ -1,6 +1,6 @@
-//! Editing a tool: a patch to its name and its mounts —
-//! while its container runs, to its FUSE mounts alone, and only by
-//! addition.
+//! Editing a tool: a patch to its name, its own provider and its
+//! own mounts — while its container runs, to its FUSE mounts alone,
+//! and only by addition. Nothing of its template's is reached.
 
 use std::sync::Arc;
 
@@ -15,7 +15,7 @@ use crate::daemon::{Daemon, Kind};
 use crate::judge::{self, Standing, Who};
 use crate::serve::inner::{self, Checked, Mounted, Outcome, Which};
 use crate::serve::reply;
-use crate::store::{self, tools};
+use crate::store::{self, tools, tools_templates};
 
 /// Answer the edit and finish the scope.
 pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon: &Arc<Daemon>) {
@@ -31,10 +31,11 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 /// for a tool the grants do not reach; the `patch` error for a patch that could
 /// not be applied or a result that is not a tool's editable members;
 /// `Active` for a result that, while the tool's container runs,
-/// differs in anything but FUSE mounts added — the name, the volume
-/// mounts, a FUSE mount removed, replaced or reordered;
-/// the error for a provider that is not
-/// there, or volumes named on a tool pinned to no provider; `InUse` for a
+/// differs in anything but FUSE mounts added — the name, the
+/// provider, the volume mounts, a FUSE mount removed, replaced or
+/// reordered; the error for a provider that is not there, a provider
+/// named beside a template that names one, or volumes named with no
+/// provider in effect — see [`pin`](inner::pin); `InUse` for a
 /// name a standalone or a connected tool has, as
 /// [`tool_names`](crate::store::tool_names) states; else the tool as
 /// the result states, whole or not at all.
@@ -77,10 +78,13 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
     if !reaches(&mut tx, daemon, &standing, Over::Edit, &tool).await? {
         return Ok(Frame::Forbidden);
     }
-    let pinned = tool.provider.clone();
+    let Some(template) = tools_templates::by_id(&mut tx, &tool.template, false).await? else {
+        return Ok(Frame::Error(reply::failure(&"the tool's template is none the daemon has")));
+    };
     let current = Editable {
         name: tool.name.clone(),
-        volume_mounts: pinned.as_ref().map(|provider| provider.volume_mounts.clone()).unwrap_or_default(),
+        provider: tool.provider.clone(),
+        volume_mounts: tool.volume_mounts.clone(),
         fuse_file_mounts: tool.fuse_file_mounts.clone(),
         fuse_directory_mounts: tool.fuse_directory_mounts.clone(),
     };
@@ -88,13 +92,14 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
         Ok(result) => result,
         Err(what) => return Ok(Frame::Error(reply::patch(&what))),
     };
-    let mounts_changed = result.volume_mounts != current.volume_mounts
+    let mounts_changed = result.provider != current.provider
+        || result.volume_mounts != current.volume_mounts
         || result.fuse_file_mounts != current.fuse_file_mounts
         || result.fuse_directory_mounts != current.fuse_directory_mounts;
     let added = match &run {
         None => None,
         Some(_) => {
-            if result.name != current.name || result.volume_mounts != current.volume_mounts {
+            if result.name != current.name || result.provider != current.provider || result.volume_mounts != current.volume_mounts {
                 return Ok(Frame::Active);
             }
             match inner::additions(&current.fuse_file_mounts, &result.fuse_file_mounts, &current.fuse_directory_mounts, &result.fuse_directory_mounts) {
@@ -103,24 +108,17 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
             }
         }
     };
-    let provider = match pinned {
-        Some(mut provider) => {
-            provider.volume_mounts = result.volume_mounts;
-            Some(provider)
-        }
-        None => {
-            if !result.volume_mounts.is_empty() {
-                return Ok(Frame::Error(reply::failure(&"the tool is pinned to no provider, so no volume of one can be mounted")));
-            }
-            None
-        }
+    // What the result names is the tool's own, beside the template's.
+    let pin = match inner::pin(template.template.provider.as_ref(), result.provider.as_ref(), &result.volume_mounts) {
+        Ok(pin) => pin,
+        Err(why) => return Ok(Frame::Error(reply::failure(&why))),
     };
     if mounts_changed {
-        match inner::providers(&mut tx, provider.as_ref(), &result.fuse_file_mounts, &result.fuse_directory_mounts).await? {
+        match inner::providers(&mut tx, pin.as_ref(), &result.fuse_file_mounts, &result.fuse_directory_mounts).await? {
             Checked::Ok(()) => {}
             Checked::Error(error) => return Ok(Frame::Error(reply::failure(&error))),
         }
-        match inner::mounts(&mut tx, &standing, daemon, provider.as_ref(), &result.fuse_file_mounts, &result.fuse_directory_mounts).await? {
+        match inner::mounts(&mut tx, &standing, daemon, pin.as_ref(), &result.fuse_file_mounts, &result.fuse_directory_mounts).await? {
             Mounted::Ok => {}
             Mounted::Forbidden => return Ok(Frame::Forbidden),
             Mounted::Error(error) => return Ok(Frame::Error(reply::failure(&error))),
@@ -131,7 +129,8 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
         // Not running: the result is the tool, whole or not at all.
         let columns = tools::Columns {
             name: result.name,
-            provider,
+            provider: result.provider,
+            volume_mounts: result.volume_mounts,
             fuse_file_mounts: result.fuse_file_mounts,
             fuse_directory_mounts: result.fuse_directory_mounts,
         };
@@ -178,7 +177,8 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
         let mut tx = daemon.store.begin().await?;
         let columns = tools::Columns {
             name: current.name.clone(),
-            provider,
+            provider: current.provider,
+            volume_mounts: current.volume_mounts,
             fuse_file_mounts: made_files,
             fuse_directory_mounts: made_directories,
         };

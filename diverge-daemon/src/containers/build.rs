@@ -17,7 +17,7 @@ use super::fuse::Mounts;
 /// [`images::limits`](super::images::limits) sums what the image
 /// needs and what the template adds — with the template's id and the
 /// record's `index` among the records made from it, which
-/// the container is told at its registration; the pinned provider's volumes as the record names
+/// the container is told at its registration; the volumes of the provider in effect as the template and the record name
 /// them — a mount states which mode it means the volume to have,
 /// which the provider holds the volume to, refusing the run for one
 /// in another mode; and every FUSE mount under the id the daemon

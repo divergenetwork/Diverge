@@ -100,10 +100,13 @@ CREATE TABLE IF NOT EXISTS diverge.agents (
     template              TEXT NOT NULL,
     index                 BIGINT NOT NULL,
     name                  TEXT UNIQUE,
-    -- The provider it is pinned to and that provider's volumes
-    -- mounted, as the create named them. No account: an agent holds
-    -- none.
+    -- What the agent has beside its template: its own provider, an
+    -- identity, where the template names none; volume mounts on the
+    -- provider in effect; FUSE mounts. The template's own are the
+    -- template's, and are never copied here. No account: an agent
+    -- holds none.
     provider              JSONB,
+    volume_mounts         JSONB NOT NULL DEFAULT '[]',
     fuse_file_mounts      JSONB NOT NULL DEFAULT '[]',
     fuse_directory_mounts JSONB NOT NULL DEFAULT '[]',
     -- What its container declared it may ask of the daemon at its
@@ -131,9 +134,13 @@ CREATE TABLE IF NOT EXISTS diverge.agents (
 CREATE TABLE IF NOT EXISTS diverge.tools (
     id                    BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     template              TEXT NOT NULL,
+    -- What the tool has beside its template, as an agent's row has
+    -- it: its own provider, an identity, where the template names
+    -- none; volume mounts on the provider in effect; FUSE mounts.
     provider              JSONB,
     index                 BIGINT NOT NULL,
     name                  TEXT UNIQUE,
+    volume_mounts         JSONB NOT NULL DEFAULT '[]',
     fuse_file_mounts      JSONB NOT NULL DEFAULT '[]',
     fuse_directory_mounts JSONB NOT NULL DEFAULT '[]',
     -- What its container declared it may ask of the daemon at its

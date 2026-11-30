@@ -25,8 +25,9 @@ pub async fn tools_templates(conn: &mut PgConnection) -> Result<HashSet<String>,
 }
 
 /// Whether something names the remote daemon's record of the ID as the
-/// daemon it is on: a connected tool, or a FUSE mount of an agent's or
-/// a tool's whose volume is on that daemon. What refuses the record's
+/// daemon it is on: a connected tool, or a FUSE mount of an agent's, a
+/// tool's or a live template's whose volume is on that daemon. What
+/// refuses the record's
 /// delete. A record named only further along a route is not held by
 /// it — that record is the other daemon's to keep.
 pub async fn daemon(conn: &mut PgConnection, id: DaemonId) -> Result<bool, Error> {
@@ -34,7 +35,9 @@ pub async fn daemon(conn: &mut PgConnection, id: DaemonId) -> Result<bool, Error
     let row = sqlx::query(
         "SELECT EXISTS (SELECT 1 FROM diverge.connected_standalone_tools WHERE daemon = $1) \
          OR EXISTS (SELECT 1 FROM diverge.agents WHERE fuse_file_mounts @> $2 OR fuse_directory_mounts @> $2) \
-         OR EXISTS (SELECT 1 FROM diverge.tools WHERE fuse_file_mounts @> $2 OR fuse_directory_mounts @> $2) AS held",
+         OR EXISTS (SELECT 1 FROM diverge.tools WHERE fuse_file_mounts @> $2 OR fuse_directory_mounts @> $2) \
+         OR EXISTS (SELECT 1 FROM diverge.agents_templates WHERE NOT deleted AND (template->'fuse_file_mounts' @> $2 OR template->'fuse_directory_mounts' @> $2)) \
+         OR EXISTS (SELECT 1 FROM diverge.tools_templates WHERE NOT deleted AND (template->'fuse_file_mounts' @> $2 OR template->'fuse_directory_mounts' @> $2)) AS held",
     )
     .bind(daemons::to_column(id))
     .bind(Json(&mounts))

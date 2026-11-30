@@ -2,7 +2,7 @@
 
 use chrono::{DateTime, Utc};
 use diverge_sdk::daemon::creator::Creator;
-use diverge_sdk::daemon::endpoints::agents::create::client::request::{FuseMount, Provider};
+use diverge_sdk::daemon::endpoints::agents::create::client::request::{FuseMount, VolumeMount};
 use diverge_sdk::daemon::agent_log::Identity;
 use sqlx::Row as _;
 use sqlx::postgres::PgRow;
@@ -14,7 +14,7 @@ use diverge_sdk::shared::permission::Grant;
 
 /// The columns every tool query selects.
 pub(super) const SELECT: &str = "SELECT id, template, provider, index, name, \
-     fuse_file_mounts, fuse_directory_mounts, permissions, last_provider, last_deployed, last_active, tags, created, creator \
+     volume_mounts, fuse_file_mounts, fuse_directory_mounts, permissions, last_provider, last_deployed, last_active, tags, created, creator \
      FROM diverge.tools";
 
 /// The order: oldest first.
@@ -22,7 +22,8 @@ pub(super) const ORDER: &str = "ORDER BY created, id";
 
 /// The tool a row of [`SELECT`] holds.
 pub(super) fn tool(row: &PgRow) -> Result<Tool, Error> {
-    let provider: Option<Json<Provider>> = row.try_get("provider")?;
+    let provider: Option<Json<Identity>> = row.try_get("provider")?;
+    let Json(volume_mounts): Json<Vec<VolumeMount>> = row.try_get("volume_mounts")?;
     let index: i64 = row.try_get("index")?;
     let Json(fuse_file_mounts): Json<Vec<FuseMount>> = row.try_get("fuse_file_mounts")?;
     let Json(fuse_directory_mounts): Json<Vec<FuseMount>> = row.try_get("fuse_directory_mounts")?;
@@ -36,6 +37,7 @@ pub(super) fn tool(row: &PgRow) -> Result<Tool, Error> {
         provider: provider.map(|Json(provider)| provider),
         index: u64::try_from(index).unwrap_or(0),
         name: row.try_get("name")?,
+        volume_mounts,
         fuse_file_mounts,
         fuse_directory_mounts,
         permissions,

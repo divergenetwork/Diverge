@@ -26,7 +26,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 /// `Forbidden` with no `delete` grant at all; `NotFound`; `Forbidden`
 /// for a record the grants do not reach; `Enabled` while the
 /// record is enabled, since a delete stops no work; `InUse` while an
-/// agent or a tool is pinned to the provider or mounts its volumes;
+/// agent, a tool or a live template names the provider or mounts its volumes;
 /// else the record and its volumes' tags gone, the book read again, and
 /// the lists told. The row is held for the transaction, so no pin lands
 /// between the check and the delete.
