@@ -5,6 +5,9 @@ files:
   request: diverge-sdk-rs/src/shared/containers/registration/request/request.rs
   template: diverge-sdk-rs/src/shared/containers/dependencies/template.rs
   mount: diverge-sdk-rs/src/shared/containers/dependencies/mount.rs
+  provider: diverge-sdk-rs/src/daemon/endpoints/agents/create/client/request/provider.rs
+  volume_mount: diverge-sdk-rs/src/daemon/endpoints/agents/create/client/request/volume_mount.rs
+  fuse_mount: diverge-sdk-rs/src/daemon/endpoints/agents/create/client/request/fuse_mount.rs
 ---
 
 ```text
@@ -19,16 +22,18 @@ files:
   answered while the channel is open.
 - **`dependencies`.** An array of dependency tool templates, in the
   order the program declared them; absent when empty. Each is an
-  object of exactly four members, and two further that may be
+  object of exactly four members, and five further that may be
   absent: `image`, an object of `digest` and `references` as the
   [request](../../../../02_containers.tools.run/01_Request/) of a tools run
   names one; `extra_memory` and `extra_disk`, each a whole number of
   bytes; `arguments`, any JSON value, the `arguments` of that
-  request; and `fuse_file_mounts` and
-  `fuse_directory_mounts`, arrays of mounts, each absent when empty.
+  request; `provider`, an object, absent when the template names no
+  provider; `fuse_file_mounts` and `fuse_directory_mounts`, arrays of
+  volume mounts, each absent when empty; and
+  `agent_fuse_file_mounts` and `agent_fuse_directory_mounts`, arrays
+  of agent mounts, each absent when empty.
   A template carries no permissions: the tool's own program declares
-  them at the tool's own registration. The volumes of a tools run are
-  not here: the client chooses them. The server relays every member
+  them at the tool's own registration. The server relays every member
   and reads none.
 - **The image of a template.** The image a template names is a
   dependency tool's: the `type` of its
@@ -42,18 +47,40 @@ files:
   [registration request](../../../../02_containers.tools.run/04_Server%20Channels/16_Registration/01_Request/)
   of a tools run states. The server relays the array as the proxy
   sent it and reads none of it.
-- **The mounts.** Each mount of `fuse_file_mounts` and of
-  `fuse_directory_mounts` is an object of `agent_path` and
+- **The provider.** `provider` is an object of `identity` and
+  `volume_mounts`. `identity` is an object of `issuer` and `subject`,
+  both strings: the provider the client runs the tool on, as the
+  client names it. `volume_mounts` is an array of objects, each of
+  `volume_name`, a string; `volume_relative_path`, an array of path
+  components; `volume_mode`, a volume mode; `overlay_disk`, a whole
+  number of bytes, present exactly when the mode is `ephemeral`; and
+  `container_path`, an array of path components. Each names a volume
+  of that provider mounted in the tool container.
+- **The volume mounts.** Each mount of `fuse_file_mounts` and of
+  `fuse_directory_mounts` is an object of `provider`, an identity;
+  `volume_name`; `volume_relative_path`; `volume_mode`;
+  `overlay_disk`; and `container_path`, each as a member of
+  `volume_mounts` states it; and of `daemon`, a string, and `route`,
+  an array of strings, each absent when the volume is the client's
+  own. Each names a file or a directory of a volume served live at a
+  path of the tool container.
+- **The agent mounts.** Each mount of `agent_fuse_file_mounts` and of
+  `agent_fuse_directory_mounts` is an object of `agent_path` and
   `tool_path`, both arrays of path components: a file or a directory
   of the agent container served live at a path of the
-  tool container. The server reads no document for a template, and
-  refuses no template for its mounts.
+  tool container.
+- **What the server does with them.** The server reads no document
+  for a template, and refuses no template for its provider or for its
+  mounts. Whether a provider, a volume or a mount named is one the
+  client deploys is the client's to decide, and the client's refusal
+  is the registration's [error](../02_Response/).
 - **The id of a template.** A template has no name. The client names
   a dependency by the template's id: the lowercase hexadecimal
   SHA-256 of the template as compact JSON with absent members
   omitted, the image's `references` absent too, the keys of every
   object sorted bytewise at every depth, the `arguments` and every
-  object inside them included, and the mounts included. One image under different names is one
+  object inside them included, and the provider and every mount
+  included. One image under different names is one
   template. Two templates with one id are one dependency.
 - **Malformed.** A channel request whose payload does not decode as
   stated is answered by a channel response finish that no channel
@@ -81,4 +108,22 @@ and by `diverge-sdk-rs/src/shared/containers/dependencies/mount.rs`:
 
 ```rust
 {{ mount }}
+```
+
+and by `diverge-sdk-rs/src/daemon/endpoints/agents/create/client/request/provider.rs`:
+
+```rust
+{{ provider }}
+```
+
+and by `diverge-sdk-rs/src/daemon/endpoints/agents/create/client/request/volume_mount.rs`:
+
+```rust
+{{ volume_mount }}
+```
+
+and by `diverge-sdk-rs/src/daemon/endpoints/agents/create/client/request/fuse_mount.rs`:
+
+```rust
+{{ fuse_mount }}
 ```
