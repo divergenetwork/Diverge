@@ -63,9 +63,10 @@ diverge run agents connect list-tools '{"agent":{"name":"echo"}}'
 
 ### Tool templates
 
-The same shape as an agent template (`image`, `extra_memory` and `extra_disk` in bytes, `arguments`;
-id = SHA-256 of the canonical JSON; image references not in the hash; cannot be
-edited) with one difference:
+The same shape as an agent template (`image`, `extra_memory` and `extra_disk` in bytes, `arguments`, and
+optionally `provider` with its `volume_mounts`, `fuse_file_mounts` and `fuse_directory_mounts`, which every
+tool made from the template gets; id = SHA-256 of the canonical JSON; image references not in the hash;
+cannot be edited) with one difference:
 
 - `"type":"tool"`, and nothing beside it. Agent templates and tool templates are two namespaces; an id of
   one is not found by the other family.
@@ -131,8 +132,9 @@ credentials: say `false` unless you need them.
 ### Create, get, list, edit, delete, tag
 
 `standalone-tools create` takes exactly what `agents create` takes: `template` (required), optional `name`,
-`provider` (pin + `volume_mounts`), `fuse_file_mounts`,
-`fuse_directory_mounts`. Mount shapes and rules are the agents' own, a FUSE mount of a volume on another
+and the tool's own beside its template's: `provider` (an identity, only when the template names none),
+`volume_mounts`, `fuse_file_mounts`, `fuse_directory_mounts`. All of these are added to what the template
+says and replace none of it. Mount shapes and rules are the agents' own, a FUSE mount of a volume on another
 daemon and the `mount_lost` end included: see the `diverge-agents` skill's `references/mounts.md`. Answers `"created"`, `"in_use"` (the name is a standalone or connected tool's
 already), `"forbidden"`, `{"error":…}`. A create runs nothing.
 
@@ -150,7 +152,9 @@ diverge run standalone-tools delete '{"tool":{"name":"chat"}}'               # "
   `attached_agent_templates`, `permissions`, `tags`. Filters: `names`, `templates`, `creators`, `modes`,
   `active`, `deployed`, `attached_agent_instances` (agent names; attached to every one),
   `attached_agent_templates`, `all_tags`, `any_tags`, `created_from`, `created_to`, `count`.
-- `edit` is a JSON Patch over `name`, `volume_mounts`, `fuse_file_mounts`, `fuse_directory_mounts`.
+- `edit` is a JSON Patch over the tool's own `name`, `provider`, `volume_mounts`, `fuse_file_mounts`,
+  `fuse_directory_mounts`; nothing its template names can be edited. `provider` can be set, changed or
+  cleared only when the template names none.
   Answers `"edited"`, `"not_found"`, `"in_use"`, `"active"`. While the container runs, only FUSE
   mounts appended are accepted; anything else is `"active"`. An eager tool that is attached is always
   running, so detach it and wait until nothing holds it and `idle_seconds` have passed before any other edit.

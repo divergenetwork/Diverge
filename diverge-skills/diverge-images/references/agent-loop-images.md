@@ -158,7 +158,8 @@ Minimal template body:
 }
 ```
 
-The bundle is mounted on the **agent**, not the template:
+The bundle is mounted by naming the provider that holds it and the volume, on the template (so every
+agent of it has the bundle) or on the agent's create:
 `volume_mounts: [{"volume_name":"models","volume_relative_path":["lfm3-1.7b"],"volume_mode":"persistent","container_path":["models","lfm3-1.7b"]}]`.
 The image states `"memory":536870912`; with this `extra_memory` the container's memory limit is the
 sum, 8589934592 bytes (8 GiB). It is a starting point; the 1.7B LUT8 stack measures ~3.5 GB on disk.

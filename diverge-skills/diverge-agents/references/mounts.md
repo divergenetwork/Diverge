@@ -1,15 +1,31 @@
-# Agent mounts: provider pin, volume mounts, FUSE mounts
+# Agent mounts: the provider, volume mounts, FUSE mounts
 
-The same four members appear on `agents create` and `standalone-tools create`, and in the editable document
-of `agents edit` and `standalone-tools edit`. Volumes themselves (create, list, modes, resize) are in
+Agents and standalone tools work the same way here. Volumes themselves (create, list, modes, resize) are in
 `diverge-storage`.
+
+## Where a provider and mounts are named
+
+| | on the template | on the agent or tool (create, edit) |
+|---|---|---|
+| provider | `provider.identity`, optional | `provider`, an identity; **only when the template names none** |
+| volume mounts | `provider.volume_mounts` | `volume_mounts`, on whichever provider is in effect |
+| FUSE mounts | `fuse_file_mounts`, `fuse_directory_mounts` | the same two members |
+| can it change | never; it is part of the template's hash | yes, by an edit |
+
+- **What a create or an edit names is added, never substituted.** The mounts a container has are its
+  template's, in order, then its own. An edit can add to and remove from the container's own; it cannot
+  reach the template's.
+- **The provider in effect** is the template's if it names one, else the container's own, else none (the
+  daemon picks one at each start).
+- A create or an edit that names a `provider`, for a template that already names one, is an error.
+- A template that names a provider or a mount is checked when it is created, exactly as a create's own are.
 
 ## Two ways a volume reaches a container
 
 | | volume mount | FUSE mount |
 |---|---|---|
-| where it is stated | `provider.volume_mounts` on the create | `fuse_file_mounts` / `fuse_directory_mounts` on the create |
-| whose volume | only the provider the container is pinned to | any provider the daemon knows, or a volume on another daemon; each mount names its own |
+| where it is stated | `provider.volume_mounts` on a template, `volume_mounts` on a create | `fuse_file_mounts` / `fuse_directory_mounts` on either |
+| whose volume | only the provider in effect for the container | any provider the daemon knows, or a volume on another daemon; each mount names its own |
 | how it is served | mounted directly by that provider | every read and write is forwarded by the daemon to the volume's provider, live, nothing buffered |
 | cost | none | one round trip per file operation |
 | pins the container | yes, to that provider | no |
@@ -18,7 +34,9 @@ of `agents edit` and `standalone-tools edit`. Volumes themselves (create, list, 
 Use a volume mount for working data. Use a FUSE mount to reach a volume on another provider, or to mount a
 single file (for example a credential file a vendor CLI rewrites).
 
-## Pinning and volume mounts
+## The provider and volume mounts
+
+On a template, the provider and its volume mounts are one member:
 
 ```json
 "provider": {
@@ -34,9 +52,20 @@ single file (for example a credential file a vendor CLI rewrites).
 }
 ```
 
-- `identity`: the provider as the daemon knows it, `{"issuer","subject"}` (see `diverge run providers list`,
-  `diverge-daemons`). A provider the daemon does not know is the create's error.
-- `volume_mounts` may be empty: that pins the agent and mounts nothing.
+On a create, they are two members, and `provider` is the identity alone:
+
+```json
+"provider": {"issuer": "https://identity.diverge.network", "subject": "ronald.provider"},
+"volume_mounts": [
+  {"volume_name": "notes", "volume_relative_path": [], "volume_mode": "persistent", "container_path": ["data"]}
+]
+```
+
+- The identity is the provider as the daemon knows it, `{"issuer","subject"}` (see `diverge run providers
+  list`, `diverge-daemons`). A provider the daemon does not know is the create's error.
+- A provider with no volume mounts fixes where the container runs and mounts nothing.
+- A create's `volume_mounts` are volumes of the provider in effect, so they work with a template's
+  provider too. With no provider in effect, naming one is the create's error.
 - `volume_name`: the volume's name in that provider's listing. Needs the `mount` grant over the volume.
 - `volume_relative_path`: components into the volume; `[]` is the volume itself.
 - `volume_mode`: `persistent`, `ephemeral` or `read_only`. It states the mode the mount **expects** the
@@ -48,8 +77,8 @@ single file (for example a credential file a vendor CLI rewrites).
   refuses the start if the room is not there. A write past it fails inside the container with "no space
   left"; `0` makes the volume unwritable.
 - `container_path`: components from the container's root. Never the root (`[]` is refused).
-- Without `provider`, the daemon chooses a provider at each start and the agent mounts no volume. Its state
-  is then only its conversation, which the daemon keeps.
+- With no provider on the template or the agent, the daemon chooses a provider at each start and the agent
+  mounts no volume. Its state is then only its conversation, which the daemon keeps.
 
 ## FUSE mounts
 
@@ -111,10 +140,10 @@ single file (for example a credential file a vendor CLI rewrites).
 
 ## Editing mounts
 
-The editable document is:
+The editable document holds only the agent's own. What its template names is not in it:
 
 ```json
-{"name": "echo", "volume_mounts": [], "fuse_file_mounts": [], "fuse_directory_mounts": []}
+{"name": "echo", "provider": null, "volume_mounts": [], "fuse_file_mounts": [], "fuse_directory_mounts": []}
 ```
 
 ```bash
@@ -125,13 +154,18 @@ diverge run agents edit '{"agent":{"name":"echo"},"patch":[
     "volume_name":"shared","volume_relative_path":[],"volume_mode":"read_only","container_path":["shared"]}}
 ]}'
 
-# replace all volume mounts (agent must be stopped, and must be pinned to a provider)
+# replace the agent's own volume mounts (agent must be stopped, and a provider must be in effect)
 diverge run agents edit '{"agent":{"name":"echo"},"patch":[
   {"op":"replace","path":"/volume_mounts","value":[
     {"volume_name":"notes","volume_relative_path":[],"volume_mode":"persistent","container_path":["data"]}]}
 ]}'
 
-# remove the first FUSE file mount; drop the name
+# set the agent's own provider (agent must be stopped; only when the template names none)
+diverge run agents edit '{"agent":{"name":"echo"},"patch":[
+  {"op":"replace","path":"/provider","value":{"issuer":"https://identity.diverge.network","subject":"ronald.provider"}}
+]}'
+
+# remove the agent's first own FUSE file mount; drop the name
 diverge run agents edit '{"agent":{"name":"echo"},"patch":[
   {"op":"remove","path":"/fuse_file_mounts/0"},
   {"op":"replace","path":"/name","value":null}
@@ -142,6 +176,11 @@ diverge run agents edit '{"agent":{"name":"echo"},"patch":[
   (`/list/-` appends; `~1` escapes `/`). The first failing operation fails the whole patch.
 - A running container accepts only FUSE mounts appended; the edit answers once the provider has mounted
   them. Anything else answers `"active"`.
-- The pinned provider cannot be changed or added by an edit. An agent created without `provider` can never
-  get `volume_mounts`; create a new agent instead.
+- The agent's own `provider` can be set, changed or cleared (`null`) while it is stopped, when its template
+  names none. After a change, its own `volume_mounts` must be volumes of the new provider, or the edit is
+  refused; replace them in the same patch.
+- A template's provider and mounts cannot be changed or removed by any edit. For different ones, make a new
+  template and a new agent.
+- Indexes in a patch count the agent's own mounts only: `/fuse_file_mounts/0` is its first own mount, not
+  the template's first.
 - A mount named anew needs the `mount` grant over its volume, beside `edit` over the agent.

@@ -1,14 +1,14 @@
 ---
 name: diverge-agents
-description: Diverge agents through the `diverge run agents` commands — agent templates (`agents templates create|get|list|delete|tag|untag`; the template body with image, extra_memory, extra_disk, arguments; the required `arguments` choice on `get` and `list`; the template id as a hash), agents (`agents create|get|list|edit|delete|tag|untag`, provider pin, volume mounts, FUSE mounts), asking an agent something with `agents message` (`type` `chat`: content blocks, delivery order, idle stop and restart; `type` `structured_decisions`: a prompt and typed questions — noul, choice, score — answered with numbers in the log; `watch` to get back the agent's log for that request), MCP as an agent (`agents connect list-tools|call-tool|list-resources|read-resource`), files in an agent's container (`agents filetree|download|upload|transfer`), `agents exec`, `agents terminal`, agent references (`{"name":…}` vs `{"template":…,"index":…}`), and the agent lifecycle its log shows (deployed, active, inactive, undeployed). Load it when asked to make, run, message, inspect, change, debug or delete a Diverge agent or agent template.
+description: Diverge agents through the `diverge run agents` commands — agent templates (`agents templates create|get|list|delete|tag|untag`; the template body with image, extra_memory, extra_disk, arguments, and an optional provider and mounts; the required `arguments` choice on `get` and `list`; the template id as a hash), agents (`agents create|get|list|edit|delete|tag|untag`, the agent's own provider and extra mounts beside its template's), asking an agent something with `agents message` (`type` `chat`: content blocks, delivery order, idle stop and restart; `type` `structured_decisions`: a prompt and typed questions — noul, choice, score — answered with numbers in the log; `watch` to get back the agent's log for that request), MCP as an agent (`agents connect list-tools|call-tool|list-resources|read-resource`), files in an agent's container (`agents filetree|download|upload|transfer`), `agents exec`, `agents terminal`, agent references (`{"name":…}` vs `{"template":…,"index":…}`), and the agent lifecycle its log shows (deployed, active, inactive, undeployed). Load it when asked to make, run, message, inspect, change, debug or delete a Diverge agent or agent template.
 ---
 
 # Diverge agents
 
 An **agent** is one container the daemon runs on a provider: an agent-loop program (a model harness, a
 script, or a person answering through a tool) that takes messages and answers them, calling the MCP tools the daemon
-serves it. An agent is made from an **agent template** (image, limits, arguments), which is
-held by its hash, plus what is the agent's own: a name, a provider and mounts. The daemon keeps the agent's record and its whole conversation (its log); the container itself only runs
+serves it. An agent is made from an **agent template** (image, limits, arguments, and optionally a provider and mounts), which is
+held by its hash, plus what is the agent's own: a name, and whatever it adds beside its template (a provider if the template names none, and extra mounts). The daemon keeps the agent's record and its whole conversation (its log); the container itself only runs
 while there is work for it.
 
 Everything here is one request per command: `diverge run agents <leaf> '<JSON body>'`. Every answer is one
@@ -43,8 +43,9 @@ An object with members of both forms is malformed. A template is always named by
 
 ## Agent templates
 
-A template is everything every agent made from it shares. It names no provider, no mounts and no name, so it
-can be shared between daemons and hashes the same anywhere.
+A template is everything every agent made from it shares. It may name the provider they all run on and
+mounts they all have; those are fixed with it. A template that names neither can be shared between daemons
+and hashes the same anywhere; one that names a provider belongs to the daemon that knows that provider.
 
 ```bash
 diverge run agents templates create '{
@@ -64,11 +65,23 @@ diverge run agents templates create '{
 | `extra_disk` | Bytes, required: what the container may write over its image beyond what the image's `DIVERGE.md` says it needs. The limit is the sum of the image's `disk` and this. `0` is what the image needs and no more. Mounted volumes are not counted. |
 | `arguments` | Any JSON value, handed to the image's program verbatim. Its shape is the image's own: read the image's `DIVERGE.md` (`diverge run images read --info`, see `diverge-images`). A credential the image needs is a member of them (the `openrouter` image's `api_key`), so anyone who may see the template's arguments sees it. |
 
-A template has exactly these five members. It has no `description`, no `memory` and no `disk`: the image's
+Three more members are optional, and are what every agent made from the template gets:
+
+| member | meaning |
+|---|---|
+| `provider` | `{"identity":{"issuer","subject"},"volume_mounts":[…]}`: the one provider every agent of the template runs on, and that provider's volumes mounted in each. Absent, the template names none, and each agent may name its own. |
+| `fuse_file_mounts`, `fuse_directory_mounts` | files or directories of any provider's volume, served live through the daemon, mounted in every agent of the template. |
+
+These are part of the hash: the same image on two providers is two templates. They can never be changed;
+an agent can only add mounts beside them. A template that names any of them is checked when it is created:
+the provider must be one the daemon knows, each volume must be listed, and you need `mount` over each volume.
+Mount shapes and rules are in [references/mounts.md](references/mounts.md).
+
+A template has no `description`, no `memory` and no `disk`: the image's
 own `DIVERGE.md` states its description and the memory and disk it needs.
 
 Answers: `{"created":"<id>"}`, `{"exists":"<id>"}` (the same template was made before; not a failure),
-`"forbidden"`, `{"error":…}`. The image is not checked here; `agents create` checks it, and refuses a template whose image is not an agent image. The **id** is the lowercase hex SHA-256 of the template's canonical JSON
+`"forbidden"`, `{"error":…}`. The image is not checked here (only a provider and mounts, where the template names them); `agents create` checks it, and refuses a template whose image is not an agent image. The **id** is the lowercase hex SHA-256 of the template's canonical JSON
 (64 characters). Capture it:
 
 ```bash
@@ -117,25 +130,30 @@ Tags are the caller's, not in the hash. Deleting a template removes its tool att
 # minimal: runs on whichever provider the daemon chooses, mounts nothing
 diverge run agents create "{\"template\":\"$TPL\",\"name\":\"echo\"}"
 
-# fuller: pinned to a provider, one volume mounted
+# fuller: the template names no provider, so the agent names its own and mounts one volume there
 diverge run agents create '{
   "template": "<id>",
   "name": "researcher",
-  "provider": {
-    "identity": {"issuer": "https://identity.diverge.network", "subject": "ronald.provider"},
-    "volume_mounts": [
-      {"volume_name": "notes", "volume_relative_path": [], "volume_mode": "persistent", "container_path": ["data"]}
-    ]
-  }
+  "provider": {"issuer": "https://identity.diverge.network", "subject": "ronald.provider"},
+  "volume_mounts": [
+    {"volume_name": "notes", "volume_relative_path": [], "volume_mode": "persistent", "container_path": ["data"]}
+  ]
 }'
 ```
 
+Everything a create names beside `template` and `name` is **added to** what the template says, and replaces
+none of it.
+
 - `template` (required): an agent template id of the caller's. A tool template's id is an error.
 - `name` (optional): unique among the caller's agents; taken → `"in_use"`.
-- `provider`: pins the agent to one provider (by `{"issuer","subject"}`) and mounts that provider's volumes.
-  Absent, the daemon picks a provider at each start and the agent mounts no volume.
-- `fuse_file_mounts`, `fuse_directory_mounts`: files or directories of any provider's volume, served live
-  through the daemon. A mount that names a `daemon` reaches a volume on another daemon.
+- `provider`: the agent's own provider, by `{"issuer","subject"}`. Allowed only when the template names no
+  provider; with a template that names one it is an error. Absent, and the template naming none, the daemon
+  picks a provider at each start.
+- `volume_mounts`: extra volumes of the provider in effect (the template's, or the agent's own), mounted
+  after the template's. With no provider in effect, naming one is an error.
+- `fuse_file_mounts`, `fuse_directory_mounts`: extra files or directories of any provider's volume, served
+  live through the daemon, mounted after the template's. A mount that names a `daemon` reaches a volume on
+  another daemon.
 
 Mount shapes, rules and edit patches are in [references/mounts.md](references/mounts.md). There is no
 environment, entrypoint or port to set: the mounts and the template's arguments are the only provisioning.
@@ -170,8 +188,9 @@ and inactive (held by a use, or idling before it is stopped).
 
 ## Editing
 
-An edit is a JSON Patch (RFC 6902) applied to the agent's editable document: `name`, `volume_mounts`,
-`fuse_file_mounts`, `fuse_directory_mounts`. Applied whole or not at all.
+An edit is a JSON Patch (RFC 6902) applied to the agent's editable document: `name`, `provider`,
+`volume_mounts`, `fuse_file_mounts`, `fuse_directory_mounts`. The document holds only the agent's own:
+what its template names is not in it and cannot be edited. Applied whole or not at all.
 
 ```bash
 diverge run agents edit '{"agent":{"name":"echo"},"patch":[{"op":"replace","path":"/name","value":"echo-2"}]}'
@@ -183,9 +202,11 @@ Answers: `"edited"`, `"not_found"`, `"in_use"` (the new name is another agent's)
 - While the container is **running**, the only change accepted is FUSE mounts appended to either list
   (`"path":"/fuse_file_mounts/-"`); they are mounted into the running container. Anything else answers
   `"active"`: wait until the agent is undeployed (about `idle_seconds` after its last use) and ask again.
-- The template, image, limits, arguments and pinned provider never change. For different arguments, make a
-  new template and a new agent.
-- An agent pinned to no provider cannot be given `volume_mounts`.
+- Nothing the template says ever changes: image, limits, arguments, and its provider and mounts where it
+  names them. For different ones, make a new template and a new agent.
+- The agent's own `provider` can be set, changed or cleared (`null`) while the container is not running, and
+  only when the template names none. Its `volume_mounts` must then be volumes of the new provider.
+- With no provider in effect, the agent cannot be given `volume_mounts`.
 
 ## Deleting, tagging
 
@@ -528,8 +549,8 @@ changed. A list is never partially forbidden: it sends only what the account's `
 
 ## Reference files
 
-- [references/mounts.md](references/mounts.md) — provider pin, volume mounts, FUSE file and directory mounts,
-  volume modes, edit patches for mounts.
+- [references/mounts.md](references/mounts.md) — a template's provider and mounts, an agent's own beside
+  them, volume mounts, FUSE file and directory mounts, volume modes, edit patches for mounts.
 - [references/answers.md](references/answers.md) — every leaf with its body and every answer it can print.
 
 ## Not verified

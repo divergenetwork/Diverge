@@ -1,51 +1,68 @@
 # Mounting volumes into agents and tools
 
-A container reaches a volume through a mount stated on the **create** of the agent or the standalone
-tool (or a later edit of it; see `diverge-agents` / `diverge-tools` for those commands). A template
-never names a volume or a provider: templates are shareable, and a provider is one daemon's
-acquaintance. Naming a volume in any mount takes the `mount` grant over that volume, beside the grant
-over the container.
+A container reaches a volume through a mount. Mounts are stated in two places:
+
+- on the **template**, which may name the one provider every container made from it runs on, that
+  provider's volumes, and FUSE mounts. These are every such container's, and never change.
+- on the **create** of the agent or the standalone tool (or a later edit of it; see `diverge-agents` /
+  `diverge-tools` for those commands), which adds its own beside the template's and replaces none of it.
+
+The mounts a container has are the template's, in order, then its own. Naming a volume in any mount takes
+the `mount` grant over that volume, beside the grant over the template or the container.
 
 There are two kinds of mount. Choose by where the volume lives and what you need.
 
 | | volume mount | FUSE mount |
 |---|---|---|
-| stated in | `provider.volume_mounts` | `fuse_file_mounts`, `fuse_directory_mounts` |
-| which volumes | only volumes of the **one provider the container is pinned to** | a file or a directory of **any** provider's volume, or of a volume on **another daemon** |
+| stated in | `provider.volume_mounts` on a template; `volume_mounts` on a create | `fuse_file_mounts`, `fuse_directory_mounts` on either |
+| which volumes | only volumes of the **one provider the container runs on** (the template's, or the container's own where the template names none) | a file or a directory of **any** provider's volume, or of a volume on **another daemon** |
 | how it is served | the provider mounts the volume's filesystem directly | every read, write, listing, rename is one ask, forwarded by the daemon to the volume's provider |
 | cost | native filesystem speed | a round trip per operation |
 | typical use | data, workspaces, caches | a credential file or directory a vendor CLI rewrites; state shared across providers |
 
-## Volume mounts (`provider`)
+## Volume mounts (`provider`, `volume_mounts`)
+
+On a create, for a template that names no provider:
 
 ```json
 {
   "template": "<template id>",
   "name": "worker",
-  "provider": {
-    "identity": { "issuer": "https://identity.diverge.network", "subject": "ronald.provider" },
-    "volume_mounts": [
-      { "volume_name": "data",   "volume_relative_path": [],          "volume_mode": "persistent", "container_path": ["data"] },
-      { "volume_name": "models", "volume_relative_path": ["llama"],   "volume_mode": "read_only",  "container_path": ["opt", "models"] }
-    ]
-  }
+  "provider": { "issuer": "https://identity.diverge.network", "subject": "ronald.provider" },
+  "volume_mounts": [
+    { "volume_name": "data",   "volume_relative_path": [],          "volume_mode": "persistent", "container_path": ["data"] },
+    { "volume_name": "models", "volume_relative_path": ["llama"],   "volume_mode": "read_only",  "container_path": ["opt", "models"] }
+  ]
+}
+```
+
+On a template, the provider and its volume mounts are one member, beside `image` and the rest:
+
+```json
+"provider": {
+  "identity": { "issuer": "https://identity.diverge.network", "subject": "ronald.provider" },
+  "volume_mounts": [
+    { "volume_name": "data", "volume_relative_path": [], "volume_mode": "persistent", "container_path": ["data"] }
+  ]
 }
 ```
 
 | member | meaning |
 |---|---|
-| `provider.identity` | the one provider the container runs on, as `diverge run providers list` reports it. A provider the daemon does not know is the create's error |
+| `provider` | the one provider the container runs on, as `diverge run providers list` reports it: `{"issuer","subject"}` on a create, `{"identity":{…},"volume_mounts":[…]}` on a template. A provider the daemon does not know is the create's error. A create that names one, for a template that already names one, is an error |
 | `volume_name` | a volume of **that** provider, by the name its listing gives |
 | `volume_relative_path` | components from the volume's root; `[]` mounts the volume itself, anything else a subdirectory |
 | `volume_mode` | the mode the mount **expects** the volume to be in (`persistent`, `ephemeral`, `read_only`). It does not set the mode |
 | `overlay_disk` | bytes the container may write into the volume. **Present exactly when `volume_mode` is `ephemeral`**, absent otherwise; either way round wrong is the create's error. Reserved on the provider from the same room as the container's `disk` |
 | `container_path` | components from the container's root. `[]` (the root) is refused |
 
-- With `provider` present and `volume_mounts` empty, the container is pinned to that provider and
-  mounts nothing.
-- With `provider` absent, the daemon chooses a provider at each start (the one with the most room
-  first) and the container mounts no volume.
-- Mounts are applied in order.
+- With a provider named and no volume mounts, the container runs on that provider and mounts nothing.
+- With no provider on the template or the create, the daemon chooses a provider at each start (the one
+  with the most room first), and the container can have no volume mount: naming one is an error.
+- A create's `volume_mounts` are volumes of whichever provider is in effect, the template's included.
+- A container's own provider can be changed by an edit while it is not running, when the template names
+  none. Its own volume mounts must then be volumes of the new provider.
+- Mounts are applied in order: the template's, then the container's own.
 
 ## FUSE mounts (`fuse_file_mounts`, `fuse_directory_mounts`)
 
@@ -183,10 +200,10 @@ diverge run volumes create "{\"provider\":$P,\"name\":\"dataset\",\"bytes\":1073
 diverge run volumes upload --path ./data "{\"kind\":\"directory\",\"volume\":{\"provider\":$P,\"name\":\"dataset\"},\"path\":[],\"files\":[\"train.csv\",\"README.md\"]}"
 diverge run volumes edit "{\"volume\":{\"provider\":$P,\"name\":\"dataset\"},\"patch\":[{\"op\":\"replace\",\"path\":\"/mode\",\"value\":\"read_only\"}]}"
 
-# an agent pinned to the provider, mounting both
-diverge run agents create "{\"template\":\"<id>\",\"name\":\"alice\",\"provider\":{\"identity\":$P,\"volume_mounts\":[
+# an agent on the provider, mounting both (its template names no provider)
+diverge run agents create "{\"template\":\"<id>\",\"name\":\"alice\",\"provider\":$P,\"volume_mounts\":[
   {\"volume_name\":\"ws-alice\",\"volume_relative_path\":[],\"volume_mode\":\"persistent\",\"container_path\":[\"workspace\"]},
-  {\"volume_name\":\"dataset\",\"volume_relative_path\":[],\"volume_mode\":\"read_only\",\"container_path\":[\"data\"]}]}}"
+  {\"volume_name\":\"dataset\",\"volume_relative_path\":[],\"volume_mode\":\"read_only\",\"container_path\":[\"data\"]}]}"
 
 # later, with the agent idle (stopped), look at what it wrote
 diverge run volumes filetree "{\"volume\":{\"provider\":$P,\"name\":\"ws-alice\"},\"path\":[]}"

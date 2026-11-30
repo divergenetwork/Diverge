@@ -226,18 +226,22 @@ destination is judged by its own grant (`upload` over a destination volume).
 
 ## Mounting a volume into an agent or a tool
 
-Mounts are stated on the **create** of an agent or a tool (or a later edit), never on a template.
-Naming a volume in a mount takes the `mount` grant over it. Two ways:
+Mounts are stated in two places. A **template** may name a provider and mounts, which every agent or
+tool made from it gets and which never change. The **create** of an agent or a tool (or a later edit) adds
+its own beside them. Naming a volume in a mount takes the `mount` grant over it, wherever it is named. Two
+ways:
 
-1. **Volume mount** — the container is pinned to the volume's provider and the volume is mounted
-   directly:
+1. **Volume mount** — the container runs on the volume's provider and the volume is mounted directly.
+   On a create, when the template names no provider:
 
    ```json
    {"template":"<id>","name":"worker",
-    "provider":{"identity":{"issuer":"…","subject":"ronald.provider"},
-      "volume_mounts":[{"volume_name":"data","volume_relative_path":[],
-                        "volume_mode":"persistent","container_path":["data"]}]}}
+    "provider":{"issuer":"…","subject":"ronald.provider"},
+    "volume_mounts":[{"volume_name":"data","volume_relative_path":[],
+                      "volume_mode":"persistent","container_path":["data"]}]}
    ```
+
+   On a template the two are one member: `"provider":{"identity":{…},"volume_mounts":[…]}`.
 
 2. **FUSE mount** — a file or a directory of *any* provider's volume, served live across the daemon:
 

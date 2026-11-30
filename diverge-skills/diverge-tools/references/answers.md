@@ -13,7 +13,7 @@ or `"template"`.
 
 | leaf | body | answers |
 |---|---|---|
-| `create` | `type:"tool"`, `image`, `extra_memory`, `extra_disk`, `arguments` | `{"created":"<id>"}`, `{"exists":"<id>"}` |
+| `create` | `type:"tool"`, `image`, `extra_memory`, `extra_disk`, `arguments`, optional `provider` (`{identity, volume_mounts}`), `fuse_file_mounts`, `fuse_directory_mounts` | `{"created":"<id>"}`, `{"exists":"<id>"}` |
 | `get` | `{"id","arguments":<bool>}` (required; `true` needs the `arguments` grant, else `"forbidden"`) | `{"found":{id, created, creator, tags, template}}`, `"not_found"` |
 | `list` (`--watch`) | `arguments` (required bool; `true` is `"forbidden"` unless the grant reaches every template shown), `ids`, `creators`, `in_use`, `all_tags`, `any_tags`, `created_from`, `created_to`, `count` | `{"added":…}`…, `"listed"`; with `--watch` also `{"changed":…}`, `{"removed":…}` |
 | `delete` | `{"id"}` | `"deleted"`, `"not_found"`, `"in_use"` |
@@ -24,7 +24,7 @@ or `"template"`.
 
 | leaf | flags | body | answers |
 |---|---|---|---|
-| `create` | | `template`, optional `name`, `provider`, `fuse_file_mounts`, `fuse_directory_mounts` | `"created"`, `"in_use"`; `{"error":{"kind":"image",…}}` when the template's image has no valid `DIVERGE.md` the daemon can find; `{"error":…}` also when that document's `type` is not `standalone_tool` |
+| `create` | | `template`, optional `name`, and the tool's own beside the template's: `provider` (an identity; only when the template names none), `volume_mounts`, `fuse_file_mounts`, `fuse_directory_mounts` | `"created"`, `"in_use"`; `{"error":{"kind":"image",…}}` when the template's image has no valid `DIVERGE.md` the daemon can find; `{"error":…}` also when that document's `type` is not `standalone_tool` |
 | `get` | | `{"tool":<tool>}` | `{"found":<item>}`, `"not_found"` |
 | `list` | `--watch` | filter + `count` | `{"added":<item>}`…, `"listed"`; with `--watch` also `{"changed"}`, `{"removed"}` |
 | `edit` | | `{"tool":<tool>,"patch":[…]}` | `"edited"`, `"not_found"`, `"active"`, `"in_use"` |

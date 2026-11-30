@@ -178,7 +178,7 @@ Pitfalls, all of which stop running work:
 - **`disable` takes down every run on the provider** (`reason: "provider_disabled"`), stops the dial and
   refuses a dial in. `enable` dials or admits it again; containers start again on their next use.
 - **`delete` stops nothing and so refuses to**: it answers `enabled` unless the record is disabled first,
-  and `in_use` while any agent or tool is pinned to the provider or mounts its volumes. Deleting also
+  and `in_use` while any agent, tool or template names the provider or mounts its volumes. Deleting also
   drops the tags the daemon kept on that provider's volumes.
 - `enabled` is changed only by `enable` / `disable`, and tags only by `tag` / `untag`, never by `edit`.
 - Grants: `get`, `list`, `edit`, `enable`, `disable`, `delete` over providers, and the tagging shape; a
@@ -453,7 +453,7 @@ Grants needed:
 ## 5b. Mounting a volume that is on another daemon
 
 An agent or a standalone tool on this daemon can FUSE-mount a file or a directory of a volume that belongs
-to a provider of **another daemon's**. The mount entry names the remote daemon:
+to a provider of **another daemon's**. The mount entry, on its create or on its template, names the remote daemon:
 
 ```json
 "fuse_directory_mounts": [
