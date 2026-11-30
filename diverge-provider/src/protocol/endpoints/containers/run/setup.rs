@@ -183,6 +183,9 @@ where
         }
     };
 
+    // The id is in the directory BEFORE the registration tells it to the
+    // caller: a request that names it — a transfer, an exposure — finds
+    // the container however soon after the id it arrives.
     let id = Directory::mint();
     directory.insert(id.clone(), Arc::clone(client_identity), R::TOOL, proxy.clone()).await;
     let removal = Release::new({

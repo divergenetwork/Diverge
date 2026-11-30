@@ -27,7 +27,11 @@
 //!    be running it: a container the connector is not running, and an
 //!    id under which nothing runs, are refused alike,
 //!    `{"kind":"missing"}`. A container that is an agent's is refused
-//!    `{"kind":"invalid"}`: an agent has neither door.
+//!    `{"kind":"invalid"}`: an agent has neither door. A container is
+//!    running from the moment the provider first sends its id on its
+//!    run's scope until that run ends: a request naming the id is not
+//!    refused `missing` for following the id closely, and a request
+//!    naming the id of a run that has ended is refused `missing`.
 //! 5. **The exposure is the scope.** The exposure begins with
 //!    `Exposed` and ends with the scope. The scope ends at the
 //!    connector's [`Cancel`](client::channel_request::Frame::Cancel),
