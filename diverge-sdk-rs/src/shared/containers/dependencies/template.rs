@@ -5,6 +5,7 @@ use serde_json::Value;
 
 use super::Mount;
 use super::super::request::Image;
+use crate::daemon::endpoints::agents::create::client::request::{FuseMount, Provider};
 
 /// One tool container an agent's program depends on: everything the
 /// caller needs to deploy it that the tool's image does not say for
@@ -16,13 +17,22 @@ use super::super::request::Image;
 /// arguments are here, member for member. The limits are the image's
 /// own — the `memory` and the `disk` of its
 /// [document](crate::shared::containers::info::Document) — and what
-/// this adds to each. The mounts are not the caller's volumes — a
-/// volume is named in the caller's own listing, and a tool that named
-/// one would be dictating the caller's storage — but the AGENT's own
-/// files and directories, each a path in the agent container served
-/// live at a path in the tool container: the caller serves the agent
-/// container, a `containers::fuse_serve` of the path, and mounts the
-/// tool, a `fuse::mount` answered from it.
+/// this adds to each. The mounts are of two kinds, and a declaration
+/// may name both:
+///
+/// 1. **The caller's volumes.** A [`provider`](Self::provider) the
+///    tool runs on with the volumes of it the tool mounts, and files
+///    and directories of providers' volumes served live over FUSE —
+///    [`fuse_file_mounts`](Self::fuse_file_mounts) and
+///    [`fuse_directory_mounts`](Self::fuse_directory_mounts) — each
+///    named as a daemon's own tool template names it.
+/// 2. **The agent's own files and directories.**
+///    [`agent_fuse_file_mounts`](Self::agent_fuse_file_mounts) and
+///    [`agent_fuse_directory_mounts`](Self::agent_fuse_directory_mounts),
+///    each a path in the agent container served live at a path in the
+///    tool container: the caller serves the agent container, a
+///    `containers::fuse_serve` of the path, and mounts the tool, a
+///    `fuse::mount` answered from it.
 ///
 /// # What the image says, and this does not
 ///
@@ -41,23 +51,47 @@ use super::super::request::Image;
 /// So two agents that declare one image declare one kind of tool, and
 /// no declaration says of an image what the image does not.
 ///
-/// # The mounts are a lazy tool's of one agent
+/// # The agent's mounts are a lazy tool's of one agent
 ///
-/// A mount is the declaring agent's own path, so there must be one
-/// agent whose path it is, and that agent's run must be the tool's:
-/// only an image whose `mode` is `lazy` and whose `scope` is
-/// `instance` is declared with any. A declaration that names a mount
-/// of an image of any other mode or scope is the registration's
+/// An agent mount is the declaring agent's own path, so there must be
+/// one agent whose path it is, and that agent's run must be the
+/// tool's: only an image whose `mode` is `lazy` and whose `scope` is
+/// `instance` is declared with any. A declaration that names an agent
+/// mount of an image of any other mode or scope is the registration's
 /// error.
+///
+/// # The volumes are any tool's
+///
+/// A provider and a volume mount are declared of an image of any
+/// mode and any scope. The rules, each the registration's error where
+/// it is not kept:
+///
+/// 1. **A provider only with volume mounts.** A
+///    [`provider`](Self::provider) with no volume mount is refused. A
+///    tool that names a provider runs on it and on no other; a tool
+///    that names none runs where the caller chooses.
+/// 2. **What is named exists.** The provider, and the provider of
+///    every FUSE mount, is one the caller knows; every volume named is
+///    one its provider lists when the agent registers; every volume is
+///    served as the mount asks; and a mount of a volume on another
+///    daemon names a record the caller has.
+/// 3. **No permission is asked.** Naming a volume here takes no
+///    `mount` over it, and naming another daemon's takes no `relay`
+///    over its record: a declaration is the image's, and is deployed
+///    as declared.
+/// 4. **Held while declared.** A volume, a provider and another
+///    daemon's record that the template names are in use for as long
+///    as some agent's latest registration declares the template, and
+///    none is deleted until no agent's does: an agent that registers
+///    again without it, or is deleted, declares it no longer.
 ///
 /// What the tool may ask of the caller is not here: the tool's own
 /// program declares it at its registration, every time it starts, as a
 /// standalone tool's does — see the `permissions` of the
 /// [`register`](crate::container_proxy::inside::register) answer.
 ///
-/// There are no instructions. What a declaration cannot say — the
-/// provider the tool runs on, the volumes it is given — is the
-/// caller's, and the caller needs no prose to choose it. The daemon's
+/// There are no instructions: everything the caller deploys is a
+/// field, and the caller needs no prose to choose it. The daemon's
 /// own tool templates are another thing: a record the daemon keeps,
 /// named by a hash, made by a request, of a standalone tool's image;
 /// this is what an agent's program declares and a caller deploys.
@@ -95,20 +129,39 @@ pub struct Template {
     /// The arguments the tool container is registered with — the
     /// `arguments` of the run request that makes it, verbatim.
     pub arguments: Value,
+    /// The one provider the tool container runs on, and the volumes of
+    /// that provider it mounts: see [`Provider`]. Named only with at
+    /// least one volume mount. Absent, the caller chooses a provider
+    /// at each start, and the tool mounts no volume of one directly.
+    /// Absent from the JSON when absent here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provider: Option<Provider>,
+    /// Files of providers' volumes served live across the caller,
+    /// mounted one each over FUSE into the tool container: see
+    /// [`FuseMount`]. Of an image of any mode and scope. Absent when
+    /// empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fuse_file_mounts: Vec<FuseMount>,
+    /// Directories of providers' volumes served live across the
+    /// caller, mounted one each over FUSE into the tool container: see
+    /// [`FuseMount`]. Of an image of any mode and scope. Absent when
+    /// empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fuse_directory_mounts: Vec<FuseMount>,
     /// Files of the agent container served live into the tool
     /// container, one each over FUSE: see [`Mount`]. The agent's path
     /// names a file; the tool's path is where it appears. Only of an
     /// image whose `mode` is `lazy` and whose `scope` is `instance`.
     /// Absent when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub fuse_file_mounts: Vec<Mount>,
+    pub agent_fuse_file_mounts: Vec<Mount>,
     /// Directories of the agent container served live into the tool
     /// container, one each over FUSE: see [`Mount`]. The agent's path
     /// names a directory, whose whole tree the tool sees; the tool's
     /// path is where it appears. Only of an image whose `mode` is
     /// `lazy` and whose `scope` is `instance`. Absent when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub fuse_directory_mounts: Vec<Mount>,
+    pub agent_fuse_directory_mounts: Vec<Mount>,
 }
 
 impl Template {
@@ -124,7 +177,7 @@ impl Template {
 
     /// Whether the template names any mount of the agent's files or
     /// directories: what only a lazy tool of one agent may.
-    pub fn mounts(&self) -> bool {
-        !(self.fuse_file_mounts.is_empty() && self.fuse_directory_mounts.is_empty())
+    pub fn agent_mounts(&self) -> bool {
+        !(self.agent_fuse_file_mounts.is_empty() && self.agent_fuse_directory_mounts.is_empty())
     }
 }

@@ -1,13 +1,15 @@
 //! One file, or one directory, of the agent container served live
-//! into the tool container.
+//! into the tool container: an agent mount.
 
 use serde::{Deserialize, Serialize};
 
 /// A path of the agent container, mounted at a path of the tool
 /// container over FUSE: source before destination, the order a mount
 /// reads in everywhere else. Which of the two it is — a file or a
-/// directory — is which list of the [`Template`](super::Template) it
-/// is on.
+/// directory — is which of the [`Template`](super::Template)'s two
+/// agent lists it is on, `agent_fuse_file_mounts` or
+/// `agent_fuse_directory_mounts`. A mount of a provider's volume is
+/// another thing, and is on the lists without `agent_`.
 ///
 /// The caller serves the agent container's path live — a
 /// `containers::fuse_serve` of it, or of the directory holding a file —

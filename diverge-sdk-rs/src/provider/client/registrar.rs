@@ -12,8 +12,9 @@ use crate::shared::permission::Grant;
 ///
 /// Each dependency is a tool container the caller runs — a
 /// `containers::tools::run` from the template's image, limits and
-/// arguments, the agent's own paths served into it as the template's
-/// mounts say, on the database and under the grants it names — and
+/// arguments, on the provider and with the volumes the template
+/// names, the agent's own paths served into it as the template's
+/// agent mounts say, on the database and under the grants it names — and
 /// serves to the container under the template's id among the MCP
 /// servers it answers the container's tool calls with. Each permission is a
 /// grant the container's program holds over the caller for the run,

@@ -4,7 +4,9 @@
 //! An AGENT container's program answers its registration with the tools
 //! it depends on — each a [`Template`]: a tool container the caller
 //! runs, by its image — a digest, and where its bytes may be fetched —
-//! what it is given beyond what the image needs, its arguments, and the agent's files and
+//! what it is given beyond what the image needs, its arguments, the
+//! provider it runs on and the volumes it mounts where it names them,
+//! and the agent's files and
 //! directories the caller serves live into a lazy tool of one agent —
 //! and named by its id, the hash of its
 //! canonical bytes, which the caller serves it to the program under.
