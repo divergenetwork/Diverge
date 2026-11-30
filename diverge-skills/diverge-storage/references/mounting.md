@@ -56,7 +56,11 @@ On a template, the provider and its volume mounts are one member, beside `image`
 | `overlay_disk` | bytes the container may write into the volume. **Present exactly when `volume_mode` is `ephemeral`**, absent otherwise; either way round wrong is the create's error. Reserved on the provider from the same room as the container's `disk` |
 | `container_path` | components from the container's root. `[]` (the root) is refused |
 
-- With a provider named and no volume mounts, the container runs on that provider and mounts nothing.
+- On a create, a provider named with no volume mounts means the container runs on that provider and
+  mounts nothing. On a template that is refused: a template names a provider only with at least one
+  volume mount.
+- A template's volumes must exist when the template is created, and the template holds them from then on:
+  `volumes delete` answers `"in_use"` until the template itself is deleted.
 - With no provider on the template or the create, the daemon chooses a provider at each start (the one
   with the most room first), and the container can have no volume mount: naming one is an error.
 - A create's `volume_mounts` are volumes of whichever provider is in effect, the template's included.

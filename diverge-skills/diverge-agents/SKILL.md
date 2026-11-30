@@ -69,12 +69,14 @@ Three more members are optional, and are what every agent made from the template
 
 | member | meaning |
 |---|---|
-| `provider` | `{"identity":{"issuer","subject"},"volume_mounts":[…]}`: the one provider every agent of the template runs on, and that provider's volumes mounted in each. Absent, the template names none, and each agent may name its own. |
+| `provider` | `{"identity":{"issuer","subject"},"volume_mounts":[…]}`: the one provider every agent of the template runs on, and that provider's volumes mounted in each. `volume_mounts` must not be empty: a template names a provider only for its volumes. Absent, the template names none, and each agent may name its own. |
 | `fuse_file_mounts`, `fuse_directory_mounts` | files or directories of any provider's volume, served live through the daemon, mounted in every agent of the template. |
 
 These are part of the hash: the same image on two providers is two templates. They can never be changed;
 an agent can only add mounts beside them. A template that names any of them is checked when it is created:
-the provider must be one the daemon knows, each volume must be listed, and you need `mount` over each volume.
+the provider must be one the daemon knows, each volume must exist, and you need `mount` over each volume.
+From then on the template holds those volumes: `volumes delete` answers `"in_use"` until the template is
+deleted, even if no agent was ever made from it.
 Mount shapes and rules are in [references/mounts.md](references/mounts.md).
 
 A template has no `description`, no `memory` and no `disk`: the image's

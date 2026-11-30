@@ -52,7 +52,10 @@ use crate::daemon::endpoints::agents::create::client::request::{FuseMount, Image
 /// edit after; one that names a provider leaves no such choice. What
 /// a create adds is added beside the template's, never in place of
 /// it: the mounts a container has are the template's, in order, and
-/// its own after them. A template that names a provider, or a mount,
+/// its own after them. Every volume a template names exists when the
+/// template is made, the caller holding `mount` over it, and is held
+/// by the template until the template is deleted: a delete of the
+/// volume before then is refused. A template that names a provider, or a mount,
 /// is one daemon's: a provider is named by how that daemon came to
 /// know it. A template that names none travels, and hashes the same
 /// anywhere.
@@ -117,7 +120,8 @@ pub struct Template<Type> {
     pub arguments: Value,
     /// The one provider every container made from the template runs
     /// on, and the volumes of that provider each mounts. See
-    /// [`Provider`].
+    /// [`Provider`]. Named only with at least one volume mount: a
+    /// provider with none is the create's error.
     ///
     /// Absent, the template names none: the agent's or the tool's
     /// create may name one, its edit may change it, and where neither

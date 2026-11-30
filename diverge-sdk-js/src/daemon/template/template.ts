@@ -17,7 +17,7 @@ export const members = {
   extra_disk: z.number().int().nonnegative(),
   /** What the image is told once, as the image defines it: any JSON, handed to the container and not read here. */
   arguments: z.json(),
-  /** The one provider every container made from the template runs on, with the volumes of that provider each mounts. Absent, the template names none, and a create may name one. Present, a create or an edit that names a provider of its own is refused. */
+  /** The one provider every container made from the template runs on, with the volumes of that provider each mounts. Named only with at least one volume mount; a provider with none is the create's error. Absent, the template names none, and a create may name one. Present, a create or an edit that names a provider of its own is refused. */
   provider: Provider.optional(),
   /** Files of providers' volumes mounted over FUSE into every container made from the template, before the create's own. */
   fuse_file_mounts: z.array(FuseMount).optional(),

@@ -38,8 +38,12 @@ pub struct Provider {
     /// daemon's listing from THAT provider. No mount's path, in any
     /// list of the template or of a create from it, is a prefix of
     /// another's: mounting INTO a directory the image owns is the
-    /// point, and mounts stacking on each other is not. Empty pins
-    /// the containers to the provider and mounts nothing.
+    /// point, and mounts stacking on each other is not. Empty is the
+    /// template create's error: a template names a provider only for
+    /// the volumes of it that it mounts. Every volume named is one the
+    /// provider lists when the template is made, and the template
+    /// holds it from then until the template is deleted: no volume a
+    /// live template names is deleted.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub volume_mounts: Vec<VolumeMount>,
 }

@@ -27,11 +27,20 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 /// there, the same id either way.
 ///
 /// What the template names of a provider and of mounts is checked
-/// before it is made, as an agent's or a tool's create checks its
-/// own: the provider and every mount's provider on record, every
-/// volume listed and served as the mount asks, and the caller holding
-/// `mount` over each. A template that names none of them is asked
-/// nothing.
+/// before it is made:
+///
+/// 1. A provider with no volume mount is the error: see
+///    [`anchored`](inner::anchored).
+/// 2. The provider and every mount's provider are on record, every
+///    volume named is one its provider lists now, and is served as
+///    the mount asks, as an agent's or a tool's create checks its
+///    own. A volume that does not exist is the error.
+/// 3. The caller holds `mount` over each volume named, else
+///    `Forbidden`.
+/// 4. A template that names none of them is asked nothing.
+///
+/// From its create until its delete the template holds every volume
+/// it names: see [`in_use`](crate::volumes::in_use).
 async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame, store::Error> {
     let mut tx = daemon.store.begin().await?;
     let Some(standing) = Standing::of(&mut tx, who).await? else {
@@ -41,6 +50,9 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
         return Ok(Frame::Forbidden);
     }
     let named = &frame.template;
+    if let Some(why) = inner::anchored(named.provider.as_ref()) {
+        return Ok(Frame::Error(reply::failure(&why)));
+    }
     match inner::providers(&mut tx, named.provider.as_ref(), &named.fuse_file_mounts, &named.fuse_directory_mounts).await? {
         Checked::Ok(()) => {}
         Checked::Error(error) => return Ok(Frame::Error(reply::failure(&error))),

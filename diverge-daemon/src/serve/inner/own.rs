@@ -4,6 +4,19 @@
 use diverge_sdk::daemon::agent_log::Identity;
 use diverge_sdk::daemon::endpoints::agents::create::client::request::{Provider, VolumeMount};
 
+/// Why a template's provider is not one a template may name, in a
+/// sentence, or `None` where it is. The rule: a template names a
+/// provider only for the volumes of it that it mounts, so a provider
+/// with no volume mount is refused. A template with no volume to
+/// mount names no provider, and leaves the provider to each record
+/// made from it.
+pub fn anchored(template: Option<&Provider>) -> Option<String> {
+    match template {
+        Some(provider) if provider.volume_mounts.is_empty() => Some("the template names a provider and mounts no volume of it, and a template names a provider only for its volumes".to_owned()),
+        _ => None,
+    }
+}
+
 /// The record's own provider and volume mounts, read against its
 /// template's provider: the pin a create or an edit is to check — the
 /// provider in effect, with the record's own volume mounts on it — or

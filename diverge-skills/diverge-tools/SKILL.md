@@ -64,8 +64,9 @@ diverge run agents connect list-tools '{"agent":{"name":"echo"}}'
 ### Tool templates
 
 The same shape as an agent template (`image`, `extra_memory` and `extra_disk` in bytes, `arguments`, and
-optionally `provider` with its `volume_mounts`, `fuse_file_mounts` and `fuse_directory_mounts`, which every
-tool made from the template gets; id = SHA-256 of the canonical JSON; image references not in the hash;
+optionally `provider` with its `volume_mounts` (never a provider alone), `fuse_file_mounts` and
+`fuse_directory_mounts`, which every tool made from the template gets and whose volumes the template holds
+until it is deleted; id = SHA-256 of the canonical JSON; image references not in the hash;
 cannot be edited) with one difference:
 
 - `"type":"tool"`, and nothing beside it. Agent templates and tool templates are two namespaces; an id of

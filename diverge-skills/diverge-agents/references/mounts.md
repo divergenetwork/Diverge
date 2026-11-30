@@ -18,7 +18,10 @@ Agents and standalone tools work the same way here. Volumes themselves (create, 
 - **The provider in effect** is the template's if it names one, else the container's own, else none (the
   daemon picks one at each start).
 - A create or an edit that names a `provider`, for a template that already names one, is an error.
-- A template that names a provider or a mount is checked when it is created, exactly as a create's own are.
+- A template that names a provider or a mount is checked when it is created, exactly as a create's own are:
+  every volume must exist then, and you need `mount` over each.
+- A template holds every volume it names until the template is deleted. Deleting such a volume answers
+  `"in_use"`, whether or not anything was made from the template.
 
 ## Two ways a volume reaches a container
 
@@ -63,7 +66,8 @@ On a create, they are two members, and `provider` is the identity alone:
 
 - The identity is the provider as the daemon knows it, `{"issuer","subject"}` (see `diverge run providers
   list`, `diverge-daemons`). A provider the daemon does not know is the create's error.
-- A provider with no volume mounts fixes where the container runs and mounts nothing.
+- On a create, a provider with no volume mounts fixes where the container runs and mounts nothing. On a
+  template that is refused: a template names a provider only together with at least one volume mount.
 - A create's `volume_mounts` are volumes of the provider in effect, so they work with a template's
   provider too. With no provider in effect, naming one is the create's error.
 - `volume_name`: the volume's name in that provider's listing. Needs the `mount` grant over the volume.
