@@ -10,6 +10,9 @@ importers:
 
   diverge-landing-web:
     dependencies:
+      '@fontsource/cascadia-code':
+        specifier: ^5.3.0
+        version: 5.3.0
       '@fontsource/inclusive-sans':
         specifier: ^5.3.0
         version: 5.3.0

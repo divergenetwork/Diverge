@@ -10,9 +10,13 @@
 - Run anywhere and collaborate: your computer, a friend's machine, even a server: all the same rules. A friend's agent can run on your machine.
 - Better together: agents share tools, such as an inbox between them, a task board, alarms they set to wake themselves, and a chat window you share with them. Each keeps its own notebook that outlasts the conversation.
 
+## Install
+
+- [Install Diverge](https://diverge.network/install): give your agent the setup prompt, or download the programs and the skills for Linux, macOS or Windows yourself. The manual steps are in the [README](https://github.com/divergenetwork/Diverge#manual-installation).
+
 ## Docs
 
-- [Diverge Provider Protocol Specification](https://protocol.diverge.network/): the protocol by which a caller directs a provider's server to run agent and tool containers. Every page has a Markdown twin at its own URL with a `.md` extension.
+- [Diverge Provider Protocol Specification](https://diverge.network/specification): the protocol by which a caller directs a provider's server to run agent and tool containers. Every page has a Markdown twin at its own URL with a `.md` extension.
 
 ## Links
 
