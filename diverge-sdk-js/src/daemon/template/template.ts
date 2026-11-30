@@ -71,12 +71,12 @@ function hashedMount(mount: FuseMount): FuseMount {
 }
 
 /** A list of FUSE mounts as an id hashes it: absent when empty. */
-function hashedMounts(mounts: readonly FuseMount[] | undefined): FuseMount[] | undefined {
+export function hashedMounts(mounts: readonly FuseMount[] | undefined): FuseMount[] | undefined {
   return mounts === undefined || mounts.length === 0 ? undefined : mounts.map(hashedMount);
 }
 
 /** A provider as an id hashes it: empty `volume_mounts` absent. */
-function hashedProvider(provider: Provider | undefined): Provider | undefined {
+export function hashedProvider(provider: Provider | undefined): Provider | undefined {
   if (provider === undefined) {
     return undefined;
   }

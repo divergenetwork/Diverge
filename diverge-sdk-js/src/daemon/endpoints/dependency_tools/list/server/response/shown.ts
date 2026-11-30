@@ -2,6 +2,8 @@
 
 import { z } from "zod";
 import { Mount } from "../../../../../../shared/containers/dependencies/mount.js";
+import { FuseMount } from "../../../../agents/create/client/request/fuse_mount.js";
+import { Provider } from "../../../../agents/create/client/request/provider.js";
 import { Image } from "../../../../../../shared/containers/request/image.js";
 
 /**
@@ -20,9 +22,15 @@ export const Shown = z.object({
   extra_disk: z.number().int().nonnegative(),
   /** The template's arguments, where the request said `"arguments": true`. Absent where it said `false`: absent is not shown, and never a template without arguments, which has none. */
   arguments: z.json().optional(),
+  /** The template's `provider`, with its volume mounts. Absent, the template names none. */
+  provider: Provider.optional(),
   /** The template's `fuse_file_mounts`. Absent when empty. */
-  fuse_file_mounts: z.array(Mount).optional(),
+  fuse_file_mounts: z.array(FuseMount).optional(),
   /** The template's `fuse_directory_mounts`. Absent when empty. */
-  fuse_directory_mounts: z.array(Mount).optional(),
+  fuse_directory_mounts: z.array(FuseMount).optional(),
+  /** The template's `agent_fuse_file_mounts`. Absent when empty. */
+  agent_fuse_file_mounts: z.array(Mount).optional(),
+  /** The template's `agent_fuse_directory_mounts`. Absent when empty. */
+  agent_fuse_directory_mounts: z.array(Mount).optional(),
 });
 export type Shown = z.infer<typeof Shown>;
