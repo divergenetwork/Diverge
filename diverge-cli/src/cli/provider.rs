@@ -639,7 +639,11 @@ async fn rate(
     }
 }
 
-/// What is wrong with an `expose` URL the provider does not take.
+/// What is wrong with an `expose` URL that ends with `/`.
+const EXPOSE_SLASH: &str = "the URL ends with `/`, which an expose URL does not: write it without the trailing slash";
+
+/// What is wrong with any other `expose` URL the provider does not
+/// take.
 const EXPOSE_URL: &str = "the URL is not an http or https URL with a host and with no user, query or fragment";
 
 /// What is wrong with an `expose` port that is the provider's own.
@@ -648,34 +652,33 @@ const EXPOSE_PORT: &str = "the port is the provider's own port, which exposures 
 /// `diverge provider expose …`: whether the provider serves, to the
 /// public, what the identities connected to it expose, and where. The
 /// `expose` section is the provider serving exposures, as `messages`
-/// is it relaying messages, by the same rules, less the defaults: the
-/// section's two settings have none.
+/// is it relaying messages, by the same rules:
 ///
 /// - `enabled` prints `true` where the section is there.
-/// - `enable --url <URL> --port <PORT>` writes the section with the
-///   two, both of which it requires. Where the section is there
-///   already, both are written over: an `enable` says the whole of
-///   the section.
+/// - `enable` makes the section with its defaults, the URL
+///   `http://localhost` and the port `80`, where it is absent; where
+///   it is there nothing is changed or written.
 /// - `disable` removes the section, and the URL and the port with it.
 /// - `url get` and `port get` each print the setting, or `null` where
 ///   the section is absent.
 /// - `url set` and `port set` each write the setting, and are refused
 ///   where the section is absent, [`Error::Disabled`].
-/// - A URL is one [`exposing::address`] reads, and a port is not the
-///   provider's own `port`: what the provider checks at its start is
-///   checked before it is written, and one that fails is refused,
-///   [`Error::Value`]. A later `port set` of the provider's own port
-///   to the expose port is not checked here: the provider refuses
-///   to start on it.
+/// - A URL a `set` writes is one [`exposing::address`] reads — which
+///   refuses one that ends with `/`, naming that — and a
+///   port one is not the provider's own `port`: what the provider
+///   checks at its start is checked before it is written, and one
+///   that fails is refused, [`Error::Value`]. An `enable` writes the
+///   defaults unchecked, and a later `port set` of the provider's own
+///   port is not checked against the expose port: the provider
+///   refuses to start on the two being one.
 /// - `enable`, `disable` and a `set` each hold the provider's lock
 ///   and are refused while it runs.
 pub async fn expose(root: &Path, action: Expose) -> Result<(), Error> {
     match action {
         Expose::Enabled => line(&read::<Config>(root, Which::Provider).await?.expose.is_some()).await,
-        Expose::Enable { url, port } => {
+        Expose::Enable => {
             provider(root, |config| {
-                exposed(config.port, &url, port)?;
-                config.expose = Some(expose_section::Expose { url, port });
+                config.expose.get_or_insert_with(expose_section::Expose::default);
                 Ok(())
             })
             .await
@@ -723,8 +726,10 @@ pub async fn expose(root: &Path, action: Expose) -> Result<(), Error> {
 /// Whether `url` and `port` are an `expose` section the provider
 /// whose own port is `own` starts with: see [`expose`].
 fn exposed(own: u16, url: &str, port: u16) -> Result<(), Error> {
-    if exposing::address(url).is_none() {
-        return Err(Error::Value(EXPOSE_URL));
+    match exposing::address(url) {
+        Ok(_) => {}
+        Err(exposing::Refused::Slash) => return Err(Error::Value(EXPOSE_SLASH)),
+        Err(exposing::Refused::Form) => return Err(Error::Value(EXPOSE_URL)),
     }
     if port == own {
         return Err(Error::Value(EXPOSE_PORT));

@@ -130,23 +130,11 @@ pub enum Expose {
     /// Print whether the provider serves exposures: `true` or
     /// `false`.
     Enabled,
-    /// Have the provider serve exposures: the section written, with
-    /// the URL and the port, which have no defaults; both are given.
-    /// Where the section is there already, both are written over.
-    /// Refused while the provider is running on the root: stop it
-    /// first.
-    Enable {
-        /// The URL that reaches the port from outside: `http` or
-        /// `https`, with a host, and with no user, query or fragment.
-        /// The provider serves plain HTTP; what stands in front of
-        /// the port, and whether that speaks TLS, is the operator's.
-        #[arg(long, value_name = "URL")]
-        url: String,
-        /// The TCP port exposures are served on, in plain HTTP. Not
-        /// the provider's own port.
-        #[arg(long, value_name = "PORT")]
-        port: u16,
-    },
+    /// Have the provider serve exposures: the section made, with its
+    /// defaults, the URL `http://localhost` and the port `80`.
+    /// Nothing changes where it is there already. Refused while the
+    /// provider is running on the root: stop it first.
+    Enable,
     /// Have the provider serve no exposures: the section removed,
     /// and its URL and port with it. Refused while the provider is
     /// running on the root: stop it first.
@@ -171,8 +159,10 @@ pub enum ExposeUrl {
     /// it first — where the URL is not one the provider takes, and
     /// while the provider is running on the root.
     Set {
-        /// The URL: `http` or `https`, with a host, and with no user,
-        /// query or fragment.
+        /// The URL that reaches the port from outside: `http` or
+        /// `https`, with a host, with no user, query or fragment, and
+        /// with no trailing slash. The provider serves plain HTTP; what stands in front of
+        /// the port, and whether that speaks TLS, is the operator's.
         #[arg(value_name = "URL")]
         value: String,
     },

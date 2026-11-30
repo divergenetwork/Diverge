@@ -46,8 +46,8 @@
 //! `provider images enabled|enable|disable` with `path get|set|delete`,
 //! `capacity get|set` and `capacity_used`, and
 //! `provider messages enabled|enable|disable` with its two numbers,
-//! and `provider expose enabled|enable|disable` with `url get|set`
-//! and `port get|set`;
+//! and `provider expose enabled|enable|disable` with its URL and its
+//! port, `url get|set` and `port get|set`;
 //! see [`cli::provider`]. The viewer's `port` and `redial` are read and
 //! written a setting at a time too; see [`cli::viewer`]. Its daemons
 //! are kept as the CLI's own are — `viewer daemons …`, `viewer default
