@@ -795,7 +795,7 @@ set in the template. There is no other place for one.
 
 Every agent-loop image accepts a `dependencies` argument: a list of dependency tool templates the
 daemon deploys and serves to the agent as MCP servers. Each entry is
-`{"image":{…},"extra_memory":N,"extra_disk":N,"arguments":{…}}`, and its image must be a `dependency_tool` image. It states no `mode` and no `scope`: the tool image's own document does. A credential a
+`{"image":{…},"extra_memory":N,"extra_disk":N,"arguments":{…}}`, optionally with a `provider` and volume mounts or mounts of the agent's own paths, and its image must be a `dependency_tool` image. It states no `mode` and no `scope`: the tool image's own document does. A credential a
 dependency needs is a member of its own `arguments`. Details and lifecycle are in `diverge-tools`; the entry shape is in
 [references/agent-loop-images.md](references/agent-loop-images.md).
 

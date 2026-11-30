@@ -16,7 +16,7 @@ the agent image's `DIVERGE.md` (`diverge run images read --info`, `diverge-image
   "extra_memory": 0,
   "extra_disk": 0,
   "arguments": {},
-  "fuse_directory_mounts": [{"agent_path": ["workspace"], "tool_path": ["workspace"]}]
+  "agent_fuse_directory_mounts": [{"agent_path": ["workspace"], "tool_path": ["workspace"]}]
 }
 ```
 
@@ -30,7 +30,7 @@ the agent image's `DIVERGE.md` (`diverge run images read --info`, `diverge-image
 ```
 
 The first is the `memory` image, whose `DIVERGE.md` says `"mode":"lazy","scope":"instance"`, so it may name
-a mount. The second is the `taskboard` image, whose document says `"mode":"eager","scope":"template"` and
+an agent mount. The second is the `taskboard` image, whose document says `"mode":"eager","scope":"template"` and
 `"memory":268435456`: with `"extra_memory":134217728` its container's memory limit is the sum, 402653184
 bytes.
 
@@ -39,14 +39,24 @@ bytes.
 | `image` | digest and references, as in any template. References are not in the id. The image must ship a valid `DIVERGE.md` that the daemon can read, and that document's `type` must be `dependency_tool`; otherwise the registration fails and the agent does not start. |
 | `extra_memory`, `extra_disk` | bytes, required: what the container gets beyond the `memory` and `disk` its image's document says it needs. The limit is the sum. `0` is what the image needs and no more. |
 | `arguments` | handed to the tool's program verbatim; the tool image's `DIVERGE.md` gives the schema. A credential the tool needs is a member of them. |
-| `fuse_file_mounts`, `fuse_directory_mounts` | optional. Allowed only where the tool image's document says `"mode":"lazy"` and `"scope":"instance"`; a declaration that names a mount of an image of any other mode or scope is refused. Each `{"agent_path":[…],"tool_path":[…]}`: a file or a directory of the **agent's** container served live into the tool's container. Nothing is copied; both containers see the same path while both run. Neither path may be the root. |
+| `provider` | optional: `{"identity":{"issuer","subject"},"volume_mounts":[…]}`, the one provider the tool runs on and that provider's volumes mounted in it, shaped as on an agent or tool template. `volume_mounts` must not be empty. Absent, the daemon picks a provider at each start. Allowed for any mode and scope. |
+| `fuse_file_mounts`, `fuse_directory_mounts` | optional: files or directories of any provider's **volume**, served live through the daemon, shaped as on an agent or tool template (`provider`, `volume_name`, `volume_relative_path`, `volume_mode`, `container_path`, and `overlay_disk` for an ephemeral volume). Allowed for any mode and scope. |
+| `agent_fuse_file_mounts`, `agent_fuse_directory_mounts` | optional. Allowed only where the tool image's document says `"mode":"lazy"` and `"scope":"instance"`; a declaration that names a mount of an image of any other mode or scope is refused. Each `{"agent_path":[…],"tool_path":[…]}`: a file or a directory of the **agent's** container served live into the tool's container. Nothing is copied; both containers see the same path while both run. Neither path may be the root. |
 
 There is no name and no description, and there is no `mode` and no `scope`: the tool image's own
 `DIVERGE.md` states those two (`"mode"`: `"lazy"`, or `"eager"`, held up as well while any
 agent is attached; `"scope"`: `"instance"` or `"template"`, how far the tool's container is shared). Read them with `diverge run images read --info`. The **id** is the lowercase hex SHA-256 of the
 template's canonical JSON: compact, keys sorted at every depth, absent members omitted, image references
-dropped, the mounts included. Declaring the same template twice in one list is refused. A
-dependency template cannot name the caller's volumes or a provider.
+dropped, the provider and every mount included. Declaring the same template twice in one list is refused.
+
+**Volumes of a dependency tool.** What `provider`, `fuse_file_mounts` and `fuse_directory_mounts` name is
+checked when the agent registers, not at any create: the provider must be one the daemon knows and each
+volume must exist, or the registration fails and the agent does not start (the reason is in its log). No
+`mount` grant is asked of anyone. For as long as some agent's latest registration declares the template,
+its volumes and its provider answer `"in_use"` to a delete, and `volumes get` lists the tool under `tools`.
+They are freed when every agent that declared it is deleted, or starts again without declaring it. A tool
+that names a provider runs only there; if that provider is not connected, the tool does not start. Losing a
+volume's FUSE serve ends the tool's run (`mount_lost`).
 
 ## Mode, scope, owner
 

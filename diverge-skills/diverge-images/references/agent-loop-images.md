@@ -41,7 +41,8 @@ One entry:
 | `image` | the tool's image, same shape as everywhere. It must be a `dependency_tool` image: an agent image or a `standalone_tool` image here fails the registration |
 | `extra_memory`, `extra_disk` | required, in bytes: what the tool container gets beyond the `memory` and `disk` its image's `DIVERGE.md` states. The container's limit is the sum; `0` is what the image needs and no more |
 | `arguments` | handed to the tool's program verbatim; what it may be is the tool image's `DIVERGE.md` schema. A credential the tool needs is a member of them |
-| `fuse_file_mounts`, `fuse_directory_mounts` | optional: the agent's own paths served into the tool (below) |
+| `provider`, `fuse_file_mounts`, `fuse_directory_mounts` | optional: the provider the tool runs on with its volume mounts, and FUSE mounts of providers' volumes, shaped as on an agent or tool template. Any mode and scope. See `diverge-tools` |
+| `agent_fuse_file_mounts`, `agent_fuse_directory_mounts` | optional: the agent's own paths served into the tool (below) |
 
 An entry states no `mode` and no `scope`. The tool image's own `DIVERGE.md` states both, and no entry
 says another: read them with `diverge run images read --info`.
@@ -52,12 +53,12 @@ deployed when the agent's container starts, or by the first thing that uses it. 
 it is one container for every agent that declares it, deployed by the first thing that uses it.
 
 Where the tool image's document says `"mode":"lazy"` and `"scope":"instance"`, and only there, an entry
-may mount the agent's own files, live over FUSE; an entry that names a mount of an image of any other
-mode or scope is refused:
+may mount the agent's own files, live over FUSE; an entry that names an agent mount of an image of any
+other mode or scope is refused:
 
 ```json
-"fuse_file_mounts":      [{ "agent_path": ["root", "notes.md"], "tool_path": ["data", "notes.md"] }],
-"fuse_directory_mounts": [{ "agent_path": ["workspace"],        "tool_path": ["workspace"] }]
+"agent_fuse_file_mounts":      [{ "agent_path": ["root", "notes.md"], "tool_path": ["data", "notes.md"] }],
+"agent_fuse_directory_mounts": [{ "agent_path": ["workspace"],        "tool_path": ["workspace"] }]
 ```
 
 `"mode":"eager"` in the tool image's document — made once when the first agent that declares it registers, and held

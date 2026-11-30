@@ -223,8 +223,15 @@ every tool of the same image. A `template` tool has no `instance` database.
   image fails the registration.
 - `extra_memory` and `extra_disk` are what the tool's container gets beyond what its image's document says
   it needs: the limit is the sum, and `0` is what the image needs and no more.
-- A declaration whose tool image says `"mode":"lazy"` and `"scope":"instance"` may also mount the agent's own paths live: `fuse_file_mounts` /
-  `fuse_directory_mounts`, each `{"agent_path":[…],"tool_path":[…]}`. No other dependency mounts anything of an agent's; a declaration that names a mount of an image of any other mode or scope is refused.
+- A declaration whose tool image says `"mode":"lazy"` and `"scope":"instance"` may also mount the agent's own paths live: `agent_fuse_file_mounts` /
+  `agent_fuse_directory_mounts`, each `{"agent_path":[…],"tool_path":[…]}`. No other dependency mounts anything of an agent's; a declaration that names an agent mount of an image of any other mode or scope is refused.
+- A declaration of **any** mode and scope may name the provider the tool runs on and volumes it mounts,
+  with the same members an agent or tool template uses: `provider` (`{"identity":{…},"volume_mounts":[…]}`,
+  never a provider alone) and `fuse_file_mounts` / `fuse_directory_mounts` of any provider's volume. They are
+  checked when the agent registers: an unknown provider or a volume that does not exist fails the agent's
+  start. No `mount` grant is needed. While some agent's latest registration declares the tool, those volumes
+  (and that provider) answer `"in_use"` to a delete; they are freed when every such agent is deleted or
+  registers again without declaring it.
 - Every registration **resets** what the agent depends on to exactly what it declared then. An eager tool no
   agent declares any more is undeployed once nothing else holds it and `idle_seconds` have passed; its record
   and its databases stay.

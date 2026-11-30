@@ -161,10 +161,12 @@ diverge run volumes delete '{"volume":{"provider":{…},"name":"data"}}'
 Irreversible: the content is gone. Answers: `"deleted"`, `"not_found"`, `"in_use"`, `"forbidden"`,
 `{"error":…}`. **`in_use`** means some agent or tool of the daemon's names the volume in its mounts —
 whether or not it is running — or an agent template or tool template names it, whether or not anything
-was made from that template, or a download, upload, transfer or FUSE serve is on it now. Find the mounters with
+was made from that template, or a dependency tool some agent currently declares names it, or a download, upload, transfer or FUSE serve is on it now. Find the mounters with
 `volumes get` (`agents`, `tools`), take the volume out of their mounts (an edit of the agent or tool)
 or delete them, and ask again. A template's mounts cannot be edited: a volume a template names is freed
-only by deleting the template (`volumes get` does not list templates; look in the template lists). To get space back and keep the name, delete and create. Grant:
+only by deleting the template (`volumes get` does not list templates; look in the template lists). A
+volume a dependency tool names is freed when every agent that declares that tool is deleted, or starts
+again without declaring it. To get space back and keep the name, delete and create. Grant:
 `delete`.
 
 ## Tag, untag
