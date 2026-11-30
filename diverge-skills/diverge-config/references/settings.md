@@ -86,6 +86,14 @@ volume and is not told it exists. An empty list is nobody.
 | `messages messages` | `30` | The most sends one identity makes in one window. At least `1`. |
 | `messages seconds` | `60` | The length of one window, in seconds. At least `1`. |
 
+### expose (off by default)
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `expose` | disabled | Whether the provider serves a tool's frontend or API to the public, for the identities connected to it. Disabled, it serves none, and exposing through it is answered unsupported. |
+| `expose url` | none; required | The address that reaches `expose port` from outside: `http` or `https`, with a host, and with no user, query or fragment. An exposed tool is reached at `<url>/<a part per identity>/<path>`. |
+| `expose port` | none; required | The port exposures are served on, in plain HTTP. TLS is the operator's to put in front. Not the provider's own port. |
+
 ---
 
 ## The CLI

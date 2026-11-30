@@ -108,7 +108,8 @@ always present), `accept_daemons`, `messageable`, `enabled`, `description`, `tag
   `store`, there when it keeps a Store, with `build` there when it builds and naming the `platforms` it
   builds for; and `registries`, the registries it pulls from), `volumes_persistent` / `volumes_ephemeral` /
   `volumes_read_only` (each an object of `create`, `mount`, `fuse_serve`, `mount_many`, `fuse_serve_many`,
-  `mount_and_fuse_serve`), and `messages` (present only when the provider relays direct messages). A member
+  `mount_and_fuse_serve`), `messages` (present only when the provider relays direct messages), and `expose`
+  (an empty object, present only when the provider serves frontends and APIs to the public). A member
   absent is the capability absent. The daemon asks a provider nothing its capabilities exclude.
 - `capacity` is the provider's latest answer, polled every ten seconds (fixed; not configurable):
   `volumes_disk`, `images_disk`, `container_memory`, `container_disk`, `fuse_disk`, in bytes.
