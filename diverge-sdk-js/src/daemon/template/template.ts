@@ -1,9 +1,11 @@
-// What an agent or a tool is made from, less its name, its provider
-// and its mounts.
+// What an agent or a tool is made from, less its name and what its
+// create adds.
 
 import { z } from "zod";
 import { sha256 } from "../../shared/canonical/index.js";
+import { FuseMount } from "../endpoints/agents/create/client/request/fuse_mount.js";
 import { Image, hashed as hashedImage } from "../endpoints/agents/create/client/request/image.js";
+import { Provider } from "../endpoints/agents/create/client/request/provider.js";
 
 /** The members every template has, beside its `type`. */
 export const members = {
@@ -15,6 +17,12 @@ export const members = {
   extra_disk: z.number().int().nonnegative(),
   /** What the image is told once, as the image defines it: any JSON, handed to the container and not read here. */
   arguments: z.json(),
+  /** The one provider every container made from the template runs on, with the volumes of that provider each mounts. Absent, the template names none, and a create may name one. Present, a create or an edit that names a provider of its own is refused. */
+  provider: Provider.optional(),
+  /** Files of providers' volumes mounted over FUSE into every container made from the template, before the create's own. */
+  fuse_file_mounts: z.array(FuseMount).optional(),
+  /** Directories of providers' volumes mounted over FUSE into every container made from the template, before the create's own. */
+  fuse_directory_mounts: z.array(FuseMount).optional(),
 };
 
 /** The members every template has, as a get or a list answers it: the same, the `arguments` optional. */
@@ -50,15 +58,49 @@ export function template<T extends z.ZodRawShape>(type: z.ZodObject<T>) {
 /** A template of any type, as `hashed` and `id` take one: what every template has, whatever its `type`. */
 export interface Template {
   readonly image: Image;
+  readonly provider?: Provider | undefined;
+  readonly fuse_file_mounts?: readonly FuseMount[] | undefined;
+  readonly fuse_directory_mounts?: readonly FuseMount[] | undefined;
   readonly [member: string]: unknown;
+}
+
+/** A FUSE mount as an id hashes it: an empty `route` absent. */
+function hashedMount(mount: FuseMount): FuseMount {
+  const { route, ...rest } = mount;
+  return route === undefined || route.length === 0 ? rest : { ...rest, route };
+}
+
+/** A list of FUSE mounts as an id hashes it: absent when empty. */
+function hashedMounts(mounts: readonly FuseMount[] | undefined): FuseMount[] | undefined {
+  return mounts === undefined || mounts.length === 0 ? undefined : mounts.map(hashedMount);
+}
+
+/** A provider as an id hashes it: empty `volume_mounts` absent. */
+function hashedProvider(provider: Provider | undefined): Provider | undefined {
+  if (provider === undefined) {
+    return undefined;
+  }
+  const { volume_mounts, ...rest } = provider;
+  return volume_mounts === undefined || volume_mounts.length === 0 ? rest : { ...rest, volume_mounts };
 }
 
 /**
  * The template as its id hashes it: the same, with the image's
- * references absent.
+ * references absent, and every member the daemon leaves out when
+ * empty left out — the provider's `volume_mounts`, either list of
+ * FUSE mounts, a FUSE mount's `route` — so that an empty list and an
+ * absent one are one template. A template that names no provider and
+ * no mount hashes as it did before those members were.
  */
 export function hashed<T extends Template>(template: T): T {
-  return { ...template, image: hashedImage(template.image) };
+  const { provider, fuse_file_mounts, fuse_directory_mounts, ...rest } = template;
+  const named = {
+    provider: hashedProvider(provider),
+    fuse_file_mounts: hashedMounts(fuse_file_mounts),
+    fuse_directory_mounts: hashedMounts(fuse_directory_mounts),
+  };
+  const present = Object.fromEntries(Object.entries(named).filter(([, value]) => value !== undefined));
+  return { ...rest, ...present, image: hashedImage(template.image) } as T;
 }
 
 /** The template's id: sixty-four lowercase hexadecimal characters. */
