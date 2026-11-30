@@ -42,8 +42,10 @@ struct Listener {
 /// The rules:
 ///
 /// 1. A request whose path is not an exposure's URL or beneath one —
-///    see [`route`] — or names an exposure that is not open, is
-///    answered `404`.
+///    see [`route`]: the configured URL's own path, where it has one,
+///    and then the three segments — or names an exposure that is not
+///    open, is answered `404`. A path without the URL's own path in
+///    front is not read as one with it.
 /// 2. A request to an exposure of a container's door is sent to that
 ///    door with the door's prefix, `/frontend` or `/api`, in front of
 ///    what follows the exposure's path, query included. A path the

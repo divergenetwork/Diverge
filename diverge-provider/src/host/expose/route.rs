@@ -21,10 +21,11 @@ pub struct Route<'a> {
 ///
 /// The rules:
 ///
-/// 1. Where `prefix` is not empty and `path` begins with it, followed
-///    by `/`, the prefix is taken off first: what stands in front of
-///    the port may hand a request on with the URL's own path or
-///    without it, and both are read alike.
+/// 1. `path` begins with `prefix`, matched by whole segments: the
+///    prefix, and then a `/`. The prefix is taken off. A path that
+///    does not begin with it is not one the provider serves: `None`.
+///    Where `prefix` is empty — the URL has no path of its own —
+///    nothing is taken off, and every path goes on to rule 2.
 /// 2. What remains is `/`, three segments none of which is empty, and
 ///    then nothing or a `/` and anything: the three segments are the
 ///    issuer, the subject and the exposure's path, and the rest is
@@ -32,10 +33,7 @@ pub struct Route<'a> {
 /// 3. Anything else names no exposure: `None`.
 pub fn route<'a>(prefix: &str, path: &'a str) -> Option<Route<'a>> {
     // Rule 1.
-    let path = match path.strip_prefix(prefix) {
-        Some(stripped) if !prefix.is_empty() && stripped.starts_with('/') => stripped,
-        _ => path,
-    };
+    let path = path.strip_prefix(prefix).filter(|stripped| stripped.starts_with('/'))?;
     // Rule 2.
     let after = path.strip_prefix('/')?;
     let (issuer, after) = after.split_once('/')?;

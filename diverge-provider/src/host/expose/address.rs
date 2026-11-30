@@ -14,8 +14,8 @@
 ///    and which has a host.
 /// 3. It has no user and no password, no query and no fragment.
 /// 4. What is kept is the URL as it was written.
-/// 5. Its path is the prefix a request's path may arrive with — see
-///    [`route`](super::route) — and is empty for a URL with none.
+/// 5. Its path is the prefix every request's path must begin with —
+///    see [`route`](super::route) — and is empty for a URL with none.
 pub fn address(url: &str) -> Result<(String, String), Refused> {
     // Rule 1.
     if url.ends_with('/') {
