@@ -82,6 +82,12 @@ pub(crate) trait Runs: Family {
     /// [`Own`] as the family spells it.
     type Ask<'a>: Encode + From<Own<'a>>;
 
+    /// Whether the family's containers are tools', and not agents':
+    /// what the [`Directory`](crate::protocol::directory::Directory)
+    /// keeps beside each container, for an exposure, which forwards
+    /// to a door only a tool's program has.
+    const TOOL: bool;
+
     /// Begin the container's proxy: the family's begin scope on the
     /// connection `proxy`, carrying the container's `arguments`,
     /// its `template`, the id of the template it is made from,

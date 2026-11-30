@@ -37,6 +37,8 @@
 //! one `provider.yaml`, [`crate::config`], read from the root the
 //! provider finds; the provider keeps its state under
 //! `<root>/provider/`.
+//! [`expose`] is the exposing port: plain HTTP on a port of its own,
+//! every request forwarded to what a connected identity exposed there.
 //! [`serve`] is the provider running: the pieces built once, a
 //! WebSocket accepted on its port or dialled to each peer it is told
 //! of, every connection handed to the protocol's dispatch, and the
@@ -49,6 +51,7 @@ pub use limit::*;
 pub mod authenticator;
 pub mod capacity_reporter;
 pub mod container_deployer;
+pub mod expose;
 pub mod image_manager;
 pub mod image_registry;
 pub mod registry_client;

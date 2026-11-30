@@ -59,6 +59,14 @@ pub enum Error {
     Deployer(container_deployer::Error),
     /// The port could not be bound.
     Bind(io::Error),
+    /// The `expose` section's `url` is not an absolute `http` or
+    /// `https` URL with a host and with no user, no query and no
+    /// fragment.
+    ExposeUrl(String),
+    /// The `expose` section's `port` is the provider's own port.
+    ExposePort(u16),
+    /// The exposing port could not be bound.
+    ExposeBind(io::Error),
     /// The listener stopped on its own.
     Serve(io::Error),
     /// The scratch directory for ephemeral serves could not be made
@@ -88,6 +96,9 @@ impl fmt::Display for Error {
             Error::Registry(error) => write!(f, "the image registry could not start: {error}"),
             Error::Deployer(error) => write!(f, "the deployer could not be made: {error}"),
             Error::Bind(error) => write!(f, "the port could not be bound: {error}"),
+            Error::ExposeUrl(url) => write!(f, "the expose url `{url}` is not an http or https URL with a host and with no user, query or fragment"),
+            Error::ExposePort(port) => write!(f, "the expose port {port} is the provider's own port"),
+            Error::ExposeBind(error) => write!(f, "the expose port could not be bound: {error}"),
             Error::Serve(error) => write!(f, "the listener stopped: {error}"),
             Error::Scratch(error) => write!(f, "the scratch directory could not be made ready: {error}"),
         }
@@ -116,6 +127,8 @@ impl std::error::Error for Error {
             Error::RegistryClient(_) => None,
             Error::Deployer(error) => Some(error),
             Error::Bind(error) => Some(error),
+            Error::ExposeUrl(_) | Error::ExposePort(_) => None,
+            Error::ExposeBind(error) => Some(error),
             Error::Serve(error) => Some(error),
             Error::Scratch(error) => Some(error),
         }

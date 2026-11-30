@@ -135,6 +135,8 @@ impl Family for Agents {
 impl Runs for Agents {
     type Ask<'a> = ask::Frame<'a>;
 
+    const TOOL: bool = false;
+
     fn begin(proxy: &Handle, arguments: Value, template: String, which: shared::containers::request::Which, image: shared::containers::request::Image) -> impl Future<Output = Result<Begun, Error>> + Send {
         let proxy = proxy.clone();
         async move {

@@ -147,6 +147,8 @@ impl Family for Tools {
 impl Runs for Tools {
     type Ask<'a> = ask::Frame<'a>;
 
+    const TOOL: bool = true;
+
     fn begin(proxy: &Handle, arguments: Value, template: String, which: shared::containers::request::Which, image: shared::containers::request::Image) -> impl Future<Output = Result<Begun, Error>> + Send {
         let proxy = proxy.clone();
         async move {

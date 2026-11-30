@@ -184,7 +184,7 @@ where
     };
 
     let id = Directory::mint();
-    directory.insert(id.clone(), Arc::clone(client_identity), proxy.clone()).await;
+    directory.insert(id.clone(), Arc::clone(client_identity), R::TOOL, proxy.clone()).await;
     let removal = Release::new({
         let directory = Arc::clone(directory);
         let id = id.clone();

@@ -32,9 +32,10 @@ const KEY_SETS: std::time::Duration = std::time::Duration::from_secs(15 * 60);
 /// identities, and an issuer's keys are cached for every handshake.
 /// The stop is made, and the pieces are built around it by
 /// [`Provider::start`]; one task per
-/// peer of `outgoing` dials; the port is listened on until
+/// peer of `outgoing` dials; the port is listened on — and, on a
+/// provider with an `expose` section, the exposing port beside it — until
 /// the signal or the route sends the stop, and then, in order: the
-/// listener drains; every session, accepted or dialled, is dropped on
+/// listener drains, and the exposing port's with it; every session, accepted or dialled, is dropped on
 /// the same stop, so every socket closes; every dial task is ended;
 /// every container and loop mount of this provider is swept away; on
 /// macOS and Windows the podman machine, which is the provider's own,
@@ -64,7 +65,14 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
     for peer in peers {
         dials.spawn(dial(Arc::clone(&provider), peer));
     }
-    let listening = pin!(listen(Arc::clone(&provider), port, provider.stop.subscribe()));
+    // The provider's port and, on a provider that exposes, the
+    // exposing port: one future, over when both are, and failed as
+    // soon as either is.
+    let listening = pin!(async {
+        future::try_join(listen(Arc::clone(&provider), port, provider.stop.subscribe()), provider.expose(provider.stop.subscribe()))
+            .await
+            .map(|((), ())| ())
+    });
     let signal = pin!(shutdown());
     let outcome = match future::select(listening, signal).await {
         Either::Left((outcome, _)) => outcome,

@@ -132,7 +132,11 @@
 //! to find the connection to its proxy.
 //! [`acceptors`] is its twin for daemons: every daemon accepting
 //! connections through the provider, by identity, which a
-//! `daemons::connect` on any connection finds. [`listables`] is
+//! `daemons::connect` on any connection finds. [`exposures`] is
+//! another: every path exposed through the provider, by its
+//! identity's base URL, which an `expose::run` on any connection
+//! enters and the provider's own listener finds — the listener
+//! being the provider's, since this crate serves no HTTP. [`listables`] is
 //! one more: every connected identity that holds a `daemons::announce`
 //! open, which a `daemons::list` on any connection lists. [`changes`] is the
 //! third, twice over: the word that a caller's volume, or image,
@@ -199,6 +203,7 @@ pub mod deployment;
 pub mod directory;
 pub mod listables;
 pub mod endpoints;
+pub mod exposures;
 pub mod handle;
 pub mod hold;
 pub mod holders;

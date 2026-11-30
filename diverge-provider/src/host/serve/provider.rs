@@ -14,6 +14,7 @@ use diverge_sdk::wire::connection::Connection;
 use diverge_sdk::wire::handshake::{self, Handshook};
 use crate::protocol::acceptors::Acceptors;
 use crate::protocol::directory::Directory;
+use crate::protocol::exposures::Exposures;
 use crate::protocol::listables::Listables;
 use crate::protocol::mailboxes::Mailboxes;
 use crate::protocol::changes::Changes;
@@ -29,6 +30,7 @@ use crate::config::volumes::Volumes;
 use super::Error;
 use crate::host::capacity_reporter::CapacityReporter;
 use crate::host::container_deployer::ContainerDeployer;
+use crate::host::expose;
 use crate::host::image_manager::{ImageManager, Store};
 use crate::host::image_registry::ImageRegistry;
 use crate::host::registry_client::RegistryClient;
@@ -69,6 +71,13 @@ pub struct Provider {
     /// The identities listening for messages, what waits for each, and
     /// every sender's window, one for the provider.
     mailboxes: Arc<Mailboxes>,
+    /// Every path exposed through the provider, one map for the
+    /// provider: `None` on a provider with no `expose` section,
+    /// which exposes nothing.
+    exposures: Option<Arc<Exposures>>,
+    /// Where exposures are served, on a provider that exposes: see
+    /// [`Exposing`].
+    pub(super) exposing: Option<Exposing>,
     /// Every change to any caller's volumes, for the listings open.
     volume_changes: Arc<Changes>,
     /// Every change to any caller's images, for the listings open.
@@ -107,7 +116,9 @@ impl Provider {
     /// volumes, the store and the deployer; the registry client, ONE
     /// for the provider, which a push and a pull both fetch with;
     /// the image manager — the OCI store too — given the store, the blob store, the deployer and
-    /// the registry client; and the directory. The store is handed to
+    /// the registry client; the directory; and, where the
+    /// configuration has an `expose` section, the exposures, their
+    /// base URLs beneath the section's `url`. The store is handed to
     /// the registry, the deployer, the reporter and the manager, and
     /// the blob store to the registry, the deployer and the manager.
     /// `stop` is the caller's, made before anything here, so
@@ -119,6 +130,16 @@ impl Provider {
         let log = Arc::new(Log::start(&dir, config.logging).await);
         log.say("the provider started".to_string());
         let capabilities = Arc::new(capabilities(&config));
+        // The `expose` section, as `ready` took it: its URL with no
+        // trailing `/`, that URL's own path, and its port.
+        let exposing = config.expose.as_ref().and_then(|section| {
+            let (url, prefix) = expose::address(&section.url)?;
+            Some(Exposing { url, prefix, port: section.port })
+        });
+        let exposures = exposing.as_ref().map(|exposing| {
+            let url = exposing.url.clone();
+            Arc::new(Exposures::new(move |identity| expose::base(&url, identity)))
+        });
         let podman_in_use = config.podman_in_use();
         let registries = registries(&config).to_vec();
         let mut shares = config.volumes.as_ref().map(Volumes::paths).unwrap_or_default();
@@ -189,6 +210,8 @@ impl Provider {
             acceptors: Arc::new(Acceptors::new()),
             mailboxes: Arc::new(Mailboxes::new(capabilities.messages, Arc::clone(&listables))),
             listables,
+            exposures,
+            exposing,
             volume_changes: Arc::new(Changes::new()),
             image_changes: Arc::new(Changes::new()),
             capabilities,
@@ -274,6 +297,7 @@ impl Provider {
             Arc::clone(&self.acceptors),
             Arc::clone(&self.listables),
             Arc::clone(&self.mailboxes),
+            self.exposures.clone(),
             Arc::clone(&self.capabilities),
             Arc::clone(&self.log),
         ));
@@ -287,6 +311,32 @@ impl Provider {
     }
 }
 
+impl Provider {
+    /// The exposing port served until `stop` says so, on a provider
+    /// that exposes; done at once, with nothing listened on, on one
+    /// that does not. See [`expose::listen`].
+    pub(super) async fn expose(&self, stop: watch::Receiver<bool>) -> Result<(), Error> {
+        match (&self.exposures, &self.exposing) {
+            (Some(exposures), Some(exposing)) => expose::listen(Arc::clone(exposures), exposing.url.clone(), exposing.prefix.clone(), exposing.port, stop).await,
+            _ => Ok(()),
+        }
+    }
+}
+
+/// Where a provider that exposes serves its exposures: the `expose`
+/// section, as [`expose::address`] reads it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Exposing {
+    /// The section's `url`, with no trailing `/`: what every base URL
+    /// begins with.
+    pub url: String,
+    /// That URL's own path, with no trailing `/`; empty where it has
+    /// none.
+    pub prefix: String,
+    /// The section's `port`.
+    pub port: u16,
+}
+
 /// The provider's disk, as its block names it: `dir` with `run/`
 /// inside it, podman's `storage_path` — on a provider
 /// that uses podman, and on no other — and every store made if
@@ -296,7 +346,9 @@ impl Provider {
 /// fixed volume is content the operator already has; a store whose
 /// capacity is `0` refused, and the Store's likewise; a fixed
 /// volume whose name is not one a volume may have, or is another
-/// fixed volume's, refused. What the file said is the SDK's to read; what it names
+/// fixed volume's, refused; an `expose` section whose `url` is not
+/// one [`expose::address`] reads, or whose `port` is the provider's
+/// own, refused. What the file said is the SDK's to read; what it names
 /// here is the provider's to check.
 async fn ready(config: &Config, dir: &Path) -> Result<(), Error> {
     let mut made = vec![dir.join("run")];
@@ -316,6 +368,14 @@ async fn ready(config: &Config, dir: &Path) -> Result<(), Error> {
         tokio::fs::create_dir_all(&images.path)
             .await
             .map_err(|source| Error::Directory(images.path.clone(), source))?;
+    }
+    if let Some(section) = &config.expose {
+        if expose::address(&section.url).is_none() {
+            return Err(Error::ExposeUrl(section.url.clone()));
+        }
+        if section.port == config.port {
+            return Err(Error::ExposePort(section.port));
+        }
     }
     let Some(volumes) = &config.volumes else {
         return Ok(());

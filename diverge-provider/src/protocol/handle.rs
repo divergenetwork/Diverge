@@ -12,6 +12,7 @@ use super::acceptors::Acceptors;
 use super::capacity_reporter::CapacityReporter;
 use super::container_deployer::ContainerDeployer;
 use super::directory::Directory;
+use super::exposures::Exposures;
 use super::listables::Listables;
 use super::mailboxes::Mailboxes;
 use super::singles::Singles;
@@ -68,7 +69,11 @@ use diverge_sdk::shared::error::Error;
 /// `daemons::announce` on this connection enters and a `daemons::list`
 /// on this connection lists; and the [`Mailboxes`], one per provider
 /// likewise, through which a `daemons::message` on this connection reaches a
-/// `daemons::listen` on any other.
+/// `daemons::listen` on any other; and the [`Exposures`], one per
+/// provider that exposes and `None` on one that does not, which an
+/// `expose::run` on this connection enters, an `expose::url` reads the
+/// caller's base URL from, and the provider's own listener finds every
+/// exposure in.
 ///
 /// # One open at a time
 ///
@@ -105,6 +110,7 @@ pub async fn handle<D, V, M, O, C>(
     acceptors: Arc<Acceptors>,
     listables: Arc<Listables>,
     mailboxes: Arc<Mailboxes>,
+    exposures: Option<Arc<Exposures>>,
     capabilities: Arc<Capabilities>,
     log: Arc<Log>,
 ) -> Result<(), HandleError>
@@ -502,6 +508,21 @@ where
                 let listables = Arc::clone(&listables);
                 scopes.spawn(async move {
                     endpoints::daemons::announce::handle(scope, frame, &identity, address, dialled, mailboxes, listables).await;
+                });
+            }
+            ClientRequest::ExposeUrl(_) => {
+                let identity = Arc::clone(&client_identity);
+                let exposures = exposures.clone();
+                scopes.spawn(async move {
+                    endpoints::expose::url::handle(scope, &identity, exposures).await;
+                });
+            }
+            ClientRequest::ExposeRun(frame) => {
+                let identity = Arc::clone(&client_identity);
+                let exposures = exposures.clone();
+                let directory = Arc::clone(&directory);
+                scopes.spawn(async move {
+                    endpoints::expose::run::handle(scope, frame, &identity, exposures, directory).await;
                 });
             }
             ClientRequest::Invalid(_) => scope.send_response_finish().await,

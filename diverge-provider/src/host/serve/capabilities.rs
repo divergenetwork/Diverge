@@ -1,6 +1,6 @@
 //! What this provider holds out, read off its configuration.
 
-use diverge_sdk::provider::endpoints::info::server::response::{BuildCapabilities, Capabilities, ContainersCapabilities, ImagesCapabilities, MessagesCapabilities, StoreCapabilities, VolumeCapabilities};
+use diverge_sdk::provider::endpoints::info::server::response::{BuildCapabilities, Capabilities, ContainersCapabilities, ExposeCapabilities, ImagesCapabilities, MessagesCapabilities, StoreCapabilities, VolumeCapabilities};
 use diverge_sdk::provider::endpoints::volumes::Mode;
 
 use crate::config::Config;
@@ -52,6 +52,10 @@ use crate::host::image_manager::manifest::host;
 /// - `messages`: the `messages` section's rate, as it is written; the
 ///   section absent, no object, and every listen and send answered
 ///   `Unsupported`.
+/// - `expose`: the `expose` section is there, which is the
+///   configuration's word on whether the host serves exposures at
+///   all; absent, no object, and every expose url and expose run
+///   answered `Unsupported`.
 pub fn capabilities(config: &Config) -> Capabilities {
     Capabilities {
         containers: config.containers.is_some().then(|| ContainersCapabilities { platforms: vec![host()] }),
@@ -65,6 +69,7 @@ pub fn capabilities(config: &Config) -> Capabilities {
         volumes_ephemeral: mode(config, Mode::Ephemeral, if served_ephemeral(config) { ANY } else { UNSERVED }),
         volumes_read_only: mode(config, Mode::ReadOnly, ANY),
         messages: config.messages.map(|messages| MessagesCapabilities { messages: messages.messages, seconds: messages.seconds }),
+        expose: config.expose.is_some().then_some(ExposeCapabilities {}),
     }
 }
 

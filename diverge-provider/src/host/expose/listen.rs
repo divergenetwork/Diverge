@@ -1,0 +1,141 @@
+//! The exposing port: every request forwarded to its exposure.
+
+use std::sync::Arc;
+
+use axum::Router;
+use axum::body::Body;
+use axum::extract::{Request, State};
+use axum::http::StatusCode;
+use axum::http::header::UPGRADE;
+use axum::response::Response;
+use axum::serve::ListenerExt as _;
+use diverge_sdk::provider::endpoints::expose::run::client::request::Door;
+use diverge_sdk::shared::containers::frontend::request::Head;
+use diverge_sdk::shared::containers::{api, frontend};
+use diverge_sdk::shared::mcp::KEY;
+use tokio::net::TcpListener;
+use tokio::sync::{oneshot, watch};
+
+use super::forward::{Caller, forward};
+use super::route;
+use crate::host::serve::Error;
+use crate::protocol::exposures::{Exposures, Target};
+use crate::protocol::keepalive;
+
+/// What every request on the exposing port is served with.
+struct Listener {
+    /// Every exposure open on the provider.
+    exposures: Arc<Exposures>,
+    /// The configured URL, with no trailing `/`: what every base URL
+    /// begins with.
+    url: String,
+    /// The configured URL's own path, with no trailing `/`; empty
+    /// where it has none.
+    prefix: String,
+}
+
+/// Listen on `port`, on every interface, in plain HTTP, until `stop`
+/// says so: every request at every path is one to an exposure, or to
+/// nothing. `url` is the configured URL with no trailing `/`, and
+/// `prefix` its path.
+///
+/// The rules:
+///
+/// 1. A request whose path is not an exposure's URL or beneath one —
+///    see [`route`] — or names an exposure that is not open, is
+///    answered `404`.
+/// 2. A request to an exposure of a container's door is sent to that
+///    door with the door's prefix, `/frontend` or `/api`, in front of
+///    what follows the exposure's path, query included. A path the
+///    door may not reach — see
+///    [`beneath`](Head::beneath) — is answered `404`.
+/// 3. A request to an exposure its connector serves is sent to the
+///    connector with what follows the exposure's path as its path,
+///    query included: `/` where nothing follows.
+/// 4. Every header named `diverge.network`, in any case, is removed
+///    from the request before it is sent on, to either. Every other
+///    header goes as it came, in its order.
+/// 5. An exposure that gives no response — its door not reached, its
+///    connector declining, the exposure ended first — is answered
+///    `502`. A response broken off after its head closes the
+///    connection.
+/// 6. No request is logged: the provider's log is of its connections.
+///
+/// When `stop` turns `true` the listener stops accepting and waits for
+/// the requests in flight, each of which ends with its exposure — and
+/// every exposure ends with its scope, which the same stop ends. Every
+/// socket accepted has transport keepalive turned on, as the
+/// provider's own port has.
+pub async fn listen(exposures: Arc<Exposures>, url: String, prefix: String, port: u16, mut stop: watch::Receiver<bool>) -> Result<(), Error> {
+    let listener = TcpListener::bind(("0.0.0.0", port)).await.map_err(Error::ExposeBind)?.tap_io(|socket| keepalive::keepalive(socket));
+    let router = Router::new().fallback(serve).with_state(Arc::new(Listener { exposures, url, prefix }));
+    axum::serve(listener, router)
+        .with_graceful_shutdown(async move {
+            let _ = stop.wait_for(|stopped| *stopped).await;
+        })
+        .await
+        .map_err(Error::Serve)
+}
+
+/// One request: its exposure found, its head made, and the request
+/// handed to a [`forward`] on a task of its own, whose response this
+/// waits for. The task is the request's whole life: this future is
+/// dropped when the caller hangs up before the head, which the task
+/// reads as the caller gone.
+async fn serve(State(listener): State<Arc<Listener>>, mut request: Request) -> Response {
+    let uri = request.uri().clone();
+    // Rule 1.
+    let Some(route) = route(&listener.prefix, uri.path()) else {
+        return status(StatusCode::NOT_FOUND);
+    };
+    let base = format!("{}/{}/{}", listener.url, route.issuer, route.subject);
+    let Some(exposure) = listener.exposures.find(&base, route.path).await else {
+        return status(StatusCode::NOT_FOUND);
+    };
+    let query = uri.query().map(|query| format!("?{query}")).unwrap_or_default();
+    let (path, door) = match &exposure.target {
+        // Rule 2.
+        Target::Container { door, .. } => {
+            let prefix = match door {
+                Door::Frontend => frontend::request::PREFIX,
+                Door::Api => api::request::PREFIX,
+            };
+            (format!("{prefix}{}{query}", route.rest), Some(prefix))
+        }
+        // Rule 3.
+        Target::Connector(_) => (format!("{}{query}", if route.rest.is_empty() { "/" } else { route.rest }), None),
+    };
+    let head = Head {
+        method: request.method().as_str().to_string(),
+        path,
+        // Rule 4.
+        headers: request
+            .headers()
+            .iter()
+            .filter(|(name, _)| !name.as_str().eq_ignore_ascii_case(KEY))
+            .map(|(name, value)| (name.as_str().to_string(), String::from_utf8_lossy(value.as_bytes()).into_owned()))
+            .collect(),
+    };
+    if door.is_some_and(|prefix| !head.beneath(prefix)) {
+        return status(StatusCode::NOT_FOUND);
+    }
+    // A request that asks to switch protocols keeps its connection for
+    // the switch; any other has none to keep.
+    let upgrade = request.headers().contains_key(UPGRADE).then(|| hyper::upgrade::on(&mut request));
+    let (respond, response) = oneshot::channel();
+    let caller = Caller {
+        body: request.into_body().into_data_stream(),
+        upgrade,
+        respond,
+    };
+    tokio::spawn(forward(exposure, head, caller));
+    // Rule 5.
+    response.await.unwrap_or_else(|_| status(StatusCode::BAD_GATEWAY))
+}
+
+/// A response of `status` and nothing else.
+pub(super) fn status(status: StatusCode) -> Response {
+    let mut response = Response::new(Body::empty());
+    *response.status_mut() = status;
+    response
+}

@@ -60,6 +60,13 @@ tokio = { version = "1.54.1", features = ["process", "io-util", "fs", "sync", "r
 # plain registry and what an upgrade rides, `ws` for the upgrade, and
 # none of axum's defaults — no forms, no JSON extractors, no tracing.
 axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio", "ws"] }
+# The exposing port switches a caller's connection to another protocol
+# when the exposure answers `101`: `hyper` for the connection after
+# the switch, which axum hands over only as a WebSocket, and
+# `hyper-util` for that connection as tokio reads and writes one. The
+# latest of each, and none of their defaults.
+hyper = { version = "1.13.0", default-features = false }
+hyper-util = { version = "0.1.21", default-features = false, features = ["tokio"] }
 # The dial to every peer the configuration names: the SDK names this
 # crate's socket type for an outgoing connection, so the version is
 # the SDK's exactly; `connect` alone, since a peer is `host:port` and

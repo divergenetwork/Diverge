@@ -51,16 +51,23 @@ pub struct Directory {
 struct Entry {
     /// The identity running the container.
     runner: Arc<Identity>,
+    /// Whether it is a tool's container, and not an agent's.
+    tool: bool,
     proxy: Handle,
     ended: watch::Sender<bool>,
 }
 
-/// What a FUSE serve or a transfer is handed for a container it named.
+/// What a FUSE serve, a transfer or an exposure is handed for a
+/// container it named.
 #[derive(Debug, Clone)]
 pub struct Attached {
     /// The one connection to the container's proxy, which a FUSE serve's
     /// asks and a transfer's write are opened on.
     pub proxy: Handle,
+    /// Whether the container is a tool's, and not an agent's: only a
+    /// tool's program has a frontend or an API, which is what an
+    /// exposure of a container forwards to.
+    pub tool: bool,
     /// `true` once the run is over. A receiver whose sender is gone
     /// reads the same.
     pub ended: watch::Receiver<bool>,
@@ -79,12 +86,12 @@ impl Directory {
     }
 
     /// The container is running, for `runner`: from now until
-    /// [`remove`](Self::remove), its runner's serves and transfers
-    /// find it.
-    pub(crate) async fn insert(&self, id: String, runner: Arc<Identity>, proxy: Handle) {
+    /// [`remove`](Self::remove), its runner's serves, transfers and
+    /// exposures find it. `tool` is whether it is a tool's container.
+    pub(crate) async fn insert(&self, id: String, runner: Arc<Identity>, tool: bool, proxy: Handle) {
         let (ended, _) = watch::channel(false);
         let mut entries = self.entries.lock().await;
-        entries.insert(id, Entry { runner, proxy, ended });
+        entries.insert(id, Entry { runner, tool, proxy, ended });
     }
 
     /// The run is over: nothing finds it any more, and every FUSE serve on
@@ -103,7 +110,7 @@ impl Directory {
     /// for an id under which nothing is running, indistinguishably:
     /// whether an id exists is not told to a caller that may not reach
     /// it. What a FUSE serve of the container asks, and what a transfer into
-    /// it asks.
+    /// it asks, and an exposure of it.
     pub async fn runs(&self, id: &str, identity: &Identity) -> bool {
         self.entries
             .lock()
@@ -116,6 +123,7 @@ impl Directory {
     pub async fn lookup(&self, id: &str) -> Option<Attached> {
         self.entries.lock().await.get(id).map(|entry| Attached {
             proxy: entry.proxy.clone(),
+            tool: entry.tool,
             ended: entry.ended.subscribe(),
         })
     }
