@@ -12,6 +12,7 @@
 //! | [`daemons`] | accept connections from other daemons; connect to another daemon; list the connected identities that are announced, and keep the listing; listen for the messages sent to the caller, and keep listening; send one message to one identity; announce the caller to the listing, and keep it there |
 //! | [`info`] | ask what a provider is: its version, and what it does |
 //! | [`capacity`] | ask how much the caller may still use: room for a volume, room in the Store, memory and disk a run could reserve |
+//! | [`expose`] | ask for the base URL the caller's exposures are beneath; expose one path beneath it, served by a container's door or by the caller |
 //!
 //! # The tags
 //!
@@ -52,8 +53,10 @@
 //! | `27` | [`daemons::listen`] |
 //! | `28` | [`daemons::message`] |
 //! | `29` | [`daemons::announce`] |
+//! | `30` | [`expose::url`] |
+//! | `31` | [`expose::run`] |
 //!
-//! Thirty, grouped by endpoint and ordered within it. The three
+//! Thirty-two, grouped by endpoint and ordered within it. The three
 //! container scopes lead: the agents' run, the tools' run, and the
 //! serve that answers a running container's files live. The eleven volume
 //! scopes follow in the
@@ -67,12 +70,14 @@
 //! asks whether the provider can supply it and, where it can, serves
 //! its manifests, its blobs, its proof and its DIVERGE.md.
 //! Then [`info`], which asks what a provider is, and [`capacity`],
-//! which asks what is left of it. Last, the six of [`daemons`]: a
+//! which asks what is left of it. Then the six of [`daemons`]: a
 //! daemon accepting connections from other daemons, a daemon
 //! connecting to one, the listing of which of the provider's connected
 //! identities are announced, a listen for the messages sent to the
 //! caller, a message to one identity, and the announce that puts the
-//! caller in that listing.
+//! caller in that listing. Last, the two of [`expose`]: the base URL
+//! the caller's exposures are beneath, and the exposure of one path
+//! beneath it.
 //!
 //! Nothing derives meaning from adjacency, which [`info`] is the
 //! proof of — it is the one a client asks FIRST and it sits near the
@@ -88,7 +93,8 @@
 //! into the read scope too, the merge and the publish having come in
 //! beside the push, and the edit, which changed a description an
 //! image no longer has here, having gone — and [`capacity`] at `23`
-//! beside [`info`], the daemons at `24` through `29`.
+//! beside [`info`], the daemons at `24` through `29`, and the two of
+//! [`expose`], the family defined last, at `30` and `31`.
 //!
 //! This table is the whole allocation. Each request states its own
 //! value and points here, because a value chosen in one module has to
@@ -135,6 +141,9 @@
 //!    and [`daemons::listen`] are also one per identity: an accept or
 //!    a listen under an identity that holds one on another connection
 //!    is `AlreadyOpen` as well.
+//!
+//! An [`expose::run`] is none of the seven: one connection holds any
+//! number of them open at once, each exposing a path of its own.
 
 mod client_request;
 
@@ -143,6 +152,7 @@ pub use client_request::*;
 pub mod capacity;
 pub mod containers;
 pub mod daemons;
+pub mod expose;
 pub mod images;
 pub mod info;
 pub mod volumes;

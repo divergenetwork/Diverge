@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{ContainersCapabilities, ImagesCapabilities, MessagesCapabilities, VolumeCapabilities};
+use super::{ContainersCapabilities, ExposeCapabilities, ImagesCapabilities, MessagesCapabilities, VolumeCapabilities};
 use crate::provider::endpoints::volumes::Mode;
 
 /// Which of the specification's optional parts this provider serves.
@@ -25,8 +25,8 @@ use crate::provider::endpoints::volumes::Mode;
 /// or an object of its own: `containers`, whose object names the
 /// platforms run; `images`, whose object says whether there is a
 /// Store, what the Store does and which registries are pulled from; the three volume modes, whose object says what
-/// may be done with a volume of the mode; and `messages`, whose
-/// object is its rate. A member absent is the capability
+/// may be done with a volume of the mode; `messages`, whose
+/// object is its rate; and `expose`, whose object has no member. A member absent is the capability
 /// absent — `false`, the empty list, the object of every member
 /// `false`, no object — so a provider states only what it does. A member a
 /// reader does not know is ignored: see [`Frame`](super::Frame).
@@ -98,6 +98,16 @@ pub struct Capabilities {
     /// its scope. See [`MessagesCapabilities`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub messages: Option<MessagesCapabilities>,
+    /// The provider exposes: it accepts HTTP requests at URLs of its
+    /// own and forwards each to what a connected identity exposed
+    /// there, and it answers
+    /// [`expose::url`](crate::provider::endpoints::expose::url) and
+    /// [`expose::run`](crate::provider::endpoints::expose::run).
+    /// Absent, it exposes nothing, and each of the two answers
+    /// `Unsupported`, the first and only response of its scope. See
+    /// [`ExposeCapabilities`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expose: Option<ExposeCapabilities>,
 }
 
 impl Capabilities {
