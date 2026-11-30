@@ -32,13 +32,17 @@ scope.
 - **The error.** After the byte `2`, exactly one JSON value in the
   form defined on the
   [volumes.list response](../../../../04_volumes.list/02_Response/)
-  page. It states that the client does not serve the request.
+  page. It states that the client does not serve the request. The
+  server sends the caller no part of it: where no head precedes it
+  the server answers the caller with the status `502`, and where a
+  head precedes it the server closes the caller's connection, as
+  [expose.run](../../../#a-request-not-served) states.
 - **The finish.** The client's channel response finish states that
   the response is whole.
 - **Declined.** A channel response finish that no channel response
   whose first byte is `0` precedes states that the client declined
-  the request. This revision prescribes nothing about what the server
-  answers the caller for a request the client declined.
+  the request. The server answers the caller with the status `502`,
+  as [expose.run](../../../#a-request-not-served) states.
 - **The upgrade.** After a head whose `status` is `101`, each channel
   response whose first byte is `1` carries bytes for the caller on
   the switched connection, in order, until either side ends.

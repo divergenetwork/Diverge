@@ -135,9 +135,9 @@ quoting the same id.
   body, or exactly one error alone. The client's channel response
   finish ends the response.
 - **Declined.** A channel response finish on the server's half that
-  no head precedes states that the client declined the request. This
-  revision prescribes nothing about what the server answers the
-  caller for a request the client declined.
+  no head precedes states that the client declined the request. The
+  server answers the caller with the status `502`, as
+  [A request not served](#a-request-not-served) states.
 - **The client's half.** The client opens at most one channel for
   each request, quoting the request id. The server answers it with
   the request's body: zero or more pieces, followed by exactly one
@@ -162,14 +162,55 @@ quoting the same id.
 - **One request stopped.** The client stops one request by finishing
   the server's half. No channel of the scope has a cancel of its own.
 
+## A request not served
+
+A request not served is a request to which the server sends the
+caller no whole response of the tool's or of the client's. What the
+server answers the caller is decided by whether the server has sent
+the caller the head of the response.
+
+- **Before the head.** The server answers the caller with exactly
+  one response of its own: a status, with a body of zero bytes. The
+  status is `404` or `502`, as the two items that follow state.
+- **Not found.** The status is `404` where the URL is not served: no
+  exposure is open at the URL; or, where the exposure is of a
+  container, the path the server would send the proxy is not one the
+  door reaches, as the
+  [frontend](../../08_Container%20Proxy%20Endpoints/10_frontend/)
+  scope and the
+  [api](../../08_Container%20Proxy%20Endpoints/11_api/) scope of the
+  proxy state.
+- **No response.** The status is `502` where the exposure is open
+  and gave no response: the door's scope ends before a head; the
+  client declines the request; the door's answer or the client's
+  answer is an error; a frame of the answer that precedes the head
+  does not decode; or the exposure ends while the server has sent
+  the caller no head.
+- **After the head.** The server closes the caller's connection, an
+  upgraded connection included. The server sends the caller no
+  status and no further byte.
+- **The content of an error.** The server sends the caller no part
+  of the content of an error, whether the door sent it or the client
+  sent it.
+- **No other response of the server's.** The server sends the caller
+  no response of its own but the `404` and the `502` this section
+  states. Every other response a caller receives is the tool's own
+  or the client's own, forwarded.
+- **Nothing else is disturbed.** A request not served ends no scope.
+  The exposure stays open, and every other request to the exposure
+  continues.
+
 ## The rules that hold throughout
 
 - **The exposure is the scope.** An exposure exists from the exposed
   response to the response finish of its scope, and at no other time.
 - **Dropped at the end.** At the end of the scope the server drops
-  every request to the exposure that is in flight: it closes the
-  caller's connection, an upgraded connection included, and it ends
-  the request at the container's door where one is open.
+  every request to the exposure that is in flight: it ends the
+  request at the container's door where one is open, and it answers
+  the caller as [A request not served](#a-request-not-served)
+  states. A caller to whom the server has sent no head is answered
+  `502`. A caller to whom the server has sent the head has its
+  connection closed, an upgraded connection included.
 - **One exposure per path.** No two exposures of one identity have
   the same `path`, on the server as a whole. Two exposures of two
   identities may have the same `path`.
