@@ -1,4 +1,4 @@
-//! A dependency tool's image's document.
+//! A tool's image's document.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -6,19 +6,27 @@ use serde_json::Value;
 use super::{Mode, Scope};
 use crate::shared::description::Description;
 
-/// The document of an image whose program is a dependency tool: its
-/// `type` is `dependency_tool`. A dependency tool is one an agent's
-/// program declares for itself at its registration, see
-/// [`dependencies`](crate::shared::containers::dependencies), and is
-/// made by nothing else: a tool template of the image is refused. What
-/// a [`StandaloneTool`](super::StandaloneTool)'s has, and the
-/// [`Scope`] it is shared by. It has no `chat` and no
-/// `structured_decisions`, which are an agent's: a frontmatter that
-/// states either, whatever its value, is not this document.
+/// The document of an image whose program is a tool: its `type` is
+/// `tool`. A tool's image is used in either of two ways, and the
+/// image does not say which:
+///
+/// 1. **As a standalone tool**, made by hand from a tool template and
+///    attached to the agents it serves. Its [`Scope`] is not read:
+///    every standalone tool is one container of its own.
+/// 2. **As a dependency tool**, declared by an agent's program at its
+///    registration, see
+///    [`dependencies`](crate::shared::containers::dependencies). Its
+///    [`Scope`] says how far the tool is shared.
+///
+/// One image may be used both ways at once. Its [`Mode`] is read in
+/// both. It has no `chat` and no `structured_decisions`, which are an
+/// agent's: a frontmatter that states either, whatever its value, is
+/// not this document.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
+#[schemars(rename = "DocumentTool")]
 #[serde(deny_unknown_fields)]
-pub struct DependencyTool {
+pub struct Tool {
     /// The image's own name, as its author states it: what a
     /// repository may be named, but that it may have capitals, which
     /// [`named`](super::named) states and
@@ -52,8 +60,10 @@ pub struct DependencyTool {
     /// How every tool made from the image is kept running: lazy or
     /// eager. See [`Mode`]. Required.
     pub mode: Mode,
-    /// How far every tool made from the image is shared: one per
-    /// agent, or one for all. See [`Scope`]. Required.
+    /// How far a dependency tool made from the image is shared: one
+    /// per agent, or one for all. See [`Scope`]. Required of every
+    /// tool's image, and not read where the image is made into a
+    /// standalone tool.
     pub scope: Scope,
     /// Whether the program serves a frontend beneath `/frontend` (see
     /// [`frontend`](crate::shared::containers::frontend)): `true` only

@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 /// anything else does not decode as a tool template. How every tool
 /// made from the template is kept running is not here: it is the
 /// image's own to say, the `mode` of its
-/// [document](crate::shared::containers::info::StandaloneTool).
+/// [document](crate::shared::containers::info::Tool).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[serde(tag = "type", rename = "tool")]

@@ -37,9 +37,10 @@ use crate::daemon::endpoints::agents::create::client::request::{FuseMount, Image
 ///
 /// An agent template's image is one whose document's `type` is
 /// `agent`. A tool template's image is one whose document's `type` is
-/// `standalone_tool`: a `dependency_tool`'s image is made into a tool
-/// by an agent's program that declares it, and by nothing else. A
-/// template of an image of another kind is the create's error.
+/// `tool`: any tool's image, one an agent's program also declares as
+/// a dependency among them. The image's `scope` is not read for a
+/// tool made from a tool template. A template of an image of the
+/// other kind is the create's error.
 ///
 /// # The provider and the mounts are the template's, and fixed
 ///

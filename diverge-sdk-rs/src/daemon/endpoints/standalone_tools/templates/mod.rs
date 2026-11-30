@@ -7,7 +7,7 @@
 //! itself — the [`Mode`](crate::shared::containers::info::Mode) its
 //! tools are kept by among it, lazy, run while anything holds one, or
 //! eager, held as well by any agent attached. The image is a
-//! standalone tool's: its document's `type` is `standalone_tool`. A caller makes one
+//! tool's: its document's `type` is `tool`. A caller makes one
 //! with [`create`] and names it afterwards by its id, so the same
 //! template made twice is one template; a [`tool`](super) is created
 //! from a template by that id, with a name, a provider and mounts of

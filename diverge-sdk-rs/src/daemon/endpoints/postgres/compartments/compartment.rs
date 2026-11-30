@@ -63,9 +63,12 @@ impl Compartment {
     }
 }
 
-/// What kind of container a compartment is of. Snake case on the
-/// wire: `"agent"`, `"standalone_tool"`, `"dependency_tool"` — the
-/// `type` of an image's document.
+/// What kind of container a compartment is of: the family of the
+/// container that first reached it. Snake case on the wire:
+/// `"agent"`, `"standalone_tool"`, `"dependency_tool"`. It is not the
+/// `type` of an image's document, which is `agent` or `tool`: an
+/// `image` compartment of a tool's image is one compartment, whichever
+/// of the two tool families reached it first, and both reach it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[schemars(rename = "PostgresCompartmentKind")]

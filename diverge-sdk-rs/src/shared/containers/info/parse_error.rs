@@ -18,8 +18,7 @@ pub enum ParseError {
     /// the parser's, which quotes no value.
     Json(serde_json::Error),
     /// The frontmatter has no `type`, or its `type` is not the string
-    /// `agent`, the string `standalone_tool` or the string
-    /// `dependency_tool`.
+    /// `agent` or the string `tool`.
     Type,
     /// The frontmatter's `name` is no image's name: empty, over
     /// [`NAME_BYTES`](super::NAME_BYTES) bytes, or of anything but
@@ -38,7 +37,7 @@ impl fmt::Display for ParseError {
             ParseError::NoFrontmatter => f.write_str("document does not open with a `---` line"),
             ParseError::Unterminated => f.write_str("document frontmatter is never closed by a `---` line"),
             ParseError::Json(error) => write!(f, "document frontmatter is not what its type's is: {error}"),
-            ParseError::Type => f.write_str("document frontmatter does not say its type, `agent`, `standalone_tool` or `dependency_tool`"),
+            ParseError::Type => f.write_str("document frontmatter does not say its type, `agent` or `tool`"),
             ParseError::Name => f.write_str("document name is no image's name: 1 to 128 bytes, of letters and digits joined by `.`, `_`, `__` or hyphens"),
             ParseError::NotObject => f.write_str("document schema is not a JSON object"),
             ParseError::Neither => f.write_str("an agent's document says neither how it chats nor how it makes structured decisions"),

@@ -21,11 +21,12 @@
 //!    template. The delete removes the template's every tool with it,
 //!    each with its own `instance`, and the template's body, so that a
 //!    registration declaring it anew makes it anew.
-//! 5. **An `image`** goes by [`delete`] alone: an agent's or a
-//!    standalone tool's image's only while no template there is
-//!    contains the image; a dependency tool's image's only while no
-//!    agent's last registration declared a dependency template of the
-//!    image.
+//! 5. **An `image`** goes by [`delete`] alone: an agent's image's
+//!    only while no agent template there is contains the image; a
+//!    tool's image's only while no tool template there is contains
+//!    the image and no agent's last registration declared a dependency
+//!    template of the image, since one tool's image is used both
+//!    ways.
 //!
 //! Whether a [`delete`] would be allowed now is each item's
 //! `deletable`: `false` for the compartments of rules 1 to 3, always.

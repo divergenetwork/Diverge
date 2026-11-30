@@ -11,7 +11,7 @@
 //! and named by its id, the hash of its
 //! canonical bytes, which the caller serves it to the program under.
 //! What kind of tool it is, is not the declaration's to say: the
-//! image is a dependency tool's, and its own
+//! image is a tool's, and its own
 //! [document](crate::shared::containers::info::Document) says how it
 //! is kept running, how far it is shared, and the memory and the disk it needs. The proxy carries the list on the agents
 //! begin's `Begun`, beside the permissions the program declared; the

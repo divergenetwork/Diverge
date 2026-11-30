@@ -20,12 +20,16 @@ use crate::store::Error;
 ///    while no agent is attached to any tool of the template**: no
 ///    agent's last registration declared it.
 /// 4. **An agent's image's `image` compartment is deletable while no
-///    agent template there is contains the image**; a standalone
-///    tool's likewise, of tool templates. A deleted template contains
-///    nothing.
-/// 5. **A dependency tool's image's `image` compartment is deletable
-///    while no agent is attached to any tool of any dependency
-///    template of the image.**
+///    agent template there is contains the image.** A deleted
+///    template contains nothing.
+/// 5. **A tool's image's `image` compartment is deletable while
+///    nothing uses the image either way**: no tool template there is
+///    contains it, and no agent is attached to any tool of any
+///    dependency template of it. One tool's image is made into
+///    standalone tools and declared as a dependency alike, and its
+///    one `image` compartment is both families': the kind on its
+///    entry is only which of the two reached it first, and is not
+///    read here.
 #[derive(Debug, Clone, Default)]
 pub struct Holds {
     /// The dependency templates some agent is attached to a tool of.
@@ -80,9 +84,10 @@ impl Holds {
             (Compartment::Template { template, .. }, Kind::DependencyTool) => !self.dependency_templates.contains(template),
             // Rule 4.
             (Compartment::Image { digest }, Kind::Agent) => !self.agent_images.contains(digest),
-            (Compartment::Image { digest }, Kind::StandaloneTool) => !self.tool_images.contains(digest),
             // Rule 5.
-            (Compartment::Image { digest }, Kind::DependencyTool) => !self.dependency_images.contains(digest),
+            (Compartment::Image { digest }, Kind::StandaloneTool | Kind::DependencyTool) => {
+                !self.tool_images.contains(digest) && !self.dependency_images.contains(digest)
+            }
         }
     }
 }

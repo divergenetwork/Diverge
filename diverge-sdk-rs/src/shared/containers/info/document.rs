@@ -3,36 +3,35 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use super::{Agent, Chat, DependencyTool, FalseOr, Mode, ParseError, Scope, StandaloneTool, StructuredDecisions, named};
+use super::{Agent, Chat, FalseOr, Mode, ParseError, Scope, StructuredDecisions, Tool, named};
 use crate::shared::description::Description;
 
-/// `/.diverge/DIVERGE.md`, parsed: an agent's image's document, a
-/// standalone tool's or a dependency tool's, told apart by the member
-/// `type`, which is `agent`, `standalone_tool` or `dependency_tool`.
+/// `/.diverge/DIVERGE.md`, parsed: an agent's image's document or a
+/// tool's, told apart by the member `type`, which is `agent` or
+/// `tool`.
 ///
 /// The frontmatter is one JSON object — raw JSON, which is YAML's flow
 /// style and so reads as a frontmatter anywhere one is expected. Its
-/// member `type` says which of the three it is, and what else it may
-/// hold follows from that. All three have `name`, `description`,
+/// member `type` says which of the two it is, and what else it may
+/// hold follows from that. Both have `name`, `description`,
 /// `schema`, `memory` and `disk`. An agent's has
 /// `chat` and `structured_decisions` besides, at least one of them an
-/// object. A standalone tool's has `mode` besides. A dependency tool's
-/// has `mode` and `scope` besides. A tool's of either kind has
+/// object. A tool's has `mode` and `scope` besides, and
 /// `frontend` where its program serves one, and `api` where its
 /// program serves one; an agent's has neither. No frontmatter has a
 /// member that is none of its type's. The body is the image's prose — what it runs,
 /// kept as the author left it — and is the long account of the image,
 /// as `description` is the short one.
 ///
-/// An image is one of the three and never two. What kind of tool a
-/// tool's image is, is the image's to say and nobody else's: a
-/// standalone tool is made by hand from a tool template and is no
-/// agent's dependency, and a dependency tool is declared by an agent's
-/// program and is made by nothing else.
+/// An image is one of the two and never both. How a tool's image is
+/// used is not the image's to say: it is made into a standalone tool
+/// by hand, from a tool template, and into a dependency tool by an
+/// agent's program that declares it, and one image may be both at
+/// once. See [`Tool`].
 ///
-/// The three are different documents and not one with members left
+/// The two are different documents and not one with members left
 /// out: an image is asked for its document by its digest, by a caller
-/// that does not know which of the three it is, and the answer says.
+/// that does not know which of the two it is, and the answer says.
 /// The provider carries and does not read any of it; a caller reads
 /// the type to know what the image is, the name to call it something,
 /// the description to say what it is, the schema to learn what its
@@ -47,12 +46,8 @@ use crate::shared::description::Description;
 pub enum Document {
     /// An agent's image's: `"type": "agent"`. See [`Agent`].
     Agent(Agent),
-    /// A standalone tool's image's: `"type": "standalone_tool"`. See
-    /// [`StandaloneTool`].
-    StandaloneTool(StandaloneTool),
-    /// A dependency tool's image's: `"type": "dependency_tool"`. See
-    /// [`DependencyTool`].
-    DependencyTool(DependencyTool),
+    /// A tool's image's: `"type": "tool"`. See [`Tool`].
+    Tool(Tool),
 }
 
 /// An agent's frontmatter as written, less its `type`: these members
@@ -71,28 +66,11 @@ struct AgentFrontmatter {
     structured_decisions: FalseOr<StructuredDecisions>,
 }
 
-/// A standalone tool's frontmatter as written, less its `type`: these
-/// members and no other.
+/// A tool's frontmatter as written, less its `type`: these members
+/// and no other.
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct StandaloneToolFrontmatter {
-    name: String,
-    description: Description,
-    schema: Value,
-    memory: u64,
-    disk: u64,
-    mode: Mode,
-    #[serde(default, skip_serializing_if = "is_false")]
-    frontend: bool,
-    #[serde(default, skip_serializing_if = "is_false")]
-    api: bool,
-}
-
-/// A dependency tool's frontmatter as written, less its `type`: these
-/// members and no other.
-#[derive(Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct DependencyToolFrontmatter {
+struct ToolFrontmatter {
     name: String,
     description: Description,
     schema: Value,
@@ -112,8 +90,7 @@ struct DependencyToolFrontmatter {
 #[serde(tag = "type", rename_all = "snake_case")]
 enum Frontmatter {
     Agent(AgentFrontmatter),
-    StandaloneTool(StandaloneToolFrontmatter),
-    DependencyTool(DependencyToolFrontmatter),
+    Tool(ToolFrontmatter),
 }
 
 /// Whether a flag is unset, which a frontmatter leaves out.
@@ -154,12 +131,12 @@ impl Document {
     /// 3. The frontmatter parses as JSON into one object. Otherwise
     ///    [`ParseError::Json`].
     /// 4. The object has the member `type`, and its value is the
-    ///    string `agent`, the string `standalone_tool` or the string
-    ///    `dependency_tool`. A `type` that is absent, that is no
-    ///    string, or that is any other string — `tool` among them — is
+    ///    string `agent` or the string `tool`. A `type` that is
+    ///    absent, that is no string, or that is any other string —
+    ///    `standalone_tool` and `dependency_tool` among them — is
     ///    [`ParseError::Type`].
     /// 5. The object's other members are exactly its type's.
-    ///    - All three types have `name`, a string; `description`, a
+    ///    - Both types have `name`, a string; `description`, a
     ///      string that is a [`Description`] — one line, trimmed, of
     ///      one to
     ///      [`DESCRIPTION_CHARACTERS`](crate::shared::description::DESCRIPTION_CHARACTERS)
@@ -169,18 +146,16 @@ impl Document {
     ///    - An agent's has, besides, perhaps `chat` and perhaps
     ///      `structured_decisions`, each `false` or an object as
     ///      [`FalseOr`] reads one, `false` when absent.
-    ///    - A standalone tool's has, besides, `mode`, the string `lazy`
-    ///      or the string `eager`, required; and perhaps `frontend`
+    ///    - A tool's has, besides, `mode`, the string `lazy` or the
+    ///      string `eager`, and `scope`, the string `instance` or the
+    ///      string `template`, both required; and perhaps `frontend`
     ///      and perhaps `api`, each a boolean, `false` when absent.
-    ///    - A dependency tool's has, besides, `mode`, the same, and
-    ///      `scope`, the string `instance` or `template`,
-    ///      both required; and perhaps `frontend` and perhaps `api`,
-    ///      the same.
     ///
-    ///    A member of another type's is a member that is none of this
-    ///    type's, whatever its value: `chat` or `structured_decisions`
-    ///    in a tool's, `mode`, `scope`, `frontend` or `api` in an
-    ///    agent's, `scope` in a standalone tool's. A member missing, a member that is none
+    ///    A member of the other type's is a member that is none of
+    ///    this type's, whatever its value: `chat` or
+    ///    `structured_decisions` in a tool's, `mode`, `scope`,
+    ///    `frontend` or `api` in an agent's. A member missing — a
+    ///    tool's `scope` among them — a member that is none
     ///    of its type's, a member of the wrong type, or a
     ///    `description` that is no [`Description`], is
     ///    [`ParseError::Json`].
@@ -245,17 +220,11 @@ impl Document {
                 }
                 Document::Agent(Agent { name, description, schema, memory, disk, chat, structured_decisions, body })
             }
-            "standalone_tool" => {
-                let StandaloneToolFrontmatter { name, description, schema, memory, disk, mode, frontend, api } =
+            "tool" => {
+                let ToolFrontmatter { name, description, schema, memory, disk, mode, scope, frontend, api } =
                     serde_json::from_value(members).map_err(ParseError::Json)?;
                 held(&name, &schema)?;
-                Document::StandaloneTool(StandaloneTool { name, description, schema, memory, disk, mode, frontend, api, body })
-            }
-            "dependency_tool" => {
-                let DependencyToolFrontmatter { name, description, schema, memory, disk, mode, scope, frontend, api } =
-                    serde_json::from_value(members).map_err(ParseError::Json)?;
-                held(&name, &schema)?;
-                Document::DependencyTool(DependencyTool { name, description, schema, memory, disk, mode, scope, frontend, api, body })
+                Document::Tool(Tool { name, description, schema, memory, disk, mode, scope, frontend, api, body })
             }
             _ => return Err(ParseError::Type),
         })
@@ -264,7 +233,7 @@ impl Document {
     /// Write the document back as its text: `---`, the frontmatter —
     /// `type` first, then the name, the description, the schema, the
     /// memory, the disk, in a tool's
-    /// `mode`, in a dependency tool's `scope`, in a tool's `frontend`
+    /// `mode` and `scope`, and its `frontend`
     /// and `api`, each when it is
     /// `true`, and, in an agent's, `chat` and `structured_decisions`
     /// when they are not `false` — pretty-printed, `---`, and the
@@ -289,17 +258,7 @@ impl Document {
                 chat: agent.chat,
                 structured_decisions: agent.structured_decisions,
             }),
-            Document::StandaloneTool(tool) => Frontmatter::StandaloneTool(StandaloneToolFrontmatter {
-                name: tool.name.clone(),
-                description: tool.description.clone(),
-                schema: tool.schema.clone(),
-                memory: tool.memory,
-                disk: tool.disk,
-                mode: tool.mode,
-                frontend: tool.frontend,
-                api: tool.api,
-            }),
-            Document::DependencyTool(tool) => Frontmatter::DependencyTool(DependencyToolFrontmatter {
+            Document::Tool(tool) => Frontmatter::Tool(ToolFrontmatter {
                 name: tool.name.clone(),
                 description: tool.description.clone(),
                 schema: tool.schema.clone(),
@@ -319,8 +278,7 @@ impl Document {
     pub fn name(&self) -> &str {
         match self {
             Document::Agent(agent) => &agent.name,
-            Document::StandaloneTool(tool) => &tool.name,
-            Document::DependencyTool(tool) => &tool.name,
+            Document::Tool(tool) => &tool.name,
         }
     }
 
@@ -328,8 +286,7 @@ impl Document {
     pub fn description(&self) -> &Description {
         match self {
             Document::Agent(agent) => &agent.description,
-            Document::StandaloneTool(tool) => &tool.description,
-            Document::DependencyTool(tool) => &tool.description,
+            Document::Tool(tool) => &tool.description,
         }
     }
 
@@ -337,8 +294,7 @@ impl Document {
     pub fn schema(&self) -> &Value {
         match self {
             Document::Agent(agent) => &agent.schema,
-            Document::StandaloneTool(tool) => &tool.schema,
-            Document::DependencyTool(tool) => &tool.schema,
+            Document::Tool(tool) => &tool.schema,
         }
     }
 
@@ -347,8 +303,7 @@ impl Document {
     pub fn memory(&self) -> u64 {
         match self {
             Document::Agent(agent) => agent.memory,
-            Document::StandaloneTool(tool) => tool.memory,
-            Document::DependencyTool(tool) => tool.memory,
+            Document::Tool(tool) => tool.memory,
         }
     }
 
@@ -357,48 +312,43 @@ impl Document {
     pub fn disk(&self) -> u64 {
         match self {
             Document::Agent(agent) => agent.disk,
-            Document::StandaloneTool(tool) => tool.disk,
-            Document::DependencyTool(tool) => tool.disk,
+            Document::Tool(tool) => tool.disk,
         }
     }
 
     /// How a tool made from the image is kept running, where the image
-    /// is a tool's, of either kind; `None` for an agent's.
+    /// is a tool's; `None` for an agent's.
     pub fn mode(&self) -> Option<Mode> {
         match self {
             Document::Agent(_) => None,
-            Document::StandaloneTool(tool) => Some(tool.mode),
-            Document::DependencyTool(tool) => Some(tool.mode),
+            Document::Tool(tool) => Some(tool.mode),
         }
     }
 
-    /// How far a tool made from the image is shared, where the image
-    /// is a dependency tool's; `None` for a standalone tool's and for
-    /// an agent's.
+    /// How far a dependency tool made from the image is shared, where
+    /// the image is a tool's; `None` for an agent's.
     pub fn scope(&self) -> Option<Scope> {
         match self {
-            Document::Agent(_) | Document::StandaloneTool(_) => None,
-            Document::DependencyTool(tool) => Some(tool.scope),
+            Document::Agent(_) => None,
+            Document::Tool(tool) => Some(tool.scope),
         }
     }
 
-    /// Whether the program serves a frontend: a tool's of either
-    /// kind says; an agent's never does.
+    /// Whether the program serves a frontend: a tool's says; an
+    /// agent's never does.
     pub fn frontend(&self) -> bool {
         match self {
             Document::Agent(_) => false,
-            Document::StandaloneTool(tool) => tool.frontend,
-            Document::DependencyTool(tool) => tool.frontend,
+            Document::Tool(tool) => tool.frontend,
         }
     }
 
-    /// Whether the program serves an API: a tool's of either kind
-    /// says; an agent's never does.
+    /// Whether the program serves an API: a tool's says; an agent's
+    /// never does.
     pub fn api(&self) -> bool {
         match self {
             Document::Agent(_) => false,
-            Document::StandaloneTool(tool) => tool.api,
-            Document::DependencyTool(tool) => tool.api,
+            Document::Tool(tool) => tool.api,
         }
     }
 
@@ -406,8 +356,7 @@ impl Document {
     pub fn body(&self) -> &str {
         match self {
             Document::Agent(agent) => &agent.body,
-            Document::StandaloneTool(tool) => &tool.body,
-            Document::DependencyTool(tool) => &tool.body,
+            Document::Tool(tool) => &tool.body,
         }
     }
 
@@ -415,23 +364,15 @@ impl Document {
     pub fn agent(&self) -> Option<&Agent> {
         match self {
             Document::Agent(agent) => Some(agent),
-            Document::StandaloneTool(_) | Document::DependencyTool(_) => None,
+            Document::Tool(_) => None,
         }
     }
 
-    /// The standalone tool's document, where this is one.
-    pub fn standalone_tool(&self) -> Option<&StandaloneTool> {
+    /// The tool's document, where this is one; `None` for an agent's.
+    pub fn tool(&self) -> Option<&Tool> {
         match self {
-            Document::StandaloneTool(tool) => Some(tool),
-            Document::Agent(_) | Document::DependencyTool(_) => None,
-        }
-    }
-
-    /// The dependency tool's document, where this is one.
-    pub fn dependency_tool(&self) -> Option<&DependencyTool> {
-        match self {
-            Document::DependencyTool(tool) => Some(tool),
-            Document::Agent(_) | Document::StandaloneTool(_) => None,
+            Document::Tool(tool) => Some(tool),
+            Document::Agent(_) => None,
         }
     }
 }

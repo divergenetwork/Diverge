@@ -42,7 +42,9 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 ///    the record, else whoever holds the image, the document then
 ///    left on record. An image with none is the `image` error.
 /// 3. A document that is an agent's is the `image` error too: a tool
-///    is made of a tool's image.
+///    is made of a tool's image, any tool's — one an agent's program
+///    also declares as a dependency among them. The image's `scope`
+///    is not read here.
 /// 4. Then the create, as stated above, its checks made again in its
 ///    own transaction.
 async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<Frame, store::Error> {
@@ -65,12 +67,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
         Err(why) => return Ok(Frame::Error(reply::image(&why))),
         Ok(document) => {
             if document.agent().is_some() {
-                return Ok(Frame::Error(reply::image("the image's document is an agent's, and a tool is made of a standalone tool's image")));
-            }
-            if document.dependency_tool().is_some() {
-                return Ok(Frame::Error(reply::image(
-                    "the image's document is a dependency tool's, which an agent's program declares for itself and no tool template makes",
-                )));
+                return Ok(Frame::Error(reply::image("the image's document is an agent's, and a tool is made of a tool's image")));
             }
             document
         }

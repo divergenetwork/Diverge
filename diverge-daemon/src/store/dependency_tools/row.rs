@@ -33,8 +33,8 @@ pub(super) fn tool(row: &PgRow) -> Result<DependencyTool, Error> {
     let owner_agent: Option<i64> = row.try_get("owner_agent")?;
     let Json(declared): Json<Template> = row.try_get("declared")?;
     let Json(document): Json<Document> = row.try_get("document")?;
-    let Document::DependencyTool(document) = document else {
-        return Err(Error::Json(serde::de::Error::custom("the image's document is not a dependency tool's")));
+    let Document::Tool(document) = document else {
+        return Err(Error::Json(serde::de::Error::custom("the image's document is not a tool's")));
     };
     let Json(creator): Json<Creator> = row.try_get("creator")?;
     let Json(permissions): Json<Vec<Grant>> = row.try_get("permissions")?;

@@ -26,7 +26,7 @@ pub struct DependencyTool {
     /// The document of the template's image: what the image says of
     /// itself, which the template does not — how the tool is kept
     /// running, and the memory and the disk it needs.
-    pub document: info::DependencyTool,
+    pub document: info::Tool,
     /// How far it is shared: what its scope key is made of, as its
     /// image's `scope` said when the tool was made.
     pub scope: Scope,

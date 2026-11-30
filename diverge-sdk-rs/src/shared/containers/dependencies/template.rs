@@ -36,10 +36,11 @@ use crate::daemon::endpoints::agents::create::client::request::{FuseMount, Provi
 ///
 /// # What the image says, and this does not
 ///
-/// The image is a dependency tool's: its document's `type` is
-/// `dependency_tool`, and a declaration of an image of another kind —
-/// an agent's, or a standalone tool's — is the registration's error.
-/// That document, and not this, says:
+/// The image is a tool's: its document's `type` is `tool`, and a
+/// declaration of an agent's image is the registration's error. The
+/// same image may be made into a standalone tool as well, from a tool
+/// template; that is no bar to declaring it here. That document, and
+/// not this, says:
 ///
 /// 1. How the tool is kept running, its
 ///    [`mode`](crate::shared::containers::info::Mode): lazy or eager.
@@ -93,7 +94,7 @@ use crate::daemon::endpoints::agents::create::client::request::{FuseMount, Provi
 /// There are no instructions: everything the caller deploys is a
 /// field, and the caller needs no prose to choose it. The daemon's
 /// own tool templates are another thing: a record the daemon keeps,
-/// named by a hash, made by a request, of a standalone tool's image;
+/// named by a hash, made by a request, of a tool's image, run as a standalone tool;
 /// this is what an agent's program declares and a caller deploys.
 ///
 /// There is no name. A dependency is named by its ID: the lowercase

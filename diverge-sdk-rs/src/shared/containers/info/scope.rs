@@ -4,11 +4,12 @@ use serde::{Deserialize, Serialize};
 
 /// What a dependency tool is one of: one per parent agent, or one per
 /// dependency tool template, for every agent that declares it,
-/// whatever agent template they are made from. A [`DependencyTool`](super::DependencyTool)'s document states
+/// whatever agent template they are made from. A [`Tool`](super::Tool)'s document states
 /// one, and no declaration says another: how far a tool is shared is
-/// what its program is built for. A
-/// [`StandaloneTool`](super::StandaloneTool)'s document has none, and
-/// an agent's has none.
+/// what its program is built for. It is read where the image is
+/// declared as a dependency, and not where it is made into a
+/// standalone tool, which is one container of its own. An agent's
+/// document has none.
 ///
 /// The scope names the tool: the same declaration under the same
 /// scope key is the same tool, joined and not made again. It does not

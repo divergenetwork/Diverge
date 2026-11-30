@@ -179,9 +179,9 @@ pub async fn deploy(answerer: &Answerer, id: String, templates: Vec<Template>) -
 /// document: the image's own, a dependency tool's, where it is. The
 /// rules, in order:
 ///
-/// 1. **The image is a dependency tool's.** An agent's image, or a
-///    standalone tool's, is no dependency: a standalone tool is made
-///    by hand from a tool template, and by nothing else.
+/// 1. **The image is a tool's.** An agent's image is no dependency.
+///    Any tool's image is one, a tool template of it or not: one
+///    image is made into standalone tools and declared here alike.
 /// 2. **A mount is a lazy tool's of one agent.** A declaration that
 ///    names a mount of the agent's files or directories is of an image
 ///    whose `mode` is `lazy` and whose `scope` is `instance`: of any
@@ -194,14 +194,11 @@ pub async fn deploy(answerer: &Answerer, id: String, templates: Vec<Template>) -
 ///    volume mount are an image's of any mode and scope.
 ///
 /// The reason it is not, in a sentence.
-fn holds(template: &Template, document: info::Document) -> Result<info::DependencyTool, String> {
+fn holds(template: &Template, document: info::Document) -> Result<info::Tool, String> {
     // Rule 1.
     let document = match document {
-        info::Document::DependencyTool(document) => document,
-        info::Document::Agent(_) => return Err("the image's document is an agent's, and a dependency is a dependency tool's image".to_string()),
-        info::Document::StandaloneTool(_) => {
-            return Err("the image's document is a standalone tool's, which is made from a tool template and is no agent's dependency".to_string());
-        }
+        info::Document::Tool(document) => document,
+        info::Document::Agent(_) => return Err("the image's document is an agent's, and a dependency is a tool's image".to_string()),
     };
     // Rule 2.
     if template.agent_mounts() && !(document.mode == Mode::Lazy && document.scope == Scope::Instance) {
@@ -280,7 +277,7 @@ async fn record(
     daemon: &Daemon,
     agent: AgentId,
     creator: &Creator,
-    declared: &[(String, Template, info::DependencyTool)],
+    declared: &[(String, Template, info::Tool)],
 ) -> Result<(Vec<DependencyTool>, Vec<DependencyToolId>), String> {
     let mut tx = daemon.store.begin().await.map_err(|error| error.to_string())?;
     let mut tools = Vec::with_capacity(declared.len());

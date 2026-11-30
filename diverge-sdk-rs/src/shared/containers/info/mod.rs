@@ -5,9 +5,8 @@
 //! the root of its filesystem, `/.diverge/DIVERGE.md` — the folder is
 //! where an image keeps what it says of itself, and this file is the
 //! one thing of it read: a frontmatter between two `---` lines
-//! that is one JSON object — `type`, which is `agent`,
-//! `standalone_tool` or `dependency_tool` and says which of the three
-//! documents this is; `name`, what the image calls itself, which is
+//! that is one JSON object — `type`, which is `agent` or `tool` and
+//! says which of the two documents this is; `name`, what the image calls itself, which is
 //! what a repository may be named but that it may have capitals
 //! ([`named`]);
 //! `description`, what it is, in one line (a
@@ -18,10 +17,10 @@
 //! of the image needs, in bytes; all six required; in an agent's and in no tool's,
 //! `chat` and `structured_decisions`, each `false` or what the agent
 //! says of itself ([`Chat`], [`StructuredDecisions`]), at least one of
-//! them said; in a tool's of either kind and in no agent's, `mode`,
-//! how its tools are kept running ([`Mode`]), `frontend` where the
-//! program serves one and `api` where the program serves one; in a dependency tool's
-//! alone, `scope`, how far its tools are shared ([`Scope`]); and no
+//! them said; in a tool's and in no agent's, `mode`,
+//! how its tools are kept running ([`Mode`]), `scope`, how far a
+//! dependency tool of it is shared ([`Scope`]), `frontend` where the
+//! program serves one and `api` where the program serves one; and no
 //! member besides — and then a markdown body: what the image runs.
 //! The description and the body are the short and the long account of
 //! the image, and both are the image's own: no party keeps another.
@@ -55,7 +54,6 @@
 
 mod agent;
 mod chat;
-mod dependency_tool;
 mod document;
 mod false_or;
 mod limit;
@@ -65,14 +63,13 @@ mod mode;
 mod name;
 mod parse_error;
 mod scope;
-mod standalone_tool;
 mod structured_decisions;
+mod tool;
 
 pub mod response;
 
 pub use agent::*;
 pub use chat::*;
-pub use dependency_tool::*;
 pub use document::*;
 pub use false_or::*;
 pub use limit::*;
@@ -82,5 +79,5 @@ pub use mode::*;
 pub use name::*;
 pub use parse_error::*;
 pub use scope::*;
-pub use standalone_tool::*;
 pub use structured_decisions::*;
+pub use tool::*;

@@ -3,9 +3,9 @@
 use serde::{Deserialize, Serialize};
 
 /// Lazy or eager: how every tool made from an image is kept running,
-/// as the image itself says. A tool's document states one, a
-/// [`StandaloneTool`](super::StandaloneTool)'s and a
-/// [`DependencyTool`](super::DependencyTool)'s alike, and neither
+/// as the image itself says. A [`Tool`](super::Tool)'s document states
+/// one, read alike where the image is made into a standalone tool and
+/// where it is declared as a dependency, and none
 /// leaves it out: it is what the program is built to be, and no
 /// template and no declaration says another. An agent's document has
 /// none. Snake case on the wire: `"lazy"`, `"eager"`.
