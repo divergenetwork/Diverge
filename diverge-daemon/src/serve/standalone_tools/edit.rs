@@ -118,7 +118,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
             Checked::Ok(()) => {}
             Checked::Error(error) => return Ok(Frame::Error(reply::failure(&error))),
         }
-        match inner::mounts(&mut tx, &standing, daemon, pin.as_ref(), &result.fuse_file_mounts, &result.fuse_directory_mounts).await? {
+        match inner::mounts(&mut tx, Some(&standing), daemon, pin.as_ref(), &result.fuse_file_mounts, &result.fuse_directory_mounts).await? {
             Mounted::Ok => {}
             Mounted::Forbidden => return Ok(Frame::Forbidden),
             Mounted::Error(error) => return Ok(Frame::Error(reply::failure(&error))),

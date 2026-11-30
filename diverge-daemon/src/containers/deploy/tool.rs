@@ -12,12 +12,13 @@ use diverge_sdk::shared::mcp::attestation;
 use tokio::sync::{Mutex, watch};
 
 use crate::containers::answerers::Answerer;
-use crate::containers::capable::Needs;
+use crate::containers::capable::{self, Needs};
+use crate::containers::effective::Effective;
 use crate::containers::fuse::Mounts;
 use crate::containers::images::Pulls;
 use crate::containers::mcp::Served;
 use crate::containers::start::Starting;
-use crate::containers::{AgentRun, Holding, Inflight, Key, StartError, ToolHandle, ToolKey, ToolRun, build, idle, permissions, provider, pump_tool, undo_tool};
+use crate::containers::{AgentRun, Holding, Inflight, Key, StartError, ToolHandle, ToolKey, ToolRun, build, idle, lost, permissions, provider, pump_tool, undo_tool};
 use crate::daemon::{Daemon, Kind};
 use crate::judge::{Container, ToolRef};
 use crate::store::agents;
@@ -69,9 +70,12 @@ impl Mounted {
 ///    `instance` scope may — is deployed against `mounted`, the
 ///    agent's container, its mounts the agent's paths served live
 ///    from there; a mount that cannot be served is the start's
-///    failure. Every other tool has no mount, and `mounted` is not
-///    read.
-/// 3. It runs on the first candidate provider that will, under the
+///    failure. Every other tool has no agent mount, and `mounted` is
+///    not read. A tool of any mode and scope has the volume mounts
+///    its template names, served as a standalone tool's are; a serve
+///    of one lost ends the run.
+/// 3. It runs on the provider its template names, where it names one,
+///    and on no other; else on the first candidate provider that will. It runs under the
 ///    grants its program declared at its registration, kept on its
 ///    row, its run entered as live under its row with its pump.
 /// 4. Its run has the idle clock every tool's run has —
@@ -116,15 +120,18 @@ async fn start(daemon: &Arc<Daemon>, tool: &DependencyTool, mounted: Option<Moun
         owner: owner.clone(),
     });
     let limits = tool.limits().map_err(StartError::Document)?;
+    // The provider and the volumes are the template's own, whole: a
+    // template that names a provider is run on it and on no other.
+    let effective = Effective::of_dependency(&tool.declared);
     let needs = Needs {
+        volume_modes: effective.volume_mounts.iter().map(|mount| mount.volume_mode).collect(),
         image: Some(tool.declared.image.clone()),
         memory: limits.0,
-        disk: limits.1,
-        ..Needs::default()
+        disk: capable::overlay(limits.1, &effective.volume_mounts),
     };
-    let candidates = provider::candidates(daemon, None, &needs).await.map_err(StartError::Provider)?;
+    let candidates = provider::candidates(daemon, effective.provider.as_ref(), &needs).await.map_err(StartError::Provider)?;
     // Rule 2.
-    let mounted = if tool.declared.mounts() {
+    let mounted = if tool.declared.agent_mounts() {
         let Some(mounted) = mounted else {
             return Err(StartError::Mounts("the tool mounts its agent's files, and its agent's container is not up".to_string()));
         };
@@ -132,16 +139,21 @@ async fn start(daemon: &Arc<Daemon>, tool: &DependencyTool, mounted: Option<Moun
     } else {
         None
     };
-    let mounts = Arc::new(match &mounted {
-        Some(agent) => Mounts::build_dependency(daemon, &agent.provider, &agent.container, &tool.declared.fuse_file_mounts, &tool.declared.fuse_directory_mounts)
+    // The volume mounts first, each served by its volume's provider;
+    // then the agent's paths, served from the agent's container, into
+    // the same table. A failure of either lets go what both opened.
+    let mounts = Arc::new(
+        Mounts::build(daemon, &effective.fuse_file_mounts, &effective.fuse_directory_mounts)
             .await
             .map_err(StartError::mounts)?,
-        None => Mounts::empty(),
-    });
-    let container = match &mounted {
-        Some(_) => build::dependency(&tool.template, owner.clone(), &tool.declared, limits, &mounts).await,
-        None => build::alone(&tool.template, owner.clone(), &tool.declared, limits),
-    };
+    );
+    if let Some(agent) = &mounted {
+        mounts
+            .add_agent(daemon, &agent.provider, &agent.container, &tool.declared.agent_fuse_file_mounts, &tool.declared.agent_fuse_directory_mounts)
+            .await
+            .map_err(StartError::mounts)?;
+    }
+    let container = build::dependency(&tool.template, owner.clone(), &tool.declared, limits, &mounts).await;
     let attestation = attestation::Tool::Dependency {
         image: container.image.clone(),
         template: tool.template.clone(),
@@ -197,7 +209,7 @@ async fn start(daemon: &Arc<Daemon>, tool: &DependencyTool, mounted: Option<Moun
             files: Arc::new(Inflight::new()),
             touched: touched.clone(),
             mounts: Arc::clone(&mounts),
-            volumes: Vec::new(),
+            volumes: effective.volumes(),
             ended: watch::channel(false).0,
             tasks: Mutex::new(Vec::new()),
             edits: Mutex::new(()),
@@ -225,6 +237,9 @@ async fn start(daemon: &Arc<Daemon>, tool: &DependencyTool, mounted: Option<Moun
             let mut tasks = run.tasks.lock().await;
             if daemon.live.is_tool_run(&run).await {
                 tasks.push(tokio::spawn(pump_tool::pump_tool(Arc::clone(daemon), Arc::clone(&run), stream)).abort_handle());
+                // A volume mount's serve lost is the run's end: see
+                // `lost_tool`. An agent path's serve is not watched.
+                tasks.push(tokio::spawn(lost::lost_tool(Arc::clone(&run))).abort_handle());
                 // Rule 4.
                 tasks.push(tokio::spawn(idle::idle_tool(Arc::clone(daemon), Arc::clone(&run))).abort_handle());
             }

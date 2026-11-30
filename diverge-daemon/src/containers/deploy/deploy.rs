@@ -20,6 +20,7 @@ use crate::containers::lifecycle::End;
 use crate::containers::eager;
 use crate::containers::{Key, ToolKey, stop};
 use crate::daemon::{Daemon, Kind};
+use crate::serve::inner::{self, Checked, Mounted as Checks};
 use crate::store::agents;
 use crate::store::dependency_tools::{self, DependencyTool};
 use crate::store::{self, AgentId, DependencyToolId, hash};
@@ -188,6 +189,9 @@ pub async fn deploy(answerer: &Answerer, id: String, templates: Vec<Template>) -
 ///    its that the tool's run is.
 /// 3. **What the image needs and what the declaration adds is a
 ///    limit**: neither sum is past what one can say.
+/// 4. **A provider only with volume mounts**, as a daemon's own
+///    templates: see [`anchored`](inner::anchored). A provider and a
+///    volume mount are an image's of any mode and scope.
 ///
 /// The reason it is not, in a sentence.
 fn holds(template: &Template, document: info::Document) -> Result<info::DependencyTool, String> {
@@ -200,12 +204,16 @@ fn holds(template: &Template, document: info::Document) -> Result<info::Dependen
         }
     };
     // Rule 2.
-    if template.mounts() && !(document.mode == Mode::Lazy && document.scope == Scope::Instance) {
+    if template.agent_mounts() && !(document.mode == Mode::Lazy && document.scope == Scope::Instance) {
         return Err("a tool mounts the agent's files only where its image's mode is `lazy` and its scope is `instance`".to_string());
     }
     // Rule 3.
     document.memory.checked_add(template.extra_memory).ok_or("the image's memory and the template's extra_memory are together more than a limit can be")?;
     document.disk.checked_add(template.extra_disk).ok_or("the image's disk and the template's extra_disk are together more than a limit can be")?;
+    // Rule 4.
+    if let Some(why) = inner::anchored(template.provider.as_ref()) {
+        return Err(why);
+    }
     Ok(document)
 }
 
@@ -224,7 +232,7 @@ fn holds(template: &Template, document: info::Document) -> Result<info::Dependen
 ///    start fails with it.
 async fn start_all(daemon: Arc<Daemon>, mounted: Mounted, own: Vec<DependencyTool>) -> Result<(), (String, String)> {
     let started = future::join_all(own.iter().map(|one| async {
-        let outcome = if one.declared.mounts() {
+        let outcome = if one.declared.agent_mounts() {
             // Rule 1.
             if let Some(stale) = daemon.live.tool_run(ToolKey::Dependency(one.id)).await {
                 stop::stop_dependencies(&daemon, vec![stale], End::Expected).await;
@@ -253,6 +261,21 @@ async fn start_all(daemon: Arc<Daemon>, mounted: Mounted, own: Vec<DependencyToo
 /// did not declare this time, in one transaction. The tools, in the
 /// order declared, and the tools left. The reason the store refused,
 /// in a sentence.
+///
+/// What a template names of a provider and of volumes is checked in
+/// that transaction, before the template is written, since no create
+/// ever checked it. The rules:
+///
+/// 1. The provider, and the provider of every FUSE mount, is on
+///    record, its row held shared until the commit: a delete of it
+///    waits, and then finds the attachment written here.
+/// 2. Every volume named is one its provider lists now, served as its
+///    mount asks; every `overlay_disk` is stated as its mode takes;
+///    a mount of a volume on another daemon names a record there is.
+/// 3. No grant is asked: no standing is judged. A declaration is its
+///    image's, and is deployed as declared.
+/// 4. The first that does not hold refuses the whole registration,
+///    and nothing is written.
 async fn record(
     daemon: &Daemon,
     agent: AgentId,
@@ -261,6 +284,24 @@ async fn record(
 ) -> Result<(Vec<DependencyTool>, Vec<DependencyToolId>), String> {
     let mut tx = daemon.store.begin().await.map_err(|error| error.to_string())?;
     let mut tools = Vec::with_capacity(declared.len());
+    for (template_id, template, _) in declared {
+        let refused = |why: &str| format!("the dependency {}: {why}", short(template_id));
+        match inner::providers(&mut tx, template.provider.as_ref(), &template.fuse_file_mounts, &template.fuse_directory_mounts)
+            .await
+            .map_err(|error| error.to_string())?
+        {
+            Checked::Ok(()) => {}
+            Checked::Error(why) => return Err(refused(&why)),
+        }
+        match inner::mounts(&mut tx, None, daemon, template.provider.as_ref(), &template.fuse_file_mounts, &template.fuse_directory_mounts)
+            .await
+            .map_err(|error| error.to_string())?
+        {
+            Checks::Ok => {}
+            Checks::Forbidden => return Err(refused("a volume it names may not be mounted")),
+            Checks::Error(why) | Checks::Unsupported(why) => return Err(refused(&why)),
+        }
+    }
     for (template_id, template, document) in declared {
         store::dependencies::create(&mut tx, template_id, template)
             .await

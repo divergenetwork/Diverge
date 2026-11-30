@@ -132,7 +132,7 @@ async fn dependency(daemon: &Arc<Daemon>, id: DependencyToolId, mounted: &Mounte
     let Some(row) = row else {
         return Err(StartError::Gone);
     };
-    if row.declared.mounts() {
+    if row.declared.agent_mounts() {
         tool(daemon, &row, Some(mounted.clone()), cause).await.map(|_| ())
     } else {
         tools::use_dependency(daemon, id, cause).await.map(|_| ())

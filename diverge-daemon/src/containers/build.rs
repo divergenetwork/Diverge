@@ -30,60 +30,49 @@ pub async fn container<T>(template_id: &str, index: u64, template: &Template<T>,
         which: request::Which::Index(index),
         memory,
         disk,
-        volume_mounts: volumes
-            .iter()
-            .map(|mount| request::VolumeMount {
-                volume_name: mount.volume_name.clone(),
-                volume_relative_path: mount.volume_relative_path.clone(),
-                mode: mount.volume_mode,
-                overlay_disk: mount.overlay_disk,
-                container_path: mount.container_path.clone(),
-            })
-            .collect(),
+        volume_mounts: volume_mounts(volumes),
         fuse_file_mounts,
         fuse_directory_mounts,
         arguments: template.arguments.clone(),
     }
 }
 
-/// The container a lazy dependency of one agent is: its template's image
-/// and arguments, the `limits`, with the template's id and the tool's
-/// `owner`, which the container is told at its registration, no volume — a
-/// dependency names none — and every mount of the agent's paths under
-/// the id the daemon serves it by.
+/// The container a dependency tool is: its template's image and
+/// arguments, the `limits`, with the template's id and the tool's
+/// `owner`, which the container is told at its registration; the
+/// volumes of the provider its template names, where it names one;
+/// and every FUSE mount — of providers' volumes, and of its agent's
+/// paths — under the id the daemon serves it by. A tool whose
+/// template names none of them has none: `mounts` is then empty.
 pub async fn dependency(template_id: &str, owner: key::Owner, template: &dependencies::Template, (memory, disk): (u64, u64), mounts: &Mounts) -> request::Container {
     let (fuse_file_mounts, fuse_directory_mounts) = mounts.lists().await;
+    let volumes = template.provider.as_ref().map(|provider| provider.volume_mounts.as_slice()).unwrap_or(&[]);
     request::Container {
         image: template.image.clone(),
         template: template_id.to_string(),
         which: request::Which::Owner(owner),
         memory,
         disk,
-        volume_mounts: Vec::new(),
+        volume_mounts: volume_mounts(volumes),
         fuse_file_mounts,
         fuse_directory_mounts,
         arguments: template.arguments.clone(),
     }
 }
 
-/// The container a dependency tool that stands alone of any agent's
-/// run is — an eager tool, or a lazy one shared by many agents: its
-/// template's image and arguments, the `limits`, with the template's id
-/// and the tool's `owner`,
-/// and no mount of any kind — it is not one agent's, and names no
-/// volume.
-pub fn alone(template_id: &str, owner: key::Owner, template: &dependencies::Template, (memory, disk): (u64, u64)) -> request::Container {
-    request::Container {
-        image: template.image.clone(),
-        template: template_id.to_string(),
-        which: request::Which::Owner(owner),
-        memory,
-        disk,
-        volume_mounts: Vec::new(),
-        fuse_file_mounts: Vec::new(),
-        fuse_directory_mounts: Vec::new(),
-        arguments: template.arguments.clone(),
-    }
+/// Volume mounts as a run names them: member for member, the mode a
+/// mount means its volume to have under the run's own name for it.
+fn volume_mounts(volumes: &[VolumeMount]) -> Vec<request::VolumeMount> {
+    volumes
+        .iter()
+        .map(|mount| request::VolumeMount {
+            volume_name: mount.volume_name.clone(),
+            volume_relative_path: mount.volume_relative_path.clone(),
+            mode: mount.volume_mode,
+            overlay_disk: mount.overlay_disk,
+            container_path: mount.container_path.clone(),
+        })
+        .collect()
 }
 
 /// A template's image as a run names it: the digest and every

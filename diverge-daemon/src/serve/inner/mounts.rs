@@ -56,9 +56,16 @@ fn layered(name: &str, mode: Mode, overlay_disk: Option<u64>) -> Option<String> 
 /// is looked at: not its providers, not its volumes, not what its
 /// providers serve. Whether it serves the volume to this daemon's
 /// account is its own to judge, at the run's start.
+///
+/// With no `standing` nobody is judged, and no answer is `Forbidden`:
+/// every grant above is passed over — `relay` over a remote daemon's
+/// record, `mount` held at all, `mount` over each volume — and
+/// everything else is checked as stated. That is a dependency
+/// template's check, whose declaration is its image's and no
+/// caller's.
 pub async fn mounts(
     conn: &mut PgConnection,
-    standing: &Standing,
+    standing: Option<&Standing>,
     daemon: &Daemon,
     pinned: Option<&Provider>,
     file_mounts: &[FuseMount],
@@ -89,9 +96,11 @@ pub async fn mounts(
         let Some(record) = store::daemons::by_id(conn, id, false).await? else {
             return Ok(Mounted::Error(format!("no remote daemon's record has the ID `{id}`")));
         };
-        let reported = record.report(daemon.live.is_daemon_connected(record.id).await);
-        if !judge::daemons::over(standing, DaemonsOver::Relay, &reported) {
-            return Ok(Mounted::Forbidden);
+        if let Some(standing) = standing {
+            let reported = record.report(daemon.live.is_daemon_connected(record.id).await);
+            if !judge::daemons::over(standing, DaemonsOver::Relay, &reported) {
+                return Ok(Mounted::Forbidden);
+            }
         }
     }
     // From here, this daemon's own volumes.
@@ -115,7 +124,7 @@ pub async fn mounts(
     if named.is_empty() {
         return Ok(Mounted::Ok);
     }
-    if !judge::volumes::holds(standing, Over::Mount) {
+    if standing.is_some_and(|standing| !judge::volumes::holds(standing, Over::Mount)) {
         return Ok(Mounted::Forbidden);
     }
     if let Some(provider) = pinned {
@@ -153,6 +162,9 @@ pub async fn mounts(
             .cloned();
         let Some(found) = found else {
             return Ok(Mounted::Error(format!("the provider lists no volume named {}", volume.name)));
+        };
+        let Some(standing) = standing else {
+            continue;
         };
         let (agents, tools) = volumes::mounters(conn, &volume).await?;
         let tags = volume_tags::of_volume(conn, &volume).await?;

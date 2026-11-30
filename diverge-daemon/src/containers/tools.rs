@@ -87,7 +87,7 @@ pub async fn use_dependency(daemon: &Arc<Daemon>, id: DependencyToolId, cause: C
         return deploy::tool(daemon, &tool, None, cause).await;
     }
     // Rules 4 and 5.
-    if !tool.declared.mounts() {
+    if !tool.declared.agent_mounts() {
         return deploy::tool(daemon, &tool, None, cause).await;
     }
     // Rule 6.

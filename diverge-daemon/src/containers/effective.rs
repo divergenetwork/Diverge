@@ -5,6 +5,7 @@ use diverge_sdk::daemon::agent_log::Identity;
 use diverge_sdk::daemon::endpoints::agents::create::client::request::{FuseMount, VolumeMount};
 use diverge_sdk::daemon::reference;
 use diverge_sdk::daemon::template::Template;
+use diverge_sdk::shared::containers::dependencies;
 
 use crate::store::agents::Agent;
 use crate::store::tools::Tool;
@@ -53,6 +54,20 @@ impl Effective {
             volume_mounts: pinned.iter().flat_map(|pinned| &pinned.volume_mounts).chain(volume_mounts).cloned().collect(),
             fuse_file_mounts: template.fuse_file_mounts.iter().chain(fuse_file_mounts).cloned().collect(),
             fuse_directory_mounts: template.fuse_directory_mounts.iter().chain(fuse_directory_mounts).cloned().collect(),
+        }
+    }
+
+    /// What is in effect for a dependency tool: its template's own
+    /// provider and volume mounts, whole, since no record of one adds
+    /// anything beside its template. The agent's paths it mounts are
+    /// no volume's and are not here.
+    pub fn of_dependency(template: &dependencies::Template) -> Effective {
+        let pinned = template.provider.as_ref();
+        Effective {
+            provider: pinned.map(|pinned| pinned.identity.clone()),
+            volume_mounts: pinned.map(|pinned| pinned.volume_mounts.clone()).unwrap_or_default(),
+            fuse_file_mounts: template.fuse_file_mounts.clone(),
+            fuse_directory_mounts: template.fuse_directory_mounts.clone(),
         }
     }
 

@@ -151,8 +151,10 @@ struct Table {
 
 impl Table {
     /// The next volume mount's id: `v1`, `v2`, … for the run's life,
-    /// never one given before. A dependency's mounts are `d1`, `d2`,
-    /// … in a table of their own, which nothing is added to.
+    /// never one given before. A dependency's mounts of its agent's
+    /// paths are `d1`, `d2`, … beside them in the one table, given
+    /// once by [`add_agent`](Mounts::add_agent), so no id of one kind
+    /// is ever one of the other.
     fn mint(&mut self) -> String {
         self.next += 1;
         format!("v{}", self.next)
@@ -336,19 +338,24 @@ impl Mounts {
         self.changed(id, "", true).await;
     }
 
-    /// The mounts for a lazy dependency's run: the agent's paths
-    /// the template names, `files` and `directories`, each served by
-    /// the agent's provider from the agent's container — a directory
-    /// whole, a file with the directory holding it — and watched for
-    /// every change, the agent's own included. A container serve reserves no
-    /// room, so no capacity is asked again for it. The first that
-    /// cannot be served is the failure, and what was opened is let go.
-    pub async fn build_dependency(daemon: &Daemon, agent_provider: &Identity, agent_container: &str, files: &[Mount], directories: &[Mount]) -> Result<Mounts, MountsError> {
-        let mounts = Mounts::empty();
+    /// The agent mounts of a lazy dependency's run, added to the
+    /// mounts already built for it — its volume mounts, where its
+    /// template names any: the agent's paths the template names,
+    /// `files` and `directories`, each served by the agent's provider
+    /// from the agent's container — a directory whole, a file with the
+    /// directory holding it — and watched for every change, the
+    /// agent's own included. A container serve reserves no room, so no
+    /// capacity is asked again for it. Called once, before the run is
+    /// asked for. The first that cannot be served is the failure, and
+    /// everything opened for the run, the volume serves among it, is
+    /// let go.
+    pub async fn add_agent(&self, daemon: &Daemon, agent_provider: &Identity, agent_container: &str, files: &[Mount], directories: &[Mount]) -> Result<(), MountsError> {
+        let mounts = self;
         if files.is_empty() && directories.is_empty() {
-            return Ok(mounts);
+            return Ok(());
         }
         let Some(handle) = daemon.live.provider(agent_provider).await else {
+            mounts.stop().await;
             return Err(MountsError::Failed("the agent's provider is not connected now".to_string()));
         };
         let mut d = 0usize;
@@ -400,7 +407,7 @@ impl Mounts {
             };
             mounts.table.write().await.insert(id, served, mount.tool_path.clone(), directory);
         }
-        Ok(mounts)
+        Ok(())
     }
 
     /// The run is over: every watch ended, every serve stopped, and

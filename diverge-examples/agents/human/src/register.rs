@@ -30,7 +30,17 @@ pub fn desk() -> Option<&'static reference::Dependency> {
 /// The dependency the agent declares: the desk's image, with nothing
 /// beyond what the image needs, no arguments and no mount.
 fn dependency(arguments: Arguments) -> Template {
-    Template { image: arguments.desk, extra_memory: 0, extra_disk: 0, arguments: json!({}), fuse_file_mounts: Vec::new(), fuse_directory_mounts: Vec::new() }
+    Template {
+        image: arguments.desk,
+        extra_memory: 0,
+        extra_disk: 0,
+        arguments: json!({}),
+        provider: None,
+        fuse_file_mounts: Vec::new(),
+        fuse_directory_mounts: Vec::new(),
+        agent_fuse_file_mounts: Vec::new(),
+        agent_fuse_directory_mounts: Vec::new(),
+    }
 }
 
 /// A dependency template's id, as the daemon names it: the lowercase
