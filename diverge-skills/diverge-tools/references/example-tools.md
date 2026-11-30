@@ -5,10 +5,9 @@ it is used with them. Each image's `/.diverge/DIVERGE.md` states its type, its n
 a frontend or an API; read it from a running daemon with `diverge run images read --info` (`diverge-images`), which is also
 where you get the digest to put in a template. All take `arguments: {}` (any member is refused). Each tool image states `"memory":268435456,"disk":268435456`.
 
-An image is exactly one kind. `memory`, `taskboard`, `courier` and `alarm` are `dependency_tool` images: an
-agent's program declares them, and a tool template of one is refused when a tool is created from it. `chat`
-is a `standalone_tool` image: it is made from a tool template, and an agent that declares it as a dependency
-is refused.
+Every one is a tool image (`"type":"tool"`) and can be used either way. `memory`, `taskboard`, `courier` and
+`alarm` are written to be dependencies: an agent's program declares them. `chat` is written to be a
+standalone tool: it is made from a tool template.
 
 In every example below `<digest>` is the image's digest in the provider's store, and the `references` entry
 must name a registry the provider lists (for locally built images that is typically `docker.io` with the
@@ -124,7 +123,7 @@ diverge run dependency-tools list '{"arguments":false,"owners":[{"agent":{"name"
 
 - The person writes in the tool's frontend (one tab per attached agent). On each message the tool messages
   the agent exactly `<chat>\nYou have a new message\n</chat>`; the agent then calls `read_messages`.
-- Its `DIVERGE.md` declares `"type": "standalone_tool"`, `"mode": "eager"` and `"frontend": true`.
+- Its `DIVERGE.md` declares `"type": "tool"`, `"mode": "eager"`, `"scope": "instance"` and `"frontend": true`.
 - Permissions it declares: `get`, `list` and `message` over the agents attached to it, `get` over agent
   templates, `read` over providers and `relay` over remote daemons.
 

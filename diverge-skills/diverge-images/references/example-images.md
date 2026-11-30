@@ -4,10 +4,11 @@ Seven small images that show what a tool or an agent container can be. All take 
 (any member is refused, so a misspelled setting is never silently ignored) and take **no credential**.
 Build each from the workspace root: `-f diverge-examples/tools/<name>/Containerfile .` (`diverge-examples/agents/human/Containerfile` for `human`) (see the main file).
 
-Five are **dependency tools** (`"type":"dependency_tool"` in their `DIVERGE.md`): an agent declares them in its own `arguments.dependencies` (`human-desk` is declared by the `human` agent's own program), and the
-daemon deploys them. A tool template of one is refused when a tool is created from it. One is a
-**standalone tool** (`"type":"standalone_tool"`) made by hand from a tool template; an agent that
-declares it as a dependency is refused. One is an **agent**.
+Six are **tools** (`"type":"tool"` in their `DIVERGE.md`), one is an **agent**. Any tool image can be used
+either way: declared by an agent as a dependency, or made by hand into a standalone tool from a tool
+template. Five are written to be dependencies: an agent declares them in its own `arguments.dependencies`
+(`human-desk` is declared by the `human` agent's own program), and the daemon deploys them. One, `chat`,
+is written to be a standalone tool.
 
 The mode and scope below are what each tool image's own document states. No template and no
 dependency entry says another.
@@ -129,8 +130,8 @@ Dependency entry:
 - The image's document says `"mode":"lazy","scope":"instance"`: deployed when the agent's container starts, and undeployed once nothing holds it. The notes stay in the
   tool's `instance` database between runs, which is the parent agent's own.
 - The tool tells no caller apart and records no owner: each agent that declares it has a notebook of its own.
-- It is a `dependency_tool` image, so it cannot be made into a standalone tool: a tool template of it
-  is refused when a tool is created from it.
+- It is written to be a dependency, but like any tool image it can also be made into a standalone tool
+  from a tool template. Its `scope` is then not read, and it keeps one notebook for whoever calls it.
 
 ## alarm — alarms an agent sets to wake itself
 
@@ -182,7 +183,7 @@ You have a new message
 | `read_messages` | `include_read` (optional, false) | the person's messages to the caller, oldest first; unread ones handed back are marked read |
 | `send_message` | `text` | sends the person a message, shown in every open page at once |
 
-A standalone tool, made by hand. Its document says `"type":"standalone_tool"` and `"mode":"eager"`, so
+A standalone tool, made by hand. Its document says `"type":"tool"` and `"mode":"eager"`, so
 the template states no mode. Tool template body for `diverge run standalone-tools templates create`:
 
 ```json

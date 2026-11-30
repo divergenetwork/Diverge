@@ -315,7 +315,7 @@ How each compartment goes away:
 | a standalone tool's `template` | with the tool template's delete |
 | a dependency tool's `instance` | with its agent's delete |
 | a dependency template's `template` | only by `postgres compartments delete`, and only while no agent's latest registration declares that dependency template |
-| an `image` | only by `postgres compartments delete`. An agent's or a standalone tool's image: only while no existing template contains the digest. A dependency tool's image: only while no agent's latest registration declares a dependency template of that digest |
+| an `image` | only by `postgres compartments delete`. An agent's image: only while no existing agent template contains the digest. A tool's image: only while no existing tool template contains the digest and no agent's latest registration declares a dependency template of that digest |
 
 Removing a compartment drops its role, its schema and every table in it. It cannot be undone.
 
@@ -382,7 +382,7 @@ One list item:
 | member | meaning |
 |---|---|
 | `compartment` | which one, in the form above |
-| `kind` | `"agent"`, `"standalone_tool"` or `"dependency_tool"`: what kind of container it is of. For an `image`, the `type` of the image's document |
+| `kind` | `"agent"`, `"standalone_tool"` or `"dependency_tool"`: what kind of container it is of. For an `image`, the family that first used the image; a tool image's one compartment is shared by its standalone tools and its dependency tools |
 | `tags` | absent when empty |
 | `created` | since when it is on record |
 | `deletable` | whether `delete` would be allowed now, connections apart. Always `false` for the compartments that go with an agent, a tool or their template |

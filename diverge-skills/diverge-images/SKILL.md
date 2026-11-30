@@ -1,6 +1,6 @@
 ---
 name: diverge-images
-description: Container images in Diverge — what an image reference is (`{digest, references:[{registry,name}]}`), where a provider gets an image from (its Store, its podman cache, a listed registry, the caller), how to build an image on a provider with `diverge run images build` and get its digest, the image's `/.diverge/DIVERGE.md` (frontmatter `type` of `agent`, `standalone_tool` or `dependency_tool`, `name`, `description`, `schema`, `memory`, `disk`, a tool's `mode`, a dependency tool's `scope`, a tool's `frontend` and `api`), the `diverge run images read` command (the one way to an image's `DIVERGE.md`), and a reference of every image in the repository — the six agent-loop images (python, lone, openrouter, codex, hermes, cc) and the example images (courier, taskboard, memory, alarm, chat, human, human-desk) with each one's `arguments`, the credential members among them, dependencies and a minimal template body. Load it when you need an image digest for a template, when a deploy fails with the image unavailable or "the provider pulls from no registry the image's references name", when you need to know what `arguments` an image takes or which of them carries its credential, when you build or rebuild an image, or when you read an image's DIVERGE.md.
+description: Container images in Diverge — what an image reference is (`{digest, references:[{registry,name}]}`), where a provider gets an image from (its Store, its podman cache, a listed registry, the caller), how to build an image on a provider with `diverge run images build` and get its digest, the image's `/.diverge/DIVERGE.md` (frontmatter `type` of `agent` or `tool`, `name`, `description`, `schema`, `memory`, `disk`, a tool's `mode`, `scope`, `frontend` and `api`), the `diverge run images read` command (the one way to an image's `DIVERGE.md`), and a reference of every image in the repository — the six agent-loop images (python, lone, openrouter, codex, hermes, cc) and the example images (courier, taskboard, memory, alarm, chat, human, human-desk) with each one's `arguments`, the credential members among them, dependencies and a minimal template body. Load it when you need an image digest for a template, when a deploy fails with the image unavailable or "the provider pulls from no registry the image's references name", when you need to know what `arguments` an image takes or which of them carries its credential, when you build or rebuild an image, or when you read an image's DIVERGE.md.
 ---
 
 # Diverge images
@@ -450,13 +450,14 @@ without knowing the image.
 ```text
 ---
 {
-  "type": "standalone_tool",
+  "type": "tool",
   "name": "chat",
   "description": "A chat between a person and the agents attached to it, with a live web page.",
   "schema": { "type": "object", "additionalProperties": false, "description": "…" },
   "memory": 268435456,
   "disk": 268435456,
   "mode": "eager",
+  "scope": "instance",
   "frontend": true
 }
 ---
@@ -465,11 +466,11 @@ without knowing the image.
 Prose: what the image runs, its tools, the credentials its arguments carry, how to run it.
 ```
 
-A dependency tool's frontmatter, and an agent's:
+Another tool's frontmatter, and an agent's:
 
 ```json
 {
-  "type": "dependency_tool",
+  "type": "tool",
   "name": "memory",
   "description": "A notebook of notes that outlasts an agent's conversation.",
   "schema": { "type": "object", "additionalProperties": false },
@@ -492,15 +493,15 @@ A dependency tool's frontmatter, and an agent's:
 }
 ```
 
-An image is exactly one of three kinds:
+An image is exactly one of two kinds:
 
 - `"type": "agent"`: an agent. An agent template names it.
-- `"type": "standalone_tool"`: a tool made by hand from a tool template. It is nobody's dependency: an
-  agent that declares it as a dependency is refused.
-- `"type": "dependency_tool"`: a tool an agent's program declares for itself. Nothing else makes one: a
-  tool template of such an image is refused when a tool is created from it.
+- `"type": "tool"`: a tool. The same image can be used two ways, and does not say which: made by hand
+  into a **standalone tool** from a tool template, or declared by an agent's program as a **dependency
+  tool**. `mode` applies both ways. `scope` is required, but only matters when the image is a dependency;
+  a standalone tool ignores it.
 
-`"type": "tool"` is not a type.
+`"type": "standalone_tool"` and `"type": "dependency_tool"` are not types.
 
 The parse rules, in the order they are checked:
 
@@ -509,19 +510,18 @@ The parse rules, in the order they are checked:
 2. The frontmatter is every line up to the next line that is exactly `---`. No such line is an
    unterminated frontmatter.
 3. The frontmatter is **one JSON object**.
-4. It has **`type`, required: `"agent"`, `"standalone_tool"` or `"dependency_tool"`**. Missing, or
-   anything else (`"tool"` among them), is an error. The type decides which members are allowed.
-5. All three types: `name` (string, required: see rule 6), `description` (string, required: one line, 1 to 132
+4. It has **`type`, required: `"agent"` or `"tool"`**. Missing, or
+   anything else (`"standalone_tool"` and `"dependency_tool"` among them), is an error. The type decides which members are allowed.
+5. Both types: `name` (string, required: see rule 6), `description` (string, required: one line, 1 to 132
    characters, no line break or other control character, no space at either end), `schema` (required),
    `memory` and `disk` (each required: a whole number of bytes).
    An agent's also: `chat` and `structured_decisions` (each
-   `false` or an object, never `true`; optional, `false` when absent). A standalone tool's also: `mode`
-   (required: `"lazy"` or `"eager"`; there is no default), and `frontend` and `api` (each a boolean,
-   optional, `false` when absent). A dependency tool's also: `mode`, `frontend` and `api`, the same,
-   and `scope` (required: `"instance"` or `"template"`). **A tool's must not have `chat`
+   `false` or an object, never `true`; optional, `false` when absent). A tool's also: `mode`
+   (required: `"lazy"` or `"eager"`; there is no default), `scope` (required: `"instance"` or
+   `"template"`; there is no default), and `frontend` and `api` (each a boolean,
+   optional, `false` when absent). **A tool's must not have `chat`
    or `structured_decisions` at all, not even as `false`.** **An agent's must not have `frontend` or `api`
-   at all, not even as `false`**, nor `mode` or `scope`,
-   and a standalone tool's must not have `scope`. A missing member, **any member that is not
+   at all, not even as `false`**, nor `mode` or `scope`. A missing member, **any member that is not
    one of its type's** (`secrets` among them: no document has one), or a wrong type is an error.
 6. **`name` is what a repository may be named, but that it may have capitals**: 1 to 128 bytes,
    letters `a` to `z` and `A` to `Z` and digits `0` to `9` in runs joined by a separator, where a
@@ -543,8 +543,8 @@ There is no `icons` member: an `icons` in the frontmatter is an unknown member, 
 
 An image whose document breaks a rule has no document as far as a provider is concerned: `--info`
 answers `{"error":…}`, and the daemon refuses to create an agent or a tool from it. The daemon also
-refuses an agent made from a tool's image, a standalone tool made from an image that is not a
-`standalone_tool` image, and a dependency declared of an image that is not a `dependency_tool` image.
+refuses an agent made from a tool's image, and a standalone tool or a dependency made from an agent's
+image.
 
 **Size limit: 1048576 bytes (2^20) per file.** It applies to `DIVERGE.md` and to each icon, each by
 itself, measured as the file's length in the image. A provider reads none of a larger file and answers
@@ -552,8 +552,8 @@ that it is too large: `"too_large"` for an icon, and for the document, through `
 
 What each member means:
 
-- `type` — `agent`, `standalone_tool` or `dependency_tool`: what the image's program is. It comes back in the parsed document, so a
-  caller can tell the three apart without knowing the image.
+- `type` — `agent` or `tool`: what the image's program is. It comes back in the parsed document, so a
+  caller can tell the two apart without knowing the image.
 - `name` — what the image calls itself. Nothing makes it unique.
 - `description` — what the image is, in one line. It is the only description an image has: it travels
   inside the image to every provider and registry, and nothing outside the image can set or change it.
@@ -569,8 +569,9 @@ What each member means:
 - `mode` — a tool's image only. `lazy`: every tool made from the image runs while anything holds it.
   `eager`: it is held as well by any agent attached to it, running or not. No template and no declaration
   says another (see `diverge-tools` for the list of holds).
-- `scope` — a dependency tool's image only. How far every tool container made from the image is shared:
-  `instance` (one per agent) or `template` (one for all). No declaration says another. It does not decide
+- `scope` — a tool's image only, and required. How far a dependency tool made from the image is shared:
+  `instance` (one per agent) or `template` (one for all). No declaration says another. A standalone tool
+  made from the image ignores it. It does not decide
   what the tool's databases are (see `postgres` in `diverge-storage`), except that a `template` tool has
   no `instance` database.
 - `frontend` — a tool's image only. `true` when the program serves a web UI beneath `/frontend` (see the
@@ -615,8 +616,7 @@ What each member means:
 - **The document is required.** `agents create`, `standalone-tools create` and an agent's dependency
   declaration each read the image's document and refuse an image that ships none, that nobody in
   reach holds, or whose document does not parse. An agent is also refused when its image's document
-  is a tool's, a standalone tool when its image's document is not a `standalone_tool`'s, and a
-  dependency tool when its image's document is not a `dependency_tool`'s. A template is not checked: `templates create` takes any
+  is a tool's, and a standalone tool or a dependency tool when its image's document is an agent's. A template is not checked: `templates create` takes any
   image.
 - **Both are enforced** on `agents message`: `chat` for a request of type `chat`, and
   `structured_decisions` for one of type `structured_decisions` (see `diverge-agents`). A request for a mode the image says
@@ -706,7 +706,7 @@ Lines printed: first the daemon's answer; after a `{"held":…}`, any further `{
 | `"not_found"` | no source the daemon asked holds any platform wanted |
 | `"forbidden"` | the account holds neither `read` over any provider nor `relay` over any remote daemon record |
 | `{"error":…}` | a failure; after a `held`, the source could not read the document, or it is not one |
-| `{"info":{"type":"agent","name":…,"description":"…","schema":{…},"memory":N,"disk":N,"chat":{…},"body":"…"}}` | the document, parsed (`type` is `agent`, `standalone_tool` or `dependency_tool`; `mode` in a tool's, `scope` in a dependency tool's; `frontend` and `api` only in a tool's, `chat` and `structured_decisions` only in an agent's, each absent when false) |
+| `{"info":{"type":"agent","name":…,"description":"…","schema":{…},"memory":N,"disk":N,"chat":{…},"body":"…"}}` | the document, parsed (`type` is `agent` or `tool`; `mode` and `scope` in a tool's; `frontend` and `api` only in a tool's, `chat` and `structured_decisions` only in an agent's, each absent when false) |
 | `"missing"` | the image ships no `/.diverge/DIVERGE.md` |
 | `{"media_type":"…","body":"…"}` | the manifest asked for |
 | `{"path":"…","bytes":N}` | the blob asked for, written |
@@ -755,14 +755,14 @@ above with `-f <dir>/Containerfile .`.
 | `diverge-agents/codex` | `codex` | agent | `model`, `auth` | one, inside `auth`, by `auth.method`: `api_key`, `access_token`, `identity_token`, or `auth` (a whole `auth.json`, whose refreshed login the agent keeps itself) |
 | `diverge-agents/hermes` | `hermes` | agent | `provider`, `model` | inside `provider` and inside each toolset that needs one; see the hermes reference |
 | `diverge-agents/cc` | `cc` | agent (Claude Code) | `model` | none |
-| `diverge-examples/tools/courier` | `courier` | `dependency_tool`: eager, `template` | `{}` | none |
-| `diverge-examples/tools/taskboard` | `taskboard` | `dependency_tool`: eager, `template` | `{}` | none |
-| `diverge-examples/tools/memory` | `memory` | `dependency_tool`: lazy, `instance` | `{}` | none |
-| `diverge-examples/tools/alarm` | `alarm` | `dependency_tool`: eager, `template` | `{}` | none |
-| `diverge-examples/tools/chat` | `chat` | `standalone_tool`: eager, has a frontend | `{}` | none |
-| `diverge-tools/identity-diverge-network` | `identity-diverge-network` | `standalone_tool`: lazy, has a frontend | `{}` | none |
+| `diverge-examples/tools/courier` | `courier` | tool: eager, `template` | `{}` | none |
+| `diverge-examples/tools/taskboard` | `taskboard` | tool: eager, `template` | `{}` | none |
+| `diverge-examples/tools/memory` | `memory` | tool: lazy, `instance` | `{}` | none |
+| `diverge-examples/tools/alarm` | `alarm` | tool: eager, `template` | `{}` | none |
+| `diverge-examples/tools/chat` | `chat` | tool: eager, `instance`, has a frontend | `{}` | none |
+| `diverge-tools/identity-diverge-network` | `identity-diverge-network` | tool: lazy, `instance`, has a frontend | `{}` | none |
 | `diverge-examples/agents/human` | `human` | agent, no model; answered by a person at its `human-desk` | `{"desk": <the human-desk image>}` | none |
-| `diverge-examples/tools/human-desk` | `human-desk` | `dependency_tool`: eager, `instance`, has a frontend and an API | `{}` | none |
+| `diverge-examples/tools/human-desk` | `human-desk` | tool: eager, `instance`, has a frontend and an API | `{}` | none |
 
 Each agent image states `"memory":536870912,"disk":1073741824`. Each tool image states
 `"memory":268435456,"disk":268435456`.
@@ -795,7 +795,7 @@ set in the template. There is no other place for one.
 
 Every agent-loop image accepts a `dependencies` argument: a list of dependency tool templates the
 daemon deploys and serves to the agent as MCP servers. Each entry is
-`{"image":{…},"extra_memory":N,"extra_disk":N,"arguments":{…}}`, optionally with a `provider` and volume mounts or mounts of the agent's own paths, and its image must be a `dependency_tool` image. It states no `mode` and no `scope`: the tool image's own document does. A credential a
+`{"image":{…},"extra_memory":N,"extra_disk":N,"arguments":{…}}`, optionally with a `provider` and volume mounts or mounts of the agent's own paths, and its image must be a `tool` image. It states no `mode` and no `scope`: the tool image's own document does. A credential a
 dependency needs is a member of its own `arguments`. Details and lifecycle are in `diverge-tools`; the entry shape is in
 [references/agent-loop-images.md](references/agent-loop-images.md).
 

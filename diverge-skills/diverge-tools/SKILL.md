@@ -10,12 +10,12 @@ to agents: an agent's program sees one merged tool list, and the daemon routes e
 that serves it. A tool never calls an agent's tools; it may ask the daemon for things (for example to message
 an agent) within the permissions its own program declares.
 
-There are three kinds. They are separate families: a request of one family never finds a tool of another.
+There are three kinds of tool on a daemon. They are separate families: a request of one family never finds a tool of another.
 
 | kind | made by | lives | commands |
 |---|---|---|---|
-| **standalone tool** | you: a tool template of a `standalone_tool` image, then `standalone-tools create`, then an attach | a record until deleted; one container however many agents it is attached to | `diverge run standalone-tools …` |
-| **dependency tool** | the agent's image: its program declares a dependency template of a `dependency_tool` image when its container registers, and the daemon deploys it | deployed when its agent's container starts or by the first thing that uses it; undeployed `idle_seconds` after nothing holds it. eager: held as well while any agent is attached. Either one per agent, or one for all. Which of these is the tool image's own `mode` and `scope` | `diverge run dependency-tools …` (inspect only; nothing here makes one) |
+| **standalone tool** | you: a tool template of a tool image, then `standalone-tools create`, then an attach | a record until deleted; one container however many agents it is attached to | `diverge run standalone-tools …` |
+| **dependency tool** | the agent's image: its program declares a dependency template of a tool image when its container registers, and the daemon deploys it | deployed when its agent's container starts or by the first thing that uses it; undeployed `idle_seconds` after nothing holds it. eager: held as well while any agent is attached. Either one per agent, or one for all. Which of these is the tool image's own `mode` and `scope` | `diverge run dependency-tools …` (inspect only; nothing here makes one) |
 | **connected standalone tool** | you: a record here pointing at a standalone tool on another daemon | a record here; the container is the other daemon's | `diverge run connected-standalone-tools …` — see `diverge-daemons` |
 
 Every command is `diverge run <family> <leaf> '<JSON body>'`, one compact JSON line per answer. Run
@@ -23,10 +23,10 @@ Every command is `diverge run <family> <leaf> '<JSON body>'`, one compact JSON l
 (`diverge-daemons`). Agents and agent templates are in `diverge-agents`; images and each image's
 `DIVERGE.md` are in `diverge-images`.
 
-A tool image is exactly one kind, and its `DIVERGE.md` says which: `"type":"standalone_tool"` or
-`"type":"dependency_tool"`. A standalone tool image is nobody's dependency: an agent that declares it as a
-dependency is refused. A dependency tool image is made into a tool only by an agent's program that declares
-it: a tool template of such an image is refused when a tool is created from it.
+There is one kind of tool **image**: its `DIVERGE.md` says `"type":"tool"`. Any tool image can become a
+standalone tool (a tool template of it) or a dependency tool (an agent declares it), and the same image can
+be both at once. The image states a `mode` and a `scope`: `mode` applies either way; `scope` applies only
+when the image is a dependency, and a standalone tool ignores it.
 
 ## Naming a tool
 
@@ -78,8 +78,8 @@ A tool template has exactly these five members. It has no `mode`, no `memory`, n
 - `extra_memory`, `extra_disk`: what the container gets beyond what its image's document says it needs.
   The container's limit is the sum: the image's `memory` plus `extra_memory`, the image's `disk` plus
   `extra_disk`. `0` is what the image needs and no more.
-- The image must be a `standalone_tool` image. `templates create` does not read the image; a template of
-  an agent image or of a `dependency_tool` image is refused when a tool is created from it.
+- The image must be a tool image (`"type":"tool"`). `templates create` does not read the image; a template of
+  an agent image is refused when a tool is created from it.
 
 A tool's container is **deployed** by the first thing that uses it, the start of an agent it is served to
 among them, and **undeployed** `idle_seconds` (default 10) after the last thing holding it lets go. The rule is the same for every tool, standalone,
@@ -219,8 +219,8 @@ every tool of the same image. A `template` tool has no `instance` database.
 - The dependency template's **id** is the SHA-256 of its canonical JSON. The same
   declaration under the same owner is the same tool, joined and not made again. Change any member and it is
   a different tool, with different `instance` and `template` databases.
-- The image must be a `dependency_tool` image. A declaration of an agent image or of a `standalone_tool`
-  image fails the registration.
+- The image must be a tool image (`"type":"tool"`). A declaration of an agent image fails the
+  registration.
 - `extra_memory` and `extra_disk` are what the tool's container gets beyond what its image's document says
   it needs: the limit is the sum, and `0` is what the image needs and no more.
 - A declaration whose tool image says `"mode":"lazy"` and `"scope":"instance"` may also mount the agent's own paths live: `agent_fuse_file_mounts` /
@@ -440,19 +440,19 @@ Each is an image under `diverge-examples/` with a `DIVERGE.md` (read it with `di
 
 | example | what it is | what its `DIVERGE.md` says it is |
 |---|---|---|
-| `courier` | an inbox between agents; notifies the recipient by messaging it | `dependency_tool`, `eager`, `template` |
-| `taskboard` | a shared board of tasks agents post, claim and complete | `dependency_tool`, `eager`, `template` |
-| `memory` | an agent's notebook: remember, recall, forget | `dependency_tool`, `lazy`, `instance` |
-| `alarm` | an agent sets alarms that message it later (once or cron) | `dependency_tool`, `eager`, `template` |
-| `chat` | a person chats with attached agents through the tool's frontend | `standalone_tool`, `eager`, has a frontend |
-| `human-desk` | the page a person answers as the `human` agent at | `dependency_tool`, `eager`, `instance`, has a frontend and an API |
+| `courier` | an inbox between agents; notifies the recipient by messaging it | tool, `eager`, `template` |
+| `taskboard` | a shared board of tasks agents post, claim and complete | tool, `eager`, `template` |
+| `memory` | an agent's notebook: remember, recall, forget | tool, `lazy`, `instance` |
+| `alarm` | an agent sets alarms that message it later (once or cron) | tool, `eager`, `template` |
+| `chat` | a person chats with attached agents through the tool's frontend | tool, `eager`, `instance`, has a frontend |
+| `human-desk` | the page a person answers as the `human` agent at | tool, `eager`, `instance`, has a frontend and an API |
 | `human` | not a tool: an **agent** image with no model (`diverge-examples/agents/human`), answered by a person at its `human-desk` | agent |
 
 ## Pitfalls
 
 - Creating a standalone tool does nothing for any agent until it is attached.
-- `memory`, `courier`, `taskboard` and `alarm` are `dependency_tool` images: none can be made from a tool
-  template. `chat` is a `standalone_tool` image: no agent can declare it as a dependency.
+- Every example is a tool image and can be used either way, but each is written for one: `memory`,
+  `courier`, `taskboard` and `alarm` to be declared as dependencies, `chat` to be a standalone tool.
 - A standalone-tools request never finds a dependency or connected tool, and the reverse. Pick the family by
   how the tool came to be.
 - Deleting order: detach → delete tool → delete tool template. Each earlier step blocks the later one

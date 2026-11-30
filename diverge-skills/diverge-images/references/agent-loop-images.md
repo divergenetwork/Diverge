@@ -38,7 +38,7 @@ One entry:
 
 | member | meaning |
 |---|---|
-| `image` | the tool's image, same shape as everywhere. It must be a `dependency_tool` image: an agent image or a `standalone_tool` image here fails the registration |
+| `image` | the tool's image, same shape as everywhere. It must be a `tool` image: an agent image here fails the registration |
 | `extra_memory`, `extra_disk` | required, in bytes: what the tool container gets beyond the `memory` and `disk` its image's `DIVERGE.md` states. The container's limit is the sum; `0` is what the image needs and no more |
 | `arguments` | handed to the tool's program verbatim; what it may be is the tool image's `DIVERGE.md` schema. A credential the tool needs is a member of them |
 | `provider`, `fuse_file_mounts`, `fuse_directory_mounts` | optional: the provider the tool runs on with its volume mounts, and FUSE mounts of providers' volumes, shaped as on an agent or tool template. Any mode and scope. See `diverge-tools` |

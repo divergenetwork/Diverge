@@ -36,7 +36,7 @@ bytes.
 
 | member | meaning |
 |---|---|
-| `image` | digest and references, as in any template. References are not in the id. The image must ship a valid `DIVERGE.md` that the daemon can read, and that document's `type` must be `dependency_tool`; otherwise the registration fails and the agent does not start. |
+| `image` | digest and references, as in any template. References are not in the id. The image must ship a valid `DIVERGE.md` that the daemon can read, and that document's `type` must be `tool`; otherwise the registration fails and the agent does not start. |
 | `extra_memory`, `extra_disk` | bytes, required: what the container gets beyond the `memory` and `disk` its image's document says it needs. The limit is the sum. `0` is what the image needs and no more. |
 | `arguments` | handed to the tool's program verbatim; the tool image's `DIVERGE.md` gives the schema. A credential the tool needs is a member of them. |
 | `provider` | optional: `{"identity":{"issuer","subject"},"volume_mounts":[…]}`, the one provider the tool runs on and that provider's volumes mounted in it, shaped as on an agent or tool template. `volume_mounts` must not be empty. Absent, the daemon picks a provider at each start. Allowed for any mode and scope. |
