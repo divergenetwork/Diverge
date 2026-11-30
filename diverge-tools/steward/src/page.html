@@ -108,13 +108,39 @@ function roomCard(room) {
   </section>`;
 }
 
+/* What a person typed, and what the page last answered, kept across a
+   redraw: the world is read every five seconds, and a redraw that throws
+   away a half-written sentence is a page that edits itself while you
+   type. The drafts live here, not in the input, so nothing is lost when
+   the card is replaced. */
+const drafts = new Map();
+const notes = new Map();
+let drawn = null;
+
 function draw() {
   if (!world) return;
+  const shape = JSON.stringify(world);
+  if (shape === drawn) return;   /* nothing moved: leave the page alone */
+  drawn = shape;
+  const focus = document.activeElement?.dataset?.say;
+  const caret = focus ? document.activeElement.selectionStart : null;
   you.textContent = world.you ?? "";
   const elsewhere = world.elsewhere ?? [];
   rooms.innerHTML = world.rooms.map(roomCard).join("") +
     (elsewhere.length ? `<p class="outside">standing nowhere: ${elsewhere.map((a) => `<b>${esc(a.name)}</b>`).join(", ")} — the plane has no place for them, so no room may speak to them.</p>` : "");
   bind();
+  for (const [slug, text] of drafts) {
+    const input = document.querySelector(`[data-say="${CSS.escape(slug)}"]`);
+    if (input) input.value = text;
+  }
+  for (const [slug, html] of notes) {
+    const list = document.querySelector(`[data-said="${CSS.escape(slug)}"]`);
+    if (list) list.innerHTML = html;
+  }
+  if (focus) {
+    const input = document.querySelector(`[data-say="${CSS.escape(focus)}"]`);
+    if (input) { input.focus(); if (caret !== null) input.setSelectionRange(caret, caret); }
+  }
 }
 
 function bind() {
@@ -122,14 +148,21 @@ function bind() {
     button.addEventListener("click", () => speak(button.dataset.speak, button));
   });
   document.querySelectorAll("[data-say]").forEach((input) => {
+    input.value = drafts.get(input.dataset.say) ?? "";
+    input.addEventListener("input", () => drafts.set(input.dataset.say, input.value));
     input.addEventListener("keydown", (event) => { if (event.key === "Enter") speak(input.dataset.say); });
   });
 }
 
+function say(slug, html) {
+  const list = document.querySelector(`[data-said="${CSS.escape(slug)}"]`);
+  notes.set(slug, html);
+  if (list) list.innerHTML = html;
+}
+
 async function speak(slug, button) {
   const input = document.querySelector(`[data-say="${CSS.escape(slug)}"]`);
-  const list = document.querySelector(`[data-said="${CSS.escape(slug)}"]`);
-  const text = (input?.value ?? "").trim();
+  const text = ((input?.value ?? drafts.get(slug)) ?? "").trim();
   if (!text) return;
   if (button) button.disabled = true;
   try {
@@ -139,18 +172,19 @@ async function speak(slug, button) {
       body: JSON.stringify({ building: slug, text }),
     });
     const body = await answer.json();
-    if (!answer.ok) { list.innerHTML = `<li class="bad"><b>${esc(body.error ?? answer.status)}</b></li>`; return; }
+    if (!answer.ok) { say(slug, `<li class="bad"><b>${esc(body.error ?? answer.status)}</b></li>`); return; }
     input.value = "";
+    drafts.delete(slug);
     const spoken = body.spoken ?? [];
-    list.innerHTML = spoken.length
+    say(slug, spoken.length
       ? spoken.map((one) => {
           const word = typeof one.answer === "string" ? one.answer : Object.keys(one.answer)[0];
           const good = word === "delivered";
           return `<li class="${good ? "ok" : "bad"}">${esc(one.agent)} → <b>${esc(word)}</b></li>`;
         }).join("")
-      : `<li>nobody in this room to tell</li>`;
+      : `<li>nobody in this room to tell</li>`);
   } catch (error) {
-    list.innerHTML = `<li class="bad"><b>${esc(error.message)}</b></li>`;
+    say(slug, `<li class="bad"><b>${esc(error.message)}</b></li>`);
   } finally {
     if (button) button.disabled = false;
   }

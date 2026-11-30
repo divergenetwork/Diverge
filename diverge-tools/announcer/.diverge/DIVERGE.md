@@ -57,10 +57,10 @@ agent stands nowhere this tool may reach.
 
 At registration, from its arguments:
 
-    [{"agents": {"actions": ["message"], "within": {"tags": ["at:nexus-inference-alpha"]}}}]
+    [{"agents": {"actions": ["message"], "within": {"any_tags": ["at:nexus-inference-alpha"]}}}]
 
 `within` is a tag reach: the tool may message an agent that carries
-**every** tag named, and no other agent for any reason. Pair it with a
+**any one** of the tags named, and no other agent for any reason. Pair it with a
 plane that puts `at:<slug>` on an agent when it enters a building, and
 the grant becomes "may speak to the people in this room" — enforced by
 the daemon, before anything is delivered, and recorded when it is refused.

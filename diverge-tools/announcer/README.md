@@ -15,11 +15,11 @@ agent ──announce {agent, text}──▶ announcer ──agents message──
 ## What it declares
 
 ```json
-[{"agents": {"actions": ["message"], "within": {"tags": ["at:nexus-inference-alpha"]}}}]
+[{"agents": {"actions": ["message"], "within": {"any_tags": ["at:nexus-inference-alpha"]}}}]
 ```
 
-`within` is a tag reach: the tool may message an agent carrying **every** tag named, and no other agent
-for any reason. Paired with a plane that tags an agent `at:<slug>` when it enters a building, the grant
+`within` is a tag reach: the tool may message an agent carrying **any one** of the tags named, and no
+other agent for any reason. Paired with a plane that tags an agent `at:<slug>` when it enters a building, the grant
 is "may speak to the people in this room".
 
 The tags come from the tool's **arguments**, not its image, so the same image serves one room here and

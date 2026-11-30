@@ -245,7 +245,7 @@ positions are the agents' tags, read from the daemon each time.
 ## What it declares
 
     [{"agents": {"actions": ["list"], "within": "any"}},
-     {"agents": {"actions": ["message"], "within": {"all_tags": ["at:nexus-inference-alpha", …]}}}]
+     {"agents": {"actions": ["message"], "within": {"any_tags": ["at:nexus-inference-alpha", …]}}}]
 
 The first is how the page knows who stands where — a list is the only
 door to the tags. The second is the same reach the announcer declares,

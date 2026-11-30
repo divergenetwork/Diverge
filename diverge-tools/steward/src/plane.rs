@@ -247,8 +247,8 @@ mod tests {
     #[test]
     fn entering_lands_on_the_attendant_nearest_the_middle() {
         let mut boxed = building("a", [0.0, 0.0], [100.0, 100.0]);
-        boxed.attendants.push(Attendant { name: "far".into(), role: "observer".into(), at: [5.0, 5.0], radius: 10.0 });
-        boxed.attendants.push(Attendant { name: "near".into(), role: "agent".into(), at: [55.0, 5.0], radius: 10.0 });
+        boxed.attendants.push(Attendant { name: "far".into(), role: "observer".into(), at: [5.0, 5.0], radius: 10.0, catalog: Vec::new() });
+        boxed.attendants.push(Attendant { name: "near".into(), role: "agent".into(), at: [55.0, 5.0], radius: 10.0, catalog: Vec::new() });
         let plane = Plane::of(&arguments(vec![boxed])).expect("a plane");
         assert_eq!(plane.landing(&plane.buildings[0]), [55.0, 5.0]);
     }
@@ -283,14 +283,14 @@ mod tests {
     #[test]
     fn an_attendant_outside_its_building_is_refused() {
         let mut boxed = building("a", [0.0, 0.0], [10.0, 10.0]);
-        boxed.attendants.push(Attendant { name: "gone".into(), role: "observer".into(), at: [50.0, 50.0], radius: 1.0 });
+        boxed.attendants.push(Attendant { name: "gone".into(), role: "observer".into(), at: [50.0, 50.0], radius: 1.0, catalog: Vec::new() });
         assert!(Plane::of(&arguments(vec![boxed])).is_err());
     }
 
     #[test]
     fn attendants_are_near_only_within_their_radius() {
         let mut boxed = building("a", [0.0, 0.0], [100.0, 100.0]);
-        boxed.attendants.push(Attendant { name: "near".into(), role: "agent".into(), at: [10.0, 10.0], radius: 5.0 });
+        boxed.attendants.push(Attendant { name: "near".into(), role: "agent".into(), at: [10.0, 10.0], radius: 5.0, catalog: Vec::new() });
         let plane = Plane::of(&arguments(vec![boxed])).expect("a plane");
         assert_eq!(plane.attendants_near(12.0, 12.0).len(), 1);
         assert_eq!(plane.attendants_near(50.0, 50.0).len(), 0);

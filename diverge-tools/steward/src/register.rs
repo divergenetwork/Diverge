@@ -50,3 +50,39 @@ fn permissions(plane: &Plane) -> Result<Vec<Grant>, String> {
     ]);
     serde_json::from_value(value).map_err(|error| format!("the declaration does not decode: {error}"))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::arguments::{Building, ServiceKind};
+
+    /// A plane of two rooms, so that a reach that intersects can be told
+    /// from one that unites: with one room the two are identical, which
+    /// is how `all_tags` passed review and then reached nobody.
+    fn two_rooms() -> Arguments {
+        Arguments {
+            buildings: vec![
+                Building { slug: "first".to_string(), kind: ServiceKind::InferenceGateway, min: [0.0, 0.0], max: [10.0, 10.0], attendants: Vec::new() },
+                Building { slug: "second".to_string(), kind: ServiceKind::ComputeCluster, min: [20.0, 0.0], max: [30.0, 10.0], attendants: Vec::new() },
+            ],
+            tag_prefix: "at:".to_string(),
+        }
+    }
+
+    /// Two grants and no more: a list over every agent, which is the only
+    /// door to the tags, and a message over **any** of the plane's rooms.
+    #[test]
+    fn the_declaration_is_a_list_over_all_and_a_message_over_any_room() {
+        let world = Plane::of(&two_rooms()).expect("the arguments are a plane");
+        let declared = serde_json::to_value(permissions(&world).expect("the declaration decodes")).expect("the declaration is JSON");
+        assert_eq!(
+            declared,
+            json!([
+                { "agents": { "actions": ["list"], "within": "any" } },
+                { "agents": { "actions": ["message"], "within": { "any_tags": ["at:first", "at:second"] } } },
+            ])
+        );
+        let grants: Vec<Grant> = serde_json::from_value(declared).expect("the daemon reads them as grants");
+        assert_eq!(grants.len(), 2);
+    }
+}

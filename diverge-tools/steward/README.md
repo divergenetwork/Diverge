@@ -37,7 +37,7 @@ page is a person's. An agent's side of the plane is the plane's own tools.
 
 ```json
 [{"agents": {"actions": ["list"], "within": "any"}},
- {"agents": {"actions": ["message"], "within": {"all_tags": ["at:nexus-inference-alpha"]}}}]
+ {"agents": {"actions": ["message"], "within": {"any_tags": ["at:nexus-inference-alpha"]}}}]
 ```
 
 `list` is how the page knows who stands where — a list is the only door to an agent's tags. `message`
