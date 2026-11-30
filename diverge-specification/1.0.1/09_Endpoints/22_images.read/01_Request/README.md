@@ -9,7 +9,7 @@ The payload of the request is the tag byte followed by exactly one
 JSON object, the image, running to the end of the payload:
 
 ```text
-[22][image JSON …]
+[21][image JSON …]
 ```
 
 - **The image.** An object of two members:

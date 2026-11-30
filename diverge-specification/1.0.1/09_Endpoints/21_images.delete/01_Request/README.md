@@ -9,7 +9,7 @@ the postcard wire format, as the postcard reading of
 [Notation](../../#notation) provides:
 
 ```text
-[21][digest_len: varint][digest: utf8 …]
+[20][digest_len: varint][digest: utf8 …]
     [platforms_count: varint]
       { [platform_len: varint][platform: utf8 …] }
 ```

@@ -8,7 +8,7 @@ The payload of the request is the tag byte, the receiver's identity,
 and the body:
 
 ```text
-[29][to, postcard …][body …]
+[28][to, postcard …][body …]
 ```
 
 - **`to`.** The identity of the receiver: `issuer` as a varint byte length followed by that many bytes of

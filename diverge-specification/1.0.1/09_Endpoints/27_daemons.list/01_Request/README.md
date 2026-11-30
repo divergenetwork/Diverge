@@ -7,7 +7,7 @@ files:
 The payload of the request is exactly one byte:
 
 ```text
-[27]
+[26]
 ```
 
 - **No parameter.** The request carries nothing after the tag. The

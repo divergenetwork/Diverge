@@ -9,8 +9,8 @@ The payload of the request is the tag byte `29`, followed by at most
 one announcement:
 
 ```text
-[30]                   an announce that carries no announcement
-[30][announcement …]   an announce that carries one
+[29]                   an announce that carries no announcement
+[29][announcement …]   an announce that carries one
 ```
 
 - **The announcement.** Every byte of the payload after the tag: one

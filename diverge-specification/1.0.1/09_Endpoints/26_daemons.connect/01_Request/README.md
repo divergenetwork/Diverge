@@ -8,7 +8,7 @@ The payload of the request is the tag byte followed by the request as
 JSON, read as [Notation](../../#notation) provides:
 
 ```text
-[26][connect JSON …]
+[25][connect JSON …]
 ```
 
 - **`daemon`.** The identity an acceptor is known by on this server:
