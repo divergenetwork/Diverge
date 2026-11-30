@@ -40,12 +40,45 @@
 //!    The provider sends the finish, and no response precedes it but
 //!    the `Exposed`.
 //! 6. **Dropped at the end.** At the scope's end the provider drops
-//!    every request to the exposure that is in flight: it closes the
-//!    caller's connection, an upgraded one included, and it stops the
-//!    request at the container's door where one was open.
+//!    every request to the exposure that is in flight: it stops the
+//!    request at the container's door where one was open, and it
+//!    answers the caller as a request not served is answered, below —
+//!    `502` where the response's head has not been sent, the caller's
+//!    connection closed, an upgraded one included, where it has.
 //! 7. **The header removed.** The provider removes every header named
 //!    [`diverge.network`](crate::shared::mcp::KEY), in any
 //!    letter case, from every request it forwards.
+//!
+//! # A request not served
+//!
+//! What the provider answers a caller whose request it does not
+//! serve is decided by whether the response's head has been sent to
+//! the caller. The rules:
+//!
+//! 1. **Before the head.** The provider answers the caller with
+//!    exactly one response of its own, a status with an empty body:
+//!    - `404`, where the URL is not served: no exposure is open at
+//!      it; or, where the exposure is of a container, the path is one
+//!      the door may not reach, as
+//!      [`beneath`](crate::shared::containers::frontend::request::Head::beneath)
+//!      states.
+//!    - `502`, where the exposure is open and gave no response: the
+//!      door fails before a `Head`; the connector finishes its answer
+//!      before a `Head`; the connector's answer, or the door's, is an
+//!      `Error`; a frame of the answer does not decode before a
+//!      `Head`; or the exposure ends while the request has no head.
+//! 2. **After the head.** The provider closes the caller's
+//!    connection, an upgraded one included, and sends the caller no
+//!    status and nothing else.
+//! 3. **No error's content.** The content of an `Error`, a door's or
+//!    the connector's, is never sent to the caller.
+//! 4. **Those two statuses alone.** The provider sends the caller no
+//!    response of its own but the `404` and the `502` of rule 1.
+//!    Every other response a caller receives is the tool's or the
+//!    connector's own, forwarded.
+//! 5. **Nothing else is disturbed.** A request not served ends no
+//!    scope: the exposure stays open, and every other request to it
+//!    continues.
 //!
 //! # With a container
 //!
@@ -77,8 +110,8 @@
 //!    frames: exactly one `Head`, then zero or more `Body`; or one
 //!    `Error` alone; and then it finishes the channel.
 //! 4. **Declined.** A finish of the provider's half that no `Head`
-//!    precedes is the request declined. What the provider answers the
-//!    caller then is the provider's own.
+//!    precedes is the request declined. The provider answers the
+//!    caller `502`, as a request not served is answered.
 //! 5. **The connector's half.** The connector opens at most one
 //!    channel per request, a
 //!    [`Request`](client::channel_request::Frame::Request) quoting the

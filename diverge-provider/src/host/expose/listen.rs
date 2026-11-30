@@ -57,10 +57,17 @@ struct Listener {
 /// 4. Every header named `diverge.network`, in any case, is removed
 ///    from the request before it is sent on, to either. Every other
 ///    header goes as it came, in its order.
-/// 5. An exposure that gives no response — its door not reached, its
-///    connector declining, the exposure ended first — is answered
-///    `502`. A response broken off after its head closes the
-///    connection.
+/// 5. A request not served is answered as the protocol's
+///    [`expose::run`](diverge_sdk::provider::endpoints::expose::run)
+///    states it, "A request not served". Before the response's head is
+///    sent: `404` for rules 1 and 2 here, and `502` for an exposure
+///    that is open and gave no response — its door failing, its
+///    connector declining, an `Error`, a frame that does not decode,
+///    the exposure ended first. Each is a status with an empty body,
+///    and no word of an `Error` is in it. After the head is sent: the
+///    caller's connection closed, a switched one included, and no
+///    status. The provider answers nothing else of its own, and a
+///    request not served ends no exposure.
 /// 6. No request is logged: the provider's log is of its connections.
 ///
 /// When `stop` turns `true` the listener stops accepting and waits for

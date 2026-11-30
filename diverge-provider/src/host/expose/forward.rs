@@ -62,8 +62,9 @@ const READ: usize = 64 * 1024;
 /// 1. **The exposure's end ends it.** Every wait here is raced against
 ///    the exposure's end. At the end the request is dropped where it
 ///    stands: what was open at the target is let go of, and the
-///    caller's connection is closed — a response not begun is `502`, a
-///    response begun is broken off, a switched connection is closed.
+///    caller is answered as the protocol states of a request not
+///    served — `502`, with an empty body, where no head was sent; the
+///    connection closed, a switched one included, where one was.
 /// 2. **To a door**, the request is the proxy's own
 ///    [`frontend`] or [`api`] scope on the one connection to the
 ///    container's proxy, its body fed in and its answer relayed, as a
@@ -249,10 +250,12 @@ async fn feeding(feed: &mut Feed, mut body: BodyDataStream, switched: Option<one
 /// 2. The finish after a head is the response whole: its body ended,
 ///    or the switched connection's write side closed.
 /// 3. An answer with no head — a finish first, an `Error` first, a
-///    `Body` first — is no response: `502`.
-/// 4. An `Error`, a second `Head`, or a stream that breaks, after the
-///    head, is the response broken off: the caller's connection is
-///    closed.
+///    `Body` first, a frame that does not decode first, a head whose
+///    status is none — is no response: `502`, with an empty body. An
+///    `Error`'s content goes nowhere.
+/// 4. An `Error`, a second `Head`, a frame that does not decode, or a
+///    stream that breaks, after the head, is the response broken off:
+///    the caller's connection is closed, and no status follows.
 /// 5. The caller gone — its response no longer wanted — ends it.
 async fn answering(answers: &mut Answers, respond: oneshot::Sender<Response>, mut upgrade: Option<OnUpgrade>, switch: oneshot::Sender<Option<Reading>>) -> bool {
     let mut respond = Some(respond);
