@@ -10,6 +10,7 @@ use diverge_sdk::identities;
 use crate::config;
 
 use crate::host::container_deployer;
+use crate::host::expose;
 use crate::host::image_manager;
 use crate::host::image_registry;
 
@@ -59,10 +60,11 @@ pub enum Error {
     Deployer(container_deployer::Error),
     /// The port could not be bound.
     Bind(io::Error),
-    /// The `expose` section's `url` is not an absolute `http` or
+    /// The `expose` section's `url` is not one the provider takes,
+    /// and why: it ends with `/`, or it is not an absolute `http` or
     /// `https` URL with a host and with no user, no query and no
     /// fragment.
-    ExposeUrl(String),
+    ExposeUrl(String, expose::Refused),
     /// The `expose` section's `port` is the provider's own port.
     ExposePort(u16),
     /// The exposing port could not be bound.
@@ -96,7 +98,7 @@ impl fmt::Display for Error {
             Error::Registry(error) => write!(f, "the image registry could not start: {error}"),
             Error::Deployer(error) => write!(f, "the deployer could not be made: {error}"),
             Error::Bind(error) => write!(f, "the port could not be bound: {error}"),
-            Error::ExposeUrl(url) => write!(f, "the expose url `{url}` is not an http or https URL with a host and with no user, query or fragment"),
+            Error::ExposeUrl(url, refused) => write!(f, "the expose url `{url}` {}", refused.why()),
             Error::ExposePort(port) => write!(f, "the expose port {port} is the provider's own port"),
             Error::ExposeBind(error) => write!(f, "the expose port could not be bound: {error}"),
             Error::Serve(error) => write!(f, "the listener stopped: {error}"),
@@ -127,7 +129,7 @@ impl std::error::Error for Error {
             Error::RegistryClient(_) => None,
             Error::Deployer(error) => Some(error),
             Error::Bind(error) => Some(error),
-            Error::ExposeUrl(_) | Error::ExposePort(_) => None,
+            Error::ExposeUrl(..) | Error::ExposePort(_) => None,
             Error::ExposeBind(error) => Some(error),
             Error::Serve(error) => Some(error),
             Error::Scratch(error) => Some(error),

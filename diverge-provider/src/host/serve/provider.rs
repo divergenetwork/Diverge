@@ -130,10 +130,10 @@ impl Provider {
         let log = Arc::new(Log::start(&dir, config.logging).await);
         log.say("the provider started".to_string());
         let capabilities = Arc::new(capabilities(&config));
-        // The `expose` section, as `ready` took it: its URL with no
-        // trailing `/`, that URL's own path, and its port.
+        // The `expose` section, as `ready` took it: its URL, that
+        // URL's own path, and its port.
         let exposing = config.expose.as_ref().and_then(|section| {
-            let (url, prefix) = expose::address(&section.url)?;
+            let (url, prefix) = expose::address(&section.url).ok()?;
             Some(Exposing { url, prefix, port: section.port })
         });
         let exposures = exposing.as_ref().map(|exposing| {
@@ -370,8 +370,8 @@ async fn ready(config: &Config, dir: &Path) -> Result<(), Error> {
             .map_err(|source| Error::Directory(images.path.clone(), source))?;
     }
     if let Some(section) = &config.expose {
-        if expose::address(&section.url).is_none() {
-            return Err(Error::ExposeUrl(section.url.clone()));
+        if let Err(refused) = expose::address(&section.url) {
+            return Err(Error::ExposeUrl(section.url.clone(), refused));
         }
         if section.port == config.port {
             return Err(Error::ExposePort(section.port));
