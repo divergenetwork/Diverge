@@ -91,8 +91,8 @@ volume and is not told it exists. An empty list is nobody.
 | Setting | Default | Meaning |
 |---|---|---|
 | `expose` | disabled | Whether the provider serves a tool's frontend or API to the public, for the identities connected to it. Disabled, it serves none, and exposing through it is answered unsupported. |
-| `expose url` | none; required | The address that reaches `expose port` from outside: `http` or `https`, with a host, and with no user, query or fragment. An exposed tool is reached at `<url>/<a part per identity>/<path>`. |
-| `expose port` | none; required | The port exposures are served on, in plain HTTP. TLS is the operator's to put in front. Not the provider's own port. |
+| `expose url` | `http://localhost` | The address that reaches `expose port` from outside: `http` or `https`, with a host, with no user, query or fragment, and with no trailing slash. An exposed tool is reached at `<url>/<a part per identity>/<path>`. The default only suits use from the provider's own host. |
+| `expose port` | `80` | The port exposures are served on, in plain HTTP. TLS is the operator's to put in front. Not the provider's own port. Port 80 may need elevated rights on some systems. |
 
 ---
 

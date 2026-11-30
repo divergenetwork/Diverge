@@ -274,12 +274,12 @@ diverge provider messages seconds set 30
 
 ```bash
 diverge provider expose enabled
-diverge provider expose enable --url https://tools.example.com --port 15080   # both required; there are no defaults
+diverge provider expose enable                              # the URL http://localhost, on port 80
 diverge provider expose disable
-diverge provider expose url get                             # "https://tools.example.com", or null while disabled
+diverge provider expose url get                             # "http://localhost", or null while disabled
 diverge provider expose url set https://tools.example.com
-diverge provider expose port get                            # 15080, or null while disabled
-diverge provider expose port set 15081
+diverge provider expose port get                            # 80, or null while disabled
+diverge provider expose port set 15080
 ```
 
 - Enabled, the provider serves a tool's frontend or API to the public, for the identities connected to it.
@@ -287,11 +287,13 @@ diverge provider expose port set 15081
 - An exposed tool is reached at `<url>/<a part per identity>/<path>`. The provider makes the middle part, one
   for each connected identity; whoever exposes chooses the `path`. Everything beneath that address goes to
   the same tool.
-- `url` is the address that reaches `port` from outside: `http` or `https`, with a host, and with no user,
-  query or fragment. The provider serves plain HTTP on `port`, so TLS is yours to put in front of it, and
+- `url` is the address that reaches `port` from outside: `http` or `https`, with a host, with no user, query
+  or fragment, and with no trailing slash (one that ends in `/` is refused). The provider serves plain HTTP on `port`, so TLS is yours to put in front of it, and
   `url` is then the `https` address of what you put there.
 - `port` is not the provider's own port; that is refused.
-- `enable` on an already enabled provider writes both values over the old ones.
+- The default URL only suits use from the provider's own host: set `url`, and usually `port`, before exposing
+  to the public. Port 80 may need elevated rights on some systems.
+- `enable` on an already enabled provider changes nothing.
 - Enabling it exposes nothing by itself: it only lets the provider serve what is exposed through it. The
   daemon has no command that exposes a tool yet.
 - A request reaches the tool without the `diverge.network` header, whatever the outside caller sent. A tool
@@ -757,8 +759,8 @@ start it. (Images: skill `diverge-images`.)
 | Message | Cause | Fix |
 |---|---|---|
 | `the daemon is running on this root … stop it first` (or `the provider …`, `the viewer …`) | A setting was written while the program runs | Stop it, change the setting, start it |
-| `` `containers` is disabled … enable it first `` (or `volumes`, `images`, `messages`, `expose`) | A setting of a part that is switched off | `diverge provider <part> enable` (`expose enable` takes `--url` and `--port`) |
-| `the URL is not an http or https URL with a host …` / `the port is the provider's own port …` | An `expose` value the provider would not start with | Give a URL of that form, or another port |
+| `` `containers` is disabled … enable it first `` (or `volumes`, `images`, `messages`, `expose`) | A setting of a part that is switched off | `diverge provider <part> enable` |
+| `` the URL ends with `/` … `` / `the URL is not an http or https URL with a host …` / `the port is the provider's own port …` | An `expose` value the provider would not start with | Give a URL of that form, or another port |
 | `no account was named, and the daemon … has no default` | The CLI's daemon has no default account (this stops even `request-schema`) | `diverge cli daemons <INDEX> accounts add …` and `default set`, or pass `--account` |
 | `no daemon is named …` / `the daemon … has no account named …` | `--daemon` / `--account` name nothing the CLI has | `diverge cli daemons get`, then `diverge cli daemons <INDEX> accounts get` |
 | `the daemon could not be dialled: …` | Daemon down, or wrong address in the CLI's daemon entry | `diverge daemon start`, or `diverge cli daemons <INDEX> address set …` |
