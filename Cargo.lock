@@ -1659,6 +1659,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "diverge-tool-announcer"
+version = "1.0.1"
+dependencies = [
+ "axum",
+ "diverge-sdk",
+ "rmcp",
+ "schemars 1.2.3",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "diverge-tool-spatial"
 version = "1.0.1"
 dependencies = [
