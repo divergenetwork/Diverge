@@ -1687,6 +1687,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "diverge-tool-steward"
+version = "1.0.1"
+dependencies = [
+ "axum",
+ "diverge-sdk",
+ "futures-util",
+ "rmcp",
+ "schemars 1.2.3",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "diverge-viewer"
 version = "1.0.1"
 dependencies = [

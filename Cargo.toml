@@ -16,6 +16,7 @@ members = [
     "diverge-tools/identity-diverge-network",
     "diverge-tools/spatial",
     "diverge-tools/announcer",
+    "diverge-tools/steward",
     "diverge-examples/tools/courier",
     "diverge-examples/tools/memory",
     "diverge-examples/tools/taskboard",
