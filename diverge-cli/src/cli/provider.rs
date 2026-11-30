@@ -2,8 +2,8 @@
 //! its port, its identity, whom it accepts, whom it dials, the
 //! registries it pulls from, where podman keeps its data, how much
 //! its image cache may hold, whether it runs containers, the volumes
-//! it provides and the stores it makes them in, its image Store, and
-//! the messages it relays. Every one keeps the rules of
+//! it provides and the stores it makes them in, its image Store, the
+//! messages it relays, and where it serves what is exposed. Every one keeps the rules of
 //! [`setting`](super::setting). They are the only way the CLI works
 //! on `provider.yaml`: there is no `provider config`.
 
@@ -11,16 +11,18 @@ use std::path::{Path, PathBuf};
 
 use diverge_provider::config::Config;
 use diverge_provider::config::containers;
+use diverge_provider::config::expose as expose_section;
 use diverge_provider::config::images as images_section;
 use diverge_provider::config::messages as messages_section;
 use diverge_provider::config::outgoing;
 use diverge_provider::config::volumes as volumes_section;
+use diverge_provider::host::expose as exposing;
 use diverge_provider::host::relocate;
 use diverge_sdk::shared;
 
 use super::Error;
 use super::setting::{add, delete, hold, identities, line, number, read, set, write};
-use crate::arguments::{Authorized, Bytes, Containers, Fixed, FixedCommand, Identity, EphemeralFuse, ImageCacheDisk, Images, ImagesCapacity, ImagesPath, Incoming, Logging, Messages, Outgoing, Podman, Port, Rate, Registries, StoragePath, Stores, Volumes};
+use crate::arguments::{Authorized, Bytes, Containers, Expose, ExposePort, ExposeUrl, Fixed, FixedCommand, Identity, EphemeralFuse, ImageCacheDisk, Images, ImagesCapacity, ImagesPath, Incoming, Logging, Messages, Outgoing, Podman, Port, Rate, Registries, StoragePath, Stores, Volumes};
 use crate::document::{self, Which};
 use crate::lifecycle::Program;
 
@@ -635,6 +637,99 @@ async fn rate(
             .await
         }
     }
+}
+
+/// What is wrong with an `expose` URL the provider does not take.
+const EXPOSE_URL: &str = "the URL is not an http or https URL with a host and with no user, query or fragment";
+
+/// What is wrong with an `expose` port that is the provider's own.
+const EXPOSE_PORT: &str = "the port is the provider's own port, which exposures are not served on";
+
+/// `diverge provider expose …`: whether the provider serves, to the
+/// public, what the identities connected to it expose, and where. The
+/// `expose` section is the provider serving exposures, as `messages`
+/// is it relaying messages, by the same rules, less the defaults: the
+/// section's two settings have none.
+///
+/// - `enabled` prints `true` where the section is there.
+/// - `enable --url <URL> --port <PORT>` writes the section with the
+///   two, both of which it requires. Where the section is there
+///   already, both are written over: an `enable` says the whole of
+///   the section.
+/// - `disable` removes the section, and the URL and the port with it.
+/// - `url get` and `port get` each print the setting, or `null` where
+///   the section is absent.
+/// - `url set` and `port set` each write the setting, and are refused
+///   where the section is absent, [`Error::Disabled`].
+/// - A URL is one [`exposing::address`] reads, and a port is not the
+///   provider's own `port`: what the provider checks at its start is
+///   checked before it is written, and one that fails is refused,
+///   [`Error::Value`]. A later `port set` of the provider's own port
+///   to the expose port is not checked here: the provider refuses
+///   to start on it.
+/// - `enable`, `disable` and a `set` each hold the provider's lock
+///   and are refused while it runs.
+pub async fn expose(root: &Path, action: Expose) -> Result<(), Error> {
+    match action {
+        Expose::Enabled => line(&read::<Config>(root, Which::Provider).await?.expose.is_some()).await,
+        Expose::Enable { url, port } => {
+            provider(root, |config| {
+                exposed(config.port, &url, port)?;
+                config.expose = Some(expose_section::Expose { url, port });
+                Ok(())
+            })
+            .await
+        }
+        Expose::Disable => {
+            provider(root, |config| {
+                config.expose = None;
+                Ok(())
+            })
+            .await
+        }
+        Expose::Url(ExposeUrl::Get) => line(&read::<Config>(root, Which::Provider).await?.expose.map(|section| section.url)).await,
+        Expose::Url(ExposeUrl::Set { value }) => {
+            provider(root, |config| {
+                let own = config.port;
+                match &mut config.expose {
+                    Some(section) => {
+                        exposed(own, &value, section.port)?;
+                        section.url = value;
+                        Ok(())
+                    }
+                    None => Err(Error::Disabled { section: "expose", program: Program::Provider }),
+                }
+            })
+            .await
+        }
+        Expose::Port(ExposePort::Get) => line(&read::<Config>(root, Which::Provider).await?.expose.map(|section| section.port)).await,
+        Expose::Port(ExposePort::Set { value }) => {
+            provider(root, |config| {
+                let own = config.port;
+                match &mut config.expose {
+                    Some(section) => {
+                        exposed(own, &section.url, value)?;
+                        section.port = value;
+                        Ok(())
+                    }
+                    None => Err(Error::Disabled { section: "expose", program: Program::Provider }),
+                }
+            })
+            .await
+        }
+    }
+}
+
+/// Whether `url` and `port` are an `expose` section the provider
+/// whose own port is `own` starts with: see [`expose`].
+fn exposed(own: u16, url: &str, port: u16) -> Result<(), Error> {
+    if exposing::address(url).is_none() {
+        return Err(Error::Value(EXPOSE_URL));
+    }
+    if port == own {
+        return Err(Error::Value(EXPOSE_PORT));
+    }
+    Ok(())
 }
 
 /// `diverge provider images …`: whether the provider keeps a Store,

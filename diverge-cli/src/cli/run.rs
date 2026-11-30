@@ -75,6 +75,9 @@ pub async fn run(arguments: Arguments) -> Result<(), Error> {
         Some(Command::Provider(Server::Messages(action))) => {
             super::provider::messages(&root, action).await
         }
+        Some(Command::Provider(Server::Expose(action))) => {
+            super::provider::expose(&root, action).await
+        }
         Some(Command::Provider(Server::Logging(action))) => {
             super::provider::logging(&root, action).await
         }
