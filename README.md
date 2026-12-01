@@ -92,7 +92,6 @@ After installation, the command `diverge update <skills directory>` replaces the
 | `diverge-tools` | The tool images: `identity-diverge-network`. |
 | `diverge-examples` | Example images: one agent that a person answers as, and tools for chat, for mail between agents, for memory, for a task board and for alarms. |
 | `diverge-skills` | The skills. |
-| `diverge-provider-web` | The specification of the provider protocol, as published at [protocol.diverge.network](https://protocol.diverge.network). |
 
 ## License
 

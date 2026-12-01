@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # version.sh — set the version of every Diverge package to a single value.
-# Touches Rust crates and JS packages, the specification's latest module
-# (the folder named after the version), and every file that writes the
+# Touches Rust crates and JS packages, and every file that writes the
 # version out as a literal. Skips pnpm-lock.yaml, which regenerates on
-# the next pnpm install.
+# the next pnpm install, and the specification in diverge-specification,
+# whose versions are folders kept by hand.
 #
 # The old version is read from diverge-sdk-rs/Cargo.toml before anything
 # is changed; the literals are that string, replaced by the new one.
@@ -24,8 +24,8 @@ fi
 NEW_VERSION="$1"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# The version being replaced: the SDK crate's, which is the specification's
-# revision. Read before any file is touched.
+# The version being replaced: the SDK crate's. Read before any file is
+# touched.
 OLD_VERSION="$(awk -F'"' '/^version = "[^"]+"/ { print $2; exit }' "$REPO_ROOT/diverge-sdk-rs/Cargo.toml")"
 if [ -z "$OLD_VERSION" ]; then
   echo "diverge-sdk-rs/Cargo.toml has no version" >&2
@@ -163,28 +163,14 @@ CARGO_TOMLS=(
 )
 
 PACKAGE_JSONS=(
-  diverge-provider-web/package.json
   diverge-sdk-js/package.json
   diverge-viewer/package.json
   diverge-viewer/src-tauri/tauri.conf.json
 )
 
-# The specification's modules. The latest is the folder named after the
-# SDK crate's version, and the site's build fails when no folder has that
-# name, so the folder is renamed with the version.
-SPEC_DIR=diverge-provider-web/src/content/spec
-
-# Files that write the version out as a literal: the specification's
-# contract and the notes beside it, doc comments that show an `info`
-# answer, reports, skills, and the viewer's stub. Every file of the
-# latest specification module is added to these below.
+# Files that write the version out as a literal: doc comments that show
+# an `info` answer, reports, skills, and the viewer's stub.
 LITERALS=(
-  diverge-provider-web/CLAUDE.md
-  diverge-provider-web/CONTRACT.md
-  diverge-provider-web/Containerfile
-  diverge-provider-web/skills/spec-prose/SKILL.md
-  diverge-provider-web/src/content.config.ts
-  diverge-provider-web/src/include.mjs
   diverge-sdk-js/reports/build-order.md
   diverge-sdk-rs/reports/5-active-inactive-local-connection.md
   diverge-sdk-rs/src/daemon/endpoints/info/server/response/frame.rs
@@ -225,24 +211,7 @@ for rel in "${CARGO_TOMLS[@]}";   do update cargo "$rel"; done
 for rel in "${PACKAGE_JSONS[@]}"; do update pkg   "$rel"; done
 
 if [ "$OLD_VERSION" != "$NEW_VERSION" ]; then
-  # The specification's latest module takes the new version's name.
-  if [ -d "$REPO_ROOT/$SPEC_DIR/$OLD_VERSION" ]; then
-    if [ -e "$REPO_ROOT/$SPEC_DIR/$NEW_VERSION" ]; then
-      echo "  skip   $SPEC_DIR/$OLD_VERSION ($SPEC_DIR/$NEW_VERSION is already there)"
-    else
-      echo "  move   $SPEC_DIR/$OLD_VERSION -> $SPEC_DIR/$NEW_VERSION"
-      mv "$REPO_ROOT/$SPEC_DIR/$OLD_VERSION" "$REPO_ROOT/$SPEC_DIR/$NEW_VERSION"
-    fi
-  fi
-
   for rel in "${LITERALS[@]}"; do update lit "$rel"; done
-
-  # Every page of the latest module that states the revision.
-  if [ -d "$REPO_ROOT/$SPEC_DIR/$NEW_VERSION" ]; then
-    while IFS= read -r file; do
-      update lit "${file#"$REPO_ROOT/"}"
-    done < <(grep -rlF -- "$OLD_VERSION" "$REPO_ROOT/$SPEC_DIR/$NEW_VERSION" || true)
-  fi
 fi
 
 # Sync Cargo.lock to the new workspace versions, so that no later cargo

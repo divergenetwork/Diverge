@@ -3,7 +3,7 @@
 The Diverge SDK for TypeScript, published as `@diverge/sdk`. It is
 the mirror of `diverge-sdk-rs`: the same module tree, the same names,
 the same wire — hand-written against the protocol specification in
-`diverge-provider-web`, which is what settles any disagreement.
+`diverge-specification`, which is what settles any disagreement.
 
 ## Build
 
