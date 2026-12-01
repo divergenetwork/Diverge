@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use crate::shared::relay::Relay;
 
 use crate::daemon::create::Inner;
+use crate::daemon::expose::Expose;
 
 use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
@@ -50,6 +51,12 @@ pub struct Frame {
     /// Flattened, so its members are this object's own.
     #[serde(flatten)]
     pub inner: Inner,
+    /// What of this tool is reached at a public URL beside what its
+    /// template exposes: see [`expose`](crate::daemon::expose). The
+    /// tool's own, added after the template's and in place of none of
+    /// it; an edit changes it. Absent when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub expose: Vec<Expose>,
     /// The name, if any: a string of the caller's choosing, unique
     /// across the daemon's standalone and connected tools together, by
     /// which the tool is reached

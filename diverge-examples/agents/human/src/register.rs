@@ -40,6 +40,7 @@ fn dependency(arguments: Arguments) -> Template {
         fuse_directory_mounts: Vec::new(),
         agent_fuse_file_mounts: Vec::new(),
         agent_fuse_directory_mounts: Vec::new(),
+        expose: Vec::new(),
     }
 }
 

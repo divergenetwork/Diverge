@@ -6,6 +6,7 @@ use serde_json::Value;
 use super::Mount;
 use super::super::request::Image;
 use crate::daemon::endpoints::agents::create::client::request::{FuseMount, Provider};
+use crate::daemon::expose::Expose;
 
 /// One tool container an agent's program depends on: everything the
 /// caller needs to deploy it that the tool's image does not say for
@@ -163,6 +164,12 @@ pub struct Template {
     /// `lazy` and whose `scope` is `instance`. Absent when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub agent_fuse_directory_mounts: Vec<Mount>,
+    /// What of the tool is reached at a public URL: see
+    /// [`expose`](crate::daemon::expose). Of an image of any mode and
+    /// scope. Open for as long as some agent's latest registration
+    /// declares the template. Absent when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub expose: Vec<Expose>,
 }
 
 impl Template {

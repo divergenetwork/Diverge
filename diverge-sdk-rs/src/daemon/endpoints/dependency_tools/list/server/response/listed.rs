@@ -3,6 +3,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
+use crate::daemon::expose::Exposure;
 use crate::shared::listing::Keyed;
 use crate::daemon::creator::Creator;
 use crate::daemon::key;
@@ -96,6 +97,12 @@ pub struct Listed {
     /// started.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub permissions: Vec<Grant>,
+    /// What of it is reached at a public URL, as each of its
+    /// template's exposures came to. See [`Exposure`]. Absent when
+    /// empty, and empty while no agent's latest registration declares
+    /// the tool.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub exposures: Vec<Exposure>,
 }
 
 /// Keyed by the template's id and the owner, which together name the

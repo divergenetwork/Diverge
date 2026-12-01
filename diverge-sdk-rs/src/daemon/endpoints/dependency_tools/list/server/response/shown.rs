@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::daemon::endpoints::agents::create::client::request::{FuseMount, Provider};
+use crate::daemon::expose::Expose;
 use crate::shared::containers::dependencies::{Mount, Template};
 use crate::shared::containers::request::Image;
 
@@ -63,6 +64,9 @@ pub struct Shown {
     /// Absent when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub agent_fuse_directory_mounts: Vec<Mount>,
+    /// The template's [`expose`](Template::expose). Absent when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub expose: Vec<Expose>,
 }
 
 impl Shown {
@@ -79,6 +83,7 @@ impl Shown {
             fuse_directory_mounts: template.fuse_directory_mounts.clone(),
             agent_fuse_file_mounts: template.agent_fuse_file_mounts.clone(),
             agent_fuse_directory_mounts: template.agent_fuse_directory_mounts.clone(),
+            expose: template.expose.clone(),
         }
     }
 }

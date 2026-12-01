@@ -9,7 +9,7 @@ use crate::shared::Identity;
 /// requests a tool receives — `list_tools`, `list_resources`,
 /// `call_tool`, `read_resource` — and on the `diverge.network` header
 /// of every frontend request and every API request (see
-/// [`header`](crate::shared::mcp::header)). Tagged `kind`, three kinds,
+/// [`header`](crate::shared::mcp::header)). Tagged `kind`, four kinds,
 /// one for each kind of requester a daemon has. The rules:
 ///
 /// 1. **An agent.** An [`Agent`] of the daemon that runs the tool:
@@ -27,6 +27,13 @@ use crate::shared::Identity;
 ///    over its own daemon connection, by a connect, a frontend request
 ///    or an API request: `kind` `tool`, the tool as the daemon attests
 ///    one, and the scope's id.
+/// 3a. **The public.** Whoever sent an HTTP request to a public URL
+///    the tool is [exposed](crate::daemon::expose) at: `kind`
+///    `public`, and the id of the one request, as a scope's is.
+///    Nothing else is known of it, and the daemon judged no grant for
+///    it: what the public may do is the tool's program's to decide.
+///    It comes by a frontend request or an API request only, never by
+///    an MCP call.
 /// 4. **Nothing a caller says of itself is trusted.** Every member is
 ///    the daemon's own word, set in place of whatever the caller sent.
 /// 5. **A scope is one scope's.** A client's and a tool's `scope` is
@@ -68,6 +75,15 @@ pub enum Caller {
         /// The scope the call came on, as a client's is: a random
         /// version 4 UUID the daemon minted for that one connect,
         /// frontend or API scope.
+        scope: String,
+    },
+    /// The public, calling by an HTTP request to a URL the tool is
+    /// exposed at: `{"kind":"public","scope":…}`.
+    Public {
+        /// The request it came on, as a scope: a random version 4
+        /// UUID, lowercase and hyphenated, which the daemon minted for
+        /// that one request. Two requests of one member of the public
+        /// are two callers: nothing tells them one.
         scope: String,
     },
 }

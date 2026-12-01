@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::daemon::agent_log::Identity;
+use crate::daemon::expose::Expose;
 use crate::daemon::endpoints::agents::create::client::request::{FuseMount, VolumeMount};
 
 /// The members of a tool an edit may change, as one JSON document:
@@ -57,4 +58,10 @@ pub struct Editable {
     /// see [`FuseMount`].
     #[serde(default)]
     pub fuse_directory_mounts: Vec<FuseMount>,
+    /// What of the tool is reached at a public URL beside what its
+    /// template exposes: see [`expose`](crate::daemon::expose). A
+    /// result that differs is taken whether the tool's container is
+    /// running or not: an exposure is the record's, not the run's.
+    #[serde(default)]
+    pub expose: Vec<Expose>,
 }

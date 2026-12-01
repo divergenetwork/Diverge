@@ -18,6 +18,7 @@ pub fn person(headers: &HeaderMap) -> Result<Identity, String> {
         Ok(Caller::Client { identity, .. }) => Ok(identity),
         Ok(Caller::Agent(_)) => Err("an agent, not a person".to_string()),
         Ok(Caller::Tool { .. }) => Err("a tool, not a person".to_string()),
+        Ok(Caller::Public { .. }) => Err("the public, not a person".to_string()),
         Err(error) => Err(error.to_string()),
     }
 }
@@ -33,6 +34,7 @@ pub fn agent(headers: &HeaderMap) -> Result<key::Agent, String> {
         Ok(Caller::Agent(agent)) => Ok(agent.key),
         Ok(Caller::Client { .. }) => Err("a client, not the desk's agent".to_string()),
         Ok(Caller::Tool { .. }) => Err("a tool, not the desk's agent".to_string()),
+        Ok(Caller::Public { .. }) => Err("the public, not the desk's agent".to_string()),
         Err(error) => Err(error.to_string()),
     }
 }

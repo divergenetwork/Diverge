@@ -50,6 +50,7 @@ pub mod command_log;
 pub mod create;
 pub mod creator;
 pub mod download;
+pub mod expose;
 pub mod endpoints;
 pub mod grant;
 pub mod key;

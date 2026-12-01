@@ -20,6 +20,7 @@ pub fn person(headers: &HeaderMap) -> Result<(), Failure> {
         Ok(Caller::Client { .. }) => Ok(()),
         Ok(Caller::Agent(_)) => Err(Failure::Person("an agent, not a person".to_string())),
         Ok(Caller::Tool { .. }) => Err(Failure::Person("a tool, not a person".to_string())),
+        Ok(Caller::Public { .. }) => Err(Failure::Person("the public, not a person".to_string())),
         Err(error) => Err(Failure::Person(error.to_string())),
     }
 }

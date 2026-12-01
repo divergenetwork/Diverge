@@ -54,6 +54,7 @@ pub fn key(caller: &Caller) -> String {
     match caller {
         Caller::Agent(agent) => format!("agent:{}:{}", agent.key.template, agent.key.index),
         Caller::Client { identity, scope } => format!("client:{}:{}:{}", identity.issuer, identity.subject, scope),
+        Caller::Public { scope } => format!("public:{scope}"),
         Caller::Tool { tool, scope } => match tool {
             Tool::Created { template, index, .. } => format!("tool:created:{template}:{index}:{scope}"),
             Tool::Connected { template, index, daemon, .. } => format!("tool:connected:{}:{template}:{index}:{scope}", daemon.0),
