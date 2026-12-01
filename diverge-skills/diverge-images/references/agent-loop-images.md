@@ -42,6 +42,7 @@ One entry:
 | `extra_memory`, `extra_disk` | required, in bytes: what the tool container gets beyond the `memory` and `disk` its image's `DIVERGE.md` states. The container's limit is the sum; `0` is what the image needs and no more |
 | `arguments` | handed to the tool's program verbatim; what it may be is the tool image's `DIVERGE.md` schema. A credential the tool needs is a member of them |
 | `provider`, `fuse_file_mounts`, `fuse_directory_mounts` | optional: the provider the tool runs on with its volume mounts, and FUSE mounts of providers' volumes, shaped as on an agent or tool template. Any mode and scope. See `diverge-tools` |
+| `expose` | optional: public URLs for the tool's frontend or API. See `diverge-tools` |
 | `agent_fuse_file_mounts`, `agent_fuse_directory_mounts` | optional: the agent's own paths served into the tool (below) |
 
 An entry states no `mode` and no `scope`. The tool image's own `DIVERGE.md` states both, and no entry

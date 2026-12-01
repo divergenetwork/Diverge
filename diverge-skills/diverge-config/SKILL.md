@@ -294,10 +294,12 @@ diverge provider expose port set 15080
 - The default URL only suits use from the provider's own host: set `url`, and usually `port`, before exposing
   to the public. Port 80 may need elevated rights on some systems.
 - `enable` on an already enabled provider changes nothing.
-- Enabling it exposes nothing by itself: it only lets the provider serve what is exposed through it. The
-  daemon has no command that exposes a tool yet.
-- A request reaches the tool without the `diverge.network` header, whatever the outside caller sent. A tool
-  therefore sees no Diverge caller on it, and does its own authentication.
+- Enabling it exposes nothing by itself: it only lets the provider serve what is exposed through it. A tool
+  is exposed by an `expose` list on its template, on the tool, or on a dependency template: see
+  `diverge-tools`.
+- The provider removes any `diverge.network` header the outside caller sent and hands each request to the
+  daemon that exposed the tool. That daemon marks the caller `public` and sends the request to the tool,
+  which does its own authentication.
 
 ### logging
 

@@ -591,8 +591,9 @@ What each member means:
   and `/api` is reachable from outside the container.
 - **Who is calling.** Every frontend request and every API request reaches the program with the header
   `diverge.network`, set by the daemon in place of any the caller sent: JSON saying whether the caller is
-  a `client` (an account), an `agent` or a `tool`. The three forms are in `diverge-tools`. The program
-  decides whom it serves.
+  a `client` (an account), an `agent`, a `tool`, or `public` (a request through a public URL the tool is
+  exposed at, which no grant was checked for). The four forms are in `diverge-tools`. The program
+  decides whom it serves, and should refuse `public` unless it means to publish.
 - **Icons are files, not members.** An image ships up to three, each optional, each by a fixed name in the
   same `.diverge` folder: `icon.svg` (an SVG), `icon-512.png` (a PNG of exactly 512×512), `icon-64.png`
   (a PNG of exactly 64×64). The file being there is the whole declaration. A provider answers each on

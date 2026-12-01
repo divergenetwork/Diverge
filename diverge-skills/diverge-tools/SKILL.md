@@ -67,12 +67,14 @@ The same shape as an agent template (`image`, `extra_memory` and `extra_disk` in
 optionally `provider` with its `volume_mounts` (never a provider alone), `fuse_file_mounts` and
 `fuse_directory_mounts`, which every tool made from the template gets and whose volumes the template holds
 until it is deleted; id = SHA-256 of the canonical JSON; image references not in the hash;
-cannot be edited) with one difference:
+cannot be edited) with two differences:
 
-- `"type":"tool"`, and nothing beside it. Agent templates and tool templates are two namespaces; an id of
+- `"type":"tool"`. Agent templates and tool templates are two namespaces; an id of
   one is not found by the other family.
+- Optionally `expose`, a list of public URLs for the tool's frontend or API (see `expose` under
+  "Files, exec, terminal, frontend, api"). Agent templates have none.
 
-A tool template has exactly these five members. It has no `mode`, no `memory`, no `disk` and no
+A tool template has these members and no others. It has no `mode`, no `memory`, no `disk` and no
 `description`: the image's `DIVERGE.md` states those.
 
 - `extra_memory`, `extra_disk`: what the container gets beyond what its image's document says it needs.
@@ -134,7 +136,7 @@ credentials: say `false` unless you need them.
 
 `standalone-tools create` takes exactly what `agents create` takes: `template` (required), optional `name`,
 and the tool's own beside its template's: `provider` (an identity, only when the template names none),
-`volume_mounts`, `fuse_file_mounts`, `fuse_directory_mounts`. All of these are added to what the template
+`volume_mounts`, `fuse_file_mounts`, `fuse_directory_mounts`, and `expose`. All of these are added to what the template
 says and replace none of it. Mount shapes and rules are the agents' own, a FUSE mount of a volume on another
 daemon and the `mount_lost` end included: see the `diverge-agents` skill's `references/mounts.md`. Answers `"created"`, `"in_use"` (the name is a standalone or connected tool's
 already), `"forbidden"`, `{"error":…}`. A create runs nothing.
@@ -150,11 +152,12 @@ diverge run standalone-tools delete '{"tool":{"name":"chat"}}'               # "
 
 - A list item carries `name`, `template`, `index`, `mode` (the image's), `provider`, `id` (container id while it runs),
   `creator`, `created`, `active`, `last_active`, `deployed`, `last_deployed`, `attached_agent_instances`,
-  `attached_agent_templates`, `permissions`, `tags`. Filters: `names`, `templates`, `creators`, `modes`,
+  `attached_agent_templates`, `permissions`, `tags`, `exposures`. Filters: `names`, `templates`, `creators`, `modes`,
   `active`, `deployed`, `attached_agent_instances` (agent names; attached to every one),
   `attached_agent_templates`, `all_tags`, `any_tags`, `created_from`, `created_to`, `count`.
 - `edit` is a JSON Patch over the tool's own `name`, `provider`, `volume_mounts`, `fuse_file_mounts`,
-  `fuse_directory_mounts`; nothing its template names can be edited. `provider` can be set, changed or
+  `fuse_directory_mounts`, `expose`; nothing its template names can be edited. `/expose` may be changed
+  while the tool runs. `provider` can be set, changed or
   cleared only when the template names none.
   Answers `"edited"`, `"not_found"`, `"in_use"`, `"active"`. While the container runs, only FUSE
   mounts appended are accepted; anything else is `"active"`. An eager tool that is attached is always
@@ -427,6 +430,57 @@ sent, whose value is JSON saying who it is:
   as on its MCP calls.
 - `name` is absent where the record has none. A program decides for itself whom it serves: `chat`'s
   frontend refuses a caller that is not a `client`.
+- A fourth form, `{"kind":"public","scope":"<uuid>"}`, is a request that came through a public URL: see
+  `expose` below.
+
+### expose: a public URL for a tool's frontend or API
+
+A tool can be reached from outside Diverge, by anyone with the URL, through a provider that has `expose`
+turned on (`diverge-config`). You say what to expose with an `expose` list; the daemon does the rest.
+
+```json
+"expose": [
+  {"door": "frontend"},
+  {"door": "api", "provider": {"issuer": "…", "subject": "ronald.provider"}, "path": "bot"}
+]
+```
+
+| member | meaning |
+|---|---|
+| `door` | `"frontend"` or `"api"`. The image's `DIVERGE.md` must declare that door, or every request is refused. |
+| `provider` | optional: the provider that serves the URL. Absent, the daemon picks: the tool's own provider if it exposes, else the oldest connected provider that does. |
+| `path` | optional: the last part of the URL (letters, digits, `-`, `.`, `_`, `~`; one segment). Absent, the daemon derives a fixed 32-character one from the tool, the same after every restart. |
+
+Where the list goes:
+
+- **A tool template** (`standalone-tools templates create`): every tool made from it is exposed. Part of the
+  template's id; cannot be changed.
+- **A standalone tool** (`standalone-tools create`, and `edit` at `/expose`): its own, added to its
+  template's. An edit of `/expose` is accepted whether the tool is running or not.
+- **A dependency template** (an agent's `arguments.dependencies` entry): exposed while some agent currently
+  declares it.
+
+What happens:
+
+- The URL is `<the provider's URL for this daemon>/<path>`, and everything beneath it. `get` and `list` show
+  it: each tool has `exposures`, one per entry, with `door`, `provider`, `path`, and either `url` or `closed`
+  (a sentence saying why it is not open).
+- **The exposure does not depend on the tool running.** A request to the URL starts the tool if it is down,
+  exactly as a `frontend` or `api` request through the daemon does, and holds it up while the request lasts.
+- **The program sees the caller `{"kind":"public","scope":"<uuid>"}`** in the `diverge.network` header. No
+  grant is checked for the public: anyone with the URL gets through, and the program must decide what the
+  public may do. Refuse it by default and allow only what you mean to publish.
+- An exposure that cannot open (no connected provider exposes, the named provider is not connected, the path
+  is already taken on that provider by another of this daemon's tools) does not fail the create or the
+  start. It shows `closed` and is tried again the next time something changes: a provider connecting, or a
+  tool being created, edited or deleted.
+- Two entries in one list may not come to the same provider and path. A named `path` on a template makes
+  every tool of that template ask for the same URL on the same provider; only the first gets it, so leave
+  `path` out on a template that makes more than one tool.
+- A tool finds its own URL with a `get` of itself: its program is told its template id and its index (or
+  owner) when it registers, and must declare a grant that reaches itself.
+- Requests through an exposure go: caller, provider, daemon, the tool's provider, tool. The daemon must be
+  connected to the exposing provider for the URL to work.
 
 `dependency-tools get` and `list` take the same required `arguments` member as the template requests
 above, judged by the `arguments` grant over `dependency_tools`: with `true` the item's `template` carries the
