@@ -520,9 +520,8 @@ where
             ClientRequest::ExposeRun(frame) => {
                 let identity = Arc::clone(&client_identity);
                 let exposures = exposures.clone();
-                let directory = Arc::clone(&directory);
                 scopes.spawn(async move {
-                    endpoints::expose::run::handle(scope, frame, &identity, exposures, directory).await;
+                    endpoints::expose::run::handle(scope, frame, &identity, exposures).await;
                 });
             }
             ClientRequest::Invalid(_) => scope.send_response_finish().await,

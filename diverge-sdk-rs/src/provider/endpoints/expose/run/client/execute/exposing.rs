@@ -24,8 +24,7 @@ use crate::wire::frame;
 /// # The requests are read here
 ///
 /// [`next`](Self::next) is the only reader of the channels the
-/// provider opens on the scope. An exposure of a container's door has
-/// none; an exposure the connector serves has one per request, and a
+/// provider opens on the scope, one per request, and a
 /// holder that stops calling [`next`](Self::next) leaves the
 /// provider's requests waiting, each caller's connection with them,
 /// until the scope ends.
@@ -74,8 +73,7 @@ impl Exposing {
         self.handle.send_channel_request(self.scope, &payload).await.map(|_| ())
     }
 
-    /// The exposure's end: the finish, after the cancel or at the
-    /// provider's own ending — the container's run over — or the
+    /// The exposure's end: the finish, after the cancel, or the
     /// connection going first.
     pub async fn wait(&mut self) -> End {
         while let Some(bytes) = self.responses.recv().await {

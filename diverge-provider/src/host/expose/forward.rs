@@ -1,4 +1,4 @@
-//! One request, carried to its exposure's target and its response
+//! One request, carried to its exposure's connector and its response
 //! carried back, for as long as the exposure lasts.
 
 use std::io;
@@ -10,13 +10,10 @@ use axum::http::{HeaderName, HeaderValue, StatusCode};
 use axum::response::Response;
 use bytes::Bytes;
 use diverge_sdk::CHUNK_SIZE;
-use diverge_sdk::container_proxy::outside::endpoints::{api, frontend};
-use diverge_sdk::provider::endpoints::expose::run::client::request::Door;
 use diverge_sdk::provider::endpoints::expose::run::server::channel_request as announce;
 use diverge_sdk::shared::containers::frontend::input::Input;
 use diverge_sdk::shared::containers::frontend::output::{self, Owned};
 use diverge_sdk::shared::containers::frontend::request::Head;
-use diverge_sdk::wire::client::handle::Handle;
 use diverge_sdk::wire::decode::Decode as _;
 use diverge_sdk::wire::server::answer::{Answer, answer};
 use diverge_sdk::wire::server::channel::Channel;
@@ -29,7 +26,7 @@ use tokio::sync::{mpsc, oneshot, watch};
 
 use super::listen::status;
 use crate::protocol::endpoints::containers::run::encoded::encoded;
-use crate::protocol::exposures::{Connector, Exposure, Target};
+use crate::protocol::exposures::{Connector, Exposure};
 
 /// The caller's side of one request, past its head: the body it
 /// sends, the connection it would switch protocols on, and where its
@@ -53,7 +50,7 @@ type Writing = WriteHalf<TokioIo<Upgraded>>;
 /// How large a piece is read off a switched connection at a time.
 const READ: usize = 64 * 1024;
 
-/// Carry one request to `exposure`'s target, and its response back,
+/// Carry one request to `exposure`'s connector, and its response back,
 /// until the response is whole, the caller is gone, or the exposure
 /// ends.
 ///
@@ -61,58 +58,26 @@ const READ: usize = 64 * 1024;
 ///
 /// 1. **The exposure's end ends it.** Every wait here is raced against
 ///    the exposure's end. At the end the request is dropped where it
-///    stands: what was open at the target is let go of, and the
+///    stands: what was open on the scope is let go of, and the
 ///    caller is answered as the protocol states of a request not
 ///    served — `502`, with an empty body, where no head was sent; the
 ///    connection closed, a switched one included, where one was.
-/// 2. **To a door**, the request is the proxy's own
-///    [`frontend`] or [`api`] scope on the one connection to the
-///    container's proxy, its body fed in and its answer relayed, as a
-///    run's door request is. Let go of before its finish, the scope's
-///    cancel goes to the proxy by itself.
-/// 3. **To the connector**, the request is a pair of channels on the
-///    exposure's scope: one this end opens, carrying the id and the
-///    head, which the connector answers with the response; one the
-///    connector opens quoting the id, which this end answers with the
-///    body and finishes.
-/// 4. **No cancel to the connector.** A request that ends before the
+/// 2. **A pair of channels.** The request is a pair of channels on
+///    the exposure's scope: one this end opens, carrying the id and
+///    the head, which the connector answers with the response; one
+///    the connector opens quoting the id, which this end answers with
+///    the body and finishes.
+/// 3. **No cancel to the connector.** A request that ends before the
 ///    connector finished its answer — the caller gone, the response
 ///    broken — has the connector's half finished, with no `End` where
 ///    the body was not whole, and the answer still coming taken and
 ///    discarded, to its finish or the exposure's end.
 pub(super) async fn forward(exposure: Arc<Exposure>, head: Head, caller: Caller) {
     let mut ended = exposure.ended();
-    match &exposure.target {
-        Target::Container { proxy, door } => door_(proxy, *door, head, caller, &mut ended).await,
-        Target::Connector(connector) => connector_(connector, head, caller, &mut ended).await,
-    }
+    connector_(&exposure.connector, head, caller, &mut ended).await;
 }
 
-/// Rule 2: the request through a container's door.
-async fn door_(proxy: &Handle, door: Door, head: Head, caller: Caller, ended: &mut watch::Receiver<bool>) {
-    let opened = async {
-        match door {
-            Door::Frontend => frontend::client::execute::execute(proxy, head).await,
-            Door::Api => api::client::execute::execute(proxy, head).await,
-        }
-    };
-    let opened = tokio::select! {
-        opened = opened => opened,
-        // Rule 1.
-        () = over(ended) => return,
-    };
-    // A scope the proxy would not open: the caller's `502`, by the
-    // drop of `caller`.
-    let Ok((stream, handle)) = opened else {
-        return;
-    };
-    let mut feed = Feed::Door(handle);
-    let mut answers = Answers::Door(stream);
-    relay(&mut feed, &mut answers, caller, ended).await;
-    // The stream dropped here: before its finish, that is the cancel.
-}
-
-/// Rules 3 and 4: the request as a pair of channels on the connector's
+/// Rules 2 and 3: the request as a pair of channels on the connector's
 /// scope.
 async fn connector_(connector: &Connector, head: Head, caller: Caller, ended: &mut watch::Receiver<bool>) {
     let (request_id, waiting) = connector.open().await;
@@ -128,42 +93,41 @@ async fn connector_(connector: &Connector, head: Head, caller: Caller, ended: &m
             return;
         }
     };
-    let mut feed = Feed::Connector {
+    let mut feed = Feed {
         scope: Arc::clone(&connector.scope),
         waiting: Some(waiting),
         half: None,
     };
-    let mut answers = Answers::Connector(theirs);
+    let mut answers = Answers(theirs);
     let finished = relay(&mut feed, &mut answers, caller, ended).await;
     // The connector's half: finished where it opened, and where it
     // did not, the id forgotten — under the lock a delivery takes, so
     // that a half delivered before the forgetting is in the receiver
     // by now, and is finished too.
-    if let Feed::Connector { scope, waiting, half } = feed {
-        let half = match half {
-            Some(half) => Some(half),
-            None => {
-                connector.forget(request_id).await;
-                waiting.and_then(|mut waiting| waiting.try_recv().ok())
-            }
-        };
-        if let Some(half) = half {
-            scope.send_channel_response_finish(half).await;
+    let Feed { scope, waiting, half } = feed;
+    let half = match half {
+        Some(half) => Some(half),
+        None => {
+            connector.forget(request_id).await;
+            waiting.and_then(|mut waiting| waiting.try_recv().ok())
         }
+    };
+    if let Some(half) = half {
+        scope.send_channel_response_finish(half).await;
     }
-    // Rule 4.
-    if !finished && let Answers::Connector(theirs) = answers {
+    // Rule 3.
+    if !finished {
         tokio::select! {
-            () = theirs.discard() => {}
+            () = answers.0.discard() => {}
             () = over(ended) => {}
         }
     }
 }
 
-/// Feed the caller's body to the target and relay the target's answer
+/// Feed the caller's body to the connector and relay the connector's answer
 /// to the caller, each as a future of its own so that neither waits on
 /// the other, until the answer is over, the caller is gone or the
-/// exposure ends. `true` when the target's answer was read to its
+/// exposure ends. `true` when the connector's answer was read to its
 /// finish.
 async fn relay(feed: &mut Feed, answers: &mut Answers, caller: Caller, ended: &mut watch::Receiver<bool>) -> bool {
     let Caller { body, upgrade, respond } = caller;
@@ -188,7 +152,7 @@ async fn relay(feed: &mut Feed, answers: &mut Answers, caller: Caller, ended: &m
     }
 }
 
-/// The caller's body, into the target. `true` when the caller is gone:
+/// The caller's body, to the connector. `true` when the caller is gone:
 /// its body broke, or its switched connection did.
 ///
 /// In order:
@@ -200,7 +164,7 @@ async fn relay(feed: &mut Feed, answers: &mut Answers, caller: Caller, ended: &m
 ///    the connection, until it closes its side.
 /// 3. `End`.
 ///
-/// A target that takes no more ends the feeding where it stands, with
+/// A connector that takes no more ends the feeding where it stands, with
 /// no `End`: the answer's own end is what follows.
 async fn feeding(feed: &mut Feed, mut body: BodyDataStream, switched: Option<oneshot::Receiver<Option<Reading>>>) -> bool {
     // Step 1.
@@ -236,7 +200,7 @@ async fn feeding(feed: &mut Feed, mut body: BodyDataStream, switched: Option<one
     false
 }
 
-/// The target's answer, to the caller. `true` when the answer was read
+/// The connector's answer, to the caller. `true` when the answer was read
 /// to its finish; `false` when it stopped before that — the caller
 /// gone, or the answer not one a response is made of.
 ///
@@ -433,99 +397,76 @@ fn response(head: &output::Head, body: Body) -> Option<Response> {
     Some(response)
 }
 
-/// Where a request's body goes at the target.
-enum Feed {
-    /// Into the proxy's door scope.
-    Door(frontend::client::execute::ExecuteHandle),
-    /// Onto the connector's half, once the connector has opened it.
-    Connector {
-        /// The exposure's scope.
-        scope: Arc<ScopeHandle>,
-        /// The half's channel number, still to come.
-        waiting: Option<oneshot::Receiver<u32>>,
-        /// The half's channel number, come.
-        half: Option<u32>,
-    },
+/// Where a request's body goes: onto the connector's half, once the
+/// connector has opened it.
+struct Feed {
+    /// The exposure's scope.
+    scope: Arc<ScopeHandle>,
+    /// The half's channel number, still to come.
+    waiting: Option<oneshot::Receiver<u32>>,
+    /// The half's channel number, come.
+    half: Option<u32>,
 }
 
 impl Feed {
-    /// One piece of the body. `false` when the target takes no more.
+    /// One piece of the body. `false` when the connector takes no
+    /// more.
     async fn body(&mut self, bytes: &[u8]) -> bool {
-        match self {
-            Feed::Door(handle) => handle.body(bytes).await.is_ok(),
-            Feed::Connector { .. } => self.send(&Input::Body(bytes)).await,
-        }
+        self.send(&Input::Body(bytes)).await
     }
 
     /// The body's end.
     async fn end(&mut self) {
-        match self {
-            Feed::Door(handle) => {
-                let _ = handle.end().await;
-            }
-            Feed::Connector { .. } => {
-                self.send(&Input::End).await;
-            }
-        }
+        self.send(&Input::End).await;
     }
 
     /// One frame on the connector's half, waiting for the half first:
     /// a connector that opens none is one this waits on until the
     /// request ends. `false` when the half will never open.
     async fn send(&mut self, frame: &Input<'_>) -> bool {
-        let Feed::Connector { scope, waiting, half } = self else {
-            return false;
-        };
-        if half.is_none() {
+        if self.half.is_none() {
             // Awaited where it stands, never moved out: a wait dropped
             // part way leaves the receiver here, for the end to read.
-            let Some(receiver) = waiting.as_mut() else {
+            let Some(receiver) = self.waiting.as_mut() else {
                 return false;
             };
             match receiver.await {
-                Ok(channel) => *half = Some(channel),
+                Ok(channel) => self.half = Some(channel),
                 Err(_) => {
-                    *waiting = None;
+                    self.waiting = None;
                     return false;
                 }
             }
-            *waiting = None;
+            self.waiting = None;
         }
-        let (Some(half), Some(payload)) = (*half, encoded(frame)) else {
+        let (Some(half), Some(payload)) = (self.half, encoded(frame)) else {
             return false;
         };
-        scope.send_channel_response(half, &payload).await;
+        self.scope.send_channel_response(half, &payload).await;
         true
     }
 }
 
-/// Where a request's answer comes from at the target.
-enum Answers {
-    /// The proxy's door scope.
-    Door(frontend::client::execute::ExecuteStream),
-    /// The channel this end opened on the connector's scope.
-    Connector(Channel),
-}
+/// Where a request's answer comes from: the channel this end opened
+/// on the connector's scope.
+struct Answers(Channel);
 
 impl Answers {
     /// The next frame of the answer: `None` at its finish, an error
     /// for a stream that broke or a frame that is none.
     async fn next(&mut self) -> Option<Result<Owned, ()>> {
-        match self {
-            Answers::Door(stream) => stream.next().await.map(|item| item.map_err(|_| ())),
-            Answers::Connector(theirs) => loop {
-                let Some(bytes) = theirs.response_receiver.recv().await else {
-                    // The scope over, or the connection: no finish.
-                    return Some(Err(()));
-                };
-                match answer(&bytes) {
-                    Some(Answer::Frame(payload)) => {
-                        return Some(output::Frame::decode(&payload).map(|frame| frame.owned(&payload)).map_err(|_| ()));
-                    }
-                    Some(Answer::Finish) => return None,
-                    None => {}
+        loop {
+            let Some(bytes) = self.0.response_receiver.recv().await else {
+                // The scope over, or the connection: no finish.
+                return Some(Err(()));
+            };
+            match answer(&bytes) {
+                Some(Answer::Frame(payload)) => {
+                    return Some(output::Frame::decode(&payload).map(|frame| frame.owned(&payload)).map_err(|_| ()));
                 }
-            },
+                Some(Answer::Finish) => return None,
+                None => {}
+            }
         }
     }
 }

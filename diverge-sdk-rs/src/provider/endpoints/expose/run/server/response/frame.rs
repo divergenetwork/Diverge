@@ -20,8 +20,8 @@ use crate::wire::encode::{Encode, Writer};
 /// | exposed, then nothing, and stays open | the path is exposed; every request to it is forwarded |
 /// | unsupported, then a finish | it is not: the provider does not expose |
 /// | already exposed, then a finish | it is not: the caller's identity exposes that path already |
-/// | an error, then a finish | it is not: the path is not valid, or the container is not one the caller may name |
-/// | a finish, after exposed | the exposure is over — the cancel, the connection, or the container's run |
+/// | an error, then a finish | it is not: the path is not valid |
+/// | a finish, after exposed | the exposure is over — the cancel, or the connection |
 #[derive(Debug, Clone, PartialEq)]
 pub enum Frame {
     /// The path is exposed, from this response to the scope's finish.
@@ -30,10 +30,7 @@ pub enum Frame {
     /// A refusal in the provider's words. Tag `1`.
     ///
     /// Sent first and alone, and the finish follows it: nothing is
-    /// exposed. `{"kind":"invalid"}` for a path that is not valid and
-    /// for a container that is an agent's; `{"kind":"missing"}` for a
-    /// container the caller is not running, and alike for an id under
-    /// which nothing runs.
+    /// exposed. `{"kind":"invalid"}` for a path that is not valid.
     Error(Error),
     /// Refused: the provider does not state the
     /// [`expose`](crate::provider::endpoints::info::server::response::Capabilities::expose)

@@ -2,8 +2,7 @@
 //!
 //! [`response`] is what comes back on channel `0`: `Exposed`, or a
 //! refusal. [`channel_request`] is the one channel the provider opens,
-//! the provider's half of a request, where the request named no
-//! container. [`channel_response`] answers the connector's half with
+//! the provider's half of a request. [`channel_response`] answers the connector's half with
 //! the request's body. And the provider crate's `handle` answers the
 //! request: the scope served whole, from the request to the finish.
 

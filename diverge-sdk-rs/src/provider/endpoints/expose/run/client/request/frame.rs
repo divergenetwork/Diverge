@@ -5,47 +5,21 @@ use serde::{Deserialize, Serialize};
 use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 
-/// Expose one path. One JSON object behind the tag: the `path`, and
-/// optionally the `container` whose door the provider forwards to.
+/// Expose one path. One JSON object behind the tag, of exactly one
+/// member, the `path`:
 ///
 /// ```json
-/// {"path":"chat","container":{"id":"7c1f…","door":"frontend"}}
+/// {"path":"chat"}
 /// ```
 ///
-/// With no `container`, every request to the exposure is forwarded to
-/// the connector, on the scope. See [`run`](super::super).
+/// Every request to the exposure is forwarded to the connector, on
+/// the scope. See [`run`](super::super).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Frame {
     /// The exposure's path: the last part of its URL, one
     /// [`path::valid`](crate::provider::endpoints::expose::path::valid)
     /// states.
     pub path: String,
-    /// The container whose door every request is forwarded to. Absent,
-    /// the connector serves every request itself.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub container: Option<Container>,
-}
-
-/// One door of one running tool container.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub struct Container {
-    /// The container, by the id its run answered. The connector must
-    /// be running it.
-    pub id: String,
-    /// Which of the program's two doors requests are forwarded to.
-    pub door: Door,
-}
-
-/// Which of a tool program's two doors an exposure forwards to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Door {
-    /// Its [frontend](crate::shared::containers::frontend), beneath
-    /// `/frontend`. Written `"frontend"`.
-    Frontend,
-    /// Its [API](crate::shared::containers::api), beneath `/api`.
-    /// Written `"api"`.
-    Api,
 }
 
 /// This frame's tag among the scope-opening requests.

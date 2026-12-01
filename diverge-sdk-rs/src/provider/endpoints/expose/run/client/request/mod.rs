@@ -1,5 +1,4 @@
-//! What opens an expose run: the path, and optionally the container
-//! and its door. See [`Frame`].
+//! What opens an expose run: the path. See [`Frame`].
 
 mod frame;
 

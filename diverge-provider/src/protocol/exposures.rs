@@ -6,8 +6,6 @@ use std::sync::Arc;
 
 use tokio::sync::{Mutex, oneshot, watch};
 
-use diverge_sdk::provider::endpoints::expose::run::client::request::Door;
-use diverge_sdk::wire::client::handle::Handle;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 /// Every exposure open on this provider — every `expose::run` scope
@@ -38,29 +36,16 @@ pub struct Exposures {
 
 /// One exposure: where its requests go, and the word that it is over.
 pub struct Exposure {
-    /// Where every request to the exposure is forwarded.
-    pub target: Target,
+    /// Where every request to the exposure is forwarded: the
+    /// connector, on its `expose::run` scope.
+    pub connector: Connector,
     /// `true` once the exposure has ended: every request in flight on
     /// it is dropped.
     ended: watch::Sender<bool>,
 }
 
-/// Where an exposure's requests go.
-pub enum Target {
-    /// To one door of a container this provider runs, on the one
-    /// connection to the container's proxy.
-    Container {
-        /// The connection to the container's proxy.
-        proxy: Handle,
-        /// Which of the program's two doors.
-        door: Door,
-    },
-    /// To the connector, on its `expose::run` scope.
-    Connector(Connector),
-}
-
-/// An exposure its connector serves: the scope, and the requests
-/// being paired on it.
+/// The connector an exposure's requests go to: the scope, and the
+/// requests being paired on it.
 pub struct Connector {
     /// The `expose::run` scope: where the provider's half of every
     /// request is opened, and where the connector opens its own.
@@ -87,17 +72,17 @@ impl Exposures {
         (self.base)(identity)
     }
 
-    /// `identity` exposes `path` at `target` from now until
+    /// `identity` exposes `path`, served by `connector`, from now until
     /// [`release`](Self::release): `None` when it exposes that path
     /// already, and nothing changed.
-    pub(crate) async fn take(&self, identity: &Identity, path: &str, target: Target) -> Option<Arc<Exposure>> {
+    pub(crate) async fn take(&self, identity: &Identity, path: &str, connector: Connector) -> Option<Arc<Exposure>> {
         let mut exposed = self.exposed.lock().await;
         let paths = exposed.entry(self.base(identity)).or_default();
         if paths.contains_key(path) {
             return None;
         }
         let exposure = Arc::new(Exposure {
-            target,
+            connector,
             ended: watch::channel(false).0,
         });
         paths.insert(path.to_string(), Arc::clone(&exposure));

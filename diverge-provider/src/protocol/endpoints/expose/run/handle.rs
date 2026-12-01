@@ -1,8 +1,6 @@
-//! Holding an exposure, from a scope, the exposures and the directory.
+//! Holding an exposure, from a scope and the exposures.
 
 use std::sync::Arc;
-
-use tokio::sync::watch;
 
 use diverge_sdk::provider::endpoints::expose::path;
 use diverge_sdk::provider::endpoints::expose::run::client::{channel_request, request};
@@ -13,9 +11,8 @@ use diverge_sdk::wire::decode::Decode as _;
 use diverge_sdk::wire::frame::client::ClientFrame;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
-use crate::protocol::directory::Directory;
 use crate::protocol::endpoints::containers::run::encoded::encoded;
-use crate::protocol::exposures::{Connector, Exposures, Target};
+use crate::protocol::exposures::{Connector, Exposures};
 use crate::protocol::release::Release;
 
 /// Expose the request's path under the connection's identity for the
@@ -28,23 +25,17 @@ use crate::protocol::release::Release;
 ///    answers `Unsupported`, then the finish.
 /// 2. A path that is not [`valid`](path::valid) is
 ///    `{"kind":"invalid"}`, then the finish.
-/// 3. A container named: one the caller is not running, or an id
-///    under which nothing runs, is `{"kind":"missing"}`, alike; one
-///    the caller runs that is an agent's is `{"kind":"invalid"}`; then
-///    the finish.
-/// 4. The path, taken under the identity — or not, which is
+/// 3. The path, taken under the identity — or not, which is
 ///    `AlreadyExposed`, then the finish.
-/// 5. Exactly one response, `Exposed`.
-/// 6. For the scope's life, every channel the connector opens: its
+/// 4. Exactly one response, `Exposed`.
+/// 5. For the scope's life, every channel the connector opens: its
 ///    half of a request, quoting an id — handed to the forward waiting
 ///    on that id, which sends the request's body on it from then on;
-///    an id nobody waits for, and any half on an exposure of a
-///    container, is finished with nothing — or the cancel, which ends
-///    the scope. A channel request that does not decode is finished
-///    with nothing. The connector reading no more of the scope ends it
-///    as the cancel does, and so does the end of the container's run,
-///    where a container was named.
-/// 7. The path given back, which drops every request in flight on the
+///    an id nobody waits for is finished with nothing — or the cancel,
+///    which ends the scope. A channel request that does not decode is
+///    finished with nothing. The connector reading no more of the
+///    scope ends it as the cancel does.
+/// 6. The path given back, which drops every request in flight on the
 ///    exposure, and the finish. The giving back is a [`Release`], so a
 ///    scope that panics or is aborted gives the path back at the drop.
 ///
@@ -55,7 +46,7 @@ use crate::protocol::release::Release;
 ///
 /// [`server::handle`](crate::protocol::handle::handle) reads every
 /// request once to dispatch it, and hands the result here.
-pub async fn handle(scope: ScopeHandle, request: request::Frame, client_identity: &Identity, exposures: Option<Arc<Exposures>>, directory: Arc<Directory>) {
+pub async fn handle(scope: ScopeHandle, request: request::Frame, client_identity: &Identity, exposures: Option<Arc<Exposures>>) {
     let scope = Arc::new(scope);
     // Step 1.
     let Some(exposures) = exposures else {
@@ -66,23 +57,8 @@ pub async fn handle(scope: ScopeHandle, request: request::Frame, client_identity
         return refuse(&scope, response::Frame::Error(invalid())).await;
     }
     // Step 3.
-    let (target, mut run) = match &request.container {
-        None => (Target::Connector(Connector::new(Arc::clone(&scope))), None),
-        Some(container) => {
-            if !directory.runs(&container.id, client_identity).await {
-                return refuse(&scope, response::Frame::Error(missing())).await;
-            }
-            let Some(attached) = directory.lookup(&container.id).await else {
-                return refuse(&scope, response::Frame::Error(missing())).await;
-            };
-            if !attached.tool {
-                return refuse(&scope, response::Frame::Error(invalid())).await;
-            }
-            (Target::Container { proxy: attached.proxy, door: container.door }, Some(attached.ended))
-        }
-    };
-    // Step 4.
-    let Some(exposure) = exposures.take(client_identity, &request.path, target).await else {
+    let connector = Connector::new(Arc::clone(&scope));
+    let Some(exposure) = exposures.take(client_identity, &request.path, connector).await else {
         return refuse(&scope, response::Frame::AlreadyExposed).await;
     };
     let slot = Release::new({
@@ -91,9 +67,9 @@ pub async fn handle(scope: ScopeHandle, request: request::Frame, client_identity
         let path = request.path.clone();
         async move { exposures.release(&identity, &path).await }
     });
-    // Step 5.
+    // Step 4.
     send(&scope, response::Frame::Exposed).await;
-    // Step 6.
+    // Step 5.
     loop {
         let bytes = tokio::select! {
             received = scope.recv_channel_request() => match received {
@@ -101,18 +77,13 @@ pub async fn handle(scope: ScopeHandle, request: request::Frame, client_identity
                 None => break,
             },
             _ = scope.over() => break,
-            () = over(&mut run) => break,
         };
         let Ok(ClientFrame::ChannelRequest { channel, payload, .. }) = ClientFrame::decode(&bytes) else {
             continue;
         };
         match channel_request::Frame::decode(payload) {
             Ok(channel_request::Frame::Request(request_id)) => {
-                let delivered = match &exposure.target {
-                    Target::Connector(connector) => connector.deliver(request_id, channel).await,
-                    Target::Container { .. } => false,
-                };
-                if !delivered {
+                if !exposure.connector.deliver(request_id, channel).await {
                     scope.send_channel_response_finish(channel).await;
                 }
             }
@@ -120,21 +91,9 @@ pub async fn handle(scope: ScopeHandle, request: request::Frame, client_identity
             Err(_) => scope.send_channel_response_finish(channel).await,
         }
     }
-    // Step 7.
+    // Step 6.
     slot.now().await;
     scope.send_response_finish().await;
-}
-
-/// Resolves once the container's run is over, where the exposure is of
-/// a container; never, where it is not. A sender gone is the run over
-/// too.
-async fn over(run: &mut Option<watch::Receiver<bool>>) {
-    match run {
-        Some(ended) => {
-            let _ = ended.wait_for(|ended| *ended).await;
-        }
-        None => std::future::pending().await,
-    }
 }
 
 /// One response on the scope.
@@ -150,13 +109,7 @@ async fn refuse(scope: &ScopeHandle, frame: response::Frame) {
     scope.send_response_finish().await;
 }
 
-/// The path is not one an exposure may have, or the container is an
-/// agent's.
+/// The path is not one an exposure may have.
 fn invalid() -> Error {
     Error(serde_json::json!({ "kind": "invalid" }))
-}
-
-/// The caller runs no container under that id.
-fn missing() -> Error {
-    Error(serde_json::json!({ "kind": "missing" }))
 }

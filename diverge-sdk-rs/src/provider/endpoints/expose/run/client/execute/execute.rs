@@ -16,9 +16,7 @@ use crate::wire::frame;
 /// The request goes out, and the scope's first frame decides:
 /// `Exposed`, one of the three refusals, or a finish with nothing
 /// before it. On `Exposed` what comes back is the [`Exposing`]: the
-/// scope, held. Where the request named a container the provider
-/// serves every request itself and the [`Exposing`] yields none; where
-/// it named none, every request the provider forwards is yielded by
+/// scope, held. Every request the provider forwards is yielded by
 /// [`Exposing::next`], to be answered here.
 pub async fn execute(handle: &Handle, request: &request::Frame) -> Result<Exposing, ExecuteError> {
     let mut payload = Vec::new();
@@ -57,8 +55,7 @@ pub enum ExecuteError {
     Misrouted,
     /// The response frame did not parse.
     Response(response::FrameError),
-    /// The provider refused in its own words: `{"kind":"invalid"}` or
-    /// `{"kind":"missing"}`.
+    /// The provider refused in its own words: `{"kind":"invalid"}`.
     Provider(Error),
     /// The provider refused: it does not expose. The protocol's
     /// defined refusal, not a failure.

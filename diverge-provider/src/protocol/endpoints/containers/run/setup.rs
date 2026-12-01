@@ -187,7 +187,7 @@ where
     // caller: a request that names it — a transfer, an exposure — finds
     // the container however soon after the id it arrives.
     let id = Directory::mint();
-    directory.insert(id.clone(), Arc::clone(client_identity), R::TOOL, proxy.clone()).await;
+    directory.insert(id.clone(), Arc::clone(client_identity), proxy.clone()).await;
     let removal = Release::new({
         let directory = Arc::clone(directory);
         let id = id.clone();

@@ -1,13 +1,11 @@
 //! Exposing one path, for as long as the scope is open.
 //!
-//! A connector opens the scope with a path and, optionally, a
-//! container and one of its doors. The provider answers exactly one
-//! response first: `Exposed`, and the scope stays open; or one
-//! refusal, and the finish follows it. From the `Exposed` to the
-//! scope's finish, every HTTP request the provider receives at the
-//! exposure's URL, or beneath it, is forwarded: to the container's
-//! door, where the request named a container; to the connector, on
-//! this scope, where it named none.
+//! A connector opens the scope with a path. The provider answers
+//! exactly one response first: `Exposed`, and the scope stays open;
+//! or one refusal, and the finish follows it. From the `Exposed` to
+//! the scope's finish, every HTTP request the provider receives at
+//! the exposure's URL, or beneath it, is forwarded to the connector,
+//! on this scope, and the connector answers it.
 //!
 //! # The scope
 //!
@@ -22,26 +20,18 @@
 //!    consulted.
 //! 3. **Any number at once.** One connection holds any number of
 //!    these scopes open at once, each with its own path.
-//! 4. **The container.** A container is named by the id its run
-//!    answered, with one door, `frontend` or `api`. The connector must
-//!    be running it: a container the connector is not running, and an
-//!    id under which nothing runs, are refused alike,
-//!    `{"kind":"missing"}`. A container that is an agent's is refused
-//!    `{"kind":"invalid"}`: an agent has neither door. A container is
-//!    running from the moment the provider first sends its id on its
-//!    run's scope until that run ends: a request naming the id is not
-//!    refused `missing` for following the id closely, and a request
-//!    naming the id of a run that has ended is refused `missing`.
+//! 4. **The connector serves.** The provider forwards every request
+//!    to the connector and to nothing else: it sends none to a
+//!    container it runs. What the connector does with a request is
+//!    the connector's own.
 //! 5. **The exposure is the scope.** The exposure begins with
 //!    `Exposed` and ends with the scope. The scope ends at the
-//!    connector's [`Cancel`](client::channel_request::Frame::Cancel),
-//!    at the end of the connector's connection, and, where the
-//!    request named a container, at the end of that container's run.
-//!    The provider sends the finish, and no response precedes it but
-//!    the `Exposed`.
+//!    connector's [`Cancel`](client::channel_request::Frame::Cancel)
+//!    and at the end of the connector's connection. The provider
+//!    sends the finish, and no response precedes it but the
+//!    `Exposed`.
 //! 6. **Dropped at the end.** At the scope's end the provider drops
-//!    every request to the exposure that is in flight: it stops the
-//!    request at the container's door where one was open, and it
+//!    every request to the exposure that is in flight, and it
 //!    answers the caller as a request not served is answered, below —
 //!    `502` where the response's head has not been sent, the caller's
 //!    connection closed, an upgraded one included, where it has.
@@ -58,39 +48,26 @@
 //! 1. **Before the head.** The provider answers the caller with
 //!    exactly one response of its own, a status with an empty body:
 //!    - `404`, where the URL is not served: no exposure is open at
-//!      it; or, where the exposure is of a container, the path is one
-//!      the door may not reach, as
-//!      [`beneath`](crate::shared::containers::frontend::request::Head::beneath)
-//!      states.
+//!      it.
 //!    - `502`, where the exposure is open and gave no response: the
-//!      door fails before a `Head`; the connector finishes its answer
-//!      before a `Head`; the connector's answer, or the door's, is an
-//!      `Error`; a frame of the answer does not decode before a
-//!      `Head`; or the exposure ends while the request has no head.
+//!      connector finishes its answer before a `Head`; the
+//!      connector's answer is an `Error`; a frame of the answer does
+//!      not decode before a `Head`; or the exposure ends while the
+//!      request has no head.
 //! 2. **After the head.** The provider closes the caller's
 //!    connection, an upgraded one included, and sends the caller no
 //!    status and nothing else.
-//! 3. **No error's content.** The content of an `Error`, a door's or
-//!    the connector's, is never sent to the caller.
+//! 3. **No error's content.** The content of the connector's `Error`
+//!    is never sent to the caller.
 //! 4. **Those two statuses alone.** The provider sends the caller no
 //!    response of its own but the `404` and the `502` of rule 1.
-//!    Every other response a caller receives is the tool's or the
-//!    connector's own, forwarded.
+//!    Every other response a caller receives is the connector's own,
+//!    forwarded.
 //! 5. **Nothing else is disturbed.** A request not served ends no
 //!    scope: the exposure stays open, and every other request to it
 //!    continues.
 //!
-//! # With a container
-//!
-//! The provider forwards each request to the named door itself, as a
-//! [`frontend`](crate::shared::containers::frontend) request or an
-//! [`api`](crate::shared::containers::api) request is forwarded: the
-//! path it sends is the door's prefix, `/frontend` or `/api`, followed
-//! by what follows the exposure's path in the URL, query included. No
-//! frame of the request reaches the connector, and the provider opens
-//! no channel on the scope.
-//!
-//! # Without a container
+//! # A request
 //!
 //! Each HTTP request is a pair of channels on the scope, as a
 //! container program's [daemon connection](crate::shared::containers::daemon)

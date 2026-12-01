@@ -9,9 +9,7 @@ use axum::http::StatusCode;
 use axum::http::header::UPGRADE;
 use axum::response::Response;
 use axum::serve::ListenerExt as _;
-use diverge_sdk::provider::endpoints::expose::run::client::request::Door;
 use diverge_sdk::shared::containers::frontend::request::Head;
-use diverge_sdk::shared::containers::{api, frontend};
 use diverge_sdk::shared::mcp::KEY;
 use tokio::net::TcpListener;
 use tokio::sync::{oneshot, watch};
@@ -19,7 +17,7 @@ use tokio::sync::{oneshot, watch};
 use super::forward::{Caller, forward};
 use super::route;
 use crate::host::serve::Error;
-use crate::protocol::exposures::{Exposures, Target};
+use crate::protocol::exposures::Exposures;
 use crate::protocol::keepalive;
 
 /// What every request on the exposing port is served with.
@@ -46,29 +44,24 @@ struct Listener {
 ///    and then the three segments — or names an exposure that is not
 ///    open, is answered `404`. A path without the URL's own path in
 ///    front is not read as one with it.
-/// 2. A request to an exposure of a container's door is sent to that
-///    door with the door's prefix, `/frontend` or `/api`, in front of
-///    what follows the exposure's path, query included. A path the
-///    door may not reach — see
-///    [`beneath`](Head::beneath) — is answered `404`.
-/// 3. A request to an exposure its connector serves is sent to the
-///    connector with what follows the exposure's path as its path,
-///    query included: `/` where nothing follows.
-/// 4. Every header named `diverge.network`, in any case, is removed
-///    from the request before it is sent on, to either. Every other
-///    header goes as it came, in its order.
-/// 5. A request not served is answered as the protocol's
+/// 2. A request to an exposure is sent to its connector with what
+///    follows the exposure's path as its path, query included: `/`
+///    where nothing follows.
+/// 3. Every header named `diverge.network`, in any case, is removed
+///    from the request before it is sent on. Every other header goes
+///    as it came, in its order.
+/// 4. A request not served is answered as the protocol's
 ///    [`expose::run`](diverge_sdk::provider::endpoints::expose::run)
 ///    states it, "A request not served". Before the response's head is
-///    sent: `404` for rules 1 and 2 here, and `502` for an exposure
-///    that is open and gave no response — its door failing, its
+///    sent: `404` for rule 1 here, and `502` for an exposure
+///    that is open and gave no response — its
 ///    connector declining, an `Error`, a frame that does not decode,
 ///    the exposure ended first. Each is a status with an empty body,
 ///    and no word of an `Error` is in it. After the head is sent: the
 ///    caller's connection closed, a switched one included, and no
 ///    status. The provider answers nothing else of its own, and a
 ///    request not served ends no exposure.
-/// 6. No request is logged: the provider's log is of its connections.
+/// 5. No request is logged: the provider's log is of its connections.
 ///
 /// When `stop` turns `true` the listener stops accepting and waits for
 /// the requests in flight, each of which ends with its exposure — and
@@ -102,22 +95,11 @@ async fn serve(State(listener): State<Arc<Listener>>, mut request: Request) -> R
         return status(StatusCode::NOT_FOUND);
     };
     let query = uri.query().map(|query| format!("?{query}")).unwrap_or_default();
-    let (path, door) = match &exposure.target {
-        // Rule 2.
-        Target::Container { door, .. } => {
-            let prefix = match door {
-                Door::Frontend => frontend::request::PREFIX,
-                Door::Api => api::request::PREFIX,
-            };
-            (format!("{prefix}{}{query}", route.rest), Some(prefix))
-        }
-        // Rule 3.
-        Target::Connector(_) => (format!("{}{query}", if route.rest.is_empty() { "/" } else { route.rest }), None),
-    };
     let head = Head {
         method: request.method().as_str().to_string(),
-        path,
-        // Rule 4.
+        // Rule 2.
+        path: format!("{}{query}", if route.rest.is_empty() { "/" } else { route.rest }),
+        // Rule 3.
         headers: request
             .headers()
             .iter()
@@ -125,9 +107,6 @@ async fn serve(State(listener): State<Arc<Listener>>, mut request: Request) -> R
             .map(|(name, value)| (name.as_str().to_string(), String::from_utf8_lossy(value.as_bytes()).into_owned()))
             .collect(),
     };
-    if door.is_some_and(|prefix| !head.beneath(prefix)) {
-        return status(StatusCode::NOT_FOUND);
-    }
     // A request that asks to switch protocols keeps its connection for
     // the switch; any other has none to keep.
     let upgrade = request.headers().contains_key(UPGRADE).then(|| hyper::upgrade::on(&mut request));
@@ -138,7 +117,7 @@ async fn serve(State(listener): State<Arc<Listener>>, mut request: Request) -> R
         respond,
     };
     tokio::spawn(forward(exposure, head, caller));
-    // Rule 5.
+    // Rule 4.
     response.await.unwrap_or_else(|_| status(StatusCode::BAD_GATEWAY))
 }
 

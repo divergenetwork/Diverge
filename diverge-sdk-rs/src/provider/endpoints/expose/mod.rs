@@ -1,9 +1,8 @@
 //! Serving a frontend or an API to the public, through the provider.
 //!
 //! A provider that exposes accepts HTTP requests at URLs of its own
-//! and forwards each to what a connected identity exposed there: a
-//! door of a tool container the provider runs for that identity, or
-//! the identity's own connection. Two requests:
+//! and forwards each to the connected identity that exposed the URL,
+//! on that identity's own connection. Two requests:
 //!
 //! | request | does |
 //! |---------|------|
@@ -34,9 +33,8 @@
 //!    closed.
 //! 6. **The header removed.** The provider removes every header named
 //!    [`diverge.network`](crate::shared::mcp::KEY), in any
-//!    letter case, from every request it forwards, whether to a
-//!    container or to the connector. Nothing else of a request is
-//!    required to be changed.
+//!    letter case, from every request it forwards. Nothing else of a
+//!    request is required to be changed.
 //!
 //! Split by who SENDS, as everywhere else: under each request,
 //! `client` is the connector's traffic and `server` the provider's.
