@@ -60,9 +60,10 @@ pub fn holds_tagging(standing: &Standing, action: Tagging) -> bool {
     if standing.admin() {
         return true;
     }
-    standing
-        .connected_standalone_tools()
-        .any(|permission| matches!(permission, Permission::Tags { actions, .. } if actions.contains(&action)))
+    standing.attached_connected_standalone_tools_tagging_hold(action)
+        || standing
+            .connected_standalone_tools()
+            .any(|permission| matches!(permission, Permission::Tags { actions, .. } if actions.contains(&action)))
 }
 
 /// Whether the standing may put `tags` on the connected tool, or take
@@ -71,14 +72,15 @@ pub fn tagging(standing: &Standing, action: Tagging, facts: &Facts<'_>, tags: &[
     if standing.admin() {
         return true;
     }
-    standing.connected_standalone_tools().any(|permission| match permission {
-        Permission::Tags {
-            actions,
-            within,
-            tags: scope,
-        } => actions.contains(&action) && reaches(within, facts) && covers(scope, tags),
-        _ => false,
-    })
+    standing.attached_connected_standalone_tool_tagging(action, facts.tool.id, tags)
+        || standing.connected_standalone_tools().any(|permission| match permission {
+            Permission::Tags {
+                actions,
+                within,
+                tags: scope,
+            } => actions.contains(&action) && reaches(within, facts) && covers(scope, tags),
+            _ => false,
+        })
 }
 
 /// Whether a grant's `within` reaches the tool.

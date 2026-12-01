@@ -64,9 +64,10 @@ pub fn holds_tagging(standing: &Standing, action: Tagging) -> bool {
     if standing.admin() {
         return true;
     }
-    standing
-        .agents()
-        .any(|permission| matches!(permission, Permission::Tags { actions, .. } if actions.contains(&action)))
+    standing.attached_agents_tagging_hold(action)
+        || standing
+            .agents()
+            .any(|permission| matches!(permission, Permission::Tags { actions, .. } if actions.contains(&action)))
 }
 
 /// Whether the standing may put `tags` on `agent`, or take them off,
@@ -75,14 +76,15 @@ pub fn tagging(standing: &Standing, action: Tagging, agent: &Agent, state: Agent
     if standing.admin() {
         return true;
     }
-    standing.agents().any(|permission| match permission {
-        Permission::Tags {
-            actions,
-            within,
-            tags: scope,
-        } => actions.contains(&action) && reaches(within, agent, state) && covers(scope, tags),
-        _ => false,
-    })
+    standing.attached_agent_tagging(action, agent.id, tags)
+        || standing.agents().any(|permission| match permission {
+            Permission::Tags {
+                actions,
+                within,
+                tags: scope,
+            } => actions.contains(&action) && reaches(within, agent, state) && covers(scope, tags),
+            _ => false,
+        })
 }
 
 /// Whether a grant's `within` reaches the agent.

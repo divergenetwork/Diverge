@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::shared::permission::{self, Tagging};
-use super::{Listed, Make, Over, Within};
+use super::{Make, Over, Within};
 
 /// What one grant over agents allows, in one of three shapes told
 /// apart on the wire by their very form, as
@@ -11,7 +11,8 @@ use super::{Listed, Make, Over, Within};
 /// of [`Make`] actions; an object of [`Over`] actions and how far they
 /// reach — every agent, the asking tool's attached agents, those never active,
 /// the agents listed, or by tags; or an object
-/// of tagging actions, how far they reach, and which tags. An object
+/// of tagging actions, how far they reach — as far as the [`Over`]
+/// actions may — and which tags. An object
 /// that is none of these — an action of one shape among another's, a
 /// member missing, a `within` that is not `"any"`, `"attached"`,
 /// `"never_active"`, `{"agents":[…]}` or a [`Tags`](crate::shared::permission::Tags) — does not decode.
@@ -35,13 +36,18 @@ pub enum Permission {
         within: Within,
     },
     /// Tagging agents: putting tags on, taking them off, or both,
-    /// reaching every one or only those the [`Tags`](crate::shared::permission::Tags) let through, and
+    /// reaching as far as an [`Over`](Self::Over) grant may — every
+    /// one, the asking tool's attached agents, those never active, the
+    /// agents listed, or only those the [`Tags`](crate::shared::permission::Tags) let through — and
     /// touching any tag or only the ones listed.
     Tags {
         /// `tag`, `untag`, or both.
         actions: Vec<Tagging>,
-        /// How far: `"any"`, the agents listed, or the tags as a test.
-        within: permission::Reach<Listed>,
+        /// How far: `"any"`, `"attached"`, `"never_active"`, the
+        /// agents listed, or the tags as a test. See [`Within`]: the
+        /// reach of a tagging grant is the reach of any grant over
+        /// agents, word for word.
+        within: Within,
         /// Which tags: `"any"`, or only these.
         tags: permission::Within<Vec<String>>,
     },

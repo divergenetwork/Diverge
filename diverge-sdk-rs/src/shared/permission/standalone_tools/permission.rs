@@ -2,8 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::shared::permission::{self, Reach, Tagging};
-use super::{Listed, Make, Over, Within};
+use crate::shared::permission::{self, Tagging};
+use super::{Make, Over, Within};
 
 /// What one grant over tools allows, in one of three shapes told
 /// apart on the wire by their very form, as
@@ -37,8 +37,11 @@ pub enum Permission {
     Tags {
         /// `tag`, `untag`, or both.
         actions: Vec<Tagging>,
-        /// How far: `"any"`, the standalone tools listed, or the tags as a test.
-        within: Reach<Listed>,
+        /// How far: `"any"`, `"attached"`, the standalone tools listed,
+        /// or the tags as a test. See [`Within`]: the reach of a
+        /// tagging grant is the reach of any grant over standalone tools,
+        /// word for word.
+        within: Within,
         /// Which tags: `"any"`, or only these.
         tags: permission::Within<Vec<String>>,
     },

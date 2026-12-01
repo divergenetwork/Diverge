@@ -184,6 +184,54 @@ impl Standing {
         self.attached.dependency_tools.contains(&action) && self.attached_dependency_tools.contains(&tool)
     }
 
+    /// Whether the tagging `action` over agents is held within
+    /// `attached` at all: rule 4.
+    pub fn attached_agents_tagging_hold(&self, action: grant::Tagging) -> bool {
+        !self.attached_agents.is_empty() && self.attached.agents_tagging.iter().any(|tagged| tagged.actions.contains(&action))
+    }
+
+    /// Whether the tagging `action` is held within `attached` over
+    /// the agent, for every one of `tags`.
+    pub fn attached_agent_tagging(&self, action: grant::Tagging, agent: AgentId, tags: &[String]) -> bool {
+        self.attached_agents.contains(&agent) && self.attached.agents_tagging.iter().any(|tagged| tagged.covers(action, tags))
+    }
+
+    /// Whether the tagging `action` over standalone tools is held within
+    /// `attached` at all: rule 4.
+    pub fn attached_standalone_tools_tagging_hold(&self, action: grant::Tagging) -> bool {
+        !self.attached_standalone_tools.is_empty() && self.attached.standalone_tools_tagging.iter().any(|tagged| tagged.actions.contains(&action))
+    }
+
+    /// Whether the tagging `action` is held within `attached` over
+    /// the standalone tool, for every one of `tags`.
+    pub fn attached_standalone_tool_tagging(&self, action: grant::Tagging, tool: ToolId, tags: &[String]) -> bool {
+        self.attached_standalone_tools.contains(&tool) && self.attached.standalone_tools_tagging.iter().any(|tagged| tagged.covers(action, tags))
+    }
+
+    /// Whether the tagging `action` over connected standalone tools is held within
+    /// `attached` at all: rule 4.
+    pub fn attached_connected_standalone_tools_tagging_hold(&self, action: grant::Tagging) -> bool {
+        !self.attached_connected_standalone_tools.is_empty() && self.attached.connected_standalone_tools_tagging.iter().any(|tagged| tagged.actions.contains(&action))
+    }
+
+    /// Whether the tagging `action` is held within `attached` over
+    /// the connected tool, for every one of `tags`.
+    pub fn attached_connected_standalone_tool_tagging(&self, action: grant::Tagging, tool: ConnectedToolId, tags: &[String]) -> bool {
+        self.attached_connected_standalone_tools.contains(&tool) && self.attached.connected_standalone_tools_tagging.iter().any(|tagged| tagged.covers(action, tags))
+    }
+
+    /// Whether the tagging `action` over dependency tools is held within
+    /// `attached` at all: rule 4.
+    pub fn attached_dependency_tools_tagging_hold(&self, action: grant::Tagging) -> bool {
+        !self.attached_dependency_tools.is_empty() && self.attached.dependency_tools_tagging.iter().any(|tagged| tagged.actions.contains(&action))
+    }
+
+    /// Whether the tagging `action` is held within `attached` over
+    /// the dependency tool, for every one of `tags`.
+    pub fn attached_dependency_tool_tagging(&self, action: grant::Tagging, tool: DependencyToolId, tags: &[String]) -> bool {
+        self.attached_dependency_tools.contains(&tool) && self.attached.dependency_tools_tagging.iter().any(|tagged| tagged.covers(action, tags))
+    }
+
     /// The grants over accounts.
     pub fn accounts(&self) -> impl Iterator<Item = &grant::accounts::Permission> {
         self.grants.iter().filter_map(|grant| match grant {
