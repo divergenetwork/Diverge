@@ -105,6 +105,7 @@ pub mod daemons;
 pub mod images;
 pub mod integrity;
 pub mod database;
+pub mod exposures;
 pub mod listings;
 pub mod judge;
 pub mod listening;

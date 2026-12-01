@@ -143,6 +143,9 @@ CREATE TABLE IF NOT EXISTS diverge.tools (
     volume_mounts         JSONB NOT NULL DEFAULT '[]',
     fuse_file_mounts      JSONB NOT NULL DEFAULT '[]',
     fuse_directory_mounts JSONB NOT NULL DEFAULT '[]',
+    -- What of it is reached at a public URL beside what its template
+    -- exposes: the tool's own.
+    expose                JSONB NOT NULL DEFAULT '[]',
     -- What its container declared it may ask of the daemon at its
     -- registration when it last started; empty for none.
     permissions           JSONB NOT NULL DEFAULT '[]',

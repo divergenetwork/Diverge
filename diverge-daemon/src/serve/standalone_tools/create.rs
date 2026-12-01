@@ -102,6 +102,10 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
         Mounted::Error(error) => return Ok(Frame::Error(reply::failure(&error))),
         Mounted::Unsupported(what) => return Ok(Frame::Error(reply::unsupported(&what))),
     }
+    // The tool's own exposures, held to what a list of them may be.
+    if let Some(why) = crate::exposures::check(&mut tx, &frame.expose).await? {
+        return Ok(Frame::Error(reply::failure(&why)));
+    }
     let new = tools::New {
         template: inner.template,
         provider: inner.provider,
@@ -109,6 +113,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
         name: frame.name,
         fuse_file_mounts: inner.fuse_file_mounts,
         fuse_directory_mounts: inner.fuse_directory_mounts,
+        expose: frame.expose,
         creator: standing.creator.clone(),
     };
     match tools::create(&mut tx, &new).await? {
@@ -121,5 +126,9 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
     daemon.live.changed(Kind::PostgresCompartments);
     daemon.live.changed(Kind::StandaloneTools);
     daemon.live.changed(Kind::Volumes);
+    // What the tool exposes — its template's, and its own — is opened
+    // before the create is answered, so a get that follows it shows
+    // what each came to.
+    crate::exposures::sync(daemon).await;
     Ok(Frame::Created)
 }

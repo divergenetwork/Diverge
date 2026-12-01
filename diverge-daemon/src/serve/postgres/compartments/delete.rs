@@ -105,5 +105,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
     daemon.live.changed(Kind::PostgresCompartments);
     daemon.live.changed(Kind::DependencyTools);
     daemon.live.changed(Kind::StandaloneTools);
+    // A dependency template's tools gone with it expose nothing.
+    crate::exposures::sync(daemon).await;
     Ok(Frame::Deleted)
 }

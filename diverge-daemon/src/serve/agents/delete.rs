@@ -94,5 +94,8 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
     daemon.live.changed(Kind::DependencyTools);
     daemon.live.changed(Kind::Volumes);
     daemon.live.changed(Kind::PostgresCompartments);
+    // A dependency tool the agent alone declared is declared no more,
+    // and what it exposed is wanted no more.
+    crate::exposures::sync(daemon).await;
     Ok(Frame::Deleted)
 }

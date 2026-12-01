@@ -130,6 +130,9 @@ pub async fn attach(connection: Connection, identity: Identity, daemon: &Arc<Dae
             let (daemon, identity) = (Arc::clone(daemon), identity.clone());
             async move { super::sync(&daemon, &identity).await }
         });
+        // What the records want exposed on this provider is opened
+        // now that it is here: spawned, as the features' sync is.
+        crate::exposures::sync_soon(daemon);
         daemon.live.listings.connected(daemon, identity.clone(), handle.clone()).await;
         if info.capabilities.volumes() {
             // The mirror kept here, before the connection is served:

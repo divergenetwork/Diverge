@@ -38,6 +38,9 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 /// 3. The caller holds `mount` over each volume named, else
 ///    `Forbidden`.
 /// 4. A template that names none of them is asked nothing.
+/// 5. What the template exposes is a list of exposures as
+///    [`check`](crate::exposures::check) holds one: a path that is
+///    one, a provider on record, no two alike.
 ///
 /// From its create until its delete the template holds every volume
 /// it names: see [`in_use`](crate::volumes::in_use).
@@ -62,6 +65,9 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
         Mounted::Forbidden => return Ok(Frame::Forbidden),
         Mounted::Error(error) => return Ok(Frame::Error(reply::failure(&error))),
         Mounted::Unsupported(what) => return Ok(Frame::Error(reply::unsupported(&what))),
+    }
+    if let Some(why) = crate::exposures::check(&mut tx, &named.r#type.expose).await? {
+        return Ok(Frame::Error(reply::failure(&why)));
     }
     let id = hash::template_id(&frame.template.hashed()).map_err(store::Error::Json)?;
     let new = tools_templates::New {

@@ -1,6 +1,7 @@
 //! Changing what an edit may change about a tool.
 
 use diverge_sdk::daemon::agent_log::Identity;
+use diverge_sdk::daemon::expose::Expose;
 use diverge_sdk::daemon::endpoints::agents::create::client::request::{FuseMount, VolumeMount};
 use sqlx::PgConnection;
 use sqlx::types::Json;
@@ -23,6 +24,8 @@ pub struct Columns {
     pub fuse_file_mounts: Vec<FuseMount>,
     /// Directories of other providers' volumes.
     pub fuse_directory_mounts: Vec<FuseMount>,
+    /// Its own exposures.
+    pub expose: Vec<Expose>,
 }
 
 /// What an update came to.
@@ -43,7 +46,7 @@ pub async fn update(conn: &mut PgConnection, id: ToolId, current: Option<&str>, 
     }
     let written = sqlx::query(
         "UPDATE diverge.tools SET name = $2, provider = $3, volume_mounts = $4, fuse_file_mounts = $5, \
-         fuse_directory_mounts = $6 WHERE id = $1",
+         fuse_directory_mounts = $6, expose = $7 WHERE id = $1",
     )
     .bind(id.0)
     .bind(&columns.name)
@@ -51,6 +54,7 @@ pub async fn update(conn: &mut PgConnection, id: ToolId, current: Option<&str>, 
     .bind(Json(&columns.volume_mounts))
     .bind(Json(&columns.fuse_file_mounts))
     .bind(Json(&columns.fuse_directory_mounts))
+    .bind(Json(&columns.expose))
     .execute(&mut *conn)
     .await;
     match written {

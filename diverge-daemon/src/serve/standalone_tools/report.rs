@@ -9,11 +9,13 @@ use crate::store;
 use crate::store::tools::{self, Tool};
 
 /// The record as a list reports it: its attachments — to agents and
-/// to agent templates — and its image's mode loaded now, and
-/// whether it is active now.
+/// to agent templates — and its image's mode loaded now,
+/// whether it is active now, and what each of its exposures came to.
 pub async fn report(conn: &mut PgConnection, daemon: &Daemon, tool: &Tool) -> Result<response::Tool, store::Error> {
     let agents = agents_of(conn, tool.id).await?;
     let templates = templates_of(conn, tool.id).await?;
     let mode = tools::mode(conn, tool).await?;
-    Ok(tool.report(active(daemon, tool.id).await, deployed(daemon, tool.id).await, running(daemon, tool.id).await, agents, templates, mode))
+    let mut reported = tool.report(active(daemon, tool.id).await, deployed(daemon, tool.id).await, running(daemon, tool.id).await, agents, templates, mode);
+    reported.exposures = daemon.exposures.shown(crate::containers::ToolKey::Record(tool.id)).await;
+    Ok(reported)
 }

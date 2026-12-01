@@ -118,6 +118,7 @@ impl Tools<'_> {
             })
             .collect();
         let busy = self.daemon.live.busy_tools().await;
+        let exposures = self.daemon.exposures.all_shown().await;
         let mut listed = Vec::new();
         for tool in &all {
             let Some(owner) = tool.owner(tool.owner_agent.and_then(|id| rows.get(&id))) else {
@@ -139,7 +140,10 @@ impl Tools<'_> {
                 }
                 continue;
             }
-            listed.push(((tool.template.clone(), loaded.owner.clone()), loaded.report(tool, self.arguments)));
+            let key = (tool.template.clone(), loaded.owner.clone());
+            let mut reported = loaded.report(tool, self.arguments);
+            reported.exposures = exposures.get(&ToolKey::Dependency(tool.id)).cloned().unwrap_or_default();
+            listed.push((key, reported));
         }
         Ok(Some(listed))
     }

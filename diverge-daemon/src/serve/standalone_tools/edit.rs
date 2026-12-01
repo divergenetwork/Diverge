@@ -87,11 +87,20 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
         volume_mounts: tool.volume_mounts.clone(),
         fuse_file_mounts: tool.fuse_file_mounts.clone(),
         fuse_directory_mounts: tool.fuse_directory_mounts.clone(),
+        expose: tool.expose.clone(),
     };
     let result = match inner::patched(&current, &frame.patch) {
         Ok(result) => result,
         Err(what) => return Ok(Frame::Error(reply::patch(&what))),
     };
+    // The tool's own exposures are the record's and not the run's: a
+    // result that changes them is taken running or not, held to what
+    // a list of them may be.
+    let exposes = result.expose.clone();
+    let exposes_changed = exposes != current.expose;
+    if exposes_changed && let Some(why) = crate::exposures::check(&mut tx, &exposes).await? {
+        return Ok(Frame::Error(reply::failure(&why)));
+    }
     let mounts_changed = result.provider != current.provider
         || result.volume_mounts != current.volume_mounts
         || result.fuse_file_mounts != current.fuse_file_mounts
@@ -133,6 +142,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
             volume_mounts: result.volume_mounts,
             fuse_file_mounts: result.fuse_file_mounts,
             fuse_directory_mounts: result.fuse_directory_mounts,
+            expose: exposes,
         };
         if let tools::Updated::InUse = tools::update(&mut tx, tool.id, tool.name.as_deref(), &columns).await? {
             return Ok(Frame::InUse);
@@ -141,9 +151,31 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
         daemon.live.changed(Kind::StandaloneTools);
         daemon.live.changed(Kind::Agents);
         daemon.live.changed(Kind::Volumes);
+        if exposes_changed {
+            crate::exposures::sync(daemon).await;
+        }
         return Ok(Frame::Edited);
     };
     if files.is_empty() && directories.is_empty() {
+        if !exposes_changed {
+            return Ok(Frame::Edited);
+        }
+        // Running, and only the exposures changed: written as the
+        // record's, with nothing asked of the tool's provider.
+        let columns = tools::Columns {
+            name: current.name.clone(),
+            provider: current.provider,
+            volume_mounts: current.volume_mounts,
+            fuse_file_mounts: current.fuse_file_mounts,
+            fuse_directory_mounts: current.fuse_directory_mounts,
+            expose: exposes,
+        };
+        if let tools::Updated::InUse = tools::update(&mut tx, tool.id, current.name.as_deref(), &columns).await? {
+            return Ok(Frame::InUse);
+        }
+        tx.commit().await?;
+        daemon.live.changed(Kind::StandaloneTools);
+        crate::exposures::sync(daemon).await;
         return Ok(Frame::Edited);
     }
     // Nothing is written yet; the provider is waited for with no
@@ -181,6 +213,9 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
             volume_mounts: current.volume_mounts,
             fuse_file_mounts: made_files,
             fuse_directory_mounts: made_directories,
+            // What was made is what persists of the mounts; the
+            // exposures are the record's, and persist as asked.
+            expose: exposes,
         };
         if let tools::Updated::InUse = tools::update(&mut tx, tool.id, current.name.as_deref(), &columns).await? {
             return Ok(Frame::InUse);
@@ -189,6 +224,9 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
         daemon.live.changed(Kind::StandaloneTools);
         daemon.live.changed(Kind::Agents);
         daemon.live.changed(Kind::Volumes);
+        if exposes_changed {
+            crate::exposures::sync(daemon).await;
+        }
     }
     Ok(failure.unwrap_or(Frame::Edited))
 }

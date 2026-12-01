@@ -116,6 +116,9 @@ impl DependencyTool {
             last_deployed: self.last_deployed,
             run,
             permissions: self.permissions.clone(),
+            // Written in by whoever reports the tool, from the
+            // daemon's exposures.
+            exposures: Vec::new(),
         }
     }
 }

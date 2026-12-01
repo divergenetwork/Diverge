@@ -31,6 +31,8 @@ pub async fn settle(daemon: &Arc<Daemon>, agent: AgentId) {
     if left.is_empty() {
         return;
     }
+    // A tool no agent declares any more exposes nothing.
+    crate::exposures::sync_soon(daemon);
     for id in left {
         held(daemon, ToolKey::Dependency(id), Cause::Attachment).await;
     }

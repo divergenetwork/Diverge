@@ -123,6 +123,9 @@ pub async fn deploy(answerer: &Answerer, id: String, templates: Vec<Template>) -
     let (tools, left) = record(daemon, agent, &creator, &declared)
         .await
         .map_err(|reason| error("", &reason))?;
+    // The attachments are written: what the declared tools expose is
+    // wanted from now, and what a tool left undeclared exposed is not.
+    crate::exposures::sync_soon(daemon);
     // Rule 2: past the registration, the agent holds its tools.
     let keys: Vec<ToolKey> = tools.iter().map(|tool| ToolKey::Dependency(tool.id)).collect();
     answerer.holding.begin(daemon, &answerer.served, &keys).await;
@@ -297,6 +300,10 @@ async fn record(
             Checks::Ok => {}
             Checks::Forbidden => return Err(refused("a volume it names may not be mounted")),
             Checks::Error(why) | Checks::Unsupported(why) => return Err(refused(&why)),
+        }
+        // What it exposes is a list of exposures as any is held to.
+        if let Some(why) = crate::exposures::check(&mut tx, &template.expose).await.map_err(|error| error.to_string())? {
+            return Err(refused(&why));
         }
     }
     for (template_id, template, document) in declared {

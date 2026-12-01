@@ -26,6 +26,9 @@ pub struct Daemon {
     pub providers: Arc<ProviderBook>,
     /// What is nobody's record.
     pub live: Live,
+    /// What is exposed at a public URL now: see
+    /// [`exposures`](crate::exposures).
+    pub exposures: crate::exposures::Exposures,
     /// `<dir>`, under which every log is — `agents/`, `tools/` and
     /// `dependency_tools/`: see [`logs`](crate::logs).
     pub logs: PathBuf,
@@ -53,6 +56,7 @@ impl Daemon {
             authenticator,
             providers,
             live: Live::new(),
+            exposures: crate::exposures::Exposures::default(),
             logs,
             idle,
             database,

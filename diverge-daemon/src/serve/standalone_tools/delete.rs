@@ -58,5 +58,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
     daemon.live.changed(Kind::StandaloneTools);
     daemon.live.changed(Kind::Volumes);
     daemon.live.changed(Kind::PostgresCompartments);
+    // What the tool exposed is wanted no more.
+    crate::exposures::sync(daemon).await;
     Ok(Frame::Deleted)
 }

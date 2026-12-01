@@ -87,6 +87,7 @@ impl Source for Listed<'_> {
             drop(conn);
             let states = self.daemon.live.active_tools().await;
             let busy = self.daemon.live.busy_tools().await;
+            let exposures = self.daemon.exposures.all_shown().await;
             let empty = Vec::new();
             let no_templates = Vec::new();
             let mut listed = Vec::new();
@@ -102,7 +103,9 @@ impl Source for Listed<'_> {
                     continue;
                 }
                 let running = states.get(&key).cloned().flatten();
-                listed.push((key, tool.report(active, deployed, running, attached.clone(), attached_templates.clone(), mode)));
+                let mut reported = tool.report(active, deployed, running, attached.clone(), attached_templates.clone(), mode);
+                reported.exposures = exposures.get(&key).cloned().unwrap_or_default();
+                listed.push((key, reported));
             }
             Ok(listed)
         }

@@ -46,5 +46,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     if frame.arguments && !judge::dependency_tools::over(&standing, Over::Arguments, &loaded.facts(&tool)) {
         return Ok(Frame::Forbidden);
     }
-    Ok(Frame::Found(loaded.report(&tool, frame.arguments)))
+    let mut reported = loaded.report(&tool, frame.arguments);
+    reported.exposures = daemon.exposures.shown(crate::containers::ToolKey::Dependency(tool.id)).await;
+    Ok(Frame::Found(reported))
 }

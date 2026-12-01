@@ -4,6 +4,7 @@ use chrono::{DateTime, Utc};
 use diverge_sdk::daemon::creator::{self, Creator};
 use diverge_sdk::daemon::endpoints::agents::create::client::request::{FuseMount, VolumeMount};
 use diverge_sdk::daemon::agent_log::{self as logs, Identity};
+use diverge_sdk::daemon::expose::{Expose, Exposure};
 use diverge_sdk::daemon::endpoints::standalone_tools::list::server::response;
 use diverge_sdk::shared::containers::info::Mode;
 use diverge_sdk::daemon::key;
@@ -35,6 +36,9 @@ pub struct Tool {
     pub fuse_file_mounts: Vec<FuseMount>,
     /// Directories of other providers' volumes, likewise.
     pub fuse_directory_mounts: Vec<FuseMount>,
+    /// What of it is reached at a public URL beside what its template
+    /// exposes: its own.
+    pub expose: Vec<Expose>,
     /// What its container declared it may ask of the daemon when it
     /// last started; empty for one that declared none or has never
     /// started.
@@ -96,6 +100,10 @@ impl Tool {
             attached_agent_templates: templates,
             permissions: self.permissions.clone(),
             tags: self.tags.clone(),
+            // What each exposure came to is nobody's record: whoever
+            // reports the tool writes it in, from the daemon's
+            // exposures.
+            exposures: Vec::<Exposure>::new(),
         }
     }
 }
