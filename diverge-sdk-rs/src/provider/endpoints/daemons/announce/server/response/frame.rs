@@ -36,8 +36,12 @@ use crate::wire::encode::{Encode, Writer};
 ///    open, holds either without announcing, and sends a
 ///    [`daemons::message`](crate::provider::endpoints::daemons::message)
 ///    either way.
-/// 6. **No error.** Every provider serves the announce, and a request
-///    that decodes is a well-formed announcement, so no response fails.
+/// 6. **The capability.** A provider that does not state
+///    [`discovery`](crate::provider::endpoints::info::server::response::Capabilities::discovery)
+///    sends `Unsupported` first and alone, and the finish follows it:
+///    nothing is announced.
+/// 7. **No error.** A request that decodes is a well-formed
+///    announcement, so no response fails.
 ///
 /// # A finish with nothing is an answer
 ///
@@ -50,10 +54,20 @@ pub enum Frame {
     ///
     /// Carries nothing. Sent first and alone (rule 4).
     AlreadyOpen,
+    /// Refused: the provider does not state the
+    /// [`discovery`](crate::provider::endpoints::info::server::response::Capabilities::discovery)
+    /// capability. Tag `1`.
+    ///
+    /// Carries nothing. Sent first and alone, and the finish follows
+    /// it (rule 6).
+    Unsupported,
 }
 
 /// Tag for [`Frame::AlreadyOpen`].
 const ALREADY_OPEN: u8 = 0;
+
+/// Tag for [`Frame::Unsupported`].
+const UNSUPPORTED: u8 = 1;
 
 /// The tag alone.
 impl Encode for Frame {
@@ -64,6 +78,10 @@ impl Encode for Frame {
         match self {
             Frame::AlreadyOpen => {
                 out.extend_from_slice(&[ALREADY_OPEN]);
+                Ok(())
+            }
+            Frame::Unsupported => {
+                out.extend_from_slice(&[UNSUPPORTED]);
                 Ok(())
             }
         }
@@ -78,6 +96,7 @@ impl Decode<'_> for Frame {
         let (tag, _) = bytes.split_first().ok_or(FrameError::Empty)?;
         match *tag {
             ALREADY_OPEN => Ok(Frame::AlreadyOpen),
+            UNSUPPORTED => Ok(Frame::Unsupported),
             tag => Err(FrameError::UnknownTag(tag)),
         }
     }

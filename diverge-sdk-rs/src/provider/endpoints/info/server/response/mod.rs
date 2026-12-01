@@ -10,7 +10,9 @@
 //! frame.
 
 mod capabilities;
+mod connections_capabilities;
 mod containers_capabilities;
+mod discovery_capabilities;
 mod expose_capabilities;
 mod frame;
 mod images_capabilities;
@@ -18,7 +20,9 @@ mod messages_capabilities;
 mod volume_capabilities;
 
 pub use capabilities::*;
+pub use connections_capabilities::*;
 pub use containers_capabilities::*;
+pub use discovery_capabilities::*;
 pub use expose_capabilities::*;
 pub use frame::*;
 pub use images_capabilities::*;

@@ -50,6 +50,7 @@ pub async fn execute<A: Acceptor + 'static>(handle: &Handle, acceptor: Arc<A>) -
         response::Frame::Accepting(accepting) => accepting.identity,
         response::Frame::Error(error) => return Err(ExecuteError::Provider(error)),
         response::Frame::AlreadyOpen => return Err(ExecuteError::AlreadyOpen),
+        response::Frame::Unsupported => return Err(ExecuteError::Unsupported),
     };
     tokio::spawn(announcements(scope.request_receiver, handle.clone(), scope.scope, acceptor));
     Ok(Accepting::new(identity, handle.clone(), scope.scope, scope.response_receiver))
@@ -153,6 +154,9 @@ pub enum ExecuteError {
     /// identity, accepts here already. The protocol's defined refusal,
     /// not a failure.
     AlreadyOpen,
+    /// The provider refused: it does not state the `connections`
+    /// capability. The protocol's defined refusal, not a failure.
+    Unsupported,
 }
 
 impl fmt::Display for ExecuteError {
@@ -166,6 +170,7 @@ impl fmt::Display for ExecuteError {
             ExecuteError::Response(error) => write!(f, "daemons accept answer did not parse: {error}"),
             ExecuteError::Provider(_) => f.write_str("the provider ended the accept with an error"),
             ExecuteError::AlreadyOpen => f.write_str("an accept is open here already"),
+            ExecuteError::Unsupported => f.write_str("the provider relays no daemon connections"),
         }
     }
 }
@@ -180,7 +185,8 @@ impl std::error::Error for ExecuteError {
             | ExecuteError::Unanswered
             | ExecuteError::Misrouted
             | ExecuteError::Provider(_)
-            | ExecuteError::AlreadyOpen => None,
+            | ExecuteError::AlreadyOpen
+            | ExecuteError::Unsupported => None,
         }
     }
 }

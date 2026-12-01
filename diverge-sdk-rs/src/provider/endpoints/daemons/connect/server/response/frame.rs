@@ -12,7 +12,8 @@ use crate::wire::encode::{Encode, Writer};
 ///
 /// A payload leads with one byte saying which — `0` for
 /// [`Connected`](Self::Connected), `1` for [`Error`](Self::Error),
-/// `2` for [`Frame`](Self::Frame) — and the rest is that variant's
+/// `2` for [`Frame`](Self::Frame), `3` for
+/// [`Unsupported`](Self::Unsupported) — and the rest is that variant's
 /// own bytes: nothing, the error's JSON, or one server frame of any
 /// type as the acceptor sent it — its token, first, in the handshake —
 /// forwarded whole.
@@ -21,6 +22,7 @@ use crate::wire::encode::{Encode, Writer};
 /// |-----------|-------|
 /// | connected, then frames as they come, and stays open | the connection is open |
 /// | an error, then a finish | it never was: no daemon accepts under the identity, or it declined |
+/// | unsupported, then a finish | it never was: the provider relays no daemon connections |
 /// | a finish, with no error | the acceptor hung up, or stopped accepting |
 #[derive(Debug, Clone, PartialEq)]
 pub enum Frame<'a> {
@@ -37,6 +39,13 @@ pub enum Frame<'a> {
     /// One server frame of the acceptor's, after the connected. Tag
     /// `2`.
     Frame(&'a [u8]),
+    /// Refused: the provider does not state the
+    /// [`connections`](crate::provider::endpoints::info::server::response::Capabilities::connections)
+    /// capability. Tag `3`.
+    ///
+    /// Carries nothing. Sent first and alone, and the finish follows
+    /// it: no acceptor is looked for.
+    Unsupported,
 }
 
 /// Tag for [`Frame::Connected`].
@@ -47,6 +56,9 @@ const ERROR: u8 = 1;
 
 /// Tag for [`Frame::Frame`].
 const FRAME: u8 = 2;
+
+/// Tag for [`Frame::Unsupported`].
+const UNSUPPORTED: u8 = 3;
 
 impl Encode for Frame<'_> {
     /// The ordinary JSON failure, of the error alone.
@@ -69,6 +81,10 @@ impl Encode for Frame<'_> {
                 out.extend_from_slice(bytes);
                 Ok(())
             }
+            Frame::Unsupported => {
+                out.extend_from_slice(&[UNSUPPORTED]);
+                Ok(())
+            }
         }
     }
 }
@@ -84,6 +100,7 @@ impl<'a> Decode<'a> for Frame<'a> {
             CONNECTED => Ok(Frame::Connected),
             ERROR => Error::decode(rest).map(Frame::Error).map_err(FrameError::Error),
             FRAME => Ok(Frame::Frame(rest)),
+            UNSUPPORTED => Ok(Frame::Unsupported),
             tag => Err(FrameError::UnknownTag(tag)),
         }
     }

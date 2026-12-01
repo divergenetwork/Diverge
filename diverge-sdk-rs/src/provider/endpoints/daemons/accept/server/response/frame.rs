@@ -12,13 +12,16 @@ use crate::wire::encode::{Encode, Writer};
 ///
 /// A payload leads with one byte saying which — `0` for
 /// [`Accepting`](Self::Accepting), `1` for [`Error`](Self::Error), `2`
-/// for [`AlreadyOpen`](Self::AlreadyOpen) — and the rest is that
-/// variant's own JSON, or nothing for `AlreadyOpen`.
+/// for [`AlreadyOpen`](Self::AlreadyOpen), `3` for
+/// [`Unsupported`](Self::Unsupported) — and the rest is that
+/// variant's own JSON, or nothing for `AlreadyOpen` and for
+/// `Unsupported`.
 ///
 /// | the scope | means |
 /// |-----------|-------|
 /// | an identity, then nothing, and stays open | the daemon accepts; every connection arrives as a channel |
 /// | already open, then a finish | it does not: this connection, or another under the identity, accepts here already |
+/// | unsupported, then a finish | it does not: the provider relays no daemon connections |
 /// | an error, then a finish | it does not: the provider could not serve it |
 /// | a finish, with no error | the accept is over — the cancel, or the connection |
 #[derive(Debug, Clone, PartialEq)]
@@ -38,6 +41,13 @@ pub enum Frame {
     /// it: nothing is accepted. See the
     /// [endpoints](crate::provider::endpoints#one-open-at-a-time).
     AlreadyOpen,
+    /// Refused: the provider does not state the
+    /// [`connections`](crate::provider::endpoints::info::server::response::Capabilities::connections)
+    /// capability. Tag `3`.
+    ///
+    /// Carries nothing. Sent first and alone, and the finish follows
+    /// it: nothing is accepted.
+    Unsupported,
 }
 
 /// Tag for [`Frame::Accepting`].
@@ -48,6 +58,9 @@ const ERROR: u8 = 1;
 
 /// Tag for [`Frame::AlreadyOpen`].
 const ALREADY_OPEN: u8 = 2;
+
+/// Tag for [`Frame::Unsupported`].
+const UNSUPPORTED: u8 = 3;
 
 impl Encode for Frame {
     /// The ordinary JSON failure.
@@ -69,6 +82,10 @@ impl Encode for Frame {
                 out.extend_from_slice(&[ALREADY_OPEN]);
                 Ok(())
             }
+            Frame::Unsupported => {
+                out.extend_from_slice(&[UNSUPPORTED]);
+                Ok(())
+            }
         }
     }
 }
@@ -84,6 +101,7 @@ impl Decode<'_> for Frame {
             ACCEPTING => serde_json::from_slice(rest).map(Frame::Accepting).map_err(FrameError::Accepting),
             ERROR => Error::decode(rest).map(Frame::Error).map_err(FrameError::Error),
             ALREADY_OPEN => Ok(Frame::AlreadyOpen),
+            UNSUPPORTED => Ok(Frame::Unsupported),
             tag => Err(FrameError::UnknownTag(tag)),
         }
     }

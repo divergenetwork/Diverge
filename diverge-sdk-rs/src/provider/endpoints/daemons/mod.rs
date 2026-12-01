@@ -49,6 +49,17 @@
 //!    are independent of one another: an identity holds any of the
 //!    four scopes without the others, and opening or ending one changes
 //!    none of the others.
+//! 7. **Three capabilities, each by itself.** A provider states
+//!    [`discovery`](crate::provider::endpoints::info::server::response::DiscoveryCapabilities)
+//!    to serve [`announce`] and [`list`],
+//!    [`connections`](crate::provider::endpoints::info::server::response::ConnectionsCapabilities)
+//!    to serve [`accept`] and [`connect`], and `messages`, by rule 4,
+//!    to serve [`listen`] and [`message`]. It states any of the three
+//!    without the others, and a scope whose capability it does not
+//!    state is answered `Unsupported`, first and alone, and the
+//!    finish follows. A provider that states `messages` and no
+//!    `discovery` relays a message to an identity the sender names,
+//!    and lists none for the sender to find.
 //!
 //! [`list`], [`accept`], [`announce`], [`listen`] and [`message`] are
 //! each held at most once per connection — see

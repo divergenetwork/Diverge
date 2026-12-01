@@ -50,6 +50,7 @@ pub async fn execute(handle: &Handle, request: &request::Frame, authenticator: &
         response::Frame::Connected => {}
         response::Frame::Error(error) => return Err(ExecuteError::Provider(error)),
         response::Frame::Frame(_) => return Err(ExecuteError::Misrouted),
+        response::Frame::Unsupported => return Err(ExecuteError::Unsupported),
     }
     let (to_router, incoming) = mpsc::unbounded_channel::<Bytes>();
     let (outgoing, from_handle) = mpsc::unbounded_channel::<Bytes>();
@@ -136,6 +137,9 @@ pub enum ExecuteError {
     /// The provider refused: no daemon accepts under the identity, or
     /// it declined.
     Provider(Error),
+    /// The provider refused: it does not state the `connections`
+    /// capability. The protocol's defined refusal, not a failure.
+    Unsupported,
     /// The relayed connection's handshake did not complete: this end
     /// had no token, the acceptor hung up, or its answer was not
     /// accepted.
@@ -153,6 +157,7 @@ impl fmt::Display for ExecuteError {
             ExecuteError::Misrouted => f.write_str("a frame arrived that does not belong on the main stream"),
             ExecuteError::Response(error) => write!(f, "daemons connect answer did not parse: {error}"),
             ExecuteError::Provider(_) => f.write_str("the provider refused the connect"),
+            ExecuteError::Unsupported => f.write_str("the provider relays no daemon connections"),
             ExecuteError::Handshake(error) => write!(f, "the connection's handshake did not complete: {error}"),
         }
     }
@@ -166,7 +171,7 @@ impl std::error::Error for ExecuteError {
             ExecuteError::Frame(error) => Some(error),
             ExecuteError::Response(error) => Some(error),
             ExecuteError::Handshake(error) => Some(error),
-            ExecuteError::Closed | ExecuteError::Unanswered | ExecuteError::Misrouted | ExecuteError::Provider(_) => None,
+            ExecuteError::Closed | ExecuteError::Unanswered | ExecuteError::Misrouted | ExecuteError::Provider(_) | ExecuteError::Unsupported => None,
         }
     }
 }

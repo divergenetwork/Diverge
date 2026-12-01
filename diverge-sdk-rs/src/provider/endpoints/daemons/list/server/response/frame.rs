@@ -53,13 +53,16 @@ use crate::wire::encode::{Encode, Writer};
 /// 5. **No end of its own.** The finish follows the caller's cancel or
 ///    the caller's connection ending, and nothing else: a provider with
 ///    nothing announced sends `Listed` at once, and is watched.
-/// 6. **No error.** A provider always knows what is connected to it,
-///    and every provider serves this listing, so no response fails.
+/// 6. **The capability.** A provider that does not state
+///    [`discovery`](crate::provider::endpoints::info::server::response::Capabilities::discovery)
+///    sends `Unsupported` first and alone, and the finish follows it:
+///    nothing is listed. A provider that states it always knows what
+///    is connected to it, so no response fails.
 /// 7. **One at a time.** A connection with a daemons list open
 ///    already is sent `AlreadyOpen` first and alone, and the finish
 ///    follows it — see the
-///    [endpoints](crate::provider::endpoints#one-open-at-a-time). It
-///    is the one response that refuses.
+///    [endpoints](crate::provider::endpoints#one-open-at-a-time).
+///    It and `Unsupported` are the two responses that refuse.
 ///
 /// # A finish with nothing is an answer
 ///
@@ -93,6 +96,13 @@ pub enum Frame {
     /// Carries nothing. Sent first and alone, and the finish follows
     /// it: nothing was listed (rule 7).
     AlreadyOpen,
+    /// Refused: the provider does not state the
+    /// [`discovery`](crate::provider::endpoints::info::server::response::Capabilities::discovery)
+    /// capability. Tag `6`.
+    ///
+    /// Carries nothing. Sent first and alone, and the finish follows
+    /// it: nothing was listed (rule 6).
+    Unsupported,
 }
 
 /// Tag for [`Frame::Added`].
@@ -112,6 +122,9 @@ const NOT_LISTENING: u8 = 4;
 
 /// Tag for [`Frame::AlreadyOpen`].
 const ALREADY_OPEN: u8 = 5;
+
+/// Tag for [`Frame::Unsupported`].
+const UNSUPPORTED: u8 = 6;
 
 /// The tag, then the [`Listed`] as postcard, as a listing's item
 /// is.
@@ -145,6 +158,10 @@ impl Encode for Frame {
                 out.extend_from_slice(&[ALREADY_OPEN]);
                 Ok(())
             }
+            Frame::Unsupported => {
+                out.extend_from_slice(&[UNSUPPORTED]);
+                Ok(())
+            }
         }
     }
 }
@@ -162,6 +179,7 @@ impl Decode<'_> for Frame {
             LISTENING => postcard::from_bytes(rest).map(Frame::Listening).map_err(FrameDecodeError::Identity),
             NOT_LISTENING => postcard::from_bytes(rest).map(Frame::NotListening).map_err(FrameDecodeError::Identity),
             ALREADY_OPEN => Ok(Frame::AlreadyOpen),
+            UNSUPPORTED => Ok(Frame::Unsupported),
             tag => Err(FrameDecodeError::UnknownTag(tag)),
         }
     }

@@ -61,6 +61,7 @@ impl Stream for ExecuteStream {
         };
         match response::Frame::decode(payload) {
             Ok(response::Frame::AlreadyOpen) => self.end(ExecuteStreamError::AlreadyOpen),
+            Ok(response::Frame::Unsupported) => self.end(ExecuteStreamError::Unsupported),
             Ok(frame) => Poll::Ready(Some(Ok(frame))),
             Err(error) => self.end(ExecuteStreamError::Response(error)),
         }
@@ -83,6 +84,10 @@ pub enum ExecuteStreamError {
     /// is listed: one connection holds at most one at a time. The
     /// protocol's defined refusal, not a failure.
     AlreadyOpen,
+    /// The provider does not state the `discovery` capability, and
+    /// nothing is listed. The protocol's defined refusal, not a
+    /// failure.
+    Unsupported,
 }
 
 impl fmt::Display for ExecuteStreamError {
@@ -93,6 +98,7 @@ impl fmt::Display for ExecuteStreamError {
             ExecuteStreamError::Misrouted => f.write_str("a frame that cannot be on a main stream arrived"),
             ExecuteStreamError::Response(error) => write!(f, "{error}"),
             ExecuteStreamError::AlreadyOpen => f.write_str("this connection has a daemons list open already"),
+            ExecuteStreamError::Unsupported => f.write_str("the provider lists no identities"),
         }
     }
 }
@@ -102,7 +108,7 @@ impl std::error::Error for ExecuteStreamError {
         match self {
             ExecuteStreamError::Frame(error) => Some(error),
             ExecuteStreamError::Response(error) => Some(error),
-            ExecuteStreamError::Closed | ExecuteStreamError::Misrouted | ExecuteStreamError::AlreadyOpen => None,
+            ExecuteStreamError::Closed | ExecuteStreamError::Misrouted | ExecuteStreamError::AlreadyOpen | ExecuteStreamError::Unsupported => None,
         }
     }
 }
