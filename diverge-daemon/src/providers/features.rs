@@ -149,8 +149,10 @@ pub async fn sync(daemon: &Arc<Daemon>, identity: &Identity) {
     let mut held = features.held.lock().await;
     let Held { announce, accept, listen } = &mut *held;
     // Rule 3.
-    let announcement = daemon.providers.announcement(identity);
-    let accepts = daemon.providers.accepts_daemons(identity);
+    // Each is wanted only where the provider states its capability:
+    // the daemon asks a provider nothing its capabilities exclude.
+    let announcement = if features.info.capabilities.discovery.is_some() { daemon.providers.announcement(identity) } else { None };
+    let accepts = daemon.providers.accepts_daemons(identity) && features.info.capabilities.connections.is_some();
     let listens = daemon.providers.messageable(identity) && features.info.capabilities.messages.is_some();
     // Rule 4: three scopes, none waiting on another.
     tokio::join!(

@@ -168,6 +168,11 @@ impl Listings {
         if !inner.held {
             inner.held = true;
             for identity in daemon.live.connected_providers().await {
+                // Only where the provider lists: one that does not
+                // state `discovery` is asked for no listing.
+                if !discovers(daemon, &identity).await {
+                    continue;
+                }
                 if let Some(handle) = daemon.live.provider(&identity).await {
                     open(&mut inner, daemon, identity, handle);
                 }
@@ -223,6 +228,11 @@ impl Listings {
     /// A provider connected (rule 3): its listing opened when the listings
     /// are held and none is open on it yet.
     pub async fn connected(&self, daemon: &Arc<Daemon>, identity: Identity, handle: Handle) {
+        // A provider that does not state `discovery` lists nothing,
+        // and is asked for no listing.
+        if !discovers(daemon, &identity).await {
+            return;
+        }
         let mut inner = self.inner.lock().await;
         if inner.held && !inner.upstreams.contains_key(&identity) {
             open(&mut inner, daemon, identity, handle);
@@ -299,6 +309,9 @@ fn open(inner: &mut Inner, daemon: &Arc<Daemon>, identity: Identity, handle: Han
 /// and read to its finish. The provider's lane is held from before the
 /// request until then (rule 8): let go before it was taken, nothing is
 /// opened at all.
+///
+/// A provider that does not state the `discovery` capability is never
+/// asked: see [`discovers`].
 async fn keep(daemon: Arc<Daemon>, handle: Handle, lane: Arc<Mutex<()>>, held: Arc<Mutex<Held>>, whole: watch::Sender<bool>, mut ended: watch::Receiver<()>) {
     let _lane = tokio::select! {
         lane = lane.lock_owned() => lane,
@@ -336,8 +349,9 @@ async fn keep(daemon: Arc<Daemon>, handle: Handle, lane: Arc<Mutex<()>>, held: A
                             listed.listening = false;
                         }
                     }
-                    // Refused (rule 8), failed, or finished: the end.
-                    Some(Ok(response::Frame::AlreadyOpen)) | Some(Err(_)) | None => {
+                    // Refused (rule 8, or a provider that lists
+                    // nothing), failed, or finished: the end.
+                    Some(Ok(response::Frame::AlreadyOpen | response::Frame::Unsupported)) | Some(Err(_)) | None => {
                         whole.send_replace(true);
                         daemon.live.changed(Kind::Listings);
                         return;
@@ -391,4 +405,12 @@ pub async fn idle(daemon: Arc<Daemon>) {
 /// The route to an identity `provider`'s listing holds as `listed`.
 fn via(provider: &Identity, listed: &response::Listed) -> Via {
     Via { provider: provider.clone(), ip: listed.ip, address: listed.address.clone(), listening: listed.listening }
+}
+
+/// Whether the provider lists the identities announced on it: it is
+/// connected, and states the `discovery` capability. A listing is
+/// opened on no other: the daemon asks a provider nothing its
+/// capabilities exclude.
+async fn discovers(daemon: &Daemon, identity: &Identity) -> bool {
+    daemon.live.capabilities(identity).await.is_some_and(|info| info.capabilities.discovery.is_some())
 }

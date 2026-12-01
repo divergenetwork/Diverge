@@ -24,7 +24,9 @@ use crate::store::daemons::Record;
 ///    through are its candidates: none is [`Fail::NoProvider`], since a
 ///    remote is reached only while it is announced on a connected
 ///    provider by a route its record allows, and no route the filters
-///    refuse is ever a fallback.
+///    refuse is ever a fallback. A route through a provider that does
+///    not state the `connections` capability is no candidate: that
+///    provider relays no daemon connection, and is not asked for one.
 /// 3. **One at random.** One candidate is chosen at random — what a
 ///    measure of bandwidth or latency is to replace, see issue #315 —
 ///    and its provider's `daemons::connect` asked for the remote; its
@@ -51,7 +53,15 @@ pub async fn connect(daemon: &Arc<Daemon>, record: &Record) -> Result<Arc<Peer>,
     }
     // Rule 2.
     daemon.live.listings.touch(daemon).await;
-    let candidates: Vec<_> = daemon.live.listings.routes(&record.daemon).await.into_iter().filter(|via| record.routes.admits(via)).collect();
+    let listed: Vec<_> = daemon.live.listings.routes(&record.daemon).await.into_iter().filter(|via| record.routes.admits(via)).collect();
+    // Only through a provider that relays daemon connections: one
+    // that does not state `connections` is asked for none.
+    let mut candidates = Vec::with_capacity(listed.len());
+    for via in listed {
+        if daemon.live.capabilities(&via.provider).await.is_some_and(|info| info.capabilities.connections.is_some()) {
+            candidates.push(via);
+        }
+    }
     // Rule 3.
     let Some(provider) = candidates.choose(&mut rand::rng()).map(|via| via.provider.clone()) else {
         return Err(Fail::NoProvider);
