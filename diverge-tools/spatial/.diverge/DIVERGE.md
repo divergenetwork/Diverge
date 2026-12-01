@@ -1,6 +1,6 @@
 ---
 {
-  "type": "dependency_tool",
+  "type": "tool",
   "name": "spatial",
   "description": "A world of buildings where an agent's place is state: entering, walking and leaving put a tag on the agent through the daemon.",
   "schema": {
@@ -245,14 +245,14 @@ an agent of this daemon's: the caller is the one the daemon attests under
 
 At registration the tool answers one grant:
 
-    [{"agents": {"actions": ["tag", "untag"], "within": "any",
+    [{"agents": {"actions": ["tag", "untag"], "within": "attached",
                  "tags": ["<prefix><slug>", ...]}}]
 
-A tagging grant's `within` is `"any"` or a list of agents — the daemon has
-no `"attached"` word for tagging — so the reach cannot be narrowed to the
-agents attached to the tool. The bound is the tag set instead: the tool
-may put a plane tag on any agent and take it off, and it may touch no
-other tag, ever. The slugs come from the arguments, so the declaration is
+The reach is `"attached"`: the agents whose latest registration declares
+this tool, which are exactly the agents that can call it. The tool may
+put a plane tag on an agent that stands on the plane and take it off; it
+may touch no agent that does not declare the plane, and no other tag,
+ever. The slugs come from the arguments, so the declaration is
 as narrow as the world the template states, and the daemon records every
 refusal.
 

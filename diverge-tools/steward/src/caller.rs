@@ -25,6 +25,10 @@ pub fn person(headers: &HeaderMap) -> Result<Caller, String> {
     match caller {
         Caller::Client { .. } => Ok(caller),
         Caller::Agent(_) | Caller::Tool { .. } => Err("this page is a person's: an agent's or a tool's stamp is refused".to_string()),
+        // A request through a public URL: nobody the daemon knows, and
+        // no grant was judged for it. The page speaks for a person who
+        // is signed in, so the public is refused as the others are.
+        Caller::Public { .. } => Err("this page is a person's: the public's stamp is refused".to_string()),
     }
 }
 

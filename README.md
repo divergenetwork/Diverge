@@ -89,7 +89,7 @@ After installation, the command `diverge update <skills directory>` replaces the
 | `diverge-viewer` | The desktop application. |
 | `diverge-sdk-rs`, `diverge-sdk-js` | The software development kits. |
 | `diverge-agents` | The agent images: `cc`, `codex`, `hermes`, `lone`, `openrouter` and `python`. |
-| `diverge-tools` | The tool images: `identity-diverge-network`. |
+| `diverge-tools` | The tool images: `identity-diverge-network`, `spatial`, `announcer`, `steward`. |
 | `diverge-examples` | Example images: one agent that a person answers as, and tools for chat, for mail between agents, for memory, for a task board and for alarms. |
 | `diverge-skills` | The skills. |
 

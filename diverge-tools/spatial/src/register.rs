@@ -14,18 +14,19 @@ use crate::{world, world::Plane};
 /// `POST /register`: arguments that are not a plane are `400`; a
 /// second registration, whatever it carries, is `409`; otherwise `200`
 /// with the one thing the tool declares — a tagging grant over agents,
-/// reaching every agent, touching exactly the plane's tags and no
-/// others.
+/// reaching the agents attached to the tool, touching exactly the
+/// plane's tags and no others.
 ///
-/// # Why `"any"` is the reach, and the tags are the bound
+/// # `"attached"` is the reach, and the tags are the bound
 ///
-/// A tagging grant's `within` is `"any"` or a list of agents, never
-/// `"attached"`: the daemon has no third word here. So the reach is
-/// the whole daemon and the bound is the tag set — this tool may put
-/// `at:nexus-inference-alpha` on any agent and take it off, and it may
-/// touch no other tag, ever. The tags are the plane's own, named in
-/// the arguments, so the declaration is as narrow as the world the
-/// template states.
+/// A tagging grant's `within` takes every reach an ordinary grant
+/// over agents does, `"attached"` among them: the agents whose latest
+/// registration declares this tool, which are exactly the agents that
+/// can call it. So this tool may put `at:nexus-inference-alpha` on an
+/// agent that stands on the plane and take it off, it may touch no
+/// agent that does not declare the plane, and it may touch no other
+/// tag, ever. The tags are the plane's own, named in the arguments,
+/// so the declaration is as narrow as the world the template states.
 pub async fn register(Json(request): Json<register::request::Request>) -> Result<(StatusCode, Json<Response>), (StatusCode, Json<Value>)> {
     let arguments: Arguments = match serde_json::from_value(request.arguments) {
         Ok(arguments) => arguments,
@@ -43,12 +44,13 @@ pub async fn register(Json(request): Json<register::request::Request>) -> Result
     Ok((StatusCode::OK, Json(Response { dependencies: Vec::new(), permissions })))
 }
 
-/// The one grant: tagging agents, any of them, with the plane's tags.
+/// The one grant: tagging the agents attached to the tool, with the
+/// plane's tags.
 fn permissions(plane: &Plane) -> Result<Vec<Grant>, String> {
     let value = json!([{
         "agents": {
             "actions": ["tag", "untag"],
-            "within": "any",
+            "within": "attached",
             "tags": plane.tags(),
         }
     }]);

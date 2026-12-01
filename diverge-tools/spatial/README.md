@@ -31,17 +31,18 @@ after it is off, so it never says an agent is somewhere the daemon does not.
 proxy attests it on `_meta`. Nothing reads a caller named in arguments: a caller
 that could name another could move it.
 
-## Why `"any"` is the reach
+## `"attached"` is the reach
 
 The one grant declared at registration is a tagging grant over agents:
 
 ```json
-[{"agents": {"actions": ["tag", "untag"], "within": "any", "tags": ["at:nexus-inference-alpha", "…"]}}]
+[{"agents": {"actions": ["tag", "untag"], "within": "attached", "tags": ["at:nexus-inference-alpha", "…"]}}]
 ```
 
-A tagging grant's `within` is `"any"` or a list of agents — the daemon has no
-`"attached"` word here. The bound is therefore the **tag set**: this tool may
-put `at:<slug>` on any agent and take it off, and it may touch no other tag,
+The reach is the agents attached to the tool: those whose latest registration
+declares it, which are exactly the agents that can call it. The bound within
+that is the **tag set**: this tool may put `at:<slug>` on an agent that stands
+on the plane and take it off, and it may touch no other agent and no other tag,
 ever. The slugs are the template's own, named in the arguments, so the
 declaration is as narrow as the world it states.
 

@@ -46,7 +46,7 @@ pub fn read(meta: &MetaObject) -> Option<Caller> {
 pub fn agent(meta: &MetaObject) -> Result<AgentRef, crate::failure::Failure> {
     match read(meta) {
         Some(Caller::Agent(agent)) => Ok(AgentRef { template: agent.key.template, index: agent.key.index, name: agent.key.name }),
-        Some(Caller::Client { .. } | Caller::Tool { .. }) | None => Err(crate::failure::Failure::NoCaller),
+        Some(Caller::Client { .. } | Caller::Tool { .. } | Caller::Public { .. }) | None => Err(crate::failure::Failure::NoCaller),
     }
 }
 

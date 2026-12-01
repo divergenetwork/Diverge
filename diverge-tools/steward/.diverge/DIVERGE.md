@@ -1,6 +1,6 @@
 ---
 {
-  "type": "standalone_tool",
+  "type": "tool",
   "name": "steward",
   "description": "The page a person looks at a plane through, and speaks into a room from.",
   "schema": {
@@ -214,6 +214,7 @@
   "memory": 268435456,
   "disk": 268435456,
   "mode": "lazy",
+  "scope": "instance",
   "frontend": true,
   "api": true
 }

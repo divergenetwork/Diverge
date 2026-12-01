@@ -1,6 +1,6 @@
 ---
 {
-  "type": "dependency_tool",
+  "type": "tool",
   "name": "announcer",
   "description": "Messages the agents standing inside one place, and the daemon refuses every other.",
   "schema": {

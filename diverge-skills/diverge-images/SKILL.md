@@ -762,6 +762,9 @@ above with `-f <dir>/Containerfile .`.
 | `diverge-examples/tools/alarm` | `alarm` | tool: eager, `template` | `{}` | none |
 | `diverge-examples/tools/chat` | `chat` | tool: eager, `instance`, has a frontend | `{}` | none |
 | `diverge-tools/identity-diverge-network` | `identity-diverge-network` | tool: lazy, `instance`, has a frontend | `{}` | none |
+| `diverge-tools/spatial` | `spatial` | tool: lazy, `template`; a world of buildings where an agent's place is a tag on its record | `buildings`, optional `tag_prefix` | none |
+| `diverge-tools/announcer` | `announcer` | tool: lazy, `template`; messages the agents standing in the places its `tags` name | `tags` | none |
+| `diverge-tools/steward` | `steward` | tool: lazy, `instance`, has a frontend and an API; a person's page onto a `spatial` world | `buildings`, optional `tag_prefix` | none |
 | `diverge-examples/agents/human` | `human` | agent, no model; answered by a person at its `human-desk` | `{"desk": <the human-desk image>}` | none |
 | `diverge-examples/tools/human-desk` | `human-desk` | tool: eager, `instance`, has a frontend and an API | `{}` | none |
 
