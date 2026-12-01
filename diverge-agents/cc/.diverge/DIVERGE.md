@@ -327,6 +327,13 @@
             "items": {
               "$ref": "#/$defs/Mount"
             }
+          },
+          "expose": {
+            "description": "What of the tool is reached at a public URL: see\n[`expose`](crate::daemon::expose). Of an image of any mode and\nscope. Open for as long as some agent's latest registration\ndeclares the template. Absent when empty.",
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Expose"
+            }
           }
         },
         "required": [
@@ -568,6 +575,53 @@
         "required": [
           "agent_path",
           "tool_path"
+        ]
+      },
+      "Expose": {
+        "description": "One door of a tool, to be reached at a public URL: see\n[`expose`](super).\n\n```json\n{\"door\":\"frontend\"}\n{\"door\":\"api\",\"provider\":{\"issuer\":\"…\",\"subject\":\"…\"},\"path\":\"bot\"}\n```",
+        "type": "object",
+        "properties": {
+          "door": {
+            "description": "Which door. The image's document must state it: a door the\nimage does not declare is exposed, and every request to it is\ndeclined.",
+            "$ref": "#/$defs/ExposeDoor"
+          },
+          "provider": {
+            "description": "The provider that serves the URL, by its [`Identity`], as the\ndaemon knows it. Absent, the daemon chooses, by rule 2 of\n[`expose`](super). A provider the daemon has no record of is\nthe error of whatever names the entry.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Peer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "path": {
+            "description": "The last part of the URL: one\n[`path::valid`](crate::provider::endpoints::expose::path::valid)\nstates, and any other is the error of whatever names the\nentry. Absent, the daemon derives it, by rule 3 of\n[`expose`](super).",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "door"
+        ]
+      },
+      "ExposeDoor": {
+        "description": "One of a tool program's two doors. Snake case on the wire:\n`\"frontend\"`, `\"api\"`.",
+        "oneOf": [
+          {
+            "description": "Its [frontend](crate::shared::containers::frontend), beneath\n`/frontend`.",
+            "type": "string",
+            "const": "frontend"
+          },
+          {
+            "description": "Its [API](crate::shared::containers::api), beneath `/api`.",
+            "type": "string",
+            "const": "api"
+          }
         ]
       }
     }
