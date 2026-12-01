@@ -19,10 +19,15 @@ import { Listed } from "./listed.js";
  * `agents.Within` for the same word the other way. `{"tools":[…]}`
  * reaches exactly the dependency tools listed and no other, whatever
  * their tags or their attachments. An empty list reaches nothing.
+ * `"self"` names nothing and reaches exactly one record: the dependency tool
+ * whose container holds the grant. Held by a container of another
+ * kind it reaches nothing. It is not `"attached"`: a container is
+ * not attached to itself.
  */
 export const Within = z.union([
   z.literal("any"),
   z.literal("attached"),
+  z.literal("self"),
   Listed,
   Tags,
 ]);

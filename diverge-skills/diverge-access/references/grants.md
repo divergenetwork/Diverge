@@ -361,5 +361,12 @@ nothing on its own side:
   agents, and only with two tags:
   `{"agents":{"actions":["tag","untag"],"within":"attached","tags":["at:hall","at:lab"]}}`.
 
-Neither word is valid in a role's grant. A container may use every request its grants reach,
+Three kinds have a third word, `"self"`: the container's own record. An agent's container holding a grant
+over `agents` within `"self"` reaches that agent; a standalone tool's over `standalone_tools`, that tool; a
+dependency tool's over `dependency_tools`, that tool. Held by any other container it reaches nothing. It is
+separate from `"attached"`, which never includes the container itself. Like `"attached"`, it works in Over
+grants and in tagging grants. A tool that may read its own record, for instance to learn its public URL:
+`{"standalone_tools":{"actions":["get"],"within":"self"}}`.
+
+None of these words is valid in a role's grant. A container may use every request its grants reach,
 `frontend`, `api` and `standalone-tools connect` included. See `diverge-tools`, `diverge-agents` and `diverge-images`.

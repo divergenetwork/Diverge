@@ -353,7 +353,9 @@ Tagging grants take the same reaches, `"attached"` included, and name the tags t
   and `api` and `standalone-tools connect`; the tool reached is told the caller is this tool.
 - The program is told which record it is when it registers: its template's id and, for a standalone tool,
   its own `index`; for a dependency tool, its `owner` (`"template"`, or `{"agent":{"template":…,"index":…}}`).
-- There is no permission named `self` in the current source: the closest is `"attached"`.
+- A tool reaches its own record with `"within":"self"`, over `standalone_tools` for a standalone tool and
+  over `dependency_tools` for a dependency tool: `{"standalone_tools":{"actions":["get"],"within":"self"}}`.
+  `"attached"` never includes the tool itself.
 - Every request a tool puts to the daemon is kept in the tool's own log as a `command` item: the request's
   path and body and `allowed` (`false` exactly when the daemon answered `forbidden`). Read these to see why a
   tool could not reach an agent.
@@ -480,7 +482,7 @@ What happens:
   every tool of that template ask for the same URL on the same provider; only the first gets it, so leave
   `path` out on a template that makes more than one tool.
 - A tool finds its own URL with a `get` of itself: its program is told its template id and its index (or
-  owner) when it registers, and must declare a grant that reaches itself.
+  owner) when it registers, and declares `get` within `"self"` to be allowed to.
 - Requests through an exposure go: caller, provider, daemon, the tool's provider, tool. The daemon must be
   connected to the exposing provider for the URL to work.
 

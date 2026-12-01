@@ -52,7 +52,9 @@ files:
   tools, over connected standalone tools and over dependency tools,
   a `within` may also be the string `attached`, in an object of
   `actions` and `within` and in an object of `actions`, `within` and
-  `tags` alike. Over agents alone, it may also be the string
+  `tags` alike. Over agents, over standalone tools and over
+  dependency tools, it may also be the string `self`, in either
+  object. Over agents alone, it may also be the string
   `never_active`, in either object. The server relays the array as the
   proxy sent it and reads none of it.
 - **Malformed.** A channel request whose payload does not decode as

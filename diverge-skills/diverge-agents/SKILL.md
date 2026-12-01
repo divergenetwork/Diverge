@@ -523,6 +523,11 @@ one word more, `"attached"`: the tools served to this agent, which are its depen
 standalone and connected tools attached to it or to its template. `"attached"` over agents reaches nothing
 for an agent: that direction is a tool's (see `diverge-tools`).
 
+Over `agents` there is the word `"self"`: this agent's own record, and no other. An agent that may read
+and tag itself declares `{"agents":{"actions":["get"],"within":"self"}}` and
+`{"agents":{"actions":["tag","untag"],"within":"self","tags":["busy"]}}`. Tagging grants take `"attached"`
+and `"self"` as ordinary grants do.
+
 - You do not set these; the image does. They are reported as `permissions` on the agent's list item after
   its first start (absent before, or when it declares none).
 - The daemon holds the agent to exactly those. An action held only within `"attached"` is held at all only

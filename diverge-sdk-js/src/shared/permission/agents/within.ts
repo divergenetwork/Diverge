@@ -26,10 +26,15 @@ import { Listed } from "./listed.js";
  * template and index, and no other: what a program whose arguments
  * are a list of agents declares, from those arguments, at each
  * registration. An empty list reaches nothing.
+ * `"self"` names nothing and reaches exactly one record: the agent
+ * whose container holds the grant. Held by a container of another
+ * kind it reaches nothing. It is not `"attached"`: a container is
+ * not attached to itself.
  */
 export const Within = z.union([
   z.literal("any"),
   z.literal("attached"),
+  z.literal("self"),
   z.literal("never_active"),
   Listed,
   Tags,
