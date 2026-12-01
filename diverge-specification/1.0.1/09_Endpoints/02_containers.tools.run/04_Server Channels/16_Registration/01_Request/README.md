@@ -50,9 +50,10 @@ files:
   and `index`, an unsigned integer: the record of that index among
   the records made from that template. Over agents, over standalone
   tools, over connected standalone tools and over dependency tools,
-  a `within` of an object of `actions` and `within` may also be the
-  string `attached`. Over agents alone, it may also be the string
-  `never_active`. The server relays the array as the
+  a `within` may also be the string `attached`, in an object of
+  `actions` and `within` and in an object of `actions`, `within` and
+  `tags` alike. Over agents alone, it may also be the string
+  `never_active`, in either object. The server relays the array as the
   proxy sent it and reads none of it.
 - **Malformed.** A channel request whose payload does not decode as
   stated is answered by a channel response finish that no channel

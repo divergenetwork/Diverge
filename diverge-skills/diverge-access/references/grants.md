@@ -344,8 +344,9 @@ else: `"any"`, the kind's naming member from the table (`{"ids":[…]}`, `{"volu
   records (the agents to message, the daemon to relay to, the volume to read) declares those, so the same
   image declares one list here and another there.
 
-Four kinds have one word more, `"attached"`, in the `within` of an Over grant. It reaches the records on
-the other side of an attachment from the container that holds the grant, and nothing on its own side:
+Four kinds have one word more, `"attached"`, in the `within` of an Over grant and of a tagging grant alike.
+It reaches the records on the other side of an attachment from the container that holds the grant, and
+nothing on its own side:
 
 | the requester | `"attached"` over `agents` | `"attached"` over `standalone_tools`, `connected_standalone_tools`, `dependency_tools` |
 |---|---|---|
@@ -356,6 +357,9 @@ the other side of an attachment from the container that holds the grant, and not
 - An action held only within `"attached"` is held at all only while something of that kind is attached: a
   tool with no attached agent that lists agents on such a grant alone is answered `"forbidden"`.
 - Over agents alone there is one word besides, `"never_active"`: agents that have never run.
+- A tagging grant within `"attached"` still names the tags it may touch. A tool that tags only its own
+  agents, and only with two tags:
+  `{"agents":{"actions":["tag","untag"],"within":"attached","tags":["at:hall","at:lab"]}}`.
 
 Neither word is valid in a role's grant. A container may use every request its grants reach,
 `frontend`, `api` and `standalone-tools connect` included. See `diverge-tools`, `diverge-agents` and `diverge-images`.

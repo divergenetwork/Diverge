@@ -1,11 +1,9 @@
 // One grant's worth over dependency tools.
 
 import { z } from "zod";
-import { reach } from "../reach.js";
 import { Tagging } from "../tagging.js";
 import { within } from "../within.js";
 import { Over } from "./over.js";
-import { Listed } from "./listed.js";
 import { Within } from "./within.js";
 
 /**
@@ -29,8 +27,8 @@ export const Permission = z.union([
   z.strictObject({
     /** `tag`, `untag`, or both. */
     actions: z.array(Tagging),
-    /** How far: `"any"`, the dependency tools listed, or the tags as a test. */
-    within: reach(Listed),
+    /** How far: as far as an ordinary grant of the kind may, `"attached"` among it. */
+    within: Within,
     /** Which tags: `"any"`, or only these. */
     tags: within(z.array(z.string())),
   }),

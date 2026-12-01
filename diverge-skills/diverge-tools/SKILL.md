@@ -335,6 +335,8 @@ one grant. Over agents there are two words more: `"attached"` (the agents attach
 dependency the agents that declare it) and `"never_active"` (agents that have never run). `"attached"` over
 a tool kind reaches nothing for a tool: that direction is an agent's (see `diverge-agents`).
 Example, the alarm tool: `[{"agents":{"actions":["message"],"within":"attached"}}]`.
+Tagging grants take the same reaches, `"attached"` included, and name the tags they may touch:
+`[{"agents":{"actions":["tag","untag"],"within":"attached","tags":["at:hall"]}}]`.
 
 - A list names records by what names each once and for all: `{"agents":[{"template":"<id>","index":<n>}, …]}`,
   `{"ids":["<daemon id>"]}` for remote daemons, `{"volumes":[{"provider":…,"name":…}]}`, and so on. The member
