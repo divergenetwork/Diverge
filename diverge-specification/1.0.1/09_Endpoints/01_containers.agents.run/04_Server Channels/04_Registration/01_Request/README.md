@@ -8,6 +8,8 @@ files:
   provider: diverge-sdk-rs/src/daemon/endpoints/agents/create/client/request/provider.rs
   volume_mount: diverge-sdk-rs/src/daemon/endpoints/agents/create/client/request/volume_mount.rs
   fuse_mount: diverge-sdk-rs/src/daemon/endpoints/agents/create/client/request/fuse_mount.rs
+  expose: diverge-sdk-rs/src/daemon/expose/expose.rs
+  door: diverge-sdk-rs/src/daemon/expose/door.rs
 ---
 
 ```text
@@ -22,16 +24,17 @@ files:
   answered while the channel is open.
 - **`dependencies`.** An array of dependency tool templates, in the
   order the program declared them; absent when empty. Each is an
-  object of exactly four members, and five further that may be
+  object of exactly four members, and six further that may be
   absent: `image`, an object of `digest` and `references` as the
   [request](../../../../02_containers.tools.run/01_Request/) of a tools run
   names one; `extra_memory` and `extra_disk`, each a whole number of
   bytes; `arguments`, any JSON value, the `arguments` of that
   request; `provider`, an object, absent when the template names no
   provider; `fuse_file_mounts` and `fuse_directory_mounts`, arrays of
-  volume mounts, each absent when empty; and
+  volume mounts, each absent when empty;
   `agent_fuse_file_mounts` and `agent_fuse_directory_mounts`, arrays
-  of agent mounts, each absent when empty.
+  of agent mounts, each absent when empty; and `expose`, an array of
+  exposures, absent when empty.
   A template carries no permissions: the tool's own program declares
   them at the tool's own registration. The server relays every member
   and reads none.
@@ -69,9 +72,17 @@ files:
   `tool_path`, both arrays of path components: a file or a directory
   of the agent container served live at a path of the
   tool container.
+- **The exposures.** Each member of `expose` is an object of `door`,
+  exactly the string `frontend` or exactly the string `api`; of
+  `provider`, an identity, absent where the template names none; and
+  of `path`, a string, absent where the template names none. Each
+  names a door of the tool that the client is to make reachable at a
+  URL. The server does nothing for a template's exposures: a client
+  that exposes opens an [expose.run](../../../../32_expose.run/) scope
+  of its own, on whichever server it chooses.
 - **What the server does with them.** The server reads no document
-  for a template, and refuses no template for its provider or for its
-  mounts. Whether a provider, a volume or a mount named is one the
+  for a template, and refuses no template for its provider, for its
+  mounts or for its exposures. Whether a provider, a volume or a mount named is one the
   client deploys is the client's to decide, and the client's refusal
   is the registration's [error](../02_Response/).
 - **The id of a template.** A template has no name. The client names
@@ -79,8 +90,8 @@ files:
   SHA-256 of the template as compact JSON with absent members
   omitted, the image's `references` absent too, the keys of every
   object sorted bytewise at every depth, the `arguments` and every
-  object inside them included, and the provider and every mount
-  included. One image under different names is one
+  object inside them included, and the provider, every mount and
+  every exposure included. One image under different names is one
   template. Two templates with one id are one dependency.
 - **Malformed.** A channel request whose payload does not decode as
   stated is answered by a channel response finish that no channel
@@ -126,4 +137,16 @@ and by `diverge-sdk-rs/src/daemon/endpoints/agents/create/client/request/fuse_mo
 
 ```rust
 {{ fuse_mount }}
+```
+
+and by `diverge-sdk-rs/src/daemon/expose/expose.rs`:
+
+```rust
+{{ expose }}
+```
+
+and by `diverge-sdk-rs/src/daemon/expose/door.rs`:
+
+```rust
+{{ door }}
 ```
