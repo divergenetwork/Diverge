@@ -16,6 +16,8 @@ use super::Peers;
 pub struct ProviderAuthenticator {
     own: Own,
     incoming: HashSet<Identity>,
+    /// The issuers every subject of which may dial the provider.
+    issuers: HashSet<String>,
     peers: Peers,
 }
 
@@ -23,7 +25,18 @@ impl ProviderAuthenticator {
     /// The provider as `own` presents it, dialled by `incoming`, none
     /// held.
     pub fn new(own: Own, incoming: impl IntoIterator<Item = Identity>) -> ProviderAuthenticator {
-        ProviderAuthenticator { own, incoming: incoming.into_iter().collect(), peers: Peers::default() }
+        ProviderAuthenticator { own, incoming: incoming.into_iter().collect(), issuers: HashSet::new(), peers: Peers::default() }
+    }
+
+    /// This, admitting besides every subject of each of `issuers`: a
+    /// peer that dialled is admitted where its issuer is one of them,
+    /// whatever its subject, its token verified against that issuer's
+    /// keys as any is. For a provider that serves whoever an issuer
+    /// vouches for, which no configuration of the provider's asks:
+    /// it is whoever builds on this crate that does.
+    pub fn admitting_issuers(mut self, issuers: impl IntoIterator<Item = String>) -> ProviderAuthenticator {
+        self.issuers.extend(issuers);
+        self
     }
 
     /// The authenticator for one handshake on a connection a peer
@@ -67,7 +80,7 @@ impl Authenticator for Judging<'_> {
             let claimed = this.own.claimed(token)?;
             match self.dialled {
                 Some(dialled) if dialled != &claimed => return Err(format!("{claimed} answered a dial of {dialled}")),
-                None if !this.incoming.contains(&claimed) => return Err(format!("{claimed} is not an identity that may dial this provider")),
+                None if !this.incoming.contains(&claimed) && !this.issuers.contains(&claimed.issuer) => return Err(format!("{claimed} is not an identity that may dial this provider")),
                 _ => {}
             }
             // The identity, and the key its token names: the handshake

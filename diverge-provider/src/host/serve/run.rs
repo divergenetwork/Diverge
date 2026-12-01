@@ -13,7 +13,21 @@ use tokio::task::JoinSet;
 use crate::config::Config;
 use crate::host::authenticator::ProviderAuthenticator;
 
-use super::{Error, Provider, dial, listen};
+use super::{Base, Error, Provider, dial, listen};
+
+/// What a provider built on this crate does otherwise than the
+/// provider's own configuration says: nothing, by default.
+#[derive(Clone, Default)]
+pub struct Options {
+    /// The issuers every subject of which may dial the provider,
+    /// besides the identities the configuration's `incoming` names:
+    /// see
+    /// [`admitting_issuers`](ProviderAuthenticator::admitting_issuers).
+    pub issuers: Vec<String>,
+    /// The base URL of an identity, where it is not the provider's
+    /// own: see [`Base`].
+    pub base: Option<Base>,
+}
 
 /// How long an issuer's key set is held where its answer names no
 /// `max-age`.
@@ -47,6 +61,11 @@ const KEY_SETS: std::time::Duration = std::time::Duration::from_secs(15 * 60);
 /// not by the provider. A port that could not be bound is the error,
 /// after the same sweep and the same stop of the machine.
 pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
+    run_with(config, root, Options::default()).await
+}
+
+/// [`run`], with what `options` says otherwise.
+pub async fn run_with(config: Config, root: PathBuf, options: Options) -> Result<(), Error> {
     let lock = root.join(diverge_sdk::provider::LOCK_FILE);
     let Some(held) = file_lock::try_exclusive(&lock).await.map_err(Error::Lock)? else {
         let holder = file_lock::holder(&lock).await.map_err(Error::Lock)?;
@@ -58,9 +77,9 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
     let peers = config.outgoing.clone();
     let key_sets = KeySets::new(KEY_SETS).map_err(Error::KeySets)?;
     let own = Own::new(&root, config.identity.clone(), key_sets).await.map_err(Error::Identities)?;
-    let authenticator = Arc::new(ProviderAuthenticator::new(own, config.incoming.clone()));
+    let authenticator = Arc::new(ProviderAuthenticator::new(own, config.incoming.clone()).admitting_issuers(options.issuers));
     let (stop, _) = watch::channel(false);
-    let provider = Arc::new(Provider::start(config, dir, stop, authenticator).await?);
+    let provider = Arc::new(Provider::start_with(config, dir, stop, authenticator, options.base).await?);
     let mut dials = JoinSet::new();
     for peer in peers {
         dials.spawn(dial(Arc::clone(&provider), peer));

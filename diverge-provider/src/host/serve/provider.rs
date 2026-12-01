@@ -126,6 +126,13 @@ impl Provider {
     /// `authenticator` is the provider's side of every handshake, made
     /// already.
     pub async fn start(config: Config, dir: PathBuf, stop: watch::Sender<bool>, authenticator: Arc<ProviderAuthenticator>) -> Result<Self, Error> {
+        Provider::start_with(config, dir, stop, authenticator, None).await
+    }
+
+    /// [`start`](Self::start), with the base URL of an identity said
+    /// by `base` where it is given: see [`Base`]. `None` is the
+    /// provider's own, [`expose::base`].
+    pub async fn start_with(config: Config, dir: PathBuf, stop: watch::Sender<bool>, authenticator: Arc<ProviderAuthenticator>, base: Option<Base>) -> Result<Self, Error> {
         ready(&config, &dir).await?;
         let log = Arc::new(Log::start(&dir, config.logging).await);
         log.say("the provider started".to_string());
@@ -138,7 +145,10 @@ impl Provider {
         });
         let exposures = exposing.as_ref().map(|exposing| {
             let url = exposing.url.clone();
-            Arc::new(Exposures::new(move |identity| expose::base(&url, identity)))
+            match base {
+                Some(base) => Arc::new(Exposures::new(move |identity| base(&url, identity))),
+                None => Arc::new(Exposures::new(move |identity| expose::base(&url, identity))),
+            }
         });
         let podman_in_use = config.podman_in_use();
         let registries = registries(&config).to_vec();
@@ -322,6 +332,18 @@ impl Provider {
         }
     }
 }
+
+/// The base URL of an identity beneath the `expose` section's `url`,
+/// for whoever builds on this crate and gives every identity a place
+/// of its own choosing. The rules it is held to, which are those the
+/// exposing listener reads a request by — see
+/// [`route`](expose::route):
+///
+/// 1. It is the `url` it is given, a `/`, one segment, a `/`, and one
+///    segment more, neither empty, and no trailing `/`.
+/// 2. It is the same for the identity always, and another for every
+///    other identity the provider admits.
+pub type Base = Arc<dyn Fn(&str, &Identity) -> String + Send + Sync>;
 
 /// Where a provider that exposes serves its exposures: the `expose`
 /// section, as [`expose::address`] reads it.

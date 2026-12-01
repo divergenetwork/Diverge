@@ -13,7 +13,12 @@
 //!    rule 3 does not admit is refused with nothing fetched; and only
 //!    then is the token verified, against its own issuer's keys.
 //! 3. **Admitting.** A peer that dialled the provider is admitted
-//!    exactly when its `(issuer, subject)` is in `incoming`; a peer
+//!    exactly when its `(issuer, subject)` is in `incoming`, or its
+//!    issuer is one the provider admits every subject of — none, for
+//!    a provider run from its configuration, which names identities
+//!    and no issuer; see
+//!    [`admitting_issuers`](ProviderAuthenticator::admitting_issuers).
+//!    A peer
 //!    the provider dialled, exactly when it is the identity that
 //!    `outgoing` entry names. Neither list has a say over the other's
 //!    connections. Either way, no connection may hold the identity
