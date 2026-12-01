@@ -14,9 +14,13 @@
 //! week stays up for a week, so long as the provider is there. The
 //! provider turns the same on, on its own end.
 
+use std::sync::Arc;
 use std::time::Duration;
 
+use rustls::{ClientConfig, RootCertStore};
+use rustls_pki_types::ServerName;
 use socket2::{SockRef, TcpKeepalive};
+use tokio_rustls::TlsConnector;
 use tokio::net::TcpStream;
 use tokio_tungstenite::tungstenite;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest as _;
@@ -29,20 +33,53 @@ pub const IDLE: Duration = Duration::from_secs(60);
 pub const INTERVAL: Duration = Duration::from_secs(15);
 
 /// Dial `url` as [`connect_async`](tokio_tungstenite::connect_async)
-/// does — the TCP connection to the URL's host and port, `80` when it
-/// names none, and the WebSocket upgrade on it — with keepalive turned
-/// on between the two. Only `ws://`: the crate speaks no TLS. A socket
-/// that refuses the option is used without it.
+/// does — the TCP connection to the URL's host and port, and the
+/// WebSocket upgrade on it — with keepalive turned on between the
+/// two. A socket that refuses the option is used without it. The
+/// rules, by the URL's scheme:
+///
+/// 1. **`ws://`.** The port is `80` where the URL names none, and the
+///    upgrade is made on the TCP connection as it is.
+/// 2. **`wss://`.** The port is `443` where the URL names none, and
+///    the upgrade is made beneath TLS: the provider's certificate is
+///    verified for the URL's host against the roots compiled in, and
+///    one that does not verify is the dial's failure. What stands
+///    there is whatever answers TLS for the provider — the provider
+///    itself, or a proxy in front of it — and the handshake of the
+///    protocol, made within, is what says whose connection it is.
+/// 3. **Any other scheme** is refused.
 pub async fn connect(url: &str) -> Result<WebSocketStream<MaybeTlsStream<TcpStream>>, tungstenite::Error> {
     let request = url.into_client_request()?;
-    let port = match request.uri().scheme_str() {
-        Some("ws") => request.uri().port_u16().unwrap_or(80),
-        Some("wss") => return Err(tungstenite::Error::Url(tungstenite::error::UrlError::TlsFeatureNotEnabled)),
+    let secure = match request.uri().scheme_str() {
+        Some("ws") => false,
+        Some("wss") => true,
         _ => return Err(tungstenite::Error::Url(tungstenite::error::UrlError::UnsupportedUrlScheme)),
     };
-    let host = request.uri().host().ok_or(tungstenite::Error::Url(tungstenite::error::UrlError::NoHostName))?;
+    let port = request.uri().port_u16().unwrap_or(if secure { 443 } else { 80 });
+    let host = request.uri().host().ok_or(tungstenite::Error::Url(tungstenite::error::UrlError::NoHostName))?.to_string();
     let socket = TcpStream::connect(format!("{host}:{port}")).await.map_err(tungstenite::Error::Io)?;
     let _ = SockRef::from(&socket).set_tcp_keepalive(&TcpKeepalive::new().with_time(IDLE).with_interval(INTERVAL));
-    let (socket, _) = tokio_tungstenite::client_async(request, MaybeTlsStream::Plain(socket)).await?;
+    let stream = if secure {
+        // Rule 2.
+        MaybeTlsStream::Rustls(secured(socket, &host).await.map_err(|error| tungstenite::Error::Io(std::io::Error::other(error)))?)
+    } else {
+        MaybeTlsStream::Plain(socket)
+    };
+    let (socket, _) = tokio_tungstenite::client_async(request, stream).await?;
     Ok(socket)
+}
+
+/// Rule 2 of [`connect`]: TLS on `socket`, the certificate verified
+/// for `host` against the roots compiled in. Why it could not be
+/// made, in a sentence.
+async fn secured(socket: TcpStream, host: &str) -> Result<tokio_rustls::client::TlsStream<TcpStream>, String> {
+    let mut roots = RootCertStore::empty();
+    roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+    let config = ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
+        .with_safe_default_protocol_versions()
+        .map_err(|error| error.to_string())?
+        .with_root_certificates(roots)
+        .with_no_client_auth();
+    let name = ServerName::try_from(host.to_string()).map_err(|error| format!("{host}: {error}"))?;
+    TlsConnector::from(Arc::new(config)).connect(name, socket).await.map_err(|error| format!("TLS to {host} failed: {error}"))
 }

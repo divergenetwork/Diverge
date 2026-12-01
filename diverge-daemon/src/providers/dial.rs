@@ -164,6 +164,12 @@ fn peer_ip(socket: &WebSocketStream<MaybeTlsStream<TcpStream>>) -> IpAddr {
             .peer_addr()
             .map(|address| address.ip())
             .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED)),
+        MaybeTlsStream::Rustls(stream) => stream
+            .get_ref()
+            .0
+            .peer_addr()
+            .map(|address| address.ip())
+            .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED)),
         _ => IpAddr::V4(Ipv4Addr::UNSPECIFIED),
     }
 }
