@@ -452,7 +452,7 @@ turned on (`diverge-config`). You say what to expose with an `expose` list; the 
 | member | meaning |
 |---|---|
 | `door` | `"frontend"` or `"api"`. The image's `DIVERGE.md` must declare that door, or every request is refused. |
-| `provider` | optional: the provider that serves the URL. Absent, the daemon picks: the tool's own provider if it exposes, else the oldest connected provider that does. |
+| `provider` | optional: the provider that serves the URL. Absent, the daemon picks once: the tool's own provider if it exposes, else one at random among the connected providers that do. It keeps that pick while the provider stays connected; if the provider goes, or the daemon restarts, it picks again and the URL changes. Name the provider when the URL must not move. |
 | `path` | optional: the last part of the URL (letters, digits, `-`, `.`, `_`, `~`; one segment). Absent, the daemon derives a fixed 32-character one from the tool, the same after every restart. |
 
 Where the list goes:
@@ -460,7 +460,8 @@ Where the list goes:
 - **A tool template** (`standalone-tools templates create`): every tool made from it is exposed. Part of the
   template's id; cannot be changed.
 - **A standalone tool** (`standalone-tools create`, and `edit` at `/expose`): its own, added to its
-  template's. An edit of `/expose` is accepted whether the tool is running or not.
+  template's. An edit of `/expose` is accepted whether the tool is running or not, and refused if the new
+  exposures cannot be opened.
 - **A dependency template** (an agent's `arguments.dependencies` entry): exposed while some agent currently
   declares it.
 
@@ -474,13 +475,26 @@ What happens:
 - **The program sees the caller `{"kind":"public","scope":"<uuid>"}`** in the `diverge.network` header. No
   grant is checked for the public: anyone with the URL gets through, and the program must decide what the
   public may do. Refuse it by default and allow only what you mean to publish.
-- An exposure that cannot open (no connected provider exposes, the named provider is not connected, the path
-  is already taken on that provider by another of this daemon's tools) does not fail the create or the
-  start. It shows `closed` and is tried again the next time something changes: a provider connecting, or a
-  tool being created, edited or deleted.
-- Two entries in one list may not come to the same provider and path. A named `path` on a template makes
-  every tool of that template ask for the same URL on the same provider; only the first gets it, so leave
-  `path` out on a template that makes more than one tool.
+- **An exposure is permanent.** The daemon holds it open for as long as the standalone tool exists, or for
+  as long as some agent declares the dependency tool. If it closes (the provider disconnects), the daemon
+  opens it again as soon as it can, and `get` shows `closed` meanwhile.
+- **No two exposures may be at the same place.** Two entries conflict when they have the same `path` and
+  either name the same provider or at least one names none. This holds across every standalone tool and
+  every dependency tool an agent currently declares. A create, an edit, or an agent's registration that
+  would conflict is refused. A dependency tool nobody declares any more holds nothing, so an agent may swap
+  one dependency tool for another at the same path in one registration.
+- A named `path` on a tool template means only one tool can ever be made from it; the second create
+  conflicts. Leave `path` out on a template that makes more than one tool.
+- **A tool that is not exposed counts as failed.**
+  - `standalone-tools create` and an edit of `/expose` are refused unless every exposure opens (a provider
+    that exposes must be connected at that moment).
+  - An agent's registration is refused if a dependency tool it declares has an exposure that does not open.
+  - A tool's container is not started while any of its exposures is closed, and an agent's start fails if
+    any tool it is served, standalone or dependency, has a closed exposure.
+  - A tool already running when its exposure closes keeps running, and running agents keep using it. Only
+    new starts fail until the exposure is open again.
+  - After the daemon restarts, tools that expose, and the agents that use them, cannot start until a
+    provider that exposes has connected.
 - A tool finds its own URL with a `get` of itself: its program is told its template id and its index (or
   owner) when it registers, and declares `get` within `"self"` to be allowed to.
 - Requests through an exposure go: caller, provider, daemon, the tool's provider, tool. The daemon must be
