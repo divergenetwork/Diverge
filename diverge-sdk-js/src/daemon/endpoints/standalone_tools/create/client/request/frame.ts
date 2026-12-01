@@ -4,6 +4,7 @@ import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";
 import { Relay } from "../../../../../../shared/relay.js";
 import { Inner } from "../../../../../../daemon/create/inner.js";
+import { Expose } from "../../../../../../daemon/expose/expose.js";
 
 /**
  * Ask the daemon to make a tool: from a template by its id, under a
@@ -18,6 +19,8 @@ import { Inner } from "../../../../../../daemon/create/inner.js";
  */
 export const Frame = z.object({
   ...Inner.shape,
+  /** What of this tool is reached at a public URL beside what its template exposes: the tool's own, which an edit changes. Absent when empty. */
+  expose: z.array(Expose).optional(),
   /** The name, if the tool is to have one; unique among the caller's tools. Absent, none. */
   name: z.string().optional(),
   /** Served by another daemon: see `Relay`. Absent, served here. */

@@ -1,6 +1,7 @@
 // One tool, as the daemon lists it.
 
 import { z } from "zod";
+import { Exposure } from "../../../../../../daemon/expose/exposure.js";
 import { Creator } from "../../../../../../daemon/creator/creator.js";
 import { Agent } from "../../../../../../daemon/key/agent.js";
 import { Grant } from "../../../../../../shared/permission/grant.js";
@@ -52,6 +53,8 @@ export const Tool = z.object({
   permissions: z.array(Grant).optional(),
   /** Its tags, sorted bytewise: what `tag` put on it and `untag` has not taken off. Absent when empty. */
   tags: z.array(z.string()).optional(),
+  /** What of it is reached at a public URL, as each came to: its template's exposures, in order, and then its own. Absent when empty. */
+  exposures: z.array(Exposure).optional(),
 });
 export type Tool = z.infer<typeof Tool>;
 

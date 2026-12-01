@@ -16,6 +16,7 @@ export * as command_log from "./command_log/index.js";
 export * as create from "./create/index.js";
 export * as creator from "./creator/index.js";
 export * as download from "./download/index.js";
+export * as expose from "./expose/index.js";
 export * as endpoints from "./endpoints/index.js";
 export * as grant from "./grant/index.js";
 export * as key from "./key/index.js";

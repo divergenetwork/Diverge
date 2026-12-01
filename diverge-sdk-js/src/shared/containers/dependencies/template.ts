@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { FuseMount } from "../../../daemon/endpoints/agents/create/client/request/fuse_mount.js";
 import { Provider } from "../../../daemon/endpoints/agents/create/client/request/provider.js";
+import { Expose } from "../../../daemon/expose/expose.js";
 import { hashedMounts, hashedProvider } from "../../../daemon/template/template.js";
 import { sha256 } from "../../canonical/index.js";
 import { Image, hashed as hashedImage } from "../request/image.js";
@@ -38,6 +39,8 @@ export const Template = z.object({
   agent_fuse_file_mounts: z.array(Mount).optional(),
   /** Directories of the agent container served live into the tool container. Only of an image that is lazy and of the `instance` scope. */
   agent_fuse_directory_mounts: z.array(Mount).optional(),
+  /** What of the tool is reached at a public URL, for as long as some agent's latest registration declares the template. Of an image of any mode and scope. */
+  expose: z.array(Expose).optional(),
 });
 export type Template = z.infer<typeof Template>;
 
@@ -45,11 +48,11 @@ export type Template = z.infer<typeof Template>;
  * The template as its id hashes it: the same, with the image's
  * references absent, and every member the daemon leaves out when
  * empty left out — the provider's `volume_mounts`, each list of
- * mounts, a FUSE mount's `route` — so that an empty list and an
+ * mounts and of exposures, a FUSE mount's `route` — so that an empty list and an
  * absent one are one template.
  */
 export function hashed(template: Template): Template {
-  const { provider, fuse_file_mounts, fuse_directory_mounts, agent_fuse_file_mounts, agent_fuse_directory_mounts, ...rest } = template;
+  const { provider, fuse_file_mounts, fuse_directory_mounts, agent_fuse_file_mounts, agent_fuse_directory_mounts, expose, ...rest } = template;
   const named = {
     provider: hashedProvider(provider),
     fuse_file_mounts: hashedMounts(fuse_file_mounts),
@@ -57,6 +60,7 @@ export function hashed(template: Template): Template {
     agent_fuse_file_mounts: agent_fuse_file_mounts === undefined || agent_fuse_file_mounts.length === 0 ? undefined : agent_fuse_file_mounts,
     agent_fuse_directory_mounts:
       agent_fuse_directory_mounts === undefined || agent_fuse_directory_mounts.length === 0 ? undefined : agent_fuse_directory_mounts,
+    expose: expose === undefined || expose.length === 0 ? undefined : expose,
   };
   const present = Object.fromEntries(Object.entries(named).filter(([, value]) => value !== undefined));
   return { ...rest, ...present, image: hashedImage(template.image) } as Template;

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { Mount } from "../../../../../../shared/containers/dependencies/mount.js";
 import { FuseMount } from "../../../../agents/create/client/request/fuse_mount.js";
 import { Provider } from "../../../../agents/create/client/request/provider.js";
+import { Expose } from "../../../../../expose/expose.js";
 import { Image } from "../../../../../../shared/containers/request/image.js";
 
 /**
@@ -32,5 +33,7 @@ export const Shown = z.object({
   agent_fuse_file_mounts: z.array(Mount).optional(),
   /** The template's `agent_fuse_directory_mounts`. Absent when empty. */
   agent_fuse_directory_mounts: z.array(Mount).optional(),
+  /** The template's `expose`. Absent when empty. */
+  expose: z.array(Expose).optional(),
 });
 export type Shown = z.infer<typeof Shown>;

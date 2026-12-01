@@ -1,6 +1,7 @@
 // One dependency tool, as the daemon lists it.
 
 import { z } from "zod";
+import { Exposure } from "../../../../../../daemon/expose/exposure.js";
 import { Creator } from "../../../../../../daemon/creator/creator.js";
 import { Owner } from "../../../../../../daemon/key/owner.js";
 import { Mode } from "../../../../../../shared/containers/info/mode.js";
@@ -51,6 +52,8 @@ export const Listed = z.object({
   run: Run.optional(),
   /** What its container declared it may ask of the daemon, at its registration when it last started. Declared anew at every start. Absent when empty — none declared, or never started. */
   permissions: z.array(Grant).optional(),
+  /** What of it is reached at a public URL, as each of its template's exposures came to. Absent when empty, and empty while no agent's latest registration declares the tool. */
+  exposures: z.array(Exposure).optional(),
 });
 export type Listed = z.infer<typeof Listed>;
 

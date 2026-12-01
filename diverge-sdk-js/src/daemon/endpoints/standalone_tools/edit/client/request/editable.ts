@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { Identity } from "../../../../../../daemon/agent_log/identity.js";
+import { Expose } from "../../../../../../daemon/expose/expose.js";
 import { FuseMount } from "../../../../../../daemon/endpoints/agents/create/client/request/fuse_mount.js";
 import { VolumeMount } from "../../../../../../daemon/endpoints/agents/create/client/request/volume_mount.js";
 
@@ -26,5 +27,7 @@ export const Editable = z.strictObject({
   fuse_file_mounts: z.array(FuseMount),
   /** Directories of providers' volumes served live over FUSE, after the template's own. */
   fuse_directory_mounts: z.array(FuseMount),
+  /** What of the tool is reached at a public URL beside what its template exposes. A result that differs is taken whether the tool's container is running or not. */
+  expose: z.array(Expose),
 });
 export type Editable = z.infer<typeof Editable>;

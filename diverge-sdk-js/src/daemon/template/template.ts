@@ -61,6 +61,8 @@ export interface Template {
   readonly provider?: Provider | undefined;
   readonly fuse_file_mounts?: readonly FuseMount[] | undefined;
   readonly fuse_directory_mounts?: readonly FuseMount[] | undefined;
+  /** A tool template's alone: what it exposes. */
+  readonly expose?: readonly unknown[] | undefined;
   readonly [member: string]: unknown;
 }
 
@@ -88,16 +90,17 @@ export function hashedProvider(provider: Provider | undefined): Provider | undef
  * The template as its id hashes it: the same, with the image's
  * references absent, and every member the daemon leaves out when
  * empty left out — the provider's `volume_mounts`, either list of
- * FUSE mounts, a FUSE mount's `route` — so that an empty list and an
+ * FUSE mounts, a tool template's `expose`, a FUSE mount's `route` — so that an empty list and an
  * absent one are one template. A template that names no provider and
  * no mount hashes as it did before those members were.
  */
 export function hashed<T extends Template>(template: T): T {
-  const { provider, fuse_file_mounts, fuse_directory_mounts, ...rest } = template;
+  const { provider, fuse_file_mounts, fuse_directory_mounts, expose, ...rest } = template;
   const named = {
     provider: hashedProvider(provider),
     fuse_file_mounts: hashedMounts(fuse_file_mounts),
     fuse_directory_mounts: hashedMounts(fuse_directory_mounts),
+    expose: expose === undefined || expose.length === 0 ? undefined : expose,
   };
   const present = Object.fromEntries(Object.entries(named).filter(([, value]) => value !== undefined));
   return { ...rest, ...present, image: hashedImage(template.image) } as T;
