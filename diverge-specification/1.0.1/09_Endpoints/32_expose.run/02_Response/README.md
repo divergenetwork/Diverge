@@ -18,9 +18,8 @@ scope follows the finish.
 
 - **The sequence.** Exactly one response precedes the response
   finish. The byte `0` is the exposed response: the scope stays open,
-  and the finish follows the client's cancel, the end of the client's
-  connection, or, where the request named a container, the end of
-  that container's run. The byte `1`, the byte `2` and the byte `3`
+  and the finish follows the client's cancel or the end of the
+  client's connection. The byte `1`, the byte `2` and the byte `3`
   are refusals: the finish follows each, and nothing is exposed. A
   response finish that no response precedes states that the request
   was not served, as [Endpoints](../../) provides.
@@ -31,10 +30,7 @@ scope follows the finish.
   that byte, exactly one JSON value in the form defined on the
   [volumes.list response](../../04_volumes.list/02_Response/) page.
   The value is `{"kind":"invalid"}` for a `path` that does not
-  satisfy the path rule and for a container that is an agent's. The
-  value is `{"kind":"missing"}` for a container the client is not
-  running and for an id under which the server is running no
-  container.
+  satisfy the path rule. This revision states no other value.
 - **Unsupported.** A payload that is the byte `2` and nothing else
   states that the server does not hold out
   [`expose`](../../../06_Capabilities/#expose). Bytes after it are

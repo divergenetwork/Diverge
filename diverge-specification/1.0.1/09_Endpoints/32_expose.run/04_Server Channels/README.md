@@ -5,7 +5,7 @@ files:
 ---
 
 The server opens exactly one kind of channel on an expose run scope,
-and opens it only where the request of the scope named no container.
+once for each HTTP request it forwards.
 Its channel request carries no tag: the payload is the request
 itself, as JSON.
 

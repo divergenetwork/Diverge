@@ -3,7 +3,7 @@ summary: 'No tag: the server forwards one HTTP request it received at the exposu
 ---
 
 The server opens this channel when it receives an HTTP request at the
-URL of an exposure whose request named no container, or at a URL
+URL of an exposure, or at a URL
 beneath it. It is the server's half of the request; the client's half
 is a [request](../../03_Client%20Channels/01_Request/) channel the
 client opens, quoting the same id.

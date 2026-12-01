@@ -11,9 +11,9 @@ The client ends the scope by opening this channel. The server answers with the c
   [Response](02_Response/) states
   the sequence.
 - **The effect.** When the server receives the channel request, it
-  drops every request to the exposure that is in flight: it closes
-  the caller's connection, an upgraded connection included, and it
-  ends the request at the container's door where one is open. The
+  drops every request to the exposure that is in flight, answering
+  each caller as
+  [A request not served](../../#a-request-not-served) states. The
   server ceases to forward to the exposure, and sends the response
   finish of the scope. The server reads no further channel request on
   the scope.
