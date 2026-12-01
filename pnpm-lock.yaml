@@ -8,21 +8,6 @@ importers:
 
   .: {}
 
-  diverge-landing-web:
-    dependencies:
-      '@fontsource/cascadia-code':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource/inclusive-sans':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource/young-serif':
-        specifier: ^5.3.0
-        version: 5.3.0
-      astro:
-        specifier: ^7.2.4
-        version: 7.2.4(@astrojs/markdown-remark@7.2.4)(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)(@types/node@25.5.0)(jiti@2.7.0)
-
   diverge-provider-web:
     dependencies:
       '@astrojs/mdx':

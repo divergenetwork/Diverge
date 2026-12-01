@@ -1,5 +1,4 @@
 packages:
-  - diverge-landing-web
   - diverge-provider-web
   - diverge-sdk-js
   - diverge-viewer
