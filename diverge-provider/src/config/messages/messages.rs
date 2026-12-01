@@ -11,9 +11,9 @@ use serde::{Deserialize, Serialize};
 /// 1. **Both there, by the document or by default.** A member the
 ///    section leaves out is its default — thirty messages, sixty
 ///    seconds — so `messages: {}` is a provider that relays at that
-///    rate. There is no unlimited provider: the section absent is no
-///    relaying at all, and the defaults are the section's, holding
-///    nowhere without it.
+///    rate. So is a document that never names the section: relaying
+///    is on until it is turned off, which is the section written
+///    `null`. There is no unlimited provider.
 /// 2. **Neither zero.** Both are at least `1`; a `0` is refused when
 ///    the file is read.
 /// 3. **Held out as is.** The two are the provider's

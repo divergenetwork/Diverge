@@ -427,6 +427,12 @@ where
                 });
             }
             ClientRequest::DaemonsAccept(_) => {
+                // The capability first: a provider that relays no
+                // daemon connections registers no acceptor.
+                if capabilities.connections.is_none() {
+                    scopes.spawn(endpoints::daemons::accept::unsupported(scope));
+                    continue;
+                }
                 let scope = match singles.daemons_accept.claim(scope) {
                     Ok(single) => single,
                     Err(scope) => {
@@ -441,6 +447,10 @@ where
                 });
             }
             ClientRequest::DaemonsConnect(frame) => {
+                if capabilities.connections.is_none() {
+                    scopes.spawn(endpoints::daemons::connect::unsupported(scope));
+                    continue;
+                }
                 let identity = Arc::clone(&client_identity);
                 let acceptors = Arc::clone(&acceptors);
                 scopes.spawn(async move {
@@ -448,6 +458,12 @@ where
                 });
             }
             ClientRequest::DaemonsList(_) => {
+                // The capability first: a provider that lists no
+                // identities reads no listables.
+                if capabilities.discovery.is_none() {
+                    scopes.spawn(endpoints::daemons::list::unsupported(scope));
+                    continue;
+                }
                 let scope = match singles.daemons_list.claim(scope) {
                     Ok(single) => single,
                     Err(scope) => {
@@ -495,6 +511,10 @@ where
                 });
             }
             ClientRequest::DaemonsAnnounce(frame) => {
+                if capabilities.discovery.is_none() {
+                    scopes.spawn(endpoints::daemons::announce::unsupported(scope));
+                    continue;
+                }
                 let scope = match singles.daemons_announce.claim(scope) {
                     Ok(single) => single,
                     Err(scope) => {

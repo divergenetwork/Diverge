@@ -44,7 +44,8 @@ use crate::protocol::singles::Single;
 ///    with the scope, and goes before its finish either way — see
 ///    [`Single`].
 ///
-/// Nothing fails: every provider serves the announce, and a request
+/// Nothing fails here: a provider that does not state `discovery`
+/// never reaches this, having answered `Unsupported`, and a request
 /// that decoded is a well-formed announcement. Announcing asks nothing
 /// of listening, of sending or of accepting, and none of them asks it.
 pub async fn handle(
@@ -89,6 +90,16 @@ pub async fn handle(
 /// An announce on a connection holding one open already: `AlreadyOpen`
 /// and the finish, and nothing else — see
 /// [the endpoints](diverge_sdk::provider::endpoints#one-open-at-a-time).
+/// The scope answered `Unsupported`, and finished: the provider does
+/// not state `discovery`, and nothing is announced. Nothing is
+/// entered among the listables, and no claim is taken.
+pub async fn unsupported(scope: ScopeHandle) {
+    let mut buffer = Vec::new();
+    response::Frame::Unsupported.encode(&mut Writer::new(&mut buffer)).unwrap_or_else(|never| match never {});
+    scope.send_response(&buffer).await;
+    scope.send_response_finish().await;
+}
+
 pub async fn refuse(scope: ScopeHandle) {
     let mut buffer = Vec::new();
     response::Frame::AlreadyOpen.encode(&mut Writer::new(&mut buffer)).unwrap_or_else(|never| match never {});

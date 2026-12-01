@@ -184,6 +184,13 @@ async fn send(scope: &ScopeHandle, frame: response::Frame<'_>) {
 }
 
 /// The error, then the finish.
+/// The scope answered `Unsupported`, and finished: the provider does
+/// not state `connections`, and no acceptor is looked for.
+pub async fn unsupported(scope: ScopeHandle) {
+    send(&scope, response::Frame::Unsupported).await;
+    scope.send_response_finish().await;
+}
+
 async fn refuse(scope: &ScopeHandle, error: Error) {
     send(scope, response::Frame::Error(error)).await;
     scope.send_response_finish().await;

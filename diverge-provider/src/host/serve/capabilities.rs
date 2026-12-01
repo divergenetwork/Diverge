@@ -1,6 +1,6 @@
 //! What this provider holds out, read off its configuration.
 
-use diverge_sdk::provider::endpoints::info::server::response::{BuildCapabilities, Capabilities, ContainersCapabilities, ExposeCapabilities, ImagesCapabilities, MessagesCapabilities, StoreCapabilities, VolumeCapabilities};
+use diverge_sdk::provider::endpoints::info::server::response::{BuildCapabilities, Capabilities, ContainersCapabilities, ConnectionsCapabilities, DiscoveryCapabilities, ExposeCapabilities, ImagesCapabilities, MessagesCapabilities, StoreCapabilities, VolumeCapabilities};
 use diverge_sdk::provider::endpoints::volumes::Mode;
 
 use crate::config::Config;
@@ -49,8 +49,14 @@ use crate::host::image_manager::manifest::host;
 ///   `fuse_serve`, `fuse_serve_many` and `mount_and_fuse_serve`, and
 ///   with it absent each of the three is `false`. Whether the
 ///   provider runs containers has no say in it.
-/// - `messages`: the `messages` section's rate, as it is written; the
-///   section absent, no object, and every listen and send answered
+/// - `discovery`: the `discovery` setting, `true` unless it was
+///   turned off; `false`, no object, and every announce and list
+///   answered `Unsupported`.
+/// - `connections`: the `connections` setting, the same way; `false`,
+///   no object, and every accept and connect answered `Unsupported`.
+/// - `messages`: the `messages` section's rate, as it is written, the
+///   default rate where the section was never written; the section
+///   turned off, no object, and every listen and send answered
 ///   `Unsupported`.
 /// - `expose`: the `expose` section is there, which is the
 ///   configuration's word on whether the host serves exposures at
@@ -68,6 +74,8 @@ pub fn capabilities(config: &Config) -> Capabilities {
         volumes_persistent: mode(config, Mode::Persistent, PERSISTENT),
         volumes_ephemeral: mode(config, Mode::Ephemeral, if served_ephemeral(config) { ANY } else { UNSERVED }),
         volumes_read_only: mode(config, Mode::ReadOnly, ANY),
+        discovery: config.discovery.then_some(DiscoveryCapabilities {}),
+        connections: config.connections.then_some(ConnectionsCapabilities {}),
         messages: config.messages.map(|messages| MessagesCapabilities { messages: messages.messages, seconds: messages.seconds }),
         expose: config.expose.is_some().then_some(ExposeCapabilities {}),
     }

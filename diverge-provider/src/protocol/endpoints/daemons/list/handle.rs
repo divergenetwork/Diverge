@@ -90,6 +90,14 @@ pub async fn handle(scope: Single<ScopeHandle>, listables: Arc<Listables>) {
 /// A daemons list on a connection holding one open already: `AlreadyOpen`
 /// and the finish, and nothing else — see
 /// [the endpoints](diverge_sdk::provider::endpoints#one-open-at-a-time).
+/// The scope answered `Unsupported`, and finished: the provider does
+/// not state `discovery`, and nothing is listed. The listables are
+/// not read, and no claim is taken.
+pub async fn unsupported(scope: ScopeHandle) {
+    send(&scope, &response::Frame::Unsupported).await;
+    scope.send_response_finish().await;
+}
+
 pub async fn refuse(scope: ScopeHandle) {
     send(&scope, &response::Frame::AlreadyOpen).await;
     scope.send_response_finish().await;
