@@ -22,7 +22,7 @@ use diverge_sdk::shared;
 
 use super::Error;
 use super::setting::{add, delete, hold, identities, line, number, read, set, write};
-use crate::arguments::{Authorized, Bytes, Containers, Expose, ExposePort, ExposeUrl, Fixed, FixedCommand, Identity, EphemeralFuse, ImageCacheDisk, Images, ImagesCapacity, ImagesPath, Incoming, Logging, Messages, Outgoing, Podman, Port, Rate, Registries, StoragePath, Stores, Volumes};
+use crate::arguments::{Authorized, Bytes, Connections, Containers, Discovery, Expose, ExposePort, ExposeUrl, Fixed, FixedCommand, Identity, EphemeralFuse, ImageCacheDisk, Images, ImagesCapacity, ImagesPath, Incoming, Logging, Messages, Outgoing, Podman, Port, Rate, Registries, StoragePath, Stores, Volumes};
 use crate::document::{self, Which};
 use crate::lifecycle::Program;
 
@@ -1099,6 +1099,52 @@ pub async fn logging(root: &Path, action: Logging) -> Result<(), Error> {
         Logging::Disable => {
             provider(root, |config| {
                 config.logging = false;
+                Ok(())
+            })
+            .await
+        }
+    }
+}
+
+/// `provider discovery enabled|enable|disable`: the one boolean, read
+/// as it is in effect — `true` where it was never written — and
+/// written whole, as [`logging`] is. `enable` and `disable` hold the
+/// provider's lock and are refused while it runs.
+pub async fn discovery(root: &Path, action: Discovery) -> Result<(), Error> {
+    match action {
+        Discovery::Enabled => line(&read::<Config>(root, Which::Provider).await?.discovery).await,
+        Discovery::Enable => {
+            provider(root, |config| {
+                config.discovery = true;
+                Ok(())
+            })
+            .await
+        }
+        Discovery::Disable => {
+            provider(root, |config| {
+                config.discovery = false;
+                Ok(())
+            })
+            .await
+        }
+    }
+}
+
+/// `provider connections enabled|enable|disable`: the one boolean,
+/// read and written as [`discovery`] is.
+pub async fn connections(root: &Path, action: Connections) -> Result<(), Error> {
+    match action {
+        Connections::Enabled => line(&read::<Config>(root, Which::Provider).await?.connections).await,
+        Connections::Enable => {
+            provider(root, |config| {
+                config.connections = true;
+                Ok(())
+            })
+            .await
+        }
+        Connections::Disable => {
+            provider(root, |config| {
+                config.connections = false;
                 Ok(())
             })
             .await
