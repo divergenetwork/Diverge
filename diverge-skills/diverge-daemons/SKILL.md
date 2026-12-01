@@ -108,7 +108,9 @@ always present), `accept_daemons`, `messageable`, `enabled`, `description`, `tag
   `store`, there when it keeps a Store, with `build` there when it builds and naming the `platforms` it
   builds for; and `registries`, the registries it pulls from), `volumes_persistent` / `volumes_ephemeral` /
   `volumes_read_only` (each an object of `create`, `mount`, `fuse_serve`, `mount_many`, `fuse_serve_many`,
-  `mount_and_fuse_serve`), `messages` (present only when the provider relays direct messages), and `expose`
+  `mount_and_fuse_serve`), `discovery` (an empty object, present only when daemons may be announced and
+  listed there), `connections` (an empty object, present only when the provider relays connections between
+  daemons), `messages` (present only when the provider relays direct messages), and `expose`
   (an empty object, present only when the provider serves frontends and APIs to the public). A member
   absent is the capability absent. The daemon asks a provider nothing its capabilities exclude.
 - `capacity` is the provider's latest answer, polled every ten seconds (fixed; not configurable):
@@ -203,6 +205,12 @@ both announced and accepting there. For another daemon to **message** this one w
 `providers daemons message`, it must be both announced and messageable there. A daemon **sends** messages
 through any connected provider that relays them, whatever its own three settings are.
 
+The provider must offer each: announcing and listing need its `discovery` capability, accepting and
+connecting its `connections` capability, and messages its `messages` capability (see `capabilities` in
+`providers get`). A record's setting asks for nothing on a provider that lacks the capability: with no
+`discovery` the daemon is not listed there and lists nobody, and with no `connections` no daemon reaches it
+there.
+
 The `announcement` is not the record's `description`: the description is your own note about the
 provider and is never sent anywhere. There is no daemon-wide description any more, and no
 `accept_daemons` among the daemon's settings: both are per provider record, changed by `providers edit` with no
@@ -235,8 +243,8 @@ diverge run providers daemons list
 ### Direct messages
 
 A daemon can send another party an opaque message through a shared provider. Neither the daemon nor the
-provider reads the body. This needs the provider to relay messages at all (`messages:` in
-the provider's settings, `diverge provider messages enable`; without it both requests are answered unsupported).
+provider reads the body. This needs the provider to relay messages at all (on by default;
+`diverge provider messages disable` turns it off, and then both requests are answered unsupported).
 
 - **To receive**, a daemon's record of the provider must have `messageable: true`.
 - **To be found by a sender's `providers daemons message`**, the receiver must also be announced there

@@ -13,6 +13,7 @@ files:
 [3][identity, postcard …]                                         per listen opened, after the identity was added
 [4][identity, postcard …]                                         per listen closed, after the identity was added
 [5]                                                               once, alone: a listing is open on the connection already
+[6]                                                               once, alone: the server lists no identity
 ```
 
 - **The sequence.** Zero or more responses of the byte `0` followed
@@ -24,7 +25,7 @@ files:
   identity, as listed identities come to listen and stop. The response
   finish follows the last of them, when the client cancels or the
   client's connection ends. Or: exactly one response of the byte `5`
-  and nothing else, and the response finish. The server sends no
+  or `6` and nothing else, and the response finish. The server sends no
   response of the byte `1`, `3` or `4` before the byte `2`.
 - **The item.** A payload whose first byte is `0` or `1` carries one
   item after that byte, running to the end of the payload. The item is
@@ -94,15 +95,20 @@ files:
   states that a daemons.list scope is open on the connection already, as
   [One open at a time](../../#one-open-at-a-time) provides. It
   is the only response of the scope, sent before anything is listed;
-  bytes after it are not read. It is the only response of this
-  endpoint that refuses.
+  bytes after it are not read.
+- **Unsupported.** A payload that is the byte `6` and nothing else
+  states that the server holds out no
+  [`discovery`](../../../06_Capabilities/#discovery) object and lists
+  no identity. It is the only response of the scope, sent before
+  anything is listed; bytes after it are not read. The bytes `5` and
+  `6` are the two responses of this endpoint that refuse.
 - **Order.** The order of the identities is not prescribed. A client
   reads nothing into the position of an identity.
 - **A finish with nothing before it.** The request was not served, as
   [Endpoints](../../) provides, or the client cancelled before the
   server had sent anything. The server does not say which.
 - **Malformed.** A payload with no byte, a payload whose first byte
-  is none of `0` to `5`, a payload whose bytes after `0` or `1` do not
+  is none of `0` to `6`, a payload whose bytes after `0` or `1` do not
   decode as one item, its announcement, its IP, its address and its
   `listening` among them, and a payload whose bytes after `3` or `4` do
   not decode as one identity are malformed.

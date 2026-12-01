@@ -21,8 +21,9 @@ daemons.announce scope open at a time, as
 - **The channels.** The client opens the one channel of
   [Client Channels](03_Client%20Channels/), the cancel.
   The server opens no channel on a daemons.announce scope.
-- **No capability.** Every server serves this endpoint, and no
-  capability governs it.
+- **The capability.** A server that holds out no
+  [`discovery`](../../06_Capabilities/#discovery) object answers the
+  request as that section states.
 
 ## The order
 
@@ -33,7 +34,9 @@ daemons.announce scope open at a time, as
    A request read while a daemons.announce scope is open on the same
    connection is answered by exactly one response, the byte `0`, and
    the response finish; the scope open already and its announcement
-   are unchanged.
+   are unchanged. A server that holds out no `discovery` object
+   answers exactly one response, the byte `1`, and the response
+   finish; the server lists nothing for it.
 2. **The server lists the identity.** The server enters the identity
    of the connection, as the [authorization](../../04_Authorization/)
    established it, in the listing, with the announcement of the

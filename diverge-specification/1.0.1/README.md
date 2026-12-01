@@ -1,7 +1,7 @@
 ---
 version: 1.0.1
 repository: https://github.com/divergenetwork/Diverge
-commit: 046591ef310a013aa846b22351ee3495746f1748
+commit: bf5dc5c719acddcb2446733b99004acb00b332c8
 ---
 
 # The Diverge Provider Protocol, 1.0.1

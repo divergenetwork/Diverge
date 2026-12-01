@@ -27,6 +27,9 @@ acceptor or the connector.
   [Client Channels](03_Client%20Channels/) defines; the
   server opens the one channel that
   [Server Channels](04_Server%20Channels/) defines.
+- **The capability.** A server that holds out no
+  [`connections`](../../06_Capabilities/#connections) object answers
+  the request as that section states.
 
 ## The order
 
@@ -35,7 +38,10 @@ acceptor or the connector.
    as [Endpoints](../) provides. A request read while an
    accept scope is open on the same connection is answered by exactly
    one response, the byte `2`, and the finish, as
-   [One open at a time](../#one-open-at-a-time) provides.
+   [One open at a time](../#one-open-at-a-time) provides. A server
+   that holds out no `connections` object answers exactly one
+   response, the byte `3`, and the finish; the server takes no
+   further step.
 2. **The server takes the identity.** The identity of the connection
    on which the scope was opened, as the
    [authorization](../../04_Authorization/) established it, is the identity

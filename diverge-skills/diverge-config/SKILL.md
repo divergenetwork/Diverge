@@ -258,7 +258,7 @@ diverge provider images capacity_used                       # {"capacity":…,"u
 ### messages
 
 ```bash
-diverge provider messages enabled
+diverge provider messages enabled                           # true or false; true by default
 diverge provider messages enable                            # 30 messages per sending identity in every 60 seconds
 diverge provider messages disable
 diverge provider messages messages get                      # 30, or null while disabled
@@ -267,7 +267,8 @@ diverge provider messages seconds get                       # 60, or null while 
 diverge provider messages seconds set 30
 ```
 
-- Messages are direct messages between the daemons connected to the provider. Disabled, none is relayed.
+- Messages are direct messages between the daemons connected to the provider. They are relayed by default,
+  at 30 per sending identity in every 60 seconds. Disabled, none is relayed.
 - `messages` is the count and `seconds` the window; each is 1 or more.
 
 ### expose
@@ -300,6 +301,26 @@ diverge provider expose port set 15080
 - The provider removes any `diverge.network` header the outside caller sent and hands each request to the
   daemon that exposed the tool. That daemon marks the caller `public` and sends the request to the tool,
   which does its own authentication.
+
+### discovery and connections
+
+```bash
+diverge provider discovery enabled                          # true or false; true by default
+diverge provider discovery enable
+diverge provider discovery disable
+diverge provider connections enabled                        # true or false; true by default
+diverge provider connections enable
+diverge provider connections disable
+```
+
+- `discovery`: whether a daemon connected to the provider may announce itself there and list the others
+  that have. Disabled, nobody is announced or listed, and no daemon finds another through this provider.
+- `connections`: whether the provider relays a connection from one daemon to another. Disabled, no daemon
+  reaches another, or the tools it serves, through this provider.
+- The two are independent of each other and of `messages`. But a daemon finds the daemon it connects to or
+  messages through the provider's listing, so with `discovery` disabled a Diverge daemon neither connects
+  nor sends a message through this provider, whatever the other two say.
+- Each `enable` and `disable` is refused while the provider runs: stop it first.
 
 ### logging
 

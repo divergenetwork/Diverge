@@ -44,7 +44,9 @@ at most one daemons.list scope open at a time, as
 
 1. **The server reads the request.** A request whose payload has no
    byte is not a request of any endpoint, as [Endpoints](../)
-   provides.
+   provides. A server that holds out no `discovery` object answers
+   exactly one response, the byte `6`, and the response finish; the
+   server takes no further step.
 2. **The server sends the listing.** The server sends every identity
    in the listing, one response each, the byte `0` followed by the
    identity, its announcement, its IP, its address and whether it
@@ -80,5 +82,9 @@ at most one daemons.list scope open at a time, as
 - **An empty listing.** The byte `2` with no response before it
   states that no identity is in the listing. An empty listing is not
   an error.
-- **No error.** This endpoint defines no error and no refusal. Every
-  server serves it, and no capability governs it.
+- **The capability.** A server that holds out no
+  [`discovery`](../../06_Capabilities/#discovery) object answers the
+  request as that section states.
+- **No error.** This endpoint defines no error. The two refusals are
+  the byte `5`, as [One open at a time](../#one-open-at-a-time)
+  provides, and the byte `6`.

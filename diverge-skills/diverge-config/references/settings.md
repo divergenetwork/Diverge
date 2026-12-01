@@ -78,11 +78,18 @@ volume and is not told it exists. An empty list is nobody.
 | `images path` | inside the config root | Where the Store is kept. Changing it moves the Store. |
 | `images capacity` | `34359738368` (32 GiB) | The most the Store may hold, every piece counted once. A push or build that would pass it is refused as insufficient capacity. Nothing a client owns is ever evicted. |
 
-### messages (off by default)
+### discovery and connections (on by default)
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `messages` | disabled | Whether the provider relays direct messages between the daemons connected to it. Disabled, it relays none, and `providers daemons listen` and `message` are answered unsupported. |
+| `discovery` | enabled | Whether a daemon connected to the provider may announce itself there and list the others that have. Disabled, both are answered unsupported, and no daemon finds another through the provider. |
+| `connections` | enabled | Whether the provider relays a connection from one daemon to another. Disabled, accepting and connecting are answered unsupported, and no daemon reaches another through the provider. |
+
+### messages (on by default)
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `messages` | enabled | Whether the provider relays direct messages between the daemons connected to it. Disabled, it relays none, and `providers daemons listen` and `message` are answered unsupported. |
 | `messages messages` | `30` | The most sends one identity makes in one window. At least `1`. |
 | `messages seconds` | `60` | The length of one window, in seconds. At least `1`. |
 

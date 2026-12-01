@@ -2,6 +2,8 @@
 summary: 'The parts of the Endpoints layer a server holds out, stated in the capabilities object of its info response: running containers, the Store, the registries it pulls from, and each volume mode with what may hold a volume of it; and, for every capability, the endpoints it governs and exactly what the server sends for a request past a capability it does not hold out.'
 files:
   capabilities: diverge-sdk-rs/src/provider/endpoints/info/server/response/capabilities.rs
+  discovery_capabilities: diverge-sdk-rs/src/provider/endpoints/info/server/response/discovery_capabilities.rs
+  connections_capabilities: diverge-sdk-rs/src/provider/endpoints/info/server/response/connections_capabilities.rs
   messages_capabilities: diverge-sdk-rs/src/provider/endpoints/info/server/response/messages_capabilities.rs
   expose_capabilities: diverge-sdk-rs/src/provider/endpoints/info/server/response/expose_capabilities.rs
   volume_capabilities: diverge-sdk-rs/src/provider/endpoints/info/server/response/volume_capabilities.rs
@@ -11,7 +13,8 @@ A server serves every endpoint of the [Endpoints](../09_Endpoints/)
 layer: it reads every request and answers it as that layer provides.
 Some of what a request may ask, a server may not do: run
 containers, keep the Store, pull from a registry, keep volumes of a mode, let more
-than one party hold a volume at once. Each such part is a
+than one party hold a volume at once, list the identities announced on
+it, relay a daemon connection, relay a message, expose. Each such part is a
 **capability**. The server states the capabilities it holds out in
 the `capabilities` object of its [info](../09_Endpoints/23_info/) response,
 and this layer defines that object and binds the server by it: for
@@ -60,6 +63,8 @@ define.
 | `volumes_persistent` | object, [the mode object](#the-mode-object) | every member `false`: no volume of the mode | the eleven volume endpoints, and the volume mounts of the two runs, for a volume whose `mode` is `persistent` |
 | `volumes_ephemeral` | object, [the mode object](#the-mode-object) | every member `false`: no volume of the mode | the same, for a volume whose `mode` is `ephemeral` |
 | `volumes_read_only` | object, [the mode object](#the-mode-object) | every member `false`: no volume of the mode | the same, for a volume whose `mode` is `read_only` |
+| `discovery` | object, [the discovery object](#discovery) | no object: no identity is announced or listed | [daemons.announce](../09_Endpoints/30_daemons.announce/) and [daemons.list](../09_Endpoints/27_daemons.list/) |
+| `connections` | object, [the connections object](#connections) | no object: no daemon connection is relayed | [daemons.accept](../09_Endpoints/25_daemons.accept/) and [daemons.connect](../09_Endpoints/26_daemons.connect/) |
 | `messages` | object, [the messages object](#messages) | no object: no message is relayed | [daemons.listen](../09_Endpoints/28_daemons.listen/) and [daemons.message](../09_Endpoints/29_daemons.message/) |
 | `expose` | object, [the expose object](#expose) | no object: nothing is exposed | [expose.url](../09_Endpoints/31_expose.url/) and [expose.run](../09_Endpoints/32_expose.run/) |
 
@@ -249,6 +254,78 @@ every registry the server pulls from is in the array.
   client's Store or from the client, and a push's image from the
   client, as [Image sources](../09_Endpoints/#image-sources) states, and
   from no registry.
+
+## `discovery`
+
+The server lists the identities that announce themselves on it, as
+the pages of [daemons.announce](../09_Endpoints/30_daemons.announce/)
+and [daemons.list](../09_Endpoints/27_daemons.list/) define.
+
+- **The object.** The object has no member. A server that lists
+  identities holds out the object, `{}`. An object with a member is
+  malformed.
+- **Held out.** The server serves
+  [daemons.announce](../09_Endpoints/30_daemons.announce/) and
+  [daemons.list](../09_Endpoints/27_daemons.list/) as their pages
+  state.
+- **Not held out.** The server lists no identity. The server answers:
+  - a [daemons.announce](../09_Endpoints/30_daemons.announce/)
+    request with exactly one response, the byte `1` and nothing else,
+    and the response finish; it enters no identity in a listing;
+  - a [daemons.list](../09_Endpoints/27_daemons.list/) request with
+    exactly one response, the byte `6` and nothing else, and the
+    response finish; it sends no identity and no byte `2`.
+- **Both endpoints.** The object governs the two endpoints together.
+  No server serves exactly one of the two.
+- **Independent.** The object states nothing about
+  [`connections`](#connections) or [`messages`](#messages). A server
+  holds out any of the three objects without the others. A server
+  that holds out `connections` or `messages` and no `discovery`
+  serves a request that names an identity, and lists no identity for
+  a client to name.
+
+The object is defined by
+`diverge-sdk-rs/src/provider/endpoints/info/server/response/discovery_capabilities.rs`:
+
+```rust
+{{ discovery_capabilities }}
+```
+
+## `connections`
+
+The server relays a daemon connection between two identities
+connected to it, as the pages of
+[daemons.accept](../09_Endpoints/25_daemons.accept/) and
+[daemons.connect](../09_Endpoints/26_daemons.connect/) define.
+
+- **The object.** The object has no member. A server that relays
+  daemon connections holds out the object, `{}`. An object with a
+  member is malformed.
+- **Held out.** The server serves
+  [daemons.accept](../09_Endpoints/25_daemons.accept/) and
+  [daemons.connect](../09_Endpoints/26_daemons.connect/) as their
+  pages state.
+- **Not held out.** The server relays no daemon connection. The
+  server answers:
+  - a [daemons.accept](../09_Endpoints/25_daemons.accept/) request
+    with exactly one response, the byte `3` and nothing else, and the
+    response finish; it holds no accept scope open under the identity;
+  - a [daemons.connect](../09_Endpoints/26_daemons.connect/) request
+    with exactly one response, the byte `3` and nothing else, and the
+    response finish; it looks up no acceptor and announces no
+    connection.
+- **Both endpoints.** The object governs the two endpoints together.
+  No server serves exactly one of the two.
+- **Independent.** The object states nothing about
+  [`discovery`](#discovery) or [`messages`](#messages). A server holds
+  out any of the three objects without the others.
+
+The object is defined by
+`diverge-sdk-rs/src/provider/endpoints/info/server/response/connections_capabilities.rs`:
+
+```rust
+{{ connections_capabilities }}
+```
 
 ## `messages`
 
