@@ -25,6 +25,7 @@ pub fn holds(standing: &Standing, action: Over) -> bool {
         return true;
     }
     standing.attached_dependency_tools_hold(action)
+        || standing.own_dependency_tools_hold(action)
         || standing
             .dependency_tools()
             .any(|permission| matches!(permission, Permission::Over { actions, .. } if actions.contains(&action)))
@@ -37,6 +38,7 @@ pub fn over(standing: &Standing, action: Over, facts: &Facts<'_>) -> bool {
         return true;
     }
     standing.attached_dependency_tool(action, facts.tool.id)
+        || standing.own_dependency_tool(action, facts.tool.id)
         || standing.dependency_tools().any(|permission| match permission {
             Permission::Over { actions, within } => actions.contains(&action) && reaches(within, facts),
             Permission::Tags { .. } => false,
@@ -50,6 +52,7 @@ pub fn holds_tagging(standing: &Standing, action: Tagging) -> bool {
         return true;
     }
     standing.attached_dependency_tools_tagging_hold(action)
+        || standing.own_dependency_tools_tagging_hold(action)
         || standing
             .dependency_tools()
             .any(|permission| matches!(permission, Permission::Tags { actions, .. } if actions.contains(&action)))
@@ -62,6 +65,7 @@ pub fn tagging(standing: &Standing, action: Tagging, facts: &Facts<'_>, tags: &[
         return true;
     }
     standing.attached_dependency_tool_tagging(action, facts.tool.id, tags)
+        || standing.own_dependency_tool_tagging(action, facts.tool.id, tags)
         || standing.dependency_tools().any(|permission| match permission {
             Permission::Tags {
                 actions,

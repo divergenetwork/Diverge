@@ -23,6 +23,8 @@ pub struct Fixed {
     pub grants: Vec<Grant>,
     /// The actions held within `attached`, kind by kind, in no order.
     pub attached: grant::Attached,
+    /// The actions it holds within `self`, kind by kind.
+    pub own: grant::Own,
 }
 
 impl Fixed {
@@ -32,6 +34,7 @@ impl Fixed {
             creator,
             grants: converted.grants,
             attached: converted.attached,
+            own: converted.own,
         }
     }
 }

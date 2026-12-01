@@ -14,10 +14,24 @@ use crate::shared::permission::Tags;
 /// How far a grant over standalone tools reaches: every one there is, the
 /// standalone tools attached to the agent holding the grant, the standalone tools
 /// listed, or only those the [`Tags`] let through. Flat on the wire:
-/// the string `"any"`, the string `"attached"`, the object
-/// `{"tools":[…]}`, or the tags object as it is. No word is an
-/// object, and neither object decodes as the other, so the four shapes
-/// never collide; a string that is neither word does not decode.
+/// the string `"any"`, the string `"attached"`, the string `"self"`,
+/// the object `{"tools":[…]}`, or the tags object as it is. No word
+/// is an object, and neither object decodes as the other, so the five
+/// shapes never collide; a string that is none of the words does not
+/// decode.
+///
+/// # `self` is the standalone tool that holds the grant
+///
+/// The word names nothing and reaches exactly one record: the
+/// standalone tool whose container declared the grant. Held by a
+/// standalone tool's container, it reaches that tool and no other,
+/// whatever its tags or its attachments, judged at every request.
+/// Held by any other container — an agent's, or a tool's of the other
+/// kind — it reaches nothing. It is not `attached`: a container is
+/// not attached to itself. It is a reach as any is, of an
+/// [`Over`](super::Over) grant and of a tagging grant alike. See
+/// [`agents::Within`](crate::shared::permission::agents::Within) for
+/// the same word of an agent.
 ///
 /// # `attached` is the standalone tools attached to the agent
 ///
@@ -43,6 +57,8 @@ pub enum Within {
     Any,
     /// The standalone tools attached to the agent: the string `"attached"`.
     Attached,
+    /// The standalone tool that holds the grant: the string `"self"`.
+    Itself,
     /// Exactly the standalone tools listed: the object `{"tools":[…]}`.
     Tools(Vec<Key>),
     /// Only the standalone tools the tags let through, as a test.
@@ -60,18 +76,21 @@ impl Serialize for Within {
         match self {
             Within::Any => serializer.serialize_str("any"),
             Within::Attached => serializer.serialize_str("attached"),
+            Within::Itself => serializer.serialize_str("self"),
             Within::Tools(tools) => ListedRef { tools }.serialize(serializer),
             Within::Only(only) => only.serialize(serializer),
         }
     }
 }
 
-/// The two words, so that each is read as a word and not as tags.
+/// The three words, so that each is read as a word and not as tags.
 #[derive(Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum Word {
     Any,
     Attached,
+    #[serde(rename = "self")]
+    Itself,
 }
 
 /// The three shapes, tried in order: a word, then the list — the
@@ -91,13 +110,14 @@ impl<'de> Deserialize<'de> for Within {
         Ok(match Repr::deserialize(deserializer)? {
             Repr::Word(Word::Any) => Within::Any,
             Repr::Word(Word::Attached) => Within::Attached,
+            Repr::Word(Word::Itself) => Within::Itself,
             Repr::Listed(listed) => Within::Tools(listed.tools),
             Repr::Only(only) => Within::Only(only),
         })
     }
 }
 
-/// The four shapes as a schema: one of the words, the list, or the
+/// The five shapes as a schema: one of the words, the list, or the
 /// tags' own. Written by hand because the derive follows a derived
 /// serde and this type's serde is its own.
 impl JsonSchema for Within {
@@ -116,6 +136,7 @@ impl JsonSchema for Within {
             "anyOf": [
                 { "type": "string", "const": "any" },
                 { "type": "string", "const": "attached" },
+                { "type": "string", "const": "self" },
                 listed,
                 only
             ]

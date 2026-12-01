@@ -11,7 +11,9 @@ use crate::shared::permission::{self, Tags, Within};
 /// from them, since no grant of the daemon's own can say it, the
 /// actions held within `attached`, kind by kind, ordinary and
 /// tagging, which the daemon
-/// judges by what is attached to the container: see [`Attached`].
+/// judges by what is attached to the container: see [`Attached`];
+/// and the actions held within `self`, which it judges by which
+/// record the container is of: see [`Own`].
 /// `never_active` is a daemon grant of its own, its filter
 /// `{"active": "never"}`. Nothing is widened: a filter naming records
 /// reaches those records and nothing else, a filter of tags alone
@@ -24,6 +26,37 @@ pub struct Converted {
     pub grants: Vec<Grant>,
     /// The actions held within `attached`, kind by kind.
     pub attached: Attached,
+    /// The actions held within `self`, kind by kind.
+    pub own: Own,
+}
+
+/// The actions a container's declaration holds within `self`, one
+/// list for each kind a container can be. The rules:
+///
+/// 1. **The container's own record.** The word reaches the one record
+///    the container is of: an agent's container its agent, a
+///    standalone tool's its tool, a dependency tool's its tool.
+/// 2. **Nothing of another kind.** An agent that declares `self` over
+///    a tool kind, and a tool that declares it over agents or over the
+///    other tool kind, holds actions that reach nothing: the lists are
+///    kept as declared, and which record the container is of is the
+///    daemon's to know.
+/// 3. **Tagging the same way**, kept with the tags it may touch: see
+///    [`Tagged`].
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Own {
+    /// Over agents.
+    pub agents: Vec<agents::Over>,
+    /// Over standalone tools.
+    pub standalone_tools: Vec<standalone_tools::Over>,
+    /// Over dependency tools.
+    pub dependency_tools: Vec<dependency_tools::Over>,
+    /// Tagging agents.
+    pub agents_tagging: Vec<Tagged>,
+    /// Tagging standalone tools.
+    pub standalone_tools_tagging: Vec<Tagged>,
+    /// Tagging dependency tools.
+    pub dependency_tools_tagging: Vec<Tagged>,
 }
 
 /// The actions a container's declaration holds within `attached`, one
@@ -88,7 +121,7 @@ impl From<Vec<permission::Grant>> for Converted {
     fn from(grants: Vec<permission::Grant>) -> Self {
         let mut converted = Converted::default();
         for grant in grants {
-            if let Some(grant) = daemon_grant(grant, &mut converted.attached) {
+            if let Some(grant) = daemon_grant(grant, &mut converted.attached, &mut converted.own) {
                 converted.grants.push(grant);
             }
         }
@@ -97,9 +130,10 @@ impl From<Vec<permission::Grant>> for Converted {
 }
 
 /// The daemon's grant a shared grant is, or — for a grant within
-/// `attached`, which no daemon grant can say — `None`, the actions it
-/// holds added to `attached` to be judged apart.
-fn daemon_grant(grant: permission::Grant, attached: &mut Attached) -> Option<Grant> {
+/// `attached` or within `self`, which no daemon grant can say —
+/// `None`, the actions it holds added to `attached` or to `own` to be
+/// judged apart.
+fn daemon_grant(grant: permission::Grant, attached: &mut Attached, own: &mut Own) -> Option<Grant> {
     Some(match grant {
         permission::Grant::Agents(permission) => Grant::Agents(match permission {
             permission::agents::Permission::Make(makes) => agents::Permission::Make(makes),
@@ -108,6 +142,10 @@ fn daemon_grant(grant: permission::Grant, attached: &mut Attached) -> Option<Gra
                     permission::agents::Within::Any => Within::Any,
                     permission::agents::Within::Attached => {
                         attached.agents.extend(actions);
+                        return None;
+                    }
+                    permission::agents::Within::Itself => {
+                        own.agents.extend(actions);
                         return None;
                     }
                     permission::agents::Within::Agents(agents) => agents_within(permission::Reach::Listed(permission::agents::Listed { agents })),
@@ -121,6 +159,10 @@ fn daemon_grant(grant: permission::Grant, attached: &mut Attached) -> Option<Gra
                     permission::agents::Within::Any => Within::Any,
                     permission::agents::Within::Attached => {
                         attached.agents_tagging.push(Tagged { actions, tags });
+                        return None;
+                    }
+                    permission::agents::Within::Itself => {
+                        own.agents_tagging.push(Tagged { actions, tags });
                         return None;
                     }
                     permission::agents::Within::Agents(agents) => agents_within(permission::Reach::Listed(permission::agents::Listed { agents })),
@@ -151,6 +193,10 @@ fn daemon_grant(grant: permission::Grant, attached: &mut Attached) -> Option<Gra
                         attached.standalone_tools.extend(actions);
                         return None;
                     }
+                    permission::standalone_tools::Within::Itself => {
+                        own.standalone_tools.extend(actions);
+                        return None;
+                    }
                     permission::standalone_tools::Within::Tools(tools) => standalone_tools_within(permission::Reach::Listed(permission::standalone_tools::Listed { tools })),
                     permission::standalone_tools::Within::Only(tags) => standalone_tools_within(permission::Reach::Tags(tags)),
                 };
@@ -161,6 +207,10 @@ fn daemon_grant(grant: permission::Grant, attached: &mut Attached) -> Option<Gra
                     permission::standalone_tools::Within::Any => Within::Any,
                     permission::standalone_tools::Within::Attached => {
                         attached.standalone_tools_tagging.push(Tagged { actions, tags });
+                        return None;
+                    }
+                    permission::standalone_tools::Within::Itself => {
+                        own.standalone_tools_tagging.push(Tagged { actions, tags });
                         return None;
                     }
                     permission::standalone_tools::Within::Tools(tools) => standalone_tools_within(permission::Reach::Listed(permission::standalone_tools::Listed { tools })),
@@ -227,6 +277,10 @@ fn daemon_grant(grant: permission::Grant, attached: &mut Attached) -> Option<Gra
                         attached.dependency_tools.extend(actions);
                         return None;
                     }
+                    permission::dependency_tools::Within::Itself => {
+                        own.dependency_tools.extend(actions);
+                        return None;
+                    }
                     permission::dependency_tools::Within::Tools(tools) => dependency_tools_within(permission::Reach::Listed(permission::dependency_tools::Listed { tools })),
                     permission::dependency_tools::Within::Only(tags) => dependency_tools_within(permission::Reach::Tags(tags)),
                 };
@@ -237,6 +291,10 @@ fn daemon_grant(grant: permission::Grant, attached: &mut Attached) -> Option<Gra
                     permission::dependency_tools::Within::Any => Within::Any,
                     permission::dependency_tools::Within::Attached => {
                         attached.dependency_tools_tagging.push(Tagged { actions, tags });
+                        return None;
+                    }
+                    permission::dependency_tools::Within::Itself => {
+                        own.dependency_tools_tagging.push(Tagged { actions, tags });
                         return None;
                     }
                     permission::dependency_tools::Within::Tools(tools) => dependency_tools_within(permission::Reach::Listed(permission::dependency_tools::Listed { tools })),

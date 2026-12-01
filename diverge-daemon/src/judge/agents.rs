@@ -38,6 +38,7 @@ pub fn holds(standing: &Standing, action: Over) -> bool {
         return true;
     }
     standing.attached_agents_hold(action)
+        || standing.own_agents_hold(action)
         || standing
             .agents()
             .any(|permission| matches!(permission, Permission::Over { actions, .. } if actions.contains(&action)))
@@ -52,6 +53,7 @@ pub fn over(standing: &Standing, action: Over, agent: &Agent, state: AgentState)
         return true;
     }
     standing.attached_agent(action, agent.id)
+        || standing.own_agent(action, agent.id)
         || standing.agents().any(|permission| match permission {
             Permission::Over { actions, within } => actions.contains(&action) && reaches(within, agent, state),
             _ => false,
@@ -65,6 +67,7 @@ pub fn holds_tagging(standing: &Standing, action: Tagging) -> bool {
         return true;
     }
     standing.attached_agents_tagging_hold(action)
+        || standing.own_agents_tagging_hold(action)
         || standing
             .agents()
             .any(|permission| matches!(permission, Permission::Tags { actions, .. } if actions.contains(&action)))
@@ -77,6 +80,7 @@ pub fn tagging(standing: &Standing, action: Tagging, agent: &Agent, state: Agent
         return true;
     }
     standing.attached_agent_tagging(action, agent.id, tags)
+        || standing.own_agent_tagging(action, agent.id, tags)
         || standing.agents().any(|permission| match permission {
             Permission::Tags {
                 actions,

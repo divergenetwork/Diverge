@@ -62,6 +62,12 @@ pub struct Standing {
     attached_connected_standalone_tools: HashSet<ConnectedToolId>,
     /// The dependency tools `attached` reaches, likewise.
     attached_dependency_tools: HashSet<DependencyToolId>,
+    /// The actions held within `self`, kind by kind, in no order: a
+    /// container's, and none for an account.
+    own: grant::Own,
+    /// The record the container is of, which `self` reaches: none for
+    /// an account, which is no record of these kinds.
+    itself: Option<Container>,
     /// Whether this is an administrator, which every judgment allows.
     admin: bool,
 }
@@ -79,6 +85,8 @@ impl Standing {
             attached_standalone_tools: HashSet::new(),
             attached_connected_standalone_tools: HashSet::new(),
             attached_dependency_tools: HashSet::new(),
+            own: grant::Own::default(),
+            itself: None,
             admin,
         }
     }
@@ -99,6 +107,8 @@ impl Standing {
                     attached_standalone_tools: HashSet::new(),
                     attached_connected_standalone_tools: HashSet::new(),
                     attached_dependency_tools: HashSet::new(),
+                    own: declared.fixed.own.clone(),
+                    itself: Some(declared.container),
                     admin: false,
                 };
                 match declared.container {
@@ -230,6 +240,78 @@ impl Standing {
     /// the dependency tool, for every one of `tags`.
     pub fn attached_dependency_tool_tagging(&self, action: grant::Tagging, tool: DependencyToolId, tags: &[String]) -> bool {
         self.attached_dependency_tools.contains(&tool) && self.attached.dependency_tools_tagging.iter().any(|tagged| tagged.covers(action, tags))
+    }
+
+    /// Whether `action` over agents is held within `self` at all: by
+    /// an agent's container that declared it.
+    pub fn own_agents_hold(&self, action: grant::agents::Over) -> bool {
+        matches!(self.itself, Some(Container::Agent(_))) && self.own.agents.contains(&action)
+    }
+
+    /// Whether `action` is held within `self` over the agent: the
+    /// container is that agent's, and declared it.
+    pub fn own_agent(&self, action: grant::agents::Over, agent: AgentId) -> bool {
+        self.itself == Some(Container::Agent(agent)) && self.own.agents.contains(&action)
+    }
+
+    /// Whether the tagging `action` over agents is held within `self`
+    /// at all.
+    pub fn own_agents_tagging_hold(&self, action: grant::Tagging) -> bool {
+        matches!(self.itself, Some(Container::Agent(_))) && self.own.agents_tagging.iter().any(|tagged| tagged.actions.contains(&action))
+    }
+
+    /// Whether the tagging `action` is held within `self` over the
+    /// agent, for every one of `tags`.
+    pub fn own_agent_tagging(&self, action: grant::Tagging, agent: AgentId, tags: &[String]) -> bool {
+        self.itself == Some(Container::Agent(agent)) && self.own.agents_tagging.iter().any(|tagged| tagged.covers(action, tags))
+    }
+
+    /// Whether `action` over standalone tools is held within `self`
+    /// at all: by a standalone tool's container that declared it.
+    pub fn own_standalone_tools_hold(&self, action: grant::standalone_tools::Over) -> bool {
+        matches!(self.itself, Some(Container::Tool(ToolRef::Standalone(_)))) && self.own.standalone_tools.contains(&action)
+    }
+
+    /// Whether `action` is held within `self` over the standalone
+    /// tool.
+    pub fn own_standalone_tool(&self, action: grant::standalone_tools::Over, tool: ToolId) -> bool {
+        self.itself == Some(Container::Tool(ToolRef::Standalone(tool))) && self.own.standalone_tools.contains(&action)
+    }
+
+    /// Whether the tagging `action` over standalone tools is held
+    /// within `self` at all.
+    pub fn own_standalone_tools_tagging_hold(&self, action: grant::Tagging) -> bool {
+        matches!(self.itself, Some(Container::Tool(ToolRef::Standalone(_)))) && self.own.standalone_tools_tagging.iter().any(|tagged| tagged.actions.contains(&action))
+    }
+
+    /// Whether the tagging `action` is held within `self` over the
+    /// standalone tool, for every one of `tags`.
+    pub fn own_standalone_tool_tagging(&self, action: grant::Tagging, tool: ToolId, tags: &[String]) -> bool {
+        self.itself == Some(Container::Tool(ToolRef::Standalone(tool))) && self.own.standalone_tools_tagging.iter().any(|tagged| tagged.covers(action, tags))
+    }
+
+    /// Whether `action` over dependency tools is held within `self`
+    /// at all: by a dependency tool's container that declared it.
+    pub fn own_dependency_tools_hold(&self, action: grant::dependency_tools::Over) -> bool {
+        matches!(self.itself, Some(Container::Tool(ToolRef::Dependency(_)))) && self.own.dependency_tools.contains(&action)
+    }
+
+    /// Whether `action` is held within `self` over the dependency
+    /// tool.
+    pub fn own_dependency_tool(&self, action: grant::dependency_tools::Over, tool: DependencyToolId) -> bool {
+        self.itself == Some(Container::Tool(ToolRef::Dependency(tool))) && self.own.dependency_tools.contains(&action)
+    }
+
+    /// Whether the tagging `action` over dependency tools is held
+    /// within `self` at all.
+    pub fn own_dependency_tools_tagging_hold(&self, action: grant::Tagging) -> bool {
+        matches!(self.itself, Some(Container::Tool(ToolRef::Dependency(_)))) && self.own.dependency_tools_tagging.iter().any(|tagged| tagged.actions.contains(&action))
+    }
+
+    /// Whether the tagging `action` is held within `self` over the
+    /// dependency tool, for every one of `tags`.
+    pub fn own_dependency_tool_tagging(&self, action: grant::Tagging, tool: DependencyToolId, tags: &[String]) -> bool {
+        self.itself == Some(Container::Tool(ToolRef::Dependency(tool))) && self.own.dependency_tools_tagging.iter().any(|tagged| tagged.covers(action, tags))
     }
 
     /// The grants over accounts.

@@ -14,11 +14,30 @@ use crate::shared::permission::Tags;
 /// How far a grant over agents reaches: every agent there is, the
 /// agents attached to the tool holding the grant, the agents that have
 /// never been active, the agents listed, or only those the [`Tags`]
-/// let through. Flat on the wire: the string `"any"`, the string
-/// `"attached"`, the string `"never_active"`, the object
+/// let through; or the one agent that holds the grant. Flat on the
+/// wire: the string `"any"`, the string `"attached"`, the string
+/// `"self"`, the string `"never_active"`, the object
 /// `{"agents":[…]}`, or the tags object as it is. No word is an
-/// object, and neither object decodes as the other, so the five shapes
+/// object, and neither object decodes as the other, so the six shapes
 /// never collide; a string that is none of the words does not decode.
+///
+/// # `self` is the agent that holds the grant
+///
+/// The word names nothing and reaches exactly one record: the agent
+/// whose container declared the grant. The rules:
+///
+/// 1. **Held by an agent's container**, it reaches that agent and no
+///    other, whatever its tags, its attachments or its activity,
+///    judged at every request.
+/// 2. **Held by a tool's container**, it reaches nothing: a tool is no
+///    agent. The tool kinds have the same word for a tool's own
+///    record: see
+///    [`standalone_tools::Within`](crate::shared::permission::standalone_tools::Within).
+/// 3. **Not `attached`.** A container is not attached to itself, and
+///    `attached` never reaches it. A program that is to reach its
+///    attachments and itself declares one grant for each.
+/// 4. **Every action, and tagging.** It is a reach as any is: of an
+///    [`Over`](super::Over) grant and of a tagging grant alike.
 ///
 /// # `attached` is the agents attached to the tool
 ///
@@ -71,6 +90,8 @@ pub enum Within {
     Any,
     /// The agents attached to the tool: the string `"attached"`.
     Attached,
+    /// The agent that holds the grant: the string `"self"`.
+    Itself,
     /// The agents that have never been active: the string
     /// `"never_active"`.
     NeverActive,
@@ -91,6 +112,7 @@ impl Serialize for Within {
         match self {
             Within::Any => serializer.serialize_str("any"),
             Within::Attached => serializer.serialize_str("attached"),
+            Within::Itself => serializer.serialize_str("self"),
             Within::NeverActive => serializer.serialize_str("never_active"),
             Within::Agents(agents) => ListedRef { agents }.serialize(serializer),
             Within::Only(only) => only.serialize(serializer),
@@ -98,12 +120,14 @@ impl Serialize for Within {
     }
 }
 
-/// The three words, so that each is read as a word and not as tags.
+/// The four words, so that each is read as a word and not as tags.
 #[derive(Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum Word {
     Any,
     Attached,
+    #[serde(rename = "self")]
+    Itself,
     NeverActive,
 }
 
@@ -123,6 +147,7 @@ impl<'de> Deserialize<'de> for Within {
         Ok(match Repr::deserialize(deserializer)? {
             Repr::Word(Word::Any) => Within::Any,
             Repr::Word(Word::Attached) => Within::Attached,
+            Repr::Word(Word::Itself) => Within::Itself,
             Repr::Word(Word::NeverActive) => Within::NeverActive,
             Repr::Listed(listed) => Within::Agents(listed.agents),
             Repr::Only(only) => Within::Only(only),
@@ -130,7 +155,7 @@ impl<'de> Deserialize<'de> for Within {
     }
 }
 
-/// The five shapes as a schema: one of the words, the list, or the
+/// The six shapes as a schema: one of the words, the list, or the
 /// tags' own. Written by hand because the derive follows a derived
 /// serde and this type's serde is its own.
 impl JsonSchema for Within {
@@ -149,6 +174,7 @@ impl JsonSchema for Within {
             "anyOf": [
                 { "type": "string", "const": "any" },
                 { "type": "string", "const": "attached" },
+                { "type": "string", "const": "self" },
                 { "type": "string", "const": "never_active" },
                 listed,
                 only
