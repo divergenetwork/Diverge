@@ -14,11 +14,18 @@
 //! 1. **An exposure lasts as long as its tool is there to expose**,
 //!    its container running or not: a standalone tool's while its
 //!    record exists; a dependency tool's while some agent's latest
-//!    registration declares it.
-//! 2. **The provider** is the one the entry names; else the tool's
-//!    own, where it has one that offers `expose`; else the oldest
-//!    provider on the daemon's record that is connected and offers
-//!    it. Where none does, the exposure is not open.
+//!    registration declares it. The daemon holds it open for all of
+//!    that time, and asks for it again whenever it is not and may be:
+//!    at its own start, when a provider connects or goes, and when
+//!    the exposure ends by itself.
+//! 2. **The provider** is the one the entry names, and no other. Of
+//!    an entry that names none it is picked once: the tool's own,
+//!    where it has one that is connected and offers `expose`; else
+//!    one at random among the providers that are and do. The pick is
+//!    kept for as long as that provider is connected, and on no
+//!    record: when the provider goes another is picked, and a daemon
+//!    started again picks anew, so the URL of such an entry changes.
+//!    Where no provider will do, the exposure is not open.
 //! 3. **The path** is the one the entry names; else thirty-two
 //!    lowercase hexadecimal characters, the beginning of a hash of
 //!    the door and of what names the tool once and for all — its
@@ -32,15 +39,39 @@
 //!    [`Public`](crate::shared::mcp::attestation::Caller::Public),
 //!    and no other. What the public may do is the program's to
 //!    decide: the daemon judges no grant for it.
-//! 6. **An exposure that is not open fails nothing.** A path another
-//!    exposure of the daemon's holds on that provider, a provider that
-//!    does not offer `expose`, or none connected, leaves that one
-//!    exposure closed, its reason in its [`Exposure`]. The tool is
-//!    made, and runs, all the same.
-//! 7. **No two alike in one list.** Two entries of one list that name
-//!    the same provider, or both none, are alike where they name the
-//!    same path, and where they name no path and the same door. A
-//!    list with two alike is the error of whatever names it.
+//! 6. **An exposure that is not open is shown closed**, its reason in
+//!    its [`Exposure`]: a provider that does not offer `expose`, or
+//!    none connected, or one that refuses the path. What follows of
+//!    it is rule 9.
+//! 7. **No two alike in one list.** Two entries of one list are alike
+//!    where they are at the same path — both name it, or both name
+//!    none through the same door — and their providers may be the
+//!    same: both name the same one, or either names none. A list with
+//!    two alike is the error of whatever names it.
+//! 8. **No two at one place, in all the daemon.** Rule 7's test holds
+//!    across every exposure there is by rule 1: every standalone
+//!    tool's, and every dependency tool's that an agent is attached
+//!    to. A standalone tool is not made, nor edited, into a place
+//!    another has, and an agent's registration that would put a
+//!    dependency tool there is refused, whole. A dependency tool no
+//!    agent declares holds no place: one registration that leaves a
+//!    tool and declares another at its place is taken, the first
+//!    ended before the second is opened.
+//! 9. **A tool that is not exposed has failed.** A tool is open in
+//!    all of it where every exposure of its is open.
+//!    - A standalone tool is made, or edited, only so: its exposures
+//!      are opened before the change is written, and one that does
+//!      not open refuses the change.
+//!    - An agent's registration that declares a dependency tool with
+//!      an exposure that does not open is refused, as one whose tool
+//!      does not start is.
+//!    - A tool's container is started only so. One that is not is not
+//!      started, by a request, by an agent, or by its being eager.
+//!    - An agent is deployed only where every tool it is served is
+//!      so, running or not.
+//!    - A tool that is running when an exposure of its closes is not
+//!      stopped, and the agents that use it go on: it is the next
+//!      start, and the next deployment, that fail.
 
 mod door;
 mod expose;

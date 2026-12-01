@@ -170,6 +170,9 @@ impl Attached {
         let _ = future::select(reading, closing).await;
         daemon.live.forget_provider(&identity).await;
         daemon.live.disconnect_provider(&identity).await;
+        // What was exposed on it is exposed there no more, and an
+        // exposure that names no provider is opened on another.
+        crate::exposures::sync_soon(&daemon);
         hold.release().await;
     }
 }

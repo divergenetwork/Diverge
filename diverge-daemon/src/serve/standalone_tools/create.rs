@@ -116,19 +116,27 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
         expose: frame.expose,
         creator: standing.creator.clone(),
     };
-    match tools::create(&mut tx, &new).await? {
+    let id = match tools::create(&mut tx, &new).await? {
         tools::Created::Created(id, _) => {
-            crate::database::register(&mut tx, crate::containers::Key::Tool(crate::containers::ToolKey::Record(id))).await?
+            crate::database::register(&mut tx, crate::containers::Key::Tool(crate::containers::ToolKey::Record(id))).await?;
+            id
         }
         tools::Created::Exists => return Ok(Frame::InUse),
-    }
+    };
+    // A tool is made only with every exposure of its open — its
+    // template's, and its own — and at no place another exposure of
+    // the daemon's has: opened before the commit, so that one that
+    // cannot be is a tool never made.
+    let trial = match crate::exposures::trial(daemon, &mut tx, crate::containers::ToolKey::Record(id)).await? {
+        Ok(trial) => trial,
+        Err(why) => return Ok(Frame::Error(reply::failure(&why))),
+    };
     tx.commit().await?;
     daemon.live.changed(Kind::PostgresCompartments);
     daemon.live.changed(Kind::StandaloneTools);
     daemon.live.changed(Kind::Volumes);
-    // What the tool exposes — its template's, and its own — is opened
-    // before the create is answered, so a get that follows it shows
-    // what each came to.
-    crate::exposures::sync(daemon).await;
+    // What was opened is shown before the create is answered, so a
+    // get that follows it shows each URL.
+    trial.settle(daemon).await;
     Ok(Frame::Created)
 }

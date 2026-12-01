@@ -77,6 +77,10 @@ enum Down {
 ///    served while this runs — it is in setup, or a message is on its
 ///    way — as [`Holding`](crate::containers::Holding) states; that,
 ///    and not this, is what keeps what is deployed here up.
+/// 7. **Every one is exposed.** A tool the agent is served with an
+///    exposure that is not open has failed, running or not: it is the
+///    error, and nothing is deployed. The tool's own run is left as
+///    it is.
 pub async fn served(daemon: &Arc<Daemon>, served: &Mutex<Served>, mounted: &Mounted, causes: Causes) -> Result<(), (String, String)> {
     // Rule 2: read under the served lock, and acted on after it.
     let mut down = Vec::new();
@@ -90,6 +94,12 @@ pub async fn served(daemon: &Arc<Daemon>, served: &Mutex<Served>, mounted: &Moun
                 None => continue,
             };
             down.push((key, set.prefix(key).unwrap_or_default(), one));
+        }
+    }
+    // Rule 7: before anything is deployed.
+    for (key, name, _) in &down {
+        if let Err(why) = daemon.exposures.green(*key).await {
+            return Err((name.clone(), StartError::Exposure(why).to_string()));
         }
     }
     let mut starting = Vec::new();

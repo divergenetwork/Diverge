@@ -105,6 +105,8 @@ async fn start(daemon: &Arc<Daemon>, tool: &DependencyTool, mounted: Option<Moun
     if let Some(run) = daemon.live.tool_run(key).await {
         return Ok(run);
     }
+    // A tool is started only with every exposure of its open.
+    daemon.exposures.green(key).await.map_err(StartError::Exposure)?;
     let owner_agent = {
         let mut conn = daemon.store.acquire().await?;
         match tool.owner_agent {

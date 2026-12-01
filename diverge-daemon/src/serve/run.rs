@@ -110,6 +110,9 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
     ));
     tokio::spawn(crate::listings::idle(Arc::clone(&daemon)));
     providers::dial_all(&daemon).await;
+    // What every tool exposes, asked for before any tool is started:
+    // a tool is started only with every exposure of its open.
+    crate::exposures::sync(&daemon).await;
     if let Err(error) = containers::eager::boot(&daemon).await {
         postgres.stop().await;
         return Err(Error::Store(error));

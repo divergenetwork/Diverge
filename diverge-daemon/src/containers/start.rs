@@ -398,6 +398,8 @@ pub async fn tool(daemon: &Arc<Daemon>, tool: &Tool, cause: Cause) -> Result<Arc
 }
 
 async fn start_tool(daemon: &Arc<Daemon>, tool: &Tool, cause: Cause) -> Result<Arc<ToolRun>, StartError> {
+    // A tool is started only with every exposure of its open.
+    daemon.exposures.green(ToolKey::Record(tool.id)).await.map_err(StartError::Exposure)?;
     let touched = watch::channel(Instant::now()).0;
     let template = &tool.template;
     let (identity, container, handle, mounts, attestation, eager, stream, permissions, scopes, volumes) = {

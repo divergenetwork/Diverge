@@ -31,8 +31,10 @@ use crate::store::{dependency_tools, tools, tools_templates};
 ///    provider's to drop.
 /// 3. **Ended by itself** — the provider's connection gone, or the
 ///    provider ending the scope: the hold says so to the exposures,
-///    which show it closed, and the lists are told. Nothing is opened
-///    in its place here.
+///    which show it closed, and the lists are told. A sync is asked
+///    for, which opens it again where it may be opened: on the same
+///    provider if it is still there, or, for an entry that names
+///    none, on another.
 pub(super) async fn hold(daemon: Arc<Daemon>, id: u64, tool: ToolKey, door: Exposed, mut exposing: Exposing, mut stop: watch::Receiver<bool>) {
     loop {
         tokio::select! {
@@ -46,6 +48,9 @@ pub(super) async fn hold(daemon: Arc<Daemon>, id: u64, tool: ToolKey, door: Expo
                     daemon.exposures.ended(id, "the exposure ended: the provider's connection, or the provider, closed it").await;
                     daemon.live.changed(Kind::StandaloneTools);
                     daemon.live.changed(Kind::DependencyTools);
+                    // Held for as long as its tool has it: asked
+                    // for again, at once, wherever it may be had.
+                    super::sync_soon(&daemon);
                     return;
                 }
             },

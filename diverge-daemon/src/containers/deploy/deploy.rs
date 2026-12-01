@@ -124,8 +124,17 @@ pub async fn deploy(answerer: &Answerer, id: String, templates: Vec<Template>) -
         .await
         .map_err(|reason| error("", &reason))?;
     // The attachments are written: what the declared tools expose is
-    // wanted from now, and what a tool left undeclared exposed is not.
-    crate::exposures::sync_soon(daemon);
+    // wanted from now, and what a tool left undeclared exposed is
+    // not. Made so before anything is started: what was left is ended
+    // first, so a tool declared at the place of one left has it. A
+    // declared tool with an exposure that is not open has failed, as
+    // one that does not start has, and refuses the registration.
+    crate::exposures::sync(daemon).await;
+    for tool in &tools {
+        if let Err(why) = daemon.exposures.green(ToolKey::Dependency(tool.id)).await {
+            return Err(error(&tool.template, &why));
+        }
+    }
     // Rule 2: past the registration, the agent holds its tools.
     let keys: Vec<ToolKey> = tools.iter().map(|tool| ToolKey::Dependency(tool.id)).collect();
     answerer.holding.begin(daemon, &answerer.served, &keys).await;
@@ -276,6 +285,9 @@ async fn start_all(daemon: Arc<Daemon>, mounted: Mounted, own: Vec<DependencyToo
 ///    image's, and is deployed as declared.
 /// 4. The first that does not hold refuses the whole registration,
 ///    and nothing is written.
+/// 5. No exposure of a declared tool's is at the place of another
+///    exposure of the daemon's: [`conflicts`](crate::exposures::conflicts),
+///    which refuses the whole registration too.
 async fn record(
     daemon: &Daemon,
     agent: AgentId,
@@ -335,6 +347,12 @@ async fn record(
     let left = dependency_tools::attachments::detach_except(&mut tx, agent, &ids)
         .await
         .map_err(|error| error.to_string())?;
+    // Rule 5: judged with the attachments as this registration leaves
+    // them, so a tool it left holds no place against one it declared.
+    let keys: Vec<ToolKey> = ids.iter().map(|id| ToolKey::Dependency(*id)).collect();
+    if let Some(why) = crate::exposures::conflicts(&mut tx, &keys).await.map_err(|error| error.to_string())? {
+        return Err(why);
+    }
     tx.commit().await.map_err(|error| error.to_string())?;
     Ok((tools, left))
 }

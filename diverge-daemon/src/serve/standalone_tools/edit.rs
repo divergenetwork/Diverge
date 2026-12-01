@@ -147,12 +147,22 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
         if let tools::Updated::InUse = tools::update(&mut tx, tool.id, tool.name.as_deref(), &columns).await? {
             return Ok(Frame::InUse);
         }
+        // The exposures as the result has them are opened before the
+        // commit: one that cannot be, or that another exposure of the
+        // daemon's has the place of, is an edit not made.
+        let trial = match exposes_changed {
+            true => match crate::exposures::trial(daemon, &mut tx, ToolKey::Record(tool.id)).await? {
+                Ok(trial) => Some(trial),
+                Err(why) => return Ok(Frame::Error(reply::failure(&why))),
+            },
+            false => None,
+        };
         tx.commit().await?;
         daemon.live.changed(Kind::StandaloneTools);
         daemon.live.changed(Kind::Agents);
         daemon.live.changed(Kind::Volumes);
-        if exposes_changed {
-            crate::exposures::sync(daemon).await;
+        if let Some(trial) = trial {
+            trial.settle(daemon).await;
         }
         return Ok(Frame::Edited);
     };
@@ -173,9 +183,21 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
         if let tools::Updated::InUse = tools::update(&mut tx, tool.id, current.name.as_deref(), &columns).await? {
             return Ok(Frame::InUse);
         }
+        // The exposures as the result has them are opened before the
+        // commit: one that cannot be, or that another exposure of the
+        // daemon's has the place of, is an edit not made.
+        let trial = match exposes_changed {
+            true => match crate::exposures::trial(daemon, &mut tx, ToolKey::Record(tool.id)).await? {
+                Ok(trial) => Some(trial),
+                Err(why) => return Ok(Frame::Error(reply::failure(&why))),
+            },
+            false => None,
+        };
         tx.commit().await?;
         daemon.live.changed(Kind::StandaloneTools);
-        crate::exposures::sync(daemon).await;
+        if let Some(trial) = trial {
+            trial.settle(daemon).await;
+        }
         return Ok(Frame::Edited);
     }
     // Nothing is written yet; the provider is waited for with no
@@ -220,12 +242,22 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
         if let tools::Updated::InUse = tools::update(&mut tx, tool.id, current.name.as_deref(), &columns).await? {
             return Ok(Frame::InUse);
         }
+        // The exposures as the result has them are opened before the
+        // commit: one that cannot be, or that another exposure of the
+        // daemon's has the place of, is an edit not made.
+        let trial = match exposes_changed {
+            true => match crate::exposures::trial(daemon, &mut tx, ToolKey::Record(tool.id)).await? {
+                Ok(trial) => Some(trial),
+                Err(why) => return Ok(Frame::Error(reply::failure(&why))),
+            },
+            false => None,
+        };
         tx.commit().await?;
         daemon.live.changed(Kind::StandaloneTools);
         daemon.live.changed(Kind::Agents);
         daemon.live.changed(Kind::Volumes);
-        if exposes_changed {
-            crate::exposures::sync(daemon).await;
+        if let Some(trial) = trial {
+            trial.settle(daemon).await;
         }
     }
     Ok(failure.unwrap_or(Frame::Edited))

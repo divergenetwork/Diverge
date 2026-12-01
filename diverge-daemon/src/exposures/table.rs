@@ -32,6 +32,21 @@ pub(super) struct State {
     pub shown: HashMap<ToolKey, Vec<Exposure>>,
     /// The next hold's number.
     pub next: u64,
+    /// The provider picked for every entry that names none: see
+    /// [`resolve`](super::wanted::resolve).
+    pub picks: HashMap<Pick, Identity>,
+}
+
+/// What a pick is of: one entry that names no provider, by its tool,
+/// its door and its path.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub(super) struct Pick {
+    /// The tool.
+    pub tool: ToolKey,
+    /// The door.
+    pub door: Door,
+    /// The path.
+    pub path: String,
 }
 
 /// Where an exposure is open: a path is one provider's, and one
@@ -70,6 +85,20 @@ impl Exposures {
         self.state.lock().await.shown.get(&tool).cloned().unwrap_or_default()
     }
 
+    /// Whether every exposure of the tool's is open, as the last
+    /// [`sync`](super::sync) left it: rule 9 of
+    /// [`expose`](diverge_sdk::daemon::expose). The first that is
+    /// not, and why, in a sentence. A tool that exposes nothing is
+    /// open in all of it.
+    pub async fn green(&self, tool: ToolKey) -> Result<(), String> {
+        let state = self.state.lock().await;
+        let closed = state.shown.get(&tool).and_then(|shown| shown.iter().find_map(|exposure| exposure.closed.as_ref().map(|why| (exposure.path.clone(), why.clone()))));
+        match closed {
+            Some((path, why)) => Err(format!("its exposure at `{path}` is not open: {why}")),
+            None => Ok(()),
+        }
+    }
+
     /// What every tool's exposures came to, for a list.
     pub async fn all_shown(&self) -> HashMap<ToolKey, Vec<Exposure>> {
         self.state.lock().await.shown.clone()
@@ -79,8 +108,8 @@ impl Exposures {
     /// connection gone, or the provider ending the scope: it is held
     /// no more, and its tool's exposure of that URL is shown closed,
     /// with `why`. A hold a sync ended is not told here: the sync
-    /// writes what is shown itself. Nothing is opened in its place:
-    /// the next sync asks again.
+    /// writes what is shown itself. Nothing is opened in its place
+    /// here: the hold asks for a sync, which does.
     pub(super) async fn ended(&self, id: u64, why: &str) {
         let mut state = self.state.lock().await;
         let Some(slot) = state.held.iter().find(|(_, held)| held.id == id).map(|(slot, _)| slot.clone()) else {
