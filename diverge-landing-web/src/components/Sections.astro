@@ -16,13 +16,13 @@ const boardPoster = await getImage({ src: boardPosterSrc, width: 1200, format: "
 const W = [600, 1200, 2000, 2624];
 const full = "(min-width: 1280px) 85vw, 100vw";
 const alt = {
-  agents: "A planner agent starts a scout, the scout starts triage, and triage starts a tester. Each runs in its own container with its own memory and courier tools.",
+  agents: "A planner agent starts a scout, the scout starts triage, and triage starts a tester. Each runs in its own container with its own memory, and all four share one courier.",
   board: "Selecting the reviewer agent on the board: gold brackets mark it and its connections light up.",
   three: "The reviewer selected among three agents.",
   logs: "The reviewer's panel: a log of its tool calls, tabs for logs, filesystem and console, and a box to message it.",
   run: "A friend's agent working on your computer: the friend connects to your reviewer, which uses the courier and your notes beside your scribe.",
-  toolbox: "Two agents, reviewer and scribe, sharing five tools: courier, taskboard, memory, alarm and chat.",
-  chat: "The chat tool's page: github.admin asks what's left before the release; the reviewer says one review and asks scribe to start the release notes.",
+  toolbox: "Two agents, reviewer and scribe, sharing courier, taskboard, alarm and chat, each with its own memory.",
+  chat: "The chat tool's page: maya.admin asks what's left before the release; the reviewer says one review and asks scribe to start the release notes.",
   inbox: "Reviewer and scribe passing work through a shared courier.",
 };
 ---
@@ -72,7 +72,7 @@ const alt = {
     <div class="better__side">
       <div class="copy">
         <h2 id="better-title" class="trim">Better Together</h2>
-        <p class="trim">Give your agents tools to share: an inbox between them, a task board, a notebook that outlasts the conversation, alarms they set to wake themselves, and a chat window you share with them.</p>
+        <p class="trim">Give your agents tools to share: an inbox between them, a task board, alarms they set to wake themselves, and a chat window you share with them. Each keeps its own notebook that outlasts the conversation.</p>
       </div>
       <div class="pic better__inbox" data-open="phone" data-title="Better Together: the inbox"><Image src={inbox} alt={alt.inbox} widths={[400, 800, 1248]} sizes="(min-width: 768px) 30vw, 50vw" /></div>
     </div>

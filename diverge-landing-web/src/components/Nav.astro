@@ -1,19 +1,23 @@
 ---
 // The nav, on screen at every size (Figma 762:5495; phone/tablet: components
 // "nav (phone)" 916:7173 and "nav (tablet)" 916:7260).
-// 1280+: the logo, the tabs Home | Registry | Protocol, and the pink end with
-// GitHub and Discord. Below 1280: the logo and a menu button; the menu is a
-// popover, so it needs no script (tap outside or Esc closes it).
+// 1280+: the logo, the tabs Home | Install | Registry | Specification (as the
+// live site has them), and the pink end with GitHub and Discord. Below 1280:
+// the logo and a menu button; the menu is a popover, so it needs no script
+// (tap outside or Esc closes it). `current` is the page's own tab.
 import Logo from "./Logo.astro";
 import github from "../assets/icons/github.svg?raw";
 import discord from "../assets/icons/discord.svg?raw";
 import arc from "../assets/figma/nav-pink-arc.svg?url";
 
+interface Props { current?: "Home" | "Install" }
+const { current = "Home" } = Astro.props;
 const tabs = [
-  { label: "Home", href: "/", current: true },
+  { label: "Home", href: "/" },
+  { label: "Install", href: "/install" },
   { label: "Registry", href: "https://diverge.network/registry" },
-  { label: "Protocol", href: "https://protocol.diverge.network" },
-];
+  { label: "Specification", href: "https://diverge.network/specification" },
+].map((t) => ({ ...t, current: t.label === current }));
 const out = [
   { label: "GitHub", href: "https://github.com/divergenetwork/Diverge" },
   { label: "Discord", href: "https://discord.gg/gbNFHensby" },
@@ -52,8 +56,8 @@ const out = [
         {tabs.map((t) => (
           <li>
             {t.current
-              /* You are home: Home just closes the menu (no reload). */
-              ? <button class="row row--here" type="button" popovertarget="menu" popovertargetaction="hide" aria-label="Home, you are here: close the menu">{t.label}</button>
+              /* You are here: your own page's row just closes the menu (no reload). */
+              ? <button class="row row--here" type="button" popovertarget="menu" popovertargetaction="hide" aria-label={`${t.label}, you are here: close the menu`}>{t.label}</button>
               : <a class="row" href={t.href}>{t.label}</a>}
           </li>
         ))}

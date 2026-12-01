@@ -6,10 +6,13 @@ import "@fontsource/inclusive-sans/latin-400.css";
 import "@fontsource/inclusive-sans/latin-600.css";
 import "../styles/site.css";
 
-const title = "Diverge: Your Superintelligence Network";
-const description =
-  "Diverge runs all your agents and tools, side by side, on any machine, and shows you every step.";
-const site = Astro.site ?? new URL("https://diverge.network");
+interface Props { title?: string; description?: string; path?: string }
+const {
+  title = "Diverge: Your Superintelligence Network",
+  description = "Diverge runs all your agents and tools, side by side, on any machine, and shows you every step.",
+  path = "/",
+} = Astro.props;
+const site = new URL(path, Astro.site ?? new URL("https://diverge.network"));
 // The landing's own files all live under /_landing, so on diverge.network they
 // never collide with the Registry's (/registry, /auth, /_next, its icons).
 const share = new URL("/_landing/share.png", site).href;
