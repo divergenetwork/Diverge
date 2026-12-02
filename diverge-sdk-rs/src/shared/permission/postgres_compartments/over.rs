@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 /// The actions over compartments, which a grant reaches as far as its
 /// `within` says. Snake case on the wire: `"get"`, `"list"`,
-/// `"delete"`.
+/// `"delete"`, `"create"`, `"connect"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[schemars(rename = "PostgresCompartmentsOver")]
@@ -22,4 +22,14 @@ pub enum Over {
     /// [`compartments::delete`](crate::daemon::endpoints::postgres::compartments::delete)
     /// does.
     Delete,
+    /// Make one before any connection has, as
+    /// [`compartments::create`](crate::daemon::endpoints::postgres::compartments::create)
+    /// does. A compartment not made yet has no tag, so a grant that
+    /// reaches by tag alone allows no create.
+    Create,
+    /// Open a Postgres connection into one, as
+    /// [`compartments::connect`](crate::daemon::endpoints::postgres::compartments::connect)
+    /// does: every statement the compartment's role may run, over
+    /// everything the compartment holds.
+    Connect,
 }

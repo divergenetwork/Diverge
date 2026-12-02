@@ -1,8 +1,8 @@
-//! The container connections open through the database, and kept.
+//! The connections open through the database, and kept.
 
 use std::future::Future;
 
-use diverge_sdk::daemon::endpoints::postgres::Connection;
+use diverge_sdk::daemon::endpoints::postgres::{Connection, Holder};
 use diverge_sdk::daemon::endpoints::postgres::list::client::request;
 use diverge_sdk::daemon::endpoints::postgres::list::server::response::Frame;
 use diverge_sdk::daemon::grant::postgres::Action;
@@ -64,9 +64,15 @@ impl Source for Open<'_> {
             let open = self.daemon.live.connections().await;
             let mut conn = self.daemon.store.acquire().await?;
             let mut listed = Vec::with_capacity(open.len());
-            for (id, key, compartment, opened) in open {
-                if let Some(container) = database::container_of(&mut conn, key).await? {
-                    listed.push((id, Connection { id, container, compartment, opened }));
+            for (id, held, compartment, opened) in open {
+                // A container's is listed by the container, while its
+                // record is there; a client's by who opened it.
+                let holder = match held {
+                    database::Holder::Container(key) => database::container_of(&mut conn, key).await?.map(Holder::Container),
+                    database::Holder::Client(client) => Some(Holder::Client(client)),
+                };
+                if let Some(holder) = holder {
+                    listed.push((id, Connection { id, holder, compartment, opened }));
                 }
             }
             Ok(listed)

@@ -156,6 +156,8 @@ pub async fn dispatch(scope: ScopeHandle, payload: &[u8], mut turn: Turn, who: W
         ClientRequest::PostgresCompartmentsTag(frame) => postgres::compartments::tag::handle(scope, frame, who, daemon).await,
         ClientRequest::PostgresCompartmentsUntag(frame) => postgres::compartments::untag::handle(scope, frame, who, daemon).await,
         ClientRequest::PostgresCompartmentsDelete(frame) => postgres::compartments::delete::handle(scope, frame, who, daemon).await,
+        ClientRequest::PostgresCompartmentsCreate(frame) => postgres::compartments::create::handle(scope, frame, who, daemon).await,
+        ClientRequest::PostgresCompartmentsConnect(frame) => postgres::compartments::connect::handle(scope, frame, who, daemon).await,
         ClientRequest::StandaloneToolsConnect(frame) => standalone_tools::connect::handle(scope, frame, who, daemon).await,
         ClientRequest::DaemonsGet(frame) => daemons::get::handle(scope, frame, who, daemon).await,
         ClientRequest::DaemonsList(frame) => daemons::list::handle(scope, frame, who, daemon).await,

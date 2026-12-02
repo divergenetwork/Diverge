@@ -25,7 +25,7 @@ use crate::containers::message::Waiting;
 use crate::containers::{AgentRun, ConnectionId, Guard, Holds, Key, ToolKey, ToolRun};
 use crate::daemons::Peer;
 use crate::judge::AgentState;
-use crate::database::Scope;
+use crate::database::{Holder, Scope};
 use diverge_sdk::daemon::endpoints::postgres::compartments::Compartment;
 use crate::store::agents::Agent;
 use crate::store::{self, AccountId, AgentId, Store};
@@ -139,13 +139,13 @@ pub struct Live {
     /// its password, in memory only. By the role and not by the
     /// container, since a role two containers reach has one password.
     scopes: Mutex<HashMap<String, Arc<Scope>>>,
-    /// The backend key of every container session open now, and
-    /// whose it is: what a cancel is judged by.
-    backends: Mutex<HashMap<(i32, i32), Key>>,
-    /// Every container connection open through the database now, by
-    /// a number of the daemon's: whose it is, the compartment it
-    /// reaches, and when it was opened.
-    connections: Mutex<HashMap<u64, (Key, Compartment, DateTime<Utc>)>>,
+    /// The backend key of every session open now, a container's or a
+    /// client's, and whose it is: what a cancel is judged by.
+    backends: Mutex<HashMap<(i32, i32), Holder>>,
+    /// Every connection open through the database now, a container's
+    /// or a client's, by a number of the daemon's: whose it is, the
+    /// compartment it reaches, and when it was opened.
+    connections: Mutex<HashMap<u64, (Holder, Compartment, DateTime<Utc>)>>,
     /// The next connection number.
     next_connection: Mutex<u64>,
     /// The volumes a download, an upload or a transfer of the daemon's
@@ -1030,9 +1030,9 @@ impl Live {
         self.scopes.lock().await.remove(role);
     }
 
-    /// A container session was given the backend key.
-    pub async fn register_backend(&self, backend: (i32, i32), key: Key) {
-        self.backends.lock().await.insert(backend, key);
+    /// A session of the holder's was given the backend key.
+    pub async fn register_backend(&self, backend: (i32, i32), holder: Holder) {
+        self.backends.lock().await.insert(backend, holder);
     }
 
     /// The session is over.
@@ -1041,13 +1041,13 @@ impl Live {
     }
 
     /// Whose session the backend key is, if any's.
-    pub async fn backend_owner(&self, backend: (i32, i32)) -> Option<Key> {
-        self.backends.lock().await.get(&backend).copied()
+    pub async fn backend_owner(&self, backend: (i32, i32)) -> Option<Holder> {
+        self.backends.lock().await.get(&backend).cloned()
     }
 
-    /// A container connection is open through the database, reaching
-    /// the compartment: its number, to close it by.
-    pub async fn open_connection(&self, key: Key, compartment: Compartment) -> u64 {
+    /// A connection is open through the database, a container's or a
+    /// client's, reaching the compartment: its number, to close it by.
+    pub async fn open_connection(&self, key: Holder, compartment: Compartment) -> u64 {
         let id = {
             let mut next = self.next_connection.lock().await;
             *next += 1;
@@ -1065,22 +1065,22 @@ impl Live {
         }
     }
 
-    /// Every container connection open now, oldest opened first, each
-    /// by the daemon's own number for it.
-    pub async fn connections(&self) -> Vec<(u64, Key, Compartment, DateTime<Utc>)> {
-        let mut all: Vec<(u64, Key, Compartment, DateTime<Utc>)> = self
+    /// Every connection open now, oldest opened first, each by the
+    /// daemon's own number for it.
+    pub async fn connections(&self) -> Vec<(u64, Holder, Compartment, DateTime<Utc>)> {
+        let mut all: Vec<(u64, Holder, Compartment, DateTime<Utc>)> = self
             .connections
             .lock()
             .await
             .iter()
-            .map(|(id, (key, compartment, opened))| (*id, *key, compartment.clone(), *opened))
+            .map(|(id, (holder, compartment, opened))| (*id, holder.clone(), compartment.clone(), *opened))
             .collect();
         all.sort_by_key(|(id, _, _, opened)| (*opened, *id));
         all
     }
 
-    /// How many connections containers hold through the compartment
-    /// now.
+    /// How many connections are held through the compartment now,
+    /// containers' and clients' together.
     pub async fn connections_through(&self, compartment: &Compartment) -> u64 {
         let open = self.connections.lock().await.values().filter(|(_, reached, _)| reached == compartment).count();
         u64::try_from(open).unwrap_or(u64::MAX)

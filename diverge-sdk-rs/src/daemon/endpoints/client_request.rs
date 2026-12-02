@@ -317,6 +317,10 @@ pub enum ClientRequest<'a> {
     PostgresCompartmentsUntag(postgres::compartments::untag::client::request::Frame),
     /// Tag `172`. Delete a compartment.
     PostgresCompartmentsDelete(postgres::compartments::delete::client::request::Frame),
+    /// Tag `175`. Make a compartment before any connection has.
+    PostgresCompartmentsCreate(postgres::compartments::create::client::request::Frame),
+    /// Tag `176`. One Postgres connection into a compartment.
+    PostgresCompartmentsConnect(postgres::compartments::connect::client::request::Frame),
     /// Tag `173`. One HTTP request to a standalone tool's API.
     StandaloneToolsApi(standalone_tools::api::client::request::Frame),
     /// Tag `174`. One HTTP request to a dependency tool's API.
@@ -479,6 +483,8 @@ impl Encode for ClientRequest<'_> {
             ClientRequest::PostgresCompartmentsTag(frame) => frame.encode(out),
             ClientRequest::PostgresCompartmentsUntag(frame) => frame.encode(out),
             ClientRequest::PostgresCompartmentsDelete(frame) => frame.encode(out),
+            ClientRequest::PostgresCompartmentsCreate(frame) => frame.encode(out),
+            ClientRequest::PostgresCompartmentsConnect(frame) => frame.encode(out),
             ClientRequest::StandaloneToolsApi(frame) => frame.encode(out),
             ClientRequest::DependencyToolsApi(frame) => frame.encode(out),
             ClientRequest::Invalid(bytes) => {
@@ -925,6 +931,12 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
             172 => postgres::compartments::delete::client::request::Frame::decode(bytes)
                 .map(ClientRequest::PostgresCompartmentsDelete)
                 .ok(),
+            175 => postgres::compartments::create::client::request::Frame::decode(bytes)
+                .map(ClientRequest::PostgresCompartmentsCreate)
+                .ok(),
+            176 => postgres::compartments::connect::client::request::Frame::decode(bytes)
+                .map(ClientRequest::PostgresCompartmentsConnect)
+                .ok(),
             173 => standalone_tools::api::client::request::Frame::decode(bytes)
                 .map(ClientRequest::StandaloneToolsApi)
                 .ok(),
@@ -1080,6 +1092,8 @@ impl fmt::Display for ClientRequest<'_> {
             ClientRequest::PostgresCompartmentsTag(_) => f.write_str("postgres compartments tag"),
             ClientRequest::PostgresCompartmentsUntag(_) => f.write_str("postgres compartments untag"),
             ClientRequest::PostgresCompartmentsDelete(_) => f.write_str("postgres compartments delete"),
+            ClientRequest::PostgresCompartmentsCreate(_) => f.write_str("postgres compartments create"),
+            ClientRequest::PostgresCompartmentsConnect(_) => f.write_str("postgres compartments connect"),
             ClientRequest::StandaloneToolsApi(_) => f.write_str("standalone tools api"),
             ClientRequest::DependencyToolsApi(_) => f.write_str("dependency tools api"),
             ClientRequest::Invalid(_) => f.write_str("an invalid request"),
@@ -1385,6 +1399,8 @@ impl ClientRequest<'_> {
             ClientRequest::PostgresCompartmentsTag(_) => "postgres/compartments/tag",
             ClientRequest::PostgresCompartmentsUntag(_) => "postgres/compartments/untag",
             ClientRequest::PostgresCompartmentsDelete(_) => "postgres/compartments/delete",
+            ClientRequest::PostgresCompartmentsCreate(_) => "postgres/compartments/create",
+            ClientRequest::PostgresCompartmentsConnect(_) => "postgres/compartments/connect",
             ClientRequest::StandaloneToolsApi(_) => "standalone_tools/api",
             ClientRequest::DependencyToolsApi(_) => "dependency_tools/api",
             ClientRequest::Invalid(_) => "",
@@ -1461,6 +1477,7 @@ pub fn cancels(payload: &[u8]) -> crate::wire::cancel::Cancels {
         148 => connected_standalone_tools::list::client::channel_request::CANCELS,
         128 => identities::login::client::channel_request::CANCELS,
         168 => postgres::compartments::list::client::channel_request::CANCELS,
+        176 => postgres::compartments::connect::client::channel_request::CANCELS,
         173 => standalone_tools::api::client::channel_request::CANCELS,
         174 => dependency_tools::api::client::channel_request::CANCELS,
         61 => agents::transfer::client::channel_request::CANCELS,
