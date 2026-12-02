@@ -6,4 +6,4 @@ commit: 1ee70af83af4dd442b76552112376da810dd0289
 
 # The Diverge Provider Protocol, 1.0.1
 
-- [Protocols](01_Protocols/)
+- [Provider](01_Provider/)

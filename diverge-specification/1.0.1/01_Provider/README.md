@@ -1,14 +1,12 @@
 ---
-summary: 'The protocols of this specification at revision 1.0.1: the Diverge Provider Protocol, spoken between a caller and a provider’s server, and the external interface of the container proxy, spoken between a provider’s server and the proxy inside a container.'
+summary: 'What a provider implements at revision 1.0.1: the Diverge Provider Protocol, which its server speaks with a caller, and the external interface of the container proxy, which its server speaks with the proxy inside every container it runs.'
 ---
 
-This part of the specification defines protocols. A protocol is what
-two programs send each other on one connection, and what each does on
-receiving it. Every section of this part defines a layer of a
-protocol, or the forms that the layers carry, and no section of this
-part defines anything else.
-
-Two protocols are defined.
+This part of the specification defines what a provider implements. A
+provider's server is a party to two connections, and this part
+defines the protocol spoken on each. Every section of this part
+defines a layer of one of the two protocols, or the forms that the
+layers carry, and no section of this part defines anything else.
 
 - **The Diverge Provider Protocol** is spoken on a connection between
   a caller and a provider's server. The caller is the client and the
