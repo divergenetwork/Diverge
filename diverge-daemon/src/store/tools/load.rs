@@ -50,3 +50,14 @@ pub async fn by_reference(conn: &mut PgConnection, reference: &reference::Tool, 
     };
     by_id(conn, ToolId(found.try_get("id")?), lock).await
 }
+
+/// The templates the tools were made from, by id, each once, in no
+/// order. A tool that no longer exists adds none.
+pub async fn templates_of(conn: &mut PgConnection, tools: &[ToolId]) -> Result<Vec<String>, Error> {
+    let ids: Vec<i64> = tools.iter().map(|tool| tool.0).collect();
+    let rows = sqlx::query("SELECT DISTINCT template FROM diverge.tools WHERE id = ANY($1)")
+        .bind(ids)
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows.iter().map(|row| row.get("template")).collect())
+}

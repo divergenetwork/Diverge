@@ -31,7 +31,7 @@
 //! tool that is to reach these records and also everything tagged so
 //! declares two grants, since grants only add and none takes from
 //! another. A tagging grant's `within` is the same three; its `tags`,
-//! which tags it may touch, is `"any"` or a listed set. Four kinds
+//! which tags it may touch, is `"any"` or a listed set. Six kinds
 //! have one word more, `"attached"`: it reaches the records on the
 //! other side of an attachment from the container that holds the
 //! grant, and nothing on that container's own side. Over agents
@@ -42,7 +42,14 @@
 //! [`dependency_tools::Within`]) it is the tools attached to the agent
 //! that asks — its dependency tools, and the standalone and connected
 //! tools attached to it or to its template — and nothing where a tool
-//! asks. Over agents alone there is one word besides,
+//! asks. Over the two template kinds it is the templates of those
+//! same records: over agent templates
+//! ([`agents_templates::Within`]) the template of every agent
+//! attached to the tool that asks, and every template the tool is
+//! attached to; over standalone tool templates
+//! ([`standalone_tools_templates::Within`]) the template of every
+//! standalone tool attached to the agent that asks. Over agents alone
+//! there is one word besides,
 //! `"never_active"`, the agents that have never run.
 //!
 //! Where the daemon's own `within` is the kind's list filter, which

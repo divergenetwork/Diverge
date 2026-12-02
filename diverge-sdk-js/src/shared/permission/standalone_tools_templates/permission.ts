@@ -1,12 +1,11 @@
 // One grant's worth over tool templates.
 
 import { z } from "zod";
-import { reach } from "../reach.js";
 import { Tagging } from "../tagging.js";
 import { within } from "../within.js";
 import { Make } from "./make.js";
 import { Over } from "./over.js";
-import { Listed } from "./listed.js";
+import { Within } from "./within.js";
 
 /**
  * What one grant over tool templates allows, in one of three shapes told apart
@@ -24,15 +23,15 @@ export const Permission = z.union([
   z.strictObject({
     /** The actions. */
     actions: z.array(Over),
-    /** How far: `"any"`, the standalone tool templates listed, or the tags as a test. */
-    within: reach(Listed),
+    /** How far: `"any"`, `"attached"`, the standalone tool templates listed, or the tags as a test. */
+    within: Within,
   }),
   /** Tagging tool templates: putting tags on, taking them off, or both, reaching every one or only those the tags let through, and touching any tag or only the ones listed. */
   z.strictObject({
     /** `tag`, `untag`, or both. */
     actions: z.array(Tagging),
-    /** How far: `"any"`, the standalone tool templates listed, or the tags as a test. */
-    within: reach(Listed),
+    /** How far: `"any"`, `"attached"`, the standalone tool templates listed, or the tags as a test. */
+    within: Within,
     /** Which tags: `"any"`, or only these. */
     tags: within(z.array(z.string())),
   }),

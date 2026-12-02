@@ -48,3 +48,14 @@ pub async fn by_reference(conn: &mut PgConnection, reference: &reference::Agent,
     };
     by_id(conn, AgentId(found.try_get("id")?), lock).await
 }
+
+/// The templates the agents were made from, by id, each once, in no
+/// order. An agent that no longer exists adds none.
+pub async fn templates_of(conn: &mut PgConnection, agents: &[AgentId]) -> Result<Vec<String>, Error> {
+    let ids: Vec<i64> = agents.iter().map(|agent| agent.0).collect();
+    let rows = sqlx::query("SELECT DISTINCT template FROM diverge.agents WHERE id = ANY($1)")
+        .bind(ids)
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows.iter().map(|row| row.get("template")).collect())
+}

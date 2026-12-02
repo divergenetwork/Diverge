@@ -10,3 +10,4 @@ export * from "./listed.js";
 export * from "./make.js";
 export * from "./over.js";
 export * from "./permission.js";
+export * from "./within.js";

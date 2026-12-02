@@ -2,8 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::shared::permission::{Reach, Tagging, Within};
-use super::{Listed, Make, Over};
+use crate::shared::permission::{self, Tagging};
+use super::{Make, Over, Within};
 
 /// What one grant over tool templates allows, in one of three shapes told
 /// apart on the wire by their very form, as
@@ -26,8 +26,8 @@ pub enum Permission {
     Over {
         /// The actions.
         actions: Vec<Over>,
-        /// How far: `"any"`, the standalone tool templates listed, or the tags as a test.
-        within: Reach<Listed>,
+        /// How far: `"any"`, `"attached"`, the standalone tool templates listed, or the tags as a test.
+        within: Within,
     },
     /// Tagging tool templates: putting tags on, taking them off, or both,
     /// reaching every one or only those the [`Tags`](crate::shared::permission::Tags) let through, and
@@ -35,9 +35,9 @@ pub enum Permission {
     Tags {
         /// `tag`, `untag`, or both.
         actions: Vec<Tagging>,
-        /// How far: `"any"`, the standalone tool templates listed, or the tags as a test.
-        within: Reach<Listed>,
+        /// How far: `"any"`, `"attached"`, the standalone tool templates listed, or the tags as a test.
+        within: Within,
         /// Which tags: `"any"`, or only these.
-        tags: Within<Vec<String>>,
+        tags: permission::Within<Vec<String>>,
     },
 }

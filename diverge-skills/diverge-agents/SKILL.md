@@ -521,7 +521,9 @@ its container starts, the program declares what it may ask: a list of grants, in
 Over the three tool kinds (`standalone_tools`, `connected_standalone_tools`, `dependency_tools`) there is
 one word more, `"attached"`: the tools served to this agent, which are its dependency tools and the
 standalone and connected tools attached to it or to its template. `"attached"` over agents reaches nothing
-for an agent: that direction is a tool's (see `diverge-tools`).
+for an agent: that direction is a tool's (see `diverge-tools`). `"attached"` over
+`standalone_tools_templates` reaches the template of every standalone tool attached to this agent or to
+its template; a connected tool's template and a dependency tool's are not reached.
 
 Over `agents` there is the word `"self"`: this agent's own record, and no other. An agent that may read
 and tag itself declares `{"agents":{"actions":["get"],"within":"self"}}` and

@@ -15,7 +15,7 @@ use diverge_sdk::shared::permission::{Grant, Reach, agents, agents_templates, da
 pub fn permissions() -> Vec<Grant> {
     vec![
         Grant::Agents(agents::Permission::Over { actions: vec![agents::Over::Get, agents::Over::List, agents::Over::Message], within: agents::Within::Attached }),
-        Grant::AgentsTemplates(agents_templates::Permission::Over { actions: vec![agents_templates::Over::Get], within: Reach::Any }),
+        Grant::AgentsTemplates(agents_templates::Permission::Over { actions: vec![agents_templates::Over::Get], within: agents_templates::Within::Any }),
         Grant::Providers(providers::Permission::Over { actions: vec![providers::Over::Read], within: Reach::Any }),
         Grant::Daemons(daemons::Permission::Over { actions: vec![daemons::Over::Relay], within: Reach::Any }),
     ]

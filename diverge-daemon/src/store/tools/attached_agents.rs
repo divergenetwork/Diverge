@@ -30,3 +30,19 @@ pub async fn agents_of_template(conn: &mut PgConnection, template: &str) -> Resu
         .await?;
     Ok(rows.iter().map(|row| AgentId(row.get("id"))).collect())
 }
+
+/// The agent templates the tool has now: every template it is
+/// attached to, and the template of every agent it is attached to
+/// directly, each once, in no order. What `attached` over agent
+/// templates reaches for a standalone tool.
+pub async fn attached_agents_templates(conn: &mut PgConnection, tool: ToolId) -> Result<Vec<String>, Error> {
+    let rows = sqlx::query(
+        "SELECT template FROM diverge.template_attachments WHERE tool = $1
+         UNION
+         SELECT template FROM diverge.agents WHERE id IN (SELECT agent FROM diverge.attachments WHERE tool = $1)",
+    )
+    .bind(tool.0)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows.iter().map(|row| row.get("template")).collect())
+}

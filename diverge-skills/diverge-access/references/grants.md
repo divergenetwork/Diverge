@@ -344,7 +344,7 @@ else: `"any"`, the kind's naming member from the table (`{"ids":[…]}`, `{"volu
   records (the agents to message, the daemon to relay to, the volume to read) declares those, so the same
   image declares one list here and another there.
 
-Four kinds have one word more, `"attached"`, in the `within` of an Over grant and of a tagging grant alike.
+Six kinds have one word more, `"attached"`, in the `within` of an Over grant and of a tagging grant alike.
 It reaches the records on the other side of an attachment from the container that holds the grant, and
 nothing on its own side:
 
@@ -353,6 +353,16 @@ nothing on its own side:
 | a tool | the agents attached to it (for a dependency tool, the agents whose latest registration declared it) | nothing |
 | an agent | nothing | the tools served to it: its dependency tools, and the standalone and connected tools attached to it or to its template |
 
+The two template kinds take the word too, and it reaches the templates of those same records:
+
+| the requester | `"attached"` over `agents_templates` | `"attached"` over `standalone_tools_templates` |
+|---|---|---|
+| a tool | the template of every agent attached to it, and every agent template a standalone tool is attached to | nothing |
+| an agent | nothing | the template of every standalone tool attached to it or to its template |
+
+- A connected tool's template is on the other daemon, and a dependency tool's template is no record of
+  this kind: `"attached"` over `standalone_tools_templates` reaches neither.
+- There is no `"self"` over templates: a container's own template is not attached to it.
 - It is judged at every request, whether or not what it reaches is running.
 - An action held only within `"attached"` is held at all only while something of that kind is attached: a
   tool with no attached agent that lists agents on such a grant alone is answered `"forbidden"`.

@@ -6,7 +6,10 @@
 //! family's list filter as [`filter::agents_templates::test`] reads it, with
 //! whether some agent was made from the template, which the caller
 //! knows; a tagging action by a grant that holds it, reaches the
-//! template, and covers every tag named.
+//! template, and covers every tag named. A container's action held
+//! within `attached` is allowed where the template is one `attached`
+//! reaches, and held at all while it reaches any: see
+//! [`Standing`].
 
 use diverge_sdk::daemon::endpoints::agents::templates::list::client::request::Filter;
 use diverge_sdk::daemon::grant::agents_templates::{Make, Over, Permission};
@@ -31,9 +34,10 @@ pub fn holds(standing: &Standing, action: Over) -> bool {
     if standing.admin() {
         return true;
     }
-    standing
-        .agents_templates()
-        .any(|permission| matches!(permission, Permission::Over { actions, .. } if actions.contains(&action)))
+    standing.attached_agents_templates_hold(action)
+        || standing
+            .agents_templates()
+            .any(|permission| matches!(permission, Permission::Over { actions, .. } if actions.contains(&action)))
 }
 
 /// Whether the standing may do `action` to `record`, given whether
@@ -42,10 +46,11 @@ pub fn over(standing: &Standing, action: Over, record: &Record, in_use: bool) ->
     if standing.admin() {
         return true;
     }
-    standing.agents_templates().any(|permission| match permission {
-        Permission::Over { actions, within } => actions.contains(&action) && reaches(within, record, in_use),
-        _ => false,
-    })
+    standing.attached_agents_template(action, &record.id)
+        || standing.agents_templates().any(|permission| match permission {
+            Permission::Over { actions, within } => actions.contains(&action) && reaches(within, record, in_use),
+            _ => false,
+        })
 }
 
 /// Whether the standing holds the tagging `action` over any agent
@@ -54,9 +59,10 @@ pub fn holds_tagging(standing: &Standing, action: Tagging) -> bool {
     if standing.admin() {
         return true;
     }
-    standing
-        .agents_templates()
-        .any(|permission| matches!(permission, Permission::Tags { actions, .. } if actions.contains(&action)))
+    standing.attached_agents_templates_tagging_hold(action)
+        || standing
+            .agents_templates()
+            .any(|permission| matches!(permission, Permission::Tags { actions, .. } if actions.contains(&action)))
 }
 
 /// Whether the standing may put `tags` on `record`, or take them off,
@@ -65,14 +71,15 @@ pub fn tagging(standing: &Standing, action: Tagging, record: &Record, in_use: bo
     if standing.admin() {
         return true;
     }
-    standing.agents_templates().any(|permission| match permission {
-        Permission::Tags {
-            actions,
-            within,
-            tags: scope,
-        } => actions.contains(&action) && reaches(within, record, in_use) && covers(scope, tags),
-        _ => false,
-    })
+    standing.attached_agents_template_tagging(action, &record.id, tags)
+        || standing.agents_templates().any(|permission| match permission {
+            Permission::Tags {
+                actions,
+                within,
+                tags: scope,
+            } => actions.contains(&action) && reaches(within, record, in_use) && covers(scope, tags),
+            _ => false,
+        })
 }
 
 /// Whether a grant's `within` reaches the template.

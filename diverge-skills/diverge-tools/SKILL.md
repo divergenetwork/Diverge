@@ -334,6 +334,9 @@ For every kind a grant reaches `"any"`, exactly the records it lists, or by tags
 one grant. Over agents there are two words more: `"attached"` (the agents attached to this tool, or for a
 dependency the agents that declare it) and `"never_active"` (agents that have never run). `"attached"` over
 a tool kind reaches nothing for a tool: that direction is an agent's (see `diverge-agents`).
+`"attached"` over `agents_templates` reaches the template of every agent attached to this tool, and every
+agent template a standalone tool is attached to:
+`[{"agents_templates":{"actions":["get","arguments"],"within":"attached"}}]`.
 Example, the alarm tool: `[{"agents":{"actions":["message"],"within":"attached"}}]`.
 Tagging grants take the same reaches, `"attached"` included, and name the tags they may touch:
 `[{"agents":{"actions":["tag","untag"],"within":"attached","tags":["at:hall"]}}]`.

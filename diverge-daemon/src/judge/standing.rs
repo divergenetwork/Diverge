@@ -39,6 +39,15 @@ use crate::store::{self, AgentId, ConnectedToolId, DependencyToolId, ToolId, age
 ///    `attached` is held at all — what a list, and a request judged
 ///    before any record is read, asks — only while at least one
 ///    record of that kind is attached.
+/// 5. **The templates of what is attached.** Over agent templates, a
+///    tool's `attached` reaches the template of every agent rule 2
+///    gives it, and — a standalone tool's — every template it is
+///    attached to, whether or not an agent was made from it. Over
+///    standalone tool templates, an agent's reaches the template of
+///    every standalone tool rule 3 gives it; a connected tool's
+///    template is another daemon's and a dependency tool's is no
+///    record of the kind, and neither is reached. A tool's reaches no
+///    tool template, and an agent's no agent template.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Standing {
     /// The account's identity, for an account; none for a container,
@@ -62,6 +71,12 @@ pub struct Standing {
     attached_connected_standalone_tools: HashSet<ConnectedToolId>,
     /// The dependency tools `attached` reaches, likewise.
     attached_dependency_tools: HashSet<DependencyToolId>,
+    /// The agent templates `attached` reaches, by id: a tool's, and
+    /// none for an account or an agent. Rule 5.
+    attached_agents_templates: HashSet<String>,
+    /// The standalone tool templates `attached` reaches, by id: an
+    /// agent's, and none for an account or a tool. Rule 5.
+    attached_standalone_tools_templates: HashSet<String>,
     /// The actions held within `self`, kind by kind, in no order: a
     /// container's, and none for an account.
     own: grant::Own,
@@ -85,6 +100,8 @@ impl Standing {
             attached_standalone_tools: HashSet::new(),
             attached_connected_standalone_tools: HashSet::new(),
             attached_dependency_tools: HashSet::new(),
+            attached_agents_templates: HashSet::new(),
+            attached_standalone_tools_templates: HashSet::new(),
             own: grant::Own::default(),
             itself: None,
             admin,
@@ -107,6 +124,8 @@ impl Standing {
                     attached_standalone_tools: HashSet::new(),
                     attached_connected_standalone_tools: HashSet::new(),
                     attached_dependency_tools: HashSet::new(),
+                    attached_agents_templates: HashSet::new(),
+                    attached_standalone_tools_templates: HashSet::new(),
                     own: declared.fixed.own.clone(),
                     itself: Some(declared.container),
                     admin: false,
@@ -115,6 +134,9 @@ impl Standing {
                     // Rule 2.
                     Container::Tool(ToolRef::Standalone(tool)) => {
                         standing.attached_agents = tools::attached_agents(conn, tool).await?.into_iter().collect();
+                        // Rule 5: an agent of an attached template is
+                        // of that template, so the two reads are all.
+                        standing.attached_agents_templates = tools::attached_agents_templates(conn, tool).await?.into_iter().collect();
                     }
                     Container::Tool(ToolRef::Dependency(tool)) => {
                         standing.attached_agents = dependency_tools::attachments::attached(conn, tool)
@@ -122,6 +144,9 @@ impl Standing {
                             .into_iter()
                             .map(|attachment| attachment.agent)
                             .collect();
+                        // Rule 5.
+                        let attached: Vec<AgentId> = standing.attached_agents.iter().copied().collect();
+                        standing.attached_agents_templates = agents::templates_of(conn, &attached).await?.into_iter().collect();
                     }
                     // Rule 3.
                     Container::Agent(id) => {
@@ -133,6 +158,9 @@ impl Standing {
                         standing.attached_connected_standalone_tools = connected_standalone_tools::attachments::of_agent(conn, id).await?.into_iter().collect();
                         standing.attached_connected_standalone_tools.extend(connected_standalone_tools::template_attachments::of_template(conn, &agent.template).await?);
                         standing.attached_dependency_tools = dependency_tools::of_agent(conn, id).await?.into_iter().map(|tool| tool.id).collect();
+                        // Rule 5.
+                        let attached: Vec<ToolId> = standing.attached_standalone_tools.iter().copied().collect();
+                        standing.attached_standalone_tools_templates = tools::templates_of(conn, &attached).await?.into_iter().collect();
                     }
                 }
                 Ok(Some(standing))
@@ -240,6 +268,52 @@ impl Standing {
     /// the dependency tool, for every one of `tags`.
     pub fn attached_dependency_tool_tagging(&self, action: grant::Tagging, tool: DependencyToolId, tags: &[String]) -> bool {
         self.attached_dependency_tools.contains(&tool) && self.attached.dependency_tools_tagging.iter().any(|tagged| tagged.covers(action, tags))
+    }
+
+    /// Whether `action` over agent templates is held within `attached` at
+    /// all: rule 4.
+    pub fn attached_agents_templates_hold(&self, action: grant::agents_templates::Over) -> bool {
+        !self.attached_agents_templates.is_empty() && self.attached.agents_templates.contains(&action)
+    }
+
+    /// Whether `action` is held within `attached` over the template.
+    pub fn attached_agents_template(&self, action: grant::agents_templates::Over, template: &str) -> bool {
+        self.attached.agents_templates.contains(&action) && self.attached_agents_templates.contains(template)
+    }
+
+    /// Whether the tagging `action` over agent templates is held within
+    /// `attached` at all: rule 4.
+    pub fn attached_agents_templates_tagging_hold(&self, action: grant::Tagging) -> bool {
+        !self.attached_agents_templates.is_empty() && self.attached.agents_templates_tagging.iter().any(|tagged| tagged.actions.contains(&action))
+    }
+
+    /// Whether the tagging `action` is held within `attached` over
+    /// the template, for every one of `tags`.
+    pub fn attached_agents_template_tagging(&self, action: grant::Tagging, template: &str, tags: &[String]) -> bool {
+        self.attached_agents_templates.contains(template) && self.attached.agents_templates_tagging.iter().any(|tagged| tagged.covers(action, tags))
+    }
+
+    /// Whether `action` over standalone tool templates is held within `attached` at
+    /// all: rule 4.
+    pub fn attached_standalone_tools_templates_hold(&self, action: grant::standalone_tools_templates::Over) -> bool {
+        !self.attached_standalone_tools_templates.is_empty() && self.attached.standalone_tools_templates.contains(&action)
+    }
+
+    /// Whether `action` is held within `attached` over the template.
+    pub fn attached_standalone_tools_template(&self, action: grant::standalone_tools_templates::Over, template: &str) -> bool {
+        self.attached.standalone_tools_templates.contains(&action) && self.attached_standalone_tools_templates.contains(template)
+    }
+
+    /// Whether the tagging `action` over standalone tool templates is held within
+    /// `attached` at all: rule 4.
+    pub fn attached_standalone_tools_templates_tagging_hold(&self, action: grant::Tagging) -> bool {
+        !self.attached_standalone_tools_templates.is_empty() && self.attached.standalone_tools_templates_tagging.iter().any(|tagged| tagged.actions.contains(&action))
+    }
+
+    /// Whether the tagging `action` is held within `attached` over
+    /// the template, for every one of `tags`.
+    pub fn attached_standalone_tools_template_tagging(&self, action: grant::Tagging, template: &str, tags: &[String]) -> bool {
+        self.attached_standalone_tools_templates.contains(template) && self.attached.standalone_tools_templates_tagging.iter().any(|tagged| tagged.covers(action, tags))
     }
 
     /// Whether `action` over agents is held within `self` at all: by

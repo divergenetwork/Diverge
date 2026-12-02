@@ -66,6 +66,12 @@ pub struct Own {
 ///    records attached to the container that holds the grant: a
 ///    tool's attached agents; an agent's attached standalone tools,
 ///    connected tools and dependency tools.
+/// 4. **The templates of what is attached.** Over agent templates,
+///    the word reaches the template of every agent attached to the
+///    tool, and every template the tool is attached to; over
+///    standalone tool templates, the template of every standalone
+///    tool attached to the agent. On its own side it reaches nothing,
+///    as rule 2 states.
 /// 2. **Nothing on its own side.** A tool that declares `attached`
 ///    over a tool kind, and an agent that declares it over agents,
 ///    holds actions that reach nothing: the lists are kept as
@@ -77,16 +83,24 @@ pub struct Own {
 pub struct Attached {
     /// Over agents.
     pub agents: Vec<agents::Over>,
+    /// Over agent templates.
+    pub agents_templates: Vec<agents_templates::Over>,
     /// Over standalone tools.
     pub standalone_tools: Vec<standalone_tools::Over>,
+    /// Over standalone tool templates.
+    pub standalone_tools_templates: Vec<standalone_tools_templates::Over>,
     /// Over connected tools.
     pub connected_standalone_tools: Vec<connected_standalone_tools::Over>,
     /// Over dependency tools.
     pub dependency_tools: Vec<dependency_tools::Over>,
     /// Tagging agents.
     pub agents_tagging: Vec<Tagged>,
+    /// Tagging agent templates.
+    pub agents_templates_tagging: Vec<Tagged>,
     /// Tagging standalone tools.
     pub standalone_tools_tagging: Vec<Tagged>,
+    /// Tagging standalone tool templates.
+    pub standalone_tools_templates_tagging: Vec<Tagged>,
     /// Tagging connected tools.
     pub connected_standalone_tools_tagging: Vec<Tagged>,
     /// Tagging dependency tools.
@@ -174,15 +188,30 @@ fn daemon_grant(grant: permission::Grant, attached: &mut Attached, own: &mut Own
         }),
         permission::Grant::AgentsTemplates(permission) => Grant::AgentsTemplates(match permission {
             permission::agents_templates::Permission::Make(makes) => agents_templates::Permission::Make(makes),
-            permission::agents_templates::Permission::Over { actions, within } => agents_templates::Permission::Over {
-                actions,
-                within: agents_templates_within(within),
-            },
-            permission::agents_templates::Permission::Tags { actions, within, tags } => agents_templates::Permission::Tags {
-                actions,
-                within: agents_templates_within(within),
-                tags,
-            },
+            permission::agents_templates::Permission::Over { actions, within } => {
+                let within = match within {
+                    permission::agents_templates::Within::Any => Within::Any,
+                    permission::agents_templates::Within::Attached => {
+                        attached.agents_templates.extend(actions);
+                        return None;
+                    }
+                    permission::agents_templates::Within::Listed(listed) => agents_templates_within(permission::Reach::Listed(listed)),
+                    permission::agents_templates::Within::Only(tags) => agents_templates_within(permission::Reach::Tags(tags)),
+                };
+                agents_templates::Permission::Over { actions, within }
+            }
+            permission::agents_templates::Permission::Tags { actions, within, tags } => {
+                let within = match within {
+                    permission::agents_templates::Within::Any => Within::Any,
+                    permission::agents_templates::Within::Attached => {
+                        attached.agents_templates_tagging.push(Tagged { actions, tags });
+                        return None;
+                    }
+                    permission::agents_templates::Within::Listed(listed) => agents_templates_within(permission::Reach::Listed(listed)),
+                    permission::agents_templates::Within::Only(only) => agents_templates_within(permission::Reach::Tags(only)),
+                };
+                agents_templates::Permission::Tags { actions, within, tags }
+            }
         }),
         permission::Grant::StandaloneTools(permission) => Grant::StandaloneTools(match permission {
             permission::standalone_tools::Permission::Make(makes) => standalone_tools::Permission::Make(makes),
@@ -221,15 +250,30 @@ fn daemon_grant(grant: permission::Grant, attached: &mut Attached, own: &mut Own
         }),
         permission::Grant::StandaloneToolsTemplates(permission) => Grant::StandaloneToolsTemplates(match permission {
             permission::standalone_tools_templates::Permission::Make(makes) => standalone_tools_templates::Permission::Make(makes),
-            permission::standalone_tools_templates::Permission::Over { actions, within } => standalone_tools_templates::Permission::Over {
-                actions,
-                within: standalone_tools_templates_within(within),
-            },
-            permission::standalone_tools_templates::Permission::Tags { actions, within, tags } => standalone_tools_templates::Permission::Tags {
-                actions,
-                within: standalone_tools_templates_within(within),
-                tags,
-            },
+            permission::standalone_tools_templates::Permission::Over { actions, within } => {
+                let within = match within {
+                    permission::standalone_tools_templates::Within::Any => Within::Any,
+                    permission::standalone_tools_templates::Within::Attached => {
+                        attached.standalone_tools_templates.extend(actions);
+                        return None;
+                    }
+                    permission::standalone_tools_templates::Within::Listed(listed) => standalone_tools_templates_within(permission::Reach::Listed(listed)),
+                    permission::standalone_tools_templates::Within::Only(tags) => standalone_tools_templates_within(permission::Reach::Tags(tags)),
+                };
+                standalone_tools_templates::Permission::Over { actions, within }
+            }
+            permission::standalone_tools_templates::Permission::Tags { actions, within, tags } => {
+                let within = match within {
+                    permission::standalone_tools_templates::Within::Any => Within::Any,
+                    permission::standalone_tools_templates::Within::Attached => {
+                        attached.standalone_tools_templates_tagging.push(Tagged { actions, tags });
+                        return None;
+                    }
+                    permission::standalone_tools_templates::Within::Listed(listed) => standalone_tools_templates_within(permission::Reach::Listed(listed)),
+                    permission::standalone_tools_templates::Within::Only(only) => standalone_tools_templates_within(permission::Reach::Tags(only)),
+                };
+                standalone_tools_templates::Permission::Tags { actions, within, tags }
+            }
         }),
         permission::Grant::ConnectedStandaloneTools(permission) => Grant::ConnectedStandaloneTools(match permission {
             permission::connected_standalone_tools::Permission::Make(makes) => connected_standalone_tools::Permission::Make(makes),
