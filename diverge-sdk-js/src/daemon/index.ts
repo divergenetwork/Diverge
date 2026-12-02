@@ -8,7 +8,8 @@
 // `reference`; what a role allows, `grant`; how a record is edited,
 // `patch`; what a container is made from, `template`, and what its
 // create adds, `create`; where a transfer lands, `transfer`; what a
-// download sends, `download`.
+// download sends, `download`; how a program points a reader at one tab
+// of one of these, `link`.
 
 export * as client from "./client/index.js";
 export * as agent_log from "./agent_log/index.js";
@@ -21,6 +22,7 @@ export * as endpoints from "./endpoints/index.js";
 export * as grant from "./grant/index.js";
 export * as key from "./key/index.js";
 export * as lifecycle from "./lifecycle/index.js";
+export * as link from "./link/index.js";
 export * as patch from "./patch/index.js";
 export * as reference from "./reference/index.js";
 export * as template from "./template/index.js";

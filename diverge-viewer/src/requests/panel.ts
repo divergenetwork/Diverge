@@ -41,7 +41,9 @@ const NO_IMAGES = new Map<string, string>();
  *    box to answer in. Enter sends; Shift+Enter breaks the line. Sent,
  *    the sheet says whether the answer was taken, and closes when it
  *    was. A request withdrawn while it is open closes its sheet, and
- *    says so.
+ *    says so. A link in what it says is relative to the daemon the
+ *    request came from: its body says which board that is
+ *    (`data-board`, the request's tab).
  */
 export function requests(): void {
   const was = kept<Partial<Stood>>("requests");
@@ -185,6 +187,7 @@ export function requests(): void {
     const from = sender(request.from, NO_IMAGES);
     sheetTitle.textContent = from.label;
     sheetSub.textContent = `request · ${request.label}`;
+    body.dataset.board = request.tab;
     body.replaceChildren(...request.request.map((block) => contentElement(block)));
     note.textContent = "";
     text.value = "";

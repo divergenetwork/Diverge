@@ -1,6 +1,7 @@
 // What the world scene tells the UI scene, through the game's registry.
 
 import type { EdgeType } from "../grid/edges";
+import type { Link } from "../lib/links";
 import type { Route } from "../lib/wire";
 import type { Kind } from "../world/model";
 
@@ -59,6 +60,12 @@ export const ACTIVE = "active";
 
 /** The game event a daemon's sheet sends to open that daemon's tab, with its `Opening`. */
 export const OPEN = "open";
+
+/** The game event the tab strip sends when a link is pressed, once the link's board is the one shown, with its `Going`. */
+export const GO = "go";
+
+/** A link followed: the scene key of the board it is relative to, and the link. */
+export type Going = { board: string; link: Link };
 
 /** A daemon's tab, as it is opened: the route to it, and the name of each daemon along it. */
 export type Opening = { route: Route; labels: string[] };

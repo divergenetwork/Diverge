@@ -5,8 +5,10 @@
 import type * as Phaser from "phaser";
 import type { Route } from "../lib/wire";
 import { Board } from "../scenes/board";
+import { followed } from "../lib/links";
+import { notice } from "../lib/notice";
 import { listen, unlisten } from "../requests/hub";
-import { ACTIVE, OPEN, type Opening } from "../scenes/status";
+import { ACTIVE, GO, type Going, OPEN, type Opening } from "../scenes/status";
 import "./tabs.css";
 
 /** The strip's height, in pixels: the outliner stands this much lower. */
@@ -45,6 +47,11 @@ type Tab = { key: string } & Opening;
  * 5. ✕ closes a tab: if it is shown, the tab to its left is shown
  *    first; then its board is stopped — its lists closed, its sheet out
  *    of the page — and removed.
+ * 6. A link pressed (`followed`) is relative to one board — the one
+ *    whose sheet drew it, or the one a request came in on: that
+ *    board's tab is shown, as a switch shows it, and the board told to
+ *    go where the link says (`GO`). A link whose tab was closed since
+ *    is said to go nowhere.
  */
 export function tabs(game: Phaser.Game): void {
   const opened: Tab[] = [];
@@ -119,6 +126,12 @@ export function tabs(game: Phaser.Game): void {
     draw();
   };
   game.events.on(OPEN, open);
+  // Rule 6.
+  followed((board, link) => {
+    if (board !== HOME && !opened.some((t) => t.key === board)) return notice("The daemon that link is on has no tab open.");
+    show(board);
+    game.events.emit(GO, { board, link } satisfies Going);
+  });
   // Home's, on our own daemon, from the start.
   listen(HOME, "Home", []);
   draw();

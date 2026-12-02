@@ -1,0 +1,25 @@
+/* A link that goes somewhere, wherever it is drawn: the accent,
+   underlined, and a hand over it. Every value comes from the theme. */
+[data-diverge] {
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+[data-diverge]:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+
+/* A notice: one line over everything, at the top's middle, that goes
+   by itself. */
+.notice {
+  position: fixed;
+  z-index: 13;
+  top: 48px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 70vw;
+  padding: var(--space-1) var(--space-2, var(--space-1));
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+  font-size: var(--text-sm);
+  pointer-events: none;
+}
