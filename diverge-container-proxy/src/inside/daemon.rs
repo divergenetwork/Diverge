@@ -90,8 +90,11 @@ pub async fn attach(proxy: Arc<Proxy>, scope: Arc<ScopeHandle>, channel: u32, co
 /// than being guessed at. What the daemon says is not decoded at all:
 /// the program's own wire reads it.
 async fn connection(socket: WebSocket, proxy: Arc<Proxy>) {
-    // A connection that has not begun has nothing to announce on: the
-    // socket is dropped, and closed with it.
+    // The begin scope is waited for: a connection dialled before the
+    // container's registration is answered is parked here until it
+    // is, and nothing is read from its socket meanwhile. `None` cannot
+    // happen while the proxy exists; were it to, the socket is
+    // dropped, and closed with it.
     if proxy.begun().await.is_none() {
         return;
     }

@@ -623,9 +623,9 @@ refused. An administrator's log is the daemon's own admin log.
   `window.open` — open in your own browser when they are `http` or
   `https`, and open nothing otherwise. The app never makes a second
   window.
-- **Starting it.** Opening a standalone tool's frontend
-  starts its container if it is stopped. A dependency tool is never
-  started for it; one that is not running says so in the frame.
+- **Starting it.** Opening a tool's frontend starts its container if
+  it is stopped, a standalone tool's and a dependency tool's alike.
+  One that cannot be started says so in the frame.
 - **Keeping it up.** While a request or a live connection of the
   frontend is open, it keeps the container running.
 - **Closing it.** Closing the sheet, opening another node, the node
@@ -643,8 +643,8 @@ refused. An administrator's log is the daemon's own admin log.
   programs carry on from one command to the next, because it is one
   shell.
 - **Starting it:** the shell opens the first time the tab is shown,
-  starting the container if it is stopped; it keeps the container
-  running while it is open. Dependency tools are never started for it.
+  starting the container if it is stopped, a dependency tool's too;
+  it keeps the container running while it is open.
 - **Typing:** keys and pastes go straight to the shell, in order, even
   while it is printing.
 - **Size:** the terminal fills the sheet; resizing the sheet or the
