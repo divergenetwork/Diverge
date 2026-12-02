@@ -396,11 +396,11 @@ named, attached to agents, tagged, logged and deleted.
 ```bash
 # Hold B's tool "notebook" here as "b-notebook". Connects nothing yet.
 diverge run connected-standalone-tools create \
-  '{"daemon":"3kTq9ZbW1xY","tool":{"name":"notebook"},"name":"b-notebook"}'
+  '{"daemon":"3kTq9ZbW1xY","tool":{"template":"<tool template id on B>","index":1},"name":"b-notebook"}'
 # -> "created" | "in_use" (name taken) | "forbidden" | {"error":…} (no record of that ID)
 
-# The tool may be named on the remote by template and index instead, and may lie further away:
-#   "tool":{"template":"<template id on B>","index":1}
+# The remote tool is named by its template id and index on that daemon, never by its name there.
+# It may lie further away:
 #   "route":["7Qm2"]      <- B's record of C; the tool is on the last daemon of daemon + route
 
 diverge run connected-standalone-tools get  '{"tool":{"name":"b-notebook"}}'     # {"found":{…}}
@@ -537,7 +537,7 @@ TPL="$(diverge run standalone-tools templates create --jq '.created // .exists' 
 diverge run standalone-tools create '{"template":"'$TPL'","name":"notebook","relay":["'$ID_B'"]}'
 
 # --- Hold B's tool on A, attach it to A's agent "echo", use it.
-diverge run connected-standalone-tools create '{"daemon":"'$ID_B'","tool":{"name":"notebook"},"name":"b-notebook"}'
+diverge run connected-standalone-tools create '{"daemon":"'$ID_B'","tool":{"template":"<tool template id on B>","index":1},"name":"b-notebook"}'
 diverge run connected-standalone-tools attach-agent-instance '{"tool":{"name":"b-notebook"},"agent":{"name":"echo"}}'
 diverge run agents message '{"agent":{"name":"echo"},"type":"chat","content":[{"type":"text","text":"remember that the launch is on Friday"}]}'
 

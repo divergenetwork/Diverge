@@ -15,14 +15,16 @@ import { makeNodes, type Node, type Nodes, setAt, setDim, setShown, where } from
 import { place, placeOne } from "../grid/place";
 import { type Pulses, pulses } from "../grid/pulses";
 import type { Route } from "../lib/wire";
-import { Sheet } from "../sheet/sheet";
+import { notice } from "../lib/notice";
+import { Sheet, type Tab, tabsOf } from "../sheet/sheet";
+import { names } from "../world/link";
 import { follow } from "../world/live";
 import { accountKey, agentKey, connectedKey, daemonKey, dependencyKey, type Entity, type Kind, type Model, model, providerKey, providerLive, toolKey, volumeKey } from "../world/model";
 import { mountsOf } from "../world/mounts";
 import type { Snapshot } from "../world/snapshot";
 import type { Watching } from "../world/watch";
 import { controls } from "./camera";
-import { ACTIVE, type Bounds, type Counts, FOCUS, HOVER, KINDS, type Kinds, LINES, type Lines, OPEN, type Opening, OUTLINE, OUTLINER, type Outline, SELECTED, STATUS, type Status } from "./status";
+import { ACTIVE, type Bounds, type Counts, FOCUS, GO, type Going, HOVER, KINDS, type Kinds, LINES, type Lines, OPEN, type Opening, OUTLINE, OUTLINER, type Outline, SELECTED, STATUS, type Status } from "./status";
 
 
 /** How long the view takes to bring a node the outliner chose to its middle, in milliseconds. */
@@ -88,6 +90,14 @@ const PAN = 400;
  *    alike, set by the first. Put to sleep, it closes its sheet; its
  *    lists stay open and its world current. Shut down — its tab closed —
  *    its lists close and its sheet leaves the page.
+ * 11. Its sheet says which board it is of, so a `diverge://` link in
+ *    what the sheet draws is read against this board's daemon.
+ * 12. A link relative to this board (`GO`, sent once the strip has
+ *    shown it) is gone to (`go`): the node whose subject the link
+ *    names (`names`) is selected as a click selects it, and its sheet
+ *    opened on the tab the link names. A board not drawn yet, a thing
+ *    that is not on it, a node the outliner hides, and a tab the thing
+ *    has not, are each said (`notice`), and nothing is done.
  */
 export class Board extends Phaser.Scene {
   private sheet: Sheet | null = null;
@@ -145,6 +155,9 @@ export class Board extends Phaser.Scene {
     this.game.events.on(FOCUS, focus);
     const hoverKey = (key: string | null) => this.awake() && this.hoverKey(key);
     this.game.events.on(HOVER, hoverKey);
+    // Rule 12: a link relative to this board, which the strip has shown.
+    const go = (going: Going) => going.board === this.scene.key && this.go(going);
+    this.game.events.on(GO, go);
     // Rule 10: asleep, the sheet closed; awake, the outliner told it all again.
     const slept = () => {
       if (this.selected !== null) {
@@ -172,6 +185,7 @@ export class Board extends Phaser.Scene {
       this.scale.off("resize", resized);
       this.game.events.off(FOCUS, focus);
       this.game.events.off(HOVER, hoverKey);
+      this.game.events.off(GO, go);
       this.events.off("sleep", slept);
       this.events.off("wake", woke);
       this.following?.stop();
@@ -285,6 +299,7 @@ export class Board extends Phaser.Scene {
     this.pulses = pulses(this, nodes, this.links, read.events, () => this.awake());
     // Rule 9: a daemon's sheet opens its tab, one hop further along.
     this.sheet = new Sheet(
+      this.scene.key,
       () => this.deselect(),
       (key) => this.bright.get(key) === true,
       (id, label) => this.game.events.emit(OPEN, { route: [...this.route, id], labels: [...this.labels, label] } satisfies Opening),
@@ -449,8 +464,31 @@ export class Board extends Phaser.Scene {
     this.refocus();
   }
 
-  /** Rule 5. */
-  private select(entity: Entity) {
+  /**
+   * Rule 12: go where a link says — the node it names selected, its
+   * sheet on the tab it names. What stops it is said and nothing is
+   * done: a board not drawn yet, a thing that is not on it, a node the
+   * outliner hides, a tab that thing has not.
+   */
+  private go(going: Going) {
+    const { target, tab } = going.link;
+    if (!this.nodes) return notice("This daemon's board is not drawn yet.");
+    const node = [...this.nodes.byKey.values()].find((one) => one.entity.subject !== undefined && names(target, one.entity.subject));
+    if (!node) return notice("Nothing on this daemon is what that link names.");
+    const entity = node.entity;
+    if (!node.image.visible) return notice(`${entity.label} is hidden: the outliner does not show its kind.`);
+    const which: Tab = tab === "filesystem" ? "files" : tab;
+    if (!tabsOf(entity).includes(which)) return notice(`${entity.label} has no ${tab} tab.`);
+    if (this.selected === entity.key) {
+      this.centre(node);
+      this.sheet?.choose(which);
+      return;
+    }
+    this.select(entity, which);
+  }
+
+  /** Rule 5. With `tab`, its sheet opens on that tab. */
+  private select(entity: Entity, tab?: Tab) {
     if (this.selected === entity.key) {
       this.sheet?.close();
       this.deselect();
@@ -465,7 +503,7 @@ export class Board extends Phaser.Scene {
     // Whatever selected it — a click on it, or its row in the outliner
     // — the view glides to it.
     this.centre(node);
-    this.sheet?.open({ entity, images: this.images, route: this.route });
+    this.sheet?.open({ entity, images: this.images, route: this.route }, tab);
   }
 
   /** The view glides until `node` is at its middle, over `PAN`. */

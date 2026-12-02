@@ -52,7 +52,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     let new = connected_standalone_tools::New {
         daemon: frame.daemon,
         route: frame.route,
-        tool: frame.tool,
+        tool: frame.tool.into(),
         name: frame.name,
         creator: standing.creator.clone(),
     };

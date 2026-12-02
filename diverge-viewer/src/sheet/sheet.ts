@@ -21,7 +21,7 @@ const MOST = 90;
 export type Opened = { entity: Entity; images: Map<string, string>; route: Route };
 
 /** The sheet's six tabs. */
-type Tab = "logs" | "files" | "console" | "frontend" | "daemon" | "capacity";
+export type Tab = "logs" | "files" | "console" | "frontend" | "daemon" | "capacity";
 
 /** Every tab, in the order the header shows them. */
 const TABS = ["logs", "files", "console", "frontend", "daemon", "capacity"] as const;
@@ -34,7 +34,7 @@ const TABS = ["logs", "files", "console", "frontend", "daemon", "capacity"] as c
  * daemon's. A provider has its capacity alone: no log, no files, no
  * container of its own; a daemon has its own tab alone.
  */
-function tabsOf(entity: Entity): Tab[] {
+export function tabsOf(entity: Entity): Tab[] {
   const tabs: Tab[] = [];
   if (entity.subject) tabs.push("logs");
   if (entity.files) tabs.push("files");
@@ -112,7 +112,11 @@ function subline(subject: Subject): string {
  *    the sheet closes; closing stops every one and empties every one.
  *    Opening while open closes first. Every read is served on the
  *    daemon the opened route reaches (`Opened.route`), as the board's
- *    own lists are.
+ *    own lists are. A link pressed opens on the tab it names, or
+ *    turns the open sheet to it (`choose`), and that tab is the one
+ *    last chosen from then on. The sheet says which board it is of
+ *    (`data-board`), so a link in what it draws is read against that
+ *    board's daemon.
  * 4. The logs tab follows the log (`follow`, the root `logs` read)
  *    into `Fold` for an agent, `ToolFold` for a tool — standalone,
  *    connected or dependency — or an account (whose log is commands
@@ -181,12 +185,14 @@ export class Sheet {
   private full = false;
 
   constructor(
+    board: string,
     private readonly closed: () => void,
     private readonly bright: (key: string) => boolean,
     private readonly opening: (id: string, label: string) => void,
   ) {
     this.root = document.createElement("section");
     this.root.className = "sheet";
+    this.root.dataset.board = board;
     this.root.hidden = true;
     const handle = document.createElement("div");
     handle.className = "handle";
@@ -266,8 +272,16 @@ export class Sheet {
     document.body.append(this.root);
   }
 
-  /** Rule 3. */
-  open(opened: Opened): void {
+  /** Rule 3: turn the open sheet to a tab it has. */
+  choose(tab: Tab): void {
+    const entity = this.opened?.entity;
+    if (!entity || !tabsOf(entity).includes(tab)) return;
+    chosen = tab;
+    this.show(tab);
+  }
+
+  /** Rule 3. With `tab`, a tab the entity has, it opens on that one. */
+  open(opened: Opened, tab?: Tab): void {
     this.close();
     const { entity } = opened;
     this.opened = opened;
@@ -275,6 +289,7 @@ export class Sheet {
     this.sub.textContent = entity.subject ? subline(entity.subject) : (entity.line ?? entity.detail);
     this.live.classList.toggle("on", this.bright(entity.key));
     const tabs = tabsOf(entity);
+    if (tab !== undefined && tabs.includes(tab)) chosen = tab;
     this.tabs.hidden = tabs.length === 0;
     for (const which of TABS) this.tab[which].hidden = !tabs.includes(which);
     // Rule 12.

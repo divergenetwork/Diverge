@@ -327,6 +327,29 @@ The keys are not printed.
 - Drag the card by its header; fold it with the button. Where it
   stands and whether it is open are remembered.
 
+### Links
+
+`lib/links.ts`, `world/link.ts`
+
+- **A link** is a `diverge://` address written into text: a message in
+  a log, or what a request says. It names one tab of one thing, for
+  example `diverge://agents/<template>/<index>/logs` or
+  `diverge://dependency-tools/<template>/frontend`. It is drawn in the
+  accent, underlined.
+- **Click a link** (or press Enter on it) to go there: the board shows
+  that node, opens its sheet and turns to that tab.
+- **A link names no daemon.** One in a log goes to the daemon that log
+  is on; one in a request goes to the daemon the request came from,
+  switching to its tab first.
+- Things are named by template and index, never by name. The tabs are
+  `logs`, `filesystem`, `console` and `frontend`.
+- It works written bare or as a Markdown link, `[words](diverge://…)`.
+- If the thing is not on that daemon, is hidden by the outliner, or has
+  no such tab, a line at the top of the window says so and nothing
+  else happens.
+- An address that is not a well-formed link is shown as every other
+  link is: as plain words that go nowhere.
+
 ### What is remembered
 
 - **Where you put each node.** A node stays where you dragged it, across

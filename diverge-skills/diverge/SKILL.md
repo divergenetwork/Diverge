@@ -45,6 +45,31 @@ into tasks and run the protocol once per task.
 | Relay | `"relay": [<daemon id>, …]` in any request body: this daemon forwards the request to that remote daemon, which serves it as the account the record names. |
 | Viewer | `diverge-viewer`, a desktop app that draws one daemon's board (providers, accounts, agents, tools, events). It keeps its own list of daemons and accounts, as the CLI does (`diverge viewer daemons …`, `diverge viewer default …`), and is started on one of them and stopped with `diverge viewer start [--daemon <name>] [--account <name>]` and `diverge viewer stop`; its window's title names the daemon. One per root. |
 
+## Links
+
+A link is a `diverge://` address that takes whoever reads it to one tab of one thing in the viewer. Write
+one into any text a person will read there: a message, or the body of a request. The viewer makes it
+something to click.
+
+| Link | Goes to |
+|---|---|
+| `diverge://accounts/<issuer>/<subject>/logs` | an account's log |
+| `diverge://agents/<template id>/<index>/<tab>` | an agent |
+| `diverge://standalone-tools/<template id>/<index>/<tab>` | a standalone tool |
+| `diverge://connected-standalone-tools/<daemon id>/<tool template id>/<tool index>/<index>/logs` | a connected tool |
+| `diverge://dependency-tools/<template id>/<tab>` | a `template` dependency tool |
+| `diverge://dependency-tools/<template id>/<agent template id>/<agent index>/<tab>` | one agent's `instance` dependency tool |
+
+- `<tab>` is `logs`, `filesystem`, `console` or `frontend`. An agent has no `frontend`; an account and a
+  connected tool have `logs` alone.
+- A thing is named by its template id and index, as its list item carries them, never by its name.
+- A link names no daemon. It is read against the daemon it is shown from: the daemon whose log holds it, or
+  the daemon a request came from. Write links to things on your own daemon.
+- Each part is percent-encoded as in any URL: everything but letters, digits, `-`, `.`, `_` and `~`. An
+  issuer `https://identity.diverge.network` is written `https%3A%2F%2Fidentity.diverge.network`.
+- A program built with the Rust or TypeScript SDK builds and reads links with `daemon::link` /
+  `daemon.link`.
+
 ## The shape of the CLI
 
 ```

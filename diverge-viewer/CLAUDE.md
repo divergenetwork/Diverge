@@ -59,6 +59,12 @@ Diverge Viewer: the one Tauri desktop app, empty up-front. It was `diverge-world
   button "Open <name>" that opens that daemon's tab of the window — a provider's header's second line its direction and
   status, a daemon's `as <our subject> · connected|disconnected`; each tab starts reading the first time it is shown, and
   the tab last chosen carries to the next sheet.
+- **Links** (`lib/links.ts`, `world/link.ts`, `lib/notice.ts`): markdown (`sheet/markdown.ts`) makes a `diverge://`
+  link the SDK reads (`daemon.link.parse`) a `<span data-diverge>`, bare or as a markdown link's target; every other
+  link stays words. A link names no daemon: it is relative to the nearest `data-board` around it, a scene key — a
+  sheet's root says its board's, a request's body its tab's. A press reaches `followed` (the tab strip), which shows
+  that board and sends `GO`; the board (`go`) selects the node whose subject the link `names` and opens its sheet on
+  the tab, or says why not in a `notice`.
 - **A board per daemon, by its route** (`src/tabs/tabs.ts`, `scenes/board.ts`): the tab strip, HTML along the top
   (`TABS` tall; the outliner starts beneath it), is Home — the `board` scene, route `[]` — then one tab per daemon
   opened (`OPEN` from a daemon's sheet, with `{ route, labels }`): a `Board` added at runtime as `board:<id>/<id>…`,

@@ -23,6 +23,9 @@
 //! [`reference`](mod@reference). What a download sends, one piece of
 //! one file with its path, is [`download`](mod@download)'s chunk, and
 //! where a transfer lands is [`transfer`](mod@transfer)'s destination.
+//! How a program points a reader at one tab of one of these is
+//! [`link`]: a `diverge://` URI, read against the daemon it was shown
+//! from.
 //! Every endpoint's exchange is performed by its `client::execute`, the
 //! four shapes of which are [`client`]'s. The provider's endpoints are
 //! not the daemon's, and nothing here names them but what a daemon
@@ -55,6 +58,7 @@ pub mod endpoints;
 pub mod grant;
 pub mod key;
 pub mod lifecycle;
+pub mod link;
 pub mod patch;
 pub mod reference;
 pub mod template;

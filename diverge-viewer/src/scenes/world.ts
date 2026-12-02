@@ -98,6 +98,7 @@ export class World extends Phaser.Scene {
     // The hex map lights only the live state: its dot is that.
     // The hex map is our own daemon's: a daemon's tab is one hop from it.
     this.sheet = new Sheet(
+      this.scene.key,
       () => this.deselect(),
       (key) => byKey.get(key)?.live?.on === true,
       (id, label) => this.game.events.emit(OPEN, { route: [id], labels: [label] } satisfies Opening),
