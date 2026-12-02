@@ -9,7 +9,7 @@ Every line of `diverge run logs` that carries an entry is
 `<subject kind>` is the request's `of.type` (`agent`, `standalone_tool`, `connected_standalone_tool`,
 `dependency_tool`, `account`, `admin`). `logs_index` counts up from 1 within that one log and never
 repeats. `created` is when the daemon kept the entry. The entry's own members lie flat beside those two.
-The request's `type` filter takes any name below; a name the log being read does not have matches nothing.
+The request's `types` filter (`{"include":[…]}` or `{"exclude":[…]}`) takes any name below; a name the log being read does not have has no effect.
 
 For exact shapes: `diverge run logs response-schema --jq '."$defs" | keys'`.
 
@@ -153,7 +153,7 @@ The daemon's own record of every exchange it routed into the tool; never the too
 - A container's own requests are in its own log as `command` entries, not here: a tool's in the tool log,
   an agent's in the agent log.
 
-## Type names accepted by the `type` filter
+## Type names accepted by the `types` filter
 
 `user_text_content`, `user_image_content`, `user_audio_content`, `user_resource`, `user_resource_link`,
 `assistant_reasoning`, `assistant_text_content`, `assistant_image_content`, `assistant_audio_content`,

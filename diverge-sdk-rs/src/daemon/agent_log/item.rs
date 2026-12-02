@@ -16,7 +16,7 @@ use super::{Active, Command, Deployed, Error, Inactive, StructuredDecisionsRespo
 /// own, the others the strings `error`, `command`, `deployed`,
 /// `active`, `inactive` and `undeployed` — so
 /// the `type` alone says what an item is, and the request's
-/// [`type`] picks by it. An error's value lands whole under one
+/// [`types`] picks by it. An error's value lands whole under one
 /// member, `error`, because it is an arbitrary JSON value and its
 /// members are nobody's promise; a reader never looks inside it to
 /// tell an error from a chunk. The provider's members lie beside a
@@ -25,7 +25,7 @@ use super::{Active, Command, Deployed, Error, Inactive, StructuredDecisionsRespo
 /// and carries `sender` beside its members; no other item does, and
 /// `sender` is what tells a user part from any other chunk.
 ///
-/// [`type`]: crate::daemon::endpoints::logs::client::request::Frame::type
+/// [`types`]: crate::daemon::endpoints::logs::client::request::Frame::types
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[serde(untagged)]

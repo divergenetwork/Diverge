@@ -4,7 +4,7 @@ import { z } from "zod";
 import { json, tagged } from "../../../../../wire/encode.js";
 import { Relay } from "../../../../../shared/relay.js";
 import { Subject } from "./subject.js";
-import { ItemType } from "./item_type.js";
+import { Types } from "./types.js";
 
 /**
  * Ask the daemon for a log — an agent's or a tool's, the subject named: every item kept, narrowed by
@@ -15,6 +15,15 @@ import { ItemType } from "./item_type.js";
  * holds an item at or past `logs_index_to`, or when one is kept
  * later than `created_to` or the daemon's clock passes it; with none
  * of those, never. Spans are inclusive at both ends.
+ *
+ * `last` begins the read at the last items of the log: the `last`-th
+ * item the filter lets through, counted from the newest backwards as
+ * the log stands, or from `logs_index_to` where that is given. What it
+ * begins at is still sent oldest first. A filter that lets through
+ * fewer begins at the first of them, so fewer than `last` items coming
+ * back, with `logs_index_to` given, says the start of the log was
+ * reached. A watch goes on from there, an item that lands while the
+ * daemon counts back sent after the history. `0` sends no history.
  */
 export const Frame = z.object({
   /** Whose log. */
@@ -27,8 +36,10 @@ export const Frame = z.object({
   created_from: z.iso.datetime({ offset: true }).optional(),
   /** The latest `created` to read, inclusive; absent, the log's last — and, watching, no last at all. */
   created_to: z.iso.datetime({ offset: true }).optional(),
-  /** One kind of item, by its `type`; absent, every kind. */
-  type: ItemType.optional(),
+  /** Which kinds of item, by their `type`: those listed, or every one but those listed. See `Types`. Absent, every kind. */
+  types: Types.optional(),
+  /** Begin at the last this-many items the filter lets through, counted from the newest. Absent, the read begins at the first the spans hold. */
+  last: z.number().int().nonnegative().optional(),
   /** How many items to send at most, counting what comes back and not what the filter reads; once that many have been sent the scope finishes, whether or not more would have matched. `0` sends nothing and finishes at once. Absent, no cap. */
   count: z.number().int().nonnegative().optional(),
   /** Whether to watch: `true`, the daemon sends what matches now and then runs the filter over each item as it lands, until the count is met, the filter can never match again, a cancel, or the subject's deletion; `false` or absent, the daemon sends what matches now and finishes. */

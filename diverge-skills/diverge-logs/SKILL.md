@@ -1,6 +1,6 @@
 ---
 name: diverge-logs
-description: Observing a running Diverge daemon. Covers `diverge run logs` (the one log read for an agent, a standalone tool, a connected standalone tool, a dependency tool, an account's command log or an administrator's; index and time ranges, `type`, `count`, `watch`; what every log entry type means), `diverge run events list` (the graph of who sent to whom, parties and counts), `--watch` on list commands and the added / changed / removed / listed frames, `diverge run info`, and `--jq` recipes for common questions. Load it when asked what an agent said or did, whether an agent or tool is deployed or active, why a container stopped, who messaged whom, which tool calls were made, which requests an account made or was refused, to follow a log or a list live, to wait for an agent's reply, or to check that a daemon is up and which version it is.
+description: Observing a running Diverge daemon. Covers `diverge run logs` (the one log read for an agent, a standalone tool, a connected standalone tool, a dependency tool, an account's command log or an administrator's; index and time ranges, `types` to include or exclude, `last`, `count`, `watch`; what every log entry type means), `diverge run events list` (the graph of who sent to whom, parties and counts), `--watch` on list commands and the added / changed / removed / listed frames, `diverge run info`, and `--jq` recipes for common questions. Load it when asked what an agent said or did, whether an agent or tool is deployed or active, why a container stopped, who messaged whom, which tool calls were made, which requests an account made or was refused, to follow a log or a list live, to wait for an agent's reply, or to check that a daemon is up and which version it is.
 ---
 
 # Diverge logs, events, watching
@@ -41,7 +41,9 @@ One request for every log. `of` names the subject; everything else narrows.
 ```bash
 diverge run logs '{"of":{"type":"agent","name":"echo"}}'                       # the whole log, oldest first
 diverge run logs '{"of":{"type":"agent","name":"echo"},"logs_index_from":120}'  # from entry 120 on
-diverge run logs '{"of":{"type":"agent","name":"echo"},"type":"assistant_text_content","count":5}'
+diverge run logs '{"of":{"type":"agent","name":"echo"},"types":{"include":["assistant_text_content"]},"count":5}'
+diverge run logs '{"of":{"type":"agent","name":"echo"},"last":20}'              # the newest 20 entries, oldest first
+diverge run logs '{"of":{"type":"agent","name":"echo"},"last":20,"types":{"exclude":["usage","active","inactive"]}}'
 diverge run logs '{"of":{"type":"agent","name":"echo"},"created_from":"2026-11-10T06:00:00Z","created_to":"2026-11-10T07:00:00Z"}'
 diverge run logs '{"of":{"type":"agent","name":"echo"},"logs_index_from":178,"watch":true}'   # then follow live
 ```
@@ -72,13 +74,14 @@ are removed with their subject.
 |---|---|
 | `logs_index_from`, `logs_index_to` | Inclusive span of entry indexes. Indexes count up from 1 per log and never repeat. |
 | `created_from`, `created_to` | Inclusive span of time, RFC 3339 UTC (`2026-11-10T06:00:00Z`). |
-| `type` | One entry type by name (table below). A name the log read does not have matches nothing. |
+| `types` | Which entry types, by name (table below). Exactly one of `{"include":[…]}` (only these) or `{"exclude":[…]}` (every type but these); never both. One type alone is `{"include":["<type>"]}`. A name the log read does not have has no effect. |
+| `last` | Begin at the last this-many entries that pass the filter, counted from the newest. They are still sent oldest first. With `logs_index_to`, the last this-many at or before that index: the way to page backwards. Fewer coming back than asked means the start of the log was reached. `0` sends no history. |
 | `count` | At most this many entries sent, counted after filtering, oldest first. |
 | `watch` | `true`: send what matches now, then `"watch"`, then each new matching entry as it lands. |
 
-All are optional and combine (every one given must hold). There is no "last N" or reverse order: to read
-the tail, get the log's latest index first (an agent's `get`/`list` item carries `logs_index`) and read
-from `logs_index_from`.
+All are optional and combine (every one given must hold). Entries are always sent oldest first; there is
+no reverse order. To read the tail, use `last`. With `watch`, `last` sends that tail, then `"watch"`, then
+each new matching entry.
 
 A watch ends on its own when `count` is met, when the log reaches `logs_index_to`, or when the clock
 passes `created_to`. With none of those it runs until the command is ended (or the subject is deleted).
@@ -128,7 +131,7 @@ Reading rules:
   decision takes that decision's id. Any other response (a second one, or one with no decision before it)
   takes the next id. So `decision, response, response, decision, response` reads `0, 0, 1, 2, 2`: a
   response answers the decision with the same `id`, and a response whose id no decision has was
-  unprompted. `"type":"structured_decisions_response"` in the logs request narrows to the answers.
+  unprompted. `"types":{"include":["structured_decisions_response"]}` in the logs request narrows to the answers.
 - `_meta["diverge.network"]` on a chunk is the daemon's attestation of which agent spoke.
 
 ### What a tool log holds
@@ -245,13 +248,12 @@ diverge run agents get '{"agent":{"name":"echo"}}' --jq '.found | {active, deplo
 # All agents at a glance
 diverge run agents list --jq '.added? | {name, active, deployed, last_active}'
 
-# What did it last say?  (latest index from the agent, then read the tail)
-L=$(diverge run agents get '{"agent":{"name":"echo"}}' --jq '.found.logs_index')
-diverge run logs '{"of":{"type":"agent","name":"echo"},"logs_index_from":'$((L>20 ? L-20 : 1))',"type":"assistant_text_content"}' \
-  --jq '.item.agent.text' | tail -1
+# What did it last say?  (its last text entry)
+diverge run logs '{"of":{"type":"agent","name":"echo"},"last":1,"types":{"include":["assistant_text_content"]}}' \
+  --jq '.item.agent.text'
 
 # The last stretch of the conversation, compact
-diverge run logs '{"of":{"type":"agent","name":"echo"},"logs_index_from":'$((L>30 ? L-30 : 1))'}' \
+diverge run logs '{"of":{"type":"agent","name":"echo"},"last":30}' \
   --jq '.item.agent | [.logs_index, .type, (.text // .name // .reason // "")] | join(" ")'
 
 # Send a message and print the reply: "watch" streams the log entries of that message's run, from the
@@ -260,7 +262,7 @@ diverge run --timeout 300 agents message '{"agent":{"name":"echo"},"type":"chat"
   --jq '.item.agent | select(.type=="assistant_text_content") | .text'
 
 # Who messaged this agent, when, and what
-diverge run logs '{"of":{"type":"agent","name":"echo"},"type":"user_text_content"}' \
+diverge run logs '{"of":{"type":"agent","name":"echo"},"types":{"include":["user_text_content"]}}' \
   --jq '.item.agent | {created, from: (.sender.identity.subject // .sender.name // .sender.type), text}'
 
 # Who messaged whom (the graph)
@@ -271,7 +273,7 @@ diverge run logs '{"of":{"type":"agent","name":"echo"}}' \
   --jq '.item.agent | select(.type=="assistant_tool_call" or .type=="tool_response") | {logs_index, type, id, name, arguments, isError}'
 
 # Every call into a tool, and who made it
-diverge run logs '{"of":{"type":"standalone_tool","name":"notebook"},"type":"call"}' \
+diverge run logs '{"of":{"type":"standalone_tool","name":"notebook"},"types":{"include":["call"]}}' \
   --jq '.item.standalone_tool | {logs_index, created, tool: .name, by: (.caller.name // .caller.identity.subject), arguments}'
 
 # Calls that failed or were cut off
@@ -279,13 +281,13 @@ diverge run logs '{"of":{"type":"standalone_tool","name":"notebook"}}' \
   --jq '.item.standalone_tool | select(.type=="call_error" or .type=="call_interrupted")'
 
 # Why did the container stop?  (no reason = expected: idle or deleted)
-diverge run logs '{"of":{"type":"agent","name":"echo"},"type":"undeployed"}' --jq '.item.agent | {created, reason, interrupted}'
+diverge run logs '{"of":{"type":"agent","name":"echo"},"types":{"include":["undeployed"]}}' --jq '.item.agent | {created, reason, interrupted}'
 
 # Errors in a log
-diverge run logs '{"of":{"type":"agent","name":"echo"},"type":"error"}' --jq '.item.agent | {created, error}'
+diverge run logs '{"of":{"type":"agent","name":"echo"},"types":{"include":["error"]}}' --jq '.item.agent | {created, error}'
 
 # Token usage, latest
-diverge run logs '{"of":{"type":"agent","name":"echo"},"type":"usage"}' --jq '.item.agent | {prompt_tokens, completion_tokens, total_tokens}' | tail -1
+diverge run logs '{"of":{"type":"agent","name":"echo"},"types":{"include":["usage"]}}' --jq '.item.agent | {prompt_tokens, completion_tokens, total_tokens}' | tail -1
 
 # What an account did, and what it was refused
 diverge run logs '{"of":{"type":"account","issuer":"https://identity.diverge.network","subject":"ronald.alice"}}' \

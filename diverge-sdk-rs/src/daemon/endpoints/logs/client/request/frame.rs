@@ -6,15 +6,41 @@ use crate::wire::encode::{Encode, Writer};
 use serde::{Deserialize, Serialize};
 use crate::shared::relay::Relay;
 
-use super::{ItemType, Subject};
+use super::{Subject, Types};
 
 /// Ask the daemon for a log, narrowed, and perhaps watched.
 ///
-/// The [`Subject`] names whose. Everything else is optional. The spans and the type together are the
+/// The [`Subject`] names whose. Everything else is optional. The spans and the kinds together are the
 /// filter, and a request with none of them is the whole log; the count
 /// caps what the filter yields. The spans are inclusive at both ends.
-/// The daemon applies the spans and the type, oldest first, and sends
+/// The daemon applies the spans and the kinds, oldest first, and sends
 /// each [`ItemWrapper`] they let through.
+///
+/// # The last of a log
+///
+/// `last` begins the read at the last items of the log and not at its
+/// first. The rules:
+///
+/// 1. **It counts what the filter lets through.** The read begins at
+///    the `last`-th item, counted from the newest backwards, among
+///    those the spans and the kinds let through: an item they rule
+///    out is not counted.
+/// 2. **As the log stands.** The newest is the log's latest when the
+///    request is served, or the item at `logs_index_to` where that is
+///    given and the log has reached it.
+/// 3. **Oldest first, as ever.** What it begins at is sent in the
+///    order of the log. Nothing is sent backwards.
+/// 4. **Fewer is all there is.** A filter that lets through fewer
+///    than `last` items begins at the first of them: every one is
+///    sent. So fewer than `last` items coming back, with
+///    `logs_index_to` given, says the start of the log was reached.
+/// 5. **A watch goes on from there**, as from any read: the `Watch`
+///    follows the history, and an item that lands while the daemon is
+///    counting back is sent after it, never left out.
+/// 6. **`0` begins past the newest**: no history is sent, and a watch
+///    sends what lands from then on.
+/// 7. **`count` caps what is sent**, as without `last`, counting from
+///    where the read begins.
 ///
 /// # Historical, then live
 ///
@@ -33,7 +59,7 @@ use super::{ItemType, Subject};
 ///
 /// A watch ends on its own only when nothing more can come back: the
 /// count is met, or the filter can never match again, which the daemon
-/// decides from the spans alone — the type never rules an item out
+/// decides from the spans alone — the kinds never rule an item out
 /// before it is seen — and from the fact that the log's indexes and
 /// times only go up: a later item never has a smaller `logs_index` or
 /// an earlier `created`. So:
@@ -82,9 +108,15 @@ pub struct Frame {
     /// — and, watching, no last at all.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub created_to: Option<DateTime<Utc>>,
-    /// One kind of item, by its `type`; absent, every kind.
+    /// Which kinds of item, by their `type`: those listed, or every
+    /// one but those listed. See [`Types`]. Absent, every kind.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub r#type: Option<ItemType>,
+    pub types: Option<Types>,
+    /// Begin at the last this-many items the filter lets through,
+    /// counted from the newest: see "The last of a log" above. Absent,
+    /// the read begins at the first the spans hold.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last: Option<u64>,
     /// How many items to send at most, counting what comes back and not
     /// what the filter reads; once that many have been sent the scope
     /// finishes, whether or not more would have matched. `0` sends

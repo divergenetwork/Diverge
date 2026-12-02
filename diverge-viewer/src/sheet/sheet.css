@@ -615,6 +615,10 @@
 }
 /* The log's own note says it ended, was refused or failed: a failure. */
 .sheet .log > .note { color: var(--bad); }
+/* The line at the log's top: older entries on their way, or not to be had. */
+.sheet .body > .earlier { padding: var(--space-2) var(--space-4) 0; }
+.sheet .body > .earlier.failed { color: var(--bad); }
+.sheet .body > .earlier[hidden] { display: none; }
 
 /* Files, rule 12: the selected row, on a raised band, heavier, with the bar that marks where you are down its left. The pointer's light passes it by. */
 .sheet .files .row.selected {

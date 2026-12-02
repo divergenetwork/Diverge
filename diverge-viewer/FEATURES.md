@@ -443,7 +443,8 @@ The keys are not printed.
 
 `sheet/log.ts`, `sheet/fold.ts`, `sheet/tool_fold.ts`
 
-The log is read from the start and then followed live.
+The log opens on its newest 25 entries and is then followed live.
+Older entries are loaded 25 at a time as you scroll up.
 
 ### An agent's log
 
@@ -510,8 +511,21 @@ refused. An administrator's log is the daemon's own admin log.
 - Scroll up and the view holds still while entries keep arriving
   below.
 - Scroll back to the bottom and it follows again.
-- While the history is still loading, the log cannot be scrolled, so
-  it always lands at the bottom.
+- While the first entries are still loading, the log cannot be
+  scrolled, so it always lands at the bottom.
+- **Scroll to the top** to load the 25 entries before the ones shown.
+  A line at the top says they are loading. What you were reading stays
+  where it was.
+- **One load at a time.** Scrolling while a load is under way asks for
+  nothing more; scroll up again once it has arrived.
+- A log too short to fill the sheet loads older entries by itself
+  until the sheet is full or the log's start is reached.
+- If a load fails, the line says so and the next scroll to the top
+  tries again. Entries arriving live are not affected.
+- Entries the sheet draws nothing for (an agent or a tool going active
+  or inactive, token usage) are never loaded, so each 25 is 25 there is
+  something to see of.
+- Loading older entries closes any tool-call card you had opened.
 
 ---
 
