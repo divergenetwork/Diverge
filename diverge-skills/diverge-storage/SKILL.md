@@ -1,6 +1,6 @@
 ---
 name: diverge-storage
-description: Storage in Diverge through the `diverge` CLI — volumes (`diverge run volumes create|get|list|edit|delete|stat|tag|untag|filetree|download|upload|transfer`; modes persistent/ephemeral/read_only, sizes in bytes and the provider's 4 MiB floor, stored vs fixed volumes, mounting a volume into an agent or tool as a volume mount or a FUSE mount, what the provider's volume capabilities mean, `held` and `in_use` answers), and postgres (`diverge run postgres get|list` and `diverge run postgres compartments list|get|tag|untag|delete`; the one database the daemon serves, the three compartments every container reaches by naming `instance`, `template` or `image`, which of them are shared, how each is removed, listing open container connections). Load it when you create or resize a volume, put files into or take files out of a volume, mount storage into a container, debug a start error about a volume, or need to know where a container's database is.
+description: Storage in Diverge through the `diverge` CLI — volumes (`diverge run volumes create|get|list|edit|delete|stat|tag|untag|filetree|download|upload|transfer`; modes persistent/ephemeral/read_only, sizes in bytes and the provider's 4 MiB floor, stored vs fixed volumes, mounting a volume into an agent or tool as a volume mount or a FUSE mount, what the provider's volume capabilities mean, `held` and `in_use` answers), and postgres (`diverge run postgres get|list` and `diverge run postgres compartments list|get|tag|untag|create|connect|delete`; the one database the daemon serves, the three compartments every container reaches by naming `instance`, `template` or `image`, which of them are shared, how each is removed, listing open container connections). Load it when you create or resize a volume, put files into or take files out of a volume, mount storage into a container, debug a start error about a volume, or need to know where a container's database is.
 ---
 
 # Diverge storage: volumes, postgres
@@ -350,7 +350,7 @@ told apart by `id`. There is no filter and no count. With `--watch`, connections
 `{"added":…}` when they open and `{"removed":…}` when they close. Use it to see which containers are
 actually using their database. Grant: `{"postgres":["list"]}`.
 
-## `postgres compartments`: list, get, tag, untag, delete
+## `postgres compartments`: list, get, tag, untag, create, connect, delete
 
 A compartment is named by one JSON object, its one member saying which of the three it is:
 
@@ -374,6 +374,33 @@ diverge run postgres compartments tag '{"compartment":{"template":{"kind":"depen
 diverge run postgres compartments untag '{"compartment":{"instance":{"agent":{"name":"echo"}}},"tags":["keep"]}'
 diverge run postgres compartments delete '{"compartment":{"image":{"digest":"sha256:…"}}}'
 ```
+
+### Reaching a compartment from outside its container: `create`, `connect`
+
+For working on the data itself, such as moving what an old compartment holds into a new one.
+
+```bash
+# Make a compartment before any connection has. -> "created" | "exists" | "not_found" | "forbidden" | {"error":…}
+diverge run postgres compartments create '{"compartment":{"instance":{"agent":{"name":"echo"}}}}'
+
+# Run SQL in a compartment, as its role, and print what it returns.
+diverge run postgres compartments connect '{"compartment":{"instance":{"agent":{"name":"echo"}}}}' \
+  --sql 'SELECT id, name FROM notes ORDER BY id'
+# {"row":{"id":"1","name":"first"}}
+# {"row":{"id":"2","name":null}}
+# {"done":"SELECT 2"}
+```
+
+- `create` answers `"not_found"` where there is nothing to make it for: no such agent, tool, dependency
+  tool or template, or an image no template contains. `"exists"` changes nothing.
+- `connect` makes the compartment if it is not there yet, and reaches one that is on record even where its
+  agent, tool or template is gone.
+- `connect` runs one `--sql`, which may hold several statements separated by `;`. It prints one line per
+  row (`{"row":{<column>:<text or null>}}`, every value as text), `{"done":"<tag>"}` per statement,
+  `{"notice":{…}}`, and `{"error":{"severity":…,"code":"<SQLSTATE>","message":…}}` for a statement that
+  failed. Then it ends. It is not an interactive session.
+- The role owns its own schema and nothing else: a `connect` reads and writes that one compartment only.
+- A `delete` of the compartment answers `"in_use"` while a `connect` is open on it.
 
 One list item:
 
@@ -425,8 +452,10 @@ Answers:
   next start gets a new tool with new, empty compartments. This is the only way a `template`
   dependency tool's record goes away.
 
-Grants: `{"postgres_compartments":{"actions":["get","list","delete"],"within":…}}` and the tagging
-shape, `{"postgres_compartments":{"actions":["tag","untag"],"within":"any","tags":"any"}}`.
+Grants: `{"postgres_compartments":{"actions":["get","list","delete","create","connect"],"within":…}}` and
+the tagging shape, `{"postgres_compartments":{"actions":["tag","untag"],"within":"any","tags":"any"}}`.
+`connect` is full read and write of a compartment's data: grant it narrowly. A compartment not made yet
+has no tags, so a grant that reaches by tag alone allows no `create`.
 
 ---
 
@@ -436,7 +465,7 @@ shape, `{"postgres_compartments":{"actions":["tag","untag"],"within":"any","tags
 |---|---|---|---|
 | `volumes` | `create` | `get`, `list`, `delete`, `edit`, `stat`, `download`, `upload`, `transfer`, `filetree`, `mount`, `fuse_serve` | `tag`, `untag` |
 | `postgres` | — | bare array: `get`, `list` | — |
-| `postgres_compartments` | — | `get`, `list`, `delete` | `tag`, `untag` |
+| `postgres_compartments` | — | `get`, `list`, `delete`, `create`, `connect` | `tag`, `untag` |
 
 `mount` (volumes) is not a command: it is what naming a volume in a mount takes. `fuse_serve` (volumes) is what **another daemon's account** holds here
 so that its containers can FUSE-mount the volume; `diverge run volumes fuse-serve` exists only for its

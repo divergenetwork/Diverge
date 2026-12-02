@@ -8,6 +8,8 @@ use clap::Subcommand;
 
 use crate::run::{Emitter, Error, Target};
 
+pub mod connect;
+pub mod create;
 pub mod delete;
 pub mod get;
 pub mod list;
@@ -17,6 +19,10 @@ pub mod untag;
 /// The requests over the database's compartments.
 #[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
 pub enum Compartments {
+    /// One SQL command run in a compartment, and what it returns.
+    Connect(connect::Arguments),
+    /// Making a compartment before any connection has.
+    Create(create::Arguments),
     /// Deleting a compartment, with every table in it.
     Delete(delete::Arguments),
     /// Getting one compartment.
@@ -36,6 +42,8 @@ pub async fn run(
     emitter: &mut Emitter,
 ) -> Result<(), Error> {
     match command {
+        Compartments::Connect(arguments) => connect::run(arguments, target, emitter).await,
+        Compartments::Create(arguments) => create::run(arguments, target, emitter).await,
         Compartments::Delete(arguments) => delete::run(arguments, target, emitter).await,
         Compartments::Get(arguments) => get::run(arguments, target, emitter).await,
         Compartments::List(arguments) => list::run(arguments, target, emitter).await,

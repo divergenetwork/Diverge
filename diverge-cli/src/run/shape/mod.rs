@@ -32,6 +32,7 @@ pub mod download;
 pub mod exchange;
 pub mod frontend;
 pub mod mcp;
+pub mod sql;
 pub mod terminal;
 
 pub use answer::*;
