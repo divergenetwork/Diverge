@@ -35,8 +35,11 @@
 //! 5. **It ends when the caller ends it**: by
 //!    [`Cancel`](client::channel_request::Frame::Cancel), or by its
 //!    connection ending. What it was sent and did not answer stays
-//!    pending for whoever else was sent it, and for the caller when it
-//!    listens again.
+//!    pending for whoever else was sent it, and for the caller: when
+//!    it listens again it is sent again every request still pending
+//!    that is made of it, those it was sent before among them. A
+//!    request withdrawn or answered between its two listens is not
+//!    sent, and no withdrawal of it is.
 //! 6. **No grant.** Any account, any agent and any tool may listen. An account
 //!    that is no longer one is answered `Forbidden`.
 //!

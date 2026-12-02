@@ -288,8 +288,9 @@ diverge run requests listen
   dropping) withdraws the request from everyone it was sent to. The daemon stores no request and sets no
   time limit: `create` waits until somebody answers. Use `--timeout` to bound the wait.
 - **Late listeners are sent it.** A party that starts listening while a request is pending is sent it then,
-  and the creator gets its `delivered` then. Each listener is sent a request once, and the creator is told
-  of each delivery once.
+  and the creator gets its `delivered` then. A request is sent once on a listen. A party whose `listen`
+  ends and that listens again is sent every still-pending request again, including ones it was sent
+  before. The creator is told of each listener once, not once per redelivery.
 - **One `listen` per account, agent or tool**, across all its connections. A second answers `"already_open"`.
 - **`listen` never ends by itself.** Do not run it in the foreground of a task that must return: run it in
   the background and write lines to its standard input. Standard input ending does not end the listen. A

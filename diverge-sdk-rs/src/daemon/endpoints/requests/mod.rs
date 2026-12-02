@@ -21,9 +21,12 @@
 //!    request made before a listener's scope opened is sent to it when
 //!    it opens, where the request is still unanswered; its withdrawal
 //!    follows where it comes.
-//! 4. **Once each.** A party has at most one listen open, so a request
-//!    reaches a party once, and the creator is told of each delivery
-//!    once.
+//! 4. **Once on each listen.** A party has at most one listen open,
+//!    and a request reaches a party once on it. A party whose listen
+//!    ends and that listens again is sent again every request still
+//!    pending that is made of it. The creator is told of a party once,
+//!    the first time the party is sent the request, and never again
+//!    for it.
 //! 5. **Who may be asked** is the creator's grants': the `request`
 //!    action over accounts, over agents, over standalone tools and
 //!    over dependency tools, each with its own reach. A request is made of those it

@@ -50,9 +50,13 @@ struct Pending {
     to: Arc<To>,
     /// Its creator's grants at its create.
     standing: Arc<Standing>,
-    /// Every listener it has been sent to: never sent twice, and the
-    /// ones its end is told.
+    /// Every party it has been sent to on the listen that party has
+    /// open now: not sent twice on one listen, and the ones its end
+    /// is told. A party is taken out when its listen ends: rule 6.
     delivered: HashSet<Party>,
+    /// Every party its creator has been told of: told once for each,
+    /// however many listens the party is sent the request on.
+    named: HashSet<Party>,
     /// The way back to its creator's scope.
     creator: mpsc::UnboundedSender<Became>,
 }
@@ -86,11 +90,13 @@ struct State {
 ///    is the one that ended it. Two answers at once are two calls,
 ///    one after the other: the first finds the request and takes it,
 ///    the second finds none.
-/// 3. **Sent once to a party.** [`deliver`](Self::deliver) puts a
+/// 3. **Sent once on a listen.** [`deliver`](Self::deliver) puts a
 ///    party in the request's `delivered` set and sends only where it
 ///    was not there: however many times a party is found eligible —
 ///    by the create, by its own listen opening, by a later look — it
-///    is sent the request once, and the creator is told once.
+///    is sent the request once on the listen it has open. The creator
+///    is told of a party once, the first time it is sent the request,
+///    and never again for it: the request's `named` set.
 /// 4. **A party's words are in order.** A listener's request is
 ///    queued by `deliver` and its withdrawal by `respond` or
 ///    `withdraw`, each under the lock, so a withdrawal never precedes
@@ -101,11 +107,14 @@ struct State {
 ///    with the lock let go, and calls `deliver` for those that pass.
 ///    Rule 3 is what makes that safe to do from two sides at once.
 /// 6. **A listener gone keeps nothing and loses nothing.** Its slot is
-///    released; what it was sent stays pending, and it stays in each
-///    request's `delivered`, so listening again is not sent the same
-///    request twice — and is not sent it again at all. It is sent the
-///    withdrawals of nothing it was not, since a queue that is gone
-///    takes no word.
+///    released, and it is taken out of the `delivered` set of every
+///    pending request: what it was sent stays pending, and a party
+///    that listens again is sent again every request still pending
+///    that is made of it, since a listen that ended may have ended
+///    with the program that was holding the request. Between its two
+///    listens it is told no withdrawal, since a queue that is gone
+///    takes no word; a request withdrawn or answered then is not
+///    pending when it listens again, and is not sent.
 #[derive(Default)]
 pub struct Requests {
     state: Mutex<State>,
@@ -132,10 +141,15 @@ impl Requests {
 
     /// `party` listens no more: rule 6.
     pub async fn unlisten(&self, party: &Party) {
-        self.state.lock().await.listeners.remove(party);
+        let mut state = self.state.lock().await;
+        state.listeners.remove(party);
+        for pending in state.pending.values_mut() {
+            pending.delivered.remove(party);
+        }
     }
 
-    /// Every pending request `party` has not been sent: what a
+    /// Every pending request `party` has not been sent on the listen
+    /// it has open: what a
     /// listener is judged against, when it opens and when its record
     /// changes.
     pub async fn candidates(&self, party: &Party) -> Vec<Candidate> {
@@ -168,6 +182,7 @@ impl Requests {
                 to: Arc::new(to),
                 standing: Arc::new(standing),
                 delivered: HashSet::new(),
+                named: HashSet::new(),
                 creator,
             },
         );
@@ -175,8 +190,9 @@ impl Requests {
     }
 
     /// Rule 3: `party` sent the request `id`, where the request is
-    /// pending, the party is listening, and it was not sent it before.
-    /// The listener is told the request and the creator the delivery.
+    /// pending, the party is listening, and it was not sent it on
+    /// this listen. The listener is told the request, and the creator
+    /// the delivery where it was not told of this party before.
     pub async fn deliver(&self, id: &RequestId, party: &Party) {
         let mut state = self.state.lock().await;
         let State { pending, listeners } = &mut *state;
@@ -191,7 +207,9 @@ impl Requests {
             request: Arc::clone(&pending.request),
             from: pending.standing.creator.clone(),
         });
-        let _ = pending.creator.send(Became::Delivered(listener.named.clone()));
+        if pending.named.insert(party.clone()) {
+            let _ = pending.creator.send(Became::Delivered(listener.named.clone()));
+        }
     }
 
     /// Rule 2: `party`'s answer to the request `id`: whether it was
