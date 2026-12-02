@@ -48,8 +48,9 @@ files:
   Postgres compartments; and `volumes` for volumes. An agent and a standalone tool are each
   listed as an object of exactly two members, `template`, a string,
   and `index`, an unsigned integer: the record of that index among
-  the records made from that template. Over agents, over standalone
-  tools, over connected standalone tools and over dependency tools,
+  the records made from that template. Over agents, over agent
+  templates, over standalone tools, over standalone tool templates,
+  over connected standalone tools and over dependency tools,
   a `within` may also be the string `attached`, in an object of
   `actions` and `within` and in an object of `actions`, `within` and
   `tags` alike. Over agents, over standalone tools and over
