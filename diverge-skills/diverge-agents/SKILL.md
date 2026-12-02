@@ -388,7 +388,7 @@ Read the reply:
 
 ```bash
 diverge run logs '{"of":{"type":"agent","name":"echo"}}'
-diverge run logs '{"of":{"type":"agent","name":"echo"},"watch":true,"type":"assistant_text_content"}'
+diverge run logs '{"of":{"type":"agent","name":"echo"},"watch":true,"types":{"include":["assistant_text_content"]}}'
 ```
 
 ## The lifecycle, as the log shows it
@@ -416,7 +416,7 @@ undeployed          container is down: {"interrupted":false} and no "reason" whe
 - Each user part carries `sender` (who sent the message) and `key` (which message it belongs to). One the
   agent's program emitted for no message enqueued on that run carries neither.
 
-`diverge-logs` covers the log read in full (spans, `type`, `count`, `watch`).
+`diverge-logs` covers the log read in full (spans, `types`, `last`, `count`, `watch`).
 
 ## MCP as an agent: `agents connect`
 

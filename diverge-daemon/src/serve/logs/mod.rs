@@ -20,6 +20,13 @@
 //! 5. Watching, once the history is sent and the watch goes on,
 //!    exactly one `Watch` goes out before any live item; a watch that
 //!    ends with the history sends none.
+//! 6. With `last`, the historical read begins at the last that many
+//!    items the filter lets through, as the log stood when the daemon
+//!    looked, found by walking back from its end — or from
+//!    `logs_index_to` — before anything is sent; the read then goes
+//!    forward from there as any does, through the log's end, so an
+//!    item that landed during the walk is sent after them. A cancel
+//!    during the walk ends the scope with nothing sent.
 //!
 //! Its own files are flattened into it, so everything is named through
 //! this module and not through the file it lives in.

@@ -1,5 +1,5 @@
-// Following one log, an agent's or a tool's: its history, then every
-// entry as it comes.
+// Reading one log, an agent's or a tool's: following it from its last
+// entries on, and reading a batch of the ones before.
 
 import { daemon } from "@diverge/sdk";
 import { handle, type Route, relayed } from "../lib/wire";
@@ -11,14 +11,18 @@ export type Entry = daemon.endpoints.logs.server.response.Entry;
 /** A log being followed, until `stop`. */
 export type Following = { stop(): void };
 
+/** Where a read begins and what it leaves out: the last so-many entries, of the kinds let through. */
+export type Reach = { last: number; types: daemon.endpoints.logs.client.request.Types };
+
 /**
  * Follow `subject`'s log, on the daemon `route` reaches.
  *
  * The rules:
  *
  * 1. The log is asked with `watch` (the root `logs` read), of the
- *    daemon `route` reaches (`relayed`): every entry so far, in order,
- *    then every new one as it is kept, each handed to `entry`.
+ *    daemon `route` reaches (`relayed`): the last entries `reach` asks
+ *    for, in order, then every new one as it is kept, each handed to
+ *    `entry`.
  * 2. `watch` — the history sent, the read now live — is told to
  *    `live`, once, and handed to nothing else.
  * 3. `forbidden`, an error, a stream that ends and a connection that
@@ -27,13 +31,13 @@ export type Following = { stop(): void };
  *    opens if not; after it, nothing more is handed on and `ended` is
  *    not called.
  */
-export function follow(subject: Subject, route: Route, entry: (entry: Entry) => void, ended: (why: string) => void, live: () => void): Following {
+export function follow(subject: Subject, route: Route, reach: Reach, entry: (entry: Entry) => void, ended: (why: string) => void, live: () => void): Following {
   let stopped = false;
   let cancel: { cancel(): Promise<void> } | null = null;
   void (async () => {
     try {
       // Rule 1.
-      const [stream, c] = await daemon.endpoints.logs.client.execute(handle, { of: subject, watch: true, ...relayed(route) });
+      const [stream, c] = await daemon.endpoints.logs.client.execute(handle, { of: subject, watch: true, ...reach, ...relayed(route) });
       cancel = c;
       if (stopped) {
         await c.cancel();
@@ -63,4 +67,31 @@ export function follow(subject: Subject, route: Route, entry: (entry: Entry) => 
       void cancel?.cancel();
     },
   };
+}
+
+/**
+ * One batch of `subject`'s log, on the daemon `route` reaches: the
+ * last entries `reach` asks for at or before `to`, in the log's
+ * order, once every one of them has come.
+ *
+ * The rules:
+ *
+ * 1. One read with no `watch`, of `last` and `logs_index_to` together:
+ *    it ends by itself once what it holds is sent.
+ * 2. It is whole or it throws: `forbidden`, an error and a connection
+ *    that fails are each thrown in words, and nothing is handed back.
+ * 3. Fewer entries than `reach.last` is the start of the log reached.
+ */
+export async function older(subject: Subject, route: Route, to: number, reach: Reach): Promise<Entry[]> {
+  // Rule 1.
+  const [stream] = await daemon.endpoints.logs.client.execute(handle, { of: subject, logs_index_to: to, ...reach, ...relayed(route) });
+  const entries: Entry[] = [];
+  for await (const frame of stream) {
+    if (frame === "watch") continue;
+    // Rule 2.
+    if (frame === "forbidden") throw new Error("this account may not read the log");
+    if ("error" in frame) throw new Error("the daemon could not read the log");
+    entries.push(frame.item);
+  }
+  return entries;
 }

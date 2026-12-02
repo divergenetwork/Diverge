@@ -15,7 +15,10 @@ Diverge Viewer: the one Tauri desktop app, empty up-front. It was `diverge-world
   a row's press (`FOCUS`) flying the board's camera to it and opening its sheet, its hover or focus (`HOVER`) focusing
   it; the board tells it the nodes (`OUTLINE`) and the open one (`SELECTED`) through the registry, and it tells the
   board its bounds (`OUTLINER`). Text panels are HTML over the canvas too: clicking an
-  agent opens its bottom sheet (`src/sheet/`), the agent's log followed live (`agents logs` with `watch`) and folded
+  agent opens its bottom sheet (`src/sheet/`), the agent's log held by `sheet/history.ts` — its last 25 entries asked
+  first and followed live (`logs` with `last`, `watch` and the kinds drawn for nothing excluded), the 25 before asked
+  each time it is scrolled to its top (`last` with `logs_index_to`), one load at a time, the whole held log drawn again
+  by a fresh fold when a batch arrives — and folded
   into messages (`sheet/fold.ts`): assistant chunks join into one message (text contiguous, an image breaking it), each
   tool call a card holding its response, user parts join per sender and are labelled by the sender. Under an agent's
   log, its composer (`sheet/composer.ts`) writes to it (`agents message`): text, then files attached by its Attach button or a paste,

@@ -8,7 +8,8 @@ import { type Container, Console } from "./console";
 import { FrontendPane } from "./frontend";
 import { Files } from "./files";
 import { Fold } from "./fold";
-import { type Entry, type Following, follow } from "./log";
+import { History } from "./history";
+import type { Entry } from "./log";
 import { ToolFold } from "./tool_fold";
 import "./sheet.css";
 
@@ -117,10 +118,14 @@ function subline(subject: Subject): string {
  *    last chosen from then on. The sheet says which board it is of
  *    (`data-board`), so a link in what it draws is read against that
  *    board's daemon.
- * 4. The logs tab follows the log (`follow`, the root `logs` read)
- *    into `Fold` for an agent, `ToolFold` for a tool — standalone,
+ * 4. The logs tab holds the log (`History`, over the root `logs`
+ *    read): its last entries first, every new one as it is kept, and
+ *    the ones before a batch at a time as it is scrolled to its top,
+ *    one load at a time — drawn by
+ *    `Fold` for an agent, `ToolFold` for a tool — standalone,
  *    connected or dependency — or an account (whose log is commands
- *    alone), each entry unwrapped from its kind. It is held at its bottom while the history comes in: it
+ *    alone), each entry unwrapped from its kind. A line at its top
+ *    (`earlier`) says a batch is on its way, or could not be had. It is held at its bottom while the opening read comes in: it
  *    cannot be scrolled (`loading`) until the read is live, or ends.
  *    Then it stays tethered to its bottom as it grows, and holds still
  *    once scrolled up, until scrolled back down. The tether is the
@@ -173,8 +178,8 @@ export class Sheet {
   private readonly room: HTMLElement;
   private readonly enter: HTMLButtonElement;
   private opened: Opened | null = null;
-  private following: Following | null = null;
-  private fold: Fold | ToolFold | null = null;
+  private readonly earlier: HTMLElement;
+  private history: { stop(): void } | null = null;
   private files: Files | null = null;
   private console: Console | null = null;
   private frontend: FrontendPane | null = null;
@@ -242,7 +247,11 @@ export class Sheet {
     // Rule 4.
     this.log = document.createElement("div");
     this.log.className = "log";
-    this.body.append(this.log);
+    // The body is a reversed column: the line is its last child, and so at its top.
+    this.earlier = document.createElement("div");
+    this.earlier.className = "note earlier";
+    this.earlier.hidden = true;
+    this.body.append(this.log, this.earlier);
     this.thread.append(this.body);
     // Rule 5.
     this.pane = document.createElement("div");
@@ -324,10 +333,8 @@ export class Sheet {
 
   /** Rule 3: stop, empty and hide. Closing a closed sheet does nothing. */
   close(): void {
-    this.following?.stop();
-    this.following = null;
-    this.fold?.dispose();
-    this.fold = null;
+    this.history?.stop();
+    this.history = null;
     this.log.replaceChildren();
     this.files?.dispose();
     this.files = null;
@@ -372,7 +379,7 @@ export class Sheet {
     this.room.hidden = which !== "capacity";
     const { subject, files } = opened.entity;
     const { route } = opened;
-    if (which === "logs" && subject && !this.following) this.logs(subject, route, opened.images);
+    if (which === "logs" && subject && !this.history) this.logs(subject, route, opened.images);
     if (which === "files" && files && !this.files) this.files = new Files(this.pane, files, route);
     if (which === "console") {
       const shell = container(opened.entity);
@@ -394,20 +401,15 @@ export class Sheet {
     // The dot is the node's brightness (rule 2), never the log's.
     const live = () => {};
     const loaded = () => this.body.classList.remove("loading");
+    const place = { scroller: this.body, log: this.log, line: this.earlier, subject, route, loaded };
     if (subject.type === "agent") {
-      const fold = new Fold(this.log, images, live);
-      this.fold = fold;
-      this.following = follow(subject, route, (entry) => {
-        if (!("agent" in entry)) return;
-        fold.push(entry.agent);
-        this.composer?.seen(entry.agent);
-      }, (why) => {
-        loaded();
-        fold.note(why);
-      }, loaded);
+      this.history = new History({
+        ...place,
+        make: () => new Fold(this.log, images, live),
+        unwrap: (entry: Entry) => ("agent" in entry ? entry.agent : null),
+        seen: (item) => this.composer?.seen(item),
+      });
     } else {
-      const fold = new ToolFold(this.log, live);
-      this.fold = fold;
       const tool = (entry: Entry) =>
         "standalone_tool" in entry
           ? entry.standalone_tool
@@ -420,13 +422,12 @@ export class Sheet {
                 : "admin" in entry
                   ? entry.admin
                   : null;
-      this.following = follow(subject, route, (entry) => {
-        const item = tool(entry);
-        if (item) fold.push(item);
-      }, (why) => {
-        loaded();
-        fold.note(why);
-      }, loaded);
+      this.history = new History({
+        ...place,
+        make: () => new ToolFold(this.log, live),
+        unwrap: tool,
+        seen: () => {},
+      });
     }
   }
 

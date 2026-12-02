@@ -18,18 +18,24 @@ pub struct Span {
     pub from: Option<u64>,
     /// The last `logs_index` to read.
     pub to: Option<u64>,
+    /// The earliest `created` to read: where a walk back for `last`
+    /// stops. Whether an item is sent is `keep`'s to say.
+    pub created_from: Option<DateTime<Utc>>,
     /// The latest `created` to read.
     pub created_to: Option<DateTime<Utc>>,
+    /// Begin at the last this-many items `keep` lets through.
+    pub last: Option<u64>,
     /// How many items to send at most.
     pub count: Option<u64>,
     /// Whether to watch.
     pub watch: Option<bool>,
 }
 
-/// Rules 1 to 3 and 5: send every item of `book`'s log the span holds
-/// and `keep` lets through, each as `frame` makes it, watching `latest`
-/// if asked, with `watched` sent once the history is; `is_cancel` reads
-/// a channel request's payload. The handler finishes the scope after.
+/// Rules 1 to 3, 5 and 6: send every item of `book`'s log the span
+/// holds and `keep` lets through, each as `frame` makes it, beginning
+/// at the last of them where the span says so, watching `latest` if
+/// asked, with `watched` sent once the history is; `is_cancel` reads a
+/// channel request's payload. The handler finishes the scope after.
 pub async fn send<B: Book, F: Encode>(
     scope: &ScopeHandle,
     daemon: &Daemon,
@@ -45,6 +51,16 @@ pub async fn send<B: Book, F: Encode>(
     let cap = span.count.unwrap_or(u64::MAX);
     let mut sent = 0u64;
     let mut next = span.from.unwrap_or(1).max(1);
+    // Rule 6: where the last of them begin, found against the client's
+    // cancel, since a filter that lets little through walks far.
+    if let Some(last) = span.last {
+        let count = logs::count(&daemon.logs, book).await?;
+        let to = span.to.unwrap_or(u64::MAX).min(count);
+        tokio::select! {
+            start = logs::last(&daemon.logs, book, next, to, last, span.created_from, &keep) => next = next.max(start?),
+            _ = cancel(scope, is_cancel) => return Ok(()),
+        }
+    }
     let mut live = false;
     loop {
         if read_through(scope, daemon, book, span, &keep, &frame, &mut next, &mut sent, cap).await? {

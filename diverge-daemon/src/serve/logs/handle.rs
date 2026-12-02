@@ -47,11 +47,13 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Da
     let span = Span {
         from: frame.logs_index_from,
         to: frame.logs_index_to,
+        created_from: frame.created_from,
         created_to: frame.created_to,
+        last: frame.last,
         count: frame.count,
         watch: frame.watch,
     };
-    let (r#type, from, to) = (frame.r#type, frame.created_from, frame.created_to);
+    let (types, from, to) = (frame.types.as_ref(), frame.created_from, frame.created_to);
     match &frame.of {
         Subject::Agent(reference) => {
             if !judge::agents::holds(&standing, grant::agents::Over::Logs) {
@@ -72,7 +74,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Da
             // go, so the agent's deletion — the sender gone — ends the
             // watch.
             let latest = daemon.live.log(&daemon.store, agent.id).await.latest.subscribe();
-            let keep = |item: &agent_log::ItemWrapper| crate::logs::matches(r#type, from, to, agent_log::ItemType::of(&item.item).name(), item.created);
+            let keep = |item: &agent_log::ItemWrapper| crate::logs::matches(types, from, to, agent_log::ItemType::of(&item.item).name(), item.created);
             send(scope, daemon, agent.id, latest, &span, keep, |item| Frame::Item(Entry::Agent(item)), Frame::Watch, is_cancel).await?;
         }
         Subject::StandaloneTool(reference) => {
@@ -92,7 +94,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Da
             scope.allowed().await;
             let key = ToolKey::Record(tool.id);
             let latest = daemon.live.tool_log(&daemon.store, key).await.latest.subscribe();
-            let keep = |item: &tool_log::ItemWrapper| crate::logs::matches(r#type, from, to, tool_log::ItemType::of(&item.item).name(), item.created);
+            let keep = |item: &tool_log::ItemWrapper| crate::logs::matches(types, from, to, tool_log::ItemType::of(&item.item).name(), item.created);
             send(scope, daemon, key, latest, &span, keep, |item| Frame::Item(Entry::StandaloneTool(item)), Frame::Watch, is_cancel).await?;
         }
         Subject::ConnectedStandaloneTool(reference) => {
@@ -112,7 +114,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Da
             scope.allowed().await;
             let key = ToolKey::Connected(tool.id);
             let latest = daemon.live.tool_log(&daemon.store, key).await.latest.subscribe();
-            let keep = |item: &tool_log::ItemWrapper| crate::logs::matches(r#type, from, to, tool_log::ItemType::of(&item.item).name(), item.created);
+            let keep = |item: &tool_log::ItemWrapper| crate::logs::matches(types, from, to, tool_log::ItemType::of(&item.item).name(), item.created);
             send(scope, daemon, key, latest, &span, keep, |item| Frame::Item(Entry::ConnectedStandaloneTool(item)), Frame::Watch, is_cancel).await?;
         }
         Subject::DependencyTool(reference) => {
@@ -136,7 +138,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Da
             scope.allowed().await;
             let key = ToolKey::Dependency(tool.id);
             let latest = daemon.live.tool_log(&daemon.store, key).await.latest.subscribe();
-            let keep = |item: &tool_log::ItemWrapper| crate::logs::matches(r#type, from, to, tool_log::ItemType::of(&item.item).name(), item.created);
+            let keep = |item: &tool_log::ItemWrapper| crate::logs::matches(types, from, to, tool_log::ItemType::of(&item.item).name(), item.created);
             send(scope, daemon, key, latest, &span, keep, |item| Frame::Item(Entry::DependencyTool(item)), Frame::Watch, is_cancel).await?;
         }
         Subject::Account(identity) => {
@@ -169,7 +171,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Da
                 scope.allowed().await;
                 let commander = Commander::Admin(key);
                 let latest = daemon.live.command_log(commander).await.latest.subscribe();
-                let keep = |item: &command_log::ItemWrapper| crate::logs::matches(r#type, from, to, command_log::ItemType::of(&item.item).name(), item.created);
+                let keep = |item: &command_log::ItemWrapper| crate::logs::matches(types, from, to, command_log::ItemType::of(&item.item).name(), item.created);
                 let sent = send(scope, daemon, key, latest, &span, keep, |item| Frame::Item(Entry::Account(item)), Frame::Watch, is_cancel).await;
                 daemon.live.release_command_log(commander).await;
                 sent?;
@@ -186,7 +188,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Da
             // the watch; the entry let go once the watch is over.
             let commander = Commander::Account(account.id);
             let latest = daemon.live.command_log(commander).await.latest.subscribe();
-            let keep = |item: &command_log::ItemWrapper| crate::logs::matches(r#type, from, to, command_log::ItemType::of(&item.item).name(), item.created);
+            let keep = |item: &command_log::ItemWrapper| crate::logs::matches(types, from, to, command_log::ItemType::of(&item.item).name(), item.created);
             let sent = send(scope, daemon, account.id, latest, &span, keep, |item| Frame::Item(Entry::Account(item)), Frame::Watch, is_cancel).await;
             daemon.live.release_command_log(commander).await;
             sent?;
@@ -217,7 +219,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Da
                 Some(own) => own.latest.subscribe(),
                 None => daemon.live.command_log(commander).await.latest.subscribe(),
             };
-            let keep = |item: &command_log::ItemWrapper| crate::logs::matches(r#type, from, to, command_log::ItemType::of(&item.item).name(), item.created);
+            let keep = |item: &command_log::ItemWrapper| crate::logs::matches(types, from, to, command_log::ItemType::of(&item.item).name(), item.created);
             let sent = send(scope, daemon, key, latest, &span, keep, |item| Frame::Item(Entry::Admin(item)), Frame::Watch, is_cancel).await;
             if own.is_none() {
                 daemon.live.release_command_log(commander).await;
