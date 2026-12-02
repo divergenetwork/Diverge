@@ -24,6 +24,13 @@
 //! every tool, the template-scoped one among them, is the delete of the
 //! dependency template's
 //! [compartment](crate::daemon::endpoints::postgres::compartments::delete).
+//! That compartment is made by the first connection a tool of the
+//! template opens to its `template` database. Where none was ever
+//! opened there is no compartment, and a template-scoped tool is
+//! removed as soon as no agent is attached to it: by the delete of
+//! the last agent attached, or by that agent's registration declaring
+//! the template no more. The agent's delete is refused while such a
+//! tool is active.
 //! [`get`] answers one tool by its template and its owner, as a list
 //! would report it; [`list`] lists them, narrowed, each with the
 //! agents that depend on it — at most one for an instance tool, every

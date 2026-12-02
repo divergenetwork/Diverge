@@ -16,9 +16,11 @@
 //! `template`, every container's made from its template; `image`,
 //! every container's of its image. Which those are for each kind of
 //! container is [`Reached`]'s to state; a dependency tool whose
-//! image's scope is `template` has no `instance`. A compartment is on
-//! record from the moment what it is of is made, by [`register`], and
-//! its role is made at the first connection that names it, in one
+//! image's scope is `template` has no `instance`. A compartment is
+//! made by the first connection that names it, and by nothing else:
+//! until then it is on no record and has no role, and a container
+//! that never names one of its three leaves that one unmade. The
+//! making is its record and its role together, in one
 //! transaction under an advisory lock, by statements every Postgres
 //! since 10 takes — the role with a SCRAM-SHA-256 verifier, a member
 //! of nothing, able to create nowhere but its schema, its search path

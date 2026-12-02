@@ -138,8 +138,13 @@ There is no `dependency-tools delete`.
 
 - An `instance` tool goes with its agent. The agent's delete answers `"active"` while one of its dependency
   tools has a call or a read unanswered.
-- Every tool of a dependency template, the `template` one included, goes when that template's `template`
-  compartment is deleted:
+- A `template` tool that no agent is attached to goes at once when its dependency template has no
+  `template` compartment. That compartment exists only once a tool of the template has opened a
+  connection to its `template` database, so a tool that never used that database leaves nothing behind:
+  deleting the last agent attached to it, or that agent registering without the template, removes it.
+  The agent's delete answers `"active"` while that tool has a call or a read unanswered.
+- Where the compartment exists, every tool of the dependency template, the `template` one included, goes
+  when that `template` compartment is deleted:
   `diverge run postgres compartments delete '{"compartment":{"template":{"kind":"dependency_tool","template":"<dependency template id>"}}}'`.
   It answers `"not_deletable"` while any agent's latest registration declares the template, and
   `"in_use"` while any tool of it runs. See `diverge-storage`.

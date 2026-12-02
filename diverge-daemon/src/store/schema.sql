@@ -187,8 +187,10 @@ CREATE INDEX IF NOT EXISTS template_attachments_template ON diverge.template_att
 -- the first registration that declares the template under that owner.
 -- An instance tool goes with its agent; every tool of a template,
 -- the template-scoped one among them, with the delete of the dependency
--- template's compartment. The container is work made from the row,
--- never the row.
+-- template's compartment; and a template-scoped tool that no agent is
+-- attached to goes at once where the template has no compartment,
+-- none of its containers ever having named it in a connection. The
+-- container is work made from the row, never the row.
 CREATE TABLE IF NOT EXISTS diverge.dependency_tools (
     id             BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     template       TEXT NOT NULL,

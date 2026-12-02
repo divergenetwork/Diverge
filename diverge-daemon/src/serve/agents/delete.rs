@@ -28,16 +28,20 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 
 /// `Forbidden` with no `delete` grant at all; `NotFound`; `Forbidden`
 /// for an agent the grants do not reach; `Active` while it is active,
-/// or while any dependency tool it owns is — a call or a read that
-/// tool was asked still unanswered; else the agent gone — its container stopped if it was up,
+/// or while any dependency tool that would go with it is — one it
+/// owns, or one it is the last attached to that nothing else keeps,
+/// see [`delete_unkept`](dependency_tools::delete_unkept) — a call or
+/// a read that tool was asked still unanswered; else the agent gone — its container stopped if it was up,
 /// its attachments with it, its own compartment of the database
 /// dropped with its every table, the dependency tools it owns gone
-/// with theirs, each one's run stopped, every other dependency tool and every tool on record
+/// with theirs, and the ones nothing keeps any more gone too, each
+/// one's run stopped, every other dependency tool and every tool on record
 /// it was attached to told,
 /// its name free, its MCP session in every tool running forgotten,
 /// every watch on its log ended and the log removed.
 /// Its template's compartment and its image's stay: they are every
-/// agent's of the template, and of the image.
+/// agent's of the template, and of the image. A compartment no
+/// connection ever named was never made, and is nothing to drop.
 async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<Frame, Failure> {
     let mut tx = daemon.store.begin().await?;
     let Some(standing) = Standing::of(&mut tx, who).await? else {
@@ -65,13 +69,27 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
     }
     let attached = dependency_tools::of_agent(&mut tx, agent.id).await?;
     let detached = tools::attachments::of_agent(&mut tx, agent.id).await?;
-    for tool in dependency_tools::of_owner_agent(&mut tx, agent.id).await? {
-        if let Some(instance) = database::instance_of_dependency_tool(&tool, Some(&agent)) {
+    let owned = dependency_tools::of_owner_agent(&mut tx, agent.id).await?;
+    // The rows first, and nothing live touched: detached from every
+    // tool, its own gone, and then whatever of the templates it was
+    // attached to nothing keeps any more. One of those that is
+    // working refuses the delete, which undoes all of it.
+    dependency_tools::attachments::detach_except(&mut tx, agent.id, &[]).await?;
+    let mut removed = dependency_tools::delete_of_owner_agent(&mut tx, agent.id).await?;
+    let templates: Vec<String> = attached.iter().map(|tool| tool.template.clone()).collect();
+    let unkept = dependency_tools::delete_unkept(&mut tx, &templates).await?;
+    for tool in &unkept {
+        if daemon.live.is_busy(containers::ToolKey::Dependency(tool.id)).await {
+            return Ok(Frame::Active);
+        }
+    }
+    removed.extend(unkept);
+    for tool in &owned {
+        if let Some(instance) = database::instance_of_dependency_tool(tool, Some(&agent)) {
             database::remove(daemon, &mut tx, &instance).await?;
         }
     }
     database::remove(daemon, &mut tx, &database::instance_of_agent(&agent)).await?;
-    let removed = dependency_tools::delete_of_owner_agent(&mut tx, agent.id).await?;
     agents::delete(&mut tx, agent.id).await?;
     tx.commit().await?;
     containers::stop_agent(daemon, agent.id).await;

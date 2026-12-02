@@ -1,5 +1,6 @@
 //! The compartment records: every compartment of the database a
-//! container reaches, on record from the moment what it is of is made.
+//! container has named in a connection, on record from the first
+//! connection that named it.
 //!
 //! [`Entry`] is one as the store holds it: its role, which names it,
 //! the compartment whole, what kind of container it is of, its tags

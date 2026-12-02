@@ -117,10 +117,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
         creator: standing.creator.clone(),
     };
     let id = match tools::create(&mut tx, &new).await? {
-        tools::Created::Created(id, _) => {
-            crate::database::register(&mut tx, crate::containers::Key::Tool(crate::containers::ToolKey::Record(id))).await?;
-            id
-        }
+        tools::Created::Created(id, _) => id,
         tools::Created::Exists => return Ok(Frame::InUse),
     };
     // A tool is made only with every exposure of its open — its

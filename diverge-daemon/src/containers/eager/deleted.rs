@@ -5,8 +5,8 @@ use std::sync::Arc;
 use diverge_sdk::daemon::lifecycle::Cause;
 
 use super::{held, retire};
-use crate::containers::ToolKey;
-use crate::daemon::Daemon;
+use crate::containers::{ToolKey, tool_log};
+use crate::daemon::{Daemon, Kind};
 use crate::store::dependency_tools::DependencyTool;
 use crate::store::{DependencyToolId, ToolId};
 
@@ -36,6 +36,23 @@ pub async fn template_deleted(daemon: &Arc<Daemon>, removed: Vec<DependencyTool>
     for tool in removed {
         retire(daemon, ToolKey::Dependency(tool.id)).await;
     }
+}
+
+/// `removed` were the dependency tools a detaching left with nothing
+/// to keep them, whose rows went — see
+/// [`delete_unkept`](crate::store::dependency_tools::delete_unkept):
+/// each is retired as [`template_deleted`] retires one, and its log
+/// forgotten. With none, nothing is done.
+pub async fn unkept(daemon: &Arc<Daemon>, removed: Vec<DependencyTool>) {
+    if removed.is_empty() {
+        return;
+    }
+    let gone: Vec<ToolKey> = removed.iter().map(|tool| ToolKey::Dependency(tool.id)).collect();
+    template_deleted(daemon, removed).await;
+    for key in gone {
+        tool_log::forget(daemon, key).await;
+    }
+    daemon.live.changed(Kind::DependencyTools);
 }
 
 /// The tool on record is deleted: its run, if one is up, is stopped,
