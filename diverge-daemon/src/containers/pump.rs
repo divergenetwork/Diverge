@@ -104,14 +104,19 @@ async fn read(daemon: &Arc<Daemon>, run: &Arc<AgentRun>, mut stream: ExecuteStre
                         let item = Item::StructuredDecisionsResponse(log::StructuredDecisionsResponse::new(id, chunk));
                         let _ = append(&daemon, &run, item).await;
                     }
-                    chunk => {
+                    mut chunk => {
                         let (sender, echo) = match user_key(&chunk) {
                             Some(key) => echoed(&run, key).await,
                             None => (None, None),
                         };
                         let item = match sender {
                             Some(sender) => Item::User(log::User { sender, chunk }),
-                            None => Item::Chunk(chunk),
+                            // No sender was found by it, so the key
+                            // names nothing: it is not kept.
+                            None => {
+                                forget_key(&mut chunk);
+                                Item::Chunk(chunk)
+                            }
                         };
                         say(echo, kept(&daemon, &run, item).await);
                     }
@@ -230,11 +235,33 @@ pub async fn append_for(daemon: &Daemon, id: AgentId, item: Item) -> Result<(), 
 /// The key a user part carries: the message it landed from.
 fn user_key(chunk: &AgenticLoopChunk) -> Option<&str> {
     match chunk {
-        AgenticLoopChunk::UserTextContent(part) => Some(&part.key),
-        AgenticLoopChunk::UserImageContent(part) => Some(&part.key),
-        AgenticLoopChunk::UserAudioContent(part) => Some(&part.key),
-        AgenticLoopChunk::UserResource(part) => Some(&part.key),
-        AgenticLoopChunk::UserResourceLink(part) => Some(&part.key),
+        AgenticLoopChunk::UserTextContent(part) => part.key.as_deref(),
+        AgenticLoopChunk::UserImageContent(part) => part.key.as_deref(),
+        AgenticLoopChunk::UserAudioContent(part) => part.key.as_deref(),
+        AgenticLoopChunk::UserResource(part) => part.key.as_deref(),
+        AgenticLoopChunk::UserResourceLink(part) => part.key.as_deref(),
         _ => None,
+    }
+}
+
+/// Take the key off a user part: what is done to one no sender was
+/// found by, before it is kept. The rules:
+///
+/// 1. **A key is kept only beside its sender.** The message a key
+///    names is enqueued before any part of it can be streamed, so a
+///    key that finds no message when its part is kept never will.
+/// 2. **A part with no key, and a part whose key found nothing, are
+///    kept alike**: as a chunk, with neither. The second is what a
+///    program says of a message that went into another run than this
+///    one, or of none.
+/// 3. **Any other chunk is left as it is.**
+fn forget_key(chunk: &mut AgenticLoopChunk) {
+    match chunk {
+        AgenticLoopChunk::UserTextContent(part) => part.key = None,
+        AgenticLoopChunk::UserImageContent(part) => part.key = None,
+        AgenticLoopChunk::UserAudioContent(part) => part.key = None,
+        AgenticLoopChunk::UserResource(part) => part.key = None,
+        AgenticLoopChunk::UserResourceLink(part) => part.key = None,
+        _ => {}
     }
 }

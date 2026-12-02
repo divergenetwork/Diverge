@@ -66,6 +66,10 @@ connection under it went is not an `inactive`: the run stays `active` until prov
 One entry per content block of the message, in order. Each carries `key`, the message's id (a UUID): the
 parts of one message share it. Each carries `sender`, and nothing else in the log does.
 
+A user part has `key` and `sender` together, or neither. The daemon finds the sender by the key, so a
+part the agent's program emitted with no key, or under a key of no message enqueued on that run, is kept
+with no `sender` and no `key`.
+
 | `type` | Members |
 |---|---|
 | `user_text_content` | `text`, `key`, `sender` |

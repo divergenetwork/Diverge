@@ -117,6 +117,8 @@ Reading rules:
   next message. A run that never came up leaves an `error` and no `deployed`.
 - Only `user_*` entries carry `sender`: `{"type":"client","identity":{…}}` for an account or
   administrator, `{"type":"agent",…}` or `{"type":"tool",…}` for a message sent through the daemon.
+- A `user_*` entry has `key` and `sender` together, or neither: one the program emitted with no key, or
+  under a key of no message enqueued on that run, is kept with neither.
 - A message is the run of `user_*` parts sharing one `key`. Messages that were waiting while the agent
   started are joined into its first turn, so several keys can precede one reply.
 - A reply may come as several `assistant_text_content` entries; join the texts between an `active` and the

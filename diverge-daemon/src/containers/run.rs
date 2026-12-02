@@ -184,7 +184,9 @@ pub struct Gate {
 ///    An entry that leaves first — by rule 2, by rule 3, or with the
 ///    run, whose end empties the map — drops it unsaid, and the
 ///    message is echoed no more: an item under a key the map does not
-///    hold is kept as any other chunk, with no sender.
+///    hold is kept as any other chunk, with no sender — and, a user
+///    part, with no key either, as one that came with none is: a key
+///    is kept only beside the sender it found.
 /// 5. **It is on its way until it is echoed.** Each entry counts once
 ///    in the run's `pending` — `arriving` — from the moment it is
 ///    made. A message's fate is said on one stream and its loop's
