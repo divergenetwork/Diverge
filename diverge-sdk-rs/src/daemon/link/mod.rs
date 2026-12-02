@@ -27,7 +27,8 @@
 //!    | `diverge://dependency-tools/<template>/<tab>` | a dependency tool whose scope is `template` |
 //!    | `diverge://dependency-tools/<template>/<agent template>/<agent index>/<tab>` | a dependency tool whose scope is `instance`, by the agent it is for |
 //!
-//!    A connected tool held from a tool named by its name has no link.
+//!    No create holds a connected tool from a tool named by its
+//!    name; one held so from before has no link.
 //! 4. **The tab is one of four**, a [`Tab`]: `logs`, `filesystem`,
 //!    `console`, `frontend`. Which a thing has is its kind's: an
 //!    account `logs` alone; an agent `logs`, `filesystem` and

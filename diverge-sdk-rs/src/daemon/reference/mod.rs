@@ -25,7 +25,10 @@
 //! daemon, by ID — the TOOL as that daemon names it, a [`Tool`], and
 //! its INDEX among all held from that daemon's tool, which name it once
 //! and for all the same way: `{"name":…}`,
-//! `{"daemon":…,"tool":…,"index":…}`. A name is unique across the
+//! `{"daemon":…,"tool":…,"index":…}`. A create holds a tool by its
+//! template and its index on its daemon alone, so the TOOL is that
+//! pair; one held by its tool's name there, from before creates
+//! refused it, is named as it was held. A name is unique across the
 //! daemon's standalone and connected tools together, so a name never
 //! names one of each.
 //!

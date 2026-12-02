@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";
 import { Relay } from "../../../../../../shared/relay.js";
-import { Tool } from "../../../../../../daemon/reference/tool.js";
+import { Tool } from "./tool.js";
 import { DaemonId } from "../../../../daemons/id.js";
 
 /**
@@ -22,7 +22,7 @@ export const Frame = z.object({
   daemon: DaemonId,
   /** The remote-daemon records the tool's connect is relayed through beyond `daemon`, each by its ID on the daemon before it: the tool is on the last. Absent when empty, and then the tool is on `daemon`. */
   route: z.array(DaemonId).optional(),
-  /** The tool, as that daemon names it: by its name there, or by its template and its index there. */
+  /** The tool, as that daemon names it once and for all: by its template and its index there, never by its name there. */
   tool: Tool,
   /** The name, if the tool is to have one; unique among the caller's connected tools. Absent, none. */
   name: z.string().optional(),

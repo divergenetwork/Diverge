@@ -304,7 +304,10 @@ CREATE TABLE IF NOT EXISTS diverge.connected_standalone_tools (
     -- by its ID on the daemon before it, bit-cast as `daemon` is; empty
     -- for a tool on that daemon itself.
     route         BIGINT[] NOT NULL DEFAULT '{}',
-    -- The tool, as that daemon names it.
+    -- The tool, as that daemon names it: by its template and its
+    -- index there. A table made before the check below may hold a
+    -- row whose tool is by its name there, from when a create took
+    -- one; such a row is read and served as it is.
     tool          JSONB NOT NULL,
     index         BIGINT NOT NULL,
     name          TEXT UNIQUE,
@@ -315,7 +318,11 @@ CREATE TABLE IF NOT EXISTS diverge.connected_standalone_tools (
     tags          TEXT[] NOT NULL DEFAULT '{}',
     created       TIMESTAMPTZ NOT NULL DEFAULT now(),
     creator       JSONB NOT NULL,
-    UNIQUE (daemon, tool, index)
+    UNIQUE (daemon, tool, index),
+    -- Stated where the table is made, and so on a new one alone: a
+    -- table there already is left as it is.
+    CONSTRAINT connected_standalone_tools_tool_once
+        CHECK ((tool -> 'template') IS NOT NULL AND (tool -> 'index') IS NOT NULL)
 );
 
 -- A connected tool attached to an agent; `seq` is the order of
