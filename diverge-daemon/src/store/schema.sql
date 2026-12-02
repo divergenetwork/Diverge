@@ -327,11 +327,11 @@ CREATE TABLE IF NOT EXISTS diverge.connected_standalone_tools (
 --
 -- 1. The two columns are added where they are not there.
 -- 2. Where `tool` is there still, each row's two columns are filled
---    from it, and it is dropped, which takes with it every constraint
---    that named it.
--- 3. The two columns are made to hold a value always. A row held by
---    its tool's name has none to give, and stops the schema here: no
---    such row is carried forward.
+--    from it. A row held by its tool's name has neither to give, and
+--    is deleted, its attachments with it: a tool held by name is not
+--    carried forward. Then `tool` is dropped, which takes with it
+--    every constraint that named it.
+-- 3. The two columns are made to hold a value always.
 -- 4. One connected tool per daemon, tool and index, on a table made
 --    either way.
 ALTER TABLE diverge.connected_standalone_tools ADD COLUMN IF NOT EXISTS tool_template TEXT;
@@ -346,6 +346,8 @@ BEGIN
            SET tool_template = tool ->> 'template',
                tool_index = (tool ->> 'index')::BIGINT
          WHERE tool_template IS NULL;
+        DELETE FROM diverge.connected_standalone_tools
+         WHERE tool_template IS NULL OR tool_index IS NULL;
         ALTER TABLE diverge.connected_standalone_tools DROP COLUMN tool;
     END IF;
 END $$;
