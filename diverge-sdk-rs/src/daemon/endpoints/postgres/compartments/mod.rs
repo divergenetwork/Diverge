@@ -5,9 +5,11 @@
 //! `template` or `image`, and each is a [`Compartment`]: one login
 //! role and one schema of the same name in the daemon's one database,
 //! reached by every container the compartment is of and by no other.
-//! A compartment is on record from the moment what it is of is made —
-//! an agent, a tool, a dependency tool — and its role and schema are
-//! made at the first connection that names it.
+//! A compartment is made by the first connection that names it: its
+//! record, its role and its schema together. Until then it is on no
+//! record, is not listed, and cannot be tagged or deleted; a
+//! container that never names one of its three leaves that one
+//! unmade. Only the compartment a connection names is made by it.
 //!
 //! # How each goes
 //!
@@ -20,7 +22,10 @@
 //!    only while no agent's last registration declared the dependency
 //!    template. The delete removes the template's every tool with it,
 //!    each with its own `instance`, and the template's body, so that a
-//!    registration declaring it anew makes it anew.
+//!    registration declaring it anew makes it anew. Where the
+//!    compartment was never made there is nothing to delete, and a
+//!    tool of the template whose scope is `template` is removed as
+//!    soon as no agent's last registration declares the template.
 //! 5. **An `image`** goes by [`delete`] alone: an agent's image's
 //!    only while no agent template there is contains the image; a
 //!    tool's image's only while no tool template there is contains

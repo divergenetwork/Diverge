@@ -72,7 +72,12 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
         return Ok(Frame::InUse);
     }
     let tools = match (&entry.compartment, entry.kind) {
-        (Compartment::Template { template, .. }, Of::DependencyTool) => dependency_tools::of_template(&mut tx, template, true).await?,
+        (Compartment::Template { template, .. }, Of::DependencyTool) => {
+            // The body first: what a registration declaring the
+            // template holds, so the two are never interleaved.
+            dependencies::lock(&mut tx, template).await?;
+            dependency_tools::of_template(&mut tx, template, true).await?
+        }
         _ => Vec::new(),
     };
     for tool in &tools {

@@ -283,7 +283,7 @@ Examples: `{"postgres":["get","list"]}`, `{"events":["list"]}`.
 
 ## postgres_compartments
 
-No making shape: a compartment is on record when its agent, tool or dependency tool is made.
+No making shape: a compartment is made by the first connection a container opens to it.
 
 | Shape | Action | Allows |
 |---|---|---|

@@ -10,7 +10,10 @@
 // being started, has a message on its way or is active; the file
 // operations deploy one that is not running. No request here deletes one: an instance tool
 // goes with its agent, and a template's every tool with the delete of
-// the dependency template's compartment of the database.
+// the dependency template's compartment of the database. Where that
+// compartment was never made, no tool of the template having opened a
+// connection to it, a template-scoped tool goes as soon as no agent is
+// attached to it.
 
 export * as list from "./list/index.js";
 export * as get from "./get/index.js";

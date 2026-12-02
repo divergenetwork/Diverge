@@ -300,8 +300,10 @@ Which compartment each name is:
 - Any other database name, `diverge` included, is refused with Postgres's own error for a database
   that does not exist (SQLSTATE `3D000`). So is `instance` from a `template` dependency tool, which runs
   for no one agent.
-- A compartment is on record from the moment its agent, tool or dependency tool is made. Its role and
-  schema are made at the first connection that names it.
+- A compartment is made by the first connection that names it: its record, its role and its schema
+  together. Before that it does not exist: it is not listed and cannot be tagged or deleted. A
+  container that never opens a connection to one of its three leaves that one unmade, and a connection
+  makes only the one compartment it names.
 - A program built with the Rust SDK asks for the URL with
   `client.postgres_url(Database::Instance)` (or `Template`, `Image`).
 
@@ -314,7 +316,7 @@ How each compartment goes away:
 | a standalone tool's `instance` | with the tool's delete |
 | a standalone tool's `template` | with the tool template's delete |
 | a dependency tool's `instance` | with its agent's delete |
-| a dependency template's `template` | only by `postgres compartments delete`, and only while no agent's latest registration declares that dependency template |
+| a dependency template's `template` | only by `postgres compartments delete`, and only while no agent's latest registration declares that dependency template. While it exists it keeps the template's tools on record |
 | an `image` | only by `postgres compartments delete`. An agent's image: only while no existing agent template contains the digest. A tool's image: only while no existing tool template contains the digest and no agent's latest registration declares a dependency template of that digest |
 
 Removing a compartment drops its role, its schema and every table in it. It cannot be undone.

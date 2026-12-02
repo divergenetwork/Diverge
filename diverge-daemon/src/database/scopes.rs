@@ -10,9 +10,9 @@ use sqlx::PgConnection;
 use tokio::sync::OnceCell;
 
 use super::{provision, reached, role_of};
-use crate::containers::Key;
+use crate::containers::{Key, ToolKey};
 use crate::daemon::{Daemon, Kind};
-use crate::store::{self, postgres_compartments};
+use crate::store::{self, dependencies, dependency_tools, postgres_compartments};
 
 /// One compartment's role, live: its name, the password the daemon
 /// minted for this daemon's life, and whether the role has been made —
@@ -56,9 +56,19 @@ pub enum Refusal {
 /// The compartment the container's connection reaches, made if it was
 /// not this daemon life: what the container reaches looked up, the
 /// compartment the database names taken — or refused, where the
-/// container has none — the daemon's role checked able, every
-/// compartment of the container put on record, and the statements run
-/// once: a pool opening many connections at once waits on the first.
+/// container has none — the daemon's role checked able, that one
+/// compartment put on record, and the statements run once: a pool
+/// opening many connections at once waits on the first. The rules of
+/// the making:
+///
+/// 1. **Only the compartment named is made.** The container's other
+///    two are left as they are, made or not.
+/// 2. **A dependency tool's is made under its template's body**,
+///    locked for the transaction, and only while the tool's row is
+///    there: a removal of the tool for having nothing to keep it — see
+///    [`delete_unkept`](dependency_tools::delete_unkept) — holds the
+///    same lock, so the tool is either gone before the compartment is
+///    made, and the connection refused, or kept by it.
 pub async fn scope(daemon: &Daemon, key: Key, database: Database) -> Result<(Arc<Scope>, Compartment), Refusal> {
     let failed = |error: store::Error| Refusal::Failed(error.to_string());
     let reached = {
@@ -80,11 +90,17 @@ pub async fn scope(daemon: &Daemon, key: Key, database: Database) -> Result<(Arc
         .get_or_try_init(|| async {
             let mut tx = daemon.store.begin().await.map_err(|error| error.to_string())?;
             provision::capable(&mut tx).await.map_err(|error| error.to_string())??;
-            for compartment in reached.all() {
-                postgres_compartments::register(&mut tx, compartment, reached.kind)
-                    .await
-                    .map_err(|error| error.to_string())?;
+            // Rule 2.
+            if let (Key::Tool(ToolKey::Dependency(id)), Compartment::Template { template, .. }) = (key, &reached.template) {
+                dependencies::lock(&mut tx, template).await.map_err(|error| error.to_string())?;
+                if dependency_tools::by_id(&mut tx, id, false).await.map_err(|error| error.to_string())?.is_none() {
+                    return Err("the container's record is gone".to_string());
+                }
             }
+            // Rule 1.
+            postgres_compartments::register(&mut tx, &compartment, reached.kind)
+                .await
+                .map_err(|error| error.to_string())?;
             provision::ensure(&mut tx, &scope.role, &scope.password)
                 .await
                 .map_err(|error| error.to_string())?;
@@ -95,20 +111,6 @@ pub async fn scope(daemon: &Daemon, key: Key, database: Database) -> Result<(Arc
         .await
         .map_err(Refusal::Failed)?;
     Ok((scope, compartment))
-}
-
-/// Put every compartment the container reaches on record, in the
-/// caller's transaction: what the making of an agent, a tool or a
-/// dependency tool does, so that a compartment is listed from the
-/// moment what it is of is there. One already on record is left as it
-/// is.
-pub async fn register(conn: &mut PgConnection, key: Key) -> Result<(), store::Error> {
-    if let Some(reached) = reached(conn, key).await? {
-        for compartment in reached.all() {
-            postgres_compartments::register(conn, compartment, reached.kind).await?;
-        }
-    }
-    Ok(())
 }
 
 /// Remove the compartment, in the caller's transaction: its role and

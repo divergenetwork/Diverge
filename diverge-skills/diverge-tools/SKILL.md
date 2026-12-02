@@ -246,9 +246,11 @@ every tool of the same image. A `template` tool has no `instance` database.
 - A tool that will not deploy fails the agent's start, whatever its kind: a dependency of either scope and
   mode, an attached standalone tool, a connected tool. The message (or the file operation or connect that
   asked for the start) answers `{"error":…}` and the agent's log keeps an `error` naming the tool.
-- An instance tool is deleted with its agent. A template-scoped tool's record goes only when its dependency
-  template's `template` compartment is deleted (`postgres compartments delete`, in `diverge-storage`),
-  which removes every tool of that template.
+- An instance tool is deleted with its agent. A template-scoped tool's record goes when no agent is
+  attached to it and its dependency template has no `template` compartment, which is made only by a
+  connection to that database. Where the compartment exists, the record goes only when the compartment is
+  deleted (`postgres compartments delete`, in `diverge-storage`), which removes every tool of that
+  template.
 - A tool declares no dependencies of its own.
 
 ```bash

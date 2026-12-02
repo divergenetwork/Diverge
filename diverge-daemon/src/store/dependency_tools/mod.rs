@@ -11,8 +11,9 @@
 //! what runs is the live state's. [`all`], [`by_id`], [`by_scope`],
 //! [`by_reference`], [`of_template`], [`of_owner_agent`] and
 //! [`of_agent`] load; [`find_or_create`] makes one under its scope key,
-//! or finds the one there is; [`delete_of_template`] and
-//! [`delete_of_owner_agent`] remove, each answering the rows removed
+//! or finds the one there is; [`delete_of_template`],
+//! [`delete_of_owner_agent`] and [`delete_unkept`] remove, each
+//! answering the rows removed
 //! so their states can be retired; [`set_tags`] writes the tags;
 //! [`set_permissions`] keeps what its container last declared it may
 //! ask of the daemon.

@@ -60,7 +60,10 @@ use crate::store::{self, AgentId, DependencyToolId, hash};
 ///    the agent is served as soon as the registration is answered —
 ///    see [`served`](super::served), which the agent's start runs —
 ///    its failure failing the start as any other's does.
-/// 6. Every tool the agent left is told its attachments changed.
+/// 6. Every tool the agent left is told its attachments changed; one
+///    the leaving left nothing to keep — see
+///    [`delete_unkept`](dependency_tools::delete_unkept) — is removed
+///    in the transaction of rule 2, and retired.
 ///
 /// What is deployed here is held and undeployed afterwards as every
 /// tool is: an agent that goes on to sit idle may find a tool of its
@@ -120,9 +123,12 @@ pub async fn deploy(answerer: &Answerer, id: String, templates: Vec<Template>) -
         held.push((template_id, template, document));
     }
     let declared = held;
-    let (tools, left) = record(daemon, agent, &creator, &declared)
+    let (tools, left, removed) = record(daemon, agent, &creator, &declared)
         .await
         .map_err(|reason| error("", &reason))?;
+    // Rule 6: what the registration left nothing to keep is gone.
+    let left: Vec<DependencyToolId> = left.into_iter().filter(|id| !removed.iter().any(|gone| gone.id == *id)).collect();
+    eager::unkept(daemon, removed).await;
     // The attachments are written: what the declared tools expose is
     // wanted from now, and what a tool left undeclared exposed is
     // not. Made so before anything is started: what was left is ended
@@ -268,8 +274,9 @@ async fn start_all(daemon: Arc<Daemon>, mounted: Mounted, own: Vec<DependencyToo
 /// the agent's owner, made by this registration or found made — the
 /// agent attached to each, as of now, and detached from every tool it
 /// did not declare this time, in one transaction. The tools, in the
-/// order declared, and the tools left. The reason the store refused,
-/// in a sentence.
+/// order declared, the tools left, and those of the left that were
+/// removed for having nothing to keep them. The reason the store
+/// refused, in a sentence.
 ///
 /// What a template names of a provider and of volumes is checked in
 /// that transaction, before the template is written, since no create
@@ -293,7 +300,7 @@ async fn record(
     agent: AgentId,
     creator: &Creator,
     declared: &[(String, Template, info::Tool)],
-) -> Result<(Vec<DependencyTool>, Vec<DependencyToolId>), String> {
+) -> Result<(Vec<DependencyTool>, Vec<DependencyToolId>, Vec<DependencyTool>), String> {
     let mut tx = daemon.store.begin().await.map_err(|error| error.to_string())?;
     let mut tools = Vec::with_capacity(declared.len());
     for (template_id, template, _) in declared {
@@ -318,10 +325,17 @@ async fn record(
             return Err(refused(&why));
         }
     }
-    for (template_id, template, document) in declared {
+    // Every body first, in one order whoever registers: each is locked
+    // as it is written, and two registrations declaring the same
+    // templates in different orders never wait on each other.
+    let mut bodies: Vec<&(String, Template, info::Tool)> = declared.iter().collect();
+    bodies.sort_by(|a, b| a.0.cmp(&b.0));
+    for (template_id, template, _) in bodies {
         store::dependencies::create(&mut tx, template_id, template)
             .await
             .map_err(|error| error.to_string())?;
+    }
+    for (template_id, _, document) in declared {
         // How far the tool is shared is its image's to say.
         let scope = document.scope;
         let tool = dependency_tools::find_or_create(
@@ -335,18 +349,19 @@ async fn record(
         )
         .await
         .map_err(|error| error.to_string())?;
-        crate::database::register(&mut tx, crate::containers::Key::Tool(crate::containers::ToolKey::Dependency(tool.id)))
-            .await
-            .map_err(|error| error.to_string())?;
         dependency_tools::attachments::attach(&mut tx, tool.id, agent)
             .await
             .map_err(|error| error.to_string())?;
         tools.push(tool);
     }
     let ids: Vec<DependencyToolId> = tools.iter().map(|tool| tool.id).collect();
+    let before = dependency_tools::of_agent(&mut tx, agent).await.map_err(|error| error.to_string())?;
     let left = dependency_tools::attachments::detach_except(&mut tx, agent, &ids)
         .await
         .map_err(|error| error.to_string())?;
+    // A tool left with no agent and no compartment is kept by nothing.
+    let templates: Vec<String> = before.into_iter().filter(|tool| left.contains(&tool.id)).map(|tool| tool.template).collect();
+    let removed = dependency_tools::delete_unkept(&mut tx, &templates).await.map_err(|error| error.to_string())?;
     // Rule 5: judged with the attachments as this registration leaves
     // them, so a tool it left holds no place against one it declared.
     let keys: Vec<ToolKey> = ids.iter().map(|id| ToolKey::Dependency(*id)).collect();
@@ -354,7 +369,7 @@ async fn record(
         return Err(why);
     }
     tx.commit().await.map_err(|error| error.to_string())?;
-    Ok((tools, left))
+    Ok((tools, left, removed))
 }
 
 /// The first eight characters of a template id: what a dependency is

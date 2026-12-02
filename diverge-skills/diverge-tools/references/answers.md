@@ -85,6 +85,7 @@ beside its `template`. List filter members `modes` and `scopes` match them.
 There is no `create`, `edit`, `delete`, `attach`, `detach` or `connect` in this family: registrations make
 and attach dependency tools, agents reach them through their own tool list, and a tool's record goes with
 its agent or with its dependency template's compartment (`postgres compartments delete`, in `diverge-storage`).
+A `template` tool whose template has no compartment goes as soon as no agent is attached to it.
 
 ## What starts or holds a tool's container
 
