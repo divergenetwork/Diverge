@@ -17,7 +17,7 @@ use diverge_sdk::provider::endpoints::containers::agents::run::client::{execute 
 use diverge_sdk::provider::endpoints::containers::tools::run::client::{execute as tools_run, request as tools_request};
 use tokio::sync::{Mutex, watch};
 
-use super::answerers::Answerer;
+use super::answerers::{Answerer, Registration};
 use super::images::{self, Pulls};
 use super::capable::Needs;
 use super::effective::Effective;
@@ -258,6 +258,7 @@ async fn start_agent(daemon: &Arc<Daemon>, agent: &Agent, cause: Cause) -> Resul
             scopes: Arc::clone(&scopes),
             holding: Arc::clone(&holding),
             kept: Mutex::new(None),
+            registration: watch::Sender::new(Registration::Pending),
         });
         let opened = agents_run::execute(&handle, &agents_request::Frame(container.clone()), answerer.set()).await;
         // The run is answered: its pull is over either way.
@@ -454,6 +455,7 @@ async fn start_tool(daemon: &Arc<Daemon>, tool: &Tool, cause: Cause) -> Result<A
                 scopes: Arc::new(Inflight::new()),
                 holding: Holding::new(),
                 kept: Mutex::new(None),
+                registration: watch::Sender::new(Registration::Pending),
             });
             let started = tools_run::execute(&handle, &tools_request::Frame(container.clone()), answerer.set()).await;
             // The run is answered: its pull is over either way.

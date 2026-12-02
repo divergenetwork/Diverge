@@ -11,7 +11,7 @@ use diverge_sdk::provider::endpoints::containers::tools::run::client::{execute a
 use diverge_sdk::shared::mcp::attestation;
 use tokio::sync::{Mutex, watch};
 
-use crate::containers::answerers::Answerer;
+use crate::containers::answerers::{Answerer, Registration};
 use crate::containers::capable::{self, Needs};
 use crate::containers::effective::Effective;
 use crate::containers::fuse::Mounts;
@@ -181,6 +181,7 @@ async fn start(daemon: &Arc<Daemon>, tool: &DependencyTool, mounted: Option<Moun
             scopes: Arc::new(Inflight::new()),
             holding: Holding::new(),
             kept: Mutex::new(None),
+            registration: watch::Sender::new(Registration::Pending),
         });
         let started = tools_run::execute(&handle, &tools_request::Frame(container.clone()), answerer.set()).await;
         // The run is answered: its pull is over either way.
