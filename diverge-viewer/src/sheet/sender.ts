@@ -48,8 +48,11 @@ export function sender(creator: Creator, images: Map<string, string>): Sender {
 /**
  * Who asked a tool, as the daemon attests it: an agent is its name,
  * else its template's first eight characters and its index; a client
- * its subject; a tool its name, or its template's first eight characters. The key is the caller's identity, as `sender`'s is, so
- * an agent asking and the same agent sending read as one.
+ * its subject; a tool its name, or its template's first eight characters;
+ * the public, calling at a URL the tool is exposed at, is `public`,
+ * and every such caller is the one sender. The key is the caller's
+ * identity, as `sender`'s is, so an agent asking and the same agent
+ * sending read as one.
  */
 export function caller(who: Caller): Sender {
   switch (who.kind) {
@@ -64,6 +67,8 @@ export function caller(who: Caller): Sender {
       }
       return { key: `tool:${tool.template}:${tool.index}`, label: tool.name ?? short(tool.template, tool.index), tone: "tool" };
     }
+    case "public":
+      return { key: "public", label: "public", tone: "account" };
   }
 }
 
