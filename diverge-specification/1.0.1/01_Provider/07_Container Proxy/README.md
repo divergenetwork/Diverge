@@ -39,7 +39,9 @@ defines the scopes on it.
   opens no connection.
 - **Nothing internal.** This layer and the Container Proxy Endpoints
   layer define what the proxy offers the client. What the proxy
-  offers the program beside it is not defined by this specification.
+  offers the program beside it, and what it asks of that program, are
+  not defined by this part: the [Images](../../02_Images/) part
+  defines them.
 
 [Connection](01_Connection/) states what the connection
 carries, in what order, and how it ends.

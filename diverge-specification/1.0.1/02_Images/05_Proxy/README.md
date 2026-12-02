@@ -1,0 +1,63 @@
+---
+summary: 'The proxy offers the program three things on the loopback of the container: an MCP server at http://127.0.0.1:80/mcp, to an agent’s program only; the daemon as a WebSocket at ws://127.0.0.1:80/daemon; and a Postgres listener at 127.0.0.1:81; the program presents no credential to any of them.'
+files:
+  inside: diverge-sdk-rs/src/container_proxy/inside/mod.rs
+---
+
+The proxy listens on the loopback of the container, and the program
+may open connections to it. Through those connections, and through no
+other, the program reaches what is outside its container. This
+section states what the proxy offers and the rules that hold for all
+of it.
+
+## What the proxy offers
+
+| The program dials | It reaches | Offered to | Defined by |
+|-------------------|------------|------------|------------|
+| `http://127.0.0.1:80/mcp` | an MCP server whose tools and resources are those of every tool the agent is served | an agent's program | [MCP](01_MCP/) |
+| `ws://127.0.0.1:80/daemon` | the daemon, under the permissions the program declared | the program of either type | [Daemon](02_Daemon/) |
+| `127.0.0.1:81` | a Postgres server: the three databases of the container | the program of either type | [Postgres](03_Postgres/) |
+
+- **Three, and no other.** The proxy offers the program nothing that
+  this table does not state.
+- **The addresses are fixed.** The address `127.0.0.1`, the ports
+  `80` and `81`, and the paths `/mcp` and `/daemon` do not vary from
+  one container to another, and no environment variable changes them.
+- **Never published.** Neither port is reachable from outside the
+  container.
+
+## The rules that hold for all three
+
+- **No credential.** The program presents no token, no password and
+  no key to the proxy, and the proxy asks for none. The proxy is the
+  boundary of trust: what a connection may do is decided by what the
+  program [declared](../04_Program/03_Permissions/) and by the
+  container it is in.
+- **No TLS.** No connection to the proxy is encrypted. Each stays on
+  the loopback of the container.
+- **Nothing to open and nothing to close.** The program opens a
+  connection when it has use for one. No handshake of this
+  specification precedes its first use, beyond what the page of each
+  states.
+- **Any number of connections.** The program may hold any number of
+  connections to each of the three at once. Each connection is its
+  own, and nothing of one is shared with another.
+- **Before the container has begun.** A connection the program opens
+  before the proxy has told the provider's server that the container
+  has begun is held, as
+  [Registration](../04_Program/01_Registration/#after-the-answer)
+  states.
+- **Relayed, and not read.** The proxy carries what the program sends
+  to the provider's server, and what the provider's server answers to
+  the program. It reads what it carries only as far as the page of
+  each states.
+- **When the provider's server is gone.** The connection between the
+  proxy and the provider's server is opened once, for the life of the
+  container. When it ends, every connection the program holds to the
+  proxy ends with it, and the container is stopped.
+
+The interface is stated by `diverge-sdk-rs/src/container_proxy/inside/mod.rs`:
+
+```rust
+{{ inside }}
+```
