@@ -30,6 +30,14 @@ type Opened = { id: number; url: string };
  *    `{ diverge: "theme", theme }` — the root's `data-theme`, or null for
  *    the default — at the frontend's own origin, and again whenever the
  *    root's `data-theme` changes. Only the frame's own window is heard.
+ * 6. The frame is told the person's clipboard, where it asks. A page
+ *    asks `{ diverge: "clipboard?" }`; it is answered
+ *    `{ diverge: "clipboard", text }` — the clipboard's text as it is
+ *    then, read by the app's Rust (`clipboard_text`) — at the frontend's
+ *    own origin. One that has asked is told again whenever the window
+ *    gains focus and whenever the pointer enters the frame, and may ask
+ *    again itself. Nothing is sent where the clipboard holds no text, or
+ *    more than the app will tell. A page that never asks is never told.
  */
 export class FrontendPane {
   private readonly frame: HTMLIFrameElement;
@@ -40,7 +48,26 @@ export class FrontendPane {
   private readonly heard = (event: MessageEvent): void => {
     if (!this.opened || event.source !== this.frame.contentWindow || event.origin !== new URL(this.opened.url).origin) return;
     const said: unknown = event.data;
-    if (said !== null && typeof said === "object" && (said as { diverge?: unknown }).diverge === "theme?") this.tell();
+    if (said === null || typeof said !== "object") return;
+    const asked = (said as { diverge?: unknown }).diverge;
+    if (asked === "theme?") this.tell();
+    // Rule 6.
+    if (asked === "clipboard?") {
+      this.wants = true;
+      this.share();
+    }
+  };
+  /** Rule 6: whether the frame has asked for the clipboard. */
+  private wants = false;
+  /** Rule 6: the clipboard's text, sent to the frame's own origin, where it asked. */
+  private readonly share = (): void => {
+    if (!this.wants || !this.opened) return;
+    const origin = new URL(this.opened.url).origin;
+    void invoke<string | null>("clipboard_text")
+      .then((text) => {
+        if (typeof text === "string" && this.opened) this.frame.contentWindow?.postMessage({ diverge: "clipboard", text }, origin);
+      })
+      .catch(() => {});
   };
   /** Rule 5: the root's theme, watched. */
   private readonly watching = new MutationObserver(() => this.tell());
@@ -68,7 +95,11 @@ export class FrontendPane {
     this.frame = document.createElement("iframe");
     this.frame.title = "The frontend";
     // A frontend may put text on the clipboard: its copy buttons work.
+    // Reading it is rule 6's, and not the frame's own to do.
     this.frame.allow = "clipboard-write";
+    // Rule 6.
+    this.frame.addEventListener("pointerenter", this.share);
+    window.addEventListener("focus", this.share);
     this.pane.append(bar, this.frame);
     // Rule 5.
     window.addEventListener("message", this.heard);
@@ -101,6 +132,7 @@ export class FrontendPane {
   dispose(): void {
     this.disposed = true;
     window.removeEventListener("message", this.heard);
+    window.removeEventListener("focus", this.share);
     this.watching.disconnect();
     if (this.opened) void invoke("frontend_close", { id: this.opened.id });
     this.opened = null;

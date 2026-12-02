@@ -610,7 +610,15 @@ refused. An administrator's log is the daemon's own admin log.
   The frame round a page is the app's; the page is its maker's. The
   example chat, human-desk and identity pages take it.
 - **Copying.** A frontend may put text on your clipboard, so its copy
-  buttons work. It cannot read the clipboard.
+  buttons work.
+- **Pasting.** A frontend cannot read your clipboard itself, but one
+  that asks the app for it is told its text: when it asks, whenever you
+  come back to the app's window, and whenever the pointer enters the
+  frame. A remote desktop in a frame uses this so that a paste from a
+  menu inside it has what you copied outside. **Any frontend may ask,
+  and none is asked about**: while its tab is open, a tool's page can
+  learn what you last copied. Text only, up to 1 MiB; a page that never
+  asks is never told.
 - **Links that open a new window** — a link with a target, or
   `window.open` — open in your own browser when they are `http` or
   `https`, and open nothing otherwise. The app never makes a second

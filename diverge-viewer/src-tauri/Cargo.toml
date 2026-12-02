@@ -40,6 +40,10 @@ hyper-util = { version = "0.1.21", features = ["tokio"] }
 # A link that asks for a new window, opened in the person's own
 # browser instead (`main.rs`).
 webbrowser = "=1.2.7"
+# The system's clipboard, read as text for a frontend that asked for
+# it (`clipboard.rs`). Not Tauri's clipboard plugin, for the reason the
+# dialogs are `rfd`'s. Text only, so without its image support.
+arboard = { version = "3.7.0", default-features = false }
 
 [build-dependencies]
 tauri-build = { version = "2.7.5", features = [] }
