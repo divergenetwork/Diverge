@@ -413,7 +413,8 @@ undeployed          container is down: {"interrupted":false} and no "reason" whe
 - A run that never came up keeps an `error` item and no `deployed`.
 - A `command` item (`path`, `request`, `allowed`) is one request the agent's own container put to the
   daemon. It makes the agent neither active nor inactive.
-- Each user part carries `sender` (who sent the message) and `key` (which message it belongs to).
+- Each user part carries `sender` (who sent the message) and `key` (which message it belongs to). One the
+  agent's program emitted for no message enqueued on that run carries neither.
 
 `diverge-logs` covers the log read in full (spans, `type`, `count`, `watch`).
 

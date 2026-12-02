@@ -19,6 +19,14 @@ use crate::provider::endpoints::containers::agents::run::server::response::Agent
 /// the tool, for one sent through the daemon. The message request names
 /// no sender: the daemon knows who sent from the scope the request
 /// arrived on, and keeps it here. Nothing but a user part has a sender.
+///
+/// # The key
+///
+/// A part kept here has its `key`, always: the daemon found its sender
+/// by it. A user part the run streamed with no key, or under a key of
+/// no message enqueued on that run, has no sender to be found, and is
+/// kept as any other chunk is, with no `sender` and no `key`. So in a
+/// log a user part has both, or neither.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct User {

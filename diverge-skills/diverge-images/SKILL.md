@@ -640,6 +640,9 @@ What each member means:
   parts, a decision as its `user_structured_decisions` chunk, each under the `key` it was handed. The echo
   is how the daemon logs the request with its sender, and how a sender watching (`"watch":true`) finds its
   request in the log. A request accepted and never echoed is answered `"dropped"` to a watcher.
+  A user part's `key` is optional: leave it out for a part that is of no message this run was handed, such
+  as one that went into an earlier run. Such a part, and one under a key this run was not handed, is logged
+  with no sender and no key.
 - The body states, in prose, the tools the image serves and which of its arguments carry a credential.
   Read it before writing a template.
 

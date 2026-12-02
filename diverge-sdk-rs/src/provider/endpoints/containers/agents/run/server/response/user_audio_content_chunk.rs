@@ -25,8 +25,12 @@ pub struct UserAudioContentChunk {
     pub r#type: UserAudioContentChunkType,
     /// The message's key, as its enqueue gave it: what tells one
     /// message's parts from another's when several are in flight, and
-    /// what credits each to its sender.
-    pub key: String,
+    /// what credits each to its sender. Absent, the part is of no
+    /// message the run was handed, and is credited to no one: what a
+    /// program says of a message that went into another run than this
+    /// one. A key the run was not handed is read as none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
     /// The block itself.
     #[serde(flatten)]
     pub inner: AudioContent,
