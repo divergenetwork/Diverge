@@ -525,8 +525,8 @@ refused. An administrator's log is the daemon's own admin log.
   download is in progress.
 - **When it stops:** the tab says "the container stopped" and keeps the
   last tree.
-- **Dependency tools** are never started for this. One that is not
-  running says "not running".
+- **Dependency tools** are started for this as any tool is. One that
+  is on record no more says "not running".
 
 ### Volumes
 

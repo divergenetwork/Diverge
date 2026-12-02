@@ -51,8 +51,8 @@ pub enum Outcome {
     Done { bytes: u64 },
     /// The person closed the dialog, or pressed ✕.
     Cancelled,
-    /// Nothing is at the path, or the entity is not running (a
-    /// dependency tool is never started for this).
+    /// Nothing is at the path, or the entity is on record no more. A
+    /// tool that is down is started for this, a dependency tool too.
     NotFound,
     /// The account may not.
     Forbidden,
