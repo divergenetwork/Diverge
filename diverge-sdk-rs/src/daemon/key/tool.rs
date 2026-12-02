@@ -51,9 +51,10 @@ pub enum Tool {
         /// The daemon the tool is on, by the ID of this daemon's record
         /// of it, as the create named it.
         daemon: DaemonId,
-        /// The tool, as that daemon names it and as the create named
-        /// it: see [`reference::Tool`].
-        tool: reference::Tool,
+        /// The tool on that daemon, by its template and its index
+        /// there, as the create named it: see
+        /// [`reference::RemoteTool`].
+        tool: reference::RemoteTool,
         /// Its number among all connected tools of the caller's ever
         /// held from that daemon's tool, as its list item carries it.
         index: u64,

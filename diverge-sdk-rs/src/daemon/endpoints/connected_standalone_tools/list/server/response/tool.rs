@@ -35,9 +35,9 @@ pub struct ConnectedStandaloneTool {
     /// Absent when empty: the tool is on `daemon`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub route: Vec<DaemonId>,
-    /// The tool, as that daemon names it and as the create named it:
-    /// see [`reference::Tool`].
-    pub tool: reference::Tool,
+    /// The tool on that daemon, by its template and its index there,
+    /// as the create named it: see [`reference::RemoteTool`].
+    pub tool: reference::RemoteTool,
     /// Its number among all connected tools of the caller's ever held
     /// from that daemon's tool, deleted ones included: the first is
     /// `1`, each after is one more, and no number is given twice. The

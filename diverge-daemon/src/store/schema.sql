@@ -295,7 +295,8 @@ CREATE TABLE IF NOT EXISTS diverge.daemons (
 -- daemon's. The record it names is not deleted while it does. Its index
 -- counts among the connected tools ever held from one daemon's one
 -- tool. Its name shares one namespace with the standalone tools', as
--- theirs does with its.
+-- theirs does with its. The tool is named once and for all, by its
+-- template and its index on that daemon, never by its name there.
 CREATE TABLE IF NOT EXISTS diverge.connected_standalone_tools (
     id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     -- The record's ID, the u64 bit-cast to a BIGINT.
@@ -304,11 +305,10 @@ CREATE TABLE IF NOT EXISTS diverge.connected_standalone_tools (
     -- by its ID on the daemon before it, bit-cast as `daemon` is; empty
     -- for a tool on that daemon itself.
     route         BIGINT[] NOT NULL DEFAULT '{}',
-    -- The tool, as that daemon names it: by its template and its
-    -- index there. A table made before the check below may hold a
-    -- row whose tool is by its name there, from when a create took
-    -- one; such a row is read and served as it is.
-    tool          JSONB NOT NULL,
+    -- The tool on that daemon: the template it was made from there,
+    -- by id, and its index among that template's tools there.
+    tool_template TEXT NOT NULL,
+    tool_index    BIGINT NOT NULL,
     index         BIGINT NOT NULL,
     name          TEXT UNIQUE,
     -- When its connect was last taken or let go.
@@ -317,13 +317,42 @@ CREATE TABLE IF NOT EXISTS diverge.connected_standalone_tools (
     last_active   TIMESTAMPTZ,
     tags          TEXT[] NOT NULL DEFAULT '{}',
     created       TIMESTAMPTZ NOT NULL DEFAULT now(),
-    creator       JSONB NOT NULL,
-    UNIQUE (daemon, tool, index),
-    -- Stated where the table is made, and so on a new one alone: a
-    -- table there already is left as it is.
-    CONSTRAINT connected_standalone_tools_tool_once
-        CHECK ((tool -> 'template') IS NOT NULL AND (tool -> 'index') IS NOT NULL)
+    creator       JSONB NOT NULL
 );
+
+-- A table made before the tool was two columns holds it as one JSON
+-- column, `tool`, which a create once filled either way: by the
+-- tool's template and index, or by its name. It is brought forward
+-- here, in statements that do nothing on a table that is as above:
+--
+-- 1. The two columns are added where they are not there.
+-- 2. Where `tool` is there still, each row's two columns are filled
+--    from it, and it is dropped, which takes with it every constraint
+--    that named it.
+-- 3. The two columns are made to hold a value always. A row held by
+--    its tool's name has none to give, and stops the schema here: no
+--    such row is carried forward.
+-- 4. One connected tool per daemon, tool and index, on a table made
+--    either way.
+ALTER TABLE diverge.connected_standalone_tools ADD COLUMN IF NOT EXISTS tool_template TEXT;
+ALTER TABLE diverge.connected_standalone_tools ADD COLUMN IF NOT EXISTS tool_index BIGINT;
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+         WHERE table_schema = 'diverge' AND table_name = 'connected_standalone_tools' AND column_name = 'tool'
+    ) THEN
+        UPDATE diverge.connected_standalone_tools
+           SET tool_template = tool ->> 'template',
+               tool_index = (tool ->> 'index')::BIGINT
+         WHERE tool_template IS NULL;
+        ALTER TABLE diverge.connected_standalone_tools DROP COLUMN tool;
+    END IF;
+END $$;
+ALTER TABLE diverge.connected_standalone_tools ALTER COLUMN tool_template SET NOT NULL;
+ALTER TABLE diverge.connected_standalone_tools ALTER COLUMN tool_index SET NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS connected_standalone_tools_once
+    ON diverge.connected_standalone_tools (daemon, tool_template, tool_index, index);
 
 -- A connected tool attached to an agent; `seq` is the order of
 -- attaching, among connected tools.

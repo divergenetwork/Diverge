@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { Creator } from "../../../../../../daemon/creator/creator.js";
 import { Agent } from "../../../../../../daemon/key/agent.js";
-import { Tool } from "../../../../../../daemon/reference/tool.js";
+import { RemoteTool } from "../../../../../../daemon/reference/remote_tool.js";
 import { DaemonId } from "../../../../daemons/id.js";
 import type { Keyed } from "../../../../../../shared/listing/keyed.js";
 
@@ -22,8 +22,8 @@ export const ConnectedStandaloneTool = z.object({
   daemon: DaemonId,
   /** The remote-daemon records the tool's connect is relayed through beyond `daemon`, as the create named them. Absent when empty: the tool is on `daemon`. */
   route: z.array(DaemonId).optional(),
-  /** The tool, as that daemon names it and as the create named it. */
-  tool: Tool,
+  /** The tool on that daemon, by its template and its index there, as the create named it. */
+  tool: RemoteTool,
   /** Its number among all connected tools of the caller's ever held from that daemon's tool, deleted ones included: the first is `1`, and no number is given twice. */
   index: z.number().int().nonnegative(),
   /** Who made it: the client, over an endpoint, or the agent or the tool of the client's that did so through the daemon. One `Creator`, the direct maker. */

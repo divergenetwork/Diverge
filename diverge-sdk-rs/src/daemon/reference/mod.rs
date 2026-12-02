@@ -22,13 +22,11 @@
 //! family, and no request of that family finds one. It has no template,
 //! and is named by [`ConnectedStandaloneTool`]: by its NAME, as its
 //! create gave it, or by the DAEMON it is on — the record of the other
-//! daemon, by ID — the TOOL as that daemon names it, a [`Tool`], and
+//! daemon, by ID — the TOOL on that daemon, a [`RemoteTool`]: its
+//! template and its index there, never its name there — and
 //! its INDEX among all held from that daemon's tool, which name it once
 //! and for all the same way: `{"name":…}`,
-//! `{"daemon":…,"tool":…,"index":…}`. A create holds a tool by its
-//! template and its index on its daemon alone, so the TOOL is that
-//! pair; one held by its tool's name there, from before creates
-//! refused it, is named as it was held. A name is unique across the
+//! `{"daemon":…,"tool":…,"index":…}`. A name is unique across the
 //! daemon's standalone and connected tools together, so a name never
 //! names one of each.
 //!
@@ -51,6 +49,7 @@ mod agent;
 mod connected_standalone_tool;
 mod dependency;
 mod owner;
+mod remote_tool;
 mod tool;
 mod volume;
 
@@ -58,5 +57,6 @@ pub use agent::*;
 pub use connected_standalone_tool::*;
 pub use dependency::*;
 pub use owner::*;
+pub use remote_tool::*;
 pub use tool::*;
 pub use volume::*;

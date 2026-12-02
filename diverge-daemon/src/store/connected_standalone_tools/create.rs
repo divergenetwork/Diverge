@@ -18,8 +18,8 @@ pub struct New {
     pub daemon: DaemonId,
     /// The records the connect is relayed through beyond `daemon`.
     pub route: Vec<DaemonId>,
-    /// The tool, as that daemon names it.
-    pub tool: reference::Tool,
+    /// The tool on that daemon, by its template and its index there.
+    pub tool: reference::RemoteTool,
     /// The name, if any.
     pub name: Option<String>,
     /// Who makes it.
@@ -39,9 +39,11 @@ pub enum Created {
 /// The counter a connected tool's index is the next of: one per daemon
 /// record and tool there, `tools:<daemon>:<canonical tool JSON>` — the
 /// key connected tools have always counted under, so no number given
-/// to one since deleted is given again.
-fn counter(daemon: DaemonId, tool: &reference::Tool) -> Result<String, Error> {
-    let tool = canonical::bytes(tool).map_err(Error::Json)?;
+/// to one since deleted is given again. The JSON is the tool's as a
+/// [`reference::Tool`], which is what it was counted under when a
+/// create took one.
+fn counter(daemon: DaemonId, tool: &reference::RemoteTool) -> Result<String, Error> {
+    let tool = canonical::bytes(&reference::Tool::from(tool.clone())).map_err(Error::Json)?;
     Ok(format!("tools:{daemon}:{}", String::from_utf8_lossy(&tool)))
 }
 
@@ -57,12 +59,13 @@ pub async fn create(conn: &mut PgConnection, new: &New) -> Result<Created, Error
     let index = counters::next(conn, &counter(new.daemon, &new.tool)?).await?;
     let route: Vec<i64> = new.route.iter().copied().map(daemons::to_column).collect();
     let inserted = sqlx::query(
-        "INSERT INTO diverge.connected_standalone_tools (daemon, route, tool, index, name, creator) \
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
+        "INSERT INTO diverge.connected_standalone_tools (daemon, route, tool_template, tool_index, index, name, creator) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id",
     )
     .bind(daemons::to_column(new.daemon))
     .bind(route)
-    .bind(Json(&new.tool))
+    .bind(&new.tool.template)
+    .bind(i64::try_from(new.tool.index).unwrap_or(i64::MAX))
     .bind(i64::try_from(index).unwrap_or(i64::MAX))
     .bind(&new.name)
     .bind(Json(&new.creator))

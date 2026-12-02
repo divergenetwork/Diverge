@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { DaemonId } from "../endpoints/daemons/id.js";
-import { Tool as Reference } from "../reference/tool.js";
+import { RemoteTool } from "../reference/remote_tool.js";
 import { Owner } from "./owner.js";
 
 /**
@@ -30,7 +30,7 @@ export const Tool = z.union([
       /** The daemon it is on, by the ID of this daemon's record of it. */
       daemon: DaemonId,
       /** The tool, as that daemon names it. */
-      tool: Reference,
+      tool: RemoteTool,
       /** Its number among all connected tools of the caller's ever held from that tool. */
       index: z.number().int().nonnegative(),
       /** Its name, if it has one. */

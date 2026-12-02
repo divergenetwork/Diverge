@@ -1,7 +1,6 @@
 //! Loading connected tools.
 
 use diverge_sdk::daemon::reference;
-use sqlx::types::Json;
 use sqlx::{PgConnection, Row as _};
 
 use super::ConnectedTool;
@@ -39,9 +38,13 @@ pub async fn by_reference(conn: &mut PgConnection, reference: &reference::Connec
                 .await?
         }
         reference::ConnectedStandaloneTool::DaemonToolIndex { daemon, tool, index } => {
-            sqlx::query("SELECT id FROM diverge.connected_standalone_tools WHERE daemon = $1 AND tool = $2 AND index = $3")
+            sqlx::query(
+                "SELECT id FROM diverge.connected_standalone_tools \
+                 WHERE daemon = $1 AND tool_template = $2 AND tool_index = $3 AND index = $4",
+            )
                 .bind(daemons::to_column(*daemon))
-                .bind(Json(tool.as_ref()))
+                .bind(&tool.template)
+                .bind(i64::try_from(tool.index).unwrap_or(i64::MAX))
                 .bind(i64::try_from(*index).unwrap_or(i64::MAX))
                 .fetch_optional(&mut *conn)
                 .await?

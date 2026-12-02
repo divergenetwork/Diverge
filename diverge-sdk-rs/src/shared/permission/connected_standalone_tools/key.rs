@@ -21,9 +21,10 @@ pub struct Key {
     /// The daemon the tool is on, by the ID of the holding daemon's
     /// record of it.
     pub daemon: DaemonId,
-    /// The tool, as that daemon names it and as the create named it:
-    /// see [`reference::Tool`]. Compared, not read.
-    pub tool: reference::Tool,
+    /// The tool on that daemon, by its template and its index there,
+    /// as the create named it: see [`reference::RemoteTool`].
+    /// Compared, not read.
+    pub tool: reference::RemoteTool,
     /// The tool's number among all connected tools ever held from
     /// that daemon's tool.
     pub index: u64,

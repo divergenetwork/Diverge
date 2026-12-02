@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { DaemonId } from "../../../daemon/endpoints/daemons/id.js";
-import { Tool } from "../../../daemon/reference/tool.js";
+import { RemoteTool } from "../../../daemon/reference/remote_tool.js";
 
 /**
  * One connected standalone tool a grant reaches, by what names it once
@@ -14,8 +14,8 @@ import { Tool } from "../../../daemon/reference/tool.js";
 export const Key = z.strictObject({
   /** The daemon the tool is on, by the ID of the holding daemon's record of it. */
   daemon: DaemonId,
-  /** The tool, as that daemon names it and as the create named it. Compared, not read. */
-  tool: Tool,
+  /** The tool on that daemon, by its template and its index there, as the create named it. Compared, not read. */
+  tool: RemoteTool,
   /** The tool's number among all connected tools ever held from that daemon's tool. */
   index: z.number().int().nonnegative(),
 });

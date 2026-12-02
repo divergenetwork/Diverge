@@ -23,8 +23,7 @@
 //
 //    A dependency tool whose scope is `template` is its template
 //    alone; one whose scope is `instance` has the agent it is for
-//    after it. No create holds a connected tool from a tool named
-//    by its name; one held so from before has no link.
+//    after it.
 // 4. The tab is `logs`, `filesystem`, `console` or `frontend`. An
 //    account has `logs` alone; an agent `logs`, `filesystem` and
 //    `console`; a standalone tool and a dependency tool all four; a
