@@ -13,8 +13,8 @@ use crate::daemon::reference;
 pub struct Key {
     /// The daemon record's ID.
     pub daemon: DaemonId,
-    /// The tool as that daemon refers to it.
-    pub tool: reference::Tool,
+    /// The tool on that daemon, by its template and its index there.
+    pub tool: reference::RemoteTool,
     /// The index among the connected tools held from that tool.
     pub index: u64,
 }

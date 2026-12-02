@@ -1,5 +1,5 @@
 //! The compartments of the database: the three a container reaches,
-//! listed, tagged and deleted.
+//! listed, tagged, made early, connected to and deleted.
 //!
 //! A container's driver names one of three databases, `instance`,
 //! `template` or `image`, and each is a [`Compartment`]: one login
@@ -40,11 +40,24 @@
 //!
 //! [`list`] lists them, narrowed; [`get`] answers one; [`tag`] and
 //! [`untag`] change one's tags; [`delete`] removes one.
+//!
+//! # Reaching one from outside its container
+//!
+//! Two requests are for whoever works on the data itself — moving
+//! what an old compartment holds into a new one, say. [`create`] makes
+//! a compartment before any connection has, so that it can be tagged
+//! and filled first. [`connect`] is one Postgres connection into a
+//! compartment, the one a container's driver is given, held by the
+//! caller: every statement the compartment's role may run. Each is an
+//! action of the compartments [grant](crate::daemon::grant) of its own
+//! name.
 
 mod compartment;
 
 pub use compartment::*;
 
+pub mod connect;
+pub mod create;
 pub mod delete;
 pub mod get;
 pub mod list;

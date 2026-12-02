@@ -34,7 +34,6 @@ export function names(target: Link["target"], subject: Subject): boolean {
         "daemon" in subject &&
         subject.daemon === target.daemon &&
         subject.index === target.index &&
-        "template" in subject.tool &&
         subject.tool.template === target.template &&
         subject.tool.index === target.tool_index
       );

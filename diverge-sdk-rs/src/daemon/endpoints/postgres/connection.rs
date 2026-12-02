@@ -1,8 +1,9 @@
-//! One container connection open through the database.
+//! One connection open through the database.
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
+use crate::daemon::creator::Creator;
 use crate::shared::listing::Keyed;
 use super::Container;
 use super::compartments::Compartment;
@@ -19,14 +20,32 @@ pub struct Connection {
     /// container apart, and what a listing keys by. Nothing else is
     /// read into it.
     pub id: u64,
-    /// The container holding it: see [`Container`].
-    pub container: Container,
+    /// Who holds it: see [`Holder`]. Flattened, so the item carries
+    /// `container` or `client`, one of the two.
+    #[serde(flatten)]
+    pub holder: Holder,
     /// The compartment it reaches, the one the container's driver
     /// named: see [`Compartment`].
     pub compartment: Compartment,
     /// When the container opened it, by the daemon's clock. On the wire
     /// an RFC 3339 timestamp in UTC.
     pub opened: DateTime<Utc>,
+}
+
+/// Who holds a connection open. Externally tagged, snake case, and
+/// flattened into its [`Connection`]: `"container":…` or `"client":…`,
+/// exactly one of them.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(schemars::JsonSchema)]
+#[schemars(rename = "PostgresConnectionHolder")]
+#[serde(rename_all = "snake_case")]
+pub enum Holder {
+    /// A container, whose driver opened it: see [`Container`].
+    Container(Container),
+    /// Whoever opened it with a
+    /// [`compartments::connect`](super::compartments::connect): the
+    /// account, or the agent or tool the request came from.
+    Client(Creator),
 }
 
 /// Keyed by the id: a container holding several connections is

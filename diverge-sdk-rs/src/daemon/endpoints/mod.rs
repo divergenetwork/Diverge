@@ -15,7 +15,7 @@
 //! | [`accounts`] | create an account — a name, a credential, or both — with its roles; get one; list them, narrowed; delete one; change one; tag one and untag one |
 //! | [`roles`] | create a role, a named list of grants; get one; list them, narrowed; delete one; change one; tag one and untag one |
 //! | [`volumes`] | create a volume on a provider; get one; list them across providers, narrowed; delete one; change its size or mode; walk one for its use and its hash; download files out of one, upload files into one, transfer files out of one; see one's tree |
-//! | [`postgres`] | see which database containers are served, the daemon's own or a remote one, as the daemon is configured; list the container connections open through it; list the compartments those connections reach, get one, tag one and untag one, and delete one |
+//! | [`postgres`] | see which database containers are served, the daemon's own or a remote one, as the daemon is configured; list the container connections open through it; list the compartments those connections reach, get one, tag one and untag one, make one early, open a Postgres connection into one, and delete one |
 //! | [`events`] | list the events — who sent what to whom through the daemon, a message, an MCP call or an MCP read, and how often — narrowed, the latest so many, and keep the list |
 //! | [`images`] | ask whether an image can be supplied, and read it: its manifests, its blobs, its proof and its DIVERGE.md; build one on a provider, push one there, list the daemon's Stores and get one image of them |
 //! | [`info`] | say what the daemon is: its version |
@@ -204,8 +204,10 @@
 //! | `172` | [`postgres::compartments::delete`] |
 //! | `173` | [`standalone_tools::api`] |
 //! | `174` | [`dependency_tools::api`] |
+//! | `175` | [`postgres::compartments::create`] |
+//! | `176` | [`postgres::compartments::connect`] |
 //!
-//! One hundred and seventy-four, so far, the value `110` standing empty
+//! One hundred and seventy-six, so far, the value `110` standing empty
 //! where an image's document was once its own request, `91` where a
 //! dependency template's tools were once deleted by a request of their
 //! own, `103` to `108` where a vault's keys were once kept, and `123`

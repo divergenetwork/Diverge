@@ -586,7 +586,7 @@ async fn start_connected(daemon: &Arc<Daemon>, tool: &ConnectedTool, cause: Caus
     // The connect relayed along the record's route, when it has one:
     // each hop served as an account, as any relay is.
     let request = connect_request::Frame {
-        tool: tool.tool.clone(),
+        tool: tool.tool.clone().into(),
         relay: (!tool.route.is_empty()).then(|| Relay(tool.route.clone())),
     };
     let connected = tools_connect::execute(&peer.connected.handle, &request)

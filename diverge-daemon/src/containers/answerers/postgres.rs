@@ -27,7 +27,7 @@ impl PostgresDialer for Answerer {
         let (to_container, receiver) = mpsc::channel::<Bytes>(1);
         tokio::spawn(connect::run(
             Arc::clone(&self.daemon),
-            self.key,
+            connect::Asker::Container(self.key),
             from_container,
             to_container,
             self.touched.clone(),

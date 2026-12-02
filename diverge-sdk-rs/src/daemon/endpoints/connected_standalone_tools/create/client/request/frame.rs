@@ -6,8 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::shared::relay::Relay;
 
 use crate::daemon::endpoints::daemons::DaemonId;
-
-use super::Tool;
+use crate::daemon::reference;
 
 /// Ask the daemon to hold, under a name, a tool another daemon holds.
 ///
@@ -72,9 +71,10 @@ pub struct Frame {
     pub route: Vec<DaemonId>,
     /// The tool, as that daemon names it once and for all: by its
     /// template and its index there, never by its name there — a
-    /// standalone tool of that daemon's own. See [`Tool`]. Compared by
-    /// this daemon, and read by that one.
-    pub tool: Tool,
+    /// standalone tool of that daemon's own. See
+    /// [`reference::RemoteTool`]. Compared by this daemon, and read by
+    /// that one.
+    pub tool: reference::RemoteTool,
     /// The name, if any: a string of the caller's choosing, unique
     /// across the daemon's standalone and connected tools together, by
     /// which the tool is reached

@@ -13,7 +13,7 @@ use crate::containers::{Key, ToolKey};
 use crate::store::agents::Agent;
 use crate::store::dependency_tools::DependencyTool;
 use crate::store::tools::Tool;
-use crate::store::{self, agents, agents_templates, dependency_tools, tools, tools_templates};
+use crate::store::{self, agents, agents_templates, dependency_tools, postgres_compartments, tools, tools_templates};
 
 /// What one container reaches: itself as the database names it, what
 /// kind it is, and its compartments. The rules:
@@ -213,6 +213,48 @@ pub async fn reached(conn: &mut PgConnection, key: Key) -> Result<Option<Reached
             })
         }
     })
+}
+
+/// The kind of what the compartment would be of, or `None` where
+/// that is not there: what a compartment made from outside its
+/// container is made by. The rules:
+///
+/// 1. **An `instance`** is of its agent, its standalone tool, or its
+///    dependency tool, each on record. A dependency tool whose owner
+///    is nobody has no `instance`: rule 4 of [`Reached`].
+/// 2. **A `template`** is of its template: an agent's or a tool's that
+///    is on record and not deleted, a dependency template's body.
+/// 3. **An `image`** is of an image some template there is contains,
+///    and of the kind of the first family found to: see
+///    [`image_kind`](postgres_compartments::image_kind).
+///
+/// `compartment` is as the daemon names it: see [`canonical_of`].
+pub async fn kind_of(conn: &mut PgConnection, compartment: &Compartment) -> Result<Option<Kind>, store::Error> {
+    Ok(match compartment {
+        // Rule 1.
+        Compartment::Instance(Container::Agent(agent)) => agents::by_reference(conn, agent, false).await?.map(|_| Kind::Agent),
+        Compartment::Instance(Container::Tool(tool)) => tools::by_reference(conn, tool, false).await?.map(|_| Kind::StandaloneTool),
+        Compartment::Instance(Container::Dependency(dependency)) => match dependency.owner {
+            reference::Owner::Template => None,
+            reference::Owner::Agent(_) => dependency_tools::by_reference(conn, dependency, false).await?.map(|_| Kind::DependencyTool),
+        },
+        // Rule 2.
+        Compartment::Template { kind, template } => postgres_compartments::template_exists(conn, *kind, template).await?.then_some(*kind),
+        // Rule 3.
+        Compartment::Image { digest } => postgres_compartments::image_kind(conn, digest).await?,
+    })
+}
+
+/// The dependency template whose body everything that makes or
+/// removes the compartment is serialized on: a dependency template's
+/// own `template`, and a dependency tool's `instance`. None for any
+/// other.
+pub fn dependency_template(compartment: &Compartment) -> Option<&str> {
+    match compartment {
+        Compartment::Template { kind: Kind::DependencyTool, template } => Some(template),
+        Compartment::Instance(Container::Dependency(dependency)) => Some(&dependency.template),
+        _ => None,
+    }
 }
 
 /// The compartment as the daemon names it: an agent a request named

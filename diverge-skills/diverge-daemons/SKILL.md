@@ -399,7 +399,9 @@ diverge run connected-standalone-tools create \
   '{"daemon":"3kTq9ZbW1xY","tool":{"template":"<tool template id on B>","index":1},"name":"b-notebook"}'
 # -> "created" | "in_use" (name taken) | "forbidden" | {"error":…} (no record of that ID)
 
-# The remote tool is named by its template id and index on that daemon, never by its name there.
+# The remote tool is always named by its template id and index on that daemon, never by its name there:
+# naming the remote tool by its name is refused as a malformed request. (The `"name"` beside it is the
+# connected tool's own name here, which the commands below use.)
 # It may lie further away:
 #   "route":["7Qm2"]      <- B's record of C; the tool is on the last daemon of daemon + route
 

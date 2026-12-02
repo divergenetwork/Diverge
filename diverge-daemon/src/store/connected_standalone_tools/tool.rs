@@ -21,8 +21,8 @@ pub struct ConnectedTool {
     /// by its ID on the daemon before it; empty for a tool on `daemon`
     /// itself.
     pub route: Vec<DaemonId>,
-    /// The tool, as that daemon names it.
-    pub tool: reference::Tool,
+    /// The tool on that daemon, by its template and its index there.
+    pub tool: reference::RemoteTool,
     /// Its index among the connected tools ever held from that
     /// daemon's tool.
     pub index: u64,

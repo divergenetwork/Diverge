@@ -67,15 +67,15 @@ type Connected = daemon.endpoints.connected_standalone_tools.list.server.respons
 type Provider = daemon.endpoints.providers.list.server.response.Provider;
 type Daemon = daemon.endpoints.daemons.list.server.response.Daemon;
 
-/** A connected tool's tool, as the other daemon names it, as one string: its name, or its template and index. */
-const remote = (tool: daemon.reference.Tool) => ("name" in tool ? `name:${tool.name}` : `${tool.template}:${tool.index}`);
+/** A connected tool's tool on the other daemon, as one string: its template and index there. */
+const remote = (tool: daemon.reference.RemoteTool) => `${tool.template}:${tool.index}`;
 
 /** The keys the lists' items are drawn under, one per kind, as `model` makes them. */
 export const accountKey = (a: Account) => `account:${a.identity.issuer}:${a.identity.subject}`;
 export const agentKey = (a: Agent) => `agent:${a.template}:${a.index}`;
 export const toolKey = (t: { template: string; index: number }) => `standalone_tool:${t.template}:${t.index}`;
 /** A connected tool's key, by what names it once and for all: the daemon, the tool there and its index. */
-export const connectedKey = (t: { daemon: string; tool: daemon.reference.Tool; index: number }) => `connected_standalone_tool:${t.daemon}:${remote(t.tool)}:${t.index}`;
+export const connectedKey = (t: { daemon: string; tool: daemon.reference.RemoteTool; index: number }) => `connected_standalone_tool:${t.daemon}:${remote(t.tool)}:${t.index}`;
 export const dependencyKey = (d: Dependency) => `dependency_tool:${d.id}:${d.index}`;
 export const volumeKey = (v: Volume) => `volume:${v.provider.issuer}:${v.provider.subject}:${v.name}`;
 /** A provider's key, by its identity alone: what a deployment's `provider` names it by, as its record does. */
