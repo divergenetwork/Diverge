@@ -261,7 +261,9 @@ async fn start_agent(daemon: &Arc<Daemon>, agent: &Agent, cause: Cause) -> Resul
             registration: watch::Sender::new(Registration::Pending),
         });
         let opened = agents_run::execute(&handle, &agents_request::Frame(container.clone()), answerer.set()).await;
-        // The run is answered: its pull is over either way.
+        // The run is answered: its pull is over either way, and so is
+        // the wait on its registration.
+        answerer.answered(opened.is_ok());
         answerer.pulls.release().await;
         let (id, handle, stream) = match opened {
             Ok(opened) => opened,
@@ -458,7 +460,9 @@ async fn start_tool(daemon: &Arc<Daemon>, tool: &Tool, cause: Cause) -> Result<A
                 registration: watch::Sender::new(Registration::Pending),
             });
             let started = tools_run::execute(&handle, &tools_request::Frame(container.clone()), answerer.set()).await;
-            // The run is answered: its pull is over either way.
+            // The run is answered: its pull is over either way, and so
+            // is the wait on its registration.
+            answerer.answered(started.is_ok());
             answerer.pulls.release().await;
             match started {
                 Ok((id, handle, stream)) => {

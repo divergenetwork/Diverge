@@ -184,7 +184,9 @@ async fn start(daemon: &Arc<Daemon>, tool: &DependencyTool, mounted: Option<Moun
             registration: watch::Sender::new(Registration::Pending),
         });
         let started = tools_run::execute(&handle, &tools_request::Frame(container.clone()), answerer.set()).await;
-        // The run is answered: its pull is over either way.
+        // The run is answered: its pull is over either way, and so is
+        // the wait on its registration.
+        answerer.answered(started.is_ok());
         answerer.pulls.release().await;
         let (id, handle, stream) = match started {
             Ok(opened) => opened,

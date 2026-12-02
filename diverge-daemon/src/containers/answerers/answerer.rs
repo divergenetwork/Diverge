@@ -138,7 +138,12 @@ impl Answerer {
     ///    is.
     /// 3. **Refused is no.** A registration that failed fails the
     ///    run, and nothing is served for it.
-    /// 4. **No registration, no answer.** A program that asks before
+    /// 4. **A program that declares nothing is never asked about.**
+    ///    A provider makes the registration ask only where the
+    ///    program declared a dependency or a permission. Where it
+    ///    declared neither, no ask comes, and the wait ends when the
+    ///    run is answered instead: see [`answered`](Self::answered).
+    /// 5. **No registration, no answer.** A program that asks before
     ///    it has answered `/register`, and answers `/register` only
     ///    once that ask is answered, waits on itself and is never
     ///    answered: the run does not start. Before this wait such an
@@ -149,6 +154,31 @@ impl Answerer {
             Ok(registration) => *registration == Registration::Settled,
             Err(_) => false,
         }
+    }
+
+    /// The run was answered, with its id or with an error: whatever
+    /// waits on the registration waits no longer. The rules:
+    ///
+    /// 1. **A registration ask, where there is one, comes before the
+    ///    run's answer**, and has settled the registration already:
+    ///    nothing is changed here.
+    /// 2. **Where none came**, the program declared nothing, and
+    ///    there was nothing to hold or to deploy: the registration is
+    ///    settled where the run was answered with its id, and failed
+    ///    where it was answered with an error.
+    ///
+    /// Called by every start, once, as soon as the run is answered.
+    pub fn answered(&self, started: bool) {
+        self.registration.send_if_modified(|registration| {
+            if *registration != Registration::Pending {
+                return false;
+            }
+            *registration = match started {
+                true => Registration::Settled,
+                false => Registration::Failed,
+            };
+            true
+        });
     }
 
     /// The container was used.
