@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Annotated, ClassVar
 
 from pydantic import Field
 
 from diverge_sdk.daemon._flat import Flat
+from diverge_sdk.daemon._time import UtcDateTime
 
 from .item import Item
 
@@ -23,7 +23,7 @@ class ItemWrapper(Flat):
     logs_index: Annotated[int, Field(ge=0, le=0xFFFF_FFFF_FFFF_FFFF)]
     """The item's index: counts up by one per item, from `1`, and never
     repeats."""
-    created: datetime
+    created: UtcDateTime
     """When the daemon kept the item, an RFC 3339 timestamp in UTC."""
     item: Item
     """The item, its members beside these."""

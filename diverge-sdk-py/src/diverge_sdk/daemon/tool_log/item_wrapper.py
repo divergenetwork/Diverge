@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Annotated, ClassVar
 
 from pydantic import Field
 
 from diverge_sdk.daemon._flat import Flat
+from diverge_sdk.daemon._time import UtcDateTime
 
 from .item import Item
 
@@ -25,7 +25,7 @@ class ItemWrapper(Flat):
     """The item's index: counts up by one per item of the tool's log,
     from `1`, and never repeats. What a request's `logs_index_from` and
     `logs_index_to` span, and what an answer names its ask by."""
-    created: datetime
+    created: UtcDateTime
     """When the daemon kept the item, an RFC 3339 timestamp in UTC. What
     a request's `created_from` and `created_to` span."""
     item: Item
