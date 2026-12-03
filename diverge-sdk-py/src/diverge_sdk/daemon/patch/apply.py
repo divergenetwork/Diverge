@@ -70,8 +70,8 @@ def _equal(left: Any, right: Any) -> bool:
         x = cast("list[Any]", left)
         y = cast("list[Any]", right)
         return len(x) == len(y) and all(_equal(p, q) for p, q in zip(x, y))
-    a: object = left
-    b: object = right
+    a = cast("object", left)
+    b = cast("object", right)
     return type(a) is type(b) and a == b
 
 
