@@ -15,6 +15,7 @@ export * as shared from "./shared/index.js";
 export * as daemon from "./daemon/index.js";
 export * as provider from "./provider/index.js";
 export * as container_proxy from "./container_proxy/index.js";
+export * as postgres_supervisor from "./postgres_supervisor/index.js";
 
 /**
  * The most bytes one frame of content carries, anywhere in this

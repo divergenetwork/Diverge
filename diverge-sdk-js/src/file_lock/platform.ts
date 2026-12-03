@@ -27,7 +27,7 @@
 import { createRequire } from "node:module";
 import { constants } from "node:os";
 import { Worker } from "node:worker_threads";
-import koffi from "koffi";
+import koffi, { type LibraryHandle } from "koffi";
 
 /** `LOCK_EX`, `LOCK_NB` and `LOCK_UN`: the same on Linux, macOS and the BSDs. */
 const LOCK_EX = 2;
@@ -106,7 +106,7 @@ function windows(): Calls {
 }
 
 /** The C library, from the first of `LIBC` that loads, else the process's own symbols. */
-function libc(): koffi.LibraryHandle {
+function libc(): LibraryHandle {
   for (const name of LIBC) {
     try {
       return koffi.load(name);

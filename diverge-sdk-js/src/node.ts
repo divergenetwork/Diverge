@@ -16,5 +16,10 @@
 //    so a Node program and a Rust one take turns at the same files.
 
 // -- host modules: file_lock, process, postgres_supervisor, identities, identity_diverge_network --
+export * as file_lock from "./file_lock/index.js";
+export * as process from "./process.js";
+export * as postgres_supervisor from "./postgres_supervisor/index.js";
+export * as identities from "./identities/index.js";
+export * as identity_diverge_network from "./identity_diverge_network/index.js";
 
 // -- the wire's server half, where it listens --
