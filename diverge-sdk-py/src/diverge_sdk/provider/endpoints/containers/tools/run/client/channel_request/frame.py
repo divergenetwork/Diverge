@@ -21,10 +21,8 @@ from diverge_sdk.shared.containers.transfer.request import request as transfer_r
 from diverge_sdk.shared.containers.write_path.request import request as write_path_request
 from diverge_sdk.shared.mcp import session as mcp_session
 from diverge_sdk.shared.mcp.call_tool.request import request as call_tool
-from diverge_sdk.shared.mcp.close_session.request import request as close_session
 from diverge_sdk.shared.mcp.list_resources.request import request as list_resources
 from diverge_sdk.shared.mcp.list_tools.request import request as list_tools
-from diverge_sdk.shared.mcp.notifications.request import request as notifications
 from diverge_sdk.shared.mcp.read_resource.request import request as read_resource
 from diverge_sdk.wire import cancel as wire_cancel
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
@@ -155,7 +153,7 @@ class McpNotifications(Strict):
     """Everything the server says on its own account. Tag `12`. See
     `shared.mcp.notifications`."""
 
-    mcp_notifications: mcp_session.Sessioned[notifications.Request]
+    mcp_notifications: mcp_session.Sessioned[None]
 
 
 class FuseMount(Strict):
@@ -235,7 +233,7 @@ class McpCloseSession(Strict):
        not open is `closed` all the same.
     4. It is not the container's activity: it activates nothing."""
 
-    mcp_close_session: mcp_session.Sessioned[close_session.Request]
+    mcp_close_session: mcp_session.Sessioned[None]
 
 
 class Api(Strict):

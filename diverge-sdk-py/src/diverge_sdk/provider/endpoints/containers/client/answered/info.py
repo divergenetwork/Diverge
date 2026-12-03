@@ -25,4 +25,5 @@ def Info(payload: bytes) -> Item[Document | None] | Refusal[shared_error.Error]:
         return Refusal(answer.error)
     if answer == "missing":
         return Item(None)
-    return Refusal({"kind": "info", "error": f"the image's document is larger than {MAX_BYTES} bytes"})
+    too_large: shared_error.Error = {"kind": "info", "error": f"the image's document is larger than {MAX_BYTES} bytes"}
+    return Refusal(too_large)

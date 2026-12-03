@@ -8,8 +8,8 @@ from typing import Generic, TypeAlias, TypeVar
 
 __all__ = ["Answered", "Item", "Refusal"]
 
-T = TypeVar("T")
-R = TypeVar("R")
+T = TypeVar("T", covariant=True)
+R = TypeVar("R", covariant=True)
 
 
 @dataclass(frozen=True, slots=True)
