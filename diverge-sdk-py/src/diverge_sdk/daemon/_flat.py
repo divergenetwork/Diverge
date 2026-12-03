@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, ClassVar
 
-from pydantic import SerializerFunctionWrapHandler, model_serializer, model_validator
+from pydantic import BaseModel, SerializerFunctionWrapHandler, model_serializer, model_validator
 
 from diverge_sdk._model import Model
 
@@ -32,10 +32,9 @@ class Flat(Model):
         if not isinstance(data, dict):
             return data
         given: dict[str, Any] = dict(data)  # pyright: ignore[reportUnknownArgumentType]
-        if isinstance(given.get(cls.flattened), dict) and len(given) <= len(cls.model_fields):
-            names = {name for name in cls.model_fields}
-            if set(given) <= names:
-                return given
+        if isinstance(given.get(cls.flattened), (BaseModel, dict)):
+            # Built in code, the member given whole: nothing to gather.
+            return given
         own = {field.alias or name for name, field in cls.model_fields.items() if name != cls.flattened}
         own |= {name for name in cls.model_fields if name != cls.flattened}
         kept = {name: value for name, value in given.items() if name in own}
