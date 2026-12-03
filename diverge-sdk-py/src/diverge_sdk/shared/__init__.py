@@ -1,13 +1,49 @@
-"""What more than one endpoint is made of."""
+"""What more than one endpoint is made of.
+
+Nothing here is something a client can ask for. An endpoint is a scope
+somebody opens; these are the pieces several of them turn out to be
+built from, factored out so that one definition serves all of them.
+
+`mcp` is the five exchanges an MCP server answers, each one typed and
+each one its own channel. `filetree` is a live filesystem view, and
+the fold that keeps one current. `listing` is a list stream's
+vocabulary and the list a consumer keeps from it. `containers` is
+everything the three container scopes have in common. `permission` is
+what a grant is made of. `daemons` is what a daemon connecting to
+another daemon through a provider is made of. `description` is one
+short line of plain text; `announcement` whether a daemon announces
+itself on a provider. `canonical` is the one form a value is hashed
+in. `platform` is the string an image's platform is named by;
+`base64` and `nullable` how bytes and a clearable member ride JSON.
+`relay` is the member every daemon request may carry. `error` is the
+one failure every endpoint answers with. `Identity` is at this level,
+as the Rust flattens it.
+
+They live here rather than beside whichever endpoint used them first
+because a shape defined twice is two shapes that agree until they do
+not, and the folds are exactly the kind of thing that would stop
+agreeing quietly.
+"""
 
 from typing import TYPE_CHECKING
 
 from diverge_sdk._lazy import submodules
 
+from .identity import *  # noqa: F403
+
 if TYPE_CHECKING:
     from . import (
+        announcement as announcement,
+        base64 as base64,
+        canonical as canonical,
+        daemons as daemons,
+        description as description,
         error as error,
+        filetree as filetree,
+        listing as listing,
+        nullable as nullable,
+        platform as platform,
         relay as relay,
     )
 
-__getattr__, __dir__ = submodules(__name__, ('error', 'relay', ))
+__getattr__, __dir__ = submodules(__name__, ('announcement', 'base64', 'canonical', 'daemons', 'description', 'error', 'filetree', 'listing', 'nullable', 'platform', 'relay', ))
