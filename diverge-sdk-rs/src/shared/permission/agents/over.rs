@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 /// its `within` says. Snake case on the wire: `"get"`, `"delete"`,
 /// `"edit"`, `"message"`, `"logs"`, `"list"`, `"download"`, `"upload"`,
 /// `"transfer"`, `"filetree"`, `"exec"`, `"connect"`,
-/// `"request"`.
+/// `"request"`, `"usage"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -63,4 +63,11 @@ pub enum Over {
     /// does: a request is made of an agent it addresses — by itself,
     /// by a tag, or as one of all — only where the grant reaches it.
     Request,
+    /// Ask how much memory one's container is using, and how much of
+    /// its own disk, as
+    /// [`memory_usage`](crate::daemon::endpoints::agents::memory_usage)
+    /// and
+    /// [`disk_usage`](crate::daemon::endpoints::agents::disk_usage)
+    /// do. One action allows both.
+    Usage,
 }

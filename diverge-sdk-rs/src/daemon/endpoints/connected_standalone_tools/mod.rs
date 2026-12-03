@@ -58,6 +58,10 @@
 //! its name, or the daemon, the tool there and its index. No request
 //! of the [`standalone_tools`](super::standalone_tools) family finds a
 //! connected tool, and no request here finds a standalone one.
+//!
+//! [`memory_usage`] and [`disk_usage`] ask how much memory, and how
+//! much of its own disk, one's container is using now: see
+//! [`usage`](crate::daemon::usage).
 
 pub mod attach_agent_instance;
 pub mod attach_agent_template;
@@ -70,3 +74,5 @@ pub mod get;
 pub mod list;
 pub mod tag;
 pub mod untag;
+pub mod memory_usage;
+pub mod disk_usage;

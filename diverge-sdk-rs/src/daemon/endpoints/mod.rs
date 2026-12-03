@@ -206,8 +206,16 @@
 //! | `174` | [`dependency_tools::api`] |
 //! | `175` | [`postgres::compartments::create`] |
 //! | `176` | [`postgres::compartments::connect`] |
+//! | `177` | [`agents::memory_usage`] |
+//! | `178` | [`agents::disk_usage`] |
+//! | `179` | [`standalone_tools::memory_usage`] |
+//! | `180` | [`standalone_tools::disk_usage`] |
+//! | `181` | [`dependency_tools::memory_usage`] |
+//! | `182` | [`dependency_tools::disk_usage`] |
+//! | `183` | [`connected_standalone_tools::memory_usage`] |
+//! | `184` | [`connected_standalone_tools::disk_usage`] |
 //!
-//! One hundred and seventy-six, so far, the value `110` standing empty
+//! One hundred and eighty-four, so far, the value `110` standing empty
 //! where an image's document was once its own request, `91` where a
 //! dependency template's tools were once deleted by a request of their
 //! own, `103` to `108` where a vault's keys were once kept, and `123`

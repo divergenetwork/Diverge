@@ -321,6 +321,22 @@ pub enum ClientRequest<'a> {
     PostgresCompartmentsCreate(postgres::compartments::create::client::request::Frame),
     /// Tag `176`. One Postgres connection into a compartment.
     PostgresCompartmentsConnect(postgres::compartments::connect::client::request::Frame),
+    /// Tag `177`. How much memory an agent's container is using.
+    AgentsMemoryUsage(agents::memory_usage::client::request::Frame),
+    /// Tag `178`. How much of its own disk an agent's container is using.
+    AgentsDiskUsage(agents::disk_usage::client::request::Frame),
+    /// Tag `179`. How much memory a standalone tool's container is using.
+    StandaloneToolsMemoryUsage(standalone_tools::memory_usage::client::request::Frame),
+    /// Tag `180`. How much of its own disk a standalone tool's container is using.
+    StandaloneToolsDiskUsage(standalone_tools::disk_usage::client::request::Frame),
+    /// Tag `181`. How much memory a dependency tool's container is using.
+    DependencyToolsMemoryUsage(dependency_tools::memory_usage::client::request::Frame),
+    /// Tag `182`. How much of its own disk a dependency tool's container is using.
+    DependencyToolsDiskUsage(dependency_tools::disk_usage::client::request::Frame),
+    /// Tag `183`. How much memory a connected standalone tool's container is using.
+    ConnectedStandaloneToolsMemoryUsage(connected_standalone_tools::memory_usage::client::request::Frame),
+    /// Tag `184`. How much of its own disk a connected standalone tool's container is using.
+    ConnectedStandaloneToolsDiskUsage(connected_standalone_tools::disk_usage::client::request::Frame),
     /// Tag `173`. One HTTP request to a standalone tool's API.
     StandaloneToolsApi(standalone_tools::api::client::request::Frame),
     /// Tag `174`. One HTTP request to a dependency tool's API.
@@ -485,6 +501,14 @@ impl Encode for ClientRequest<'_> {
             ClientRequest::PostgresCompartmentsDelete(frame) => frame.encode(out),
             ClientRequest::PostgresCompartmentsCreate(frame) => frame.encode(out),
             ClientRequest::PostgresCompartmentsConnect(frame) => frame.encode(out),
+            ClientRequest::AgentsMemoryUsage(frame) => frame.encode(out),
+            ClientRequest::AgentsDiskUsage(frame) => frame.encode(out),
+            ClientRequest::StandaloneToolsMemoryUsage(frame) => frame.encode(out),
+            ClientRequest::StandaloneToolsDiskUsage(frame) => frame.encode(out),
+            ClientRequest::DependencyToolsMemoryUsage(frame) => frame.encode(out),
+            ClientRequest::DependencyToolsDiskUsage(frame) => frame.encode(out),
+            ClientRequest::ConnectedStandaloneToolsMemoryUsage(frame) => frame.encode(out),
+            ClientRequest::ConnectedStandaloneToolsDiskUsage(frame) => frame.encode(out),
             ClientRequest::StandaloneToolsApi(frame) => frame.encode(out),
             ClientRequest::DependencyToolsApi(frame) => frame.encode(out),
             ClientRequest::Invalid(bytes) => {
@@ -937,6 +961,30 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
             176 => postgres::compartments::connect::client::request::Frame::decode(bytes)
                 .map(ClientRequest::PostgresCompartmentsConnect)
                 .ok(),
+            177 => agents::memory_usage::client::request::Frame::decode(bytes)
+                .map(ClientRequest::AgentsMemoryUsage)
+                .ok(),
+            178 => agents::disk_usage::client::request::Frame::decode(bytes)
+                .map(ClientRequest::AgentsDiskUsage)
+                .ok(),
+            179 => standalone_tools::memory_usage::client::request::Frame::decode(bytes)
+                .map(ClientRequest::StandaloneToolsMemoryUsage)
+                .ok(),
+            180 => standalone_tools::disk_usage::client::request::Frame::decode(bytes)
+                .map(ClientRequest::StandaloneToolsDiskUsage)
+                .ok(),
+            181 => dependency_tools::memory_usage::client::request::Frame::decode(bytes)
+                .map(ClientRequest::DependencyToolsMemoryUsage)
+                .ok(),
+            182 => dependency_tools::disk_usage::client::request::Frame::decode(bytes)
+                .map(ClientRequest::DependencyToolsDiskUsage)
+                .ok(),
+            183 => connected_standalone_tools::memory_usage::client::request::Frame::decode(bytes)
+                .map(ClientRequest::ConnectedStandaloneToolsMemoryUsage)
+                .ok(),
+            184 => connected_standalone_tools::disk_usage::client::request::Frame::decode(bytes)
+                .map(ClientRequest::ConnectedStandaloneToolsDiskUsage)
+                .ok(),
             173 => standalone_tools::api::client::request::Frame::decode(bytes)
                 .map(ClientRequest::StandaloneToolsApi)
                 .ok(),
@@ -1094,6 +1142,14 @@ impl fmt::Display for ClientRequest<'_> {
             ClientRequest::PostgresCompartmentsDelete(_) => f.write_str("postgres compartments delete"),
             ClientRequest::PostgresCompartmentsCreate(_) => f.write_str("postgres compartments create"),
             ClientRequest::PostgresCompartmentsConnect(_) => f.write_str("postgres compartments connect"),
+            ClientRequest::AgentsMemoryUsage(_) => f.write_str("agents memory usage"),
+            ClientRequest::AgentsDiskUsage(_) => f.write_str("agents disk usage"),
+            ClientRequest::StandaloneToolsMemoryUsage(_) => f.write_str("standalone tools memory usage"),
+            ClientRequest::StandaloneToolsDiskUsage(_) => f.write_str("standalone tools disk usage"),
+            ClientRequest::DependencyToolsMemoryUsage(_) => f.write_str("dependency tools memory usage"),
+            ClientRequest::DependencyToolsDiskUsage(_) => f.write_str("dependency tools disk usage"),
+            ClientRequest::ConnectedStandaloneToolsMemoryUsage(_) => f.write_str("connected standalone tools memory usage"),
+            ClientRequest::ConnectedStandaloneToolsDiskUsage(_) => f.write_str("connected standalone tools disk usage"),
             ClientRequest::StandaloneToolsApi(_) => f.write_str("standalone tools api"),
             ClientRequest::DependencyToolsApi(_) => f.write_str("dependency tools api"),
             ClientRequest::Invalid(_) => f.write_str("an invalid request"),
@@ -1250,6 +1306,16 @@ pub fn tag(path: &str) -> Option<u8> {
         "postgres/compartments/delete" => Some(172),
         "standalone_tools/api" => Some(173),
         "dependency_tools/api" => Some(174),
+        "postgres/compartments/create" => Some(175),
+        "postgres/compartments/connect" => Some(176),
+        "agents/memory_usage" => Some(177),
+        "agents/disk_usage" => Some(178),
+        "standalone_tools/memory_usage" => Some(179),
+        "standalone_tools/disk_usage" => Some(180),
+        "dependency_tools/memory_usage" => Some(181),
+        "dependency_tools/disk_usage" => Some(182),
+        "connected_standalone_tools/memory_usage" => Some(183),
+        "connected_standalone_tools/disk_usage" => Some(184),
         _ => None,
     }
 }
@@ -1401,6 +1467,14 @@ impl ClientRequest<'_> {
             ClientRequest::PostgresCompartmentsDelete(_) => "postgres/compartments/delete",
             ClientRequest::PostgresCompartmentsCreate(_) => "postgres/compartments/create",
             ClientRequest::PostgresCompartmentsConnect(_) => "postgres/compartments/connect",
+            ClientRequest::AgentsMemoryUsage(_) => "agents/memory_usage",
+            ClientRequest::AgentsDiskUsage(_) => "agents/disk_usage",
+            ClientRequest::StandaloneToolsMemoryUsage(_) => "standalone_tools/memory_usage",
+            ClientRequest::StandaloneToolsDiskUsage(_) => "standalone_tools/disk_usage",
+            ClientRequest::DependencyToolsMemoryUsage(_) => "dependency_tools/memory_usage",
+            ClientRequest::DependencyToolsDiskUsage(_) => "dependency_tools/disk_usage",
+            ClientRequest::ConnectedStandaloneToolsMemoryUsage(_) => "connected_standalone_tools/memory_usage",
+            ClientRequest::ConnectedStandaloneToolsDiskUsage(_) => "connected_standalone_tools/disk_usage",
             ClientRequest::StandaloneToolsApi(_) => "standalone_tools/api",
             ClientRequest::DependencyToolsApi(_) => "dependency_tools/api",
             ClientRequest::Invalid(_) => "",

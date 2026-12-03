@@ -24,6 +24,10 @@
 //! a tool or a volume, the bytes never reaching the client; [`connect`] runs MCP
 //! exchanges as one, as its own container would. The MCP servers an agent calls are [`standalone_tools`](super::standalone_tools),
 //! attached to it by name, or to its template by the template's id.
+//!
+//! [`memory_usage`] and [`disk_usage`] ask how much memory, and how
+//! much of its own disk, one's container is using now: see
+//! [`usage`](crate::daemon::usage).
 
 pub mod connect;
 pub mod create;
@@ -41,3 +45,5 @@ pub mod terminal;
 pub mod transfer;
 pub mod untag;
 pub mod upload;
+pub mod memory_usage;
+pub mod disk_usage;

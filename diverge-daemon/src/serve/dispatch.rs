@@ -6,7 +6,7 @@ use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use std::sync::Arc;
 
-use super::{Turn, accounts, agents, connected_standalone_tools, daemons, dependency_tools, events, identities, images, info, logs, postgres, providers, relay, requests, roles, standalone_tools, volumes};
+use super::{Turn, accounts, agents, connected_standalone_tools, daemons, dependency_tools, events, identities, images, info, logs, postgres, providers, relay, requests, roles, standalone_tools, usage, volumes};
 use crate::daemon::Daemon;
 use crate::judge::Who;
 
@@ -122,6 +122,14 @@ pub async fn dispatch(scope: ScopeHandle, payload: &[u8], mut turn: Turn, who: W
         ClientRequest::VolumesUntag(frame) => volumes::untag::handle(scope, frame, who, daemon).await,
         ClientRequest::AgentsFiletree(frame) => agents::filetree::handle(scope, frame, who, daemon).await,
         ClientRequest::AgentsExec(frame) => agents::exec::handle(scope, frame, who, daemon).await,
+        ClientRequest::AgentsMemoryUsage(frame) => agents::usage::handle(scope, frame.agent, usage::Which::Memory, who, daemon).await,
+        ClientRequest::AgentsDiskUsage(frame) => agents::usage::handle(scope, frame.agent, usage::Which::Disk, who, daemon).await,
+        ClientRequest::StandaloneToolsMemoryUsage(frame) => standalone_tools::usage::handle(scope, frame.tool, usage::Which::Memory, who, daemon).await,
+        ClientRequest::StandaloneToolsDiskUsage(frame) => standalone_tools::usage::handle(scope, frame.tool, usage::Which::Disk, who, daemon).await,
+        ClientRequest::DependencyToolsMemoryUsage(frame) => dependency_tools::usage::handle(scope, frame.dependency, usage::Which::Memory, who, daemon).await,
+        ClientRequest::DependencyToolsDiskUsage(frame) => dependency_tools::usage::handle(scope, frame.dependency, usage::Which::Disk, who, daemon).await,
+        ClientRequest::ConnectedStandaloneToolsMemoryUsage(frame) => connected_standalone_tools::usage::handle(scope, frame.tool, usage::Which::Memory, who, daemon).await,
+        ClientRequest::ConnectedStandaloneToolsDiskUsage(frame) => connected_standalone_tools::usage::handle(scope, frame.tool, usage::Which::Disk, who, daemon).await,
         ClientRequest::AgentsTerminal(frame) => agents::terminal::handle(scope, frame, who, daemon).await,
         ClientRequest::AgentsConnect(frame) => agents::connect::handle(scope, frame, who, daemon).await,
         ClientRequest::ProvidersDaemonsList(frame) => providers::daemons::list::handle(scope, frame, who, daemon).await,

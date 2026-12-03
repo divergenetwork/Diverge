@@ -32,3 +32,4 @@ pub mod terminal;
 pub mod transfer;
 pub mod untag;
 pub mod upload;
+pub mod usage;

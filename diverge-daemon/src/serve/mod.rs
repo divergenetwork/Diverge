@@ -87,5 +87,6 @@ pub mod relay;
 pub mod requests;
 pub mod roles;
 pub mod stream;
+pub mod usage;
 pub mod standalone_tools;
 pub mod volumes;

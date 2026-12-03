@@ -60,6 +60,10 @@
 //! [`frontend`] sends one HTTP request to the pages its program
 //! serves, and [`api`] one to the API it serves. [`logs`](super::logs) reads what the daemon kept of every
 //! call and read it routed into one, running or not.
+//!
+//! [`memory_usage`] and [`disk_usage`] ask how much memory, and how
+//! much of its own disk, one's container is using now: see
+//! [`usage`](crate::daemon::usage).
 
 pub mod api;
 pub mod download;
@@ -73,3 +77,5 @@ pub mod terminal;
 pub mod transfer;
 pub mod untag;
 pub mod upload;
+pub mod memory_usage;
+pub mod disk_usage;

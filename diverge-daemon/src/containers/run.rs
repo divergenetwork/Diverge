@@ -535,6 +535,25 @@ impl ToolHandle {
         }
     }
 
+    /// How much memory the container is using, as its provider
+    /// answers. A connected tool's container is the other daemon's,
+    /// which is asked by a request of its own and never through this.
+    pub async fn memory_usage(&self) -> Result<diverge_sdk::shared::containers::usage::response::Frame, String> {
+        match self {
+            ToolHandle::Run(handle) => handle.memory_usage().await.map_err(|error| error.to_string()),
+            ToolHandle::Connected(_) => Err(CONNECTED_FILES.to_string()),
+        }
+    }
+
+    /// How much of its own disk the container is using, as its
+    /// provider answers: as [`memory_usage`](Self::memory_usage).
+    pub async fn disk_usage(&self) -> Result<diverge_sdk::shared::containers::usage::response::Frame, String> {
+        match self {
+            ToolHandle::Run(handle) => handle.disk_usage().await.map_err(|error| error.to_string()),
+            ToolHandle::Connected(_) => Err(CONNECTED_FILES.to_string()),
+        }
+    }
+
     /// One HTTP request through `door` to the program — its frontend
     /// or its API; as [`Opened::door`](super::Opened::door). A
     /// connected tool's is on the other daemon: [`CONNECTED_FILES`].

@@ -16,6 +16,8 @@ pub mod detach_agent_instance;
 pub mod detach_agent_template;
 pub mod edit;
 pub mod get;
+pub mod memory_usage;
+pub mod disk_usage;
 pub mod list;
 pub mod tag;
 pub mod untag;
@@ -41,6 +43,10 @@ pub enum ConnectedStandaloneTools {
     Edit(edit::Arguments),
     /// Getting one connected tool.
     Get(get::Arguments),
+    /// How much memory a connected standalone tool's container is using now.
+    MemoryUsage(memory_usage::Arguments),
+    /// How much of its own disk a connected standalone tool's container is using now.
+    DiskUsage(disk_usage::Arguments),
     /// Listing a caller's connected tools.
     List(list::Arguments),
     /// Putting tags on a connected tool.
@@ -76,6 +82,8 @@ pub async fn run(
         }
         ConnectedStandaloneTools::Edit(arguments) => edit::run(arguments, target, emitter).await,
         ConnectedStandaloneTools::Get(arguments) => get::run(arguments, target, emitter).await,
+        ConnectedStandaloneTools::MemoryUsage(arguments) => memory_usage::run(arguments, target, emitter).await,
+        ConnectedStandaloneTools::DiskUsage(arguments) => disk_usage::run(arguments, target, emitter).await,
         ConnectedStandaloneTools::List(arguments) => list::run(arguments, target, emitter).await,
         ConnectedStandaloneTools::Tag(arguments) => tag::run(arguments, target, emitter).await,
         ConnectedStandaloneTools::Untag(arguments) => untag::run(arguments, target, emitter).await,

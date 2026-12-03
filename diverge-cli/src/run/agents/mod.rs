@@ -16,6 +16,8 @@ pub mod edit;
 pub mod exec;
 pub mod filetree;
 pub mod get;
+pub mod memory_usage;
+pub mod disk_usage;
 pub mod list;
 pub mod message;
 pub mod tag;
@@ -48,6 +50,10 @@ pub enum Agents {
     Connect(connect::Connect),
     /// Getting one agent.
     Get(get::Arguments),
+    /// How much memory an agent's container is using now.
+    MemoryUsage(memory_usage::Arguments),
+    /// How much of its own disk an agent's container is using now.
+    DiskUsage(disk_usage::Arguments),
     /// Listing a caller's agents.
     List(list::Arguments),
     /// Asking an agent something: a chat message, or a structured
@@ -80,6 +86,8 @@ pub async fn run(command: Agents, target: &Target<'_>, emitter: &mut Emitter) ->
         Agents::Connect(command) => connect::run(command, target, emitter).await,
         Agents::Filetree(arguments) => filetree::run(arguments, target, emitter).await,
         Agents::Get(arguments) => get::run(arguments, target, emitter).await,
+        Agents::MemoryUsage(arguments) => memory_usage::run(arguments, target, emitter).await,
+        Agents::DiskUsage(arguments) => disk_usage::run(arguments, target, emitter).await,
         Agents::List(arguments) => list::run(arguments, target, emitter).await,
         Agents::Message(arguments) => message::run(arguments, target, emitter).await,
         Agents::Tag(arguments) => tag::run(arguments, target, emitter).await,

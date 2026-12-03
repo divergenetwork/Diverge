@@ -73,6 +73,10 @@
 //! [`dependency_tools`](super::dependency_tools) family, and serves the
 //! running tool there, under its template; no request here finds
 //! one. A tool declares no dependencies.
+//!
+//! [`memory_usage`] and [`disk_usage`] ask how much memory, and how
+//! much of its own disk, one's container is using now: see
+//! [`usage`](crate::daemon::usage).
 
 pub mod api;
 pub mod attach_agent_instance;
@@ -95,3 +99,5 @@ pub mod terminal;
 pub mod transfer;
 pub mod untag;
 pub mod upload;
+pub mod memory_usage;
+pub mod disk_usage;

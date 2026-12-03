@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 /// The actions over tools that exist, which a grant reaches as far as
 /// its `within` says. Snake case on the wire: `"get"`, `"edit"`,
 /// `"attach"`, `"detach"`, `"delete"`, `"list"`, `"download"`,
-/// `"upload"`, `"transfer"`, `"filetree"`, `"exec"`, `"frontend"`, `"api"`, `"connect"`, `"logs"`.
+/// `"upload"`, `"transfer"`, `"filetree"`, `"exec"`, `"frontend"`, `"api"`, `"connect"`, `"logs"`, `"request"`, `"usage"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -77,4 +77,11 @@ pub enum Over {
     /// does: a request is made of a tool it addresses — by itself, by
     /// a tag, or as one of all — only where the grant reaches it.
     Request,
+    /// Ask how much memory one's container is using, and how much of
+    /// its own disk, as
+    /// [`memory_usage`](crate::daemon::endpoints::standalone_tools::memory_usage)
+    /// and
+    /// [`disk_usage`](crate::daemon::endpoints::standalone_tools::disk_usage)
+    /// do. One action allows both.
+    Usage,
 }

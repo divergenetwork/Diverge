@@ -22,6 +22,8 @@ pub mod exec;
 pub mod filetree;
 pub mod frontend;
 pub mod get;
+pub mod memory_usage;
+pub mod disk_usage;
 pub mod list;
 pub mod tag;
 pub mod templates;
@@ -68,6 +70,10 @@ pub enum StandaloneTools {
     Terminal(terminal::Arguments),
     /// Getting one tool.
     Get(get::Arguments),
+    /// How much memory a standalone tool's container is using now.
+    MemoryUsage(memory_usage::Arguments),
+    /// How much of its own disk a standalone tool's container is using now.
+    DiskUsage(disk_usage::Arguments),
     /// Listing a caller's tools.
     List(list::Arguments),
     /// Putting tags on a tool.
@@ -115,6 +121,8 @@ pub async fn run(
         StandaloneTools::Terminal(arguments) => terminal::run(arguments, target, emitter).await,
         StandaloneTools::Filetree(arguments) => filetree::run(arguments, target, emitter).await,
         StandaloneTools::Get(arguments) => get::run(arguments, target, emitter).await,
+        StandaloneTools::MemoryUsage(arguments) => memory_usage::run(arguments, target, emitter).await,
+        StandaloneTools::DiskUsage(arguments) => disk_usage::run(arguments, target, emitter).await,
         StandaloneTools::List(arguments) => list::run(arguments, target, emitter).await,
         StandaloneTools::Tag(arguments) => tag::run(arguments, target, emitter).await,
         StandaloneTools::Templates(command) => templates::run(command, target, emitter).await,
