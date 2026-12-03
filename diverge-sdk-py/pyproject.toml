@@ -1,0 +1,49 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "diverge-sdk"
+version = "1.0.2"
+description = "The Diverge SDK for Python: every Diverge protocol as pydantic models, the wire's client and server halves, the container proxy from both sides, and a host's identities, accounts and file locks."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [{ name = "Diverge", email = "admin@diverge.network" }]
+keywords = ["diverge", "sdk", "daemon", "agents", "websocket", "pydantic"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Framework :: AsyncIO",
+  "Framework :: Pydantic :: 2",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Typing :: Typed",
+]
+# Pinned exact, as the Rust crates and the npm package are.
+dependencies = [
+  "cryptography==51.0.0",
+  "httpx==0.29.0",
+  "mcp-types==2.3.0",
+  "pydantic==2.14.4",
+  "websockets==17.4",
+]
+
+[project.urls]
+Homepage = "https://diverge.network"
+Repository = "https://github.com/divergenetwork/Diverge"
+Issues = "https://github.com/divergenetwork/Diverge/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/diverge_sdk"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/diverge_sdk", "README.md", "pyproject.toml"]
+
+[tool.pyright]
+include = ["src"]
+pythonVersion = "3.11"
+typeCheckingMode = "strict"
+venvPath = "."
+venv = ".venv"
