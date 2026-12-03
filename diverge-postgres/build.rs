@@ -25,6 +25,14 @@
 //!    the release workflow. Changing its major is that and a way for
 //!    every cluster already made to follow, which this program does
 //!    not have: until it does, the major does not move.
+//! 5. **A changed pin wants its archive fetched again.** The archive
+//!    is fetched and baked in by `postgresql_embedded`'s own build,
+//!    which a build directory keeps and does not make again because
+//!    the variable changed. A build directory that baked another
+//!    version in before keeps it, and the program built from it
+//!    carries that one: it says so when it starts, and starts nothing
+//!    (`install::Error::Baked`). `cargo clean -p postgresql_embedded
+//!    -p postgresql_archive` has the next build fetch the pinned one.
 
 /// Rule 1.
 const PINNED: &str = "18.7.0";

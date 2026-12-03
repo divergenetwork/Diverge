@@ -39,7 +39,7 @@ impl fmt::Display for Error {
             Error::Extract(error) => write!(f, "the Postgres binaries could not be extracted: {error}"),
             Error::Baked { found } => write!(
                 f,
-                "this program was built to carry PostgreSQL {} and carries {found}: it was built wrongly, and starts nothing",
+                "this program was built to carry PostgreSQL {} and carries {found}: its build directory kept an archive baked in before the version was pinned, and it starts nothing. Build it again after `cargo clean -p postgresql_embedded -p postgresql_archive`",
                 crate::POSTGRESQL
             ),
         }
