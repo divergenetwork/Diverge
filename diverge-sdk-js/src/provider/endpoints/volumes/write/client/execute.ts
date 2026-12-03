@@ -126,6 +126,8 @@ async function exchange(handle: Handle, scope: Scope, content: Content): Promise
   // The content, while the answer is listened for.
   const stop = { stopped: false };
   const sending = send(handle, scope.scope, channel, content, stop).then(() => ({ side: "sent" as const }));
+  // Settled by the race, or, where the answer wins it, by nobody.
+  sending.catch(() => undefined);
   const first = await Promise.race([sending, answers.then((bytes) => ({ side: "answer" as const, bytes }))]);
   if (first.side === "answer") {
     stop.stopped = true;

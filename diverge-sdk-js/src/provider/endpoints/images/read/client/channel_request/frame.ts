@@ -1,7 +1,8 @@
 // The channels a caller opens on a read scope.
 
+import { DecodeError, jsonOf, splitTag } from "../../../../../../wire/decode.js";
 import { tagged } from "../../../../../../wire/encode.js";
-import { channelCancel, scope, withChannels, type Cancels } from "../../../../../../wire/cancel.js";
+import { channelCancel, channelOf, scope, withChannels, type Cancels } from "../../../../../../wire/cancel.js";
 import * as blob from "../../../../../../shared/containers/oci/blob/request/request.js";
 import * as manifest from "../../../../../../shared/containers/oci/manifest/request/request.js";
 import * as prove from "../../../../../../shared/containers/oci/prove/request/request.js";
@@ -78,6 +79,45 @@ export function encode(frame: Frame): Uint8Array {
     return tagged(OCI_BLOB, blob.encode(frame.oci_blob));
   }
   return tagged(OCI_PROVE, prove.encode(frame.oci_prove));
+}
+
+/**
+ * A frame out of its payload: the tag, then the ask's JSON, the
+ * channel's number for a blob's cancel, or nothing. A blob's cancel
+ * too short to hold a number is the `body` error; a tag that names no
+ * variant, `unexpected_tag`.
+ */
+export function decode(bytes: Uint8Array): Frame {
+  const [tag, rest] = splitTag(bytes);
+  switch (tag) {
+    case OCI_MANIFEST:
+      return { oci_manifest: manifest.Request.parse(jsonOf(rest)) };
+    case OCI_BLOB:
+      return { oci_blob: blob.Request.parse(jsonOf(rest)) };
+    case OCI_PROVE:
+      return { oci_prove: prove.Request.parse(jsonOf(rest)) };
+    case CANCEL:
+      return "cancel";
+    case INFO:
+      return "info";
+    case ICON_SVG:
+      return "icon_svg";
+    case ICON_512:
+      return "icon_512";
+    case ICON_64:
+      return "icon_64";
+    case ENOUGH:
+      return "enough";
+    case OCI_BLOB_CANCEL: {
+      const channel = channelOf(bytes);
+      if (channel === undefined) {
+        throw new DecodeError("body");
+      }
+      return { oci_blob_cancel: channel };
+    }
+    default:
+      throw new DecodeError("unexpected_tag", tag);
+  }
 }
 
 /**

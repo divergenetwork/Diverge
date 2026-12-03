@@ -12,7 +12,7 @@ import { Reader, Writer } from "../../../../postcard.js";
 export const Frame = z.object({
   /** Which volume, by the name a listing gave it. */
   name: z.string(),
-  /** The destination, as path components from the volume's root — each a name; the root is not a file. */
+  /** The destination, as path components from the volume's root â€” each a name; the root is not a file. */
   path: z.array(z.string()),
 });
 export type Frame = z.infer<typeof Frame>;

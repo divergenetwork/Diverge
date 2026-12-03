@@ -1,7 +1,7 @@
 // Asking and reading the answer, in one call.
 
 import type { Handle } from "../../../../../wire/client/handle.js";
-import * as one_shot from "../../../../../daemon/client/one_shot.js";
+import * as base from "../../../one_shot.js";
 import * as request from "./request/index.js";
 import * as response from "../server/response/index.js";
 
@@ -24,12 +24,34 @@ export function outcome(frame: response.Frame): Outcome | null {
   return null;
 }
 
+/** The refusals this exchange is thrown as, beside the absence of an answer. */
+export type Kinds = "not_found" | "platform_not_held" | "platform_repeated" | "insufficient_capacity" | "unsupported" | "provider";
+
 /**
- * Merge the platforms named into one new image, and read the
- * provider's one answer, whichever it is, as the response frame:
- * `outcome` tells the image there from a refusal. The absence of an
- * answer is a `OneShotError`.
+ * Why the exchange did not succeed: the absence of an answer, or the
+ * provider's refusal — `provider` carrying its error as `refusal`.
  */
-export function execute(handle: Handle, frame: request.Frame): Promise<response.Frame> {
-  return one_shot.execute(handle, frame, request.encode, response.decode);
+export const ExecuteError = base.ExecuteError;
+export type ExecuteError = base.ExecuteError<Kinds>;
+
+/** The success's value, or the refusal's kind. */
+const settle: base.Settle<response.Frame, Outcome, Kinds> = (frame) => {
+  const image = outcome(frame);
+  if (image !== null) {
+    return { value: image };
+  }
+  if (typeof frame === "string") {
+    return { kind: frame as Kinds };
+  }
+  return { kind: "provider", refusal: (frame as { readonly error: unknown }).error };
+};
+
+/**
+ * Merge the platforms named into one new image: the `Outcome`, the
+ * image made or the digest owned already. Every other answer is
+ * thrown as an `ExecuteError`, its kind the refusal's, or `provider`
+ * carrying the provider's error.
+ */
+export function execute(handle: Handle, frame: request.Frame): Promise<Outcome> {
+  return base.execute(handle, frame, request.encode, response.decode, settle);
 }

@@ -4,8 +4,6 @@
 import { decodeServerFrame } from "../../../../../../wire/frame/server.js";
 import type { Handle, Scope } from "../../../../../../wire/client/index.js";
 import { ChannelStream } from "../../../../containers/client/channel_stream.js";
-import { OpenError } from "../../../../containers/client/error.js";
-import { unary } from "../../../../containers/client/unary.js";
 import * as mount from "../../../../../../container_proxy/outside/endpoints/fuse/mount/server/channel_request/frame.js";
 import * as ack from "../../../../../../shared/containers/fuse/ack/frame.js";
 import * as list from "../../../../../../shared/containers/fuse/list/response/frame.js";
@@ -14,8 +12,9 @@ import type { Attrs } from "../../../../../../shared/containers/fuse/setattr/att
 import * as stat from "../../../../../../shared/containers/fuse/stat/response/frame.js";
 import type { Error as Refusal } from "../../../../../../shared/error.js";
 import type * as tree from "../../../../../../shared/filetree/response/frame.js";
-import * as filetree from "../../server/channel_response/filetree.js";
+import * as filetree from "../../server/channel_response/filetree/index.js";
 import * as channel_request from "../channel_request/index.js";
+import { AskError } from "./error.js";
 
 /** How a served scope ended. */
 export type End = "finished" | "closed";
@@ -52,15 +51,56 @@ export class ExecuteHandle {
   /**
    * One ask as its bytes already are, and its one answer as the bytes
    * it came as: for a relay, which carries an ask on without reading
-   * it. An ask the serve did not answer is the `unanswered` error.
+   * it. The first channel response is the answer; a finish before any
+   * is the `unserved` error, and anything else on the channel is
+   * passed over.
    */
-  askRaw(payload: Uint8Array): Promise<Uint8Array> {
-    return unary<Uint8Array, never>(this.#handle, this.scope, payload, (answer) => ({ item: answer }));
+  async askRaw(payload: Uint8Array): Promise<Uint8Array> {
+    let channel;
+    try {
+      channel = await this.#handle.sendChannelRequest(this.scope, payload);
+    } catch (cause) {
+      throw new AskError("send", cause);
+    }
+    try {
+      for (;;) {
+        const bytes = await channel.responseReceiver.next();
+        if (bytes === undefined) {
+          throw new AskError("closed");
+        }
+        let envelope;
+        try {
+          envelope = decodeServerFrame(bytes);
+        } catch {
+          continue;
+        }
+        if (envelope.kind === "channel_response") {
+          return envelope.payload;
+        }
+        if (envelope.kind === "channel_response_finish") {
+          throw new AskError("unserved");
+        }
+      }
+    } finally {
+      // The answer in, only the finish is left: taken and let go of.
+      channel.responseReceiver.disarm();
+    }
   }
 
-  /** One ask, and its one answer as the bytes it came as, for the caller to read as that ask's own answer. */
+  /**
+   * One ask, and its one answer as the bytes it came as — that ask's
+   * own frame, a stat, a read, a list or an ack — for the caller to
+   * decode, or to relay as they are. Asks may be in flight at once:
+   * each is its own channel.
+   */
   ask(frame: mount.Frame): Promise<Uint8Array> {
-    return this.askRaw(channel_request.encode({ ask: frame }));
+    let payload: Uint8Array;
+    try {
+      payload = channel_request.encode({ ask: frame });
+    } catch (cause) {
+      return Promise.reject(new AskError("encode", cause));
+    }
+    return this.askRaw(payload);
   }
 
   /** What is at `path`. */
@@ -114,7 +154,7 @@ export class ExecuteHandle {
     try {
       channel = await this.#handle.sendChannelRequest(this.scope, channel_request.encode("filetree"));
     } catch (cause) {
-      throw new OpenError("send", cause);
+      throw new AskError("send", cause);
     }
     return new ChannelStream<tree.Frame, Refusal>(channel.responseReceiver, (payload) => {
       const answer = filetree.decode(payload);
@@ -122,12 +162,19 @@ export class ExecuteHandle {
     });
   }
 
-  /** End the serve: the cancel goes out, and this waits for the scope's end. Nothing answers on the cancel's own channel. */
+  /**
+   * End the serve: the cancel goes out, and this waits for the scope's
+   * end — the far end's finish, after the asks still in flight are
+   * answered, or the connection's end. Nothing answers on the cancel's
+   * own channel; a cancel that cannot be sent finds the scope ended
+   * already.
+   */
   async cancel(): Promise<void> {
     try {
-      await this.#handle.sendChannelRequest(this.scope, channel_request.encode("cancel"));
-    } catch (cause) {
-      throw new OpenError("send", cause);
+      const channel = await this.#handle.sendChannelRequest(this.scope, channel_request.encode("cancel"));
+      channel.responseReceiver.letGo();
+    } catch {
+      // The scope, or the connection, is gone: its end is what `wait` reads.
     }
     await this.wait();
   }

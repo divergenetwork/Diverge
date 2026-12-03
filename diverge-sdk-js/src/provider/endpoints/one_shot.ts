@@ -1,14 +1,14 @@
-// The volume endpoints' one-answer exchanges, as their Rust performs
+// The provider's one-answer exchanges, as their Rust performs
 // them: the answer that is the request's success comes back as its
 // value, and every other answer — a refusal the provider gave — is
 // thrown as the endpoint's `ExecuteError`, beside the absence of an
 // answer. Not a barrel's: each endpoint's `execute` imports it by path
 // and states its own error kinds over it.
 
-import type { Decode, Encode } from "../../../wire/index.js";
-import type { Handle } from "../../../wire/client/handle.js";
-import { OneShotError, type OneShotErrorKind } from "../../../daemon/client/error.js";
-import * as one_shot from "../../../daemon/client/one_shot.js";
+import type { Decode, Encode } from "../../wire/index.js";
+import type { Handle } from "../../wire/client/handle.js";
+import { OneShotError, type OneShotErrorKind } from "../../daemon/client/error.js";
+import * as one_shot from "../../daemon/client/one_shot.js";
 
 /**
  * A one-answer exchange that did not succeed: the machinery's kinds,

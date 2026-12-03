@@ -1,12 +1,12 @@
-// What a server's channel response frame carries on the daemon's half
-// of a relayed connection.
+// What a client's channel response frame carries on the frames
+// channel of a connect.
 
 import type { ClientFrame } from "../../../../../../wire/frame/client.js";
 
 /**
- * One frame the connector sends the accepting daemon, whole: the
- * connector's own client frame, sealed after the handshake, carried
- * as the channel response's payload and read by nothing between.
+ * One frame the connector sends the acceptor, whole: its own client
+ * frame, sealed after the handshake, carried as the channel
+ * response's payload and read by nothing between.
  */
 export type Frame = ClientFrame;
 
