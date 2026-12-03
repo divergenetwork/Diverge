@@ -9,6 +9,20 @@ hoping a reader follows."""
 
 from __future__ import annotations
 
-from diverge_sdk.shared.containers.fuse.read.response import Frame, FRAME, encode, decode
+from diverge_sdk.shared.containers.fuse.read.response.frame import (
+    Frame,
+    FRAME,
+    Present,
+    ErrorVariant,
+    encode,
+    decode,
+)
 
-__all__ = ["Frame", "FRAME", "encode", "decode"]
+__all__ = [
+    "Frame",
+    "FRAME",
+    "Present",
+    "ErrorVariant",
+    "encode",
+    "decode",
+]

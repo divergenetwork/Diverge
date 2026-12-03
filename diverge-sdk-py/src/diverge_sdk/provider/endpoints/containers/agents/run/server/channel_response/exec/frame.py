@@ -10,6 +10,40 @@ hoping a reader follows."""
 
 from __future__ import annotations
 
-from diverge_sdk.shared.containers.exec.response.frame import Frame, FRAME, Owned, encode, decode
+from diverge_sdk.shared.containers.exec.response.frame import (
+    Frame,
+    FRAME,
+    Owned,
+    Stdout,
+    Stderr,
+    Exited,
+    Signaled,
+    ErrorVariant,
+    STDOUT,
+    STDERR,
+    EXITED,
+    SIGNALED,
+    ERROR,
+    encode,
+    decode,
+    base64,
+)
 
-__all__ = ["Frame", "FRAME", "Owned", "encode", "decode"]
+__all__ = [
+    "Frame",
+    "FRAME",
+    "Owned",
+    "Stdout",
+    "Stderr",
+    "Exited",
+    "Signaled",
+    "ErrorVariant",
+    "STDOUT",
+    "STDERR",
+    "EXITED",
+    "SIGNALED",
+    "ERROR",
+    "encode",
+    "decode",
+    "base64",
+]

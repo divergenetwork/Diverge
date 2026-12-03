@@ -12,6 +12,26 @@ hoping a reader follows."""
 
 from __future__ import annotations
 
-from diverge_sdk.shared.containers.fuse_mount.response.frame import Frame, FRAME, encode, decode
+from diverge_sdk.shared.containers.fuse_mount.response.frame import (
+    Frame,
+    FRAME,
+    ErrorVariant,
+    MOUNTED,
+    OVERLAPS,
+    TAKEN,
+    ERROR,
+    encode,
+    decode,
+)
 
-__all__ = ["Frame", "FRAME", "encode", "decode"]
+__all__ = [
+    "Frame",
+    "FRAME",
+    "ErrorVariant",
+    "MOUNTED",
+    "OVERLAPS",
+    "TAKEN",
+    "ERROR",
+    "encode",
+    "decode",
+]

@@ -9,6 +9,26 @@ hoping a reader follows."""
 
 from __future__ import annotations
 
-from diverge_sdk.shared.containers.daemon.client.frame import Frame, encode, decode
+from diverge_sdk.shared.containers.daemon.client.frame import (
+    Frame,
+    Auth,
+    Request,
+    ChannelRequest,
+    ChannelResponse,
+    ChannelResponseFinish,
+    Credit,
+    encode,
+    decode,
+)
 
-__all__ = ["Frame", "encode", "decode"]
+__all__ = [
+    "Frame",
+    "Auth",
+    "Request",
+    "ChannelRequest",
+    "ChannelResponse",
+    "ChannelResponseFinish",
+    "Credit",
+    "encode",
+    "decode",
+]
