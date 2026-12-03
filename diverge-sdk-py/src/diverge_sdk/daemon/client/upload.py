@@ -137,39 +137,47 @@ while it runs."""
 async def _exchange(handle: Handle, scope: Scope, decode_ask: AskDecoder, decode: Decode[A], source: Source) -> A:
     """The asks answered as they come, until the answer. The two receivers
     are read together: each one's pending read is kept, and only the one
-    that finished is read again, so no frame is lost to the race."""
+    that finished is read again, so no frame is lost to the race; the
+    answer is read first where both are ready."""
     loop = asyncio.get_running_loop()
-    asks = loop.create_task(scope.request_receiver.recv())
+    asks: asyncio.Task[bytes | None] | None = loop.create_task(scope.request_receiver.recv())
     answers = loop.create_task(scope.response_receiver.recv())
     try:
         while True:
-            await asyncio.wait((asks, answers), return_when=asyncio.FIRST_COMPLETED)
-            if asks.done():
-                data = asks.result()
+            await asyncio.wait([task for task in (asks, answers) if task is not None], return_when=asyncio.FIRST_COMPLETED)
+            # The answer first: the scope's finish ends its asks as it lands,
+            # so an answer and the end of the asks may be ready at once, and
+            # the answer is what was asked for.
+            if answers.done():
+                data = answers.result()
                 if data is None:
                     raise UploadError("closed")
-                asks = loop.create_task(scope.request_receiver.recv())
                 try:
-                    frame = server_frame.decode(data)
-                except FrameError as cause:
-                    raise UploadError("frame") from cause
-                if isinstance(frame, server_frame.ChannelRequest):
-                    task = loop.create_task(
-                        _answer(handle, frame.scope, frame.channel, _content_for(decode_ask, source, frame.payload))
-                    )
-                    _answering.add(task)
-                    task.add_done_callback(_answering.discard)
+                    return read(data, decode)
+                except OneShotError as error:
+                    raise UploadError(error.kind) from error.__cause__
+            if asks is None or not asks.done():
                 continue
-            data = answers.result()
+            data = asks.result()
             if data is None:
-                raise UploadError("closed")
+                # No more asks: the scope ended, or the connection did, and
+                # the answer receiver says which.
+                asks = None
+                continue
+            asks = loop.create_task(scope.request_receiver.recv())
             try:
-                return read(data, decode)
-            except OneShotError as error:
-                raise UploadError(error.kind) from error.__cause__
+                frame = server_frame.decode(data)
+            except FrameError as cause:
+                raise UploadError("frame") from cause
+            if isinstance(frame, server_frame.ChannelRequest):
+                task = loop.create_task(
+                    _answer(handle, frame.scope, frame.channel, _content_for(decode_ask, source, frame.payload))
+                )
+                _answering.add(task)
+                task.add_done_callback(_answering.discard)
     finally:
         for pending in (asks, answers):
-            if not pending.done():
+            if pending is not None and not pending.done():
                 pending.cancel()
 
 

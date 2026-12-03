@@ -22,7 +22,7 @@ class Signer(Protocol):
         ...
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, repr=False)
 class Presented:
     """What an end presents: its token, the public key the token is bound
     to, and what signs with that key's private half. The three go
@@ -37,6 +37,11 @@ class Presented:
     uncompressed form, sixty-five bytes."""
     signer: Signer
     """What signs with that key's private half."""
+
+    def __repr__(self) -> str:
+        """The token is a credential, and never shown: not in a repr, a
+        log or an error."""
+        return f"Presented(token=<hidden>, key={self.key.hex()}, signer={type(self.signer).__name__})"
 
 
 @dataclass(frozen=True, slots=True)

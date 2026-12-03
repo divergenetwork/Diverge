@@ -78,7 +78,7 @@ def _token(data: bytes) -> str:
         raise AuthError("utf8") from cause
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, repr=False)
 class Offer:
     """The payload of the connector's first auth frame, the first frame
     of a connection.
@@ -101,6 +101,10 @@ class Offer:
     token: str
     """The connector's token."""
 
+    def __repr__(self) -> str:
+        """The token is a credential, and never shown."""
+        return f"Offer(exchange={self.exchange.hex()}, key={self.key.hex()}, token=<hidden>)"
+
     def encode(self) -> bytes:
         """The two keys, then the token's own bytes."""
         return self.exchange + self.key + self.token.encode("utf-8")
@@ -111,7 +115,7 @@ class Offer:
         return Offer(_fixed(data, 0, POINT_LEN), _fixed(data, POINT_LEN, POINT_LEN), _token(data[2 * POINT_LEN :]))
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, repr=False)
 class Answer:
     """The payload of the connectee's one auth frame, in answer to an
     `Offer` it accepts.
@@ -136,6 +140,13 @@ class Answer:
     """The connectee's signature over the transcript."""
     token: str
     """The connectee's token."""
+
+    def __repr__(self) -> str:
+        """The token is a credential, and never shown."""
+        return (
+            f"Answer(exchange={self.exchange.hex()}, key={self.key.hex()}, "
+            f"signature={self.signature.hex()}, token=<hidden>)"
+        )
 
     def encode(self) -> bytes:
         """The two keys, the signature, then the token's own bytes."""
