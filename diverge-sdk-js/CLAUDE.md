@@ -9,8 +9,33 @@ the same wire — hand-written against the protocol specification in
 
 From the repository root: `pnpm --filter @diverge/sdk typecheck` and
 `pnpm --filter @diverge/sdk build` (tsup, one ESM bundle plus
-declarations into `dist/`, which is not committed). Node 22.18 or
-later: the global `WebSocket` is the only socket this package uses.
+declarations into `dist/`, which is not committed). Two entries:
+`.` (`src/index.ts`), which runs in any JavaScript runtime — a
+browser page, the viewer's webview, Node, Deno, Bun — and uses only
+standard globals (`WebSocket`, `fetch`, `crypto.subtle`,
+`TextEncoder`, typed arrays), never `Buffer`, `process` or a `node:`
+module; and `./node` (`src/node.ts`), what only a Node host has, on
+all six release platforms: identities and accounts on disk, the
+operating system's file locks through `koffi`, the wire's listening
+half through `ws`, processes. A module the main entry reaches never
+imports one of those; `tsup` builds both entries over one graph.
+
+## Parity with the Rust SDK
+
+Every public item of `diverge-sdk-rs` has its counterpart here, at
+the same module path, under the same name. What is left out is left
+out for a reason of the language, and each is the same kind:
+
+- a frame's own decode-error enum (`FrameError`, `FrameEncodeError`,
+  `FrameDecodeError`) and an execute's error alias: one shared error
+  class here (`DecodeError`, the endpoint's `ExecuteError` with a
+  `kind`);
+- what a destructor or a reference count does in Rust (`WeakHandle`,
+  a dropped guard): an explicit `release()`, `close()` or `cancel()`
+  here, said on each class;
+- `tauri_proxy`, the Rust host side of this package's `wire.proxy`.
+
+A Rust function in snake case is a JS function in camel case.
 
 ## A Rust type is a zod schema
 
@@ -157,8 +182,9 @@ tag table is stated once, in the module, as the Rust states it.
 - `index.ts` barrels at every level, `export * as client`, `export
   * as server`, `export * as request`, `export * as response`.
 
-Every tag of the daemon's table has its folder: ninety-five endpoints,
-which `find src/daemon/endpoints -name execute.ts` counts.
+Every tag of the daemon's table has its folder, and so does every tag
+of the provider's and of the container proxy's, which
+`find src -name execute.ts` counts.
 Family-level types sit at the family's root as the Rust's do
 (`accounts/reference.ts`, `providers/daemons/link.ts`). A provider
 protocol answer a daemon answer embeds — a provider's `info`, its

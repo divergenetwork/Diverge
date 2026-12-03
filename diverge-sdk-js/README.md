@@ -17,8 +17,12 @@ zod is a dependency, not a peer, and it is named here all the same:
 the package's schemas and the Model Context Protocol's — which come
 from `@modelcontextprotocol/core` — compose only within one zod
 instance, so a project that holds its own copy wants the same one.
-ESM only; Node 22.18 or later, or any runtime with a global
-`WebSocket`.
+ESM only. The main entry runs in any runtime with a global
+`WebSocket`: a browser, a webview, Node 22.18 or later, Deno, Bun.
+`@diverge/sdk/node` is what only a Node host has: the host's
+identities and accounts on disk, the operating system's file locks
+(shared with the Rust programs on the same root), and the wire's
+listening half.
 
 ## Two ways to hold a daemon
 
@@ -173,12 +177,19 @@ console.log(uploaded); // "uploaded", or why not
   the five MCP exchanges as frames, the server's error whole, and
   the attestation this SDK puts in a `_meta`.
 - `daemon` — the daemon protocol: the exchange shapes under
-  `client`, and the ninety-five endpoints under `endpoints`, one folder
-  each.
-- `provider` — the provider protocol as far as the daemon's answers
-  reach into it: a volume's mode and its write content answer, a
-  provider's `info` and `capacity`, the chunks an agent's run
-  streams, and the channel readers a connect borrows.
+  `client`, and every endpoint under `endpoints`, one folder each,
+  with the request decoder a server dispatches by.
+- `provider` — the provider protocol: every endpoint, the answerers a
+  caller of a run implements, and the request decoder.
+- `container_proxy` — the container proxy's protocol: `outside`, the
+  scopes a provider opens into it, and `inside`, what a program in the
+  container uses to register, serve and call MCP, reach its daemon and
+  find its database.
+- `postgres_supervisor` — the two lines the daemon and its Postgres
+  supervisor exchange.
+
+From `@diverge/sdk/node`: `identities`, `identity_diverge_network`,
+`file_lock`, `process`, and the wire's `listen`.
 
 The MCP shapes themselves — content blocks, tool results, params,
 notifications — are `@modelcontextprotocol/core`'s own schemas,

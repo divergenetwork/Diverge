@@ -6,9 +6,11 @@
 // proxy half that asks a Tauri app's Rust to do so. `shared` is the
 // shapes more than one endpoint is made of. `daemon` is the daemon
 // protocol: its exchange shapes and its endpoints. `provider` is the
-// provider protocol, as far as the daemon's records reach into it,
-// and `container_proxy` the proxy's, as far as the daemon's wire does:
-// the asks a FUSE mount makes.
+// provider protocol, every endpoint of it, and `container_proxy` the
+// proxy's: `outside`, every scope a provider opens into a container's
+// proxy, and `inside`, what a program beside the proxy uses. What
+// only a Node host has — identities, file locks, the wire's listening
+// half — is `@diverge/sdk/node` (`src/node.ts`).
 
 export * as wire from "./wire/index.js";
 export * as shared from "./shared/index.js";
