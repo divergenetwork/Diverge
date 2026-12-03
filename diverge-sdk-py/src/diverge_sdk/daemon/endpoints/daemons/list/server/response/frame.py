@@ -148,13 +148,13 @@ def change(frame: Frame) -> Change[Daemon] | None:
     return None
 
 
-def from_change(told: Change[Daemon]) -> Frame:
+def from_change(told: Added[Daemon] | Changed[Daemon] | Removed[Daemon] | Listed) -> Frame:
     """Every change has a frame: what a server sends for what its
     listing tells."""
-    if isinstance(change, Added):
-        return AddedVariant(added=change.item)
-    if isinstance(change, Changed):
-        return ChangedVariant(changed=change.item)
-    if isinstance(change, Removed):
-        return RemovedVariant(removed=change.item)
+    if isinstance(told, Added):
+        return AddedVariant(added=told.item)
+    if isinstance(told, Changed):
+        return ChangedVariant(changed=told.item)
+    if isinstance(told, Removed):
+        return RemovedVariant(removed=told.item)
     return "listed"
