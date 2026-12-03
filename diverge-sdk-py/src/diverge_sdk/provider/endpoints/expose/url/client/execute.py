@@ -6,7 +6,7 @@ from typing import Literal
 
 from diverge_sdk.wire.client.handle import Handle
 
-from ... import _one_shot
+from diverge_sdk.provider.endpoints import _one_shot
 from ..server import response
 from . import request
 
