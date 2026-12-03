@@ -12,7 +12,7 @@
 //    As JSON it is the address's text, as Rust's `Display` writes it.
 
 import type { Identity } from "../../../shared/identity.js";
-import type { Reader, Writer } from "../postcard.js";
+import { Writer, type Reader } from "../postcard.js";
 
 /** An identity, postcard: `issuer`, then `subject`. */
 export function writeIdentity(writer: Writer, identity: Identity): void {
@@ -24,6 +24,18 @@ export function readIdentity(reader: Reader): Identity {
   const issuer = reader.string();
   const subject = reader.string();
   return { issuer, subject };
+}
+
+/**
+ * How many bytes `identity` takes as postcard: where what follows it
+ * begins, in a payload that runs an identity into raw bytes.
+ * Postcard's varints have one form for each value, so the identity
+ * written again is as long as the identity read.
+ */
+export function identityLength(identity: Identity): number {
+  const writer = new Writer();
+  writeIdentity(writer, identity);
+  return writer.finish().length;
 }
 
 /** An IP address, postcard: the variant's index, then its octets. */
