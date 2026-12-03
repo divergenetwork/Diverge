@@ -283,25 +283,52 @@ jobs:
           - { os: macos,   runs-on: macos-26-intel }
           - { os: windows, runs-on: windows-2025 }
     steps:
+      # A release finished by hand (`force`) builds only what it lacks:
+      # an archive the release holds, with its checksum, is left as it
+      # was published, and every step after this one is skipped.
+      - name: Already in the release?
+        id: have
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+          VERSION: ${{ needs.check.outputs.version }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          ext=tar.gz; [ "${{ matrix.os }}" = windows ] && ext=zip
+          file="diverge-$VERSION-${{ matrix.os }}-x86_64.$ext"
+          names="$(gh release view "$TAG" --repo "$REPO" --json assets -q '.assets[].name')"
+          if grep -qxF "$file" <<<"$names" && grep -qxF "$file.sha256" <<<"$names"; then
+            echo "$file is in $TAG already: skipped"
+            echo "have=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v7
+        if: steps.have.outputs.have != 'true'
         with:
           ref: ${{ needs.check.outputs.sha }}
       - uses: dtolnay/rust-toolchain@stable
+        if: steps.have.outputs.have != 'true'
       - uses: pnpm/action-setup@v6
+        if: steps.have.outputs.have != 'true'
       - uses: actions/setup-node@v7
+        if: steps.have.outputs.have != 'true'
         with:
           node-version: '24'
       - name: Tauri's system libraries
-        if: runner.os == 'Linux'
+        if: steps.have.outputs.have != 'true' && runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libjavascriptcoregtk-4.1-dev libsoup-3.0-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
       - run: pnpm install --frozen-lockfile
+        if: steps.have.outputs.have != 'true'
       - uses: actions/download-artifact@v8
+        if: steps.have.outputs.have != 'true'
         with:
           name: proxy-x86_64
           path: proxy
       - name: Build and pack
+        if: steps.have.outputs.have != 'true'
         shell: bash
         env:
           # The Postgres archive the supervisor bakes in is fetched from
@@ -309,6 +336,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: bash package-diverge.sh dist --proxy proxy/diverge-container-proxy
       - name: Upload to the release
+        if: steps.have.outputs.have != 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -329,30 +357,58 @@ jobs:
           - { os: macos,   runs-on: macos-26 }
           - { os: windows, runs-on: windows-11-arm }
     steps:
+      # A release finished by hand (`force`) builds only what it lacks:
+      # an archive the release holds, with its checksum, is left as it
+      # was published, and every step after this one is skipped.
+      - name: Already in the release?
+        id: have
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+          VERSION: ${{ needs.check.outputs.version }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          ext=tar.gz; [ "${{ matrix.os }}" = windows ] && ext=zip
+          file="diverge-$VERSION-${{ matrix.os }}-aarch64.$ext"
+          names="$(gh release view "$TAG" --repo "$REPO" --json assets -q '.assets[].name')"
+          if grep -qxF "$file" <<<"$names" && grep -qxF "$file.sha256" <<<"$names"; then
+            echo "$file is in $TAG already: skipped"
+            echo "have=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v7
+        if: steps.have.outputs.have != 'true'
         with:
           ref: ${{ needs.check.outputs.sha }}
       - uses: dtolnay/rust-toolchain@stable
+        if: steps.have.outputs.have != 'true'
       - uses: pnpm/action-setup@v6
+        if: steps.have.outputs.have != 'true'
       - uses: actions/setup-node@v7
+        if: steps.have.outputs.have != 'true'
         with:
           node-version: '24'
       - name: Tauri's system libraries
-        if: runner.os == 'Linux'
+        if: steps.have.outputs.have != 'true' && runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libjavascriptcoregtk-4.1-dev libsoup-3.0-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
       - run: pnpm install --frozen-lockfile
+        if: steps.have.outputs.have != 'true'
       - uses: actions/download-artifact@v8
+        if: steps.have.outputs.have != 'true'
         with:
           name: proxy-aarch64
           path: proxy
       - name: Build and pack
+        if: steps.have.outputs.have != 'true'
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: bash package-diverge.sh dist --proxy proxy/diverge-container-proxy
       - name: Upload to the release
+        if: steps.have.outputs.have != 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -367,12 +423,34 @@ jobs:
     if: needs.check.outputs.release == 'true'
     runs-on: ubuntu-24.04
     steps:
+      # A release finished by hand (`force`) builds only what it lacks:
+      # an archive the release holds, with its checksum, is left as it
+      # was published, and every step after this one is skipped.
+      - name: Already in the release?
+        id: have
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+          VERSION: ${{ needs.check.outputs.version }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          file="diverge-skills-$VERSION.zip"
+          names="$(gh release view "$TAG" --repo "$REPO" --json assets -q '.assets[].name')"
+          if grep -qxF "$file" <<<"$names" && grep -qxF "$file.sha256" <<<"$names"; then
+            echo "$file is in $TAG already: skipped"
+            echo "have=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v7
+        if: steps.have.outputs.have != 'true'
         with:
           ref: ${{ needs.check.outputs.sha }}
       - name: Pack
+        if: steps.have.outputs.have != 'true'
         run: bash package-skills.sh dist
       - name: Upload to the release
+        if: steps.have.outputs.have != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.check.outputs.tag }}
