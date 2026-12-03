@@ -9,16 +9,23 @@ alone; the frame header has already been split off.
 from __future__ import annotations
 
 import json as _json
-from typing import Any, Literal, TypeVar
+from collections.abc import Callable
+from typing import Any, Literal, TypeAlias, TypeVar
 
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
-__all__ = ["DecodeError", "DecodeErrorKind", "split_tag", "text", "json_of", "parse"]
+__all__ = ["Decode", "DecodeError", "DecodeErrorKind", "split_tag", "text", "json_of", "parse"]
 
 DecodeErrorKind = Literal["empty", "unexpected_tag", "body"]
 """Why a tagged payload could not be read."""
 
 T = TypeVar("T")
+
+Decode: TypeAlias = Callable[[bytes], T]
+"""A decoder: the payload bytes to the value they carry, raising
+`DecodeError` (or the payload's own error) for bytes that are not
+it. The Rust's `Decode` trait, as the function beside each type that
+implements it."""
 
 
 class DecodeError(Exception):

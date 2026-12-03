@@ -1,0 +1,75 @@
+"""What a caller holds: the four sends."""
+
+from __future__ import annotations
+
+from typing import Literal, Protocol
+
+from ..credit import Ended
+from .channel import Channel
+from .scope import Scope
+
+__all__ = ["Handle", "SendError", "SendErrorKind"]
+
+SendErrorKind = Literal["connection", "scope"]
+"""Why a frame could not be sent."""
+
+
+class SendError(Exception):
+    """A frame that could not be sent. `connection`: the write failed
+    (the socket is closed or refused the message, and a socket that has
+    failed is done, so this is a reason to stop rather than retry), or
+    the reading half is gone with it, which is the same news from the
+    other end; the Rust's `Connection` and `Router` both. `scope`: the
+    scope a channel was asked on is not open; a scope ends when its
+    finish arrives, or when this end sent its cancel, and that can happen
+    between reading the last response and asking for a channel, so it is
+    an answer rather than a bug."""
+
+    kind: SendErrorKind
+    """Which."""
+
+    def __init__(self, kind: SendErrorKind) -> None:
+        super().__init__("the frame could not be written" if kind == "connection" else "the scope is not open")
+        self.kind = kind
+
+    @staticmethod
+    def ended(ended: Ended) -> SendError:
+        """A window's ending, as a send's: the scope's, or the
+        connection's."""
+        return SendError("connection" if ended == "connection" else "scope")
+
+
+class Handle(Protocol):
+    """The write half of a connection, as every endpoint's `execute`
+    takes it. Four acts: open a scope with a request; open a channel
+    inside one; answer, and finish answering, a channel the SERVER
+    opened. `socket_handle.SocketHandle`, which `dial` makes, speaks the
+    wire itself; anything else that can do the four is as good, and
+    nothing above it can tell which it holds. Every payload is written as
+    given, tag and all: this layer does not know what a request says."""
+
+    async def send_request(self, payload: bytes) -> Scope:
+        """Open a scope: mint a number, register for what answers it, and
+        write the request. The scope's receivers are live before the
+        frame leaves, so nothing that answers can arrive unregistered."""
+        ...
+
+    async def send_channel_request(self, scope: int, payload: bytes) -> Channel:
+        """Open a channel inside `scope`: a number in THIS end's
+        numbering, and the one receiver its answer comes back on. Waits
+        for the scope's room for one channel request (see
+        `wire.credit`), unless the payload is one of the scope's
+        cancels. A scope not open is the `scope` send error."""
+        ...
+
+    async def send_channel_response(self, scope: int, channel: int, payload: bytes) -> None:
+        """Answer a channel the server opened: `scope` and `channel` are
+        quoted from its request, the channel in the SERVER's numbering.
+        Any number of these, including none; each waits for room."""
+        ...
+
+    async def send_channel_response_finish(self, scope: int, channel: int) -> None:
+        """End an answer to a channel the server opened. Exactly one, even
+        for an answer that carried nothing: an empty answer and an answer
+        still coming are the same thing until this arrives."""
+        ...

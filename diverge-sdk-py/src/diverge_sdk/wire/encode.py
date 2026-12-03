@@ -9,11 +9,19 @@ helpers write; postcard has its own module.
 from __future__ import annotations
 
 import json as _json
-from typing import Any
+from collections.abc import Callable
+from typing import Any, TypeAlias, TypeVar
 
 from pydantic import BaseModel, TypeAdapter
 
-__all__ = ["json", "tagged", "utf8", "Writer"]
+__all__ = ["Encode", "json", "tagged", "utf8", "Writer"]
+
+T = TypeVar("T")
+
+Encode: TypeAlias = Callable[[T], bytes]
+"""An encoder: a value to the payload bytes that carry it. The Rust's
+`Encode` trait, as the function beside each type that implements it:
+by value, since a payload is bytes and Python has no borrow to save."""
 
 
 def utf8(text: str) -> bytes:
