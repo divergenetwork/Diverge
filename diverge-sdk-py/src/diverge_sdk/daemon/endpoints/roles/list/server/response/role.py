@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 
 from pydantic import Field
 
 from diverge_sdk._model import Model, is_empty, is_none
+from diverge_sdk.daemon._time import UtcDateTime
 from diverge_sdk.daemon.creator.creator import Creator
 from diverge_sdk.daemon.endpoints.accounts.reference import Reference
 from diverge_sdk.daemon.grant.grant import Grant
@@ -33,7 +33,7 @@ class Role(Model):
     tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Its tags, sorted bytewise: what `tag` put on it and `untag` has
     not taken off. Absent when empty."""
-    created: datetime
+    created: UtcDateTime
     """When the create made it, an RFC 3339 timestamp in UTC."""
     creator: Creator
     """Who created it: one `Creator`, the direct maker."""

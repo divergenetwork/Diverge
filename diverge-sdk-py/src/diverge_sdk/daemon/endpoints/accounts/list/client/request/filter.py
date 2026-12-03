@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 
 from pydantic import Field
 
 from diverge_sdk._model import Model, is_empty, is_none
+from diverge_sdk.daemon._time import UtcDateTime
 from diverge_sdk.daemon.creator.creator import Creator
 from diverge_sdk.shared.identity import Identity
 from diverge_sdk.shared.permission.within import mixed
@@ -44,9 +44,9 @@ class Filter(Model):
     any_tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Any one of these among the account's tags; with `all_tags`, both
     hold. Absent when empty, and then any tags."""
-    created_from: datetime | None = Field(default=None, exclude_if=is_none)
+    created_from: UtcDateTime | None = Field(default=None, exclude_if=is_none)
     """The earliest `created` to list, inclusive; absent, no earliest."""
-    created_to: datetime | None = Field(default=None, exclude_if=is_none)
+    created_to: UtcDateTime | None = Field(default=None, exclude_if=is_none)
     """The latest `created` to list, inclusive; absent, no latest."""
 
     def mixed(self) -> str | None:

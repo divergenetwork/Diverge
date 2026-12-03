@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 
 from pydantic import Field
 
 from diverge_sdk._model import Model, is_empty, is_none
+from diverge_sdk.daemon._time import UtcDateTime
 from diverge_sdk.daemon.creator.creator import Creator
 from diverge_sdk.shared.identity import Identity
 
@@ -43,14 +43,14 @@ class Account(Model):
     empty."""
     connected: bool
     """Whether a client is connected as it now."""
-    last_connected: datetime | None = Field(default=None, exclude_if=is_none)
+    last_connected: UtcDateTime | None = Field(default=None, exclude_if=is_none)
     """When that last changed: the time the first connection now up was
     made, if one is; the time the last one ended, if not; absent for an
     account never connected as."""
     tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Its tags, sorted bytewise: what `tag` put on it and `untag` has
     not taken off. Absent when empty."""
-    created: datetime | None = Field(default=None, exclude_if=is_none)
+    created: UtcDateTime | None = Field(default=None, exclude_if=is_none)
     """When the create made it, an RFC 3339 timestamp in UTC. Absent for
     an administrator with no account of its own."""
     creator: Creator | None = Field(default=None, exclude_if=is_none)
