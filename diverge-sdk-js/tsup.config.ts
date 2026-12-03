@@ -7,8 +7,16 @@ import { defineConfig } from "tsup";
 // beside it by TypeScript itself (`tsconfig.build.json`), one `.d.ts`
 // per source file: TypeScript 7 ships no compiler API for a bundler
 // to drive.
+//
+// Two entries over one module graph, so a module both reach is one
+// chunk and one identity: `index`, which runs anywhere — a browser
+// page, a webview, Node — and `node`, what only a Node host has: the
+// filesystem, processes, the OS's file locks, a listening socket.
+// Node's own modules are left to Node, and nothing `index` reaches
+// may import one: see `src/node.ts`.
 export default defineConfig({
-  entry: ["src/index.ts"],
+  entry: ["src/index.ts", "src/node.ts"],
+  external: [/^node:/],
   format: ["esm"],
   dts: false,
   target: "es2022",

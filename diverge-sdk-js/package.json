@@ -1,12 +1,16 @@
 {
   "name": "@diverge/sdk",
   "version": "1.0.2",
-  "description": "The Diverge SDK for TypeScript: the daemon protocol as zod schemas, spoken over the wire or through a Tauri proxy.",
+  "description": "The Diverge SDK for TypeScript: every protocol as zod schemas, spoken over the wire or through a Tauri proxy, and, from @diverge/sdk/node, what a Node host needs: identities, file locks and the wire's server half.",
   "type": "module",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "import": "./dist/node.js"
     }
   },
   "files": [
@@ -21,9 +25,13 @@
   },
   "dependencies": {
     "@modelcontextprotocol/core": "2.3.1",
+    "koffi": "3.4.0",
+    "ws": "8.23.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@types/node": "26.6.11",
+    "@types/ws": "8.18.2",
     "tsup": "9.0.0",
     "typescript": "7.0.2"
   },
