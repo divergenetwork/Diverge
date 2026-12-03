@@ -3,5 +3,4 @@
 // program — `shared.containers.daemon.server`'s, named here since the
 // path says this scope's answer lives here, and it does.
 
-export type { Frame, Owned } from "../../../../../../../shared/containers/daemon/server/frame.js";
-export { encode, decode } from "../../../../../../../shared/containers/daemon/server/frame.js";
+export { type Frame, type Owned, encode, decode } from "../../../../../../../shared/containers/daemon/server/frame.js";

@@ -1,0 +1,131 @@
+// The client: the proxy, from the inside.
+
+import {
+  CallToolResultSchema,
+  ListResourcesResultSchema,
+  ListToolsResultSchema,
+  ReadResourceResultSchema,
+} from "@modelcontextprotocol/core";
+import type { z } from "zod";
+import type { Handle } from "../../wire/client/handle.js";
+import type * as call_tool from "../../shared/mcp/call_tool/request/request.js";
+import type * as list_resources from "../../shared/mcp/list_resources/request/request.js";
+import type * as list_tools from "../../shared/mcp/list_tools/request/request.js";
+import type * as read_resource from "../../shared/mcp/read_resource/request/request.js";
+import { dialDaemon } from "./daemon.js";
+import { Error } from "./error.js";
+import { mcpUrl } from "./mcp.js";
+import { McpPeer } from "./mcp_peer.js";
+import { postgresAddress, postgresUrl, type Address, type Database } from "./postgres.js";
+
+/**
+ * The proxy beside the container, as one client.
+ *
+ * Made without a connection and held for the program's life; every
+ * feature the proxy carries is a method here — MCP, the daemon,
+ * Postgres. MCP opens its session the first time it is used; the
+ * daemon is a WebSocket the program dials when it asks, and holds as a
+ * handle; Postgres is the program's own driver dialing the URL the
+ * client names. There is nothing to connect: `close` ends the MCP
+ * session, where the Rust's ends when the client is dropped.
+ */
+export class Client {
+  /** The MCP session with the proxy's server at `/mcp`, made by the first MCP method that needs it. */
+  #mcp: Promise<McpPeer> | undefined;
+
+  /** The client. No I/O happens here. */
+  constructor() {
+    this.#mcp = undefined;
+  }
+
+  /**
+   * The MCP session, dialed and initialized on first use. Concurrent
+   * first callers wait for the one dial; a dial that failed leaves
+   * nothing behind, so the next call tries again. The session answers
+   * the server's requests with refusals and ignores its
+   * notifications, and announces this package as the client.
+   */
+  #session(): Promise<McpPeer> {
+    if (this.#mcp === undefined) {
+      const dial = McpPeer.connect(mcpUrl());
+      this.#mcp = dial;
+      dial.catch(() => {
+        if (this.#mcp === dial) {
+          this.#mcp = undefined;
+        }
+      });
+    }
+    return this.#mcp;
+  }
+
+  /** One exchange on the session, its result read by `schema`. */
+  async #exchange<S extends z.ZodType>(method: string, params: unknown, schema: S): Promise<z.output<S>> {
+    const result = await (await this.#session()).request(method, params ?? undefined);
+    const parsed = schema.safeParse(result);
+    if (!parsed.success) {
+      throw new Error("mcp_service", parsed.error);
+    }
+    return parsed.data;
+  }
+
+  /** What tools there are. No params asks for the first page. */
+  mcpListTools(params?: list_tools.Request): Promise<z.infer<typeof ListToolsResultSchema>> {
+    return this.#exchange("tools/list", params, ListToolsResultSchema);
+  }
+
+  /** What resources there are. No params asks for the first page. */
+  mcpListResources(params?: list_resources.Request): Promise<z.infer<typeof ListResourcesResultSchema>> {
+    return this.#exchange("resources/list", params, ListResourcesResultSchema);
+  }
+
+  /**
+   * Run one tool. A tool that failed — the caller's server refused it,
+   * or the caller could not serve the call at all — comes back as a
+   * result with `isError` set and the failure as its text; the proxy
+   * turns every such failure into one. A rejection here is the MCP link
+   * itself failing, and nothing else.
+   */
+  mcpCallTool(params: call_tool.Request): Promise<z.infer<typeof CallToolResultSchema>> {
+    return this.#exchange("tools/call", params, CallToolResultSchema);
+  }
+
+  /** Read one resource, by URI. */
+  mcpReadResource(params: read_resource.Request): Promise<z.infer<typeof ReadResourceResultSchema>> {
+    return this.#exchange("resources/read", params, ReadResourceResultSchema);
+  }
+
+  /** The MCP session itself, for whatever the four methods do not cover. Dials the session if none exists yet. */
+  mcpPeer(): Promise<McpPeer> {
+    return this.#session();
+  }
+
+  /**
+   * Dial the daemon through the proxy, and hold the connection: a
+   * `Handle` of the daemon protocol's own wire, served under the
+   * permissions the program declared in its `register` answer. See
+   * `dialDaemon`. A program may dial more than once; each connection is
+   * its own, with scopes of its own.
+   */
+  daemon(): Promise<Handle> {
+    return dialDaemon();
+  }
+
+  /** Where to point the Postgres driver: the proxy's pgwire listener on the container's loopback. See `postgresAddress`. */
+  postgresAddress(): Address {
+    return postgresAddress();
+  }
+
+  /** The whole URL of one of the container's databases, for a driver that takes one. See `postgresUrl`. */
+  postgresUrl(database: Database): string {
+    return postgresUrl(database);
+  }
+
+  /** End the MCP session, if one was made: what letting go of the Rust's client does. The next MCP method dials a new one. */
+  async close(): Promise<void> {
+    const session = this.#mcp;
+    this.#mcp = undefined;
+    if (session !== undefined) {
+      await session.then((peer) => peer.close(), () => undefined);
+    }
+  }
+}
