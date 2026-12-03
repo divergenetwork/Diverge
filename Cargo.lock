@@ -1296,7 +1296,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-agentic-loop-cc"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "async-stream",
  "axum",
@@ -1314,7 +1314,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-agentic-loop-codex"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "async-stream",
  "axum",
@@ -1333,7 +1333,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-agentic-loop-hermes"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "async-stream",
  "axum",
@@ -1354,7 +1354,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-agentic-loop-lone"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "async-stream",
  "axum",
@@ -1372,7 +1372,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-agentic-loop-openrouter"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "async-stream",
  "axum",
@@ -1396,7 +1396,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-agentic-loop-python"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "async-stream",
  "axum",
@@ -1415,7 +1415,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-cli"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "bytes",
  "clap",
@@ -1443,7 +1443,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-container-proxy"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "axum",
  "bytes",
@@ -1461,7 +1461,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-daemon"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "arc-swap",
  "axum",
@@ -1494,7 +1494,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-example-alarm"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "axum",
  "chrono",
@@ -1510,7 +1510,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-example-chat"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "axum",
  "chrono",
@@ -1526,7 +1526,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-example-courier"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "axum",
  "chrono",
@@ -1542,7 +1542,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-example-human"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "async-stream",
  "axum",
@@ -1559,7 +1559,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-example-human-desk"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "axum",
  "diverge-sdk",
@@ -1576,7 +1576,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-example-memory"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "axum",
  "chrono",
@@ -1591,7 +1591,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-example-taskboard"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "axum",
  "chrono",
@@ -1606,7 +1606,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-postgres"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "diverge-sdk",
  "futures-util",
@@ -1619,7 +1619,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-provider"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -1651,7 +1651,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-sdk"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "aes-gcm",
  "axum",
@@ -1730,7 +1730,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-viewer"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "arboard",
  "axum",
@@ -3008,7 +3008,7 @@ checksum = "b9e0384b61958566e926dc50660321d12159025e767c18e043daf26b70104c39"
 
 [[package]]
 name = "identity-diverge-network"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "axum",
  "diverge-sdk",
