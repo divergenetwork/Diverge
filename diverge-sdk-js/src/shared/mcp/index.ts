@@ -5,7 +5,10 @@
 // whole of the distinction between them, shared by every scope that
 // carries them in either direction; the server's error, whole; and
 // the attestation every request a container makes and every
-// response a tool gives carries in its `_meta`, under one key. The
+// response a tool gives carries in its `_meta`, under one key. A
+// sixth exchange, `close_session`, is not MCP's: it ends a caller's
+// session in a tool container, and `session` is which session an
+// exchange toward a tool container belongs to. The
 // MCP shapes themselves — content blocks, tool results, params —
 // are the Model Context Protocol's own, from
 // `@modelcontextprotocol/core`, used where the Rust uses rmcp. Every
