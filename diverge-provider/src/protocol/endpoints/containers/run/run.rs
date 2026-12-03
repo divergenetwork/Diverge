@@ -10,6 +10,7 @@ use tokio::task::JoinSet;
 
 use super::begin::Begin;
 use super::ledger::Ledger;
+use super::meter::Meter;
 use super::pairs::Pairs;
 use super::watched::Watched;
 use diverge_sdk::wire::client::handle::Handle;
@@ -68,6 +69,9 @@ pub(crate) struct Run {
     /// one's shell killed by [`shutdown`](Self::shutdown) as the trees
     /// are stopped.
     pub terminals: super::serve::terminal::Terminals,
+    /// The container's memory and its own disk, counted by the
+    /// runtime, where the provider holds each out.
+    pub meter: Meter,
     tasks: Mutex<JoinSet<()>>,
 }
 
@@ -80,6 +84,7 @@ impl Run {
         begin: Begin,
         watched: Arc<[Watched]>,
         mounts: Ledger,
+        meter: Meter,
     ) -> Self {
         Run {
             scope,
@@ -94,6 +99,7 @@ impl Run {
             over: Notify::new(),
             trees: Mutex::new(HashMap::new()),
             terminals: Default::default(),
+            meter,
             tasks: Mutex::new(JoinSet::new()),
         }
     }

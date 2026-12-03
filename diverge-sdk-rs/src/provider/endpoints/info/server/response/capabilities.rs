@@ -23,7 +23,7 @@ use crate::provider::endpoints::volumes::Mode;
 ///
 /// One object, every member at the top, each an object of booleans
 /// or an object of its own: `containers`, whose object names the
-/// platforms run; `images`, whose object says whether there is a
+/// platforms run and says which of a container's usage is measured; `images`, whose object says whether there is a
 /// Store, what the Store does and which registries are pulled from; the three volume modes, whose object says what
 /// may be done with a volume of the mode; `discovery` and
 /// `connections`, each an object with no member; `messages`, whose

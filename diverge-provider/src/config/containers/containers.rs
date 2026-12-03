@@ -51,10 +51,24 @@ pub struct Containers {
     /// the host; on Windows the machine's memory is WSL's to give and
     /// is not set.
     pub memory: u64,
+    /// Whether the provider says how much memory a running container
+    /// is using: the `memory_usage` of the `containers` capability,
+    /// and the channel of that name on a run. `true`, podman is asked
+    /// for it each time a caller asks; `false`, the channel is
+    /// answered unsupported and podman is not asked.
+    pub memory_usage: bool,
+    /// Whether the provider says how much of its own disk a running
+    /// container is using: the `disk_usage` of the `containers`
+    /// capability, and the channel of that name on a run. `true`,
+    /// podman adds up the container's writable layer each time a
+    /// caller asks, which takes longer the more the container has
+    /// written; `false`, the channel is answered unsupported and
+    /// podman is not asked.
+    pub disk_usage: bool,
 }
 
 /// What a `containers` section that names nothing gives: 32 GiB of
-/// overlay disk and 8 GiB of memory.
+/// overlay disk, 8 GiB of memory, and both usages said.
 impl Default for Containers {
     fn default() -> Self {
         Containers {
@@ -62,6 +76,8 @@ impl Default for Containers {
             container_overlay_disk: 32 * 1024 * 1024 * 1024,
             // 8 GiB.
             memory: 8 * 1024 * 1024 * 1024,
+            memory_usage: true,
+            disk_usage: true,
         }
     }
 }

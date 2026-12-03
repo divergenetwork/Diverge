@@ -11,6 +11,7 @@ use super::Shared;
 use crate::host::Held;
 use super::mounts::{Bound, release};
 use crate::host::tools::podman;
+use diverge_sdk::shared::error::Error;
 
 /// A running container: its name in podman, where its proxy answers,
 /// and everything its stop gives back.
@@ -59,4 +60,29 @@ impl container::Container for Container {
         })
         .await;
     }
+
+    /// As podman counts it, from outside the container: see
+    /// [`podman::memory_usage`].
+    async fn memory_usage(&self) -> Result<u64, Error> {
+        podman::memory_usage(&self.name).await.map_err(unmeasured)
+    }
+
+    /// As podman counts it, from outside the container: see
+    /// [`podman::disk_usage`].
+    async fn disk_usage(&self) -> Result<u64, Error> {
+        podman::disk_usage(&self.name).await.map_err(unmeasured)
+    }
+}
+
+/// What the protocol puts on the wire for a count podman did not
+/// give.
+///
+/// ```json
+/// {"kind":"usage","error":"podman exited with …"}
+/// ```
+fn unmeasured(error: crate::host::tools::Error) -> Error {
+    Error(serde_json::json!({
+        "kind": "usage",
+        "error": error.to_string(),
+    }))
 }

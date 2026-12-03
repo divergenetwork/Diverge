@@ -17,7 +17,10 @@ use crate::host::image_manager::manifest::host;
 ///   one platform this provider builds for — a host with a Store has
 ///   podman, which is what builds, for the host's own platform.
 /// - `containers`: the `containers` section, with the one platform
-///   this provider runs: `linux` on the host's architecture.
+///   this provider runs: `linux` on the host's architecture. Its
+///   `memory_usage` and `disk_usage` are the section's own two, each
+///   the configuration's word on whether podman is asked for that
+///   count.
 /// - `images.registries`: every host of `podman.registries`, the
 ///   registries the host pulls from, anonymously,
 ///   on a provider that uses podman; on one that uses none — neither
@@ -64,7 +67,11 @@ use crate::host::image_manager::manifest::host;
 ///   answered `Unsupported`.
 pub fn capabilities(config: &Config) -> Capabilities {
     Capabilities {
-        containers: config.containers.is_some().then(|| ContainersCapabilities { platforms: vec![host()] }),
+        containers: config.containers.as_ref().map(|containers| ContainersCapabilities {
+            platforms: vec![host()],
+            memory_usage: containers.memory_usage,
+            disk_usage: containers.disk_usage,
+        }),
         images: ImagesCapabilities {
             store: config.images.is_some().then(|| StoreCapabilities {
                 build: Some(BuildCapabilities { platforms: vec![host()] }),

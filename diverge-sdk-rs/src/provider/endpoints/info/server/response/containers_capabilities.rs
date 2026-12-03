@@ -1,4 +1,5 @@
-//! Which platforms a provider runs containers for.
+//! Which platforms a provider runs containers for, and what it says
+//! of a container it runs.
 
 use serde::{Deserialize, Serialize};
 
@@ -18,6 +19,13 @@ use crate::shared::platform;
 ///    image has, and which is the provider's to decide.
 /// 3. **None of them is a run refused.** An image that has none of the
 ///    platforms listed cannot be run here.
+/// 4. **What it measures is its own to hold out.** `memory_usage` and
+///    `disk_usage` each say whether the provider answers that channel
+///    of a run with a count. Absent is `false`. A channel whose member
+///    is `false` is answered `Unsupported`, the first and only
+///    response of the channel, and nothing is measured. Neither says
+///    how the provider counts: see
+///    [`usage`](crate::shared::containers::usage).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct ContainersCapabilities {
@@ -25,4 +33,12 @@ pub struct ContainersCapabilities {
     /// each once.
     #[serde(deserialize_with = "platform::some")]
     pub platforms: Vec<String>,
+    /// The provider answers a run's `MemoryUsage` channel with how
+    /// much memory the container is using. Absent, `false`.
+    #[serde(default)]
+    pub memory_usage: bool,
+    /// The provider answers a run's `DiskUsage` channel with how much
+    /// of its own disk the container is using. Absent, `false`.
+    #[serde(default)]
+    pub disk_usage: bool,
 }

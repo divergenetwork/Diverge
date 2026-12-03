@@ -55,6 +55,8 @@ use crate::shared::containers::daemon;
 /// | `30` | [`McpNotificationsCancel`](Self::McpNotificationsCancel) |
 /// | `31` | [`WriteCancel`](Self::WriteCancel) |
 /// | `32` | [`TransferCancel`](Self::TransferCancel) |
+/// | `33` | [`MemoryUsage`](Self::MemoryUsage) |
+/// | `34` | [`DiskUsage`](Self::DiskUsage) |
 ///
 /// The first seven tags are the same in every container scope — the
 /// seventh unused in each, where an image's document was once asked
@@ -374,6 +376,23 @@ pub enum Frame {
     /// 4. A client that lets go of that channel's answer before its
     ///    finish sends it by itself.
     TransferCancel(u32),
+    /// Ask how much memory the container is using. No body: there is
+    /// nothing to say.
+    ///
+    /// Answered with exactly one
+    /// [`usage::response::Frame`](crate::shared::containers::usage::response::Frame)
+    /// — the count in bytes, `Unsupported` where the provider does not
+    /// hold `memory_usage` out, or its error — and the channel's
+    /// finish. It has no cancel: it is one answer, and soon. See
+    /// [`usage`](crate::shared::containers::usage) for what is
+    /// counted.
+    MemoryUsage,
+    /// Ask how much of its own disk the container is using: what it
+    /// has written to its own writable layer. No body.
+    ///
+    /// Answered as [`MemoryUsage`](Self::MemoryUsage) is, `Unsupported`
+    /// where the provider does not hold `disk_usage` out.
+    DiskUsage,
 }
 
 /// Tag for [`Frame::Cancel`].
@@ -468,6 +487,12 @@ const WRITE_CANCEL: u8 = 31;
 
 /// Tag for [`Frame::TransferCancel`].
 const TRANSFER_CANCEL: u8 = 32;
+
+/// Tag for [`Frame::MemoryUsage`].
+const MEMORY_USAGE: u8 = 33;
+
+/// Tag for [`Frame::DiskUsage`].
+const DISK_USAGE: u8 = 34;
 
 /// What the request says of cancels: [`Frame::Cancel`] ends its scope,
 /// and each of these channels is stopped by a cancel of its own —
@@ -605,6 +630,14 @@ impl Encode for Frame {
                 out.extend_from_slice(&crate::wire::cancel::channel_cancel(TRANSFER_CANCEL, *channel));
                 Ok(())
             }
+            Frame::MemoryUsage => {
+                out.extend_from_slice(&[MEMORY_USAGE]);
+                Ok(())
+            }
+            Frame::DiskUsage => {
+                out.extend_from_slice(&[DISK_USAGE]);
+                Ok(())
+            }
         }
     }
 }
@@ -691,6 +724,8 @@ impl Decode<'_> for Frame {
             MCP_NOTIFICATIONS_CANCEL => crate::wire::cancel::channel_of(bytes).map(Frame::McpNotificationsCancel).ok_or(FrameError::Cancel),
             WRITE_CANCEL => crate::wire::cancel::channel_of(bytes).map(Frame::WriteCancel).ok_or(FrameError::Cancel),
             TRANSFER_CANCEL => crate::wire::cancel::channel_of(bytes).map(Frame::TransferCancel).ok_or(FrameError::Cancel),
+            MEMORY_USAGE => Ok(Frame::MemoryUsage),
+            DISK_USAGE => Ok(Frame::DiskUsage),
             tag => Err(FrameError::UnknownTag(tag)),
         }
     }

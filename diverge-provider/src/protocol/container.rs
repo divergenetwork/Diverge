@@ -2,6 +2,8 @@
 
 use std::future::Future;
 
+use diverge_sdk::shared::error::Error;
+
 /// A running container, as far as this crate needs one.
 ///
 /// What a
@@ -29,6 +31,17 @@ use std::future::Future;
 /// was the proxy's protocol restated as a trait, to be implemented by
 /// dialling the proxy. The dial is the whole of it, so the address is
 /// the whole of it.
+///
+/// # But for what the container cannot say of itself
+///
+/// Two exchanges are not the proxy's:
+/// [`memory_usage`](Self::memory_usage) and
+/// [`disk_usage`](Self::disk_usage). How much a container is using is
+/// measured by whatever runs it, from outside it, and nothing inside
+/// can be asked: a container sees the whole disk it shares where no
+/// quota holds it to its own, and cannot tell what it wrote from what
+/// its image shipped. So these two are methods here, and the only
+/// ones the runtime itself answers.
 ///
 /// # Why an address is a method and never a field
 ///
@@ -74,4 +87,21 @@ pub trait Container: Send + Sync {
     /// container is one of the things that leads to that. This does not
     /// send a frame and does not know there is one to send.
     fn stop(&self) -> impl Future<Output = ()> + Send;
+
+    /// How much memory it is using now, in BYTES, as this provider's
+    /// runtime counts it. Whether that leaves out what the kernel
+    /// would give up when asked — file cache — is the runtime's own.
+    ///
+    /// Asked only where the provider holds `memory_usage` out. A
+    /// failure is the wire's error, said to the caller as it is: a
+    /// container that is gone, a runtime that would not answer.
+    fn memory_usage(&self) -> impl Future<Output = Result<u64, Error>> + Send;
+
+    /// How much of its own disk it is using now, in BYTES: what it
+    /// has written to its own writable layer, without its image and
+    /// without any volume mounted into it.
+    ///
+    /// Asked only where the provider holds `disk_usage` out. A
+    /// failure is as [`memory_usage`](Self::memory_usage)'s.
+    fn disk_usage(&self) -> impl Future<Output = Result<u64, Error>> + Send;
 }

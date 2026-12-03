@@ -591,6 +591,32 @@ pub enum Containers {
     /// the podman machine is given.
     #[command(subcommand)]
     Memory(Bytes),
+    /// Read or write whether the provider says how much memory a
+    /// running container is using, `containers.memory_usage`: the
+    /// capability of that name, and the channel of a run.
+    #[command(name = "memory_usage", subcommand)]
+    MemoryUsage(Switch),
+    /// Read or write whether the provider says how much of its own
+    /// disk a running container is using, `containers.disk_usage`:
+    /// the capability of that name, and the channel of a run.
+    #[command(name = "disk_usage", subcommand)]
+    DiskUsage(Switch),
+}
+
+/// What is done to a setting that is on or off, in a section that may
+/// be absent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Subcommand)]
+pub enum Switch {
+    /// Print whether it is on, `true` or `false`, or `null` where the
+    /// section is absent: the feature is off, and nothing is in
+    /// effect.
+    Enabled,
+    /// Turn it on. Refused where the section is absent — enable it
+    /// first — and while the provider is running on the root.
+    Enable,
+    /// Turn it off. Refused where the section is absent, and while
+    /// the provider is running on the root.
+    Disable,
 }
 
 /// What is done to a setting that is a number of bytes, in a section

@@ -61,6 +61,7 @@ pub(crate) mod family;
 pub(crate) mod handler;
 pub(crate) mod held;
 pub(crate) mod ledger;
+pub(crate) mod meter;
 pub(crate) mod own;
 pub(crate) mod pairs;
 pub(crate) mod relay;

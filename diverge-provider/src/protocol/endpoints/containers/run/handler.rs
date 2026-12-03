@@ -86,11 +86,11 @@ pub(crate) async fn run<R, D, V>(
 {
     let scope = Arc::new(scope);
 
-    if capabilities.containers.is_none() {
+    let Some(held_out) = capabilities.containers.as_ref() else {
         send(&scope, R::unsupported()).await;
         scope.send_response_finish().await;
         return;
-    }
+    };
 
     if let Err(error) = check(request) {
         send(&scope, R::error(&error)).await;
@@ -134,7 +134,7 @@ pub(crate) async fn run<R, D, V>(
     };
 
     let identity: Arc<Identity> = Arc::new(client_identity.clone());
-    let prepared = match setup::prepare::<R, D, V::Volume>(&scope, &identity, request, arguments, deployer, &held, &directory)
+    let prepared = match setup::prepare::<R, D, V::Volume>(&scope, &identity, request, arguments, deployer, &held, &directory, held_out)
         .await
     {
         Ok(prepared) => prepared,
@@ -170,6 +170,7 @@ pub(crate) async fn run<R, D, V>(
         begin,
         prepared.watched,
         Ledger::new(request),
+        prepared.meter,
     ));
     // Every task of the run holds the run, so a run that never reaches
     // its teardown would be held by its own tasks for good: the

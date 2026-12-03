@@ -159,6 +159,34 @@ pub async fn manifest_exists(reference: &str) -> Result<bool, Error> {
     Ok(finished.status.success())
 }
 
+/// How much memory `container` is using, in BYTES, as `podman stats`
+/// samples it once: what its cgroup is charged with, less the file
+/// cache the kernel would give up when asked. An answer that is no
+/// number is [`Error::Output`].
+pub async fn memory_usage(container: &str) -> Result<u64, Error> {
+    let answer = capture("podman", command(["stats", "--no-stream", "--format", "{{.ContainerStats.MemUsage}}", container])).await?;
+    count(&answer)
+}
+
+/// How much `container` has written to its own writable layer, in
+/// BYTES, as `podman container inspect --size` adds its files up:
+/// without its image, and without any volume mounted into it. Podman
+/// walks the layer for it, so it takes longer the more files the
+/// container has written. An answer that is no number is
+/// [`Error::Output`].
+pub async fn disk_usage(container: &str) -> Result<u64, Error> {
+    let answer = capture("podman", command(["container", "inspect", "--size", "--format", "{{.SizeRw}}", container])).await?;
+    count(&answer)
+}
+
+/// A count of bytes, as podman printed it: one whole number and
+/// nothing else on its line.
+fn count(answer: &str) -> Result<u64, Error> {
+    answer.trim().parse().map_err(|_| Error::Output {
+        program: "podman".to_string(),
+    })
+}
+
 /// The host port podman published the container's `inside` port to:
 /// the port of the last `host:port` in `podman port`'s answer. An
 /// answer with no port in it is [`Error::Output`].

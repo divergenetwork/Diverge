@@ -13,7 +13,9 @@
 //! and the family's own exchange are channels on the begin scope; a FUSE
 //! mount asked for while the container runs is one more mount scope
 //! on the proxy, waited for. A terminal is a scope on the proxy the
-//! caller holds by an id across channels, until it closes it.
+//! caller holds by an id across channels, until it closes it. The
+//! container's memory and its own disk, counted, are the two that
+//! are no exchange with the proxy at all: the runtime answers them.
 
 pub(crate) mod agent;
 pub(crate) mod daemon;
@@ -26,6 +28,7 @@ pub(crate) mod read;
 pub(crate) mod terminal;
 pub(crate) mod tool;
 pub(crate) mod transfer;
+pub(crate) mod usage;
 pub(crate) mod write;
 
 mod serve;

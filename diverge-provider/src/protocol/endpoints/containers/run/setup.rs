@@ -14,6 +14,7 @@ use super::encoded::encoded;
 use super::family::Runs;
 use super::own::Own;
 use super::held::Held;
+use super::meter::Meter;
 use super::render;
 use super::watched::{Watched, Watching};
 use diverge_sdk::wire::client::handle::Handle;
@@ -38,6 +39,7 @@ use diverge_sdk::shared::containers::response::Source;
 use diverge_sdk::shared::containers::request::{Container, FuseMount, Image};
 use diverge_sdk::shared::containers::registration;
 use diverge_sdk::shared::error::Error;
+use diverge_sdk::provider::endpoints::info::server::response::ContainersCapabilities;
 
 /// A container brought up and ready to serve.
 pub(crate) struct Prepared {
@@ -63,6 +65,9 @@ pub(crate) struct Prepared {
     /// Every mount of a volume the provider watches itself, with the
     /// way to, for a filetree to merge in.
     pub watched: Arc<[Watched]>,
+    /// The container's usage, counted by the runtime where the
+    /// provider holds it out.
+    pub meter: Meter,
 }
 
 /// One FUSE mount, made: the caller's id for it, the scope it lives
@@ -142,6 +147,7 @@ pub(crate) async fn prepare<R, D, L>(
     deployer: &D,
     held: &Held<L>,
     directory: &Arc<Directory>,
+    held_out: &ContainersCapabilities,
 ) -> Result<Prepared, Failed>
 where
     R: Runs,
@@ -161,6 +167,7 @@ where
         Err(Refused::Error(error)) => return Err(Failed::Error(error.into())),
     };
     let container = Arc::new(container);
+    let meter = Meter::new(Arc::clone(&container), held_out);
     let (route, routed) = oneshot::channel();
     let stop = stopping(Arc::clone(&container), routed);
 
@@ -213,6 +220,7 @@ where
         begun,
         mounts,
         watched,
+        meter,
     })
 }
 

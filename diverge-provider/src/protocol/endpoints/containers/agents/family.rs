@@ -65,6 +65,8 @@ impl Family for Agents {
             channel_request::Frame::TerminalStdin { id, bytes } => Opened::TerminalStdin(id, bytes),
             channel_request::Frame::TerminalResize(resize) => Opened::TerminalResize(resize.id, diverge_sdk::shared::containers::terminal::open::Open { cols: resize.cols, rows: resize.rows }),
             channel_request::Frame::TerminalClose(id) => Opened::TerminalClose(id.id),
+            channel_request::Frame::MemoryUsage => Opened::MemoryUsage,
+            channel_request::Frame::DiskUsage => Opened::DiskUsage,
             channel_request::Frame::Enqueue(request) => Opened::Exchange(agent::Exchange::Enqueue(request)),
             channel_request::Frame::FiletreeCancel(_)
             | channel_request::Frame::ReadCancel(_)

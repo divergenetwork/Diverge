@@ -16,6 +16,8 @@ use crate::provider::endpoints::containers::client::{ChannelStream, OpenError, S
 use crate::shared::containers::fuse::Kind;
 use crate::shared::containers::exec;
 use crate::shared::containers::terminal;
+use crate::shared::containers::usage;
+use crate::provider::endpoints::containers::client::answered::Usage;
 use crate::provider::endpoints::containers::client::answered::{TerminalDone, TerminalOpened, TerminalOutput};
 use crate::shared::containers::{enqueue, fuse_mount, read, transfer, write_path};
 
@@ -140,6 +142,21 @@ impl ExecuteHandle {
     pub async fn terminal_close(&self, id: u32) -> Result<(), UnaryError<TerminalDone>> {
         let payload = payload(&channel_request::Frame::TerminalClose(terminal::session::Id { id })).map_err(UnaryError::Request)?;
         self.0.unary::<TerminalDone>(&payload).await
+    }
+
+    /// How much memory the container is using, as the provider
+    /// measures it now: the count, `Unsupported`, or its error.
+    pub async fn memory_usage(&self) -> Result<usage::response::Frame, UnaryError<Usage>> {
+        let payload = payload(&channel_request::Frame::MemoryUsage).map_err(UnaryError::Request)?;
+        self.0.unary::<Usage>(&payload).await
+    }
+
+    /// How much of its own disk the container is using, as the
+    /// provider measures it now: the count, `Unsupported`, or its
+    /// error.
+    pub async fn disk_usage(&self) -> Result<usage::response::Frame, UnaryError<Usage>> {
+        let payload = payload(&channel_request::Frame::DiskUsage).map_err(UnaryError::Request)?;
+        self.0.unary::<Usage>(&payload).await
     }
 
     /// Write one file into the container, whole, from `content`'s

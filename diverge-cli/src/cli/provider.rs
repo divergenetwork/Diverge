@@ -22,7 +22,7 @@ use diverge_sdk::shared;
 
 use super::Error;
 use super::setting::{add, delete, hold, identities, line, number, read, set, write};
-use crate::arguments::{Authorized, Bytes, Connections, Containers, Discovery, Expose, ExposePort, ExposeUrl, Fixed, FixedCommand, Identity, EphemeralFuse, ImageCacheDisk, Images, ImagesCapacity, ImagesPath, Incoming, Logging, Messages, Outgoing, Podman, Port, Rate, Registries, StoragePath, Stores, Volumes};
+use crate::arguments::{Authorized, Bytes, Connections, Containers, Discovery, Expose, ExposePort, ExposeUrl, Fixed, FixedCommand, Identity, EphemeralFuse, ImageCacheDisk, Images, ImagesCapacity, ImagesPath, Incoming, Logging, Messages, Outgoing, Podman, Port, Rate, Registries, StoragePath, Stores, Switch, Volumes};
 use crate::document::{self, Which};
 use crate::lifecycle::Program;
 
@@ -137,7 +137,8 @@ pub async fn outgoing(root: &Path, action: Outgoing) -> Result<(), Error> {
 ///   keep them: an `enable` after is the defaults again.
 /// - A setting's `get` prints the number, or `null` where the section
 ///   is absent: the default is not printed, since nothing is in
-///   effect.
+///   effect. A switch's `enabled` — `memory_usage`, `disk_usage` —
+///   prints `true` or `false`, or `null` the same way.
 /// - A setting's `set` is refused where the section is absent,
 ///   [`Error::Disabled`]: it never enables containers by the way,
 ///   since a provider that runs containers needs podman and the
@@ -165,7 +166,31 @@ pub async fn containers(root: &Path, action: Containers) -> Result<(), Error> {
             bytes(root, action, |section| &mut section.container_overlay_disk).await
         }
         Containers::Memory(action) => bytes(root, action, |section| &mut section.memory).await,
+        Containers::MemoryUsage(action) => switch(root, action, |section| &mut section.memory_usage).await,
+        Containers::DiskUsage(action) => switch(root, action, |section| &mut section.disk_usage).await,
     }
+}
+
+/// One setting of the `containers` section that is on or off, read or
+/// written: `of` is the setting in the section. As [`bytes`] is: read
+/// as `null` where the section is absent, and a write refused there.
+async fn switch(root: &Path, action: Switch, of: impl FnOnce(&mut containers::Containers) -> &mut bool) -> Result<(), Error> {
+    let to = match action {
+        Switch::Enabled => {
+            let mut config = read::<Config>(root, Which::Provider).await?;
+            return line(&config.containers.as_mut().map(|section| *of(section))).await;
+        }
+        Switch::Enable => true,
+        Switch::Disable => false,
+    };
+    provider(root, |config| match &mut config.containers {
+        Some(section) => {
+            *of(section) = to;
+            Ok(())
+        }
+        None => Err(Error::Disabled { section: "containers", program: Program::Provider }),
+    })
+    .await
 }
 
 /// One setting of the `containers` section that is a number of

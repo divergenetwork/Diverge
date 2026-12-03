@@ -183,6 +183,10 @@ pub(crate) enum Opened<E> {
     TerminalResize(u32, diverge_sdk::shared::containers::terminal::open::Open),
     /// Kill a held terminal's shell.
     TerminalClose(u32),
+    /// How much memory the container is using.
+    MemoryUsage,
+    /// How much of its own disk the container is using.
+    DiskUsage,
     /// One HTTP request to the program's frontend. A tool container's
     /// alone: an agent container's scope has no such channel.
     Frontend(diverge_sdk::shared::containers::frontend::request::Request),
