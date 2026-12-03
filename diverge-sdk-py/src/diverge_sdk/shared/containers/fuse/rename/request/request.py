@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 
 from diverge_sdk._model import Model
 
@@ -27,7 +27,7 @@ class Request(Model):
 
     id: str
     """The mount's id."""
-    from_: str = Field(alias="from")
+    from_: str = Field(validation_alias=AliasChoices("from", "from_"), serialization_alias="from")
     """Where the entry is. `from` as the Rust names it."""
     to: str
     """Where it goes."""

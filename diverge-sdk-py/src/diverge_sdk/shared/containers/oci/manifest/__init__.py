@@ -4,8 +4,8 @@ empty finish for a digest not held. An index is a manifest like any
 other."""
 
 from typing import TYPE_CHECKING
-from diverge_sdk._lazy import submodules
 
+from diverge_sdk._lazy import submodules
 
 if TYPE_CHECKING:
     from . import (

@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from mcp_types import Notification as McpNotification
+import mcp_types
 from mcp_types import ServerNotification
 from pydantic import Field, TypeAdapter
 
 __all__ = ["Notification", "NOTIFICATION", "CustomNotification"]
 
 
-class CustomNotification(McpNotification[dict[str, Any] | None, str]):
+class CustomNotification(mcp_types.Notification[dict[str, Any] | None, str]):
     """A notification of a kind `mcp_types` does not know: any
     `{method, params?}` at all, as rmcp reads a custom notification, so
     that one this package is too old to know arrives as a notification

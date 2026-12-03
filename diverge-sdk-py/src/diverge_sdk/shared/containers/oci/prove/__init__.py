@@ -7,8 +7,8 @@ verbatim) then the finish, or the empty finish for an image not held.
 A digest is public; only the bytes answer a nonce never seen."""
 
 from typing import TYPE_CHECKING
-from diverge_sdk._lazy import submodules
 
+from diverge_sdk._lazy import submodules
 
 if TYPE_CHECKING:
     from . import (

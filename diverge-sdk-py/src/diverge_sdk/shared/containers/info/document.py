@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json as _json
-from typing import Annotated, Any
+from typing import Annotated, Any, cast
 
 from pydantic import Field, TypeAdapter, ValidationError
 
@@ -161,6 +161,7 @@ def _of(frontmatter: str, body: str) -> Agent | Tool:
         raise ParseError("json", str(cause)) from cause
     if not isinstance(members, dict):
         raise ParseError("json", "not an object")
+    members = cast("dict[str, Any]", members)
     # Rule 4.
     kind = members.pop("type", None)
     if not isinstance(kind, str) or kind not in ("agent", "tool"):

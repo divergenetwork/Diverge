@@ -7,8 +7,8 @@ reference of the one pull it serves the image for, and never stores.
 Holding is proven by `prove`, not by this."""
 
 from typing import TYPE_CHECKING
-from diverge_sdk._lazy import submodules
 
+from diverge_sdk._lazy import submodules
 
 if TYPE_CHECKING:
     from . import (

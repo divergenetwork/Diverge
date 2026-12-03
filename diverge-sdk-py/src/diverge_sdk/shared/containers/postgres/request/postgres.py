@@ -9,10 +9,23 @@ from pydantic import Field
 from diverge_sdk._model import Model
 from diverge_sdk.wire.decode import DecodeError
 
-__all__ = ["Postgres", "encode", "decode"]
+__all__ = ["Postgres", "PostgresError", "encode", "decode"]
 
 _CONNECTION_ID_LEN = 4
 """The bytes a connection id occupies."""
+
+
+class PostgresError(DecodeError):
+    """A postgres connection request that could not be read: a payload that was not four bytes,
+    carrying however many there were. A `DecodeError` of kind `body`."""
+
+    length: int
+    """How many bytes there were."""
+
+    def __init__(self, length: int) -> None:
+        super().__init__("body")
+        self.args = (f"postgres connection request is {length} bytes, not 4",)
+        self.length = length
 
 
 class Postgres(Model):
@@ -40,8 +53,7 @@ def encode(value: Postgres) -> bytes:
 
 
 def decode(data: bytes) -> Postgres:
-    """Exactly four bytes, or the `body` error: a postgres connection request of
-    any other length."""
+    """Exactly four bytes, or the `PostgresError`."""
     if len(data) != _CONNECTION_ID_LEN:
-        raise DecodeError("body")
+        raise PostgresError(len(data))
     return Postgres(connection_id=int.from_bytes(data, "big"))

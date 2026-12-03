@@ -8,8 +8,8 @@ tags cross, no offsets, no errors: an ask not answered is the empty
 finish."""
 
 from typing import TYPE_CHECKING
-from diverge_sdk._lazy import submodules
 
+from diverge_sdk._lazy import submodules
 
 if TYPE_CHECKING:
     from . import (

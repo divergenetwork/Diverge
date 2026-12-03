@@ -94,9 +94,9 @@ def key(caller: _Caller) -> str:
     if isinstance(tool, Connected):
         return f"tool:connected:{daemon_id(tool.daemon)}:{tool.template}:{tool.index}:{scope}"
     owner = tool.owner
-    if owner == "template":
+    if isinstance(owner, str):
         return f"tool:dependency:{tool.template}:template:{scope}"
-    return f"tool:dependency:{tool.template}:agent:{owner.agent.template}:{owner.agent.index}:{scope}"  # type: ignore[union-attr]
+    return f"tool:dependency:{tool.template}:agent:{owner.agent.template}:{owner.agent.index}:{scope}"
 
 
 @dataclass(frozen=True)

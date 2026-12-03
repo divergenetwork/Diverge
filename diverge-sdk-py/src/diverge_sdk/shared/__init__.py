@@ -36,14 +36,17 @@ if TYPE_CHECKING:
         announcement as announcement,
         base64 as base64,
         canonical as canonical,
+        containers as containers,
         daemons as daemons,
         description as description,
         error as error,
         filetree as filetree,
         listing as listing,
+        mcp as mcp,
         nullable as nullable,
+        permission as permission,
         platform as platform,
         relay as relay,
     )
 
-__getattr__, __dir__ = submodules(__name__, ('announcement', 'base64', 'canonical', 'daemons', 'description', 'error', 'filetree', 'listing', 'nullable', 'platform', 'relay', ))
+__getattr__, __dir__ = submodules(__name__, ('announcement', 'base64', 'canonical', 'containers', 'daemons', 'description', 'error', 'filetree', 'listing', 'mcp', 'nullable', 'permission', 'platform', 'relay', ))

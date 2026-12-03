@@ -1,4 +1,4 @@
-"""The ask: which connection, by the id minted for it."""
+"""The ask: which connection, by the id the proxy minted."""
 
 from diverge_sdk._lazy import submodules
 
