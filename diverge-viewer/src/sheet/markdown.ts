@@ -4,8 +4,8 @@ import { micromark } from "micromark";
 import { gfm, gfmHtml } from "micromark-extension-gfm";
 import { linkElement, linkify } from "../lib/links";
 
-/** Text that has two markdown characters together, or a fence: worth parsing. Anything else is shown as it is. */
-const MARKDOWN = /[#*`[\]|>~_-]{2}|```|^\s*([-*+]|\d+\.)\s/m;
+/** Text that has two markdown characters together, a fence, a list, or a link (`](`): worth parsing. Anything else is shown as it is. */
+const MARKDOWN = /[#*`[\]|>~_-]{2}|\]\(|```|^\s*([-*+]|\d+\.)\s/m;
 
 /**
  * Fill `into` with `text`, rendered.
