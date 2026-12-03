@@ -18,11 +18,12 @@ class Frame(Model):
     its template and its index, as `reference` states."""
 
     tool: reference.Tool
-    """The tool: by its name, as its create gave it, or by its template and
-    its index, which name it once and for all. See `reference.Tool`."""
+    """The tool: by its name, as its create gave it, or by its template
+    and its index, which name it once and for all. See `reference.Tool`."""
 
     relay: Relay | None = Field(default=None, exclude_if=is_none)
     """Served by another daemon: see `Relay`. Absent, served here."""
+
 
 TAG = 16
 """This frame's tag among the scope-opening requests: one byte at the

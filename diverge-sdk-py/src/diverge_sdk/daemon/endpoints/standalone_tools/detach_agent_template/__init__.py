@@ -1,5 +1,5 @@
-"""Detaching a tool from every agent of a template, by the tool's name and
-the template's id.
+"""Detaching a tool from every agent of a template, by the tool's name
+and the template's id.
 
 One request, one answer. A client names a tool of its own and an agent
 template; the daemon answers that the tool is detached from the

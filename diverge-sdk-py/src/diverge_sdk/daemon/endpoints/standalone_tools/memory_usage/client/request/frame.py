@@ -25,6 +25,7 @@ class Frame(Model):
     relay: Relay | None = Field(default=None, exclude_if=is_none)
     """Served by another daemon: see `Relay`. Absent, served here."""
 
+
 TAG = 179
 """This frame's tag among the scope-opening requests: one byte at the
 front of the payload, which is what tells a reader which request it

@@ -1,5 +1,5 @@
-"""What a server's response frame carries for a connected standalone tool's
-disk usage."""
+"""What a server's response frame carries for a connected standalone
+tool's disk usage."""
 
 from __future__ import annotations
 

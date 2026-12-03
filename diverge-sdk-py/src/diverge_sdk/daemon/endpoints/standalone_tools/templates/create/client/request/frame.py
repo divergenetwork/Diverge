@@ -17,12 +17,13 @@ class Frame(Template):
     """Ask the daemon to make a template.
 
     The template and nothing else: there is no name to choose, since the
-    template's id is its hash, and no mounts, since those are an tool's.
+    template's id is its hash, and no mounts, since those are a tool's.
     The daemon answers the id whether the template is new or was made
     before, so a caller that creates the same template twice holds one."""
 
     relay: Relay | None = Field(default=None, exclude_if=is_none)
     """Served by another daemon: see `Relay`. Absent, served here."""
+
 
 TAG = 25
 """This frame's tag among the scope-opening requests: one byte at the

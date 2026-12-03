@@ -23,11 +23,12 @@ class Frame(Model):
     """The template's id: its hash, as its create answered it."""
 
     tags: list[str]
-    """The tags to take off, one by one. Empty changes nothing and is not a
-    failure."""
+    """The tags to take off, one by one. Empty changes nothing and is
+    not a failure."""
 
     relay: Relay | None = Field(default=None, exclude_if=is_none)
     """Served by another daemon: see `Relay`. Absent, served here."""
+
 
 TAG = 30
 """This frame's tag among the scope-opening requests: one byte at the

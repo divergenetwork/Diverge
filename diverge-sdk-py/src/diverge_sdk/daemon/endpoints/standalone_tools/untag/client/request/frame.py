@@ -20,15 +20,16 @@ class Frame(Model):
     hold is not held still, and is not a failure."""
 
     tool: reference.Tool
-    """The tool: by its name, as its create gave it, or by its template and
-    its index, which name it once and for all. See `reference.Tool`."""
+    """The tool: by its name, as its create gave it, or by its template
+    and its index, which name it once and for all. See `reference.Tool`."""
 
     tags: list[str]
-    """The tags to take off, one by one. Empty changes nothing and is not a
-    failure."""
+    """The tags to take off, one by one. Empty changes nothing and is
+    not a failure."""
 
     relay: Relay | None = Field(default=None, exclude_if=is_none)
     """Served by another daemon: see `Relay`. Absent, served here."""
+
 
 TAG = 24
 """This frame's tag among the scope-opening requests: one byte at the

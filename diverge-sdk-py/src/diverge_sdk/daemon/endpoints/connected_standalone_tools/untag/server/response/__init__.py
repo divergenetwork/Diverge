@@ -1,4 +1,5 @@
-"""The untag response: the tags off, no such tool, forbidden, or a failure."""
+"""The untag response: the tags off, no such tool, forbidden, or a
+failure."""
 
 from diverge_sdk._lazy import submodules
 

@@ -24,8 +24,8 @@ class ErrorVariant(Strict):
 
 
 Frame = Literal["untagged", "not_found", "forbidden"] | ErrorVariant
-"""An untag's answer: the tags are off the tool, no tool has the name, or a
-failure.
+"""An untag's answer: the tags are off the tool, no tool has the name,
+or a failure.
 
 An untag is one question and one reply, so there is exactly one of these
 per scope, before the finish that ends it. A payload leads with one byte

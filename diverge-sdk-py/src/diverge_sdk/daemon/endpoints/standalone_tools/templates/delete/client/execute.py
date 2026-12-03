@@ -12,8 +12,8 @@ __all__ = ["execute"]
 
 
 async def execute(handle: Handle, frame: request.Frame) -> response.Frame:
-    """Send the request and hand back the daemon's one answer, whichever it
-    is: see `response.Frame`, and `one_shot` for the exchange.
+    """Send the request and hand back the daemon's one answer, whichever
+    it is: see `response.Frame`, and `one_shot` for the exchange.
 
     The absence of an answer is `one_shot`'s error."""
     return await one_shot.execute(handle, frame, request.encode, response.decode)

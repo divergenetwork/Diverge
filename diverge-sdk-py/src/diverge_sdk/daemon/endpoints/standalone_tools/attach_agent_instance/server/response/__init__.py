@@ -1,5 +1,5 @@
-"""The attach response: attached, no such tool, no such agent, forbidden,
-or a failure."""
+"""The attach response: attached, no such tool, no such agent,
+forbidden, or a failure."""
 
 from diverge_sdk._lazy import submodules
 

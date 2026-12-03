@@ -24,8 +24,8 @@ class ErrorVariant(Strict):
 
 
 Frame = Literal["attached", "no_tool", "no_template", "forbidden"] | ErrorVariant
-"""An attach's answer: the tool is attached to the template, no tool or no
-template is the one named, or a failure.
+"""An attach's answer: the tool is attached to the template, no tool or
+no template is the one named, or a failure.
 
 An attach is one question and one reply, so there is exactly one of
 these per scope, before the finish that ends it. A payload leads with

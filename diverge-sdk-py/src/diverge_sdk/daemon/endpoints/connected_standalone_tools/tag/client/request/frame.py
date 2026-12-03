@@ -26,11 +26,12 @@ class Frame(Model):
     `reference.ConnectedStandaloneTool`."""
 
     tags: list[str]
-    """The tags to put on, one by one. Empty changes nothing and is not a
-    failure."""
+    """The tags to put on, one by one. Empty changes nothing and is not
+    a failure."""
 
     relay: Relay | None = Field(default=None, exclude_if=is_none)
     """Served by another daemon: see `Relay`. Absent, served here."""
+
 
 TAG = 151
 """This frame's tag among the scope-opening requests: one byte at the

@@ -1,4 +1,5 @@
-"""Asking how much of its own disk a standalone tool's container is using.
+"""Asking how much of its own disk a standalone tool's container is
+using.
 
 One request, one answer. A client names a standalone tool; the daemon
 asks the provider of the container it is deployed in and answers with

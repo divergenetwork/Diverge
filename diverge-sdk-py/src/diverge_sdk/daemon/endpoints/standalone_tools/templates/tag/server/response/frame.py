@@ -24,8 +24,8 @@ class ErrorVariant(Strict):
 
 
 Frame = Literal["tagged", "not_found", "forbidden"] | ErrorVariant
-"""A tag's answer: the tags are on the template, no template has the id, or
-a failure.
+"""A tag's answer: the tags are on the template, no template has the id,
+or a failure.
 
 A tag is one question and one reply, so there is exactly one of these
 per scope, before the finish that ends it. A payload leads with one byte

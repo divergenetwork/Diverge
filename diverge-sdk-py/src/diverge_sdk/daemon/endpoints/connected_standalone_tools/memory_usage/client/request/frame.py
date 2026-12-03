@@ -1,5 +1,5 @@
-"""What a client's request frame carries for a connected standalone tool's
-memory usage."""
+"""What a client's request frame carries for a connected standalone
+tool's memory usage."""
 
 from __future__ import annotations
 
@@ -25,6 +25,7 @@ class Frame(Model):
 
     relay: Relay | None = Field(default=None, exclude_if=is_none)
     """Served by another daemon: see `Relay`. Absent, served here."""
+
 
 TAG = 183
 """This frame's tag among the scope-opening requests: one byte at the
