@@ -25,7 +25,7 @@ class Record(Model):
     its types held strictly as serde holds them. No type outside this
     module has it, and its repr shows no token."""
 
-    model_config = ConfigDict(**Model.model_config, strict=True)
+    model_config = ConfigDict(strict=True)
 
     issuer: str
     """The issuer identifier."""

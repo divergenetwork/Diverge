@@ -42,7 +42,7 @@ class DeviceCode(Model):
     """The device authorization endpoint's answer, RFC 8628 §3.2. Its
     repr shows no device code."""
 
-    model_config = ConfigDict(**Model.model_config, strict=True)
+    model_config = ConfigDict(strict=True)
 
     device_code: str = Field(repr=False)
     user_code: str

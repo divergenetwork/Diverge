@@ -21,7 +21,7 @@ class Discovery(Model):
     """What a login and a verification need of the document, OpenID
     Connect Discovery §3 and RFC 8628 §4."""
 
-    model_config = ConfigDict(**Model.model_config, strict=True)
+    model_config = ConfigDict(strict=True)
 
     issuer: str
     """The issuer identifier, which must be the one asked for."""

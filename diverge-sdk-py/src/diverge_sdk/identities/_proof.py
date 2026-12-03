@@ -45,4 +45,5 @@ def proof(key: Key, url: str, nonce: str | None) -> str:
         claims["nonce"] = nonce
     body = json.dumps(claims, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     signed = f"{_base64url.encode(header.encode('utf-8'))}.{_base64url.encode(body.encode('utf-8'))}"
-    return f"{signed}.{_base64url.encode(key.sign(signed.encode('ascii')))}"
+    signature = key._sign(signed.encode("ascii"))  # pyright: ignore[reportPrivateUsage]
+    return f"{signed}.{_base64url.encode(signature)}"

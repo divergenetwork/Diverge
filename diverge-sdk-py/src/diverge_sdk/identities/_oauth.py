@@ -22,7 +22,7 @@ class Tokens(Model):
     """A token endpoint's answer, RFC 6749 §5.1. Its repr shows no
     token."""
 
-    model_config = ConfigDict(**Model.model_config, strict=True)
+    model_config = ConfigDict(strict=True)
 
     access_token: str = Field(repr=False)
     """The access token."""
@@ -39,7 +39,7 @@ class Tokens(Model):
 class Refusal(Model):
     """An endpoint's refusal, RFC 6749 §5.2."""
 
-    model_config = ConfigDict(**Model.model_config, strict=True)
+    model_config = ConfigDict(strict=True)
 
     error: str
     """The error code."""

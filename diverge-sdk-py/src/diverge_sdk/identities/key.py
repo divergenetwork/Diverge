@@ -123,9 +123,14 @@ class Key:
         this key carries as `cnf.jkt`."""
         return thumbprint(self._public)
 
-    def sign(self, message: bytes) -> bytes:
+    async def sign(self, message: bytes) -> bytes:
         """The ECDSA signature of `message` over P-256 with SHA-256,
-        FIPS 186-4: the 32 bytes of `r` then the 32 bytes of `s`."""
+        FIPS 186-4: the 32 bytes of `r` then the 32 bytes of `s`. What
+        makes a key the handshake's `Signer`."""
+        return self._sign(message)
+
+    def _sign(self, message: bytes) -> bytes:
+        """`sign`, on the calling thread: what a proof is signed with."""
         r, s = decode_dss_signature(self._private.sign(message, ec.ECDSA(hashes.SHA256())))
         return r.to_bytes(32, "big") + s.to_bytes(32, "big")
 
