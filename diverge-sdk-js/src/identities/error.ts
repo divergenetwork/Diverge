@@ -113,3 +113,6 @@ function message(detail: IdentityErrorDetail, cause: unknown): string {
       return `the issuer of ${nameText(detail.name)} answered an access token that is not bound to the identity's key: it cannot be presented`;
   }
 }
+
+/** The Rust module's name for it: `identities`'s `Error`. */
+export { IdentityError as Error };

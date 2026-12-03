@@ -42,3 +42,6 @@ function message(kind: LockErrorKind, path: string, cause: unknown): string {
       return `the task locking ${path} did not finish: ${why}`;
   }
 }
+
+/** The Rust module's name for it: `file_lock`'s `Error`. */
+export { LockError as Error };

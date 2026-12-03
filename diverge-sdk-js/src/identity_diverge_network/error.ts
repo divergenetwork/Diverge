@@ -91,3 +91,6 @@ function message(detail: AccountErrorDetail, cause: unknown): string {
       return "the issuer's answer named no user";
   }
 }
+
+/** The Rust module's name for it: `identity_diverge_network`'s `Error`. */
+export { AccountError as Error };
