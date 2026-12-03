@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from diverge_sdk.daemon.client import stream
 from diverge_sdk.daemon.client.cancel import Cancel
+from diverge_sdk.daemon.client.error import OpenError
 from diverge_sdk.wire.client.handle import Handle
 
 from ..server import response
 from . import request
 
-__all__ = ["ExecuteStream", "execute"]
+__all__ = ["ExecuteStream", "OpenError", "execute"]
 
 ExecuteStream = stream.ExecuteStream[response.Frame]
 """The stream: one `response.Frame` per response, ended by the daemon's
