@@ -57,9 +57,9 @@ from diverge_sdk.shared.permission.within import Within as Within
 from .grant import *  # noqa: F403
 from .convert import *  # noqa: F403
 
-if TYPE_CHECKING:
-    from diverge_sdk.shared.permission import events as events, postgres as postgres
+from diverge_sdk.shared.permission import events as events, postgres as postgres
 
+if TYPE_CHECKING:
     from . import (
         accounts as accounts,
         agents as agents,
@@ -77,8 +77,6 @@ if TYPE_CHECKING:
         standalone_tools_templates as standalone_tools_templates,
         volumes as volumes,
     )
-else:
-    from diverge_sdk.shared.permission import events as events, postgres as postgres
 
 __getattr__, __dir__ = submodules(
     __name__,
