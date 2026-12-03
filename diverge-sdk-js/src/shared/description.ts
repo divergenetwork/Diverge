@@ -33,3 +33,51 @@ export const Description = z
   )
   .refine((text) => text === text.trim(), { message: "a description has no whitespace at its start or its end" });
 export type Description = z.infer<typeof Description>;
+
+/** Which rule a string broke. */
+export type DescriptionErrorKind = "empty" | "long" | "control" | "untrimmed";
+
+/**
+ * The rule a string broke: no characters; more than
+ * `DESCRIPTION_CHARACTERS`, with how many; a control character; or
+ * whitespace at the start or the end.
+ */
+export class DescriptionError extends Error {
+  /** Which. */
+  readonly kind: DescriptionErrorKind;
+  /** How many characters, for `long`. */
+  readonly characters: number | undefined;
+
+  constructor(kind: DescriptionErrorKind, characters?: number) {
+    super(
+      kind === "empty"
+        ? "a description is empty"
+        : kind === "long"
+          ? `a description is ${characters} characters, more than ${DESCRIPTION_CHARACTERS}`
+          : kind === "control"
+            ? "a description holds a control character"
+            : "a description starts or ends with whitespace",
+    );
+    this.name = "DescriptionError";
+    this.kind = kind;
+    this.characters = characters;
+  }
+}
+
+/** Which rule `text` breaks, as a `DescriptionError`, or `undefined` when it is a description. Checked in the Rust's order. */
+export function check(text: string): DescriptionError | undefined {
+  const characters = [...text].length;
+  if (characters === 0) {
+    return new DescriptionError("empty");
+  }
+  if (characters > DESCRIPTION_CHARACTERS) {
+    return new DescriptionError("long", characters);
+  }
+  if (/\p{Cc}/u.test(text)) {
+    return new DescriptionError("control");
+  }
+  if (text.trim() !== text) {
+    return new DescriptionError("untrimmed");
+  }
+  return undefined;
+}

@@ -6,5 +6,6 @@
 // verbatim — then the finish, or the empty finish for an image not
 // held. A digest is public; only the bytes answer a nonce never seen.
 
+export * as proof from "./proof.js";
 export * as request from "./request/index.js";
 export * as response from "./response/index.js";

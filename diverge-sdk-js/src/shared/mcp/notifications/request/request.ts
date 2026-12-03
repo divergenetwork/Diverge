@@ -13,3 +13,8 @@ export type Request = null;
 export function encode(_request: Request): Uint8Array {
   return new Uint8Array(0);
 }
+
+/** Nothing: whatever bytes are there are ignored rather than rejected. */
+export function decode(_bytes: Uint8Array): Request {
+  return null;
+}

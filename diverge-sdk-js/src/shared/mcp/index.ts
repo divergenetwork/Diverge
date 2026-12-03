@@ -14,9 +14,11 @@
 
 export * as attestation from "./attestation/index.js";
 export * as call_tool from "./call_tool/index.js";
+export * as close_session from "./close_session/index.js";
 export * as list_resources from "./list_resources/index.js";
 export * as list_tools from "./list_tools/index.js";
 export * as notifications from "./notifications/index.js";
 export * as read_resource from "./read_resource/index.js";
+export * as session from "./session.js";
 export * from "./error_data.js";
 export * from "./meta.js";

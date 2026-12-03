@@ -37,3 +37,22 @@ export function only<T extends z.ZodType>(filter: T, naming: readonly string[]) 
     { message: "a `within` reaches exactly the records it names, or by tags, never both, and names records by one member" },
   );
 }
+
+/**
+ * Rule 2 of a reach, for a filter whose record-naming members are
+ * `naming` — each whether it is given — and whose tags are given or
+ * not: why the value may not be a `within`, or `undefined` when it
+ * may. Naming records by more than one member, or naming records and
+ * tags together, is refused: such a `within` would have to say whether
+ * it meant both or either, and it is not left to be supposed.
+ */
+export function mixed(naming: readonly boolean[], tags: boolean): string | undefined {
+  const named = naming.filter((given) => given).length;
+  if (named > 1) {
+    return "a `within` names records by more than one member: name them by one, and write a grant for each other";
+  }
+  if (named === 1 && tags) {
+    return "a `within` names records and tags together: a grant reaches exactly the records it names, or by tags, never both; write one grant for each";
+  }
+  return undefined;
+}

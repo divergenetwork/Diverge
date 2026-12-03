@@ -12,3 +12,4 @@
 export * from "./node.js";
 export * from "./frame.js";
 export * from "./root.js";
+export * as json from "./json.js";

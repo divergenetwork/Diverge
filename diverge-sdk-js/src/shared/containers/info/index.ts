@@ -8,6 +8,7 @@ export * from "./modalities.js";
 export * from "./modality.js";
 export * from "./mode.js";
 export * from "./name.js";
+export * from "./parse_error.js";
 export * from "./scope.js";
 export * from "./structured_decisions.js";
 export * as response from "./response/index.js";

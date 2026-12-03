@@ -5,8 +5,11 @@
 // with one that is not that.
 
 export * from "./agent.js";
+export * from "./attested.js";
 export * from "./caller.js";
 export * from "./tool.js";
 export * from "./error.js";
 export * from "./request.js";
 export * from "./response.js";
+/** The Rust's name for the error: `AttestationError`, by the name the Rust module gives it. */
+export { AttestationError as Error } from "./error.js";

@@ -20,3 +20,16 @@ export * as stat from "./stat/index.js";
 export * as read from "./read/index.js";
 export * as list from "./list/index.js";
 export * as setattr from "./setattr/index.js";
+export * as mkdir from "./mkdir/index.js";
+export * as remove from "./remove/index.js";
+export * as rename from "./rename/index.js";
+export * as truncate from "./truncate/index.js";
+export * as write from "./write/index.js";
+
+// Flattened into this module, as the Rust's `pub use`s are: each is
+// also reachable through the module that holds it, with its codec.
+export { Entry, Kind } from "./entry.js";
+export { Listed } from "./listed.js";
+export { Target } from "./target.js";
+export { Time } from "./time.js";
+export { Attrs } from "./setattr/attrs.js";

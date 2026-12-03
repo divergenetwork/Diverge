@@ -1,0 +1,40 @@
+// Asking for a container.
+
+import { z } from "zod";
+import { FuseMount } from "./fuse_mount.js";
+import { Image } from "./image.js";
+import { VolumeMount } from "./volume_mount.js";
+import { Owner } from "../../../daemon/key/owner.js";
+
+const members = z.object({
+  /** The image: a digest and its references. Handed to the container at its registration, verbatim. */
+  image: Image,
+  /** The template the container is made from, by id: the caller's word for what this container is an instance of. */
+  template: z.string(),
+  /** How much memory the container may have, in BYTES: a ceiling, not a hint. */
+  memory: z.number().int().nonnegative(),
+  /** How much the container may WRITE to its own filesystem, in BYTES. It does not govern the mounts. */
+  disk: z.number().int().nonnegative(),
+  /** Volumes the provider offers, made visible inside the container, applied in order. Absent when empty. */
+  volume_mounts: z.array(VolumeMount).optional(),
+  /** Files the caller serves LIVE, mounted one each over FUSE. Absent when empty. */
+  fuse_file_mounts: z.array(FuseMount).optional(),
+  /** Directories the caller serves LIVE, mounted one each over FUSE. Absent when empty. */
+  fuse_directory_mounts: z.array(FuseMount).optional(),
+  /** What the image is told once, as the image defines it, for the container's life. */
+  arguments: z.json(),
+});
+
+/**
+ * Ask a provider to create a container. Everything here is what a
+ * caller may CHOOSE, the same for every kind of container; what it may
+ * not — the container's name, its ports, its entrypoint, its
+ * environment — is not here at all. `Which` is flat beside `template`:
+ * `index` for an agent's or a standalone tool's, `owner` for a
+ * dependency tool's.
+ */
+export const Container = z.union([
+  members.extend({ index: z.number().int().nonnegative() }),
+  members.extend({ owner: Owner }),
+]);
+export type Container = z.infer<typeof Container>;

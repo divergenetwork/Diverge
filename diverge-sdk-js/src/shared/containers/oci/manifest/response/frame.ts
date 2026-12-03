@@ -1,6 +1,7 @@
 // The manifest, whole.
 
 import { DecodeError, text } from "../../../../../wire/decode.js";
+import { EncodeError } from "./error.js";
 
 /**
  * A manifest's media type and its bytes, in one frame. The media type
@@ -22,11 +23,11 @@ export interface Frame {
 /** The bytes the media type's length occupies. */
 const MEDIA_TYPE_LEN = 2;
 
-/** The frame as its payload: the media type's length, the media type, the manifest's bytes. A media type longer than 65535 bytes is the `body` error. */
+/** The frame as its payload: the media type's length, the media type, the manifest's bytes. A media type longer than 65535 bytes is the `EncodeError`. */
 export function encode(frame: Frame): Uint8Array {
   const media_type = new TextEncoder().encode(frame.media_type);
   if (media_type.length > 0xffff) {
-    throw new DecodeError("body");
+    throw new EncodeError(media_type.length);
   }
   const out = new Uint8Array(MEDIA_TYPE_LEN + media_type.length + frame.body.length);
   out[0] = media_type.length >> 8;
