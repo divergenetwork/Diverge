@@ -77,6 +77,14 @@ After installation, the command `diverge update <skills directory>` replaces the
 - **Implementation of a provider:** [protocol.diverge.network](https://protocol.diverge.network), which is the specification of the protocol by which a daemon communicates with a provider.
 - **Development against the system:** the software development kits, [`diverge-sdk`](https://crates.io/crates/diverge-sdk) for Rust and [`@diverge/sdk`](https://www.npmjs.com/package/@diverge/sdk) for TypeScript.
 
+## Examples
+
+Each of the following is a repository of its own, which builds and publishes images for Diverge.
+
+- **[Grok Bot Unofficial](https://github.com/WiggidyW/diverge-grok-bot-unofficial):** an unofficial agent for a person's own Grok Bot, in which messages sent to the agent reach the Bot and the Bot uses the agent's tools.
+- **[Python-Agent](https://github.com/divergenetwork/Python-Agent):** an agent with no model, whose arguments carry Python source that is run against the whole conversation on every turn and whose output is what the agent says.
+- **[Objective-Superintelligence](https://github.com/divergenetwork/Objective-Superintelligence):** an agent that answers a structured decision by putting the same decision to other agents and averaging their answers, each by a weight that its template states.
+
 ## Contents of this repository
 
 | Folder | Contents |
