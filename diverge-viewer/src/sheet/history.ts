@@ -111,7 +111,7 @@ export class History<I extends { logs_index: number }> {
     this.following = follow(
       reading.subject,
       reading.route,
-      { last: BATCH, types: UNDRAWN },
+      { last: BATCH, ...UNDRAWN },
       (entry) => {
         const item = reading.unwrap(entry);
         if (!item) return;
@@ -184,7 +184,7 @@ export class History<I extends { logs_index: number }> {
     let failed: string | null = null;
     let drew = false;
     try {
-      const batch = await older(reading.subject, reading.route, oldest - 1, { last: BATCH, types: UNDRAWN });
+      const batch = await older(reading.subject, reading.route, oldest - 1, { last: BATCH, ...UNDRAWN });
       // Rule 9.
       if (this.stopped) return;
       // Rule 5.

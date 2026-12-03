@@ -6,7 +6,7 @@ use crate::wire::encode::{Encode, Writer};
 use serde::{Deserialize, Serialize};
 use crate::shared::relay::Relay;
 
-use super::{Subject, Types};
+use super::{Subject, Types, types};
 
 /// Ask the daemon for a log, narrowed, and perhaps watched.
 ///
@@ -108,9 +108,11 @@ pub struct Frame {
     /// — and, watching, no last at all.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub created_to: Option<DateTime<Utc>>,
-    /// Which kinds of item, by their `type`: those listed, or every
-    /// one but those listed. See [`Types`]. Absent, every kind.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// Which kinds of item, by their `type`, as this object's own
+    /// members: `include`, those listed, or `exclude`, every one but
+    /// those listed. See [`Types`]. Neither, every kind; both, the
+    /// request does not decode.
+    #[serde(flatten, default, deserialize_with = "types::flat", skip_serializing_if = "Option::is_none")]
     pub types: Option<Types>,
     /// Begin at the last this-many items the filter lets through,
     /// counted from the newest: see "The last of a log" above. Absent,

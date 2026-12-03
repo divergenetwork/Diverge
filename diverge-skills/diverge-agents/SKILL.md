@@ -388,7 +388,7 @@ Read the reply:
 
 ```bash
 diverge run logs '{"of":{"type":"agent","name":"echo"}}'
-diverge run logs '{"of":{"type":"agent","name":"echo"},"watch":true,"types":{"include":["assistant_text_content"]}}'
+diverge run logs '{"of":{"type":"agent","name":"echo"},"watch":true,"include":["assistant_text_content"]}'
 ```
 
 ## The lifecycle, as the log shows it

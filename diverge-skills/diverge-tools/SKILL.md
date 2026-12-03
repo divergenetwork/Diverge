@@ -319,7 +319,7 @@ command (`diverge-logs` has every filter):
 
 ```bash
 diverge run logs '{"of":{"type":"standalone_tool","name":"chat"}}'
-diverge run logs '{"of":{"type":"dependency_tool","template":"<id>","owner":"template"},"types":{"include":["call_error"]}}'
+diverge run logs '{"of":{"type":"dependency_tool","template":"<id>","owner":"template"},"include":["call_error"]}'
 diverge run logs '{"of":{"type":"standalone_tool","name":"chat"},"watch":true}'
 ```
 

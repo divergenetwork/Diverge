@@ -4,7 +4,7 @@ import { z } from "zod";
 import { json, tagged } from "../../../../../wire/encode.js";
 import { Relay } from "../../../../../shared/relay.js";
 import { Subject } from "./subject.js";
-import { Types } from "./types.js";
+import { Every, Types } from "./types.js";
 
 /**
  * Ask the daemon for a log — an agent's or a tool's, the subject named: every item kept, narrowed by
@@ -25,7 +25,7 @@ import { Types } from "./types.js";
  * reached. A watch goes on from there, an item that lands while the
  * daemon counts back sent after the history. `0` sends no history.
  */
-export const Frame = z.object({
+const Members = z.object({
   /** Whose log. */
   of: Subject,
   /** The first `logs_index` to read, inclusive; absent, the log's first. */
@@ -36,8 +36,6 @@ export const Frame = z.object({
   created_from: z.iso.datetime({ offset: true }).optional(),
   /** The latest `created` to read, inclusive; absent, the log's last — and, watching, no last at all. */
   created_to: z.iso.datetime({ offset: true }).optional(),
-  /** Which kinds of item, by their `type`: those listed, or every one but those listed. See `Types`. Absent, every kind. */
-  types: Types.optional(),
   /** Begin at the last this-many items the filter lets through, counted from the newest. Absent, the read begins at the first the spans hold. */
   last: z.number().int().nonnegative().optional(),
   /** How many items to send at most, counting what comes back and not what the filter reads; once that many have been sent the scope finishes, whether or not more would have matched. `0` sends nothing and finishes at once. Absent, no cap. */
@@ -47,6 +45,13 @@ export const Frame = z.object({
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
 });
+
+/**
+ * The request: its members, and among them `include` or `exclude` —
+ * which kinds of item, by their `type`: those listed, or every one but
+ * those listed. See `Types`. Neither, every kind; both, no request.
+ */
+export const Frame = z.intersection(Members, z.union([...Types.options, Every]));
 export type Frame = z.infer<typeof Frame>;
 
 /** This frame's tag among the scope-opening requests: one byte at the front of the payload. */

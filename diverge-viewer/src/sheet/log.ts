@@ -12,7 +12,7 @@ export type Entry = daemon.endpoints.logs.server.response.Entry;
 export type Following = { stop(): void };
 
 /** Where a read begins and what it leaves out: the last so-many entries, of the kinds let through. */
-export type Reach = { last: number; types: daemon.endpoints.logs.client.request.Types };
+export type Reach = { last: number } & daemon.endpoints.logs.client.request.Types;
 
 /**
  * Follow `subject`'s log, on the daemon `route` reaches.
