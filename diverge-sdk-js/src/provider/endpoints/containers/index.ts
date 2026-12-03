@@ -5,4 +5,5 @@
 
 export * as agents from "./agents/index.js";
 export * as fuse_serve from "./fuse_serve/index.js";
+export * as tools from "./tools/index.js";
 export * as client from "./client/index.js";

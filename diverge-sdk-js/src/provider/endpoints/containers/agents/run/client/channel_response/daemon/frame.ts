@@ -6,5 +6,4 @@
  * The shared frame, under this scope's path: the path says this
  * scope's answer lives here, and it does.
  */
-export type { Frame } from "../../../../../../../../shared/containers/daemon/server/frame.js";
-export { encode, decode } from "../../../../../../../../shared/containers/daemon/server/frame.js";
+export { type Frame, encode, decode } from "../../../../../../../../shared/containers/daemon/server/frame.js";

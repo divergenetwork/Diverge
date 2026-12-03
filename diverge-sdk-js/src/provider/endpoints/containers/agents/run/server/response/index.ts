@@ -1,7 +1,10 @@
-// What a run streams: the agentic loop's chunks, one of sixteen
-// kinds, and the fold that joins the streamed pieces of one.
+// What a run streams: its response frame — the id, the refusals, the
+// agentic loop's chunks and the two words around each loop — and the
+// fold that joins the streamed pieces of one chunk.
 
+export * from "./frame.js";
 export * from "./chunk.js";
+export * from "./user_parts.js";
 export * from "./logprobs.js";
 export * from "./push.js";
 export * from "./assistant_reasoning_chunk.js";

@@ -5,5 +5,4 @@
  * the daemon. See `shared.containers.daemon.client.Frame`, the shared
  * frame, under this channel's path.
  */
-export type { Frame } from "../../../../../../../../shared/containers/daemon/client/frame.js";
-export { encode, decode } from "../../../../../../../../shared/containers/daemon/client/frame.js";
+export { type Frame, encode, decode } from "../../../../../../../../shared/containers/daemon/client/frame.js";

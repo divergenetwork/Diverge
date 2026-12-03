@@ -8,8 +8,7 @@ import type { Frame } from "../../../../../../../../shared/containers/oci/prove/
  * `shared.containers.oci.prove.response.Frame`, the shared frame,
  * under this scope's path.
  */
-export type { Frame } from "../../../../../../../../shared/containers/oci/prove/response/frame.js";
-export { decode } from "../../../../../../../../shared/containers/oci/prove/response/frame.js";
+export { type Frame, decode } from "../../../../../../../../shared/containers/oci/prove/response/frame.js";
 
 /** The proof's bytes, verbatim; anything but 32 of them is the `body` error. */
 export function encode(frame: Frame): Uint8Array {
