@@ -1,6 +1,7 @@
 // What an icon channel answers.
 
 import { DecodeError, jsonOf, splitTag } from "../../../../wire/decode.js";
+import { json, tagged } from "../../../../wire/encode.js";
 import { Error } from "../../../error.js";
 
 /**
@@ -23,6 +24,24 @@ const ICON = 0;
 const MISSING = 1;
 const ERROR = 2;
 const TOO_LARGE = 3;
+
+/**
+ * The frame's payload: the tag byte, then, for an icon, every byte of
+ * the file and nothing else; for an error, its JSON; for `missing` and
+ * `too_large`, nothing.
+ */
+export function encode(frame: Frame): Uint8Array {
+  if (frame === "missing") {
+    return tagged(MISSING);
+  }
+  if (frame === "too_large") {
+    return tagged(TOO_LARGE);
+  }
+  if ("icon" in frame) {
+    return tagged(ICON, frame.icon);
+  }
+  return tagged(ERROR, json(frame.error));
+}
 
 /**
  * A frame out of its payload: the tag byte, then, for an icon, every

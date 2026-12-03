@@ -102,6 +102,23 @@ since rmcp reads any `{method, params?}` as a custom notification
 and the specification's nine would refuse one. There is no `.default()`
 in the tree: a schema states the wire.
 
+## Bytes against serde's
+
+A frame here is written by `JSON.stringify`, which differs from
+`serde_json` in two ways a reader never sees: member order (the
+schema's or the caller's, where rmcp's puts `type` first, `_meta`
+before `annotations`, `progressToken` where its struct has it), and
+numbers (`2` where serde writes an `f64` as `2.0`, `1e+21` where it
+writes `1e21`). serde reads either alike, so an ordinary frame keeps
+`JSON.stringify`. Where bytes are HASHED or compared, they are written
+as serde writes them, by `wire.encode.serdeJson`: the canonical form
+(`shared.canonical.bytes`), and a document's frontmatter
+(`shared.containers.info.render`), with the info frame's document in
+the Rust's member order. Where the Rust always writes a member serde
+defaults (`#[serde(default)]` without a skip — a frontend head's
+`headers`), the encoder writes it too; where the Rust skips an empty
+one, the SDK's own constructors leave it out (a grant's tags).
+
 Where a Rust doc is stale against its code, the code wins and the
 doc is not carried: the postgres action is `list`, not
 `connections`; a connected tool reference is daemon, account and
