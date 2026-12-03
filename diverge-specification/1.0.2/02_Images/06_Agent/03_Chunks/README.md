@@ -67,18 +67,21 @@ sixteen kinds, the order of a stream, and what a chunk carries under
 
 | `type` | The chunk is | Members besides `type` |
 |--------|--------------|------------------------|
-| `user_text_content` | a text block of a message | `key`, and the members of an MCP text content block |
-| `user_image_content` | an image block of a message | `key`, and the members of an MCP image content block |
-| `user_audio_content` | an audio block of a message | `key`, and the members of an MCP audio content block |
-| `user_resource` | an embedded resource of a message | `key`, and the members of an MCP embedded resource |
-| `user_resource_link` | a resource link of a message | `key`, and the members of an MCP resource link |
+| `user_text_content` | a text block of a message | `key`, where the chunk has it, and the members of an MCP text content block |
+| `user_image_content` | an image block of a message | `key`, where the chunk has it, and the members of an MCP image content block |
+| `user_audio_content` | an audio block of a message | `key`, where the chunk has it, and the members of an MCP audio content block |
+| `user_resource` | an embedded resource of a message | `key`, where the chunk has it, and the members of an MCP embedded resource |
+| `user_resource_link` | a resource link of a message | `key`, where the chunk has it, and the members of an MCP resource link |
 
 - **One chunk for each block.** The program reports a message it has
   taken as one chunk for each content block of the message, in the
   order of the message's `content`.
-- **`key`.** Each of those chunks states the `key` of the message it
-  is a part of, exactly as the request that carried the message
-  stated it.
+- **`key`.** Each of those chunks may have the member `key`, a
+  string. A chunk that has it states the `key` of the message it is a
+  part of, exactly as the request that carried the message stated it.
+  A chunk without it is a part of no message the run was handed: the
+  program omits `key` from the parts of a message that it reports in a
+  run other than the run the message was taken into.
 - **Whole, and not a delta.** A user part is the whole block. It is
   not sent in pieces.
 - **A message is its run of parts.** The parts of one message are

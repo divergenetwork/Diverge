@@ -158,7 +158,8 @@ follows the finish.
   its `type` the block's kind — `user_text_content`,
   `user_image_content`, `user_audio_content`, `user_resource`,
   `user_resource_link` — each carrying the message's `key` as the
-  enqueue gave it, consecutive in the message's order. The first
+  enqueue gave it, where the chunk has the member `key`, consecutive
+  in the message's order. The first
   chunks the server sends after the id are the user parts of the
   message the loop started on, or of every message it started on,
   in the order sent. A structured decision of the client's lands as
