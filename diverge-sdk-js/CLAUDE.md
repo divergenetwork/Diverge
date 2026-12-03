@@ -171,7 +171,7 @@ importing it, `daemon.endpoints.accounts.get.client.execute(handle, { account: {
 
 ## Two handles, one seam
 
-`wire.client.dial(address, authenticator)` makes a handle
+`wire.client.dial.dial(address, authenticator)` makes a handle
 over a real WebSocket, after the handshake — three auth frames: this
 end's one-time key, public key and token, the daemon's one-time key,
 public key, token and signature, and this end's signature, each

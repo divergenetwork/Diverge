@@ -25,7 +25,7 @@ ESM only; Node 22.18 or later, or any runtime with a global
 A handle is where requests go. There are two makers, and nothing
 above them tells the difference.
 
-**Over the wire.** `wire.client.dial(address, authenticator, daemon.endpoints.cancels)` opens a
+**Over the wire.** `wire.client.dial.dial(address, authenticator, daemon.endpoints.cancels)` opens a
 WebSocket to the daemon — `ws://<address>/` when the address carries
 no scheme, port 14980 by default — makes the handshake, and returns a
 handle that speaks the protocol itself. This is the handle for Node,
@@ -90,7 +90,7 @@ tauri::Builder::default()
 ```
 
 The page dials and learns how the link stands with
-`wire.proxy.status(transport)`, and dials again after the connection
+`wire.proxy.link.status(transport)`, and dials again after the connection
 ended with `wire.proxy.reset(transport)`. Above the handle, the two
 makers behave the same: when the connection ends, every open stream
 fails with `closed` and every later send with a `connection` send
@@ -122,7 +122,7 @@ an answer.
 ```ts
 import { daemon, shared, wire } from "@diverge/sdk";
 
-const { handle } = await wire.client.dial("127.0.0.1:" + daemon.DEFAULT_PORT, authenticator, daemon.endpoints.cancels);
+const { handle } = await wire.client.dial.dial("127.0.0.1:" + daemon.DEFAULT_PORT, authenticator, daemon.endpoints.cancels);
 
 // One answer.
 const answer = await daemon.endpoints.accounts.get.client.execute(handle, { account: { issuer: "https://auth.example.com", subject: "ci" } });

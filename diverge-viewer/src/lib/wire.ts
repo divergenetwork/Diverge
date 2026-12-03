@@ -24,7 +24,7 @@ export type WireStatus = wire.proxy.WireStatus;
 
 /** The link's own commands: how it stands, and dial again now. */
 export const link = {
-  status: () => wire.proxy.status(transport),
+  status: () => wire.proxy.link.status(transport),
   reset: () => wire.proxy.reset(transport),
 };
 
