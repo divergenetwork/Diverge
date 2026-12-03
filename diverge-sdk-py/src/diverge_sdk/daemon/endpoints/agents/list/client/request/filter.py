@@ -1,0 +1,64 @@
+"""What narrows a list of agents."""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+from pydantic import Field
+
+from diverge_sdk._model import Model, is_empty, is_none
+from diverge_sdk.daemon.creator import Creator
+from diverge_sdk.shared.permission.agents.key import Key
+
+from .active import Active
+
+__all__ = ["Filter"]
+
+
+class Filter(Model):
+    """The filter over agents: every member optional, and every one given
+    a condition an agent passes or does not. In a list request it is
+    flattened into the request and narrows what the daemon sends; in a
+    grant's `within` it is read as a test (`agents` and `names` name
+    records, `all_tags` and `any_tags` are the tags, every other member
+    narrows). A filter with no member given passes every agent.
+
+    A member that lists candidates matches an agent that is any one of
+    them, or was made by any one of them; `all_tags` an agent that
+    carries every one of them, `any_tags` one that carries any one of
+    them. An empty list is absent, and matches every agent."""
+
+    agents: list[Key] = Field(default_factory=list, exclude_if=is_empty)
+    """Exactly these agents, each by what names it once and for all: the
+    template it was made from and its index. See
+    `shared.permission.agents.Key`. Absent when empty, and then any
+    agent."""
+    names: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    """Any one of these names, as a create gave them."""
+    templates: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    """Made from any one of these templates, by id."""
+    creators: list[Creator] = Field(default_factory=list, exclude_if=is_empty)
+    """Made by any one of these, directly: see `daemon.creator.Creator`.
+    Absent when empty, and then made by anybody."""
+    active: Active | None = Field(default=None, exclude_if=is_none)
+    """Whether active (working, a loop running) now, `True`, or not,
+    `False`, or ever: `"ever"`, active at some time, or `"never"`, the
+    agents that have never run a loop. See `Active`. Absent, any."""
+    deployed: bool | None = Field(default=None, exclude_if=is_none)
+    """Whether deployed (its container up), `True`, or not, `False`;
+    absent, either."""
+    dependency_tool_templates: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    """Depending on any one of these dependency tool templates, by id: an
+    agent whose LAST registration declared one of them, as its
+    `dependencies` say. Absent when empty, and then whatever it depends
+    on, or nothing."""
+    all_tags: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    """Every one of these among the agent's tags, as `tag` put them.
+    Absent when empty, and then any tags."""
+    any_tags: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    """Any one of these among the agent's tags; with `all_tags`, both
+    hold. Absent when empty, and then any tags."""
+    created_from: datetime | None = Field(default=None, exclude_if=is_none)
+    """The earliest `created` to list, inclusive; absent, no earliest."""
+    created_to: datetime | None = Field(default=None, exclude_if=is_none)
+    """The latest `created` to list, inclusive; absent, no latest."""

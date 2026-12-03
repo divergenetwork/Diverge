@@ -1,0 +1,32 @@
+"""Agent templates: what an agent is made from, held by its hash.
+
+The shape and the id are the daemon's one `daemon.template`, typed
+`"agent"` here: everything about an agent that is not its name, not the
+provider it runs on and not its own mounts. A caller makes one with
+`create` and names it afterwards by its id, so the same template made
+twice is one template; an agent is created from a template by that id,
+with a name, a provider and mounts of its own; `get` answers one by id;
+`list` lists them, narrowed, with their tags and the tools attached to
+them; `delete` removes one no agent was made from, its attachments with
+it; `tag` and `untag` change a template's tags, which are the caller's
+and not in the template's hash. A tool attached to a template, by
+`standalone_tools.attach_agent_template`, is every agent's that is made
+from it."""
+
+from typing import TYPE_CHECKING
+
+from diverge_sdk._lazy import submodules
+
+from .agent_type import *  # noqa: F403
+
+if TYPE_CHECKING:
+    from . import (
+        create as create,
+        delete as delete,
+        get as get,
+        list as list,
+        tag as tag,
+        untag as untag,
+    )
+
+__getattr__, __dir__ = submodules(__name__, ('create', 'delete', 'get', 'list', 'tag', 'untag', ))
