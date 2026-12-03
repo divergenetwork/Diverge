@@ -28,16 +28,16 @@ class Filter(Model):
     carries every one of them, `any_tags` one that carries any one of
     them. An empty list is absent, and matches every agent."""
 
-    agents: list[Key] = Field(default_factory=list, exclude_if=is_empty)
+    agents: list[Key] = Field(default_factory=list[Key], exclude_if=is_empty)
     """Exactly these agents, each by what names it once and for all: the
     template it was made from and its index. See
     `shared.permission.agents.Key`. Absent when empty, and then any
     agent."""
-    names: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    names: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Any one of these names, as a create gave them."""
-    templates: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    templates: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Made from any one of these templates, by id."""
-    creators: list[Creator] = Field(default_factory=list, exclude_if=is_empty)
+    creators: list[Creator] = Field(default_factory=list[Creator], exclude_if=is_empty)
     """Made by any one of these, directly: see `daemon.creator.Creator`.
     Absent when empty, and then made by anybody."""
     active: Active | None = Field(default=None, exclude_if=is_none)
@@ -47,15 +47,15 @@ class Filter(Model):
     deployed: bool | None = Field(default=None, exclude_if=is_none)
     """Whether deployed (its container up), `True`, or not, `False`;
     absent, either."""
-    dependency_tool_templates: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    dependency_tool_templates: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Depending on any one of these dependency tool templates, by id: an
     agent whose LAST registration declared one of them, as its
     `dependencies` say. Absent when empty, and then whatever it depends
     on, or nothing."""
-    all_tags: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    all_tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Every one of these among the agent's tags, as `tag` put them.
     Absent when empty, and then any tags."""
-    any_tags: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    any_tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Any one of these among the agent's tags; with `all_tags`, both
     hold. Absent when empty, and then any tags."""
     created_from: datetime | None = Field(default=None, exclude_if=is_none)

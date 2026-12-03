@@ -67,7 +67,7 @@ class Agent(Model):
     """The `logs_index` of its latest log item: how long its log is, and
     where a read that wants only what comes next starts. `0` for an
     empty log."""
-    tools: list[daemon_key.Tool] = Field(default_factory=list, exclude_if=is_empty)
+    tools: list[daemon_key.Tool] = Field(default_factory=list[daemon_key.Tool], exclude_if=is_empty)
     """The standalone tools and the connected standalone tools it has:
     those attached to it directly, in the order they were attached, then
     those attached to its template, in theirs, one it has both ways once,
@@ -76,16 +76,16 @@ class Agent(Model):
     index), with its name beside when it has one; absent for an agent
     with none. The two tools lists report the same attachments from the
     other side."""
-    dependencies: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    dependencies: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """The dependency templates its LAST registration declared, by id, in
     the order it first declared them, each once: what it depends on now,
     as `dependency_tools` lists the same attachments from the other side.
     A registration replaces them whole. Absent when empty."""
-    permissions: list[Grant] = Field(default_factory=list, exclude_if=is_empty)
+    permissions: list[Grant] = Field(default_factory=list[Grant], exclude_if=is_empty)
     """What its container declared it may ask of the daemon, at its
     registration when it last started: see `Grant`. Declared anew at
     every start, so it changes as the image does. Absent when empty."""
-    tags: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Its tags, sorted bytewise: what `tag` put on it and `untag` has
     not taken off. Absent when empty."""
 
