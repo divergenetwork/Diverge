@@ -1,6 +1,7 @@
 // What becomes of a change to a volume.
 
 import { z } from "zod";
+import { PostcardError, type Reader, type Writer } from "../postcard.js";
 
 /**
  * What becomes of a change to a volume — kept, discarded, or never
@@ -15,3 +16,19 @@ import { z } from "zod";
  */
 export const Mode = z.enum(["persistent", "ephemeral", "read_only"]);
 export type Mode = z.infer<typeof Mode>;
+
+const MODES: readonly Mode[] = ["persistent", "ephemeral", "read_only"];
+
+/** A mode as postcard writes it: its discriminant, one varint — `0`, `1`, `2`. */
+export function writeMode(writer: Writer, mode: Mode): void {
+  writer.varint(MODES.indexOf(mode));
+}
+
+/** A mode out of postcard: a discriminant that is none of the three is the `varint` error. */
+export function readMode(reader: Reader): Mode {
+  const mode = MODES[reader.varint()];
+  if (mode === undefined) {
+    throw new PostcardError("varint");
+  }
+  return mode;
+}

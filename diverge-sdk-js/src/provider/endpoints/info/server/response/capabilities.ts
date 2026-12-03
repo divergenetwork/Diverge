@@ -3,6 +3,9 @@
 
 import { z } from "zod";
 import { ConnectionsCapabilities } from "./connections_capabilities.js";
+import { ContainersCapabilities } from "./containers_capabilities.js";
+import { ImagesCapabilities } from "./images_capabilities.js";
+import type { Mode } from "../../../volumes/mode.js";
 import { DiscoveryCapabilities } from "./discovery_capabilities.js";
 import { ExposeCapabilities } from "./expose_capabilities.js";
 import { MessagesCapabilities } from "./messages_capabilities.js";
@@ -28,9 +31,7 @@ export const Capabilities = z.looseObject({
    * answers that channel of a run with a count of bytes; absent,
    * `false`, and the channel answers `Unsupported`.
    */
-  containers: z
-    .looseObject({ platforms: z.array(z.string()).min(1), memory_usage: z.boolean().optional(), disk_usage: z.boolean().optional() })
-    .optional(),
+  containers: ContainersCapabilities.optional(),
   /**
    * What the provider does with images. `store`: it keeps the Store
    * for its callers, their images by digest, and the object's `build`,
@@ -39,14 +40,7 @@ export const Capabilities = z.looseObject({
    * Store endpoint answers `Unsupported`. `registries`: the registries
    * it pulls from, each a host; absent, none.
    */
-  images: z
-    .looseObject({
-      store: z
-        .looseObject({ build: z.looseObject({ platforms: z.array(z.string()).min(1) }).optional() })
-        .optional(),
-      registries: z.array(z.string()).optional(),
-    })
-    .optional(),
+  images: ImagesCapabilities.optional(),
   /** What may be done with a volume in the `persistent` mode. Absent, the mode is not kept. */
   volumes_persistent: VolumeCapabilities.optional(),
   /** What may be done with a volume in the `ephemeral` mode. */
@@ -64,9 +58,24 @@ export const Capabilities = z.looseObject({
 });
 export type Capabilities = z.infer<typeof Capabilities>;
 
-/** Whether the provider keeps volumes at all: any mode among the three. */
+/** Whether the provider keeps volumes at all: any mode among the three. `false` is every volume endpoint answering `Unsupported`. */
 export function volumes(capabilities: Capabilities): boolean {
   return [capabilities.volumes_persistent, capabilities.volumes_ephemeral, capabilities.volumes_read_only].some(
     (mode) => mode !== undefined && kept(mode),
   );
+}
+
+/**
+ * What may be done with a volume of `mode` here: `undefined` for a
+ * mode the provider keeps no volumes in — its object absent, or every
+ * member `false`.
+ */
+export function volume(capabilities: Capabilities, mode: Mode): VolumeCapabilities | undefined {
+  const object =
+    mode === "persistent"
+      ? capabilities.volumes_persistent
+      : mode === "ephemeral"
+        ? capabilities.volumes_ephemeral
+        : capabilities.volumes_read_only;
+  return object !== undefined && kept(object) ? object : undefined;
 }

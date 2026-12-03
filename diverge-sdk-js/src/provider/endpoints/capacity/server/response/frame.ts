@@ -1,6 +1,8 @@
 // What a server's response frame carries for a capacity request.
 
 import { z } from "zod";
+import { jsonOf } from "../../../../../wire/decode.js";
+import { json } from "../../../../../wire/encode.js";
 
 /**
  * How much the caller may still use: five counts of bytes, each the
@@ -27,3 +29,13 @@ export const Frame = z.looseObject({
   fuse_disk: z.number().int().nonnegative(),
 });
 export type Frame = z.infer<typeof Frame>;
+
+/** The struct as JSON, and nothing in front of it. */
+export function encode(frame: Frame): Uint8Array {
+  return json(frame);
+}
+
+/** The frame out of its payload: the JSON, parsed by the schema. */
+export function decode(bytes: Uint8Array): Frame {
+  return Frame.parse(jsonOf(bytes));
+}

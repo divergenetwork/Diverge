@@ -2,6 +2,8 @@
 
 import { z } from "zod";
 import { Capabilities } from "./capabilities.js";
+import { jsonOf } from "../../../../../wire/decode.js";
+import { json } from "../../../../../wire/encode.js";
 
 /**
  * What the provider says it is: the revision of the specification it
@@ -18,3 +20,13 @@ export const Frame = z.looseObject({
   capabilities: Capabilities.optional(),
 });
 export type Frame = z.infer<typeof Frame>;
+
+/** The struct as JSON, and nothing in front of it. */
+export function encode(frame: Frame): Uint8Array {
+  return json(frame);
+}
+
+/** The frame out of its payload: the JSON, parsed by the schema. */
+export function decode(bytes: Uint8Array): Frame {
+  return Frame.parse(jsonOf(bytes));
+}
