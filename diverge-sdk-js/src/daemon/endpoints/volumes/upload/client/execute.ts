@@ -7,6 +7,9 @@ import * as request from "./request/index.js";
 import * as channel_request from "../server/channel_request/index.js";
 import * as response from "../server/response/index.js";
 
+/** An upload that produced no answer: `daemon.client.upload.UploadError`. */
+export { UploadError } from "../../../../../daemon/client/upload.js";
+
 /**
  * Send the request, answer every content channel the daemon opens
  * from `source` — asked with the file's path as the request named

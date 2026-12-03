@@ -16,3 +16,4 @@ export * as tag from "./tag/index.js";
 export * as untag from "./untag/index.js";
 export * from "./id.js";
 export * from "./routes.js";
+export * from "./daemon.js";

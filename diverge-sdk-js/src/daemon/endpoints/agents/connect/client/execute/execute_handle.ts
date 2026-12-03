@@ -25,7 +25,7 @@ import * as channel_response from "../../server/channel_response/index.js";
 export type End = "finished" | "closed";
 
 /** The agent's tools' notifications, for as long as the channel lives. */
-export type NotificationsStream = ChannelStream<Notification, ErrorData>;
+export type McpNotificationsStream = ChannelStream<Notification, ErrorData>;
 
 /**
  * A connected agent, held open: the channels this side opens on the
@@ -82,7 +82,7 @@ export class ExecuteHandle {
   }
 
   /** Everything the agent's tools say on their own account, for as long as the channel lives. */
-  async notifications(): Promise<NotificationsStream> {
+  async notifications(): Promise<McpNotificationsStream> {
     let channel;
     try {
       channel = await this.#handle.sendChannelRequest(this.scope, channel_request.encode("mcp_notifications"));

@@ -10,6 +10,7 @@
 
 export * from "./mode.js";
 export * from "./container.js";
+export * from "./holder.js";
 export * from "./connection.js";
 export * as get from "./get/index.js";
 export * as list from "./list/index.js";

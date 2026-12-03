@@ -4,7 +4,7 @@
 import { CHUNK_SIZE } from "../../../../../index.js";
 import { decodeServerFrame } from "../../../../../wire/frame/server.js";
 import type { Handle, Scope } from "../../../../../wire/client/index.js";
-import { ExecuteStream } from "../../../../../daemon/client/stream.js";
+import * as stream from "../../../../../daemon/client/stream.js";
 import { open } from "../../../../../daemon/client/one_shot.js";
 import * as manifest from "../../../../../shared/containers/oci/manifest/response/frame.js";
 import type * as prove from "../../../../../shared/containers/oci/prove/request/request.js";
@@ -12,6 +12,12 @@ import type { Image } from "../../../../../shared/containers/request/image.js";
 import * as channel_request from "../server/channel_request/index.js";
 import * as response from "../server/response/index.js";
 import * as request from "./request/index.js";
+
+/** The stream: one item per response, ended by the daemon's finish. */
+export type ExecuteStream = stream.ExecuteStream<response.Frame>;
+
+/** Why the scope did not open: `daemon.client.OpenError`. */
+export { OpenError } from "../../../../../daemon/client/error.js";
 
 /**
  * What a client holds of the image it pushes: the three things a
@@ -47,10 +53,10 @@ export interface OciStore {
  *    push's cancel: the daemon stops it where the cancel arrives, and
  *    the scope's finish ends the serving.
  */
-export async function execute(handle: Handle, frame: request.Frame, store: OciStore): Promise<ExecuteStream<response.Frame>> {
+export async function execute(handle: Handle, frame: request.Frame, store: OciStore): Promise<stream.ExecuteStream<response.Frame>> {
   const scope = await open(handle, frame, request.encode);
   void serve(handle, scope, frame.image, store);
-  return new ExecuteStream(scope, response.decode, true);
+  return new stream.ExecuteStream(scope, response.decode, true);
 }
 
 /** Every channel request the daemon opens on `scope`, each answered on its own, until the scope's requests end. A frame that is not a channel request is passed over. */

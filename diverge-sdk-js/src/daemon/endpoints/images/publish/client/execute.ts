@@ -5,6 +5,12 @@ import * as stream from "../../../../../daemon/client/stream.js";
 import * as request from "./request/index.js";
 import * as response from "../server/response/index.js";
 
+/** The stream: one item per response, ended by the daemon's finish. */
+export type ExecuteStream = stream.ExecuteStream<response.Frame>;
+
+/** Why the scope did not open: `daemon.client.OpenError`. */
+export { OpenError } from "../../../../../daemon/client/error.js";
+
 /**
  * Send the request and hand back the stream of its answers: what
  * happened as it happened — blobs pulled, platforms added, the image

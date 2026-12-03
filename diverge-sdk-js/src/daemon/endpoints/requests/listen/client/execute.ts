@@ -3,13 +3,22 @@
 
 import type { Handle } from "../../../../../wire/client/handle.js";
 import type { Cancel } from "../../../../../daemon/client/cancel.js";
-import { ExecuteStream, executeCancellable } from "../../../../../daemon/client/stream.js";
+import * as stream from "../../../../../daemon/client/stream.js";
 import { unary } from "../../../../../provider/endpoints/containers/client/unary.js";
+
+/** An answer that was not put, or whose delivery was not read: the provider readers' `UnaryError`, which `respond` rejects with. None says the answer was not taken: only the channel response says that. */
+export { UnaryError as RespondError } from "../../../../../provider/endpoints/containers/client/error.js";
 import type { RequestId } from "../../id.js";
 import * as channel_request from "./channel_request/index.js";
 import * as request from "./request/index.js";
 import * as channel_response from "../server/channel_response/index.js";
 import * as response from "../server/response/index.js";
+
+/** The stream: one item per response, ended by the daemon's finish. */
+export type ExecuteStream = stream.ExecuteStream<response.Frame>;
+
+/** Why the scope did not open: `daemon.client.OpenError`. */
+export { OpenError } from "../../../../../daemon/client/error.js";
 
 /**
  * What a listener does on its open listen: answer a request, and stop
@@ -48,7 +57,7 @@ export class Responder {
  * — each `request` and each `withdrawn`, or the one refusal — and the
  * `Responder` it answers and ends it with.
  */
-export async function execute(handle: Handle, frame: request.Frame): Promise<[ExecuteStream<response.Frame>, Responder]> {
-  const [stream, cancel] = await executeCancellable(handle, frame, request.encode, response.decode);
-  return [stream, new Responder(handle, cancel)];
+export async function execute(handle: Handle, frame: request.Frame): Promise<[stream.ExecuteStream<response.Frame>, Responder]> {
+  const [listened, cancel] = await stream.executeCancellable(handle, frame, request.encode, response.decode);
+  return [listened, new Responder(handle, cancel)];
 }

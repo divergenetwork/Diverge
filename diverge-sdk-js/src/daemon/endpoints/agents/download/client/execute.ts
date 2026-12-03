@@ -5,6 +5,15 @@ import * as stream from "../../../../../daemon/client/stream.js";
 import * as request from "./request/index.js";
 import * as response from "../server/response/index.js";
 
+/** The stream: one item per response, ended by the daemon's finish. */
+export type ExecuteStream = stream.ExecuteStream<response.Item>;
+
+/** Why the scope did not open: `daemon.client.OpenError`. */
+export { OpenError } from "../../../../../daemon/client/error.js";
+
+/** One response of the download, its chunk with its bytes: the response's own `Item`. */
+export type Item = response.Item;
+
 /**
  * Open the download and hand back its stream, without reading
  * anything: the daemon's first frame is the stream's, each item a

@@ -27,7 +27,7 @@ import type { Connected } from "../../server/response/connected.js";
 export type End = "finished" | "closed";
 
 /** The tool's notifications, for as long as the channel lives. */
-export type NotificationsStream = ChannelStream<Notification, ErrorData>;
+export type McpNotificationsStream = ChannelStream<Notification, ErrorData>;
 
 /**
  * A connected tool, held open: what the daemon told of it, and the
@@ -90,7 +90,7 @@ export class ExecuteHandle {
   }
 
   /** Everything the tool says on its own account, for as long as the channel lives. */
-  async notifications(): Promise<NotificationsStream> {
+  async notifications(): Promise<McpNotificationsStream> {
     let channel;
     try {
       channel = await this.#handle.sendChannelRequest(this.scope, channel_request.encode("mcp_notifications"));

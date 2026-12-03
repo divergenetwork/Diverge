@@ -4,9 +4,15 @@
 import type { Handle } from "../../../../../wire/client/handle.js";
 import type { Cancel } from "../../../../../daemon/client/cancel.js";
 import * as one_shot from "../../../../../daemon/client/one_shot.js";
-import { ExecuteStream, executeCancellable } from "../../../../../daemon/client/stream.js";
+import * as stream from "../../../../../daemon/client/stream.js";
 import * as request from "./request/index.js";
 import * as response from "../server/response/index.js";
+
+/** The stream: one item per response, ended by the daemon's finish. */
+export type ExecuteStream = stream.ExecuteStream<response.Frame>;
+
+/** Why the scope did not open: `daemon.client.OpenError`. */
+export { OpenError } from "../../../../../daemon/client/error.js";
 
 /**
  * Send a request that does not watch and read the daemon's one
@@ -30,6 +36,6 @@ export function execute(handle: Handle, frame: request.Frame): Promise<response.
  * finishes the scope and what was sent before stands; the message
  * itself is not taken back.
  */
-export function watch(handle: Handle, frame: request.Frame): Promise<[ExecuteStream<response.Frame>, Cancel]> {
-  return executeCancellable(handle, frame, request.encode, response.decode);
+export function watch(handle: Handle, frame: request.Frame): Promise<[stream.ExecuteStream<response.Frame>, Cancel]> {
+  return stream.executeCancellable(handle, frame, request.encode, response.decode);
 }

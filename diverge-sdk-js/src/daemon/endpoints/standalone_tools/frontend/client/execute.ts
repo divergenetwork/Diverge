@@ -2,11 +2,17 @@
 
 import { SendError } from "../../../../../wire/client/error.js";
 import type { Handle } from "../../../../../wire/client/handle.js";
-import { ExecuteStream } from "../../../../../daemon/client/stream.js";
+import * as stream from "../../../../../daemon/client/stream.js";
 import { open } from "../../../../../daemon/client/one_shot.js";
 import * as request from "./request/index.js";
 import * as channel_request from "./channel_request/index.js";
 import * as response from "../server/response/index.js";
+
+/** The stream: one item per response, ended by the daemon's finish. */
+export type ExecuteStream = stream.ExecuteStream<response.Item>;
+
+/** Why the scope did not open: `daemon.client.OpenError`. */
+export { OpenError } from "../../../../../daemon/client/error.js";
 
 /**
  * Send the request and hand back its answer — each item a
@@ -14,9 +20,9 @@ import * as response from "../server/response/index.js";
  * writes its body and cancels it. Leaving the stream early lets go of it,
  * which sends its cancel: the daemon drops the request.
  */
-export async function execute(handle: Handle, frame: request.Frame): Promise<[ExecuteStream<response.Item>, Frontend]> {
+export async function execute(handle: Handle, frame: request.Frame): Promise<[stream.ExecuteStream<response.Item>, Frontend]> {
   const scope = await open(handle, frame, request.encode);
-  return [new ExecuteStream(scope, response.decode), new Frontend(handle, scope.scope)];
+  return [new stream.ExecuteStream(scope, response.decode), new Frontend(handle, scope.scope)];
 }
 
 /**

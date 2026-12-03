@@ -2,12 +2,18 @@
 
 import { SendError } from "../../../../../wire/client/error.js";
 import type { Handle } from "../../../../../wire/client/handle.js";
-import { ExecuteStream } from "../../../../../daemon/client/stream.js";
+import * as stream from "../../../../../daemon/client/stream.js";
 import { open } from "../../../../../daemon/client/one_shot.js";
 import type { Open } from "../../../../../shared/containers/terminal/open/open.js";
 import * as request from "./request/index.js";
 import * as channel_request from "./channel_request/index.js";
 import * as response from "../server/response/index.js";
+
+/** The stream: one item per response, ended by the daemon's finish. */
+export type ExecuteStream = stream.ExecuteStream<response.Item>;
+
+/** Why the scope did not open: `daemon.client.OpenError`. */
+export { OpenError } from "../../../../../daemon/client/error.js";
 
 /**
  * Send the request and hand back the terminal's output — each item a
@@ -15,9 +21,9 @@ import * as response from "../server/response/index.js";
  * writes its stdin, resizes it and closes it. Leaving the stream early
  * lets go of it, which sends its close: the daemon kills the shell.
  */
-export async function execute(handle: Handle, frame: request.Frame): Promise<[ExecuteStream<response.Item>, Terminal]> {
+export async function execute(handle: Handle, frame: request.Frame): Promise<[stream.ExecuteStream<response.Item>, Terminal]> {
   const scope = await open(handle, frame, request.encode);
-  return [new ExecuteStream(scope, response.decode), new Terminal(handle, scope.scope)];
+  return [new stream.ExecuteStream(scope, response.decode), new Terminal(handle, scope.scope)];
 }
 
 /**

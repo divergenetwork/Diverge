@@ -1,7 +1,8 @@
 // One piece of one file, and which file.
 
 import { z } from "zod";
-import { DecodeError, jsonOf } from "../../wire/decode.js";
+import { jsonOf } from "../../wire/decode.js";
+import { Error } from "../../shared/error.js";
 
 /**
  * A chunk as JSON writes it: the path, and how many bytes, never
@@ -33,22 +34,62 @@ export interface Chunk {
 }
 
 /**
+ * The schema of a download's answer as JSON writes it — the shape the
+ * four download response frames share: `"not_found"`, `"forbidden"`,
+ * `{"error":…}`, or `{"chunk":{"path":…,"bytes":…}}` — and, for a
+ * volume's, which may be `held`, `"held"` among them.
+ */
+export function answerSchema(held: boolean) {
+  return z.union([
+    z.literal("not_found"),
+    z.literal("forbidden"),
+    ...(held ? [z.literal("held")] : []),
+    z.strictObject({ error: Error }),
+    z.strictObject({ chunk: ChunkJson }),
+  ]);
+}
+
+/** Which way a chunk could not be read. */
+export type ChunkErrorKind = "short" | "path";
+
+/**
+ * A chunk that could not be read: fewer bytes than the length prefix,
+ * or than the path it counts (`short`); or a path that did not parse
+ * as a JSON array of strings (`path`), the parse's failure the cause.
+ */
+export class ChunkError extends globalThis.Error {
+  /** Which. */
+  readonly kind: ChunkErrorKind;
+
+  constructor(kind: ChunkErrorKind, cause?: unknown) {
+    super(kind === "short" ? "download chunk is shorter than its path" : "download chunk path did not parse", cause === undefined ? undefined : { cause });
+    this.name = "ChunkError";
+    this.kind = kind;
+  }
+}
+
+/**
  * A chunk out of its wire bytes: a `u32`, big-endian, then that many
  * bytes of JSON — the path as an array of strings — then the body,
  * raw to the end of the payload. Fewer bytes than the length counts,
- * or a path that is not an array of strings, is the `DecodeError`.
+ * or a path that is not an array of strings, is the `ChunkError`.
  */
 export function decode(bytes: Uint8Array): Chunk {
   if (bytes.length < 4) {
-    throw new DecodeError("body");
+    throw new ChunkError("short");
   }
   const length = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0, false);
   if (bytes.length < 4 + length) {
-    throw new DecodeError("body");
+    throw new ChunkError("short");
   }
-  const parsed = z.array(z.string()).safeParse(jsonOf(bytes.subarray(4, 4 + length)));
+  let parsed;
+  try {
+    parsed = z.array(z.string()).safeParse(jsonOf(bytes.subarray(4, 4 + length)));
+  } catch (cause) {
+    throw new ChunkError("path", cause);
+  }
   if (!parsed.success) {
-    throw new DecodeError("body", undefined, parsed.error);
+    throw new ChunkError("path", parsed.error);
   }
   return { path: parsed.data, body: bytes.subarray(4 + length) };
 }

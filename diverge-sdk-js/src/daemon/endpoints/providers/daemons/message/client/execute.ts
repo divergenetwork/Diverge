@@ -6,6 +6,9 @@ import * as pending from "../../../../../../daemon/client/pending.js";
 import * as request from "./request/index.js";
 import * as response from "../server/response/index.js";
 
+/** Why the scope did not open: `daemon.client.OpenError`. */
+export { OpenError } from "../../../../../../daemon/client/error.js";
+
 /**
  * Send the message and hand back its pending answer: `wait` reads the
  * daemon's one answer when the message's fate is known, or `null` for
