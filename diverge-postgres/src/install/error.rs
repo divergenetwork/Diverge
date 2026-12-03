@@ -22,6 +22,13 @@ pub enum Error {
     /// The archive could not be extracted, or the `initdb` that proves
     /// an extraction failed, every time it was tried.
     Extract(postgresql_embedded::Error),
+    /// The archive baked into this program is not the version it was
+    /// built to carry: the build's pin did not reach the archive.
+    /// Nothing was extracted and nothing was started.
+    Baked {
+        /// The version the archive is.
+        found: String,
+    },
 }
 
 impl fmt::Display for Error {
@@ -30,6 +37,11 @@ impl fmt::Display for Error {
             Error::Io { path, source } => write!(f, "`{}` could not be used: {source}", path.display()),
             Error::Lock(error) => write!(f, "the install lock could not be taken: {error}"),
             Error::Extract(error) => write!(f, "the Postgres binaries could not be extracted: {error}"),
+            Error::Baked { found } => write!(
+                f,
+                "this program was built to carry PostgreSQL {} and carries {found}: it was built wrongly, and starts nothing",
+                crate::POSTGRESQL
+            ),
         }
     }
 }
@@ -40,6 +52,7 @@ impl std::error::Error for Error {
             Error::Io { source, .. } => Some(source),
             Error::Lock(error) => Some(error),
             Error::Extract(error) => Some(error),
+            Error::Baked { .. } => None,
         }
     }
 }

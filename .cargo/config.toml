@@ -1,3 +1,17 @@
+# The PostgreSQL that `diverge-postgres` bakes in, for EVERY build of
+# this workspace: a release's, an install from source, a `cargo check`.
+# `postgresql_embedded` reads it when it is compiled, and left unset it
+# takes whatever upstream published last — which is how a build from
+# source came to carry 19 while every release carried 18.7, and a
+# cluster made by the one could not be opened by the other. It is
+# stated a second time in `diverge-postgres/build.rs`, which refuses to
+# build with any other value, and a third in the release workflow,
+# which builds tags that predate this file. All three move together, in
+# one commit, and never across a major version without a plan for the
+# clusters already made: see `diverge-postgres/build.rs`.
+[env]
+POSTGRESQL_VERSION = "=18.7.0"
+
 [target.x86_64-unknown-linux-musl]
 linker = "rust-lld"
 

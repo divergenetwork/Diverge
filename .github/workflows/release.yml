@@ -68,6 +68,12 @@ name: Release
 #   without a plan for the data already out there. 18.7.0 is the first
 #   upstream release with a build for Windows on ARM.
 #
+#   The same version is stated in the workspace's .cargo/config.toml,
+#   which is what every build made in the workspace takes it from, and
+#   in diverge-postgres/build.rs, which refuses to build with another.
+#   It is repeated here for the tags that predate that file. The three
+#   move together, in one commit.
+#
 # RUNNERS (looked up 2026-11-16; github.com/actions/runner-images)
 #
 #   • Each platform builds on the image GitHub's `-latest` label names

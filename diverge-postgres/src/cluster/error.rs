@@ -30,6 +30,16 @@ pub enum Error {
     },
     /// `initdb` did not finish in time.
     Timeout,
+    /// The cluster was made by another major version of PostgreSQL
+    /// than this program carries, or does not say which made it.
+    /// Nothing was stopped, started or changed.
+    Version {
+        /// The cluster's data directory.
+        data: PathBuf,
+        /// The major version the cluster says made it; empty where it
+        /// says none.
+        cluster: String,
+    },
 }
 
 impl fmt::Display for Error {
@@ -40,6 +50,15 @@ impl fmt::Display for Error {
             Error::Spawn(error) => write!(f, "initdb could not be started: {error}"),
             Error::Initdb { status, stderr } => write!(f, "initdb failed, {status}: {}", stderr.trim_end()),
             Error::Timeout => write!(f, "initdb did not finish in time"),
+            Error::Version { data, cluster } => {
+                let made = if cluster.is_empty() { "a PostgreSQL it does not name".to_string() } else { format!("PostgreSQL {cluster}") };
+                write!(
+                    f,
+                    "the cluster at `{}` was made by {made}, and this program carries PostgreSQL {}: a cluster is opened only by the major version that made it. Nothing was changed. Run the diverge-postgres that carries that version, or move the data to this one with a dump and a restore",
+                    data.display(),
+                    crate::POSTGRESQL
+                )
+            }
         }
     }
 }
@@ -49,7 +68,7 @@ impl std::error::Error for Error {
         match self {
             Error::Io { source, .. } => Some(source),
             Error::Spawn(error) => Some(error),
-            Error::EmptyPassword(_) | Error::Initdb { .. } | Error::Timeout => None,
+            Error::EmptyPassword(_) | Error::Initdb { .. } | Error::Timeout | Error::Version { .. } => None,
         }
     }
 }

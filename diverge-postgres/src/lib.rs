@@ -46,6 +46,12 @@
 //! [`postgres_supervisor`](diverge_sdk::postgres_supervisor), so the
 //! daemon that starts it names them from the same place.
 
+/// The PostgreSQL this program carries, as `18.7.0`: the one version
+/// it may be built with — see the crate's `build.rs` — and so the
+/// archive [`install`] expects to find baked in, and the major version
+/// of every cluster [`cluster`] lets it open.
+pub const POSTGRESQL: &str = env!("DIVERGE_POSTGRESQL_VERSION");
+
 pub mod arguments;
 pub mod cluster;
 pub mod install;

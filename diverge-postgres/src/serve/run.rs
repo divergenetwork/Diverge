@@ -18,7 +18,7 @@ use crate::postmaster;
 /// signal, or the postmaster's own exit.
 ///
 /// In order: the directory made, [`install::ensure`], the init lock, [`cluster::password`],
-/// [`cluster::init`], [`postmaster::stop`] of whatever the last start
+/// [`cluster::same_major`], [`cluster::init`], [`postmaster::stop`] of whatever the last start
 /// left, [`postmaster::start`], [`postmaster::ready`] — a postmaster
 /// that does not become ready is stopped again before the error is
 /// returned — the lock let go, the [`Ready`] line on stdout, and the
@@ -31,6 +31,10 @@ pub async fn run(root: PathBuf, max_connections: u32) -> Result<(), Error> {
     let binaries = install::ensure(&bin).await?;
     let turn = file_lock::wait_exclusive(bin.join("locks").join("init.lock")).await.map_err(Error::Lock)?;
     let password = cluster::password(&dir).await?;
+    // A cluster another major version made is refused here, before
+    // the postmaster the last start left is stopped and before one is
+    // started.
+    cluster::same_major(&dir).await?;
     cluster::init(&dir, &binaries).await?;
     let data = dir.join(cluster::DATA);
     postmaster::stop(&binaries, &data).await?;

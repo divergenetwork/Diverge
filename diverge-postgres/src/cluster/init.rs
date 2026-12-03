@@ -14,7 +14,7 @@ use crate::install::{self, Binaries};
 pub const DATA: &str = "data";
 
 /// The marker beside it that says `initdb` finished.
-const READY: &str = "data.ready";
+pub(super) const READY: &str = "data.ready";
 
 /// How long `initdb` may take. It routinely takes ten to thirty
 /// seconds on a slow disk, and much longer under a virus scanner.

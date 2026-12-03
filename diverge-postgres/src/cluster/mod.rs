@@ -9,6 +9,8 @@
 //! not in it, since `initdb` refuses a directory that is not empty.
 //! A data directory without its marker is an initialization that did
 //! not finish, and is thrown away as a partial extraction is.
+//! [`same_major`] refuses a cluster that another major version of
+//! PostgreSQL made, before anything is stopped or started.
 //!
 //! Its own files are flattened into it, so everything is named
 //! through this module and not through the file it lives in.
@@ -16,7 +18,9 @@
 mod error;
 mod init;
 mod password;
+mod version;
 
 pub use error::*;
 pub use init::*;
 pub use password::*;
+pub use version::*;

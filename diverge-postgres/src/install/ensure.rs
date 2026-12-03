@@ -37,6 +37,12 @@ pub async fn ensure(bin: &Path) -> Result<Binaries, Error> {
         source,
     })?;
     let home = installed_home(bin);
+    // The archive is the version the build pinned, or nothing is
+    // started: see the crate's `build.rs`, rule 3.
+    let found = home.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+    if found != crate::POSTGRESQL {
+        return Err(Error::Baked { found });
+    }
     let marker = home.join(COMPLETE);
     if tokio::fs::try_exists(&marker).await.unwrap_or(false) {
         return Ok(Binaries::new(home));
