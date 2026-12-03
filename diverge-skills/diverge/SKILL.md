@@ -166,7 +166,9 @@ the working directory is not a root: it is where an image's source keeps its `DI
     with the user before a delete they did not ask for.
 11. **Never print or store credentials.** A credential an image needs is a member of a template's
     `arguments`, and a token goes in on stdin or in a body. Ask for a template with `"arguments": false`
-    unless you need the arguments; no command prints a token, and you should not echo one either.
+    unless you need the arguments. Two commands print a token on purpose (`diverge identities token` and
+    `diverge identity.diverge.network accounts token`, see `diverge-config`): pass what they print straight
+    into the command that needs it, and never echo it or write it to a file or a log.
 12. **Lists end; watches do not.** A command with `--watch`, or a `logs` body with `"watch": true`, runs until
     you end it. Give it `--timeout` or run it in the background.
 

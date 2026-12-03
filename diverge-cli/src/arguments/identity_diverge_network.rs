@@ -41,6 +41,20 @@ pub enum Accounts {
         /// The account's id at that issuer.
         id: String,
     },
+    /// Print an account's access token, good now, alone on one line:
+    /// what goes after `Authorization: Bearer` in a request made as
+    /// the account. Had as every request made as the account has it —
+    /// under the account's lock, renewed first where it has expired,
+    /// the renewed one written back.
+    Token {
+        /// The account's issuer, by its name.
+        issuer: String,
+        /// The account's id at that issuer.
+        id: String,
+        /// Print the account's ID token in place of its access token.
+        #[arg(long = "id")]
+        id_token: bool,
+    },
     /// An account's username: the first part of every subject it
     /// owns.
     #[command(subcommand)]

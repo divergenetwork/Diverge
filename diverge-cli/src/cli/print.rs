@@ -14,3 +14,13 @@ pub(super) async fn print(lines: &[serde_json::Value]) -> Result<(), Error> {
     }
     stdout.flush().await.map_err(Error::Stdout)
 }
+
+/// `text` as one line on stdout, with nothing around it: what a
+/// command prints that is read whole by a shell's `$(…)` — a token —
+/// and is no JSON.
+pub(super) async fn bare(text: &str) -> Result<(), Error> {
+    let mut stdout = tokio::io::stdout();
+    stdout.write_all(text.as_bytes()).await.map_err(Error::Stdout)?;
+    stdout.write_all(b"\n").await.map_err(Error::Stdout)?;
+    stdout.flush().await.map_err(Error::Stdout)
+}

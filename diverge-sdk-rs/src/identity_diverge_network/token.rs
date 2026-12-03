@@ -30,7 +30,7 @@ impl Accounts {
     ///    token expired with no refresh token to renew it by, a
     ///    renewal the issuer refuses, and one that answers a token no
     ///    better, are [`Error::SignedOut`]. The file is kept.
-    pub(super) async fn token(&self, account: &Account, which: Which) -> Result<String, Error> {
+    pub async fn token(&self, account: &Account, which: Which) -> Result<String, Error> {
         // Rule 1.
         let issuer = issuer(&account.issuer)?;
         if !usable(&account.id) {

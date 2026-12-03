@@ -20,7 +20,8 @@ pub enum Command {
     Run(Run),
     /// Sign in, list or remove an OpenID Connect identity under the
     /// root, the one store of identities every Diverge program on the
-    /// host shares. No command prints a token.
+    /// host shares, or print one's access token: `token` prints a
+    /// token, and no other command does.
     #[command(subcommand)]
     Identities(Identities),
     /// Work on this host's accounts at `identity.diverge.network`,

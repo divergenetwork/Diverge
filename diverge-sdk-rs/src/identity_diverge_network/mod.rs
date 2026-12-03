@@ -57,7 +57,7 @@
 //!    renews it and the other reads what the first wrote.
 //!    [`list`](Accounts::list) reads names and no file, and takes no
 //!    lock.
-//! 7. **A token, good now** — see `token`, the one
+//! 7. **A token, good now** — see [`token`](Accounts::token), the one
 //!    way a token is had from a file. One that has expired — Google's,
 //!    in an hour — is renewed by the account's refresh token, and the
 //!    file rewritten. An account its issuer no longer answers for is

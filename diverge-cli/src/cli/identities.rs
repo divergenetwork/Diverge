@@ -1,12 +1,13 @@
 //! The `identities` command, done.
 
 use std::path::Path;
+use std::time::Duration;
 
 use diverge_sdk::identities::{self, Name};
 use serde_json::json;
 
 use super::Error;
-use super::print::print;
+use super::print::{bare, print};
 use crate::arguments::Identities;
 use crate::detach;
 use crate::ours;
@@ -38,8 +39,18 @@ use crate::ours;
 /// 4. **List.** Every identity, `{"issuer","subject"}`, one line each.
 /// 5. **Remove.** The identity taken out, and its key with it, printed
 ///    as `{"removed":…}`.
+/// 6. **Token.** The identity's access token, good for longer than
+///    `--valid-for` seconds — or than
+///    [`VALID_FOR`](identities::VALID_FOR), where none is given —
+///    alone on one line and no JSON, for a shell to take whole. It is
+///    had by [`access_token`](identities::Identities::access_token),
+///    which every program on the host has it by: the identity's lock
+///    waited for, the token refreshed where it must be, the file
+///    written, the lock let go. An identity that is not there, or
+///    whose refresh its issuer refuses, is the error, and nothing is
+///    printed.
 ///
-/// No line holds a token or a key.
+/// No line holds a key, and only rule 6's holds a token.
 pub async fn run(root: &Path, command: Identities) -> Result<(), Error> {
     // Rule 0.
     if let Identities::Login { issuer, subject, client_id, scope, resource } = &command
@@ -95,6 +106,13 @@ pub async fn run(root: &Path, command: Identities) -> Result<(), Error> {
             let name = Name { issuer, subject };
             store.remove(&name).await?;
             print(&[json!({ "removed": { "issuer": name.issuer, "subject": name.subject } })]).await
+        }
+        // Rule 6.
+        Identities::Token { issuer, subject, valid_for } => {
+            let name = Name { issuer, subject };
+            let valid_for = valid_for.map_or(identities::VALID_FOR, Duration::from_secs);
+            let token = store.access_token(&name, valid_for).await?;
+            bare(token.expose()).await
         }
     }
 }

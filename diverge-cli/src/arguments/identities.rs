@@ -3,8 +3,9 @@
 use clap::Subcommand;
 
 /// The host's OpenID Connect identities under the root, worked on
-/// here: signed in, listed, removed.
-/// No daemon is dialled, and no command prints a token or a key. Each
+/// here: signed in, listed, removed, and an access token had of one.
+/// No daemon is dialled. No command prints a key, and one command
+/// prints a token: [`Token`](Self::Token), which is for that. Each
 /// identity's key on this host is made by itself, at its login or the
 /// first time a token is asked for, and no command makes one.
 #[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
@@ -47,5 +48,26 @@ pub enum Identities {
         /// The subject.
         #[arg(long)]
         subject: String,
+    },
+    /// Print an identity's access token, good now, alone on one line:
+    /// what goes after `Authorization: Bearer` in a request made as
+    /// the identity. Had as every Diverge program on the host has it —
+    /// under the identity's lock, refreshed first where it is about to
+    /// expire, the refreshed one written back — so asking while a
+    /// daemon or a provider runs disturbs neither. The token is bound
+    /// to the identity's key on this host: a service that asks proof
+    /// of the key takes it from no program that cannot give one.
+    Token {
+        /// The issuer.
+        #[arg(long)]
+        issuer: String,
+        /// The subject.
+        #[arg(long)]
+        subject: String,
+        /// How long the token must still be good for, from now, in
+        /// SECONDS: one that would expire sooner is refreshed first.
+        /// Absent, sixty.
+        #[arg(long, value_name = "SECONDS")]
+        valid_for: Option<u64>,
     },
 }

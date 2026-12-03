@@ -45,7 +45,7 @@ pub async fn info(http: &reqwest::Client, issuer: &Issuer, access_token: &str) -
 
 impl Accounts {
     /// [`info`], of `account`: its access token had as every token is
-    /// — see `token`: under the account's lock, renewed
+    /// — see [`token`](Self::token): under the account's lock, renewed
     /// first where it has expired, and the lock let go before the
     /// issuer is asked. An issuer that refuses it is
     /// [`Error::SignedOut`].

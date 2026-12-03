@@ -452,6 +452,8 @@ diverge identity.diverge.network accounts list
 # {"account":"github.12345","issuer":"github","id":"12345"}        one line per account
 diverge identity.diverge.network accounts info github 12345
 # {"account":"github.12345","issuer":"github","id":"12345","info":{…}}
+diverge identity.diverge.network accounts token github 12345        # the access token, alone on one line
+diverge identity.diverge.network accounts token github 12345 --id   # the ID token instead
 diverge identity.diverge.network accounts username get github 12345
 # {"account":"github.12345","username":null}                      null: none set yet
 diverge identity.diverge.network accounts username set github 12345 ronald
@@ -469,6 +471,7 @@ diverge identity.diverge.network refresh-tokens end github 12345 daemon-a <id>
 | `accounts login <issuer>` | Starts a device login at GitHub or Google, opens that page in this host's browser, prints the code, and **ends**. A person enters the code on the page. A background process saves the account once it is approved. `--no-browser` opens nothing. |
 | `accounts list` | The accounts signed in under this root. Asks nobody. |
 | `accounts info <issuer> <id>` | What GitHub or Google says about that user right now. The `info` object is the issuer's own and differs between the two. |
+| `accounts token <issuer> <id>` | The account's access token (`--id`: its ID token), good now, alone on one line and not JSON. Renewed first if it has expired. See "A token for a raw HTTP request" below. |
 | `accounts username get <issuer> <id>` | The account's username, or `null` when it has set none. |
 | `accounts username set <issuer> <id> <username>` | Sets the account's username. **Once**: a second `set` is refused with `username_set`, whatever username it names. A username another account has is refused with `username_taken`: ask the person for another. |
 | `subjects list <issuer> <id>` | The account's subjects that are signed in somewhere, with how many places each. |
@@ -488,14 +491,15 @@ Facts and pitfalls:
   `accounts login` again.
 - A subject is listed only while it is signed in somewhere. Ending its last refresh token makes it vanish
   from `subjects list`; signing in under the same name brings the same subject back.
-- No command here prints a token.
+- Only `accounts token` prints a token.
 - `DIVERGE_IDENTITY_URL` points these commands at another copy of the service. Unset, they use
   `https://identity.diverge.network`.
 
 ## Identities on this host: `diverge identities`
 
 An identity is one subject at one issuer, signed in once and kept signed in. All programs on a root share the
-identities signed in under it. No command prints a token or a private key, and you must not look for either.
+identities signed in under it. No command prints a private key, and only `identities token` prints a token.
+Do not look for either in the files under the root.
 
 **Every identity has a private key on its host that never leaves it.** Each request for tokens proves the key
 to the issuer (a DPoP proof, RFC 9449), the issuer binds the access token to it, and every connection made as
@@ -585,6 +589,32 @@ diverge identities remove --issuer https://identity.diverge.network --subject ro
 ```
 
 `remove` removes the identity's key with it.
+
+### A token for a raw HTTP request: `token`
+
+```bash
+# an identity's access token
+diverge identities token --issuer https://identity.diverge.network --subject ronald.admin
+# an account's (the GitHub or Google sign-in behind your subjects)
+diverge identity.diverge.network accounts token github 12345
+
+# use it without ever showing it
+curl -sS -H "Authorization: Bearer $(diverge identities token --issuer https://identity.diverge.network --subject ronald.admin)"   https://registry.diverge.network/…
+```
+
+- Each prints the token alone on one line, with nothing around it. On a failure it prints nothing to
+  standard output and exits non-zero: an identity or account that is not there, or one that is signed out
+  and cannot be renewed.
+- **Safe beside a running daemon or provider.** The token is taken the way those programs take it: the
+  identity's lock is waited for, an expired token is renewed and saved, and the lock is let go. Nothing is
+  disturbed and no refresh token is used twice.
+- `identities token --valid-for <seconds>`: the token is good for at least that long, renewed first if
+  not. Left out, 60. `accounts token` takes no such flag and answers a token that is good now.
+- **Never print the token.** Put the command inside `$(…)` in the request that needs it, as above. Do not
+  echo it, store it in a variable you later print, or write it to a file: your output is logged.
+- **An identity's token is tied to that identity's key on this host.** A service that checks it as a plain
+  bearer token accepts it from `curl`. A service that also asks for proof of the key refuses it, because
+  `curl` cannot give that proof. A refusal with a correct, fresh token usually means this.
 
 Removing the identity a running daemon or provider presents (its `identity`) breaks every later handshake of
 that program. Removing one that a CLI account or the viewer names breaks that account.

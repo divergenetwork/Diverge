@@ -2,11 +2,11 @@
 
 use std::path::Path;
 
-use diverge_sdk::identity_diverge_network::{self, Account};
+use diverge_sdk::identity_diverge_network::{self, Account, Which};
 use serde_json::json;
 
 use super::Error;
-use super::print::print;
+use super::print::{bare, print};
 use crate::arguments::{Accounts, IdentityDivergeNetwork, RefreshTokens, Subjects, Username};
 use crate::detach;
 
@@ -72,6 +72,17 @@ pub async fn run(root: &Path, command: IdentityDivergeNetwork) -> Result<(), Err
             let account = Account { issuer, id };
             let info = accounts.info(&account).await?;
             print(&[json!({ "account": account.to_string(), "issuer": account.issuer, "id": account.id, "info": info })]).await
+        }
+        // An account's token, alone on one line and no JSON, for a
+        // shell to take whole: its access token, or with `--id` its ID
+        // token, had by `Accounts::token` — the account's lock waited
+        // for, the token renewed where it has expired, the file
+        // written, the lock let go. An account that is not there or is
+        // signed out is the error, and nothing is printed.
+        IdentityDivergeNetwork::Accounts(Accounts::Token { issuer, id, id_token }) => {
+            let account = Account { issuer, id };
+            let which = if id_token { Which::Id } else { Which::Access };
+            bare(&accounts.token(&account, which).await?).await
         }
         // Rule 7.
         IdentityDivergeNetwork::Accounts(Accounts::Username(Username::Get { issuer, id })) => {
