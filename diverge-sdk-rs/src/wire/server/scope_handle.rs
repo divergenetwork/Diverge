@@ -577,7 +577,7 @@ impl ScopeHandle {
     /// [`Session`](super::session::Session), which hands a number back
     /// to this handle when the client finishes a channel THIS end
     /// opened. Its room is let go: every room the session handed over
-    /// is taken in first, as [`answer`](Self::answer) takes them, so a
+    /// is taken in first, as an answer takes them, so a
     /// channel finished with no response before it leaves nothing
     /// behind in the queue the rooms arrive on.
     ///

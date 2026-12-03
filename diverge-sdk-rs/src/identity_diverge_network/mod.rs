@@ -57,7 +57,7 @@
 //!    renews it and the other reads what the first wrote.
 //!    [`list`](Accounts::list) reads names and no file, and takes no
 //!    lock.
-//! 7. **A token, good now** — see [`token`](Accounts::token), the one
+//! 7. **A token, good now** — see `token`, the one
 //!    way a token is had from a file. One that has expired — Google's,
 //!    in an hour — is renewed by the account's refresh token, and the
 //!    file rewritten. An account its issuer no longer answers for is
@@ -66,7 +66,7 @@
 //! 8. **No token is answered** by the [`Accounts`]:
 //!    [`list`](Accounts::list) reads names, [`info`](Accounts::info)
 //!    answers what the issuer says of the user, and the requests of
-//!    `identity.diverge.network` — see [`service`](mod@service) —
+//!    `identity.diverge.network` — see `service` —
 //!    answer what it does, none of which holds one.
 //! 9. **A store of one's own.** A program that keeps its accounts
 //!    elsewhere — a tool, in its database — holds each account's
@@ -75,7 +75,7 @@
 //!    lock, signs one in with [`begin`] and [`Device::wait`], reads
 //!    what its issuer says of it with [`info`](fn@info), and asks
 //!    `identity.diverge.network` with the free functions of
-//!    [`service`](mod@service). What a file's account is
+//!    `service`. What a file's account is
 //!    held to here, such an account is held to there.
 //!
 //! Its own files are flattened into it, so everything is named

@@ -45,7 +45,7 @@ pub enum ServerFrame<'a> {
     /// No scope and no channel: nothing has been established yet, and
     /// this is what establishes it.
     Auth {
-        /// The token's bytes — see [`Auth`](super::auth::Auth).
+        /// The token's bytes — see [`auth`](super::auth).
         payload: &'a [u8],
     },
     /// Type `2` on channel `0`. One piece of the answer to the

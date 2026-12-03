@@ -28,7 +28,7 @@ pub struct Frame {
     pub message: Message,
     /// Whether to watch: `true` has the answer be the part of the
     /// agent's log that is the request's, as the
-    /// [response](super::super::server::response::Frame) states.
+    /// [response](crate::daemon::endpoints::agents::message::server::response::Frame) states.
     /// Absent or `false`, the answer is the request's fate alone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub watch: Option<bool>,

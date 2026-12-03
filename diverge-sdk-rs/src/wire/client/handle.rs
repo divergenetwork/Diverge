@@ -866,7 +866,7 @@ pub enum SendError {
     /// The reading half is gone.
     ///
     /// A registration had nowhere to go, which means the
-    /// [`Router`](super::router::Router) has been dropped and nothing
+    /// [`Router`] has been dropped and nothing
     /// arranged here would be routed anywhere. The frame is not sent:
     /// a request whose answers have nowhere to land is worse than one
     /// that was never made.

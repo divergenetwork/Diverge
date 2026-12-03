@@ -7,7 +7,7 @@ use super::Question;
 
 /// One structured decision: the key, the content, and the questions.
 /// It is one type from the caller to the agent's program: an
-/// [`enqueue`](super::enqueue) carries it, and so does the run the
+/// [`enqueue`](crate::shared::containers::enqueue) carries it, and so does the run the
 /// proxy starts with it inside the container
 /// ([`run`](crate::container_proxy::inside::agent::run)).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

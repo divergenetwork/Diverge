@@ -26,7 +26,7 @@ use crate::wire::encode::{Encode, Writer};
 ///
 /// Decoding one is a second step the holder takes:
 /// [`ClientRequest::decode`](crate::provider::endpoints::ClientRequest) for a
-/// request, [`Auth::decode`](super::auth::Auth) for a token. Which
+/// request, the frames of [`auth`](super::auth) for a token. Which
 /// is what lets one type serve both directions of the wire — a sender
 /// hands over bytes it encoded itself, and a receiver decodes when it
 /// is ready to act, rather than the envelope insisting on both.
@@ -47,7 +47,7 @@ pub enum ClientFrame<'a> {
     /// No scope and no channel: nothing has been established yet, and
     /// this is what establishes it.
     Auth {
-        /// The token's bytes — see [`Auth`](super::auth::Auth).
+        /// The token's bytes — see [`auth`](super::auth).
         payload: &'a [u8],
     },
     /// Type `1`. A request that opens a scope.

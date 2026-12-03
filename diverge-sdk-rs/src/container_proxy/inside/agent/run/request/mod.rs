@@ -1,5 +1,5 @@
 //! The body: the messages — each the one
-//! [`Message`](crate::shared::containers::enqueue::request::Message)
+//! [`Message`]
 //! an enqueue carries on the provider's wire, named here too.
 
 mod request;

@@ -208,7 +208,7 @@
 //! Both directions carry the frame, with one layout. Auth frames have
 //! no scope and no channel: they come before either exists, and are
 //! what makes it possible for one to. What a token says is
-//! [`Auth`](auth::Auth)'s to read and each end's to judge.
+//! [`auth`]'s to read and each end's to judge.
 
 pub mod auth;
 pub mod client;

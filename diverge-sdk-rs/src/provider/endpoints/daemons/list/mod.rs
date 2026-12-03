@@ -2,7 +2,7 @@
 //! the listing.
 //!
 //! One question with no parameters, and a stream kept open, shaped as
-//! [`images::list`](super::images::list): every identity connected to
+//! [`images::list`](crate::provider::endpoints::images::list): every identity connected to
 //! the provider that holds a [`daemons::announce`](super::announce)
 //! open, with the announcement that scope carries, the word that the
 //! listing is whole, then every identity that comes to announce or

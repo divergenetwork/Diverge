@@ -43,7 +43,7 @@ pub struct ExecuteStream {
 
 /// Letting go of the run's stream before the run's finish sends the
 /// run's [`Cancel`](super::super::channel_request::Frame::Cancel), which
-/// stops the container: see [`Scoped::let_go`]. A stream read to its
+/// stops the container: as a let-go of the scope does. A stream read to its
 /// end sends nothing.
 impl Drop for ExecuteStream {
     fn drop(&mut self) {

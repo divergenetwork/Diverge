@@ -21,6 +21,13 @@ publish = true
 # and nothing of any protocol: Tauri does not build where most
 # dependents do (the musl images inside containers have no windowing
 # system). The proxy presents a token, so it brings the identities.
+# What docs.rs builds the documentation with: `identities`, so that
+# the module of that name and every link to it are there. Not
+# `tauri-proxy`: Tauri needs a windowing system's libraries to build,
+# and a documentation build that fails publishes no page at all.
+[package.metadata.docs.rs]
+features = ["identities"]
+
 [features]
 identities = ["dep:percent-encoding", "dep:dashmap", "dep:jsonwebtoken"]
 tauri-proxy = ["dep:tauri", "identities"]
