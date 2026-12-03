@@ -6,7 +6,8 @@ from diverge_sdk._lazy import submodules
 
 if TYPE_CHECKING:
     from . import (
+        client as client,
         endpoints as endpoints,
     )
 
-__getattr__, __dir__ = submodules(__name__, ('endpoints', ))
+__getattr__, __dir__ = submodules(__name__, ('client', 'endpoints', ))

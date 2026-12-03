@@ -118,7 +118,7 @@ class SocketHandle:
             if ended is not None:
                 raise SendError.ended(ended)
         entry = self._registry.get(scope)
-        if entry is not opened or entry.cancelled:
+        if entry is None or entry is not opened or entry.cancelled:
             raise SendError("scope")
         # Rule 3.
         if cancelled == "scope":
@@ -153,7 +153,7 @@ class SocketHandle:
         stopped anyway."""
         entry = self._registry.get(scope)
         # Rule 4, for the scope; rule 3.
-        if entry is not made or entry.cancelled:
+        if entry is None or entry is not made or entry.cancelled:
             return
         if channel is None:
             self._registry.cancel_scope(entry)

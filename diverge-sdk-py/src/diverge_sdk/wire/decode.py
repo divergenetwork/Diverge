@@ -8,6 +8,7 @@ alone; the frame header has already been split off.
 
 from __future__ import annotations
 
+import inspect
 import json as _json
 from collections.abc import Callable
 from typing import Any, Literal, TypeAlias, TypeVar
@@ -81,7 +82,7 @@ def parse(kind: type[T] | TypeAdapter[T], data: bytes) -> T:
     try:
         if isinstance(kind, TypeAdapter):
             return kind.validate_json(data)
-        if isinstance(kind, type) and issubclass(kind, BaseModel):
+        if inspect.isclass(kind) and issubclass(kind, BaseModel):
             return kind.model_validate_json(data)  # type: ignore[return-value]
         return TypeAdapter(kind).validate_json(data)
     except (ValidationError, ValueError) as cause:

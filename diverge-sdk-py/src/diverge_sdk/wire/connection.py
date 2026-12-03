@@ -187,6 +187,7 @@ class Connection:
         self._outgoing: asyncio.Queue[bytes | object] = asyncio.Queue()
         self._writer = asyncio.get_running_loop().create_task(self._write())
         self._reader: asyncio.Task[None] | None = None
+        self._remote: str | None = None
 
     @staticmethod
     def carried(carrier: Carrier) -> Carried:
@@ -236,8 +237,20 @@ class Connection:
             finally:
                 carried.end()
 
-        carried.connection._reader = asyncio.get_running_loop().create_task(read())
-        return carried.connection
+        connection = carried.connection
+        remote: object = socket.remote_address
+        if isinstance(remote, tuple) and remote:
+            host: object = remote[0]  # pyright: ignore[reportUnknownVariableType]
+            if isinstance(host, str):
+                connection._remote = host.removeprefix("::ffff:")
+        connection._reader = asyncio.get_running_loop().create_task(read())
+        return connection
+
+    def remote_address(self) -> str | None:
+        """The IP address of the other end, where the transport says it:
+        a socket's, without the IPv4-mapped prefix a dual-stack socket
+        gives it; `None` for a transport that will not say."""
+        return self._remote
 
     @staticmethod
     async def open(url: str) -> Connection:
