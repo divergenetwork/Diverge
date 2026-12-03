@@ -42,6 +42,8 @@ name: Release
 #     (package-diverge.sh).
 #   • diverge-sdk on crates.io.
 #   • @diverge/sdk on npm.
+#   • diverge-sdk on PyPI, by trusted publishing: this workflow is the
+#     project's trusted publisher there, and no token is stored.
 #
 # ORDER
 #
@@ -50,7 +52,8 @@ name: Release
 #          ├─ create-release ─┬─ binaries (aarch64: linux, macos, windows)
 #          ├─ proxy-aarch64 ──┘
 #          ├─ sdk-rust
-#          └─ sdk-javascript
+#          ├─ sdk-javascript
+#          └─ sdk-python
 #
 #   The container proxy runs inside Linux containers whatever the host,
 #   so it is built once per architecture, on Linux, and each platform of
@@ -523,3 +526,43 @@ jobs:
             exit 0
           fi
           pnpm publish --access public --no-git-checks --provenance
+
+  sdk-python:
+    name: SDK · python (PyPI)
+    needs: check
+    if: needs.check.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # PyPI's trusted publishing
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.sha }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Already on PyPI?
+        id: have
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          if curl -fsS "https://pypi.org/pypi/diverge-sdk/$VERSION/json" >/dev/null 2>&1; then
+            echo "diverge-sdk $VERSION is on PyPI already: skipped"
+            echo "have=true" >> "$GITHUB_OUTPUT"
+          fi
+      # Nothing of the package is committed built: its sdist and wheel
+      # are made here, from this commit.
+      - name: Build diverge-sdk
+        if: steps.have.outputs.have != 'true'
+        working-directory: diverge-sdk-py
+        run: |
+          set -euo pipefail
+          python -m pip install build==1.6.1
+          python -m build
+      - name: Publish diverge-sdk
+        if: steps.have.outputs.have != 'true'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: diverge-sdk-py/dist
