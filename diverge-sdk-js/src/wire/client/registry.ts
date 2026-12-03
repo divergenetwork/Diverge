@@ -1,13 +1,14 @@
 // Where frames should go: the registrations the router reads.
 
-import { CHANNEL_RESPONSE_FINISH, RESPONSE_FINISH } from "../frame/kind.js";
 import type { Cancels } from "../cancel.js";
-import { Receiver } from "./receiver.js";
-import { REQUESTS, RESPONSES, Window } from "./window.js";
+import { Window, finishes, receiver, type Ended, type Kind } from "../credit.js";
+import type { Receiver } from "./receiver.js";
+
+export { finishes };
 
 /**
  * One open scope: its two receivers, the channels this end opened in
- * it, this end's room on what it sends there (see `window.ts`), what
+ * it, this end's room on what it sends there (see `../credit.ts`), what
  * its request says of cancels (see `../cancel.ts`), and whether this
  * end has sent the scope's cancel.
  */
@@ -29,24 +30,7 @@ export interface Entry {
 }
 
 /** How a credit is sent: the stream it names, and what it says. */
-export type Post = (scope: number, channel: number, kind: number) => void;
-
-/** Whether a whole frame is a finish, which takes no room. */
-export function finishes(frame: Uint8Array): boolean {
-  return frame[0] === RESPONSE_FINISH || frame[0] === CHANNEL_RESPONSE_FINISH;
-}
-
-/** A receiver that credits the stream `(scope, channel)` — its channel requests if `requests` — through `post`. */
-function crediting(post: Post, scope: number, channel: number, requests: boolean): Receiver<Uint8Array> {
-  return new Receiver<Uint8Array>({
-    took: (frame) => {
-      if (!finishes(frame)) {
-        post(scope, channel, requests ? REQUESTS : RESPONSES);
-      }
-    },
-    finishes,
-  });
-}
+export type Post = (scope: number, channel: number, kind: Kind) => void;
 
 /**
  * Every scope open on one connection, by number, each with every
@@ -55,7 +39,7 @@ function crediting(post: Post, scope: number, channel: number, requests: boolean
  * removing the scope and every channel inside it, and ending its
  * windows — which is also what makes a number free to mint again.
  * Shared between the two halves directly: in one thread, a map is the
- * channel the Rust sends registrations and closures over.
+ * channel the Rust sends its `Registration`s and closures over.
  */
 export class Registry {
   readonly #scopes = new Map<number, Entry>();
@@ -63,6 +47,19 @@ export class Registry {
 
   constructor(post: Post) {
     this.#post = post;
+  }
+
+  #receiver(scope: number, channel: number, requests: boolean): Receiver<Uint8Array> {
+    return receiver(
+      (posted) => {
+        if (posted.kind === "credit") {
+          this.#post(posted.credit.scope, posted.credit.channel, posted.credit.kind);
+        }
+      },
+      scope,
+      channel,
+      requests,
+    );
   }
 
   /** Whether `scope` is open. */
@@ -78,8 +75,8 @@ export class Registry {
   /** Register a scope, its receivers and its room fresh, and what its request says of cancels. */
   open(scope: number, cancels: Cancels): Entry {
     const entry: Entry = {
-      responseReceiver: crediting(this.#post, scope, 0, false),
-      requestReceiver: crediting(this.#post, scope, 0, true),
+      responseReceiver: this.#receiver(scope, 0, false),
+      requestReceiver: this.#receiver(scope, 0, true),
       channels: new Map(),
       asked: new Window(),
       answers: new Map(),
@@ -96,9 +93,9 @@ export class Registry {
     if (entry === undefined) {
       return undefined;
     }
-    const receiver = crediting(this.#post, scope, channel, false);
-    entry.channels.set(channel, receiver);
-    return receiver;
+    const opened = this.#receiver(scope, channel, false);
+    entry.channels.set(channel, opened);
+    return opened;
   }
 
   /**
@@ -109,14 +106,14 @@ export class Registry {
    */
   cancelScope(entry: Entry): void {
     entry.cancelled = true;
-    entry.asked.end("scope");
+    entry.asked.end("cancelled");
     for (const window of entry.answers.values()) {
-      window.end("scope");
+      window.end("cancelled");
     }
   }
 
   /** Remove a scope: close its receivers and its channels', and end its windows. */
-  closeScope(scope: number, why: "scope" | "connection" = "scope"): void {
+  closeScope(scope: number, why: Ended = "scope"): void {
     const entry = this.#scopes.get(scope);
     if (entry === undefined) {
       return;
@@ -124,8 +121,8 @@ export class Registry {
     this.#scopes.delete(scope);
     entry.responseReceiver.close();
     entry.requestReceiver.close();
-    for (const receiver of entry.channels.values()) {
-      receiver.close();
+    for (const opened of entry.channels.values()) {
+      opened.close();
     }
     entry.asked.end(why);
     for (const window of entry.answers.values()) {
@@ -136,12 +133,12 @@ export class Registry {
   /** Remove one channel and close its receiver; the scope stays. */
   closeChannel(scope: number, channel: number): void {
     const entry = this.#scopes.get(scope);
-    const receiver = entry?.channels.get(channel);
-    if (entry === undefined || receiver === undefined) {
+    const opened = entry?.channels.get(channel);
+    if (entry === undefined || opened === undefined) {
       return;
     }
     entry.channels.delete(channel);
-    receiver.close();
+    opened.close();
   }
 
   /** Remove every scope: the connection is gone. */
@@ -151,3 +148,4 @@ export class Registry {
     }
   }
 }
+

@@ -34,3 +34,54 @@ export function tagged(tag: number, body?: Uint8Array): Uint8Array {
   out.set(body, 1);
   return out;
 }
+
+/**
+ * Where a payload writes itself: a buffer that can only be APPENDED
+ * to. A frame's header is written first and its payload appended
+ * behind it, and nothing on this surface can reach a byte that was
+ * already there — no indexing, no clearing, no truncating. It grows as
+ * it is written, since a payload's encoded length is not known until
+ * it is encoded.
+ */
+export class Writer {
+  #buffer: Uint8Array<ArrayBuffer>;
+  #length = 0;
+
+  /** An empty writer, with room for `capacity` bytes before it grows. */
+  constructor(capacity = 64) {
+    this.#buffer = new Uint8Array(Math.max(1, capacity));
+  }
+
+  /** Append bytes. */
+  extendFromSlice(bytes: Uint8Array): void {
+    this.reserve(bytes.length);
+    this.#buffer.set(bytes, this.#length);
+    this.#length += bytes.length;
+  }
+
+  /** Reserve capacity for `additional` more bytes: capacity only, and `len` does not change. */
+  reserve(additional: number): void {
+    const needed = this.#length + additional;
+    if (needed <= this.#buffer.length) {
+      return;
+    }
+    const grown = new Uint8Array(Math.max(needed, 2 * this.#buffer.length));
+    grown.set(this.#buffer.subarray(0, this.#length));
+    this.#buffer = grown;
+  }
+
+  /** How many bytes this writer has appended. */
+  len(): number {
+    return this.#length;
+  }
+
+  /** Whether nothing has been appended yet. */
+  isEmpty(): boolean {
+    return this.#length === 0;
+  }
+
+  /** What was written, copied out. */
+  bytes(): Uint8Array {
+    return this.#buffer.slice(0, this.#length);
+  }
+}

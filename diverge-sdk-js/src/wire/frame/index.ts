@@ -18,9 +18,14 @@
 // frame travelled. A channel carries exactly one request, and a
 // stream ends at its finish frame and nowhere else.
 
+//
+// Auth's three payloads, what a client sends and what a server sends
+// are each a module of their own, as the Rust's are; the header, the
+// type bytes and the envelope's error are this module's.
+
+export * as auth from "./auth.js";
+export * as client from "./client.js";
+export * as server from "./server.js";
 export * from "./kind.js";
 export * from "./header.js";
-export * from "./client.js";
-export * from "./server.js";
-export * from "./auth.js";
 export * from "./error.js";

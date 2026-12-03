@@ -1,11 +1,22 @@
 // One direction of a connection, encrypted.
 
+/** The length of a session key, in bytes. */
+export const KEY_LEN = 32;
+
 /** The length of a nonce, in bytes. */
 const NONCE_LEN = 12;
 
 /** `bytes`, as the buffer WebCrypto's types ask for: every array this package makes is over an ArrayBuffer, never a shared one. */
 export function owned(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
   return bytes as Uint8Array<ArrayBuffer>;
+}
+
+/** A message that could not be sealed, or did not open. */
+export class Broken extends Error {
+  constructor(cause?: unknown) {
+    super("a sealed message could not be sealed, or did not open", cause === undefined ? undefined : { cause });
+    this.name = "Broken";
+  }
 }
 
 /**
@@ -51,11 +62,19 @@ export class Seal {
 
   /** `frame`, sealed as this direction's message of count `count`. */
   async seal(count: number, frame: Uint8Array): Promise<Uint8Array> {
-    return new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: Seal.nonce(count) }, this.#key, owned(frame)));
+    try {
+      return new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: Seal.nonce(count) }, this.#key, owned(frame)));
+    } catch (cause) {
+      throw new Broken(cause);
+    }
   }
 
-  /** The frame `message` holds, opened as this direction's message of count `count`; a message that does not open rejects — rules 3 and 4. */
+  /** The frame `message` holds, opened as this direction's message of count `count`; a message that does not open rejects with `Broken` — rules 3 and 4. */
   async open(count: number, message: Uint8Array): Promise<Uint8Array> {
-    return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: Seal.nonce(count) }, this.#key, owned(message)));
+    try {
+      return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: Seal.nonce(count) }, this.#key, owned(message)));
+    } catch (cause) {
+      throw new Broken(cause);
+    }
   }
 }

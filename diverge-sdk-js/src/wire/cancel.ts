@@ -75,12 +75,18 @@ export function recognize(cancels: Cancels, payload: Uint8Array): Cancelled | un
     return { kind: "scope" };
   }
   if (cancels.channels.some(([, cancel]) => cancel === tag)) {
-    if (payload.length < 5) {
-      return undefined;
-    }
-    return { kind: "channel", channel: new DataView(payload.buffer, payload.byteOffset, payload.byteLength).getUint32(1, false) };
+    const channel = channelOf(payload);
+    return channel === undefined ? undefined : { kind: "channel", channel };
   }
   return undefined;
+}
+
+/** The number a channel cancel carries after its tag; `undefined` for a payload too short to hold one. */
+export function channelOf(payload: Uint8Array): number | undefined {
+  if (payload.length < 5) {
+    return undefined;
+  }
+  return new DataView(payload.buffer, payload.byteOffset, payload.byteLength).getUint32(1, false);
 }
 
 /** The payload that cancels the request: its one tag, or nothing where any channel request does. `undefined` with none. */

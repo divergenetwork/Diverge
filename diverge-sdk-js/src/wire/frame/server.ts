@@ -1,7 +1,7 @@
 // The frames a server sends, as a client reads them.
 
 import { AUTH, CHANNEL_REQUEST, CHANNEL_RESPONSE, CHANNEL_RESPONSE_FINISH, CREDIT, RESPONSE, RESPONSE_FINISH } from "./kind.js";
-import { splitHeader } from "./header.js";
+import { joinHeader, splitHeader } from "./header.js";
 import { FrameError } from "./error.js";
 
 /**
@@ -51,5 +51,28 @@ export function decodeServerFrame(bytes: Uint8Array): ServerFrame {
     }
     default:
       throw new FrameError("unknown_type", type);
+  }
+}
+
+/**
+ * The frame's bytes, as a server writes it: the header, then the
+ * payload if it has one. A scope-level frame names channel `0`.
+ */
+export function encodeServerFrame(frame: ServerFrame): Uint8Array {
+  switch (frame.kind) {
+    case "auth":
+      return joinHeader(AUTH, 0, 0, frame.payload);
+    case "response":
+      return joinHeader(RESPONSE, frame.scope, 0, frame.payload);
+    case "response_finish":
+      return joinHeader(RESPONSE_FINISH, frame.scope, 0);
+    case "channel_request":
+      return joinHeader(CHANNEL_REQUEST, frame.scope, frame.channel, frame.payload);
+    case "channel_response":
+      return joinHeader(CHANNEL_RESPONSE, frame.scope, frame.channel, frame.payload);
+    case "channel_response_finish":
+      return joinHeader(CHANNEL_RESPONSE_FINISH, frame.scope, frame.channel);
+    case "credit":
+      return joinHeader(CREDIT, frame.scope, frame.channel, Uint8Array.of(frame.credit));
   }
 }
