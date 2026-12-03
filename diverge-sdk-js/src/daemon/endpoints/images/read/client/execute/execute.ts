@@ -10,7 +10,8 @@ import * as response from "../../server/response/index.js";
 export type ReadErrorKind = "send" | "request" | "closed" | "frame" | "unanswered" | "misrouted" | "response" | "not_found" | "forbidden" | "daemon";
 
 /** What a held scope says after its first held: the provider scope's own type, which only a daemon's scope has more than the end of. */
-export type { More } from "../../../../../../provider/endpoints/images/read/client/execute/execute_handle.js";
+import type * as source from "../../../../../../provider/endpoints/images/read/client/execute/execute_handle.js";
+export type More = source.More;
 
 /**
  * A read scope that did not come to be held: the machinery failing as

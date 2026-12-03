@@ -5,6 +5,9 @@
 // answer.
 
 export * as icon from "./icon.js";
+export * as icon_512 from "./icon_512.js";
+export * as icon_64 from "./icon_64.js";
+export * as icon_svg from "./icon_svg.js";
 export * as info from "./info.js";
 export * as oci_blob from "./oci_blob.js";
 export * as oci_manifest from "./oci_manifest.js";

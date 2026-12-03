@@ -37,3 +37,13 @@ export * as usage from "./usage/index.js";
  * contend for it. What a client dials by default.
  */
 export const DEFAULT_PORT = 14980;
+
+/**
+ * The file under a daemon's root — its configuration directory —
+ * that a running daemon holds locked for its life, with its process
+ * id inside: one daemon per root, a second start refused at once,
+ * and the lock let go by the kernel when the holder dies. Named
+ * here, beside the port, so a client that starts or stops a daemon
+ * finds it where the daemon does.
+ */
+export const LOCK_FILE = "daemon.lock";

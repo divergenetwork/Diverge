@@ -56,6 +56,7 @@ import { CANCELS as requests_listen } from "./requests/listen/client/channel_req
 import { CANCELS as requests_create } from "./requests/create/client/channel_request/frame.js";
 import { CANCELS as images_merge } from "./images/merge/client/channel_request/frame.js";
 import { CANCELS as postgres_compartments_list } from "./postgres/compartments/list/client/channel_request/frame.js";
+import { CANCELS as postgres_compartments_connect } from "./postgres/compartments/connect/client/channel_request/frame.js";
 import { CANCELS as standalone_tools_api } from "./standalone_tools/api/client/channel_request/frame.js";
 import { CANCELS as dependency_tools_api } from "./dependency_tools/api/client/channel_request/frame.js";
 
@@ -178,6 +179,8 @@ export function cancels(payload: Uint8Array): Cancels {
       return images_merge;
     case 168:
       return postgres_compartments_list;
+    case 176:
+      return postgres_compartments_connect;
     case 173:
       return standalone_tools_api;
     case 174:

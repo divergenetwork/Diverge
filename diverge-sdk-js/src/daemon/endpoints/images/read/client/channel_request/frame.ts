@@ -6,5 +6,6 @@
 // here since the path says this scope's channel requests live here,
 // and they do.
 
-export type { Frame } from "../../../../../../provider/endpoints/images/read/client/channel_request/frame.js";
+import type * as source from "../../../../../../provider/endpoints/images/read/client/channel_request/frame.js";
+export type Frame = source.Frame;
 export { encode, CANCELS } from "../../../../../../provider/endpoints/images/read/client/channel_request/frame.js";

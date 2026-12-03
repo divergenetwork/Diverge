@@ -3,5 +3,7 @@
 // same. Its own files are flattened into it.
 
 export * from "./execute.js";
-export type { BlobStream, End } from "../../../../../../provider/endpoints/images/read/client/execute/execute_handle.js";
+import type * as source from "../../../../../../provider/endpoints/images/read/client/execute/execute_handle.js";
+export type BlobStream = source.BlobStream;
+export type End = source.End;
 export { ExecuteHandle } from "../../../../../../provider/endpoints/images/read/client/execute/execute_handle.js";
