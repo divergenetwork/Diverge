@@ -1395,25 +1395,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "diverge-agentic-loop-python"
-version = "1.0.2"
-dependencies = [
- "async-stream",
- "axum",
- "diverge-sdk",
- "futures-util",
- "indexmap 2.14.2",
- "rmcp",
- "schemars 1.2.3",
- "serde",
- "serde_json",
- "serde_path_to_error",
- "sqlx",
- "thiserror 2.0.21",
- "tokio",
-]
-
-[[package]]
 name = "diverge-cli"
 version = "1.0.2"
 dependencies = [

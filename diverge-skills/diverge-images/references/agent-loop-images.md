@@ -81,7 +81,11 @@ Rules:
   `permissions` member on dependency templates; the current SDK type has none.
 - Only agents have dependencies. A tool container's own list is ignored.
 
-## python (`diverge-agents/python`)
+## python ([Python-Agent](https://github.com/divergenetwork/Python-Agent))
+
+This image is not built from this repository. It is built and published by the
+[Python-Agent](https://github.com/divergenetwork/Python-Agent) repository, as `registry.diverge.network/diverge/python-agent`. Version 1.0.0
+is `sha256:ca1a07c85c87543483e8d4d7c7e86dcc910b22bf9683d15c3e89bf6cce51650a`, of `linux/amd64` and `linux/arm64`.
 
 An agent that runs Python source instead of calling a model. Each turn runs the source against the
 conversation; nothing is sampled. Useful for deterministic agents, echo agents and tests.
@@ -91,10 +95,10 @@ conversation; nothing is sampled. Useful for deterministic agents, echo agents a
 | member | required | meaning |
 |---|---|---|
 | `python` | yes | the source, verbatim (never trimmed; whitespace is significant). Written to disk at registration and run every turn |
-| `requirements` | no | third-party packages: a map of distribution name to `{"operator": "==" \| "!=" \| ">=" \| ">" \| "<=" \| "<" \| "~=", "version": "<PEP 440 version>"}`. Installed once at registration with pip. One constraint per package; compound ranges and environment markers are not representable |
+| `requirements` | no | third-party packages: a map of distribution name to `{"operator": "==" \| "!=" \| ">=" \| ">" \| "<=" \| "<" \| "~=", "version": "<PEP 440 version>"}`. Installed with pip once for every agent that lists the same ones, and cached in the image's database. One constraint per package; compound ranges and environment markers are not representable |
 | `dependencies` | no | see above |
 
-The script contract (`diverge-agents/python/HARNESS.md`): the harness supplies the globals
+The script contract ([`HARNESS.md`](https://github.com/divergenetwork/Python-Agent/blob/main/HARNESS.md)): the harness supplies the globals
 `input` (the conversation; the last item is the newest message, a list of content blocks, or a
 `tool_response`), `tools` and `resources`. The script's last bare expression (or else its printed
 JSON) must be a list of assistant chunks, for example
@@ -109,7 +113,7 @@ Minimal template body (an echo agent):
 ```json
 {
   "type": "agent",
-  "image": { "digest": "<digest>", "references": [{ "registry": "docker.io", "name": "diverge-local/python" }] },
+  "image": { "digest": "sha256:ca1a07c85c87543483e8d4d7c7e86dcc910b22bf9683d15c3e89bf6cce51650a", "references": [{ "registry": "registry.diverge.network", "name": "diverge/python-agent" }] },
   "extra_memory": 0,
   "extra_disk": 0,
   "arguments": {

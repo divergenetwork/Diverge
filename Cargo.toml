@@ -6,7 +6,6 @@ members = [
     "diverge-agents/hermes",
     "diverge-container-proxy",
     "diverge-agents/openrouter",
-    "diverge-agents/python",
     "diverge-agents/lone",
     "diverge-sdk-rs",
     "diverge-provider",

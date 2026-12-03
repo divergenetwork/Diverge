@@ -753,7 +753,6 @@ above with `-f <dir>/Containerfile .`.
 
 | image dir | `name` | kind | required `arguments` | credential in the arguments |
 |---|---|---|---|---|
-| `diverge-agents/python` | `python` | agent, no model | `python` | none |
 | `diverge-agents/lone` | `lone` | agent, local LoNE bundle (macOS) | `bundle` | none |
 | `diverge-agents/openrouter` | `openrouter` | agent | `model`, `api_key` | `api_key`: the OpenRouter key |
 | `diverge-agents/codex` | `codex` | agent | `model`, `auth` | one, inside `auth`, by `auth.method`: `api_key`, `access_token`, `identity_token`, or `auth` (a whole `auth.json`, whose refreshed login the agent keeps itself) |
@@ -770,6 +769,10 @@ above with `-f <dir>/Containerfile .`.
 | `diverge-tools/steward` | `steward` | tool: lazy, `instance`, has a frontend and an API; a person's page onto a `spatial` world | `buildings`, optional `tag_prefix` | none |
 | `diverge-examples/agents/human` | `human` | agent, no model; answered by a person at its `human-desk` | `{"desk": <the human-desk image>}` | none |
 | `diverge-examples/tools/human-desk` | `human-desk` | tool: eager, `instance`, has a frontend and an API | `{}` | none |
+
+The python agent is not in this repository. It is [Python-Agent](https://github.com/divergenetwork/Python-Agent), a repository of its own, published as
+`registry.diverge.network/diverge/python-agent`: an agent with no model, whose one required argument is `python`
+and which takes no credential.
 
 Each agent image states `"memory":536870912,"disk":1073741824`. Each tool image states
 `"memory":268435456,"disk":268435456`.

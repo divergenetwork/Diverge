@@ -517,7 +517,7 @@ it.
 
 ## The turn
 
-The harness contract is the python image's (`diverge-agents/python/HARNESS.md`), carried to a
+The harness contract is the python image's ([Python-Agent's `HARNESS.md`](https://github.com/divergenetwork/Python-Agent/blob/main/HARNESS.md)), carried to a
 bundle: `{input, tools, resources}` on stdin, `{"eval": <chunks>, "stdout": ""}` as the last stdout
 line. The history is replayed through the bundle's own chat template, and the generated turn is
 split into `assistant_reasoning`, `assistant_text_content` and `assistant_tool_call` chunks. Tool

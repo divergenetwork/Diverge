@@ -143,7 +143,6 @@ CARGO_TOMLS=(
   diverge-agents/codex/Cargo.toml
   diverge-agents/hermes/Cargo.toml
   diverge-agents/lone/Cargo.toml
-  diverge-agents/python/Cargo.toml
   diverge-container-proxy/Cargo.toml
   diverge-agents/openrouter/Cargo.toml
   diverge-sdk-rs/Cargo.toml

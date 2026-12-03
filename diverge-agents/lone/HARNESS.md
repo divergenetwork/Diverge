@@ -3,7 +3,7 @@
 The operating rules for this container's implementation, accumulated
 as they are settled. Each entry is a decision already made. Add to
 this file as more is figured out. The execution contract is the
-Python harness's (`diverge-agents/python/HARNESS.md`), carried to a
+Python harness's ([Python-Agent's `HARNESS.md`](https://github.com/divergenetwork/Python-Agent/blob/main/HARNESS.md)), carried to a
 model that runs on the host instead of a script: the feed, the
 envelope, the classification of a turn and the chunks it may say are
 unchanged. What differs is where the turn comes from.

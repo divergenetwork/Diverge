@@ -28,7 +28,7 @@ Read sections 1 and 2 before running anything.
 | **Daemon** (`diverge-daemon`) | The hub clients talk to, over a WebSocket on its `port` (default 14980). It keeps all records in its own Postgres: accounts, roles, providers, remote daemons, templates, agents, tools, events, logs, vault. `diverge-postgres` is a supervisor with Postgres embedded at build time; the daemon starts it on a free loopback port. |
 | **Provider** (`diverge-provider`) | Runs containers with podman for the daemons in its `incoming` list, and also serves volumes and an image store. Default port 14979. On Windows and macOS it drives a podman machine named **`diverge-provider`** through the rootful connection **`diverge-provider-root`**. On Linux it runs podman directly and must run as root. |
 | **Container proxy** (`diverge-container-proxy`) | A static Linux musl binary. The provider bind-mounts it into every container (`/.diverge/diverge-container-proxy`) and runs it there. It bridges the provider and the program inside the container: MCP, Postgres, secrets, the message queue. It is **never part of an image**, but the inside-container contract it speaks has to match the image's program. |
-| **Agent program / image** | An OCI image whose program speaks the inside-container contract. The five agent loops are `diverge-agents/{python,openrouter,codex,hermes,cc}`. Each image carries `/.diverge/DIVERGE.md`: JSON frontmatter `{type, name, description, schema[, frontend]}` (the schema of the `arguments` the image accepts), followed by prose. |
+| **Agent program / image** | An OCI image whose program speaks the inside-container contract. Four agent loops are `diverge-agents/{openrouter,codex,hermes,cc}`; the fifth, python, is the [Python-Agent](https://github.com/divergenetwork/Python-Agent) repository. Each image carries `/.diverge/DIVERGE.md`: JSON frontmatter `{type, name, description, schema[, frontend]}` (the schema of the `arguments` the image accepts), followed by prose. |
 | **Template** | `agents templates create` / `standalone-tools templates create`: an image (`{digest, references}`) plus `memory` and `disk` (both in bytes), `arguments`, and the names of the `secrets` it needs. Its id is a hash, so creating the same template twice gives back the same id. |
 | **Agent** | `agents create {template, name}`: one container made from a template. It runs when it is messaged (`agents message`) and is stopped after `idle_seconds` of disuse. Its record and conversation persist. |
 | **Tools** | MCP-server containers. **Standalone tools** are created by hand and attached to agents. **Dependency tools** are declared by an agent image's `dependencies` argument and deployed by the daemon. **Connected standalone tools** are another daemon's standalone tools, held under a name on this daemon. |
@@ -387,7 +387,9 @@ build() {  # build <dir with Containerfile> <short name>
   pp build --label diverge.network/keep=true -t "localhost/diverge-local/$2:dev" -f "$1/Containerfile" . \
     > "$WORK/build-$2.log" 2>&1
 }
-build diverge-agents/python python      # ~10 min; run in the background
+# The python agent is a repository of its own, and its build context is that repository's root.
+git clone https://github.com/divergenetwork/Python-Agent "$WORK/Python-Agent"
+( cd "$WORK/Python-Agent" && pp build --label diverge.network/keep=true -t localhost/diverge-local/python:dev \n    -f Containerfile . > "$WORK/build-python.log" 2>&1 )   # ~10 min; run in the background
 build diverge-examples/tools/memory memory                  # used for the daemon-to-daemon test
 pp image ls --no-trunc --format '{{.Repository}}:{{.Tag}} {{.Digest}}'
 DIGEST_PY="$(pp image inspect --format '{{.Digest}}' localhost/diverge-local/python:dev)"
@@ -397,7 +399,7 @@ echo "$DIGEST_PY $DIGEST_MEM"                  # sha256:… sha256:…
 
 How the build works:
 
-- **The build context is the workspace root (`.`)** for every image. Each Containerfile copies `diverge-sdk-rs/`,
+- **The build context is the workspace root (`.`)** for every image of this repository. Each Containerfile copies `diverge-sdk-rs/`,
   its own crate and `Cargo.lock`. The root `.dockerignore` keeps `target/` and `node_modules` out of the context.
 - `--label diverge.network/keep=true` protects the image from the provider's cache eviction. Images the provider
   did not record itself are evicted first once the cache passes `image_cache_disk`.
@@ -407,7 +409,7 @@ The images:
 
 | Image dir | `name` | Kind | Required `arguments` | Secrets (vault-bound at create) |
 |---|---|---|---|---|
-| `diverge-agents/python` | python | agent, no model | `python` (source, run every turn); optional `requirements`, `dependencies` | none |
+| [Python-Agent](https://github.com/divergenetwork/Python-Agent) (its own repository) | Python-Agent | agent, no model | `python` (source, run every turn); optional `requirements`, `dependencies` | none |
 | `diverge-agents/openrouter` | openrouter | agent | `model`; optional `system_prompt`, sampling fields, `dependencies` | `OPENROUTER_API_KEY` |
 | `diverge-agents/codex` | codex | agent | `model`, `auth` | exactly one, by `auth.method`: `OPENAI_API_KEY`, `CODEX_ACCESS_TOKEN`, `CODEX_AUTH` (rotating) or `OPENAI_IDENTITY_TOKEN` |
 | `diverge-agents/hermes` | hermes | agent | `provider`, `model` | depends on provider and toolsets (see its DIVERGE.md) |
@@ -466,7 +468,7 @@ out
 EOF
 ```
 
-How the script contract works (`diverge-agents/python/HARNESS.md`):
+How the script contract works ([Python-Agent's `HARNESS.md`](https://github.com/divergenetwork/Python-Agent/blob/main/HARNESS.md)):
 
 - Each turn runs `python3 harness.py agent.py`. The globals `input`, `tools` and `resources` are supplied by the
   harness.
