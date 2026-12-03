@@ -6,7 +6,7 @@ from typing import Literal
 
 from diverge_sdk.shared import error as shared_error
 
-__all__ = ["ExecuteError", "ExecuteErrorKind"]
+__all__ = ["ExecuteError", "ExecuteErrorKind", "AskError", "AskErrorKind"]
 
 ExecuteErrorKind = Literal["send", "request", "closed", "frame", "unanswered", "misrouted", "response", "refused"]
 """Why a FUSE serve did not happen, or was not answered."""

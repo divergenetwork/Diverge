@@ -1,0 +1,44 @@
+"""What can go wrong between a program and the proxy."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+__all__ = ["Error", "ErrorKind"]
+
+ErrorKind = Literal["mcp_connect", "mcp_service", "daemon_dial"]
+"""Which link failed."""
+
+_MESSAGES: dict[ErrorKind, str] = {
+    "mcp_connect": "connecting to the proxy's MCP server failed",
+    "mcp_service": "an MCP exchange with the proxy failed",
+    "daemon_dial": "dialing the proxy's daemon failed",
+}
+
+
+class Error(Exception):
+    """A failure of the client's own link to the proxy.
+
+    What a tool SAID is never here: the proxy turns a tool's refusal into
+    a result the program reads. Kinds are named for the feature they
+    belong to, so a program handling one knows which connection it was:
+
+    - `mcp_connect`: dialing or initializing the MCP session failed.
+    - `mcp_service`: an MCP exchange could not be carried: the session is
+      gone, the proxy answered something this end could not read, or it
+      answered with a JSON-RPC error, which is `data`.
+    - `daemon_dial`: dialing the proxy's `/daemon` failed: the socket, or
+      the upgrade.
+
+    The underlying failure, where there is one, is the cause."""
+
+    kind: ErrorKind
+    """Which."""
+    data: object | None
+    """What the server said, where it said something: a JSON-RPC error
+    object, or why its answer could not be used."""
+
+    def __init__(self, kind: ErrorKind, data: object | None = None) -> None:
+        super().__init__(_MESSAGES[kind] if data is None else f"{_MESSAGES[kind]}: {data}")
+        self.kind = kind
+        self.data = data
