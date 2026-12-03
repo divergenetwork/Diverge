@@ -87,10 +87,13 @@ fn main() {
 async fn run() {
     let proxy = Arc::new(proxy::Proxy::new());
 
-    // rmcp's own table of the agent's sessions. A session that never
-    // initializes ends at rmcp's `init_timeout`, and the service
-    // removes a session from the table when it ends, so the table
-    // holds the live sessions and never every one seen.
+    // rmcp's own table of the agent's sessions. The service removes a
+    // session from the table when it ends, so the table holds the live
+    // sessions and never every one seen.
+    //
+    // No session ends by a clock. rmcp's defaults have two, and both
+    // are off: one for a session whose `initialize` has not finished
+    // within a minute, and one for a session that is idle.
     //
     // No session ends for being idle. rmcp's default ends one after
     // five minutes in which the client sent nothing and the server
@@ -103,6 +106,7 @@ async fn run() {
     // ends it or the container does.
     let mut sessions = LocalSessionManager::default();
     sessions.session_config.keep_alive = None;
+    sessions.session_config.init_timeout = None;
     let mcp = StreamableHttpService::new(
         {
             let proxy = Arc::clone(&proxy);
