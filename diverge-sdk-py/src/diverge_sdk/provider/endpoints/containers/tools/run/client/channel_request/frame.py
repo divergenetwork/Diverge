@@ -15,7 +15,7 @@ from diverge_sdk.shared.containers.frontend import request as frontend_request
 from diverge_sdk.shared.containers.fuse_mount.request import request as fuse_mount_request
 from diverge_sdk.shared.containers.postgres.request import postgres as postgres_request
 from diverge_sdk.shared.containers.read.request import request as read_request
-from diverge_sdk.shared.containers.terminal import open as terminal_open
+from diverge_sdk.shared.containers.terminal import open as terminal_open_request
 from diverge_sdk.shared.containers.terminal import session as terminal_session
 from diverge_sdk.shared.containers.transfer.request import request as transfer_request
 from diverge_sdk.shared.containers.write_path.request import request as write_path_request
@@ -183,7 +183,7 @@ class TerminalOpen(Strict):
     """Start a terminal the provider holds, answered by its id (see
     `shared.containers.terminal.session`). Tag `16`."""
 
-    terminal_open: terminal_open.Open
+    terminal_open: terminal_open_request.Open
 
 
 class TerminalAttach(Strict):
@@ -505,7 +505,7 @@ def encode(frame: Frame) -> bytes:
     if isinstance(frame, Exec):
         return tagged(_EXEC, exec_request.encode(frame.exec))
     if isinstance(frame, TerminalOpen):
-        return tagged(_TERMINAL_OPEN, terminal_open.encode(frame.terminal_open))
+        return tagged(_TERMINAL_OPEN, terminal_open_request.encode(frame.terminal_open))
     if isinstance(frame, TerminalAttach):
         return tagged(_TERMINAL_ATTACH, json(frame.terminal_attach))
     if isinstance(frame, TerminalStdin):
@@ -590,7 +590,7 @@ def _decode(tag: int, rest: bytes, data: bytes) -> Frame:
     if tag == _EXEC:
         return Exec(exec=exec_request.decode(rest))
     if tag == _TERMINAL_OPEN:
-        return TerminalOpen(terminal_open=terminal_open.decode(rest))
+        return TerminalOpen(terminal_open=terminal_open_request.decode(rest))
     if tag == _TERMINAL_ATTACH:
         return TerminalAttach(terminal_attach=parse(terminal_session.Id, rest))
     if tag == _TERMINAL_STDIN:
