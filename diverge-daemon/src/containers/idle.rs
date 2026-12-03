@@ -28,11 +28,19 @@ use crate::daemon::Daemon;
 ///    - its own program has a scope open on its daemon connection,
 ///      whatever the scope asks, an endless stream included: an agent
 ///      that wants to go idle ends its scopes. A scope makes the
-///      agent neither active nor busy.
+///      agent neither active nor busy;
+///    - its setup is not over (`setup`: see
+///      [`Holding`](super::Holding), rule 2). A start a message
+///      caused keeps the setup's count until the outbox pump holds
+///      `pending` in its place, so nothing lies between the two for
+///      the clock to look into.
 /// 2. **The countdown.** Otherwise, `idle_seconds` after the last use
 ///    with no use since, the run is stopped. The countdown begins
 ///    only when nothing holds the run, and begins again from the last
-///    touch whenever that becomes so; a hold's end is a touch.
+///    touch whenever that becomes so; a hold's end is a touch. The
+///    run's coming up is a use: its start touches it as the run is
+///    made, however long the start took, so whoever started it has
+///    `idle_seconds` to take its hold, as after any other use.
 /// 3. **Never under a batch.** The clock never stops a run a batch is
 ///    going to. Its last look is made under the run's gate lock, and
 ///    the same step marks the gate `ending`: the outbox pump holds
@@ -48,11 +56,17 @@ pub async fn idle(daemon: Arc<Daemon>, run: Arc<AgentRun>) {
     let mut pending = run.pending.subscribe();
     let mut files = run.files.subscribe();
     let mut scopes = run.scopes.subscribe();
+    let mut setup = run.holding.setup.subscribe();
     let mut touched = run.touched.subscribe();
     loop {
         // Rule 1.
-        if *active.borrow() || *inflight.borrow() > 0 || *pending.borrow() > 0 || *files.borrow() > 0 || *scopes.borrow() > 0 {
+        if *active.borrow() || *inflight.borrow() > 0 || *pending.borrow() > 0 || *files.borrow() > 0 || *scopes.borrow() > 0 || *setup.borrow() > 0 {
             tokio::select! {
+                changed = setup.changed() => {
+                    if changed.is_err() {
+                        return;
+                    }
+                }
                 changed = active.changed() => {
                     if changed.is_err() {
                         return;
@@ -88,7 +102,7 @@ pub async fn idle(daemon: Arc<Daemon>, run: Arc<AgentRun>) {
             () = tokio::time::sleep_until(tokio::time::Instant::from_std(deadline)) => {
                 // Rule 3.
                 let mut gate = run.gate.lock().await;
-                if !*active.borrow() && *inflight.borrow() == 0 && *pending.borrow() == 0 && *files.borrow() == 0 && *scopes.borrow() == 0 && *touched.borrow() == last {
+                if !*active.borrow() && *inflight.borrow() == 0 && *pending.borrow() == 0 && *files.borrow() == 0 && *scopes.borrow() == 0 && *setup.borrow() == 0 && *touched.borrow() == last {
                     gate.ending = true;
                     drop(gate);
                     run.end_as(End::Expected).await;
@@ -97,6 +111,11 @@ pub async fn idle(daemon: Arc<Daemon>, run: Arc<AgentRun>) {
                 }
             }
             changed = touched.changed() => {
+                if changed.is_err() {
+                    return;
+                }
+            }
+            changed = setup.changed() => {
                 if changed.is_err() {
                     return;
                 }

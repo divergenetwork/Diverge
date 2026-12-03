@@ -353,6 +353,12 @@ async fn start_agent(daemon: &Arc<Daemon>, agent: &Agent, cause: Cause) -> Resul
         // and only while the run is still the live one: an end that
         // comes meanwhile drains them after, and one that came already
         // drained none of these.
+        // The run's coming up is a use: `touched` was made before any
+        // provider was asked, and a start that took longer than
+        // `idle_seconds` would otherwise hand the idle clock a deadline
+        // already past, to stop the run before whoever started it had
+        // it. See rule 2 of `idle`.
+        run.touched.send_replace(Instant::now());
         {
             let mut tasks = run.tasks.lock().await;
             if daemon.live.is_agent_run(&run).await {
