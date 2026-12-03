@@ -132,10 +132,16 @@ async function exchange<A>(handle: Handle, scope: Scope, decodeAsk: AskDecoder, 
   let asks = scope.requestReceiver.next();
   let answers = scope.responseReceiver.next();
   for (;;) {
-    const arrived = await Promise.race([
+    let arrived: { side: "ask" | "answer"; bytes: Uint8Array | undefined } = await Promise.race([
       asks.then((bytes) => ({ side: "ask" as const, bytes })),
       answers.then((bytes) => ({ side: "answer" as const, bytes })),
     ]);
+    if (arrived.bytes === undefined && arrived.side === "ask") {
+      // The asks ended, which they do as the scope ends: the answer may
+      // have arrived beside that end, and is read before the end is
+      // called a close.
+      arrived = { side: "answer", bytes: await answers };
+    }
     if (arrived.bytes === undefined) {
       throw new UploadError("closed");
     }
