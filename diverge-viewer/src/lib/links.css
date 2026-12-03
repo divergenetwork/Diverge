@@ -1,11 +1,13 @@
 /* A link that goes somewhere, wherever it is drawn: the accent,
    underlined, and a hand over it. Every value comes from the theme. */
-[data-diverge] {
+[data-diverge],
+[data-web] {
   color: var(--accent);
   text-decoration: underline;
   cursor: pointer;
 }
-[data-diverge]:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+[data-diverge]:focus-visible,
+[data-web]:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
 
 /* A notice: one line over everything, at the top's middle, that goes
    by itself. */

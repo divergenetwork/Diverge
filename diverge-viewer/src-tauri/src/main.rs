@@ -30,6 +30,7 @@ use std::sync::Arc;
 use diverge_sdk::identities::{Identities, Name, Presenter};
 use tauri::Manager;
 
+mod browser;
 mod clipboard;
 mod config;
 mod frontend;
@@ -144,6 +145,7 @@ fn main() {
             frontend::frontend_open,
             frontend::frontend_close,
             clipboard::clipboard_text,
+            browser::browser_open,
         ])
         .run(tauri::generate_context!())
         .expect("the app could not start");

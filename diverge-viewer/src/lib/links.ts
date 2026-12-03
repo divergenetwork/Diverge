@@ -1,6 +1,7 @@
 // Links in what the viewer draws: `diverge://` URIs, each to one tab
 // of one thing on the daemon the text was shown from.
 
+import { invoke } from "@tauri-apps/api/core";
 import { daemon } from "@diverge/sdk";
 import "./links.css";
 
@@ -52,6 +53,41 @@ export function linkElement(written: string, words: string): HTMLElement | null 
 }
 
 /**
+ * Something to press for a web address, saying `words`, or `null`
+ * where `written` is none.
+ *
+ * The rules:
+ *
+ * 1. Only an absolute `http:` or `https:` address is one.
+ * 2. Like a `diverge://` link it is a `<span>`, never an `<a>` with an
+ *    `href`: the page itself never navigates. The address is in
+ *    `data-web`, and pressed, the app's Rust opens it in the person's
+ *    own browser (`browser_open`).
+ * 3. Its `title` is the address in full, so where it goes is seen
+ *    before it is pressed.
+ */
+export function webElement(written: string, words: string): HTMLElement | null {
+  // Rule 1.
+  let url: URL;
+  try {
+    url = new URL(written);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+  // Rule 2.
+  const el = document.createElement("span");
+  el.className = "link go";
+  el.dataset.web = url.href;
+  el.setAttribute("role", "link");
+  el.tabIndex = 0;
+  // Rule 3.
+  el.title = url.href;
+  el.textContent = words;
+  return el;
+}
+
+/**
  * Make every bare link in `into`'s text something to press: a
  * `diverge://…` written out, with no markdown round it. Text inside a
  * `<pre>`, or inside a link already made, is left as it is. A full
@@ -85,6 +121,12 @@ export function linkify(into: HTMLElement): void {
 /** A link pressed: read again, and handed to every follower with the board it stands in. */
 function pressed(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
+  // A web address: the person's own browser opens it.
+  const web = target.closest<HTMLElement>("[data-web]")?.dataset.web;
+  if (web !== undefined) {
+    void invoke<boolean>("browser_open", { url: web });
+    return true;
+  }
   const el = target.closest<HTMLElement>("[data-diverge]");
   const written = el?.dataset.diverge;
   const board = el?.closest<HTMLElement>("[data-board]")?.dataset.board;

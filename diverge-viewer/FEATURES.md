@@ -347,8 +347,15 @@ The keys are not printed.
 - If the thing is not on that daemon, is hidden by the outliner, or has
   no such tab, a line at the top of the window says so and nothing
   else happens.
-- An address that is not a well-formed link is shown as every other
-  link is: as plain words that go nowhere.
+- **Hover over a link** to see its address in full.
+- **A web link**, a Markdown link to an `http://` or `https://`
+  address, opens in your own browser when clicked, never inside the
+  viewer. Hovering shows where it goes.
+- A link to anything else, and a `diverge://` address that is not
+  well formed, is drawn as underlined words that go nowhere; hovering
+  shows what it was written to go to.
+- Text whose only Markdown is a link is still read as Markdown, so
+  `[words](…)` alone in a message is a link and not brackets.
 
 ### What is remembered
 
