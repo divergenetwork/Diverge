@@ -7,7 +7,7 @@
 // type of its own — `filetree`, `read`, `write_path`, `transfer`,
 // `exec` — have their readings beside that family's `execute`.
 
-export * from "../answered.js";
+export { type Answered } from "../answered.js";
 export * from "./daemon.js";
 export * from "./enqueue.js";
 export * from "./fuse_mount.js";

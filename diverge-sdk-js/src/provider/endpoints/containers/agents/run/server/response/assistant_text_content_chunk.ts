@@ -4,6 +4,10 @@ import { z } from "zod";
 import { TextContentSchema } from "@modelcontextprotocol/core";
 import { Logprob } from "./logprobs.js";
 
+/** `AssistantTextContentChunk`'s discriminator: its `type`, always `"assistant_text_content"`. */
+export const AssistantTextContentChunkType = z.literal("assistant_text_content");
+export type AssistantTextContentChunkType = z.infer<typeof AssistantTextContentChunkType>;
+
 /**
  * Text from the model.
  *
@@ -18,7 +22,7 @@ import { Logprob } from "./logprobs.js";
  */
 export const AssistantTextContentChunk = z.object({
   /** Which kind this is. */
-  type: z.literal("assistant_text_content"),
+  type: AssistantTextContentChunkType,
   /** The tool call this is part of, when the loop ran it inside one; absent at the top. */
   parent_tool_call_id: z.string().optional(),
   /** What the model thought of each token, where the provider says. */

@@ -45,7 +45,7 @@ export async function write(handle: Handle, scope: number, channel: number, writ
       await respondPieces(handle, scope, channel, next.value, encoders.write_body);
     } catch (error) {
       // Read no further: the source is let go of.
-      await iterator.return?.();
+      await iterator.return?.(undefined);
       throw error;
     }
   }

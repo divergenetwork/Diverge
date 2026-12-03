@@ -3,6 +3,10 @@
 import { z } from "zod";
 import { RequestMetaSchema } from "@modelcontextprotocol/core";
 
+/** `AssistantToolCallChunk`'s discriminator: its `type`, always `"assistant_tool_call"`. */
+export const AssistantToolCallChunkType = z.literal("assistant_tool_call");
+export type AssistantToolCallChunkType = z.infer<typeof AssistantToolCallChunkType>;
+
 /**
  * The model calling a tool.
  *
@@ -20,7 +24,7 @@ import { RequestMetaSchema } from "@modelcontextprotocol/core";
  */
 export const AssistantToolCallChunk = z.object({
   /** Which kind this is. */
-  type: z.literal("assistant_tool_call"),
+  type: AssistantToolCallChunkType,
   /** The tool call this is part of, when the loop ran it inside one; absent at the top. */
   parent_tool_call_id: z.string().optional(),
   /** This call's id, which its `ToolResponseChunk` echoes back. Ours, not MCP's: in MCP the JSON-RPC envelope correlates a request with its response, and a stream has no envelope. */

@@ -3,6 +3,10 @@
 import { z } from "zod";
 import { ResourceSchema } from "@modelcontextprotocol/core";
 
+/** `UserResourceLinkChunk`'s discriminator: its `type`, always `"user_resource_link"`. */
+export const UserResourceLinkChunkType = z.literal("user_resource_link");
+export type UserResourceLinkChunkType = z.infer<typeof UserResourceLinkChunkType>;
+
 /**
  * A resource link of a delivered message.
  *
@@ -22,7 +26,7 @@ import { ResourceSchema } from "@modelcontextprotocol/core";
  */
 export const UserResourceLinkChunk = z.object({
   /** Which kind this is. */
-  type: z.literal("user_resource_link"),
+  type: UserResourceLinkChunkType,
   /** Which message of the agent's inbox the part belongs to, as the daemon keyed it. Absent, the part is of no message the run was handed, and is credited to no one: what a program says of a message that went into another run than this one. A key the run was not handed is read as none. */
   key: z.string().optional(),
   /** The content, MCP's own, flattened in: its `type` is this chunk's. */

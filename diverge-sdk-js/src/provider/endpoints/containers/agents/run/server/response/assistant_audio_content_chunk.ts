@@ -3,6 +3,10 @@
 import { z } from "zod";
 import { AudioContentSchema } from "@modelcontextprotocol/core";
 
+/** `AssistantAudioContentChunk`'s discriminator: its `type`, always `"assistant_audio_content"`. */
+export const AssistantAudioContentChunkType = z.literal("assistant_audio_content");
+export type AssistantAudioContentChunkType = z.infer<typeof AssistantAudioContentChunkType>;
+
 /**
  * Audio from the model.
  *
@@ -16,7 +20,7 @@ import { AudioContentSchema } from "@modelcontextprotocol/core";
  */
 export const AssistantAudioContentChunk = z.object({
   /** Which kind this is. */
-  type: z.literal("assistant_audio_content"),
+  type: AssistantAudioContentChunkType,
   /** The tool call this is part of, when the loop ran it inside one; absent at the top. */
   parent_tool_call_id: z.string().optional(),
   /** The content, MCP's own, flattened in: its `type` is this chunk's. */

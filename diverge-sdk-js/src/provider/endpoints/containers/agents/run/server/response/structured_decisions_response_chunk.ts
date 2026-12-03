@@ -3,6 +3,10 @@
 import { z } from "zod";
 import { Answer } from "../../../../../../../shared/containers/structured_decisions/answer.js";
 
+/** `StructuredDecisionsResponseChunk`'s discriminator: its `type`, always `"structured_decisions_response"`. */
+export const StructuredDecisionsResponseChunkType = z.literal("structured_decisions_response");
+export type StructuredDecisionsResponseChunkType = z.infer<typeof StructuredDecisionsResponseChunkType>;
+
 /**
  * The agent's answers to a structured decision: one answer for each
  * question, keyed by the question's id, each of the kind its question
@@ -11,7 +15,7 @@ import { Answer } from "../../../../../../../shared/containers/structured_decisi
  */
 export const StructuredDecisionsResponseChunk = z.object({
   /** Which kind this is. */
-  type: z.literal("structured_decisions_response"),
+  type: StructuredDecisionsResponseChunkType,
   /** Each question's answer, by the question's id. */
   decisions: z.record(z.string(), Answer),
   /** MCP's general field: any members. */

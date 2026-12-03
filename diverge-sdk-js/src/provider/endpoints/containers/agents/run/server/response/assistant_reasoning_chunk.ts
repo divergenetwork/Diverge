@@ -4,6 +4,10 @@ import { z } from "zod";
 import { TextContentSchema } from "@modelcontextprotocol/core";
 import { Logprob } from "./logprobs.js";
 
+/** `AssistantReasoningChunk`'s discriminator: its `type`, always `"assistant_reasoning"`. */
+export const AssistantReasoningChunkType = z.literal("assistant_reasoning");
+export type AssistantReasoningChunkType = z.infer<typeof AssistantReasoningChunkType>;
+
 /**
  * The model's reasoning.
  *
@@ -22,7 +26,7 @@ import { Logprob } from "./logprobs.js";
  */
 export const AssistantReasoningChunk = z.object({
   /** Which kind this is. */
-  type: z.literal("assistant_reasoning"),
+  type: AssistantReasoningChunkType,
   /** The tool call this is part of, when the loop ran it inside one; absent at the top. */
   parent_tool_call_id: z.string().optional(),
   /** What the model thought of each token, where the provider says. */

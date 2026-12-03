@@ -3,6 +3,10 @@
 import { z } from "zod";
 import { CallToolResultSchema } from "@modelcontextprotocol/core";
 
+/** `ToolResponseChunk`'s discriminator: its `type`, always `"tool_response"`. */
+export const ToolResponseChunkType = z.literal("tool_response");
+export type ToolResponseChunkType = z.infer<typeof ToolResponseChunkType>;
+
 /**
  * The result of one tool call.
  *
@@ -16,7 +20,7 @@ import { CallToolResultSchema } from "@modelcontextprotocol/core";
  */
 export const ToolResponseChunk = z.looseObject({
   /** Which kind this is. */
-  type: z.literal("tool_response"),
+  type: ToolResponseChunkType,
   /** The tool call this is part of, when the loop ran it inside one; absent at the top. */
   parent_tool_call_id: z.string().optional(),
   /** The call this answers. Ours, not MCP's: a `CallToolResult` carries no id at all, because in MCP it is the payload of a JSON-RPC response and the request id does the correlating from the envelope. A stream has no envelope, and results may arrive in a different order than the calls were made, so the link has to be here. */

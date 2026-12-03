@@ -4,6 +4,10 @@ import { z } from "zod";
 import { TextContentSchema } from "@modelcontextprotocol/core";
 import { Logprob } from "./logprobs.js";
 
+/** `AssistantRefusalChunk`'s discriminator: its `type`, always `"assistant_refusal"`. */
+export const AssistantRefusalChunkType = z.literal("assistant_refusal");
+export type AssistantRefusalChunkType = z.infer<typeof AssistantRefusalChunkType>;
+
 /**
  * The model declining to answer.
  *
@@ -22,7 +26,7 @@ import { Logprob } from "./logprobs.js";
  */
 export const AssistantRefusalChunk = z.object({
   /** Which kind this is. */
-  type: z.literal("assistant_refusal"),
+  type: AssistantRefusalChunkType,
   /** The tool call this is part of, when the loop ran it inside one; absent at the top. */
   parent_tool_call_id: z.string().optional(),
   /** What the model thought of each token, where the provider says. */

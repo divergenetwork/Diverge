@@ -3,6 +3,10 @@
 import { z } from "zod";
 import { ImageContentSchema } from "@modelcontextprotocol/core";
 
+/** `AssistantImageContentChunk`'s discriminator: its `type`, always `"assistant_image_content"`. */
+export const AssistantImageContentChunkType = z.literal("assistant_image_content");
+export type AssistantImageContentChunkType = z.infer<typeof AssistantImageContentChunkType>;
+
 /**
  * An image from the model.
  *
@@ -16,7 +20,7 @@ import { ImageContentSchema } from "@modelcontextprotocol/core";
  */
 export const AssistantImageContentChunk = z.object({
   /** Which kind this is. */
-  type: z.literal("assistant_image_content"),
+  type: AssistantImageContentChunkType,
   /** The tool call this is part of, when the loop ran it inside one; absent at the top. */
   parent_tool_call_id: z.string().optional(),
   /** The content, MCP's own, flattened in: its `type` is this chunk's. */

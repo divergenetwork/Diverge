@@ -2,6 +2,10 @@
 
 import { z } from "zod";
 
+/** `NotificationChunk`'s discriminator: its `type`, always `"notification"`. */
+export const NotificationChunkType = z.literal("notification");
+export type NotificationChunkType = z.infer<typeof NotificationChunkType>;
+
 /**
  * Something the loop has to say that is not part of its output.
  *
@@ -16,7 +20,7 @@ import { z } from "zod";
  */
 export const NotificationChunk = z.object({
   /** Which kind this is. */
-  type: z.literal("notification"),
+  type: NotificationChunkType,
   /** Whether the run ends here. `true` is the loop saying it is over and this is why. `false` is it saying something and carrying on — a warning, a retry, a degraded mode, a failure it recovered from. Fatal rather than merely wrong, because "wrong" is not a question a caller can act on and "over" is. A provider that hits an error and retries past it has not failed, and a caller told otherwise would abandon a run that was still going. Nothing here says what a provider must send either way. What is worth mentioning, and what it can recover from, is the provider's to decide. */
   is_fatal: z.boolean(),
   /** The message or details, as an arbitrary JSON value — providers report failures in shapes we do not get to dictate, and flattening one into a string would discard the structure a caller needs to act on it. */

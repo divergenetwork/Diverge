@@ -2,6 +2,10 @@
 
 import { z } from "zod";
 
+/** `UsageChunk`'s discriminator: its `type`, always `"usage"`. */
+export const UsageChunkType = z.literal("usage");
+export type UsageChunkType = z.infer<typeof UsageChunkType>;
+
 /**
  * Token usage.
  *
@@ -12,7 +16,7 @@ import { z } from "zod";
  */
 export const UsageChunk = z.object({
   /** Which kind this is. */
-  type: z.literal("usage"),
+  type: UsageChunkType,
   /** Tokens generated. */
   completion_tokens: z.number().int().nonnegative(),
   /** Prompt tokens consumed. */

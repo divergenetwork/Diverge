@@ -3,6 +3,10 @@
 import { z } from "zod";
 import { AudioContentSchema } from "@modelcontextprotocol/core";
 
+/** `UserAudioContentChunk`'s discriminator: its `type`, always `"user_audio_content"`. */
+export const UserAudioContentChunkType = z.literal("user_audio_content");
+export type UserAudioContentChunkType = z.infer<typeof UserAudioContentChunkType>;
+
 /**
  * Audio of a delivered message.
  *
@@ -22,7 +26,7 @@ import { AudioContentSchema } from "@modelcontextprotocol/core";
  */
 export const UserAudioContentChunk = z.object({
   /** Which kind this is. */
-  type: z.literal("user_audio_content"),
+  type: UserAudioContentChunkType,
   /** Which message of the agent's inbox the part belongs to, as the daemon keyed it. Absent, the part is of no message the run was handed, and is credited to no one: what a program says of a message that went into another run than this one. A key the run was not handed is read as none. */
   key: z.string().optional(),
   /** The content, MCP's own, flattened in: its `type` is this chunk's. */
