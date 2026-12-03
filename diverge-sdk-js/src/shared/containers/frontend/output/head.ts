@@ -6,7 +6,7 @@ import { z } from "zod";
 export const Head = z.object({
   /** The status code. */
   status: z.number().int().min(0).max(65535),
-  /** The headers, each `[name, value]`, in their order. */
+  /** The headers, each `[name, value]`, in their order. Absent reads as empty; `encode` always writes it, `[]` where there are none, as the Rust does. */
   headers: z.array(z.tuple([z.string(), z.string()])).optional(),
 });
 export type Head = z.infer<typeof Head>;

@@ -20,6 +20,7 @@
 
 import { DecodeError, jsonOf, text } from "../../wire/decode.js";
 import { json, utf8 } from "../../wire/encode.js";
+import * as daemons_id from "../../daemon/endpoints/daemons/id.js";
 import { Caller } from "./attestation/caller.js";
 import * as call_tool from "./call_tool/request/request.js";
 import * as close_session from "./close_session/request/request.js";
@@ -36,7 +37,11 @@ export interface Sessioned<R> {
   request: R;
 }
 
-/** Rule 2: the session's identity. */
+/**
+ * Rule 2: the session's identity. A connected tool's daemon is written
+ * as the Rust writes it here, the record's 64-bit number in decimal and
+ * not its base62 ID, so that a key made here is the daemon's own.
+ */
 export function key(caller: Caller): string {
   switch (caller.kind) {
     case "agent":
@@ -51,7 +56,7 @@ export function key(caller: Caller): string {
         case "created":
           return `tool:created:${tool.template}:${tool.index}:${scope}`;
         case "connected":
-          return `tool:connected:${tool.daemon}:${tool.template}:${tool.index}:${scope}`;
+          return `tool:connected:${daemons_id.value(tool.daemon).toString()}:${tool.template}:${tool.index}:${scope}`;
         case "dependency":
           return tool.owner === "template"
             ? `tool:dependency:${tool.template}:template:${scope}`

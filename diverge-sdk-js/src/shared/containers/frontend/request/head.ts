@@ -13,7 +13,7 @@ export const Head = z.object({
   method: z.string(),
   /** The path and the query, as the request line carries them: `/frontend/items?page=2`. */
   path: z.string(),
-  /** The headers, each `[name, value]`, in their order. */
+  /** The headers, each `[name, value]`, in their order. Absent reads as empty; `encode` always writes it, `[]` where there are none, as the Rust does. */
   headers: z.array(z.tuple([z.string(), z.string()])).optional(),
 });
 export type Head = z.infer<typeof Head>;

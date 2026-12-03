@@ -161,12 +161,12 @@ export class ExecuteHandle {
    * provider never asked for is otherwise kept until the scope ends.
    */
   frontend(head: Head, body: Content): Promise<[ChannelStream<frontend_output.Owned, Refusal>, number]> {
-    return this.#scoped.openWriting((write_id) => opening({ frontend: { write_id, ...head } }), body, answered.FrontendOutput);
+    return this.#scoped.openWriting((write_id) => opening({ frontend: { write_id, ...head, headers: head.headers ?? [] } }), body, answered.FrontendOutput);
   }
 
   /** One request to the program's API, as `frontend` makes one to its frontend: its own door, the same form. */
   api(head: Head, body: Content): Promise<[ChannelStream<frontend_output.Owned, Refusal>, number]> {
-    return this.#scoped.openWriting((write_id) => opening({ api: { write_id, ...head } }), body, answered.ApiOutput);
+    return this.#scoped.openWriting((write_id) => opening({ api: { write_id, ...head, headers: head.headers ?? [] } }), body, answered.ApiOutput);
   }
 
   /** Take back a body `frontend` or `api` kept, asked for or not. */

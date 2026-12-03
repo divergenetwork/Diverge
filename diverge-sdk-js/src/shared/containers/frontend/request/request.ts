@@ -56,9 +56,13 @@ export function reachable(head: Head): boolean {
   return beneath(head, PREFIX);
 }
 
-/** A head's JSON. */
+/**
+ * A head's JSON, `headers` always written — `"headers":[]` where there
+ * are none — as the Rust's `#[serde(default)]` without a skip writes it.
+ * Absent reads as empty, as there.
+ */
 export function encode(head: Head): Uint8Array {
-  return json(head);
+  return json({ method: head.method, path: head.path, headers: head.headers ?? [] });
 }
 
 /** A head out of its JSON. */

@@ -34,7 +34,9 @@ export type Owned = Frame;
 /** The frame's payload. */
 export function encode(frame: Frame): Uint8Array {
   if ("head" in frame) {
-    return tagged(HEAD, json(frame.head));
+    // `headers` always written, `[]` where there are none, as the
+    // Rust's `#[serde(default)]` without a skip writes it.
+    return tagged(HEAD, json({ status: frame.head.status, headers: frame.head.headers ?? [] }));
   }
   if ("body" in frame) {
     return tagged(BODY, frame.body);
