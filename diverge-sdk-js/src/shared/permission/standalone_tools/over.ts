@@ -4,7 +4,7 @@ import { z } from "zod";
 
 /**
  * The actions over tools that exist, which a grant reaches as far as its `within` says.
- * Snake case on the wire: `"get"`, `"edit"`, `"attach"`, `"detach"`, `"delete"`, `"list"`, `"download"`, `"upload"`, `"transfer"`, `"filetree"`, `"exec"`, `"frontend"`, `"api"`, `"connect"`, `"logs"`, `"request"`.
+ * Snake case on the wire: `"get"`, `"edit"`, `"attach"`, `"detach"`, `"delete"`, `"list"`, `"download"`, `"upload"`, `"transfer"`, `"filetree"`, `"exec"`, `"frontend"`, `"api"`, `"connect"`, `"logs"`, `"request"`, `"usage"`.
  *
  * - `get`: Get one, as `standalone_tools.get` does.
  * - `edit`: Change one, as `standalone_tools.edit` does.
@@ -22,6 +22,7 @@ import { z } from "zod";
  * - `connect`: Serve one to another daemon, as `standalone_tools.connect` does.
  * - `logs`: Read one's log, as `standalone_tools.logs` does.
  * - `request`: Make a request of them, as `requests.create` does: a request is made of a tool it addresses — by itself, by a tag, or as one of all — only where the grant reaches it.
+ * - `usage`: Ask how much memory one's container is using, and how much of its own disk, as `standalone_tools.memory_usage` and `standalone_tools.disk_usage` do.
  */
-export const Over = z.enum(["get", "edit", "attach", "detach", "delete", "list", "download", "upload", "transfer", "filetree", "exec", "frontend", "api", "connect", "logs", "request"]);
+export const Over = z.enum(["get", "edit", "attach", "detach", "delete", "list", "download", "upload", "transfer", "filetree", "exec", "frontend", "api", "connect", "logs", "request", "usage"]);
 export type Over = z.infer<typeof Over>;

@@ -25,3 +25,5 @@ export * as attach_agent_instance from "./attach_agent_instance/index.js";
 export * as detach_agent_instance from "./detach_agent_instance/index.js";
 export * as attach_agent_template from "./attach_agent_template/index.js";
 export * as detach_agent_template from "./detach_agent_template/index.js";
+export * as memory_usage from "./memory_usage/index.js";
+export * as disk_usage from "./disk_usage/index.js";

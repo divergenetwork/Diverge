@@ -97,7 +97,8 @@ Which member names records differs per kind; the table and the narrowing members
 `postgres`, `postgres_compartments`, `events`, `images`, `identities`. There is no separate `logs`, `frontend`, `api`, `exec` or `terminal`
 kind: those are *actions* inside the kinds that have them (`logs` over agents, tools and accounts;
 `exec` over agents, standalone tools and dependency tools; `frontend` and `api` over standalone tools and
-dependency tools only; a terminal is judged as `exec`).
+dependency tools only; a terminal is judged as `exec`; `usage` over agents and all three kinds of tool, for
+`memory-usage` and `disk-usage`).
 
 **Every action of every kind, and which command needs it, is in
 [references/grants.md](references/grants.md).** Read it before writing a role.

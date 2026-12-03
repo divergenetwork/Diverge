@@ -158,6 +158,9 @@ There is no `dependency-tools delete`.
 request and held up while it runs; it is undeployed `idle_seconds` after nothing holds it. None of them
 makes the tool active.
 
+`memory-usage` and `disk-usage` take the same `"dependency"` and are the exception: they deploy nothing, and
+a tool that is not running answers `"not_deployed"`.
+
 A tool that mounts its agent's files brings its agent's container up with it. That start is an ordinary
 start: the agent's program declares its dependencies again, and if it no longer declares this tool the
 request answers `"not_found"`.

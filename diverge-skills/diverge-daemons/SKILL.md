@@ -426,6 +426,12 @@ diverge run connected-standalone-tools untag  '{"tool":{"name":"notes"},"tags":[
 diverge run connected-standalone-tools delete '{"tool":{"name":"notes"}}'
 # -> "deleted" | "not_found" | "attached" (detach everywhere first) | "forbidden"
 
+# How much its container is using, asked of the daemon that owns it (nothing is started there)
+diverge run connected-standalone-tools memory-usage '{"tool":{"name":"notes"}}'
+diverge run connected-standalone-tools disk-usage   '{"tool":{"name":"notes"}}'
+# -> {"usage":{"bytes":<n>}} | "not_deployed" | "unsupported" | "not_found" | "forbidden" | {"error":…}
+# Needs `usage` over the connected tool here, and the owner must grant this daemon's account `usage` over the tool there.
+
 diverge run logs '{"of":{"type":"connected_standalone_tool","name":"notes"}}'     # every call routed into it
 ```
 

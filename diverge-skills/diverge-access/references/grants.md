@@ -70,6 +70,7 @@ What names one exact record, per kind. The same in a role's grant and in a tool'
 | Over | `transfer` | `agents transfer` (source side) |
 | Over | `filetree` | `agents filetree` |
 | Over | `exec` | `agents exec`, and `agents terminal` (a terminal is judged as `exec`) |
+| Over | `usage` | `agents memory-usage` and `agents disk-usage` |
 | Over | `connect` | `agents connect …`: MCP exchanges run as the agent, with its tools, logged as its calls. Opening the scope deploys the agent and holds its container up while the scope is open. It does not make the agent active, writes nothing to its log, and does not block its edit or delete |
 | Over | `request` | being asked by `requests create`: a request reaches the agent (named by itself, by a tag, or through `"all"`) only where this grant reaches it |
 | Tagging | `tag`, `untag` | `agents tag`, `agents untag` |
@@ -99,6 +100,7 @@ What names one exact record, per kind. The same in a role's grant and in a tool'
 | Over | `detach` | `detach-agent-instance`, `detach-agent-template` (same second grants) |
 | Over | `download`, `upload`, `transfer`, `filetree` | the file requests; `upload` also covers a transfer landing in the tool |
 | Over | `exec` | `standalone-tools exec` and `terminal` |
+| Over | `usage` | `standalone-tools memory-usage` and `disk-usage`, **including when another daemon that holds the tool as a connected tool asks** |
 | Over | `frontend` | `standalone-tools frontend` |
 | Over | `api` | `standalone-tools api` |
 | Over | `connect` | `standalone-tools connect …`: serving the tool's MCP exchanges to a client, **including another daemon that holds it as a connected tool** |
@@ -131,6 +133,7 @@ Another daemon's standalone tool, held here under a name.
 | Over | `attach` | `attach-agent-instance` (plus `edit` over the agent), `attach-agent-template` (plus `attach` over the template) |
 | Over | `detach` | `detach-agent-instance`, `detach-agent-template` |
 | Over | `logs` | `logs` with `of.type` = `connected_standalone_tool` |
+| Over | `usage` | `connected-standalone-tools memory-usage` and `disk-usage`; the owning daemon then judges this daemon's account by its own `usage` over `standalone_tools` |
 | Tagging | `tag`, `untag` | `connected-standalone-tools tag` / `untag` |
 
 `within`: `tools` (exact), `names`, `daemons` (record IDs), `creators`, `active`, `deployed`, `attached_agent_instances`,
@@ -146,6 +149,7 @@ No making shape: a dependency tool is made by an agent's registration, never by 
 | Over | `arguments` | a `get` or `list` whose body says `"arguments": true` being answered with the declared template's arguments; held beside `get` / `list`, never instead |
 | Over | `download`, `upload`, `transfer`, `filetree` | the file requests on a running tool |
 | Over | `exec` | `dependency-tools exec` and `terminal` |
+| Over | `usage` | `dependency-tools memory-usage` and `disk-usage` |
 | Over | `frontend` | `dependency-tools frontend` |
 | Over | `api` | `dependency-tools api` |
 | Over | `logs` | `logs` with `of.type` = `dependency_tool` |

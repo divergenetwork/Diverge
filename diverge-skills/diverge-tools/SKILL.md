@@ -398,6 +398,27 @@ What happens when the container is not running:
   the tool. For dependency tools the grant is over `dependency_tools`.
 - A connected standalone tool's files and container are on the other daemon: none of these leaves find it.
 
+### memory-usage, disk-usage
+
+```bash
+diverge run standalone-tools memory-usage '{"tool":{"name":"notebook"}}'                                # {"usage":{"bytes":183500800}}
+diverge run standalone-tools disk-usage   '{"tool":{"name":"notebook"}}'
+diverge run dependency-tools memory-usage '{"dependency":{"template":"<id>","owner":"template"}}'
+diverge run connected-standalone-tools disk-usage '{"tool":{"name":"notes"}}'
+```
+
+- One poll each: the provider's reading of the tool's container right now, in bytes. `memory-usage` is the
+  memory it holds; `disk-usage` is what it has written to its own disk, without its image or its mounted
+  volumes.
+- **Unlike every leaf above, these deploy nothing.** A tool with no container running answers
+  `"not_deployed"`, and a poll neither holds a container up nor counts as use of it.
+- `"unsupported"`: the provider does not measure that number.
+- A connected standalone tool is asked of the daemon that owns it, so `"not_deployed"`, `"not_found"` and
+  `"forbidden"` there are that daemon's answers about its own tool and about this daemon's account.
+- Nothing is stored. A tool that wants history polls and keeps it; give its image the `usage` grant over
+  what it should poll, for example `{"agents":{"actions":["usage"],"within":"attached"}}`.
+- Grant: `usage`, over `standalone_tools`, `dependency_tools` or `connected_standalone_tools`.
+
 ### frontend and api: two doors into a tool's program
 
 A tool's program is one HTTP server. Two parts of it can be reached from outside, each only if the image's

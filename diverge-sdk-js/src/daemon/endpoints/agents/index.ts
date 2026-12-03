@@ -21,3 +21,5 @@ export * as connect from "./connect/index.js";
 export * as terminal from "./terminal/index.js";
 export * as filetree from "./filetree/index.js";
 export * as templates from "./templates/index.js";
+export * as memory_usage from "./memory_usage/index.js";
+export * as disk_usage from "./disk_usage/index.js";

@@ -99,6 +99,7 @@ A `template` tool whose template has no compartment goes as soon as no agent is 
 | an MCP exchange into it | deployed; held while in flight |
 | `standalone-tools connect` | deployed; held while the scope is open |
 | `exec`, `terminal`, `frontend`, `api` | deployed; held while it runs |
+| `memory-usage`, `disk-usage` | nothing: one not running answers `"not_deployed"` |
 | `filetree`, `download`, `upload`, `transfer` | deployed; held while in progress |
 | a scope the tool itself has open on the daemon | held while open |
 | nothing holding it for `idle_seconds` | undeployed |
@@ -115,6 +116,7 @@ holds it up. None of these makes a tool `active`: only an unanswered call or rea
 | `standalone-tools create` | `create` over `standalone_tools`; plus `mount` over each volume named |
 | `get`, `list`, `edit`, `delete`, `tag`, `untag`, `download`, `upload`, `transfer`, `filetree`, `frontend`, `api`, `connect` | the same action over `standalone_tools` |
 | `exec`, `terminal` | `exec` |
+| `memory-usage`, `disk-usage` (standalone, dependency and connected tools) | `usage` over that kind; body `{"tool":<tool>}` or `{"dependency":<dep>}`; answers `{"usage":{"bytes":<n>}}`, `"not_deployed"`, `"unsupported"`, `"not_found"`, `"forbidden"`, `{"error":…}` |
 | `attach-agent-instance`, `detach-agent-instance` | `attach` / `detach` over the tool and `edit` over the agent |
 | `attach-agent-template`, `detach-agent-template` | `attach` / `detach` over the tool and `attach` over the agent template |
 | reading a tool's log | `logs` over the tool |

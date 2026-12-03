@@ -1,0 +1,23 @@
+// How much a deployed container is using: the daemon's one answer to
+// a poll.
+//
+// Eight requests ask it — `memory_usage` and `disk_usage` of an agent,
+// a standalone tool, a dependency tool and a connected standalone
+// tool — and each is answered with one `Frame`. The rules, the same
+// for all eight:
+//
+// 1. The container that runs now, and no other. A thing with no
+//    container running is `not_deployed`: nothing is started for the
+//    question, and nothing is kept up for it.
+// 2. The question is no use of the container: it does not put off
+//    the end of one that is idle.
+// 3. The count is the provider's, passed on. The daemon keeps nothing
+//    of it: no last answer, no peak, no mean.
+// 4. A provider that does not count answers so: `unsupported`.
+// 5. A connected standalone tool's container is another daemon's.
+//    The daemon asks that daemon, as a standalone tool of its own
+//    there, and passes back what it answers.
+// 6. The `usage` action of the thing's kind of grant allows both
+//    questions.
+
+export * from "./frame.js";

@@ -27,3 +27,5 @@ export * as filetree from "./filetree/index.js";
 export * as download from "./download/index.js";
 export * as upload from "./upload/index.js";
 export * as transfer from "./transfer/index.js";
+export * as memory_usage from "./memory_usage/index.js";
+export * as disk_usage from "./disk_usage/index.js";

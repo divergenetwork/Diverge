@@ -28,6 +28,7 @@ export * as reference from "./reference/index.js";
 export * as template from "./template/index.js";
 export * as tool_log from "./tool_log/index.js";
 export * as transfer from "./transfer/index.js";
+export * as usage from "./usage/index.js";
 
 /**
  * The TCP port a daemon accepts the protocol on unless its own

@@ -100,11 +100,18 @@ On a failure part-way, files that already landed stay; each file is whole or as 
 | `agents exec` | `--raw` | `{"agent":<ref>,"argv":[…],"cwd":[…]?,"env":{…}?}` | `{"stdout":"<base64>"}`, `{"stderr":"<base64>"}` any number, then `{"exited":<code>}` or `{"signaled":<n>}`; or `"not_found"` |
 | `agents terminal` | | `{"agent":<ref>,"cols":<n>,"rows":<n>}` | the shell's output raw on stdout; `"not_found"`, `"forbidden"`, `{"error":…}` as a JSON line on stderr; exit code is the shell's |
 
+## Usage
+
+| leaf | body | answers |
+|---|---|---|
+| `agents memory-usage`, `agents disk-usage` | `{"agent":<ref>}` | `{"usage":{"bytes":<n>}}`, `"not_deployed"`, `"unsupported"`, `"not_found"`, `"forbidden"`, `{"error":…}` |
+
 ## What starts or holds the container
 
 | operation | container not running |
 |---|---|
 | `message`, `connect` exchanges | started, with its dependency tools; stopped by the idle clock after `idle_seconds` unused |
 | `exec`, `terminal` | started for it, held up while it runs |
+| `memory-usage`, `disk-usage` | **not started**: answered `"not_deployed"`; a running one is neither held nor counted as used |
 | `filetree`, `download`, `upload`, `transfer` | started for the operation and held up until it ends, when its idle time begins |
 | `create`, `get`, `list`, `edit`, `tag`, `untag` | nothing is started |

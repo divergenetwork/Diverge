@@ -546,11 +546,29 @@ and `"self"` as ordinary grants do.
 - An agent can also be asked: a request's `to` may name agents, and an agent's program listens for the
   requests addressed to it. See `diverge-access`.
 
+## memory-usage, disk-usage
+
+```bash
+diverge run agents memory-usage '{"agent":{"name":"echo"}}'   # {"usage":{"bytes":183500800}}
+diverge run agents disk-usage   '{"agent":{"name":"echo"}}'   # {"usage":{"bytes":52428800}}
+```
+
+- Each is one poll: the provider's reading of the agent's container right now, in bytes.
+- `memory-usage` is the memory the container holds. `disk-usage` is what it has written to its own disk:
+  not its image, and not the volumes mounted into it.
+- **Neither starts the agent.** An agent with no container running answers `"not_deployed"`, and a poll
+  does not keep a container up or reset its idle clock.
+- `"unsupported"` means the provider it runs on does not measure that number.
+- Nothing is stored and there is no history, peak or average. A tool that wants those polls and keeps them.
+- A reading takes the provider a second or more, the disk one longer the more the agent has written. Do not
+  poll every few seconds.
+- Both need the `usage` grant over the agent.
+
 ## Grants
 
 Each leaf needs a grant of the same name over agents: `create` (making), and over existing agents `get`,
 `list`, `edit`, `delete`, `message`, `logs`, `download`, `upload`, `transfer`, `filetree`, `exec` (also
-`terminal`), `connect`, plus `tag`/`untag`. Templates: `create`, `get`, `list`, `arguments`, `delete`,
+`terminal`), `connect`, `usage` (`memory-usage` and `disk-usage`), plus `tag`/`untag`. Templates: `create`, `get`, `list`, `arguments`, `delete`,
 `attach`, `tag`/`untag` over `agents_templates`. A create or edit that names a volume also needs `mount` over
 the volume; a transfer needs `transfer` over the source
 and `upload` over the destination. `"forbidden"` means no grant reaches what the request names, and nothing

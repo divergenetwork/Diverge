@@ -4,7 +4,7 @@ import { z } from "zod";
 
 /**
  * The actions over agents that exist, which a grant reaches as far as its `within` says.
- * Snake case on the wire: `"get"`, `"delete"`, `"edit"`, `"message"`, `"logs"`, `"list"`, `"download"`, `"upload"`, `"transfer"`, `"filetree"`, `"exec"`, `"connect"`, `"request"`.
+ * Snake case on the wire: `"get"`, `"delete"`, `"edit"`, `"message"`, `"logs"`, `"list"`, `"download"`, `"upload"`, `"transfer"`, `"filetree"`, `"exec"`, `"connect"`, `"request"`, `"usage"`.
  *
  * - `get`: Get one, as `agents.get` does.
  * - `delete`: Delete one, as `agents.delete` does.
@@ -19,6 +19,7 @@ import { z } from "zod";
  * - `exec`: Run a command in one's container — any program it holds, as the container's own user — as `agents.exec` does.
  * - `connect`: Run MCP exchanges as one — list and call its tools, list and read its resources, as its own container would — as `agents.connect` does: the scope deploys its container and holds it up while it is open, and makes it neither active nor busy.
  * - `request`: Make a request of them, as `requests.create` does: a request is made of an agent it addresses — by itself, by a tag, or as one of all — only where the grant reaches it.
+ * - `usage`: Ask how much memory one's container is using, and how much of its own disk, as `agents.memory_usage` and `agents.disk_usage` do.
  */
-export const Over = z.enum(["get", "delete", "edit", "message", "logs", "list", "download", "upload", "transfer", "filetree", "exec", "connect", "request"]);
+export const Over = z.enum(["get", "delete", "edit", "message", "logs", "list", "download", "upload", "transfer", "filetree", "exec", "connect", "request", "usage"]);
 export type Over = z.infer<typeof Over>;
