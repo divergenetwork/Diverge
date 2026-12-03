@@ -6,7 +6,7 @@ use crate::wire::encode::{Encode, Writer};
 use serde::{Deserialize, Serialize};
 use crate::shared::relay::Relay;
 
-use super::{Subject, Types, types};
+use super::{Subject, Types};
 
 /// Ask the daemon for a log, narrowed, and perhaps watched.
 ///
@@ -111,9 +111,11 @@ pub struct Frame {
     /// Which kinds of item, by their `type`, as this object's own
     /// members: `include`, those listed, or `exclude`, every one but
     /// those listed. See [`Types`]. Neither, every kind; both, the
-    /// request does not decode.
-    #[serde(flatten, default, deserialize_with = "types::flat", skip_serializing_if = "Option::is_none")]
-    pub types: Option<Types>,
+    /// request does not decode. Flattened, and so a member this
+    /// request does not name does not decode either: see [`Types`],
+    /// rule 6.
+    #[serde(flatten)]
+    pub types: Types,
     /// Begin at the last this-many items the filter lets through,
     /// counted from the newest: see "The last of a log" above. Absent,
     /// the read begins at the first the spans hold.

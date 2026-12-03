@@ -53,7 +53,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Da
         count: frame.count,
         watch: frame.watch,
     };
-    let (types, from, to) = (frame.types.as_ref(), frame.created_from, frame.created_to);
+    let (types, from, to) = (&frame.types, frame.created_from, frame.created_to);
     match &frame.of {
         Subject::Agent(reference) => {
             if !judge::agents::holds(&standing, grant::agents::Over::Logs) {

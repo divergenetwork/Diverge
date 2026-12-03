@@ -1,77 +1,89 @@
 //! Which kinds of item a logs read is narrowed to.
 
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Serialize};
 
 use super::ItemType;
 
-/// The kinds of item a logs read sends: those listed, or every one
-/// but those listed. In a request these are the request's own
-/// members, `include` and `exclude`, and not an object beneath one.
-/// The rules:
+/// The kinds of item a logs read sends: those listed, every one but
+/// those listed, or every one. Exactly one of the three, by shape. In
+/// a request it is flattened, so `include` and `exclude` are the
+/// request's own members and not an object beneath one. The rules:
 ///
-/// 1. **One or the other.** Externally tagged, snake case: the member
-///    `include`, or the member `exclude`, each a list of kinds.
+/// 1. **One of three shapes.** Untagged: the member `include` and no
+///    `exclude`; the member `exclude` and no `include`; or neither.
+///    Each is a variant, and a variant admits no member it does not
+///    name.
 /// 2. **`include`** sends an item whose kind is any one of those
 ///    listed. An empty list sends nothing.
 /// 3. **`exclude`** sends an item whose kind is none of those listed.
 ///    An empty list sends every item.
 /// 4. **Neither** is no narrowing: every kind is sent, as if every
-///    kind were included and none excluded. A request holds that as
-///    no `Types` at all.
-/// 5. **Both does not decode.** A request holding `include` and
-///    `exclude` together is malformed. It is never read as one of the
-///    two.
-/// 6. **A member that is no list of kinds does not decode.** It is
-///    never read as absent.
+///    kind were included and none excluded.
+/// 5. **Both is none of the three**, and does not decode. So is a
+///    member that is no list of kinds. Neither is ever read as another
+///    shape.
+/// 6. **A member the request does not name is none of the three
+///    either**: flattened into a request, this is handed every member
+///    the request's own fields did not take, and no variant admits
+///    one it does not name.
 /// 7. **A kind is its name**, as the item's own `type` carries it: see
 ///    [`ItemType`]. A kind the log read does not have is listed to no
 ///    effect: included, it matches nothing; excluded, it rules nothing
 ///    out.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[schemars(rename = "LogsTypes")]
-#[serde(rename_all = "snake_case")]
+#[serde(untagged)]
 pub enum Types {
     /// Only these kinds: rule 2.
-    Include(Vec<ItemType>),
+    Include(Include),
     /// Every kind but these: rule 3.
-    Exclude(Vec<ItemType>),
+    Exclude(Exclude),
+    /// Every kind: rule 4.
+    Every(Every),
 }
 
-impl Types {
-    /// Whether an item of the kind `name` is sent: rules 2, 3 and 7.
-    pub fn admits(&self, name: &str) -> bool {
-        match self {
-            Types::Include(kinds) => kinds.iter().any(|kind| kind.name() == name),
-            Types::Exclude(kinds) => !kinds.iter().any(|kind| kind.name() == name),
-        }
+/// Only the kinds listed: `include`, and no other member.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(schemars::JsonSchema)]
+#[schemars(rename = "LogsTypesInclude")]
+#[serde(deny_unknown_fields)]
+pub struct Include {
+    /// The kinds sent.
+    pub include: Vec<ItemType>,
+}
+
+/// Every kind but those listed: `exclude`, and no other member.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(schemars::JsonSchema)]
+#[schemars(rename = "LogsTypesExclude")]
+#[serde(deny_unknown_fields)]
+pub struct Exclude {
+    /// The kinds not sent.
+    pub exclude: Vec<ItemType>,
+}
+
+/// Every kind: no member at all.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[derive(schemars::JsonSchema)]
+#[schemars(rename = "LogsTypesEvery")]
+#[serde(deny_unknown_fields)]
+pub struct Every {}
+
+/// Every kind: rule 4.
+impl Default for Types {
+    fn default() -> Self {
+        Types::Every(Every {})
     }
 }
 
-/// The two members as they are written, each there or not.
-#[derive(Deserialize)]
-struct Written {
-    #[serde(default)]
-    include: Option<Vec<ItemType>>,
-    #[serde(default)]
-    exclude: Option<Vec<ItemType>>,
-}
-
-/// The narrowing read out of the members of the object it is flattened
-/// into: rules 4 to 6.
-///
-/// This is written out, and serde's own reading of a flattened
-/// optional enum not used, because that reading takes whichever of the
-/// two members comes first and passes over the other, and reads a
-/// member it cannot decode as absent.
-pub fn flat<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Types>, D::Error> {
-    let written = Written::deserialize(deserializer)?;
-    match (written.include, written.exclude) {
-        // Rule 4.
-        (None, None) => Ok(None),
-        (Some(kinds), None) => Ok(Some(Types::Include(kinds))),
-        (None, Some(kinds)) => Ok(Some(Types::Exclude(kinds))),
-        // Rule 5.
-        (Some(_), Some(_)) => Err(serde::de::Error::custom("`include` and `exclude` are not given together")),
+impl Types {
+    /// Whether an item of the kind `name` is sent: rules 2 to 4 and 7.
+    pub fn admits(&self, name: &str) -> bool {
+        match self {
+            Types::Include(Include { include }) => include.iter().any(|kind| kind.name() == name),
+            Types::Exclude(Exclude { exclude }) => !exclude.iter().any(|kind| kind.name() == name),
+            Types::Every(Every {}) => true,
+        }
     }
 }

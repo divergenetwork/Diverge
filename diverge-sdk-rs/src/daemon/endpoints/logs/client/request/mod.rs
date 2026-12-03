@@ -9,7 +9,7 @@
 mod frame;
 mod item_type;
 mod subject;
-pub mod types;
+mod types;
 
 pub use frame::*;
 pub use item_type::*;
