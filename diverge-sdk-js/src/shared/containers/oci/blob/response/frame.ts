@@ -8,6 +8,11 @@
  */
 export type Frame = Uint8Array;
 
+/** A piece, as it is: the payload is the bytes and nothing else. */
+export function encode(piece: Frame): Uint8Array {
+  return piece;
+}
+
 /** The bytes, as they are: every payload is a piece. */
 export function decode(bytes: Uint8Array): Frame {
   return bytes;
