@@ -49,6 +49,8 @@ removes and closes that caller's MCP session.
 | `30` | [mcp-notifications-cancel](29_Mcp%20Notifications%20Cancel/) |
 | `31` | [write-cancel](30_Write%20Cancel/) |
 | `32` | [transfer-cancel](31_Transfer%20Cancel/) |
+| `33` | [memory-usage](32_Memory%20Usage/) |
+| `34` | [disk-usage](33_Disk%20Usage/) |
 
 The channel request is defined by `diverge-sdk-rs/src/provider/endpoints/containers/tools/run/client/channel_request/frame.rs`:
 

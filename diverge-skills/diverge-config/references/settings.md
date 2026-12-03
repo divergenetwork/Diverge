@@ -56,6 +56,8 @@ none installed.
 | `containers` | disabled | Whether the provider runs containers. Disabled, every agent and tool run is refused as unsupported. |
 | `containers container_overlay_disk` | `34359738368` (32 GiB) | The room containers write into, reserved up front: every running container's `disk`, plus the `overlay_disk` of every ephemeral volume a container mounts. A run that would take the total past it is refused. An ephemeral volume served over FUSE is **not** counted here; that is `volumes ephemeral_fuse`. |
 | `containers memory` | `8589934592` (8 GiB) | The sum of every running container's `memory` never exceeds it; a run that would is refused. On macOS the podman machine is given exactly this much. |
+| `containers memory_usage` | `true` | Whether the provider says how much memory a running container is using. It is measured only when a caller asks. Off, the ask is answered unsupported. |
+| `containers disk_usage` | `true` | Whether the provider says how much a running container has written to its own disk (not its image, not its mounted volumes). It is measured only when a caller asks, and takes longer the more the container has written. Off, the ask is answered unsupported. |
 
 ### volumes (off by default)
 

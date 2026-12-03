@@ -2,6 +2,7 @@
 summary: 'The parts of the Endpoints layer a server holds out, stated in the capabilities object of its info response: running containers, the Store, the registries it pulls from, and each volume mode with what may hold a volume of it; and, for every capability, the endpoints it governs and exactly what the server sends for a request past a capability it does not hold out.'
 files:
   capabilities: diverge-sdk-rs/src/provider/endpoints/info/server/response/capabilities.rs
+  containers_capabilities: diverge-sdk-rs/src/provider/endpoints/info/server/response/containers_capabilities.rs
   discovery_capabilities: diverge-sdk-rs/src/provider/endpoints/info/server/response/discovery_capabilities.rs
   connections_capabilities: diverge-sdk-rs/src/provider/endpoints/info/server/response/connections_capabilities.rs
   messages_capabilities: diverge-sdk-rs/src/provider/endpoints/info/server/response/messages_capabilities.rs
@@ -77,9 +78,10 @@ The object is defined by
 
 ## `containers`
 
-The value of `containers` is one JSON object of exactly one member,
-`platforms`. A server holds out `containers` when it sends the
-object. A server that sends no such object does not hold it out.
+The value of `containers` is one JSON object of the member
+`platforms` and at most two more, `memory_usage` and `disk_usage`. A
+server holds out `containers` when it sends the object. A server that
+sends no such object does not hold it out.
 
 - **`platforms`.** An array of one or more strings, each a platform
   in the form the `platforms` of an
@@ -93,6 +95,12 @@ object. A server that sends no such object does not hold it out.
   choice. A run whose image has no platform among `platforms` is
   refused as the page of the run states for an image the server does
   not run.
+- **`memory_usage`.** A boolean. A server that sends no such member
+  sends `false`. [`containers.memory_usage`](#containersmemory_usage)
+  states what it governs.
+- **`disk_usage`.** A boolean. A server that sends no such member
+  sends `false`. [`containers.disk_usage`](#containersdisk_usage)
+  states what it governs.
 
 The server runs containers: the agent containers of
 [containers.agents.run](../09_Endpoints/01_containers.agents.run/) and the
@@ -122,6 +130,48 @@ pages of those endpoints define.
   The server sends `container_memory` and `container_disk` in every
   [capacity](../09_Endpoints/24_capacity/) response. Each carries any value,
   and a client reads neither.
+
+The object is defined by
+`diverge-sdk-rs/src/provider/endpoints/info/server/response/containers_capabilities.rs`:
+
+```rust
+{{ containers_capabilities }}
+```
+
+## `containers.memory_usage`
+
+The server states how many bytes of memory a container it runs is
+using. A server holds out `containers.memory_usage` when it holds out
+`containers` and the member `memory_usage` of the object is `true`.
+
+- **Held out.** The server serves the memory-usage channel of
+  [containers.agents.run](../09_Endpoints/01_containers.agents.run/03_Client%20Channels/22_Memory%20Usage/) and of
+  [containers.tools.run](../09_Endpoints/02_containers.tools.run/03_Client%20Channels/32_Memory%20Usage/) as their pages
+  state: it measures the container and answers with the count.
+- **Not held out.** The server measures nothing. The server answers
+  each memory-usage channel request with exactly one channel
+  response, the byte `1` and nothing else, and the channel response
+  finish.
+- **The measure is the server's.** This revision does not prescribe
+  how a server counts the memory a container holds. A client compares
+  two counts only where the same server sent both.
+
+## `containers.disk_usage`
+
+The server states how many bytes a container it runs has written to
+the container's own writable layer. A server holds out
+`containers.disk_usage` when it holds out `containers` and the member
+`disk_usage` of the object is `true`.
+
+- **Held out.** The server serves the disk-usage channel of
+  [containers.agents.run](../09_Endpoints/01_containers.agents.run/03_Client%20Channels/23_Disk%20Usage/) and of
+  [containers.tools.run](../09_Endpoints/02_containers.tools.run/03_Client%20Channels/33_Disk%20Usage/) as their pages
+  state: it measures the container and answers with the count.
+- **Not held out.** The server measures nothing. The server answers
+  each disk-usage channel request with exactly one channel response,
+  the byte `1` and nothing else, and the channel response finish.
+- **The measure is the server's.** This revision does not prescribe
+  how a server counts what a container has written.
 
 ## `images`
 

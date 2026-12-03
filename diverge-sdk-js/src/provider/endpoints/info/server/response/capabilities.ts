@@ -24,8 +24,13 @@ export const Capabilities = z.looseObject({
    * of `platforms`, one or more, each `os/architecture`. A run names
    * no platform; the provider runs one of these that the image has.
    * Absent, it runs none, and each run answers `Unsupported`.
+   * `memory_usage` and `disk_usage` each say whether the provider
+   * answers that channel of a run with a count of bytes; absent,
+   * `false`, and the channel answers `Unsupported`.
    */
-  containers: z.looseObject({ platforms: z.array(z.string()).min(1) }).optional(),
+  containers: z
+    .looseObject({ platforms: z.array(z.string()).min(1), memory_usage: z.boolean().optional(), disk_usage: z.boolean().optional() })
+    .optional(),
   /**
    * What the provider does with images. `store`: it keeps the Store
    * for its callers, their images by digest, and the object's `build`,

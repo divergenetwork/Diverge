@@ -104,7 +104,8 @@ always present), `accept_daemons`, `messageable`, `enabled`, `description`, `tag
   used for nothing (no container, volume, image, or daemon reached through it) until daemon and provider
   are the same version.
 - `capabilities` says which optional parts the provider serves: `containers` (an object, there when it
-  runs containers: `platforms`, the platforms it runs, such as `["linux/amd64"]`), `images` (an object:
+  runs containers: `platforms`, the platforms it runs, such as `["linux/amd64"]`, and `memory_usage` and
+  `disk_usage`, each `true` when it says how much of that a running container is using), `images` (an object:
   `store`, there when it keeps a Store, with `build` there when it builds and naming the `platforms` it
   builds for; and `registries`, the registries it pulls from), `volumes_persistent` / `volumes_ephemeral` /
   `volumes_read_only` (each an object of `create`, `mount`, `fuse_serve`, `mount_many`, `fuse_serve_many`,

@@ -170,6 +170,10 @@ diverge provider containers container_overlay_disk get      # 34359738368, or nu
 diverge provider containers container_overlay_disk set 68719476736
 diverge provider containers memory get                      # 8589934592, or null while disabled
 diverge provider containers memory set 17179869184
+diverge provider containers memory_usage enabled            # true or false, or null while disabled
+diverge provider containers memory_usage enable|disable
+diverge provider containers disk_usage enabled              # true or false, or null while disabled
+diverge provider containers disk_usage enable|disable
 ```
 
 - A fresh provider runs no containers. With containers disabled every agent and tool run is refused as
@@ -179,6 +183,10 @@ diverge provider containers memory set 17179869184
 - The two numbers cap what all running containers may take together. `memory` also sizes the podman machine on
   macOS.
 - Enabling containers makes the provider need podman at its next start.
+- `memory_usage` and `disk_usage` are whether the provider says how much memory a running container is using,
+  and how much it has written to its own disk. Both are on by default, and each shows as a member of the
+  provider's `containers` capability. Off, a caller that asks is answered unsupported. Like the two numbers,
+  each is refused while containers are disabled.
 
 ### volumes
 

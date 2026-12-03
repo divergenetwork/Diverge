@@ -12,7 +12,7 @@ finish follows the response, and no frame follows the finish.
 ```
 
 ```json
-{"version":"1.0.2","capabilities":{"containers":{"platforms":["linux/amd64"]},"images":{"store":{"build":{"platforms":["linux/amd64"]}},"registries":["docker.io"]},"volumes_persistent":{"create":true,"mount":true,"fuse_serve":true,"mount_many":true,"fuse_serve_many":false,"mount_and_fuse_serve":false},"volumes_ephemeral":{"create":true,"mount":true,"fuse_serve":true,"mount_many":true,"fuse_serve_many":true,"mount_and_fuse_serve":true},"volumes_read_only":{"create":true,"mount":true,"fuse_serve":true,"mount_many":true,"fuse_serve_many":true,"mount_and_fuse_serve":true},"discovery":{},"connections":{}}}
+{"version":"1.0.2","capabilities":{"containers":{"platforms":["linux/amd64"],"memory_usage":true,"disk_usage":true},"images":{"store":{"build":{"platforms":["linux/amd64"]}},"registries":["docker.io"]},"volumes_persistent":{"create":true,"mount":true,"fuse_serve":true,"mount_many":true,"fuse_serve_many":false,"mount_and_fuse_serve":false},"volumes_ephemeral":{"create":true,"mount":true,"fuse_serve":true,"mount_many":true,"fuse_serve_many":true,"mount_and_fuse_serve":true},"volumes_read_only":{"create":true,"mount":true,"fuse_serve":true,"mount_many":true,"fuse_serve_many":true,"mount_and_fuse_serve":true},"discovery":{},"connections":{}}}
 ```
 
 - **The payload.** The payload of the response is one JSON object,

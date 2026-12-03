@@ -33,6 +33,8 @@ The client opens each of these channels on the scope, as [Channels](../../../03_
 | `22` | [terminal-detach](19_Terminal%20Detach/) |
 | `23` | [write-cancel](20_Write%20Cancel/) |
 | `24` | [transfer-cancel](21_Transfer%20Cancel/) |
+| `25` | [memory-usage](22_Memory%20Usage/) |
+| `26` | [disk-usage](23_Disk%20Usage/) |
 
 The channel request is defined by `diverge-sdk-rs/src/provider/endpoints/containers/agents/run/client/channel_request/frame.rs`:
 
