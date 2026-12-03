@@ -3,6 +3,8 @@
 import type { Channel } from "./channel.js";
 import type { Scope } from "./scope.js";
 
+export { SendError, type SendErrorKind } from "./error.js";
+
 /**
  * The write half of a connection, as every endpoint's `execute`
  * takes it. Four acts: open a scope with a request; open a channel

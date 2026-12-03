@@ -23,3 +23,4 @@ export * as identities from "./identities/index.js";
 export * as identity_diverge_network from "./identity_diverge_network/index.js";
 
 // -- the wire's server half, where it listens --
+export * as listen from "./wire/server/listen.js";

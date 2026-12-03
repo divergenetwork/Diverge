@@ -78,6 +78,8 @@ export class Connection {
   readonly #frames = new Receiver<Uint8Array>();
   /** The two directions, once sealed: this end's, and the other end's. */
   #sealed: { readonly send: Seal; readonly receive: Seal } | undefined;
+  /** The two directions, to seal with once one more message has arrived in the clear. */
+  #sealing: { readonly send: Seal; readonly receive: Seal } | undefined;
   /** How many messages each direction has carried since the sealing. */
   #sent = 0;
   #received = 0;
@@ -192,6 +194,11 @@ export class Connection {
     const sealed = this.#sealed;
     if (sealed === undefined) {
       this.#frames.push(message);
+      // The last message in the clear: everything after it is sealed.
+      if (this.#sealing !== undefined) {
+        this.#sealed = this.#sealing;
+        this.#sealing = undefined;
+      }
       return;
     }
     const count = this.#received++;
@@ -217,6 +224,18 @@ export class Connection {
   /** Seal the connection from here on: `send` this end's direction, `receive` the other end's. The handshake's last act, made in the same turn as its last frame is sent. */
   seal(send: Seal, receive: Seal): void {
     this.#sealed = { send, receive };
+  }
+
+  /**
+   * Seal the connection once ONE more message has arrived in the
+   * clear: that message is read as it is, and every message after it,
+   * in either direction, is sealed. What the connectee of a handshake
+   * does before it reads the connector's proof, the last frame in the
+   * clear: a transport may deliver the proof and the sealed frames
+   * behind it in one turn, before any reader of the proof could seal.
+   */
+  sealAfterNext(send: Seal, receive: Seal): void {
+    this.#sealing = { send, receive };
   }
 
   /** This connection, sealed from here on, as the Rust's `sealed` hands it back: the same object. */

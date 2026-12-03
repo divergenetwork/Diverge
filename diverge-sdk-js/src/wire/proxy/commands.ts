@@ -87,13 +87,7 @@ export const WIRE_DROPPED = "wire_dropped";
 /** `()`: back to not yet dialled. */
 export const WIRE_RESET = "wire_reset";
 
-/** What a command rejects with: the Rust handle's send error, in this package's two kinds. */
-export interface Refusal {
-  /** Which: `scope` for a scope not open, `connection` for everything else. */
-  readonly kind: SendErrorKind;
-  /** Why, in words. */
-  readonly message: string;
-}
+export { Refusal } from "./refusal.js";
 
 /**
  * The kind of a command's rejection: a `Refusal`'s own kind, and

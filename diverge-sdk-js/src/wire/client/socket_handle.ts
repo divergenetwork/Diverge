@@ -104,7 +104,10 @@ export class SocketHandle implements Handle {
     const cancelled = recognize(opened.cancels, payload);
     // Rule 2; otherwise the room first (see `window.ts`).
     if (cancelled === undefined) {
-      await opened.asked.take();
+      const ended = await opened.asked.take();
+      if (ended !== undefined) {
+        throw SendError.ended(ended);
+      }
     }
     const entry = this.#registry.get(scope);
     if (entry !== opened || entry.cancelled) {
@@ -164,19 +167,62 @@ export class SocketHandle implements Handle {
     }
   }
 
+  /**
+   * Answer a channel the server opened. A scope that is not open, or
+   * that this end cancelled, or a channel the server never opened in
+   * it, is the `scope` error: nothing the server would read.
+   */
   async sendChannelResponse(scope: number, channel: number, payload: Uint8Array): Promise<void> {
-    const window = this.#registry.get(scope)?.answers.get(channel);
+    const entry = this.#registry.get(scope);
+    const window = entry === undefined || entry.cancelled ? undefined : entry.answers.get(channel);
     if (window === undefined) {
       throw new SendError("scope");
     }
-    // The room first (see `window.ts`).
-    await window.take();
+    // The room first (see `../credit.ts`).
+    const ended = await window.take();
+    if (ended !== undefined) {
+      throw SendError.ended(ended);
+    }
+    if (!this.#holds(scope)) {
+      throw new SendError("scope");
+    }
     this.#write(encodeClientFrame({ kind: "channel_response", scope, channel, payload }));
   }
 
+  /**
+   * End an answer on a channel the server opened. A scope that is not
+   * open, or that this end cancelled, is the `scope` error, and nothing
+   * is sent: the scope is over, and so is every answer in it.
+   */
   async sendChannelResponseFinish(scope: number, channel: number): Promise<void> {
+    if (!this.#holds(scope)) {
+      throw new SendError("scope");
+    }
     this.#registry.get(scope)?.answers.delete(channel);
     this.#write(encodeClientFrame({ kind: "channel_response_finish", scope, channel }));
+  }
+
+  /**
+   * Resolves once this end's answer on the server's channel `channel`
+   * in `scope` is over before its own finish: the scope finished, this
+   * end cancelled it, or the connection ended — or at once for a
+   * channel this end does not hold. What an answer that follows a
+   * source of its own waits on beside that source, so that it ends
+   * with its scope however quiet the source is. No server cancels an
+   * answer: while the scope is open, the answer is wanted.
+   */
+  async answerOver(scope: number, channel: number): Promise<void> {
+    const entry = this.#registry.get(scope);
+    const window = entry === undefined || entry.cancelled ? undefined : entry.answers.get(channel);
+    if (window !== undefined) {
+      await window.over();
+    }
+  }
+
+  /** Whether this end still has `scope` open, and has not cancelled it. */
+  #holds(scope: number): boolean {
+    const entry = this.#registry.get(scope);
+    return entry !== undefined && !entry.cancelled;
   }
 
   /** Close the connection; every scope on it is over. */
