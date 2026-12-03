@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { ListResourcesResultSchema } from "@modelcontextprotocol/core";
 import { DecodeError, jsonOf, splitTag } from "../../../../wire/decode.js";
+import { json, tagged } from "../../../../wire/encode.js";
 import { ErrorData } from "../../error_data.js";
 
 /**
@@ -23,6 +24,14 @@ export const Frame: z.ZodType<Frame> = z.union([
 
 const RESULT = 0;
 const ERROR = 1;
+
+/**
+ * A frame's payload: the tag byte, then the variant's own JSON — what
+ * a side answering the ask writes.
+ */
+export function encode(frame: Frame): Uint8Array {
+  return "result" in frame ? tagged(RESULT, json(frame.result)) : tagged(ERROR, json(frame.error));
+}
 
 /**
  * A frame out of its payload: the tag byte, then the variant's own

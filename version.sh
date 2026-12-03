@@ -171,6 +171,7 @@ PACKAGE_JSONS=(
 # an `info` answer, reports, skills, and the viewer's stub.
 LITERALS=(
   diverge-sdk-js/reports/build-order.md
+  diverge-sdk-js/src/container_proxy/inside/mcp_peer.ts
   diverge-sdk-rs/reports/5-active-inactive-local-connection.md
   diverge-sdk-rs/src/daemon/endpoints/info/server/response/frame.rs
   diverge-sdk-rs/src/daemon/endpoints/info/server/response/info.rs
