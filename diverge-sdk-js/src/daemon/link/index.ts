@@ -39,6 +39,7 @@
 //    has a frontend, that the reader may read it, is each found when
 //    the link is pressed.
 
+export * from "./error.js";
 export * from "./tab.js";
 export * from "./target.js";
 export * from "./link.js";

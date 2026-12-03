@@ -5,6 +5,9 @@ import { decodeServerFrame } from "../../wire/frame/server.js";
 import type { Handle, Scope } from "../../wire/client/index.js";
 import { OneShotError, OpenError } from "./error.js";
 
+/** A one-answer exchange that produced no answer: `OneShotError`, under the name the Rust gives it here. */
+export { OneShotError as Error } from "./error.js";
+
 /**
  * Encode `request` and open a scope with it. The two ways this
  * fails are the request not encoding and the frame not sending.

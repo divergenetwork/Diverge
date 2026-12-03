@@ -2,6 +2,10 @@
 
 import { z } from "zod";
 
+/** `Active`'s discriminator: always `active`. */
+export const ActiveType = z.literal("active");
+export type ActiveType = z.infer<typeof ActiveType>;
+
 /**
  * The agent began working: a loop runs in it, or an MCP exchange its
  * own container asked for is in flight. An exchange run as it through
@@ -11,6 +15,6 @@ import { z } from "zod";
  */
 export const Active = z.object({
   /** Which kind this is. */
-  type: z.literal("active"),
+  type: ActiveType,
 });
 export type Active = z.infer<typeof Active>;

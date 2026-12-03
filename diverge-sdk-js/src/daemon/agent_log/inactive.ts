@@ -2,6 +2,10 @@
 
 import { z } from "zod";
 
+/** `Inactive`'s discriminator: always `inactive`. */
+export const InactiveType = z.literal("inactive");
+export type InactiveType = z.infer<typeof InactiveType>;
+
 /**
  * The agent ceased working. `type` is the string `inactive`, and nothing
  * lies beside it. Kept only after an `active` of the same run, and never
@@ -9,6 +13,6 @@ import { z } from "zod";
  */
 export const Inactive = z.object({
   /** Which kind this is. */
-  type: z.literal("inactive"),
+  type: InactiveType,
 });
 export type Inactive = z.infer<typeof Inactive>;

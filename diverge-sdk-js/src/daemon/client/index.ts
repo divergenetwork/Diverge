@@ -23,5 +23,6 @@ export * as one_shot from "./one_shot.js";
 export * as stream from "./stream.js";
 export * as pending from "./pending.js";
 export * as upload from "./upload.js";
+export * as cancel from "./cancel.js";
 export * from "./cancel.js";
 export * from "./error.js";

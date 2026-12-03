@@ -7,3 +7,5 @@
 // operations and is applied whole or not at all.
 
 export * from "./operation.js";
+export * from "./apply.js";
+export * from "./error.js";

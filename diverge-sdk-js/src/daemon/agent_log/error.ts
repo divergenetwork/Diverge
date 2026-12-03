@@ -3,6 +3,10 @@
 import { z } from "zod";
 import * as shared from "../../shared/error.js";
 
+/** `Error`'s discriminator: always `error`. */
+export const ErrorType = z.literal("error");
+export type ErrorType = z.infer<typeof ErrorType>;
+
 /**
  * One error the log kept: `type` is the string `error`, and the error
  * itself — the run that would not start, or the message the agent
@@ -14,7 +18,7 @@ import * as shared from "../../shared/error.js";
  */
 export const Error = z.object({
   /** Which kind this is. */
-  type: z.literal("error"),
+  type: ErrorType,
   /** The failure, in the daemon's or the provider's own words. */
   error: shared.Error,
 });

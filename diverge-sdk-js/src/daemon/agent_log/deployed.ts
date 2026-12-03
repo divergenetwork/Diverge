@@ -3,6 +3,10 @@
 import { z } from "zod";
 import * as lifecycle from "../lifecycle/index.js";
 
+/** `Deployed`'s discriminator: always `deployed`. */
+export const DeployedType = z.literal("deployed");
+export type DeployedType = z.infer<typeof DeployedType>;
+
 /**
  * The agent's container came up on the provider named. `type` is the
  * string `deployed`, and the provider's members lie beside it. A run
@@ -10,7 +14,7 @@ import * as lifecycle from "../lifecycle/index.js";
  */
 export const Deployed = z.object({
   /** Which kind this is. */
-  type: z.literal("deployed"),
+  type: DeployedType,
   ...lifecycle.Deployed.shape,
 });
 export type Deployed = z.infer<typeof Deployed>;

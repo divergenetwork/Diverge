@@ -7,4 +7,5 @@
 
 export * from "./command.js";
 export * from "./item.js";
+export * from "./item_type.js";
 export * from "./item_wrapper.js";

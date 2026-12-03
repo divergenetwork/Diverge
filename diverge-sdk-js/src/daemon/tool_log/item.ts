@@ -1,28 +1,40 @@
 // What one entry of a tool's log holds.
 
 import { z } from "zod";
-import { CallToolResultSchema, ReadResourceResultSchema } from "@modelcontextprotocol/core";
-import { Error } from "../../shared/error.js";
-import { Caller } from "../../shared/mcp/attestation/caller.js";
-import { Command } from "../command_log/command.js";
+import * as command_log from "../command_log/index.js";
 import * as lifecycle from "../lifecycle/index.js";
+import { Call } from "./call.js";
+import { CallError } from "./call_error.js";
+import { CallInterrupted } from "./call_interrupted.js";
+import { CallResult } from "./call_result.js";
+import { Error } from "./error.js";
+import { Notification } from "./notification.js";
+import { Read } from "./read.js";
+import { ReadError } from "./read_error.js";
+import { ReadInterrupted } from "./read_interrupted.js";
+import { ReadResult } from "./read_result.js";
 
 /**
  * One item of a tool's log, told apart by `type`.
  *
+ * 0. `deployed`, `active`, `inactive` and `undeployed` are the run's
+ *    life, kept as `lifecycle` states, in the same JSON an agent's log
+ *    keeps them in: every ask falls inside a run's `deployed` …
+ *    `undeployed`.
  * 1. An ask — `call` or `read` — is kept when the daemon routes it,
  *    before the tool is asked; its answer — `call_result` /
  *    `call_error`, `read_result` / `read_error` — when the tool
- *    answers, naming the ask by its `logs_index`.
+ *    answers, naming the ask by its `logs_index`. An ask the run went
+ *    down under is answered `call_interrupted` / `read_interrupted`
+ *    before the run's `inactive` and `undeployed`. Every ask is
+ *    answered exactly once in the log.
  * 2. `active` is kept just before an ask while no other is in flight,
- *    `inactive` just after the answer that leaves none in flight;
- *    `deployed` and `undeployed` bracket every run, as `lifecycle`
- *    states. An ask the run went down under is answered
- *    `call_interrupted` / `read_interrupted` before the run's
- *    `inactive` and `undeployed`.
+ *    `inactive` just after the answer that leaves none in flight.
  * 3. A `notification` is kept once per notification the tool sends,
  *    naming the caller whose session it was sent on.
  * 4. An `error` is the daemon's own, met keeping the tool.
+ * 5. A `command` is a request the tool's own container put to the
+ *    daemon, kept as `command_log` states; it moves nothing in flight.
  */
 export const Item = z.discriminatedUnion("type", [
   /** The tool's container came up on a provider. */
@@ -33,27 +45,27 @@ export const Item = z.discriminatedUnion("type", [
   z.object({ type: z.literal("inactive") }),
   /** The tool's container went down, and why when unexpectedly. */
   z.object({ type: z.literal("undeployed"), ...lifecycle.Undeployed.shape }),
-  /** A tool call: who asked, the tool's own name for what was called, and the arguments as they came. */
-  z.object({ type: z.literal("call"), caller: Caller, name: z.string(), arguments: z.record(z.string(), z.json()).optional() }),
-  /** A tool call's result, whole: `call` is the call's `logs_index`. */
-  z.object({ type: z.literal("call_result"), call: z.number().int().nonnegative(), result: CallToolResultSchema }),
-  /** A tool call the tool did not answer, in the daemon's words. */
-  z.object({ type: z.literal("call_error"), call: z.number().int().nonnegative(), error: Error }),
-  /** A tool call the run went down under: `call` is the call's `logs_index`. */
-  z.object({ type: z.literal("call_interrupted"), call: z.number().int().nonnegative() }),
-  /** A resource read: who asked, and which resource. */
-  z.object({ type: z.literal("read"), caller: Caller, uri: z.string() }),
-  /** A resource read's result, whole: `read` is the read's `logs_index`. */
-  z.object({ type: z.literal("read_result"), read: z.number().int().nonnegative(), result: ReadResourceResultSchema }),
-  /** A resource read the tool did not answer, in the daemon's words. */
-  z.object({ type: z.literal("read_error"), read: z.number().int().nonnegative(), error: Error }),
-  /** A resource read the run went down under: `read` is the read's `logs_index`. */
-  z.object({ type: z.literal("read_interrupted"), read: z.number().int().nonnegative() }),
-  /** A notification the tool sent, MCP's own JSON as it came, and the caller whose session it was sent on. */
-  z.object({ type: z.literal("notification"), to: Caller, notification: z.json() }),
+  /** A tool call. */
+  z.object({ type: z.literal("call"), ...Call.shape }),
+  /** A tool call's result. */
+  z.object({ type: z.literal("call_result"), ...CallResult.shape }),
+  /** A tool call that failed. */
+  z.object({ type: z.literal("call_error"), ...CallError.shape }),
+  /** A tool call the run went down under. */
+  z.object({ type: z.literal("call_interrupted"), ...CallInterrupted.shape }),
+  /** A resource read. */
+  z.object({ type: z.literal("read"), ...Read.shape }),
+  /** A resource read's result. */
+  z.object({ type: z.literal("read_result"), ...ReadResult.shape }),
+  /** A resource read that failed. */
+  z.object({ type: z.literal("read_error"), ...ReadError.shape }),
+  /** A resource read the run went down under. */
+  z.object({ type: z.literal("read_interrupted"), ...ReadInterrupted.shape }),
+  /** A notification the tool sent. */
+  z.object({ type: z.literal("notification"), ...Notification.shape }),
   /** An error the daemon met keeping the tool. */
-  z.object({ type: z.literal("error"), error: Error }),
-  /** A request the tool put to the daemon. */
-  Command,
+  z.object({ type: z.literal("error"), ...Error.shape }),
+  /** A request the tool's own container put to the daemon. */
+  z.object({ type: z.literal("command"), ...command_log.Command.shape }),
 ]);
 export type Item = z.infer<typeof Item>;

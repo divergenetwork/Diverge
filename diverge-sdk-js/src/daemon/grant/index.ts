@@ -16,6 +16,7 @@
 // `shared.permission` and re-exported here.
 
 export * from "./grant.js";
+export * from "./convert.js";
 export { Tagging, within } from "../../shared/permission/index.js";
 export type { Within } from "../../shared/permission/index.js";
 

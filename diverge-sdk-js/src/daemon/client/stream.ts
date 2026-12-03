@@ -5,6 +5,14 @@ import { decodeServerFrame } from "../../wire/frame/server.js";
 import type { Handle, Scope } from "../../wire/client/index.js";
 import { Cancel } from "./cancel.js";
 import { StreamError } from "./error.js";
+
+export { OpenError, StreamError } from "./error.js";
+
+/**
+ * How a stream's item is read out of one response: the payload after
+ * the envelope, to the item.
+ */
+export type Decoder<T> = Decode<T>;
 import { open } from "./one_shot.js";
 
 /**

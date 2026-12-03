@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { AgenticLoopChunk } from "../../provider/endpoints/containers/agents/run/server/response/chunk.js";
-import { Command } from "../command_log/command.js";
+import { Command } from "./command.js";
 import { Active } from "./active.js";
 import { Deployed } from "./deployed.js";
 import { Error } from "./error.js";

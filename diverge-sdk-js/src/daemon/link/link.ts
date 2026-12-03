@@ -4,6 +4,7 @@ import { z } from "zod";
 import { DaemonId } from "../endpoints/daemons/id.js";
 import { Tab } from "./tab.js";
 import { FAMILY, has, Target } from "./target.js";
+import { LinkError } from "./error.js";
 
 /** The scheme and what follows it: what every link begins with. */
 export const PREFIX = "diverge://";
@@ -12,8 +13,8 @@ export const PREFIX = "diverge://";
 export const Link = z.strictObject({ target: Target, tab: Tab });
 export type Link = z.infer<typeof Link>;
 
-/** A link read, or why the string is none. */
-export type Parsed = { ok: true; link: Link } | { ok: false; why: string };
+/** A link read, or why the string is none: the `LinkError`, and its message as `why`. */
+export type Parsed = { ok: true; link: Link } | { ok: false; why: string; error: LinkError };
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -83,22 +84,25 @@ export function format(link: Link): string {
 
 /** The link the string is, by the rules, or why it is none. */
 export function parse(written: string): Parsed {
-  const no = (why: string): Parsed => ({ ok: false, why });
-  if (!written.startsWith(PREFIX)) return no("a link begins with `diverge://`");
-  const parts = written.slice(PREFIX.length).split("/");
-  if (parts.length < 2) return no("a link names a family, a thing in it and a tab");
-  const family = parts[0];
+  const no = (error: LinkError): Parsed => ({ ok: false, why: error.message, error });
+  if (!written.startsWith(PREFIX)) return no(new LinkError("scheme"));
+  const rest = written.slice(PREFIX.length);
+  const parts = rest.split("/");
+  if (parts.length < 2) return no(new LinkError("family", rest));
+  const family = parts[0] as string;
   const named = parts.slice(1, -1);
   const last = parts[parts.length - 1];
-  const shape = () => no(`a link to \`${family}\` does not have these parts`);
+  const shape = () => no(new LinkError("parts", family));
   const part = (at: number) => read(named[at]);
+  // The first part that is not written as rule 5 writes one.
+  const badPart = () => no(new LinkError("part", named.find((written) => read(written) === null) ?? ""));
   let target: Target;
   switch (family) {
     case "accounts": {
       if (named.length !== 2) return shape();
       const issuer = part(0);
       const subject = part(1);
-      if (issuer === null || subject === null) return no("a part of the link is not written as one is");
+      if (issuer === null || subject === null) return badPart();
       target = { type: "account", issuer, subject };
       break;
     }
@@ -107,8 +111,8 @@ export function parse(written: string): Parsed {
       if (named.length !== 2) return shape();
       const template = part(0);
       const at = index(named[1]);
-      if (template === null) return no("a part of the link is not written as one is");
-      if (at === null) return no(`\`${named[1]}\` is not an index`);
+      if (template === null) return badPart();
+      if (at === null) return no(new LinkError("index", named[1]));
       target = { type: family === "agents" ? "agent" : "standalone_tool", template, index: at };
       break;
     }
@@ -118,33 +122,33 @@ export function parse(written: string): Parsed {
       const template = part(1);
       const toolIndex = index(named[2]);
       const at = index(named[3]);
-      if (!daemon.success) return no(`\`${named[0]}\` is not a daemon's ID`);
-      if (template === null) return no("a part of the link is not written as one is");
-      if (toolIndex === null) return no(`\`${named[2]}\` is not an index`);
-      if (at === null) return no(`\`${named[3]}\` is not an index`);
+      if (!daemon.success) return no(new LinkError("daemon", named[0]));
+      if (template === null) return badPart();
+      if (toolIndex === null) return no(new LinkError("index", named[2]));
+      if (at === null) return no(new LinkError("index", named[3]));
       target = { type: "connected_standalone_tool", daemon: daemon.data, template, tool_index: toolIndex, index: at };
       break;
     }
     case "dependency-tools": {
       if (named.length !== 1 && named.length !== 3) return shape();
       const template = part(0);
-      if (template === null) return no("a part of the link is not written as one is");
+      if (template === null) return badPart();
       if (named.length === 1) {
         target = { type: "dependency_tool", template };
         break;
       }
       const agent = part(1);
       const at = index(named[2]);
-      if (agent === null) return no("a part of the link is not written as one is");
-      if (at === null) return no(`\`${named[2]}\` is not an index`);
+      if (agent === null) return badPart();
+      if (at === null) return no(new LinkError("index", named[2]));
       target = { type: "dependency_tool", template, agent: { template: agent, index: at } };
       break;
     }
     default:
-      return no(`\`${family}\` is no family a link names`);
+      return no(new LinkError("family", family));
   }
   const tab = Tab.safeParse(last);
-  if (!tab.success) return no(`\`${last}\` is no tab`);
-  if (!has(target, tab.data)) return no(`nothing of \`${family}\` has a \`${tab.data}\` tab`);
+  if (!tab.success) return no(new LinkError("tab", last));
+  if (!has(target, tab.data)) return no(new LinkError("no_such_tab", family, tab.data));
   return { ok: true, link: { target, tab: tab.data } };
 }

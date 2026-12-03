@@ -14,6 +14,7 @@ export * from "./user_structured_decisions.js";
 export * from "./answer.js";
 export * from "./structured_decisions_response.js";
 export * from "./error.js";
+export * from "./command.js";
 export * from "./deployed.js";
 export * from "./active.js";
 export * from "./inactive.js";
