@@ -47,5 +47,5 @@ async fn serve(scope: &ScopeHandle, reference: &reference::Agent, which: Which, 
     let Some(run) = daemon.live.agent_run(agent.id).await else {
         return Ok(Frame::NotDeployed);
     };
-    Ok(usage::of_agent(&run, which).await)
+    Ok(usage::of_agent(daemon, &run, which).await)
 }

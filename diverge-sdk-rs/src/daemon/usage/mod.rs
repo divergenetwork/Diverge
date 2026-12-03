@@ -20,8 +20,12 @@
 //!    it: no last answer, no peak, no mean. What is counted, and how,
 //!    is the provider's: see
 //!    [`usage`](crate::shared::containers::usage).
-//! 4. **A provider that does not count** answers so, and the daemon
-//!    says [`Unsupported`](Frame::Unsupported).
+//! 4. **A provider that does not count is not asked.** The daemon
+//!    reads the provider's capabilities, and says
+//!    [`Unsupported`](Frame::Unsupported) of a count they do not hold
+//!    out. A provider whose capabilities hold the count out and which
+//!    answers that it does not is an [`Error`](Frame::Error), never
+//!    `Unsupported`.
 //! 5. **A connected standalone tool's container is another daemon's.**
 //!    The daemon asks that daemon, as a standalone tool of its own
 //!    there, and passes back what it answers.

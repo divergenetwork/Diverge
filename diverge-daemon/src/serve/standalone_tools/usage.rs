@@ -49,5 +49,5 @@ async fn serve(scope: &ScopeHandle, reference: &reference::Tool, which: Which, w
     let Some(run) = daemon.live.tool_run(ToolKey::Record(tool.id)).await else {
         return Ok(Frame::NotDeployed);
     };
-    Ok(usage::of_tool(&run, which).await)
+    Ok(usage::of_tool(daemon, &run, which).await)
 }

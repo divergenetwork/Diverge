@@ -39,7 +39,7 @@ pub enum Frame {
     /// Nothing was started. Tag `1`.
     NotDeployed,
     /// The provider the container runs on does not hold this count
-    /// out. Tag `2`.
+    /// out, by its capabilities; it was not asked. Tag `2`.
     Unsupported,
     /// Nothing of the caller's is the one named. Tag `3`.
     NotFound,

@@ -5,23 +5,37 @@
 //! a connected standalone tool: which of the two counts is asked, and
 //! the provider's answer made the daemon's. The rules are
 //! [`usage`](diverge_sdk::daemon::usage)'s, and what is here keeps
-//! three of them:
+//! four of them:
 //!
 //! 1. **The run that is up, as it is handed in.** Nothing here looks
 //!    for a container or starts one: a handler that found no run
 //!    answered `NotDeployed` and did not come here.
 //! 2. **Not a use.** The run is not touched and nothing holds it: a
 //!    count asked for puts off no idle container's end.
-//! 3. **Passed on.** The provider's count is the answer, its
-//!    `Unsupported` is the answer, and its error is the answer; an
-//!    ask that got no answer is the daemon's error, in its words.
+//! 3. **Nothing asked that the provider's `info` excludes**, as
+//!    [`capable`](crate::containers::capable) states of every ask: a
+//!    count the capabilities of the run's provider say `false` of —
+//!    `memory_usage`, `disk_usage`, each a member of `containers` — is
+//!    `Unsupported` at once, and the provider is not asked. A
+//!    provider whose `info` the daemon does not hold is asked.
+//! 4. **Passed on.** The provider's count is the answer, and its
+//!    error is the answer; an ask that got no answer is the daemon's
+//!    error, in its words.
+//! 5. **`Unsupported` from a provider that was asked is an error.**
+//!    Rule 3 let the ask through, so the provider's capabilities held
+//!    the count out, or the daemon held none to say otherwise; a
+//!    provider that then answers `Unsupported` has answered against
+//!    what it said of itself. That is its fault and no `Unsupported`
+//!    of the daemon's: the answer is the error, saying so.
 
 use std::fmt::Display;
 
 use diverge_sdk::daemon::usage::Frame;
+use diverge_sdk::shared::Identity;
 use diverge_sdk::shared::containers::usage::response;
 
 use crate::containers::{AgentRun, ToolRun};
+use crate::daemon::Daemon;
 use crate::serve::reply;
 
 /// Which of a container's two counts is asked.
@@ -33,27 +47,49 @@ pub enum Which {
     Disk,
 }
 
-/// The count of an agent's run: rules 2 and 3.
-pub async fn of_agent(run: &AgentRun, which: Which) -> Frame {
+/// The count of an agent's run: rules 2 to 5.
+pub async fn of_agent(daemon: &Daemon, run: &AgentRun, which: Which) -> Frame {
+    if !held_out(daemon, &run.provider, which).await {
+        return Frame::Unsupported;
+    }
     passed(match which {
         Which::Memory => run.handle.memory_usage().await,
         Which::Disk => run.handle.disk_usage().await,
     })
 }
 
-/// The count of a tool's run: rules 2 and 3.
-pub async fn of_tool(run: &ToolRun, which: Which) -> Frame {
+/// The count of a tool's run: rules 2 to 5.
+pub async fn of_tool(daemon: &Daemon, run: &ToolRun, which: Which) -> Frame {
+    if !held_out(daemon, &run.provider, which).await {
+        return Frame::Unsupported;
+    }
     passed(match which {
         Which::Memory => run.handle.memory_usage().await,
         Which::Disk => run.handle.disk_usage().await,
     })
 }
 
-/// Rule 3: the provider's answer, as the daemon's.
+/// Rule 3: whether `provider` holds the count out, by the `info` the
+/// daemon holds of it; `true` where it holds none, and the provider
+/// is asked.
+async fn held_out(daemon: &Daemon, provider: &Identity, which: Which) -> bool {
+    let Some(info) = daemon.live.capabilities(provider).await else {
+        return true;
+    };
+    info.capabilities.containers.as_ref().is_some_and(|containers| match which {
+        Which::Memory => containers.memory_usage,
+        Which::Disk => containers.disk_usage,
+    })
+}
+
+/// Rules 4 and 5: the provider's answer, as the daemon's.
 fn passed(asked: Result<response::Frame, impl Display>) -> Frame {
     match asked {
         Ok(response::Frame::Usage(usage)) => Frame::Usage(usage),
-        Ok(response::Frame::Unsupported) => Frame::Unsupported,
+        // Rule 5.
+        Ok(response::Frame::Unsupported) => {
+            Frame::Error(reply::failure(&"the provider answered unsupported for a count its capabilities hold out"))
+        }
         Ok(response::Frame::Error(error)) => Frame::Error(error),
         Err(error) => Frame::Error(reply::failure(&error)),
     }

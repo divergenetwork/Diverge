@@ -13,7 +13,10 @@
 //    the end of one that is idle.
 // 3. The count is the provider's, passed on. The daemon keeps nothing
 //    of it: no last answer, no peak, no mean.
-// 4. A provider that does not count answers so: `unsupported`.
+// 4. A provider that does not count is not asked: the daemon reads
+//    its capabilities and says `unsupported`. One whose capabilities
+//    hold the count out and which answers that it does not is an
+//    error, never `unsupported`.
 // 5. A connected standalone tool's container is another daemon's.
 //    The daemon asks that daemon, as a standalone tool of its own
 //    there, and passes back what it answers.
