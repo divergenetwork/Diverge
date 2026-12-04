@@ -1,7 +1,7 @@
-"""The daemon's `oci_prove` channel answers, as its source answered it
-or from its own record, the 32 bytes of the proof over the scope's
-image: `shared.containers.oci.prove.response.Frame`, here because
-this scope's answer lives here."""
+"""The daemon's `oci_prove` channel answers, as its source answered it,
+the 32 bytes of the proof over the scope's image:
+`shared.containers.oci.prove.response.Frame`, here because this
+scope's answer lives here."""
 
 from __future__ import annotations
 

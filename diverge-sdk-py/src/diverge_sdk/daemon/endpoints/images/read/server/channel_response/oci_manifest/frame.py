@@ -1,7 +1,7 @@
 """The daemon's `oci_manifest` channel answers, as its source answered
-it or from its own record, a manifest the scope's image reaches, with
-its media type: `shared.containers.oci.manifest.response.Frame`, here
-because this scope's answer lives here."""
+it, a manifest the scope's image reaches, with its media type:
+`shared.containers.oci.manifest.response.Frame`, here because this
+scope's answer lives here."""
 
 from __future__ import annotations
 

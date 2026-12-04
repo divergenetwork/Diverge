@@ -5,8 +5,10 @@ from __future__ import annotations
 from pydantic import Field
 
 from diverge_sdk._model import Model, is_none
+from diverge_sdk.wire.decode import parse
+from diverge_sdk.wire.encode import json
 
-__all__ = ["Frame"]
+__all__ = ["Frame", "encode", "decode"]
 
 
 class Frame(Model):
@@ -21,3 +23,13 @@ class Frame(Model):
     path: str | None = Field(default=None, exclude_if=is_none)
     """Which file: its path as the request named it, for a directory; absent
     for a file, which has the one."""
+
+
+def encode(frame: Frame) -> bytes:
+    """The frame as JSON, with no tag: there is one thing to ask for."""
+    return json(frame)
+
+
+def decode(data: bytes) -> Frame:
+    """The frame out of its JSON."""
+    return parse(Frame, data)

@@ -1,7 +1,7 @@
-"""The daemon's `oci_blob` channel answers, as its source answered it or
-from its own record, one piece of a blob the scope's image reaches,
-verbatim: `shared.containers.oci.blob.response.Frame`, here because
-this scope's answer lives here."""
+"""The daemon's `oci_blob` channel answers, as its source answered it,
+one piece of a blob the scope's image reaches, verbatim:
+`shared.containers.oci.blob.response.Frame`, here because this
+scope's answer lives here."""
 
 from __future__ import annotations
 

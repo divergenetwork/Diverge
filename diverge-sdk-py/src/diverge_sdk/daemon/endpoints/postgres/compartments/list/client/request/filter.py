@@ -9,6 +9,7 @@ from pydantic import Field
 from diverge_sdk._model import Model, is_empty, is_none
 from diverge_sdk.container_proxy.inside.postgres import Database
 from diverge_sdk.daemon.endpoints.postgres.compartments.compartment import Compartment, Kind
+from diverge_sdk.shared.permission.within import mixed
 
 __all__ = ["Filter"]
 
@@ -27,29 +28,29 @@ class Filter(Model):
     that carries any one of them. An empty list is absent, and matches
     every compartment."""
 
-    compartments: list[Compartment] = Field(default_factory=list, exclude_if=is_empty)
+    compartments: list[Compartment] = Field(default_factory=list[Compartment], exclude_if=is_empty)
     """Exactly these, each as the daemon answers it: an agent by its template
     and index, never by name. Absent when empty, and then any compartment."""
-    databases: list[Database] = Field(default_factory=list, exclude_if=is_empty)
+    databases: list[Database] = Field(default_factory=list[Database], exclude_if=is_empty)
     """Any one of these of a container's three: `"instance"`, `"template"`,
     `"image"`. Absent when empty, and then any."""
-    kinds: list[Kind] = Field(default_factory=list, exclude_if=is_empty)
+    kinds: list[Kind] = Field(default_factory=list[Kind], exclude_if=is_empty)
     """Of any one of these kinds of container: see `Kind`. Absent when empty,
     and then any kind."""
-    templates: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    templates: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Of any one of these templates, by id: a `template` compartment's own,
     an agent's or a tool's `instance`'s, a dependency tool's `instance`'s
     dependency template. Absent when empty, and then any."""
-    images: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    images: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Of any one of these images, by digest: an `image` compartment's own.
     Absent when empty, and then any."""
     deletable: bool | None = Field(default=None, exclude_if=is_none)
     """Whether a `delete` would be allowed now, connections apart — `true` —
     or not, `false`; absent, either."""
-    all_tags: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    all_tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Every one of these among the compartment's tags. Absent when empty,
     and then any tags."""
-    any_tags: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    any_tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Any one of these among the compartment's tags; with `all_tags`, both
     hold. Absent when empty, and then any tags."""
     created_from: datetime | None = Field(default=None, exclude_if=is_none)
@@ -57,3 +58,8 @@ class Filter(Model):
     Absent, no lower bound."""
     created_to: datetime | None = Field(default=None, exclude_if=is_none)
     """On record at or before this instant. Absent, no upper bound."""
+
+    def mixed(self) -> str | None:
+        """As a grant's `within`, the one record-naming member is
+        `compartments`: see `shared.permission.Only`."""
+        return mixed([bool(self.compartments)], bool(self.all_tags) or bool(self.any_tags))

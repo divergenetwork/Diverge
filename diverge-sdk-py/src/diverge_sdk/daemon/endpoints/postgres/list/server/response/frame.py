@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import TypeAdapter
 
 from diverge_sdk._model import Strict
-from diverge_sdk.daemon.endpoints.postgres.connection import Connection
+from diverge_sdk.daemon.endpoints.postgres.connection import CONNECTION, Connection
 from diverge_sdk.shared import error as shared_error
 from diverge_sdk.shared.listing.change import Added, Change, Changed, Listed, Removed
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
@@ -101,11 +101,11 @@ ERROR = 5
 def encode(frame: Frame) -> bytes:
     """A tag, then the variant's own JSON, if it has any."""
     if isinstance(frame, AddedVariant):
-        return tagged(ADDED, json(frame.added))
+        return tagged(ADDED, json(frame.added, CONNECTION))
     if isinstance(frame, ChangedVariant):
-        return tagged(CHANGED, json(frame.changed))
+        return tagged(CHANGED, json(frame.changed, CONNECTION))
     if isinstance(frame, RemovedVariant):
-        return tagged(REMOVED, json(frame.removed))
+        return tagged(REMOVED, json(frame.removed, CONNECTION))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     if frame == "listed":
@@ -118,11 +118,11 @@ def decode(data: bytes) -> Frame:
     parsed as what the tag promised."""
     tag, rest = split_tag(data)
     if tag == ADDED:
-        return AddedVariant(added=parse(Connection, rest))
+        return AddedVariant(added=parse(CONNECTION, rest))
     if tag == CHANGED:
-        return ChangedVariant(changed=parse(Connection, rest))
+        return ChangedVariant(changed=parse(CONNECTION, rest))
     if tag == REMOVED:
-        return RemovedVariant(removed=parse(Connection, rest))
+        return RemovedVariant(removed=parse(CONNECTION, rest))
     if tag == LISTED:
         return "listed"
     if tag == FORBIDDEN:

@@ -26,7 +26,7 @@ class Filter(Model):
     them, or is held by any one of them. An empty list is absent, and
     matches every image."""
 
-    providers: list[Identity] = Field(default_factory=list, exclude_if=is_empty)
+    providers: list[Identity] = Field(default_factory=list[Identity], exclude_if=is_empty)
     """In the daemon's Store on any one of these providers: see `Identity`."""
     digests: list[str] = Field(default_factory=list, exclude_if=is_empty)
     """Any one of these digests, `<algorithm>:<hex>`, on whichever provider."""

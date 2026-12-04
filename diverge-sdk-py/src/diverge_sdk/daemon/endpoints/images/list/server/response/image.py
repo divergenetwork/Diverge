@@ -44,7 +44,7 @@ class Image(Model):
     """The platforms the daemon holds of it on the provider: those of
     `manifest_platforms` a build or a push brought in. Equal to it, the
     image is whole; fewer, a push adds the rest."""
-    references: list[Reference] = Field(default_factory=list, exclude_if=is_empty)
+    references: list[Reference] = Field(default_factory=list[Reference], exclude_if=is_empty)
     """Where it was published from that provider: each a registry and a
     repository path there. Absent when empty."""
 

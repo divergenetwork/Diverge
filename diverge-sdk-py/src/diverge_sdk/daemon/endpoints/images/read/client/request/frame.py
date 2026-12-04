@@ -30,7 +30,7 @@ class Frame(Model):
     found a source for every one, and reports no platform that is not
     among them. Absent, any platform will do: the first source that can
     supply anything of the image ends the looking."""
-    ignore: list[Identity] = Field(default_factory=list, exclude_if=is_empty)
+    ignore: list[Identity] = Field(default_factory=list[Identity], exclude_if=is_empty)
     """The remote daemons the daemon does not ask, by the identities they
     answer as. A daemon asking another sends every identity it was itself
     told to ignore, and its own. Absent, none."""

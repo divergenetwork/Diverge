@@ -8,9 +8,11 @@ from pydantic import TypeAdapter
 
 from diverge_sdk._model import Strict
 from diverge_sdk.shared import error as shared_error
-from diverge_sdk.shared.listing.change import Added, Change, Changed, Listed, Removed
+from diverge_sdk.shared.listing import change as listing
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
+
+from .listed import Listed
 
 __all__ = ["Frame", "FRAME", "AddedVariant", "ChangedVariant", "RemovedVariant", "ErrorVariant", "encode", "decode", "change", "from_change"]
 
@@ -18,21 +20,21 @@ __all__ = ["Frame", "FRAME", "AddedVariant", "ChangedVariant", "RemovedVariant",
 class AddedVariant(Strict):
     """One compartment that matches, listed now and not before. Tag `0`."""
 
-    added: Item
+    added: Listed
 
 
 class ChangedVariant(Strict):
     """One compartment listed already, as it is now, differing from what was
     last sent. Tag `1`."""
 
-    changed: Item
+    changed: Listed
 
 
 class RemovedVariant(Strict):
     """One compartment listed already, matching no more: as it was last sent.
     Tag `2`."""
 
-    removed: Item
+    removed: Listed
 
 
 class ErrorVariant(Strict):
@@ -63,22 +65,22 @@ nothing for the others.
 # Forbidden
 
 `Forbidden` is an answer every endpoint has: the account the request
-is served for — the connection's — or the tool the request came from
+is served for (the connection's) or the tool the request came from
 holds no grant allowing what the request asks over what it names, and
 nothing changed. Where the answer is a stream it comes as an error
 does: exactly one, with nothing before it, then the finish. Nothing is
-retried. See `grant`.
+retried. See `daemon.grant`.
 
 # As JSON
 
 For a client that prints what the daemon answered: the variant, snake
-case, over its payload — `{"found":…}`, `{"error":…}` — and a bare
-variant the string alone — `"not_found"`. The wire is the tag byte and
+case, over its payload (`{"added":...}`, `{"error":...}`) and a bare
+variant the string alone (`"listed"`). The wire is the tag byte and
 the payload, never this."""
 
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 
-_ITEM: TypeAdapter[Item] = TypeAdapter(Item)
+_LISTED: TypeAdapter[Listed] = TypeAdapter(Listed)
 
 ADDED = 0
 CHANGED = 1
@@ -91,11 +93,11 @@ ERROR = 5
 def encode(frame: Frame) -> bytes:
     """A tag, then the variant's own JSON, if it has any."""
     if isinstance(frame, AddedVariant):
-        return tagged(ADDED, json(frame.added, _ITEM))
+        return tagged(ADDED, json(frame.added, _LISTED))
     if isinstance(frame, ChangedVariant):
-        return tagged(CHANGED, json(frame.changed, _ITEM))
+        return tagged(CHANGED, json(frame.changed, _LISTED))
     if isinstance(frame, RemovedVariant):
-        return tagged(REMOVED, json(frame.removed, _ITEM))
+        return tagged(REMOVED, json(frame.removed, _LISTED))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     if frame == "listed":
@@ -108,11 +110,11 @@ def decode(data: bytes) -> Frame:
     parsed as what the tag promised."""
     tag, rest = split_tag(data)
     if tag == ADDED:
-        return AddedVariant(added=parse(_ITEM, rest))
+        return AddedVariant(added=parse(_LISTED, rest))
     if tag == CHANGED:
-        return ChangedVariant(changed=parse(_ITEM, rest))
+        return ChangedVariant(changed=parse(_LISTED, rest))
     if tag == REMOVED:
-        return RemovedVariant(removed=parse(_ITEM, rest))
+        return RemovedVariant(removed=parse(_LISTED, rest))
     if tag == LISTED:
         return "listed"
     if tag == FORBIDDEN:
@@ -122,28 +124,28 @@ def decode(data: bytes) -> Frame:
     raise DecodeError("unexpected_tag", tag)
 
 
-def change(frame: Frame) -> Change[Item] | None:
+def change(frame: Frame) -> listing.Change[Listed] | None:
     """What this frame tells a listing (a `Change`, for `Listing.push`),
     or `None` where it tells a listing nothing: forbidden, or a
     failure, the answers that end the scope."""
     if isinstance(frame, AddedVariant):
-        return Added(frame.added)
+        return listing.Added(frame.added)
     if isinstance(frame, ChangedVariant):
-        return Changed(frame.changed)
+        return listing.Changed(frame.changed)
     if isinstance(frame, RemovedVariant):
-        return Removed(frame.removed)
+        return listing.Removed(frame.removed)
     if frame == "listed":
-        return Listed()
+        return listing.Listed()
     return None
 
 
-def from_change(told: Added[Item] | Changed[Item] | Removed[Item] | Listed) -> Frame:
+def from_change(told: listing.Added[Listed] | listing.Changed[Listed] | listing.Removed[Listed] | listing.Listed) -> Frame:
     """Every change has a frame: what a server sends for what its
     listing tells."""
-    if isinstance(told, Added):
+    if isinstance(told, listing.Added):
         return AddedVariant(added=told.item)
-    if isinstance(told, Changed):
+    if isinstance(told, listing.Changed):
         return ChangedVariant(changed=told.item)
-    if isinstance(told, Removed):
+    if isinstance(told, listing.Removed):
         return RemovedVariant(removed=told.item)
     return "listed"

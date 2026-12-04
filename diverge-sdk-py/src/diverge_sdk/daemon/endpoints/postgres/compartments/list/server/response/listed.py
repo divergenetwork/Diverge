@@ -10,7 +10,7 @@ from pydantic import Field
 from diverge_sdk._model import Model, is_empty
 from diverge_sdk.daemon.endpoints.postgres.compartments.compartment import Compartment, Kind
 
-__all__ = ["Listed"]
+__all__ = ["Listed", "key"]
 
 
 class Listed(Model):
@@ -25,7 +25,7 @@ class Listed(Model):
     kind: Kind
     """What kind of container it is of: see `Kind`. An `image` compartment's
     is the `type` of the image's document."""
-    tags: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Its tags, sorted bytewise: what `tag` put on it and `untag` has not
     taken off. Absent when empty."""
     created: datetime
@@ -37,3 +37,8 @@ class Listed(Model):
     connections: Annotated[int, Field(ge=0, le=0xFFFF_FFFF_FFFF_FFFF)]
     """How many connections containers hold through it now. While it is not
     `0` a delete answers `InUse`."""
+
+
+def key(listed: Listed) -> Compartment:
+    """Keyed by the compartment itself: see `shared.listing.Keyed`."""
+    return listed.compartment
