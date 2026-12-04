@@ -44,10 +44,10 @@ class Cancel(_execute.Cancel):
 
 
 def _terminal(frame: response.Frame) -> _execute.Terminated | None:
-    if frame == "unsupported" or frame == "already_open":
-        return _execute.Terminated(frame)
     if isinstance(frame, response.ErrorVariant):
         return _execute.Terminated("refused", frame.error)
+    if isinstance(frame, str) and frame != "listed":
+        return _execute.Terminated(frame)
     return None
 
 

@@ -19,7 +19,7 @@ from ipaddress import IPv4Address, IPv6Address
 from diverge_sdk.shared.identity import Identity
 from diverge_sdk.wire import postcard
 
-from .._postcard import PostcardError, Reader
+from diverge_sdk.provider.endpoints._postcard import PostcardError, Reader
 
 __all__ = ["write_identity", "read_identity", "write_ip", "read_ip"]
 

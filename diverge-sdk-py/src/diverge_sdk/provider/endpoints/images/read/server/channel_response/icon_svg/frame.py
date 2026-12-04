@@ -1,0 +1,10 @@
+"""The `icon_svg` channel answers the scope's image's SVG icon, its
+`/.diverge/icon.svg`, as its bytes; that the image ships none; an error;
+or that the file is too large: `shared.containers.icon.response.Frame`,
+here because this scope's answer lives here."""
+
+from __future__ import annotations
+
+from diverge_sdk.shared.containers.icon.response.frame import Frame, decode, encode
+
+__all__ = ["Frame", "encode", "decode"]
