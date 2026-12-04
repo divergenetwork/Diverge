@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Annotated
 
 from pydantic import Field
 
 from diverge_sdk._model import Model, is_empty
+from diverge_sdk.daemon._time import UtcDateTime
 from diverge_sdk.daemon.endpoints.postgres.compartments.compartment import Compartment, Kind
 
 __all__ = ["Listed", "key"]
@@ -28,7 +28,7 @@ class Listed(Model):
     tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Its tags, sorted bytewise: what `tag` put on it and `untag` has not
     taken off. Absent when empty."""
-    created: datetime
+    created: UtcDateTime
     """Since when it is on record: when the first agent, tool or dependency
     tool it is of was made. On the wire an RFC 3339 timestamp in UTC."""
     deletable: bool

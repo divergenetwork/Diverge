@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Annotated
 
 from pydantic import Field, TypeAdapter
 
 from diverge_sdk._model import Model, Strict
+from diverge_sdk.daemon._time import UtcDateTime
 from diverge_sdk.daemon.creator.creator import Creator
 
 from .compartments.compartment import Compartment
@@ -60,7 +60,7 @@ class ContainerConnection(Model):
     compartment: Compartment
     """The compartment it reaches, the one the container's driver named:
     see `Compartment`."""
-    opened: datetime
+    opened: UtcDateTime
     """When the container opened it, by the daemon's clock. On the wire
     an RFC 3339 timestamp in UTC."""
 
@@ -83,7 +83,7 @@ class ClientConnection(Model):
     from."""
     compartment: Compartment
     """The compartment it reaches: see `Compartment`."""
-    opened: datetime
+    opened: UtcDateTime
     """When it was opened, by the daemon's clock. On the wire an RFC 3339
     timestamp in UTC."""
 

@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 
 from pydantic import Field
 
 from diverge_sdk._model import Model, is_empty, is_none
+from diverge_sdk.daemon._time import UtcDateTime
 from diverge_sdk.container_proxy.inside.postgres import Database
 from diverge_sdk.daemon.endpoints.postgres.compartments.compartment import Compartment, Kind
 from diverge_sdk.shared.permission.within import mixed
@@ -53,10 +53,10 @@ class Filter(Model):
     any_tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Any one of these among the compartment's tags; with `all_tags`, both
     hold. Absent when empty, and then any tags."""
-    created_from: datetime | None = Field(default=None, exclude_if=is_none)
+    created_from: UtcDateTime | None = Field(default=None, exclude_if=is_none)
     """On record at or after this instant. On the wire an RFC 3339 timestamp.
     Absent, no lower bound."""
-    created_to: datetime | None = Field(default=None, exclude_if=is_none)
+    created_to: UtcDateTime | None = Field(default=None, exclude_if=is_none)
     """On record at or before this instant. Absent, no upper bound."""
 
     def mixed(self) -> str | None:
