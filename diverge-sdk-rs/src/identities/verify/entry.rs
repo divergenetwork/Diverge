@@ -3,7 +3,8 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use jsonwebtoken::jwk::JwkSet;
+use super::set::KeySet;
+
 
 /// The least time between two fetches of one issuer's keys for a `kid`
 /// they lack — see the [rules](super), rule 5.
@@ -14,7 +15,7 @@ pub(super) const REFETCH: Duration = Duration::from_secs(60);
 #[derive(Debug, Clone)]
 pub(super) struct Entry {
     /// The keys, shared with every verification using them.
-    pub(super) keys: Arc<JwkSet>,
+    pub(super) keys: Arc<KeySet>,
     /// When they were fetched.
     pub(super) fetched: Instant,
     /// When they stop being fresh.

@@ -29,9 +29,13 @@
 //    the `validFor` asked; else they refresh, write the file, let the
 //    lock go, and answer the new token. A handshake presents the access
 //    token, bound to the identity's key on this host as RFC 9449 —
-//    DPoP — binds one.
+//    DPoP — binds one. The key is ML-DSA-87, FIPS 204, and so is every
+//    proof it signs, RFC 9964; the token must be a JWT signed ML-DSA-87.
 // 5. **Signed out.** A refresh the issuer refuses as `invalid_grant` is
-//    `signed_out`; the file is kept.
+//    `signed_out`; the file is kept. An identity whose key on this host
+//    is missing, or of a former kind — a P-256 key from before keys
+//    were ML-DSA-87 — holds a refresh token no new key spends: its
+//    refusal is `rekeyed`, and the identity signs in again.
 // 6. **Login.** OAuth's device authorization grant, RFC 8628, as a
 //    public client, under the identity's lock from beginning to end.
 // 7. **The subject** is the ID token's `sub`, read without the

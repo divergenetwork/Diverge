@@ -74,14 +74,14 @@ export async function tryLogin(identities: Identities, name: Name, clientId: str
 /**
  * The login, the identity's lock in hand: the identity's key read, and
  * made where it has none; the discovery document read, which must name
- * `ES256` among the algorithms the issuer takes a proof signed with;
+ * `ML-DSA-87` among the algorithms the issuer takes a proof signed with;
  * the device code asked for; and the `Pending` holding the lock from
  * here on — a failure here lets it go at once.
  */
 async function begin(identities: Identities, held: file_lock.Held, name: Name, clientId: string, scope: string, resource: string | null): Promise<Pending> {
   try {
     const issuer = name.issuer;
-    const key = await ensureKey(identities.paths(name));
+    const { key } = await ensureKey(identities.paths(name));
     const discovery = await discover(issuer);
     if (!(discovery.dpop_signing_alg_values_supported ?? []).includes(ALG)) {
       throw new IdentityError({

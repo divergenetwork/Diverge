@@ -12,7 +12,10 @@ from dataclasses import dataclass
 from typing import Literal
 
 __all__ = [
-    "POINT_LEN",
+    "EXCHANGE_LEN",
+    "ENCAPSULATION_KEY_LEN",
+    "CIPHERTEXT_LEN",
+    "PUBLIC_KEY_LEN",
     "SIGNATURE_LEN",
     "THUMBPRINT_LEN",
     "AuthError",
@@ -22,14 +25,25 @@ __all__ = [
     "Proof",
 ]
 
-POINT_LEN = 65
-"""The length of a public key, in bytes: a point of the curve P-256 in
-the uncompressed form of SEC 1 2.3.3, the byte `4`, then the 32 bytes of
-`x`, then the 32 bytes of `y`."""
+EXCHANGE_LEN = 32
+"""The length of a one-time X25519 public key, in bytes: the
+u-coordinate of a point of Curve25519, little-endian, RFC 7748 5."""
 
-SIGNATURE_LEN = 64
-"""The length of a signature, in bytes: an ECDSA signature over P-256,
-the 32 bytes of `r` followed by the 32 bytes of `s`."""
+ENCAPSULATION_KEY_LEN = 1568
+"""The length of a one-time ML-KEM-1024 encapsulation key, in bytes: its
+encoding as FIPS 203 7.1 lays it out."""
+
+CIPHERTEXT_LEN = 1568
+"""The length of an ML-KEM-1024 ciphertext, in bytes: its encoding as
+FIPS 203 7.2 lays it out."""
+
+PUBLIC_KEY_LEN = 2592
+"""The length of an identity's public key, in bytes: an ML-DSA-87 public
+key, encoded as FIPS 204 Algorithm 22 encodes one."""
+
+SIGNATURE_LEN = 4627
+"""The length of a signature, in bytes: an ML-DSA-87 signature, encoded
+as FIPS 204 Algorithm 26 encodes one."""
 
 THUMBPRINT_LEN = 32
 """The length of a key's thumbprint, in bytes: an RFC 7638 SHA-256
@@ -81,21 +95,27 @@ def _token(data: bytes) -> str:
 @dataclass(frozen=True, slots=True, repr=False)
 class Offer:
     """The payload of the connector's first auth frame, the first frame
-    of a connection.
+    of a connection: its two one-time public keys, its identity's public
+    key, then its token.
 
-    1. **The one-time key.** The first `POINT_LEN` bytes: a P-256 public
-       key made for this connection and no other.
-    2. **The identity key.** The next `POINT_LEN` bytes: the P-256
-       public key the connector's token is bound to.
-    3. **The token.** Every byte after them: an RFC 7519 JWT as UTF-8,
+    1. **The one-time X25519 key.** The first `EXCHANGE_LEN` bytes: an
+       X25519 public key made for this connection and no other.
+    2. **The one-time encapsulation key.** The next
+       `ENCAPSULATION_KEY_LEN` bytes: an ML-KEM-1024 encapsulation key
+       made for this connection and no other.
+    3. **The identity key.** The next `PUBLIC_KEY_LEN` bytes: the
+       ML-DSA-87 public key the connector's token is bound to.
+    4. **The token.** Every byte after them: an RFC 7519 JWT as UTF-8,
        and nothing else; no length, since WebSocket delimits the
        message.
-    4. **Malformed.** A payload shorter than the two keys, a payload
+    5. **Malformed.** A payload shorter than the three keys, a payload
        with no byte after them, and a token that is not UTF-8.
     """
 
     exchange: bytes
-    """The connector's one-time public key."""
+    """The connector's one-time X25519 public key."""
+    encapsulation: bytes
+    """The connector's one-time ML-KEM-1024 encapsulation key."""
     key: bytes
     """The public key the connector's token is bound to."""
     token: str
@@ -103,37 +123,55 @@ class Offer:
 
     def __repr__(self) -> str:
         """The token is a credential, and never shown."""
-        return f"Offer(exchange={self.exchange.hex()}, key={self.key.hex()}, token=<hidden>)"
+        return (
+            f"Offer(exchange={self.exchange.hex()}, encapsulation={self.encapsulation.hex()}, "
+            f"key={self.key.hex()}, token=<hidden>)"
+        )
 
     def encode(self) -> bytes:
-        """The two keys, then the token's own bytes."""
-        return self.exchange + self.key + self.token.encode("utf-8")
+        """The three keys, then the token's own bytes."""
+        return self.exchange + self.encapsulation + self.key + self.token.encode("utf-8")
 
     @staticmethod
     def decode(data: bytes) -> Offer:
         """An offer read: short, no token, or not UTF-8 is the `AuthError`."""
-        return Offer(_fixed(data, 0, POINT_LEN), _fixed(data, POINT_LEN, POINT_LEN), _token(data[2 * POINT_LEN :]))
+        at = 0
+        exchange = _fixed(data, at, EXCHANGE_LEN)
+        at += EXCHANGE_LEN
+        encapsulation = _fixed(data, at, ENCAPSULATION_KEY_LEN)
+        at += ENCAPSULATION_KEY_LEN
+        key = _fixed(data, at, PUBLIC_KEY_LEN)
+        at += PUBLIC_KEY_LEN
+        return Offer(exchange, encapsulation, key, _token(data[at:]))
 
 
 @dataclass(frozen=True, slots=True, repr=False)
 class Answer:
     """The payload of the connectee's one auth frame, in answer to an
-    `Offer` it accepts.
+    `Offer` it accepts: its one-time public key, the ciphertext
+    encapsulated to the connector's encapsulation key, its identity's
+    public key, its signature, then its token.
 
-    1. **The one-time key.** The first `POINT_LEN` bytes.
-    2. **The identity key.** The next `POINT_LEN` bytes: the key the
-       connectee's token is bound to.
-    3. **The signature.** The next `SIGNATURE_LEN` bytes: an ECDSA
+    1. **The one-time X25519 key.** The first `EXCHANGE_LEN` bytes: an
+       X25519 public key made for this connection and no other.
+    2. **The ciphertext.** The next `CIPHERTEXT_LEN` bytes: an
+       ML-KEM-1024 ciphertext, encapsulated to the encapsulation key of
+       the `Offer` it answers.
+    3. **The identity key.** The next `PUBLIC_KEY_LEN` bytes: the
+       ML-DSA-87 public key the connectee's token is bound to.
+    4. **The signature.** The next `SIGNATURE_LEN` bytes: an ML-DSA-87
        signature by the identity key's private half, over the
        handshake's transcript as the connectee signs it.
-    4. **The token.** Every byte after it: an RFC 7519 JWT as UTF-8.
-    5. **Malformed.** A payload shorter than the two keys and the
-       signature, a payload with no byte after them, and a token that
-       is not UTF-8.
+    5. **The token.** Every byte after it: an RFC 7519 JWT as UTF-8.
+    6. **Malformed.** A payload shorter than its fixed fields, a payload
+       with no byte after them, and a token that is not UTF-8.
     """
 
     exchange: bytes
-    """The connectee's one-time public key."""
+    """The connectee's one-time X25519 public key."""
+    ciphertext: bytes
+    """The ciphertext encapsulated to the connector's encapsulation
+    key."""
     key: bytes
     """The public key the connectee's token is bound to."""
     signature: bytes
@@ -144,29 +182,34 @@ class Answer:
     def __repr__(self) -> str:
         """The token is a credential, and never shown."""
         return (
-            f"Answer(exchange={self.exchange.hex()}, key={self.key.hex()}, "
-            f"signature={self.signature.hex()}, token=<hidden>)"
+            f"Answer(exchange={self.exchange.hex()}, ciphertext={self.ciphertext.hex()}, "
+            f"key={self.key.hex()}, signature={self.signature.hex()}, token=<hidden>)"
         )
 
     def encode(self) -> bytes:
-        """The two keys, the signature, then the token's own bytes."""
-        return self.exchange + self.key + self.signature + self.token.encode("utf-8")
+        """The one-time key, the ciphertext, the identity key, the
+        signature, then the token's own bytes."""
+        return self.exchange + self.ciphertext + self.key + self.signature + self.token.encode("utf-8")
 
     @staticmethod
     def decode(data: bytes) -> Answer:
         """An answer read: short, no token, or not UTF-8 is the `AuthError`."""
-        return Answer(
-            _fixed(data, 0, POINT_LEN),
-            _fixed(data, POINT_LEN, POINT_LEN),
-            _fixed(data, 2 * POINT_LEN, SIGNATURE_LEN),
-            _token(data[2 * POINT_LEN + SIGNATURE_LEN :]),
-        )
+        at = 0
+        exchange = _fixed(data, at, EXCHANGE_LEN)
+        at += EXCHANGE_LEN
+        ciphertext = _fixed(data, at, CIPHERTEXT_LEN)
+        at += CIPHERTEXT_LEN
+        key = _fixed(data, at, PUBLIC_KEY_LEN)
+        at += PUBLIC_KEY_LEN
+        signature = _fixed(data, at, SIGNATURE_LEN)
+        at += SIGNATURE_LEN
+        return Answer(exchange, ciphertext, key, signature, _token(data[at:]))
 
 
 @dataclass(frozen=True, slots=True)
 class Proof:
     """The payload of the connector's second auth frame, the handshake's
-    last: exactly `SIGNATURE_LEN` bytes, an ECDSA signature by the
+    last: exactly `SIGNATURE_LEN` bytes, an ML-DSA-87 signature by the
     private half of the connector's identity key over the transcript as
     the connector signs it. A payload of any other length is malformed."""
 

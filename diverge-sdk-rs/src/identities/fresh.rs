@@ -43,6 +43,11 @@ impl Identities {
     ///    [`Error::Unbound`]: the issuer does not bind its tokens as
     ///    RFC 9449 binds them, and no Diverge program takes a token
     ///    bound to no key.
+    /// 4. **A new key signs in again.** Where the key was made now —
+    ///    there was none, or one of a former kind, see [`Key`], rule 4
+    ///    — a refresh the issuer refuses, or whose access token is not
+    ///    bound to the new key, is [`Error::Rekeyed`]: the refresh
+    ///    token is bound to the key that is gone.
     pub async fn presentation(&self, name: &Name, valid_for: Duration) -> Result<(Token, Key), Error> {
         self.fresh(name, valid_for, |record| Some(record.access()), true).await
     }
@@ -60,7 +65,7 @@ impl Identities {
         }
         let held = file_lock::wait_exclusive(&paths.lock).await.map_err(Error::Lock)?;
         let mut record = read(&paths).await?.ok_or_else(|| Error::Missing(name.clone()))?;
-        let key = key::ensure(&paths).await?;
+        let (key, made) = key::ensure(&paths).await?;
         let thumbprint = key.thumbprint();
         let until = now().saturating_add(i64::try_from(valid_for.as_secs()).unwrap_or(i64::MAX));
         if !bound || record.bound(&thumbprint) {
@@ -69,12 +74,18 @@ impl Identities {
                 return Ok((token, key));
             }
         }
-        refresh(&self.http, &mut record, &key).await?;
+        match refresh(&self.http, &mut record, &key).await {
+            Ok(()) => {}
+            // Rule 4: the refresh token is bound to the key that is
+            // gone.
+            Err(Error::SignedOut(_) | Error::Refused { .. }) if made => return Err(Error::Rekeyed(name.clone())),
+            Err(error) => return Err(error),
+        }
         write(&paths, &record).await?;
         drop(held);
         let token = pick(&record).ok_or(Error::NoIdToken)?;
         if bound && !record.bound(&thumbprint) {
-            return Err(Error::Unbound(name.clone()));
+            return Err(if made { Error::Rekeyed(name.clone()) } else { Error::Unbound(name.clone()) });
         }
         if token.expires() <= until {
             return Err(Error::TooShort { expires_in: token.expires().saturating_sub(now()) });

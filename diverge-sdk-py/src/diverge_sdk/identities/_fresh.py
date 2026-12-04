@@ -49,6 +49,11 @@ async def _fresh(identities: Identities, name: Name, valid_for: float, pick: Cal
     6. The new token: none is `no_id_token`; one not bound to the key,
        where `bound`, is `unbound`; one good for no longer than asked
        is `too_short`.
+    7. A new key signs in again. Where the key was made now -- there was
+       none, or one of a former kind, see `Key`, rule 4 -- a refresh the
+       issuer refuses (`signed_out` or `refused`), or whose access token
+       is not bound to the new key, is `rekeyed`: the refresh token is
+       bound to the key that is gone.
     """
     paths = identities.paths(name)
     try:
@@ -66,13 +71,19 @@ async def _fresh(identities: Identities, name: Name, valid_for: float, pick: Cal
         record = await read(paths)
         if record is None:
             raise IdentityError("missing", name=name)
-        key = await _key.ensure(paths)
+        key, made = await _key.ensure(paths)
         thumbprint = key.thumbprint()
         if not bound or record.bound(thumbprint):
             token = pick(record)
             if token is not None and token.expires > until:
                 return token, key
-        await refresh(identities.http, record, key)
+        try:
+            await refresh(identities.http, record, key)
+        except IdentityError as error:
+            # Rule 7: the refresh token is bound to the key that is gone.
+            if made and error.kind in ("signed_out", "refused"):
+                raise IdentityError("rekeyed", name=name) from error
+            raise
         await write(paths, record)
     finally:
         held.release()
@@ -80,7 +91,7 @@ async def _fresh(identities: Identities, name: Name, valid_for: float, pick: Cal
     if token is None:
         raise IdentityError("no_id_token")
     if bound and not record.bound(thumbprint):
-        raise IdentityError("unbound", name=name)
+        raise IdentityError("rekeyed" if made else "unbound", name=name)
     if token.expires <= until:
         raise IdentityError("too_short", expires_in=saturating(token.expires - now()))
     return token, key

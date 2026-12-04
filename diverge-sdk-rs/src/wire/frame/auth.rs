@@ -6,14 +6,25 @@ use std::str::{self, Utf8Error};
 use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 
-/// The length of a public key, in bytes: a point of the curve P-256
-/// in the uncompressed form of SEC 1 §2.3.3 — the byte `4`, then the
-/// 32 bytes of `x`, then the 32 bytes of `y`.
-pub const POINT_LEN: usize = 65;
+/// The length of a one-time X25519 public key, in bytes: the
+/// u-coordinate of a point of Curve25519, little-endian, RFC 7748 §5.
+pub const EXCHANGE_LEN: usize = 32;
 
-/// The length of a signature, in bytes: an ECDSA signature over
-/// P-256, as the 32 bytes of `r` followed by the 32 bytes of `s`.
-pub const SIGNATURE_LEN: usize = 64;
+/// The length of a one-time ML-KEM-1024 encapsulation key, in bytes:
+/// its encoding as FIPS 203 §7.1 lays it out.
+pub const ENCAPSULATION_KEY_LEN: usize = 1568;
+
+/// The length of an ML-KEM-1024 ciphertext, in bytes: its encoding as
+/// FIPS 203 §7.2 lays it out.
+pub const CIPHERTEXT_LEN: usize = 1568;
+
+/// The length of an identity's public key, in bytes: an ML-DSA-87
+/// public key, encoded as FIPS 204 Algorithm 22 encodes one.
+pub const PUBLIC_KEY_LEN: usize = 2592;
+
+/// The length of a signature, in bytes: an ML-DSA-87 signature,
+/// encoded as FIPS 204 Algorithm 26 encodes one.
+pub const SIGNATURE_LEN: usize = 4627;
 
 /// The length of a key's thumbprint, in bytes: an RFC 7638 SHA-256
 /// thumbprint.
@@ -21,55 +32,66 @@ pub const THUMBPRINT_LEN: usize = 32;
 
 /// The payload of the connector's first
 /// [`Auth`](super::client::ClientFrame::Auth) frame, the first frame of
-/// a connection: its one-time public key, its identity's public key,
-/// then its token. See [`handshake`](crate::wire::handshake) for the
-/// rules of the exchange.
+/// a connection: its two one-time public keys, its identity's public
+/// key, then its token. See [`handshake`](crate::wire::handshake) for
+/// the rules of the exchange.
 ///
 /// # The layout
 ///
-/// 1. **The one-time key.** The first [`POINT_LEN`] bytes: a P-256
-///    public key made for this connection and no other.
-/// 2. **The identity key.** The next [`POINT_LEN`] bytes: the P-256
-///    public key the connector's token is bound to.
-/// 3. **The token.** Every byte after them: an RFC 7519 JWT as UTF-8,
+/// 1. **The one-time X25519 key.** The first [`EXCHANGE_LEN`] bytes:
+///    an X25519 public key made for this connection and no other.
+/// 2. **The one-time encapsulation key.** The next
+///    [`ENCAPSULATION_KEY_LEN`] bytes: an ML-KEM-1024 encapsulation key
+///    made for this connection and no other.
+/// 3. **The identity key.** The next [`PUBLIC_KEY_LEN`] bytes: the
+///    ML-DSA-87 public key the connector's token is bound to.
+/// 4. **The token.** Every byte after them: an RFC 7519 JWT as UTF-8,
 ///    and nothing else — no length, since WebSocket delimits the
 ///    message.
-/// 4. **Malformed.** A payload shorter than the two keys, a payload
+/// 5. **Malformed.** A payload shorter than the three keys, a payload
 ///    with no byte after them, and a token that is not UTF-8.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Offer<'a> {
-    /// The connector's one-time public key.
-    pub exchange: [u8; POINT_LEN],
+    /// The connector's one-time X25519 public key.
+    pub exchange: [u8; EXCHANGE_LEN],
+    /// The connector's one-time ML-KEM-1024 encapsulation key.
+    pub encapsulation: [u8; ENCAPSULATION_KEY_LEN],
     /// The public key the connector's token is bound to.
-    pub key: [u8; POINT_LEN],
+    pub key: [u8; PUBLIC_KEY_LEN],
     /// The connector's token.
     pub token: &'a str,
 }
 
 /// The payload of the connectee's one
 /// [`Auth`](super::client::ClientFrame::Auth) frame, in answer to an
-/// [`Offer`] it accepts: its one-time public key, its identity's
+/// [`Offer`] it accepts: its one-time public key, the ciphertext
+/// encapsulated to the connector's encapsulation key, its identity's
 /// public key, its signature, then its token.
 ///
 /// # The layout
 ///
-/// 1. **The one-time key.** The first [`POINT_LEN`] bytes: a P-256
-///    public key made for this connection and no other.
-/// 2. **The identity key.** The next [`POINT_LEN`] bytes: the P-256
-///    public key the connectee's token is bound to.
-/// 3. **The signature.** The next [`SIGNATURE_LEN`] bytes: an ECDSA
-///    signature by the identity key's private half, over the
+/// 1. **The one-time X25519 key.** The first [`EXCHANGE_LEN`] bytes:
+///    an X25519 public key made for this connection and no other.
+/// 2. **The ciphertext.** The next [`CIPHERTEXT_LEN`] bytes: an
+///    ML-KEM-1024 ciphertext, encapsulated to the encapsulation key of
+///    the [`Offer`] it answers.
+/// 3. **The identity key.** The next [`PUBLIC_KEY_LEN`] bytes: the
+///    ML-DSA-87 public key the connectee's token is bound to.
+/// 4. **The signature.** The next [`SIGNATURE_LEN`] bytes: an
+///    ML-DSA-87 signature by the identity key's private half, over the
 ///    handshake's transcript as the connectee signs it.
-/// 4. **The token.** Every byte after it: an RFC 7519 JWT as UTF-8.
-/// 5. **Malformed.** A payload shorter than the two keys and the
-///    signature, a payload with no byte after them, and a token that
-///    is not UTF-8.
+/// 5. **The token.** Every byte after it: an RFC 7519 JWT as UTF-8.
+/// 6. **Malformed.** A payload shorter than its fixed fields, a
+///    payload with no byte after them, and a token that is not UTF-8.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Answer<'a> {
-    /// The connectee's one-time public key.
-    pub exchange: [u8; POINT_LEN],
+    /// The connectee's one-time X25519 public key.
+    pub exchange: [u8; EXCHANGE_LEN],
+    /// The ciphertext encapsulated to the connector's encapsulation
+    /// key.
+    pub ciphertext: [u8; CIPHERTEXT_LEN],
     /// The public key the connectee's token is bound to.
-    pub key: [u8; POINT_LEN],
+    pub key: [u8; PUBLIC_KEY_LEN],
     /// The connectee's signature over the transcript.
     pub signature: [u8; SIGNATURE_LEN],
     /// The connectee's token.
@@ -82,7 +104,7 @@ pub struct Answer<'a> {
 ///
 /// # The layout
 ///
-/// 1. **The signature.** Exactly [`SIGNATURE_LEN`] bytes: an ECDSA
+/// 1. **The signature.** Exactly [`SIGNATURE_LEN`] bytes: an ML-DSA-87
 ///    signature by the private half of the connector's identity key,
 ///    over the handshake's transcript as the connector signs it.
 /// 2. **Malformed.** A payload of any other length.
@@ -92,7 +114,7 @@ pub struct Proof {
     pub signature: [u8; SIGNATURE_LEN],
 }
 
-/// The two keys, then the token's own bytes.
+/// The three keys, then the token's own bytes.
 impl Encode for Offer<'_> {
     /// [`Infallible`](std::convert::Infallible): the fields are their
     /// bytes.
@@ -100,6 +122,7 @@ impl Encode for Offer<'_> {
 
     fn encode(&self, out: &mut Writer<'_>) -> Result<(), Self::Error> {
         out.extend_from_slice(&self.exchange);
+        out.extend_from_slice(&self.encapsulation);
         out.extend_from_slice(&self.key);
         out.extend_from_slice(self.token.as_bytes());
         Ok(())
@@ -111,13 +134,15 @@ impl<'a> Decode<'a> for Offer<'a> {
     type Error = AuthError;
 
     fn decode(bytes: &'a [u8]) -> Result<Self, Self::Error> {
-        let (exchange, rest) = bytes.split_first_chunk::<POINT_LEN>().ok_or(AuthError::Short)?;
-        let (key, rest) = rest.split_first_chunk::<POINT_LEN>().ok_or(AuthError::Short)?;
-        Ok(Offer { exchange: *exchange, key: *key, token: token(rest)? })
+        let (exchange, rest) = bytes.split_first_chunk::<EXCHANGE_LEN>().ok_or(AuthError::Short)?;
+        let (encapsulation, rest) = rest.split_first_chunk::<ENCAPSULATION_KEY_LEN>().ok_or(AuthError::Short)?;
+        let (key, rest) = rest.split_first_chunk::<PUBLIC_KEY_LEN>().ok_or(AuthError::Short)?;
+        Ok(Offer { exchange: *exchange, encapsulation: *encapsulation, key: *key, token: token(rest)? })
     }
 }
 
-/// The two keys, the signature, then the token's own bytes.
+/// The one-time key, the ciphertext, the identity key, the signature,
+/// then the token's own bytes.
 impl Encode for Answer<'_> {
     /// [`Infallible`](std::convert::Infallible): the fields are their
     /// bytes.
@@ -125,6 +150,7 @@ impl Encode for Answer<'_> {
 
     fn encode(&self, out: &mut Writer<'_>) -> Result<(), Self::Error> {
         out.extend_from_slice(&self.exchange);
+        out.extend_from_slice(&self.ciphertext);
         out.extend_from_slice(&self.key);
         out.extend_from_slice(&self.signature);
         out.extend_from_slice(self.token.as_bytes());
@@ -137,10 +163,11 @@ impl<'a> Decode<'a> for Answer<'a> {
     type Error = AuthError;
 
     fn decode(bytes: &'a [u8]) -> Result<Self, Self::Error> {
-        let (exchange, rest) = bytes.split_first_chunk::<POINT_LEN>().ok_or(AuthError::Short)?;
-        let (key, rest) = rest.split_first_chunk::<POINT_LEN>().ok_or(AuthError::Short)?;
+        let (exchange, rest) = bytes.split_first_chunk::<EXCHANGE_LEN>().ok_or(AuthError::Short)?;
+        let (ciphertext, rest) = rest.split_first_chunk::<CIPHERTEXT_LEN>().ok_or(AuthError::Short)?;
+        let (key, rest) = rest.split_first_chunk::<PUBLIC_KEY_LEN>().ok_or(AuthError::Short)?;
         let (signature, rest) = rest.split_first_chunk::<SIGNATURE_LEN>().ok_or(AuthError::Short)?;
-        Ok(Answer { exchange: *exchange, key: *key, signature: *signature, token: token(rest)? })
+        Ok(Answer { exchange: *exchange, ciphertext: *ciphertext, key: *key, signature: *signature, token: token(rest)? })
     }
 }
 

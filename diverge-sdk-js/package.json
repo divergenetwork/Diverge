@@ -25,6 +25,8 @@
   },
   "dependencies": {
     "@modelcontextprotocol/core": "2.3.1",
+    "@noble/curves": "2.4.0",
+    "@noble/post-quantum": "0.7.1",
     "koffi": "3.4.0",
     "ws": "8.23.1",
     "zod": "4.6.7"

@@ -1,32 +1,47 @@
 // The cache, and verifying a token by it.
 
-import { claims, segment, thumbprintOf } from "../claims.js";
+import { z } from "zod";
+import { Confirmation, claims, now, thumbprintOf } from "../claims.js";
 import { decodeBase64url } from "../base64url.js";
 import { utf8 } from "../../wire/encode.js";
-import { owned } from "../../wire/seal.js";
-import { type Entry, type Jwk, find, settles } from "./entry.js";
+import { SIGNATURE_LEN } from "../../wire/frame/auth.js";
+import { verify } from "../../wire/handshake/transcript.js";
+import { type Entry, settles } from "./entry.js";
 import { VerifyError } from "./error.js";
 import { fetchEntry } from "./fetch.js";
+import { type KeySet, find, mlDsa87 } from "./set.js";
 import type { Verified } from "./verified.js";
 
-/** The algorithms a key set can check — rule 2 — and how WebCrypto checks each. */
-const ASYMMETRIC: { readonly [alg: string]: { readonly import: AlgorithmIdentifier | RsaHashedImportParams | EcKeyImportParams; readonly verify: AlgorithmIdentifier | RsaPssParams | EcdsaParams } } = {
-  RS256: { import: { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, verify: { name: "RSASSA-PKCS1-v1_5" } },
-  RS384: { import: { name: "RSASSA-PKCS1-v1_5", hash: "SHA-384" }, verify: { name: "RSASSA-PKCS1-v1_5" } },
-  RS512: { import: { name: "RSASSA-PKCS1-v1_5", hash: "SHA-512" }, verify: { name: "RSASSA-PKCS1-v1_5" } },
-  PS256: { import: { name: "RSA-PSS", hash: "SHA-256" }, verify: { name: "RSA-PSS", saltLength: 32 } },
-  PS384: { import: { name: "RSA-PSS", hash: "SHA-384" }, verify: { name: "RSA-PSS", saltLength: 48 } },
-  PS512: { import: { name: "RSA-PSS", hash: "SHA-512" }, verify: { name: "RSA-PSS", saltLength: 64 } },
-  ES256: { import: { name: "ECDSA", namedCurve: "P-256" }, verify: { name: "ECDSA", hash: "SHA-256" } },
-  ES384: { import: { name: "ECDSA", namedCurve: "P-384" }, verify: { name: "ECDSA", hash: "SHA-384" } },
-  EdDSA: { import: { name: "Ed25519" }, verify: { name: "Ed25519" } },
-};
-
-/** The algorithms a JWT header may name that no key set checks: the shared-secret ones. */
-const SYMMETRIC = new Set(["HS256", "HS384", "HS512"]);
+/** The one algorithm a key set checks — rule 2. */
+const ALG = "ML-DSA-87";
 
 /** The leeway, in seconds, `exp` is checked with. */
 const LEEWAY = 60;
+
+/** A token's header, as far as it is read. */
+const Header = z.object({ alg: z.string(), kid: z.string().nullish() });
+
+/** The claims a verified token is answered by, and checked by: `aud` one audience, or several. */
+const Checked = z.object({
+  iss: z.string(),
+  sub: z.string(),
+  exp: z.number().int(),
+  aud: z.union([z.string(), z.array(z.string())]).nullish(),
+  cnf: Confirmation.nullish(),
+});
+
+/** The JSON `part` is as unpadded base64url, or `undefined` where it is not that, or not JSON. */
+function json(part: string): unknown {
+  const bytes = decodeBase64url(part, false);
+  if (bytes === null) {
+    return undefined;
+  }
+  try {
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as unknown;
+  } catch {
+    return undefined;
+  }
+}
 
 /** One issuer's place in the cache: its entry, and the turn a refresh of it takes. */
 interface Slot {
@@ -51,10 +66,11 @@ export class KeySets {
   }
 
   /**
-   * `token`, an access token bound to a key, judged: its issuer
-   * accepted by `trusted`, its signature that issuer's, it unexpired,
-   * its `aud` holding `audience` where one is given, and its `cnf`
-   * naming a key's thumbprint, else `unbound`.
+   * `token`, an access token bound to a key, judged — see the rules: its
+   * issuer accepted by `trusted`, its signature that issuer's, it
+   * unexpired, its `aud` holding `audience` where one is given, and its
+   * `cnf` naming a key's thumbprint, else `unbound`. The answer is who
+   * it names, and that thumbprint.
    */
   async verify(token: string, trusted: (issuer: string) => boolean, audience: string | null): Promise<Verified> {
     const issuer = claims(token)?.iss;
@@ -64,74 +80,77 @@ export class KeySets {
     if (!trusted(issuer)) {
       throw new VerifyError({ kind: "untrusted", issuer });
     }
-    const header = segment(token, 0);
-    if (typeof header !== "object" || header === null) {
+    // Rule 2: three parts, the header JSON.
+    const parts = token.split(".");
+    if (parts.length !== 3) {
       throw new VerifyError({ kind: "malformed" });
     }
-    const { alg, kid } = header as { alg?: unknown; kid?: unknown };
-    if (typeof alg !== "string") {
+    const [header, payload, signed] = parts as [string, string, string];
+    const read = Header.safeParse(json(header));
+    if (!read.success) {
       throw new VerifyError({ kind: "malformed" });
     }
-    const algorithm = ASYMMETRIC[alg];
-    if (algorithm === undefined) {
-      throw new VerifyError(SYMMETRIC.has(alg) ? { kind: "algorithm", alg } : { kind: "malformed" });
+    if (read.data.alg !== ALG) {
+      throw new VerifyError({ kind: "algorithm", alg: read.data.alg });
     }
-    if (typeof kid !== "string") {
+    const kid = read.data.kid;
+    if (kid === null || kid === undefined) {
       throw new VerifyError({ kind: "malformed" });
     }
+    // Rules 3 to 6.
     const keys = await this.#keys(issuer, kid);
     const jwk = find(keys, kid);
     if (jwk === undefined) {
       throw new VerifyError({ kind: "unknown_key", issuer, kid });
     }
-    const invalid = (why: string, cause?: unknown) => new VerifyError({ kind: "invalid", why }, cause);
-    const parts = token.split(".");
-    const signature = parts.length === 3 ? decodeBase64url(parts[2] as string, true) : null;
-    if (signature === null) {
-      throw invalid("the token is no signed JWT");
+    // Rule 7.
+    const invalid = (why: string) => new VerifyError({ kind: "invalid", why });
+    const key = mlDsa87(jwk);
+    if (key === null) {
+      throw invalid(`the key \`${kid}\` is not an ML-DSA-87 key`);
     }
-    let verifying: CryptoKey;
+    const signature = decodeBase64url(signed, false);
+    if (signature === null || signature.length !== SIGNATURE_LEN) {
+      throw invalid("the signature is not an ML-DSA-87 signature as base64url");
+    }
+    if (!verify(key, utf8(`${header}.${payload}`), signature)) {
+      throw invalid("the signature is not the key's");
+    }
+    const bytes = decodeBase64url(payload, false);
+    if (bytes === null) {
+      throw invalid("the payload is not base64url");
+    }
+    let parsed: unknown;
     try {
-      const { alg: _alg, key_ops: _ops, use: _use, ext: _ext, ...bare } = jwk as { [member: string]: unknown };
-      verifying = await crypto.subtle.importKey("jwk", bare as JsonWebKey, algorithm.import, false, ["verify"]);
+      parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as unknown;
     } catch (error) {
-      throw invalid("the issuer's key is not one of the token's algorithm", error);
+      throw invalid(`the claims are not those required: ${error instanceof Error ? error.message : String(error)}`);
     }
-    const checked = await crypto.subtle.verify(algorithm.verify, verifying, owned(signature), owned(utf8(`${parts[0]}.${parts[1]}`))).catch(() => false);
-    if (!checked) {
-      throw invalid("InvalidSignature");
+    const checked = Checked.safeParse(parsed);
+    if (!checked.success) {
+      throw invalid(`the claims are not those required: ${checked.error.message}`);
     }
-    const payload = segment(token, 1) as { [claim: string]: unknown } | null;
-    if (typeof payload !== "object" || payload === null) {
-      throw invalid("the token's claims are no JSON object");
-    }
-    const { iss, sub, exp, aud } = payload;
-    if (exp === undefined || iss === undefined || sub === undefined) {
-      throw invalid("MissingRequiredClaim");
-    }
-    if (typeof exp !== "number" || !Number.isInteger(exp)) {
-      throw invalid("the token's `exp` is no integer");
-    }
-    if (exp < Math.floor(Date.now() / 1000) - LEEWAY) {
-      throw invalid("ExpiredSignature");
-    }
+    const { iss, sub, exp, aud, cnf } = checked.data;
     if (iss !== issuer) {
-      throw invalid("InvalidIssuer");
+      throw invalid(`the issuer \`${iss}\` is not \`${issuer}\``);
     }
-    if (typeof sub !== "string") {
-      throw invalid("the token's `sub` is no string");
+    if (exp < now() - LEEWAY) {
+      throw invalid("the token has expired");
     }
     if (audience !== null) {
-      const held = typeof aud === "string" ? [aud] : Array.isArray(aud) ? aud : null;
-      if (held === null || !held.includes(audience)) {
-        throw invalid("InvalidAudience");
+      if (aud === null || aud === undefined) {
+        throw invalid("the token has no audience");
+      }
+      if (!(typeof aud === "string" ? aud === audience : aud.includes(audience))) {
+        throw invalid(`the audience does not hold \`${audience}\``);
       }
     }
-    const thumbprint = thumbprintOf(claims(token)?.cnf);
+    // Rule 8.
+    const thumbprint = thumbprintOf(cnf);
     if (thumbprint === null) {
       throw new VerifyError({ kind: "unbound" });
     }
-    return { issuer, subject: sub, expires: exp, thumbprint };
+    return { issuer: iss, subject: sub, expires: exp, thumbprint };
   }
 
   /** The issuer's slot, made empty where there is none. */
@@ -149,7 +168,7 @@ export class KeySets {
    * where it settles `kid`; else, in the issuer's turn, the entry
    * looked at again, and only then a fetch, the entry replaced.
    */
-  async #keys(issuer: string, kid: string): Promise<readonly Jwk[]> {
+  async #keys(issuer: string, kid: string): Promise<KeySet> {
     const slot = this.#slot(issuer);
     if (slot.entry !== null && settles(slot.entry, kid, performance.now())) {
       return slot.entry.keys;

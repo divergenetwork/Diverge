@@ -1,5 +1,5 @@
 ---
-summary: 'Three authorization frames precede every other frame of a connection: each party presents a token bound to a key, sends that key, and proves by a signature over the exchange that it holds it; a party that does not accept the other closes the connection, and no frame says why.'
+summary: 'Three authorization frames precede every other frame of a connection: each party presents a token bound to an ML-DSA-87 key, sends that key, and proves by a signature over the exchange that it holds it, and the two parties agree a shared secret by X25519 and ML-KEM-1024 together; a party that does not accept the other closes the connection, and no frame says why.'
 files:
   auth: diverge-sdk-rs/src/wire/frame/auth.rs
 ---
@@ -11,14 +11,16 @@ server, and a server may connect to a client. The **handshake** is
 exactly three authorization frames: the connector sends the
 **offer**, the connectee sends the **answer**, and the connector sends
 the **proof**. Each party presents exactly one token and exactly one
-public key. Each token is bound to a key, and each party proves, by a
-signature over the handshake, that it holds the private key of the
+identity key. Each token is bound to a key, and each party proves, by
+a signature over the handshake, that it holds the private key of the
 key its token is bound to. The two tokens need not name the same
-issuer. A party that does not accept the other party's token, whose
-check of the other party's key fails, or whose check of the other
-party's signature fails, closes the connection. The handshake yields
-the keys under which every later message of the connection is sealed,
-as [Sealing](../05_Sealing/) states.
+issuer. The offer and the answer also carry the one-time keys from
+which the two parties agree a shared secret. A party that does not
+accept the other party's token, whose check of the other party's key
+fails, whose check of the other party's signature fails, or whose key
+exchange yields no shared secret, closes the connection. The
+handshake yields the keys under which every later message of the
+connection is sealed, as [Sealing](../05_Sealing/) states.
 
 ## The requirement
 
@@ -33,13 +35,15 @@ as [Sealing](../05_Sealing/) states.
 - **The offer is first.** The connector's first frame is the offer.
   No frame of either party precedes it.
 - **The answer follows acceptance.** The connectee sends the answer
-  after it has accepted the connector's token and has verified that
-  the connector's identity key is the token's key, and not before.
-  The answer is the connectee's first frame.
+  after it has accepted the connector's token, has verified that the
+  connector's identity key is the token's key, and has computed the
+  [shared secret](#the-shared-secret), and not before. The answer is
+  the connectee's first frame.
 - **The proof follows verification.** The connector sends the proof
   after it has accepted the connectee's token, has verified that the
-  connectee's identity key is the token's key, and has verified the
-  connectee's signature, and not before.
+  connectee's identity key is the token's key, has verified the
+  connectee's signature, and has computed the shared secret, and not
+  before.
 - **Completion.** The handshake is complete at the connector when it
   has sent the proof. The handshake is complete at the connectee when
   it has verified the connector's signature.
@@ -96,92 +100,115 @@ handshake with it.
 
 ## Keys and signatures
 
-- **The curve.** Every key of this layer is a key of the elliptic
-  curve P-256, as FIPS 186-4 defines it, also named secp256r1.
-- **A public key.** A public key is 65 bytes: the byte `4`, followed
-  by the 32 bytes of the `x` coordinate, followed by the 32 bytes of
-  the `y` coordinate, each coordinate big-endian. This is the
-  uncompressed form of SEC 1, Section 2.3.3. Sixty-five bytes whose
-  first byte is not `4`, and 65 bytes that are not a point of the
-  curve, are no public key.
-- **A signature.** A signature is 64 bytes: an ECDSA signature over
-  P-256 with the hash function SHA-256, as FIPS 186-4 defines one, as
-  the 32 bytes of `r` followed by the 32 bytes of `s`, each
-  big-endian.
-- **Either value of s.** For every signature `(r, s)` that verifies,
-  `(r, n − s)` verifies, where `n` is the order of the curve. A party
-  accepts either. A party that signs may send either.
+- **The identity key.** An identity key is an ML-DSA-87 public key,
+  as FIPS 204 defines one: exactly 2592 bytes, encoded as FIPS 204
+  Algorithm 22, `pkEncode`, encodes one. Every sequence of 2592 bytes
+  is an identity key.
+- **A signature.** A signature is an ML-DSA-87 signature, as FIPS 204
+  Algorithm 2, `ML-DSA.Sign`, makes one, in its pure form, with the
+  empty context: exactly 4627 bytes, encoded as FIPS 204 Algorithm 26,
+  `sigEncode`, encodes one.
+- **Verification.** A party verifies a signature as FIPS 204
+  Algorithm 3, `ML-DSA.Verify`, verifies one, in its pure form, with
+  the empty context. A signature of 4627 bytes that FIPS 204
+  Algorithm 27, `sigDecode`, rejects does not verify.
+- **Hedged or deterministic.** A party that signs may make its
+  signature in the hedged variant of FIPS 204, with fresh randomness,
+  or in the deterministic variant. A party that verifies accepts
+  either, and does not distinguish them.
+- **The one-time X25519 key.** A one-time X25519 key is a public key
+  of the function X25519, as RFC 7748 defines it: exactly 32 bytes,
+  the u-coordinate of a point of Curve25519, little-endian, as
+  RFC 7748, Section 5 encodes one.
+- **The encapsulation key.** An encapsulation key is an ML-KEM-1024
+  encapsulation key, as FIPS 203 defines one: exactly 1568 bytes,
+  encoded as FIPS 203, Section 7.1 lays one out.
+- **The ciphertext.** A ciphertext is an ML-KEM-1024 ciphertext, as
+  FIPS 203 defines one: exactly 1568 bytes, encoded as FIPS 203,
+  Section 7.2 lays one out.
 
 ## The thumbprint
 
-The thumbprint of a public key is the SHA-256 hash, as RFC 7638
+The thumbprint of an identity key is the SHA-256 hash, as RFC 7638
 defines the thumbprint of a JSON Web Key, of the following bytes,
 with no byte before, between or after the members shown.
 
 ```text
-{"crv":"P-256","kty":"EC","x":"<x>","y":"<y>"}
+{"alg":"ML-DSA-87","kty":"AKP","pub":"<pub>"}
 ```
 
-- **The coordinates.** `<x>` is the 32 bytes of the key's `x`
-  coordinate, encoded as base64url without padding. `<y>` is the 32
-  bytes of the key's `y` coordinate, encoded the same way.
+- **The members.** The bytes are the identity key as a JSON Web Key
+  of the key type `AKP`, as RFC 9964 defines one, with its required
+  members alone, in lexicographic order: `alg`, the string
+  `ML-DSA-87`; `kty`, the string `AKP`; and `pub`.
+- **The key.** `<pub>` is the 2592 bytes of the identity key, encoded
+  as base64url without padding.
 - **The result.** The thumbprint is the 32 bytes of the hash.
 
 ## The offer
 
-The offer's payload is the connector's one-time public key, followed
-by the connector's identity key, followed by the connector's token.
+The offer's payload is the connector's one-time X25519 key, followed
+by the connector's encapsulation key, followed by the connector's
+identity key, followed by the connector's token.
 
 ```text
-[one-time key: 65 bytes][identity key: 65 bytes][token …]
+[one-time X25519 key: 32 bytes][encapsulation key: 1568 bytes][identity key: 2592 bytes][token …]
 ```
 
-- **The one-time key.** The first 65 bytes: a public key. The
-  connector generates the key pair for this connection, and uses it
-  for no other.
-- **The identity key.** The next 65 bytes: the public key that is the
-  connector's token's key.
+- **The one-time X25519 key.** The first 32 bytes: a one-time X25519
+  key. The connector generates the X25519 key pair for this
+  connection, and uses it for no other.
+- **The encapsulation key.** The next 1568 bytes: an encapsulation
+  key. The connector generates the ML-KEM-1024 key pair, as FIPS 203
+  `ML-KEM.KeyGen` generates one, for this connection, and uses it for
+  no other.
+- **The identity key.** The next 2592 bytes: the identity key that is
+  the connector's token's key.
 - **The token.** Every byte after the identity key: the connector's
   token. No length field precedes it, because WebSocket already
   delimits messages.
-- **Malformed.** A payload of fewer than 131 bytes and a payload whose
-  bytes after the first 130 are not valid UTF-8 are malformed.
+- **Malformed.** A payload of fewer than 4193 bytes and a payload
+  whose bytes after the first 4192 are not valid UTF-8 are malformed.
 
 ## The answer
 
-The answer's payload is the connectee's one-time public key, followed
-by the connectee's identity key, followed by the connectee's
-signature, followed by the connectee's token.
+The answer's payload is the connectee's one-time X25519 key, followed
+by the connectee's ciphertext, followed by the connectee's identity
+key, followed by the connectee's signature, followed by the
+connectee's token.
 
 ```text
-[one-time key: 65 bytes][identity key: 65 bytes][signature: 64 bytes][token …]
+[one-time X25519 key: 32 bytes][ciphertext: 1568 bytes][identity key: 2592 bytes][signature: 4627 bytes][token …]
 ```
 
-- **The one-time key.** The first 65 bytes: a public key. The
-  connectee generates the key pair for this connection, and uses it
-  for no other.
-- **The identity key.** The next 65 bytes: the public key that is the
-  connectee's token's key.
-- **The signature.** The next 64 bytes: a signature made with the
+- **The one-time X25519 key.** The first 32 bytes: a one-time X25519
+  key. The connectee generates the X25519 key pair for this
+  connection, and uses it for no other.
+- **The ciphertext.** The next 1568 bytes: the ciphertext that FIPS
+  203 `ML-KEM.Encaps` yields when the connectee encapsulates to the
+  offer's encapsulation key.
+- **The identity key.** The next 2592 bytes: the identity key that is
+  the connectee's token's key.
+- **The signature.** The next 4627 bytes: a signature made with the
   private key of the connectee's identity key, over the
   [transcript](#the-transcript) followed by the byte `1`.
 - **The token.** Every byte after the signature: the connectee's
   token.
-- **Malformed.** A payload of fewer than 195 bytes and a payload whose
-  bytes after the first 194 are not valid UTF-8 are malformed.
+- **Malformed.** A payload of fewer than 8820 bytes and a payload
+  whose bytes after the first 8819 are not valid UTF-8 are malformed.
 
 ## The proof
 
 The proof's payload is the connector's signature, and nothing else.
 
 ```text
-[signature: 64 bytes]
+[signature: 4627 bytes]
 ```
 
-- **The signature.** Exactly 64 bytes: a signature made with the
+- **The signature.** Exactly 4627 bytes: a signature made with the
   private key of the connector's identity key, over the
   [transcript](#the-transcript) followed by the byte `0`.
-- **Malformed.** A payload of any length other than 64 bytes is
+- **Malformed.** A payload of any length other than 4627 bytes is
   malformed.
 
 A party that receives a malformed payload closes the connection. The
@@ -206,19 +233,23 @@ three payloads are defined by `diverge-sdk-rs/src/wire/frame/auth.rs`:
 The transcript is the following bytes, in order.
 
 ```text
-"diverge handshake"              17 bytes, ASCII
-[connector one-time key]         65 bytes
-[connectee one-time key]         65 bytes
-[connector token length]         u32, big-endian
+"diverge handshake"               17 bytes, ASCII
+[connector one-time X25519 key]   32 bytes
+[connector encapsulation key]     1568 bytes
+[connectee one-time X25519 key]   32 bytes
+[connectee ciphertext]            1568 bytes
+[connector token length]          u32, big-endian
 [connector token …]
-[connectee token length]         u32, big-endian
+[connectee token length]          u32, big-endian
 [connectee token …]
 ```
 
 - **The label.** The 17 bytes of the ASCII string
   `diverge handshake`, with no terminator.
-- **The one-time keys.** The 65 bytes of the offer's one-time key,
-  followed by the 65 bytes of the answer's one-time key.
+- **The key exchange.** The 32 bytes of the offer's one-time X25519
+  key, followed by the 1568 bytes of the offer's encapsulation key,
+  followed by the 32 bytes of the answer's one-time X25519 key,
+  followed by the 1568 bytes of the answer's ciphertext.
 - **The tokens.** The connector's token, preceded by its length in
   bytes as a `u32`, big-endian, followed by the connectee's token,
   preceded by its length in bytes as a `u32`, big-endian. Each token
@@ -232,25 +263,41 @@ The transcript is the following bytes, in order.
 - **Verification.** A party verifies the other party's signature
   against the other party's identity key, over the transcript
   followed by the other party's byte. A signature that does not
-  verify, and an identity key that is no public key, each fail the
-  check.
+  verify fails the check.
 
-**Remark.** The transcript includes both one-time keys, and each
-party generates its one-time key for one connection. A signature made
-for one connection therefore verifies on no other.
+**Remark.** The transcript includes both one-time X25519 keys, the
+encapsulation key and the ciphertext, and each party generates its
+one-time keys for one connection. A signature made for one connection
+therefore verifies on no other.
 
 ## The shared secret
 
-- **The exchange.** Each party computes the elliptic-curve
-  Diffie-Hellman primitive, as SEC 1, Section 3.3.1 defines it, of
-  its own one-time private key and the other party's one-time public
-  key. The **shared secret** is the 32 bytes of the `x` coordinate of
-  the resulting point, big-endian. Both parties compute the same
+- **The ML-KEM-1024 secret.** The connectee encapsulates to the
+  offer's encapsulation key with FIPS 203 `ML-KEM.Encaps`, which
+  yields the ciphertext and 32 bytes. The connector decapsulates the
+  answer's ciphertext with FIPS 203 `ML-KEM.Decaps` and the
+  decapsulation key of its encapsulation key, which yields 32 bytes.
+  These 32 bytes are the **ML-KEM-1024 secret**.
+- **No encapsulation key.** A connectee that receives an
+  encapsulation key that the encapsulation key check of FIPS 203,
+  Section 7.2 rejects closes the connection.
+- **No check of the ciphertext.** The connector decapsulates every
+  ciphertext of 1568 bytes, and closes no connection because of the
+  ciphertext's value.
+- **The X25519 secret.** Each party computes the function X25519, as
+  RFC 7748, Section 6.1 applies it, of its own one-time X25519
+  private key and the other party's one-time X25519 key. The result is
+  32 bytes, the **X25519 secret**. Both parties compute the same
   value.
-- **No public key.** A party that receives a one-time key that is no
-  public key closes the connection.
-- **The one-time private key.** A party uses its one-time private key
-  for this one computation, and retains it for no other use.
+- **All zero.** A party whose X25519 secret is 32 bytes of zero closes
+  the connection.
+- **The shared secret.** The **shared secret** is 64 bytes: the 32
+  bytes of the ML-KEM-1024 secret, followed by the 32 bytes of the
+  X25519 secret.
+- **The one-time private keys.** A party uses its one-time X25519
+  private key, and the connector its ML-KEM-1024 decapsulation key,
+  for the computation of this one shared secret, and retains neither
+  once it has derived the session keys.
 
 The keys that the shared secret and the transcript yield are stated
 in [Sealing](../05_Sealing/).
@@ -269,15 +316,19 @@ No frame states a refusal.
   closure of the connection, and by nothing else.
 - A signature that **does not verify** is followed by closure of the
   connection, and by nothing else.
+- An encapsulation key that **the check rejects**, and an X25519
+  secret that **is all zero**, are each followed by closure of the
+  connection, and by nothing else.
 - A party that holds no token to present closes the connection, and
   sends nothing.
 - A connection that ends before the handshake is complete carries no
   service.
 
 **Remark.** An invalid, an expired and an untrusted token, a token
-bound to no key, an identity key that is not the token's key, and a
-signature that does not verify are indistinguishable from the other
-party's side: each is observed as a connection that closed.
+bound to no key, an identity key that is not the token's key, a
+signature that does not verify, and a key exchange that yields no
+shared secret are indistinguishable from the other party's side: each
+is observed as a connection that closed.
 
 ## What acceptance establishes
 

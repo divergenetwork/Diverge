@@ -72,13 +72,13 @@ impl Identities {
 
     /// The login, the identity's lock in hand: the identity's key
     /// read, and made where it has none; the discovery document read,
-    /// which must name `ES256` among the algorithms the issuer takes a
+    /// which must name `ML-DSA-87` among the algorithms the issuer takes a
     /// proof signed with; the device code asked for; and the
     /// [`Pending`] holding the lock from here on — a failure here lets
     /// it go at once.
     async fn begin(&self, held: file_lock::Held, name: &Name, client_id: &str, scope: &str, resource: Option<&str>) -> Result<Pending, Error> {
         let issuer = name.issuer.as_str();
-        let key = key::ensure(&self.paths(name)).await?;
+        let (key, _) = key::ensure(&self.paths(name)).await?;
         let discovery = discover(&self.http, issuer).await?;
         // An issuer that takes no proof signed as this host signs one
         // binds no token to the identity's key, and is not signed in

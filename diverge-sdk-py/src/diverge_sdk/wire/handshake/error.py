@@ -11,7 +11,8 @@ ErrorKind = Literal["ended", "not_auth", "malformed", "key", "signature", "excha
 frame; its frame not an auth frame; its frame unreadable; the other
 end's key not the one its token is bound to; its signature not its
 key's over this handshake; a key exchange that yielded no shared
-secret; this end with no token to present; the other end's token not
+secret (the connector's encapsulation key is not one, or the X25519
+shared secret is all zero); this end with no token to present; the other end's token not
 accepted; or a frame that could not be sent."""
 
 _SAID: dict[ErrorKind, str] = {

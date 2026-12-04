@@ -15,9 +15,9 @@ pub(super) const HEADER: &str = "DPoP";
 pub(super) const NONCE: &str = "DPoP-Nonce";
 
 /// The algorithm every proof here is signed with, as an issuer names
-/// it in `dpop_signing_alg_values_supported`: ECDSA over P-256 with
-/// SHA-256.
-pub(super) const ALG: &str = "ES256";
+/// it in `dpop_signing_alg_values_supported`: ML-DSA-87, FIPS 204, as
+/// RFC 9964 names it.
+pub(super) const ALG: &str = "ML-DSA-87";
 
 /// A proof of possession for one `POST` to `url`, RFC 9449 §4.2 —
 /// DPoP — signed with `key`. The rules:
@@ -31,9 +31,9 @@ pub(super) const ALG: &str = "ES256";
 ///    for one.
 /// 3. **The signature.** A JWS in the compact form, RFC 7515 §3.1:
 ///    the header and the claims, each as unpadded base64url, joined by
-///    a `.`, signed by the key, the signature — the 32 bytes of `r`
-///    then the 32 bytes of `s`, as RFC 7518 §3.4 lays an ES256 one out
-///    — as unpadded base64url after another `.`.
+///    a `.`, signed by the key, the signature — the 4627 bytes of the
+///    ML-DSA-87 signature, pure, with the empty context, as RFC 9964
+///    has it — as unpadded base64url after another `.`.
 /// 4. **One request each.** A proof is made for one request and sent
 ///    with it; a request made again is made with a new proof.
 pub(super) fn proof(key: &Key, url: &str, nonce: Option<&str>) -> String {

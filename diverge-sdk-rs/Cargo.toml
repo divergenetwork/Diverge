@@ -29,7 +29,7 @@ publish = true
 features = ["identities"]
 
 [features]
-identities = ["dep:percent-encoding", "dep:dashmap", "dep:jsonwebtoken"]
+identities = ["dep:percent-encoding", "dep:dashmap"]
 tauri-proxy = ["dep:tauri", "identities"]
 
 [dependencies]
@@ -95,21 +95,28 @@ zeroize = { version = "=1.9.2" }
 percent-encoding = { version = "=2.3.2", optional = true }
 base64 = { version = "=0.23.1" }
 # `identities` only: the cache of every issuer's key set, one lock per
-# issuer apart from the map; and the signature a token is checked by,
-# against a key of that set, with no PEM.
+# issuer apart from the map.
 dashmap = { version = "=6.2.1", optional = true }
-jsonwebtoken = { version = "=12.0.0", default-features = false, features = ["rust_crypto"], optional = true }
 # `identities` only: the Authorization Code login's secrets — its
 # state, nonce and PKCE verifier.
 rand = { version = "=0.10.4", default-features = false, features = ["thread_rng"] }
 # A remote daemon's record ID, the SHA-256 of what it reaches and as
 # whom; and the PKCE verifier's S256 challenge.
 sha2 = { version = "=0.11.1" }
-# The handshake's cryptography: P-256 for an identity's key and its
-# ECDSA signature, and for the one-time ECDH key exchange;
-# HKDF-SHA-256 for the session keys; and AES-256-GCM for every message
-# after it.
-p256 = { version = "=0.14.0", features = ["ecdsa", "ecdh"] }
+# The handshake's cryptography, post-quantum, of the CNSA 2.0 suite:
+# ML-DSA-87, FIPS 204, for an identity's key, its signatures, its
+# proofs and the tokens it is checked against; the one-time key
+# exchange hybrid, ML-KEM-1024, FIPS 203, with X25519, RFC 7748, so
+# that it holds while either does; HKDF-SHA-384 for the session keys;
+# and AES-256-GCM for every message after it. Every secret is made
+# from bytes this crate draws: `static_secrets` for an X25519 secret,
+# `hazmat` for an ML-KEM encapsulation from its 32 random bytes, and
+# `rand_core` for an ML-DSA signature hedged with the system's
+# randomness. No token is checked with any other algorithm, so no
+# JWT library is needed: the check is `identities::verify`'s own.
+ml-dsa = { version = "=0.1.2", default-features = false, features = ["alloc", "rand_core", "zeroize"] }
+ml-kem = { version = "=0.3.4", features = ["hazmat", "zeroize"] }
+x25519-dalek = { version = "=3.0.0", features = ["static_secrets"] }
 hkdf = { version = "=0.13.0" }
 aes-gcm = { version = "=0.11.1" }
 # Container ids, minted by the provider's server.

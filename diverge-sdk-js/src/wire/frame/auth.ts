@@ -8,11 +8,20 @@
 import { utf8 } from "../encode.js";
 import { text } from "../decode.js";
 
-/** The length of a public key, in bytes: a point of the curve P-256 in the uncompressed form of SEC 1 §2.3.3 — the byte `4`, the 32 bytes of `x`, the 32 bytes of `y`. */
-export const POINT_LEN = 65;
+/** The length of a one-time X25519 public key, in bytes: the u-coordinate of a point of Curve25519, little-endian, RFC 7748 §5. */
+export const EXCHANGE_LEN = 32;
 
-/** The length of a signature, in bytes: an ECDSA signature over P-256, the 32 bytes of `r` then the 32 bytes of `s`. */
-export const SIGNATURE_LEN = 64;
+/** The length of a one-time ML-KEM-1024 encapsulation key, in bytes: its encoding as FIPS 203 §7.1 lays it out. */
+export const ENCAPSULATION_KEY_LEN = 1568;
+
+/** The length of an ML-KEM-1024 ciphertext, in bytes: its encoding as FIPS 203 §7.2 lays it out. */
+export const CIPHERTEXT_LEN = 1568;
+
+/** The length of an identity's public key, in bytes: an ML-DSA-87 public key, encoded as FIPS 204 Algorithm 22 encodes one. */
+export const PUBLIC_KEY_LEN = 2592;
+
+/** The length of a signature, in bytes: an ML-DSA-87 signature, encoded as FIPS 204 Algorithm 26 encodes one. */
+export const SIGNATURE_LEN = 4627;
 
 /** The length of a key's thumbprint, in bytes: an RFC 7638 SHA-256 thumbprint. */
 export const THUMBPRINT_LEN = 32;
@@ -49,21 +58,27 @@ export class AuthError extends Error {
 
 /**
  * The payload of the connector's first auth frame, the first frame of
- * a connection:
+ * a connection: its two one-time public keys, its identity's public
+ * key, then its token.
  *
- * 1. **The one-time key.** The first `POINT_LEN` bytes: a P-256 public
- *    key made for this connection and no other.
- * 2. **The identity key.** The next `POINT_LEN` bytes: the P-256
- *    public key the connector's token is bound to.
- * 3. **The token.** Every byte after them: an RFC 7519 JWT as UTF-8,
+ * 1. **The one-time X25519 key.** The first `EXCHANGE_LEN` bytes: an
+ *    X25519 public key made for this connection and no other.
+ * 2. **The one-time encapsulation key.** The next
+ *    `ENCAPSULATION_KEY_LEN` bytes: an ML-KEM-1024 encapsulation key
+ *    made for this connection and no other.
+ * 3. **The identity key.** The next `PUBLIC_KEY_LEN` bytes: the
+ *    ML-DSA-87 public key the connector's token is bound to.
+ * 4. **The token.** Every byte after them: an RFC 7519 JWT as UTF-8,
  *    and nothing else — no length, since WebSocket delimits the
  *    message.
- * 4. **Malformed.** A payload shorter than the two keys, a payload
+ * 5. **Malformed.** A payload shorter than the three keys, a payload
  *    with no byte after them, and a token that is not UTF-8.
  */
 export interface Offer {
-  /** The connector's one-time public key. */
+  /** The connector's one-time X25519 public key. */
   readonly exchange: Uint8Array;
+  /** The connector's one-time ML-KEM-1024 encapsulation key. */
+  readonly encapsulation: Uint8Array;
   /** The public key the connector's token is bound to. */
   readonly key: Uint8Array;
   /** The connector's token. */
@@ -72,22 +87,29 @@ export interface Offer {
 
 /**
  * The payload of the connectee's one auth frame, in answer to an
- * `Offer` it accepts:
+ * `Offer` it accepts: its one-time public key, the ciphertext
+ * encapsulated to the connector's encapsulation key, its identity's
+ * public key, its signature, then its token.
  *
- * 1. **The one-time key.** The first `POINT_LEN` bytes.
- * 2. **The identity key.** The next `POINT_LEN` bytes: the key the
- *    connectee's token is bound to.
- * 3. **The signature.** The next `SIGNATURE_LEN` bytes: an ECDSA
+ * 1. **The one-time X25519 key.** The first `EXCHANGE_LEN` bytes: an
+ *    X25519 public key made for this connection and no other.
+ * 2. **The ciphertext.** The next `CIPHERTEXT_LEN` bytes: an
+ *    ML-KEM-1024 ciphertext, encapsulated to the encapsulation key of
+ *    the `Offer` it answers.
+ * 3. **The identity key.** The next `PUBLIC_KEY_LEN` bytes: the
+ *    ML-DSA-87 public key the connectee's token is bound to.
+ * 4. **The signature.** The next `SIGNATURE_LEN` bytes: an ML-DSA-87
  *    signature by the identity key's private half, over the
  *    handshake's transcript as the connectee signs it.
- * 4. **The token.** Every byte after it: an RFC 7519 JWT as UTF-8.
- * 5. **Malformed.** A payload shorter than the two keys and the
- *    signature, a payload with no byte after them, and a token that
- *    is not UTF-8.
+ * 5. **The token.** Every byte after it: an RFC 7519 JWT as UTF-8.
+ * 6. **Malformed.** A payload shorter than its fixed fields, a payload
+ *    with no byte after them, and a token that is not UTF-8.
  */
 export interface Answer {
-  /** The connectee's one-time public key. */
+  /** The connectee's one-time X25519 public key. */
   readonly exchange: Uint8Array;
+  /** The ciphertext encapsulated to the connector's encapsulation key. */
+  readonly ciphertext: Uint8Array;
   /** The public key the connectee's token is bound to. */
   readonly key: Uint8Array;
   /** The connectee's signature over the transcript. */
@@ -98,9 +120,12 @@ export interface Answer {
 
 /**
  * The payload of the connector's second auth frame, the handshake's
- * last: exactly `SIGNATURE_LEN` bytes, an ECDSA signature by the
- * private half of the connector's identity key over the transcript as
- * the connector signs it. A payload of any other length is malformed.
+ * last: its signature, and nothing else.
+ *
+ * 1. **The signature.** Exactly `SIGNATURE_LEN` bytes: an ML-DSA-87
+ *    signature by the private half of the connector's identity key,
+ *    over the handshake's transcript as the connector signs it.
+ * 2. **Malformed.** A payload of any other length.
  */
 export interface Proof {
   /** The connector's signature over the transcript. */
@@ -138,30 +163,37 @@ function fixed(bytes: Uint8Array, at: number, length: number): Uint8Array {
   return bytes.subarray(at, at + length);
 }
 
-/** An offer's bytes: the two keys, then the token's own bytes. */
+/** An offer's bytes: the three keys, then the token's own bytes. */
 export function encodeOffer(offer: Offer): Uint8Array {
-  return joined([offer.exchange, offer.key, utf8(offer.token)]);
+  return joined([offer.exchange, offer.encapsulation, offer.key, utf8(offer.token)]);
 }
 
 /** An offer read: short, no token, or not UTF-8 is the `AuthError`. */
 export function decodeOffer(bytes: Uint8Array): Offer {
-  return { exchange: fixed(bytes, 0, POINT_LEN), key: fixed(bytes, POINT_LEN, POINT_LEN), token: token(bytes.subarray(2 * POINT_LEN)) };
+  const exchange = fixed(bytes, 0, EXCHANGE_LEN);
+  const encapsulation = fixed(bytes, EXCHANGE_LEN, ENCAPSULATION_KEY_LEN);
+  const key = fixed(bytes, EXCHANGE_LEN + ENCAPSULATION_KEY_LEN, PUBLIC_KEY_LEN);
+  return { exchange, encapsulation, key, token: token(bytes.subarray(EXCHANGE_LEN + ENCAPSULATION_KEY_LEN + PUBLIC_KEY_LEN)) };
 }
 
-/** An answer's bytes: the two keys, the signature, then the token's own bytes. */
+/** An answer's bytes: the one-time key, the ciphertext, the identity key, the signature, then the token's own bytes. */
 export function encodeAnswer(answer: Answer): Uint8Array {
-  return joined([answer.exchange, answer.key, answer.signature, utf8(answer.token)]);
+  return joined([answer.exchange, answer.ciphertext, answer.key, answer.signature, utf8(answer.token)]);
 }
 
 /** An answer read: short, no token, or not UTF-8 is the `AuthError`. */
 export function decodeAnswer(bytes: Uint8Array): Answer {
-  const at = 2 * POINT_LEN + SIGNATURE_LEN;
-  return {
-    exchange: fixed(bytes, 0, POINT_LEN),
-    key: fixed(bytes, POINT_LEN, POINT_LEN),
-    signature: fixed(bytes, 2 * POINT_LEN, SIGNATURE_LEN),
-    token: token(bytes.subarray(at)),
+  let at = 0;
+  const next = (length: number) => {
+    const field = fixed(bytes, at, length);
+    at += length;
+    return field;
   };
+  const exchange = next(EXCHANGE_LEN);
+  const ciphertext = next(CIPHERTEXT_LEN);
+  const key = next(PUBLIC_KEY_LEN);
+  const signature = next(SIGNATURE_LEN);
+  return { exchange, ciphertext, key, signature, token: token(bytes.subarray(at)) };
 }
 
 /** A proof's bytes: the signature's own. */

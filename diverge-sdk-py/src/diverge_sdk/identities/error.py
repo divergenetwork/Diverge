@@ -29,6 +29,7 @@ IdentityErrorKind = Literal[
     "no_expiry",
     "too_short",
     "key",
+    "rekeyed",
     "unbound",
 ]
 """Which, as the Rust `identities::Error`'s variants:
@@ -64,6 +65,10 @@ IdentityErrorKind = Literal[
   than the time asked (`expires_in`, the seconds it is good for);
 - `key`: an identity's key file is not a key this module wrote (`path`,
   `why`);
+- `rekeyed`: the identity had no key on this host, or one of a former
+  kind -- a P-256 key, from before keys were ML-DSA-87 -- so a new key
+  was made; and the refresh token, bound to the key that is gone, is
+  spent by no other. The identity must sign in again (`name`);
 - `unbound`: the identity's issuer answered an access token that is
   not bound to the identity's key (`name`).
 """
@@ -169,6 +174,8 @@ class IdentityError(Exception):
                 return f"the issuer's new token is good for {self.expires_in} seconds, no longer than was asked"
             case "key":
                 return f"`{self.path}` is not an identity's key: {self.why}"
+            case "rekeyed":
+                return f"the identity {self.name} has no ML-DSA-87 key on this host (its key was missing or of a former kind, such as P-256), so its refresh token cannot be spent: the identity must sign in again"
             case "unbound":
                 return f"the issuer of {self.name} answered an access token that is not bound to the identity's key: it cannot be presented"
 
