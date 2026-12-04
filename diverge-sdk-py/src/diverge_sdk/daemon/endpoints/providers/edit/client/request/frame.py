@@ -8,6 +8,7 @@ from diverge_sdk._model import Strict, is_none
 from diverge_sdk.daemon.endpoints.providers.ip import Ip
 from diverge_sdk.shared.announcement import Announcement
 from diverge_sdk.shared.identity import Identity
+from diverge_sdk.shared.nullable import MISSING, Nullable
 from diverge_sdk.shared.relay import Relay
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
@@ -49,9 +50,10 @@ class Frame(Strict):
     place of the record's: `false`, `true`, or a text — see
     `Announcement`. Absent, the record's is kept. `false`, the daemon
     stops announcing itself there."""
-    ips: list[Ip] | None | None = Field(default=None, exclude_if=is_none)
+    ips: Nullable[list[Ip]] = MISSING
     """The source IPs an incoming provider may dial from, in place of the
-    record's: rules 2 and 5. `null`, any IP."""
+    record's: rules 2 and 5. `null`, any IP. Absent (`MISSING`), the
+    record's is kept: see `shared.nullable`."""
     accept_daemons: bool | None = Field(default=None, exclude_if=is_none)
     """Whether the daemon accepts connections from other daemons through the
     provider, in place of the record's."""

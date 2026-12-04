@@ -12,7 +12,7 @@ from diverge_sdk.shared.listing.change import Added, Change, Changed, Listed, Re
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
 
-from .provider import Provider
+from .provider import PROVIDER, Provider
 
 __all__ = ["Frame", "FRAME", "AddedVariant", "ChangedVariant", "RemovedVariant", "ErrorVariant", "encode", "decode", "change", "from_change"]
 
@@ -120,11 +120,11 @@ def decode(data: bytes) -> Frame:
     parsed as what the tag promised."""
     tag, rest = split_tag(data)
     if tag == ADDED:
-        return AddedVariant(added=parse(Provider, rest))
+        return AddedVariant(added=parse(PROVIDER, rest))
     if tag == CHANGED:
-        return ChangedVariant(changed=parse(Provider, rest))
+        return ChangedVariant(changed=parse(PROVIDER, rest))
     if tag == REMOVED:
-        return RemovedVariant(removed=parse(Provider, rest))
+        return RemovedVariant(removed=parse(PROVIDER, rest))
     if tag == LISTED:
         return "listed"
     if tag == FORBIDDEN:

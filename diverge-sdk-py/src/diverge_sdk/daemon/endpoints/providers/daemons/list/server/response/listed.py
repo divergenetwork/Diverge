@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from diverge_sdk._model import Model
 from diverge_sdk.shared.description import Description
+from diverge_sdk.shared.identity import Identity
 
 from .via import Via
 
-__all__ = ["Listed"]
+__all__ = ["Listed", "key"]
 
 
 class Listed(Model):
@@ -41,3 +42,12 @@ class Listed(Model):
     announcements: list[Description]
     """Every distinct announcement text it is listed with, in order. Empty
     where it announced itself with no text everywhere."""
+
+    def identity(self) -> Identity:
+        """The identity alone."""
+        return Identity(issuer=self.issuer, subject=self.subject)
+
+
+def key(listed: Listed) -> Identity:
+    """Keyed by the identity: see `shared.listing.Keyed`."""
+    return listed.identity()

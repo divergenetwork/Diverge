@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import TypeAdapter
 
 from diverge_sdk._model import Strict
-from diverge_sdk.daemon.endpoints.providers.list.server.response.provider import Provider
+from diverge_sdk.daemon.endpoints.providers.list.server.response.provider import PROVIDER, Provider
 from diverge_sdk.shared import error as shared_error
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
@@ -87,7 +87,7 @@ def decode(data: bytes) -> Frame:
     parsed as what the tag promised."""
     tag, rest = split_tag(data)
     if tag == FOUND:
-        return Found(found=parse(Provider, rest))
+        return Found(found=parse(PROVIDER, rest))
     if tag == NOT_FOUND:
         return "not_found"
     if tag == FORBIDDEN:
