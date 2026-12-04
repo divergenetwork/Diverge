@@ -5,5 +5,10 @@ since the daemon carries each to the provider as the client wrote it.
 proves the client holds it."""
 
 from diverge_sdk._lazy import submodules
+from diverge_sdk.provider.endpoints.images.push.client.channel_response import (
+    oci_blob as oci_blob,
+    oci_manifest as oci_manifest,
+    oci_prove as oci_prove,
+)
 
 __getattr__, __dir__ = submodules(__name__, ())

@@ -4,21 +4,29 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import TypeAdapter
+from pydantic import ConfigDict, TypeAdapter, field_serializer
 
 from diverge_sdk._model import Strict
-from diverge_sdk.daemon.download.chunk import Chunk
+from diverge_sdk.daemon.download import chunk as download
+from diverge_sdk.daemon.download.chunk import Chunk, ChunkJson
 from diverge_sdk.shared import error as shared_error
-from diverge_sdk.wire.decode import DecodeError, parse, split_tag
-from diverge_sdk.wire.encode import json, tagged
+from diverge_sdk.wire.decode import DecodeError, split_tag
+from diverge_sdk.wire.encode import tagged
 
 __all__ = ["Frame", "FRAME", "ChunkVariant", "ErrorVariant", "encode", "decode"]
 
 
 class ChunkVariant(Strict):
-    """One piece of one file, with its path. Tag `0`."""
+    """One piece of one file, with its path. Tag `0`. As JSON, the chunk
+    by its path and its size (`ChunkJson`), never its bytes."""
+
+    model_config = ConfigDict(arbitrary_types_allowed=True)
 
     chunk: Chunk
+
+    @field_serializer("chunk")
+    def _chunk(self, chunk: Chunk) -> ChunkJson:
+        return chunk.json_form()
 
 
 class ErrorVariant(Strict):
@@ -67,8 +75,8 @@ retried. See `grant`.
 
 # As JSON
 
-See the `Serialize` below: the variant, snake case, over its payload,
-a chunk by its path and its size."""
+The variant, snake case, over its payload, a chunk by its path and
+its size (`FRAME`)."""
 
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 
@@ -80,9 +88,11 @@ ERROR = 4
 
 
 def encode(frame: Frame) -> bytes:
-    """A tag, then the variant's own JSON, if it has any."""
+    """A tag, then the variant's own bytes: the chunk as
+    `daemon.download.Chunk` lays it out, nothing for a bare answer, the
+    error's JSON for a failure."""
     if isinstance(frame, ChunkVariant):
-        return tagged(CHUNK, json(frame.chunk))
+        return tagged(CHUNK, download.encode(frame.chunk))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     if frame == "not_found":
@@ -93,11 +103,15 @@ def encode(frame: Frame) -> bytes:
 
 
 def decode(data: bytes) -> Frame:
-    """A frame out of its payload: the tag, then the variant's own JSON,
-    parsed as what the tag promised."""
+    """A frame out of its payload: the tag, then the variant's own bytes,
+    read as what the tag promised. A chunk that will not read is the
+    `body` error, the `ChunkError` its cause."""
     tag, rest = split_tag(data)
     if tag == CHUNK:
-        return ChunkVariant(chunk=parse(Chunk, rest))
+        try:
+            return ChunkVariant(chunk=download.decode(rest))
+        except download.ChunkError as cause:
+            raise DecodeError("body") from cause
     if tag == NOT_FOUND:
         return "not_found"
     if tag == HELD:

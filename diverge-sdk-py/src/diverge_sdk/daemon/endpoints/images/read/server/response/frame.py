@@ -9,10 +9,28 @@ from pydantic import TypeAdapter
 
 from diverge_sdk._model import Strict
 from diverge_sdk.shared import error as shared_error
-from diverge_sdk.wire.decode import DecodeError, split_tag
-from diverge_sdk.wire.encode import tagged
+from diverge_sdk.wire.decode import DecodeError, parse, split_tag
+from diverge_sdk.wire.encode import json, tagged
 
-__all__ = ["Frame", "FRAME", "ErrorVariant", "encode", "decode"]
+__all__ = ["Frame", "FRAME", "Held", "HeldPlatforms", "ErrorVariant", "encode", "decode"]
+
+_PLATFORMS: TypeAdapter[list[str]] = TypeAdapter(list[str])
+
+
+class HeldPlatforms(Strict):
+    """What a held carries."""
+
+    platforms: list[str]
+    """The platforms this source added: wanted, and carried by no
+    earlier held on the scope."""
+
+
+class Held(Strict):
+    """A source can supply these platforms of the image, and the daemon
+    serves the scope through it. Tag `0`, then the platforms as a JSON
+    array of strings."""
+
+    held: HeldPlatforms
 
 
 class ErrorVariant(Strict):
@@ -23,7 +41,7 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Literal["not_found"] | Literal["forbidden"] | ErrorVariant | Literal["settled"]
+Frame = Held | Literal["not_found"] | Literal["forbidden"] | ErrorVariant | Literal["settled"]
 """Held, or not found, forbidden, or the word that the daemon could not:
 the answer to the scope's request, which is the question whether the
 daemon can supply the image.
@@ -81,7 +99,9 @@ SETTLED = 4
 
 
 def encode(frame: Frame) -> bytes:
-    """A tag, then the variant's own JSON, if it has any."""
+    """A tag, then the platforms' or the error's JSON, or nothing."""
+    if isinstance(frame, Held):
+        return tagged(HELD, json(frame.held.platforms, _PLATFORMS))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     if frame == "not_found":
@@ -92,9 +112,11 @@ def encode(frame: Frame) -> bytes:
 
 
 def decode(data: bytes) -> Frame:
-    """A frame out of its payload: the tag, then the variant's own JSON,
-    parsed as what the tag promised."""
+    """A frame out of its payload: the tag, then the platforms' or the
+    error's JSON, parsed as what the tag promised."""
     tag, rest = split_tag(data)
+    if tag == HELD:
+        return Held(held=HeldPlatforms(platforms=parse(_PLATFORMS, rest)))
     if tag == NOT_FOUND:
         return "not_found"
     if tag == FORBIDDEN:

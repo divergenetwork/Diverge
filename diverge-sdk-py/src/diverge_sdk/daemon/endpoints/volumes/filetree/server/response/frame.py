@@ -8,9 +8,10 @@ from pydantic import TypeAdapter
 
 from diverge_sdk._model import Strict
 from diverge_sdk.shared import error as shared_error
-from diverge_sdk.shared.filetree.response.node import Node
-from diverge_sdk.wire.decode import DecodeError, parse, split_tag
-from diverge_sdk.wire.encode import json, tagged
+from diverge_sdk.shared.filetree.response.node import Directory, File, Node, Symlink, read_node, write_node
+from diverge_sdk.wire.decode import DecodeError, split_tag
+from diverge_sdk.wire.encode import tagged
+from diverge_sdk.wire.postcard import PostcardError, Reader, Writer
 
 __all__ = ["Frame", "FRAME", "Tree", "ErrorVariant", "encode", "decode"]
 
@@ -80,7 +81,6 @@ the payload, never this. The nodes inside are written tagged, as
 
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 
-_TREE: TypeAdapter[list[Node]] = TypeAdapter(list[Node])
 
 TREE = 0
 NOT_FOUND = 1
@@ -91,9 +91,11 @@ ERROR = 5
 
 
 def encode(frame: Frame) -> bytes:
-    """A tag, then the variant's own JSON, if it has any."""
+    """A tag, then the variant's own bytes: the tree in postcard, as a
+    filetree travels everywhere; nothing for a bare answer; the error's
+    JSON for a failure."""
     if isinstance(frame, Tree):
-        return tagged(TREE, json(frame.tree, _TREE))
+        return tagged(TREE, Writer().seq(frame.tree, write_node).finish())
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     if frame == "not_found":
@@ -106,11 +108,12 @@ def encode(frame: Frame) -> bytes:
 
 
 def decode(data: bytes) -> Frame:
-    """A frame out of its payload: the tag, then the variant's own JSON,
-    parsed as what the tag promised."""
+    """A frame out of its payload: the tag, then the variant's own bytes,
+    read as what the tag promised. A tree that will not read, or leaves
+    bytes over, is the `body` error."""
     tag, rest = split_tag(data)
     if tag == TREE:
-        return Tree(tree=parse(_TREE, rest))
+        return Tree(tree=_tree(rest))
     if tag == NOT_FOUND:
         return "not_found"
     if tag == NOT_DIRECTORY:
@@ -122,3 +125,15 @@ def decode(data: bytes) -> Frame:
     if tag == ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     raise DecodeError("unexpected_tag", tag)
+
+
+def _tree(data: bytes) -> list[File | Directory | Symlink]:
+    """The tree out of its postcard bytes: a sequence of nodes, the whole
+    payload consumed."""
+    reader = Reader(data)
+    try:
+        nodes = reader.seq(read_node)
+        reader.end()
+    except PostcardError as cause:
+        raise DecodeError("body") from cause
+    return nodes

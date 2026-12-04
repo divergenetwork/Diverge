@@ -117,7 +117,7 @@ def encode_message(provider: Identity, from_: Identity, body: bytes) -> bytes:
     """A message's payload from its parts, as `MessageVariant` is written:
     the tag, the head's length as a `u32` big-endian, the head's JSON,
     then the body raw (rule 1)."""
-    head = json(_Head(provider=provider, from_=from_))
+    head = json(_Head.model_validate({"provider": provider, "from": from_}))
     return tagged(MESSAGE, struct.pack(">I", len(head)) + head + body)
 
 
@@ -146,7 +146,7 @@ def decode(data: bytes) -> Frame:
         if len(rest) < length:
             raise DecodeError("body")
         head = parse(_Head, rest[:length])
-        return MessageVariant(message=Message(provider=head.provider, from_=head.from_, body=rest[length:]))
+        return MessageVariant(message=Message.model_validate({"provider": head.provider, "from": head.from_, "body": rest[length:]}))
     if tag == SKIPPED:
         return Skipped(skipped=SkippedBody(count=parse(_SkippedJson, rest).count))
     if tag == FORBIDDEN:

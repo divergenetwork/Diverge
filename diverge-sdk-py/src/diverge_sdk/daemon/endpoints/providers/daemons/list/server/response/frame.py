@@ -8,7 +8,8 @@ from pydantic import TypeAdapter
 
 from diverge_sdk._model import Strict
 from diverge_sdk.shared import error as shared_error
-from diverge_sdk.shared.listing.change import Added, Change, Changed, Listed, Removed
+from diverge_sdk.shared.listing.change import Added, Change, Changed, Removed
+from diverge_sdk.shared.listing.change import Listed as ListedChange
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
 
@@ -146,11 +147,11 @@ def change(frame: Frame) -> Change[Listed] | None:
     if isinstance(frame, RemovedVariant):
         return Removed(frame.removed)
     if frame == "listed":
-        return Listed()
+        return ListedChange()
     return None
 
 
-def from_change(told: Added[Listed] | Changed[Listed] | Removed[Listed] | Listed) -> Frame:
+def from_change(told: Added[Listed] | Changed[Listed] | Removed[Listed] | ListedChange) -> Frame:
     """Every change has a frame: what a server sends for what its
     listing tells."""
     if isinstance(told, Added):
