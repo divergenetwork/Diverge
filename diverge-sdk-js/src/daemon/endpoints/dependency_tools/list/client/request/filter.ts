@@ -7,6 +7,7 @@ import { Creator } from "../../../../../creator/creator.js";
 import { Owner } from "../../../../../reference/owner.js";
 import { Mode } from "../../../../../../shared/containers/info/mode.js";
 import { Scope } from "../../../../../../shared/containers/info/scope.js";
+import { skipEmpty } from "../../../../../../wire/encode.js";
 
 /**
  * The filter over dependency tools: every member optional, and every one given
@@ -18,27 +19,27 @@ import { Scope } from "../../../../../../shared/containers/info/scope.js";
  */
 export const Filter = z.object({
   /** Exactly these tools, each by its template and whose it is. Absent when empty, and then any tool. */
-  tools: z.array(Key).optional(),
+  tools: skipEmpty(z.array(Key)),
   /** Of any one of these templates, by id. */
-  ids: z.array(z.string()).optional(),
+  ids: skipEmpty(z.array(z.string())),
   /** Owned by any one of these: an agent, named either way, or nobody. Absent when empty, and then any owner. */
-  owners: z.array(Owner).optional(),
+  owners: skipEmpty(z.array(Owner)),
   /** Made by any one of these, directly. Absent when empty, and then made by anybody. */
-  creators: z.array(Creator).optional(),
+  creators: skipEmpty(z.array(Creator)),
   /** Of any one of these modes, lazy or eager. Absent when empty, and then either. */
-  modes: z.array(Mode).optional(),
+  modes: skipEmpty(z.array(Mode)),
   /** A tool whose `scope` is any one of these. Absent when empty, and then any scope. */
-  scopes: z.array(Scope).optional(),
+  scopes: skipEmpty(z.array(Scope)),
   /** Whether some agent's last registration declared it: `true`, or none did, `false`; absent, either. */
   depended: z.boolean().optional(),
   /** Depended on by every one of these agents, by name. Absent when empty. */
-  agents: z.array(z.string()).optional(),
+  agents: skipEmpty(z.array(z.string())),
   /** Whether its container runs now: `true`, or not, `false`; absent, either. */
   in_use: z.boolean().optional(),
   /** Every one of these among the thing's tags. Absent when empty, and then any tags. */
-  all_tags: z.array(z.string()).optional(),
+  all_tags: skipEmpty(z.array(z.string())),
   /** Any one of these among the thing's tags; with `all_tags`, both hold. Absent when empty. */
-  any_tags: z.array(z.string()).optional(),
+  any_tags: skipEmpty(z.array(z.string())),
   /** The earliest `created` to list, inclusive; absent, no earliest. */
   created_from: UtcDateTime.optional(),
   /** The latest `created` to list, inclusive; absent, no latest. */

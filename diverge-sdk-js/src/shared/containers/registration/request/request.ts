@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { jsonOf } from "../../../../wire/decode.js";
-import { json } from "../../../../wire/encode.js";
+import { json, skipEmpty } from "../../../../wire/encode.js";
 import { Grant } from "../../../permission/grant.js";
 import { Template } from "../../dependencies/template.js";
 
@@ -19,9 +19,9 @@ export const Request = z.object({
    */
   id: z.string(),
   /** The dependencies, in the order the program declared them. Absent when empty, which a tool container's always is. */
-  dependencies: z.array(Template).optional(),
+  dependencies: skipEmpty(z.array(Template)),
   /** What the program may ask of the caller, as grants, in the order it declared them: the whole of its authority for the run. Absent when empty. */
-  permissions: z.array(Grant).optional(),
+  permissions: skipEmpty(z.array(Grant)),
 });
 export type Request = z.infer<typeof Request>;
 

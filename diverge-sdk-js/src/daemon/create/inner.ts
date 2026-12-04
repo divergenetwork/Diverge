@@ -4,6 +4,7 @@ import { z } from "zod";
 import { Identity } from "../agent_log/identity.js";
 import { FuseMount } from "../endpoints/agents/create/client/request/fuse_mount.js";
 import { VolumeMount } from "../endpoints/agents/create/client/request/volume_mount.js";
+import { skipEmpty } from "../../wire/encode.js";
 
 /**
  * Everything a create names beside the name: the template, and what
@@ -21,10 +22,10 @@ export const Inner = z.object({
   /** The one provider the container runs on, where its template names none. Present where the template names one, it is the create's error. Absent, and the template naming none, whichever the daemon chooses at each start. */
   provider: Identity.optional(),
   /** Volumes of the provider in effect, made visible inside the container after the template's own, in order. With no provider in effect, an entry is the create's error. */
-  volume_mounts: z.array(VolumeMount).optional(),
+  volume_mounts: skipEmpty(z.array(VolumeMount)),
   /** Files of providers' volumes served LIVE across the daemon, mounted one each over FUSE, after the template's own. */
-  fuse_file_mounts: z.array(FuseMount).optional(),
+  fuse_file_mounts: skipEmpty(z.array(FuseMount)),
   /** Directories of providers' volumes served LIVE across the daemon, mounted one each over FUSE, after the template's own. */
-  fuse_directory_mounts: z.array(FuseMount).optional(),
+  fuse_directory_mounts: skipEmpty(z.array(FuseMount)),
 });
 export type Inner = z.infer<typeof Inner>;

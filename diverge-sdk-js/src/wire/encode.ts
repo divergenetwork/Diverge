@@ -56,6 +56,32 @@ export function written<S extends z.ZodType>(schema: S, value: z.input<S>): z.ou
   return parsed.data;
 }
 
+/** Whether a list or a map holds nothing. */
+function empty(value: object): boolean {
+  return (Array.isArray(value) ? value.length : Object.keys(value).length) === 0;
+}
+
+/**
+ * A `Vec` or a map the Rust skips when empty
+ * (`skip_serializing_if = "Vec::is_empty"`, `"IndexMap::is_empty"`):
+ * optional, since absent means empty, and an empty one dropped on
+ * parse, so that what a caller writes as `[]` or `{}` goes out as
+ * serde writes it — not at all.
+ */
+export function skipEmpty<S extends z.ZodType<object>>(schema: S) {
+  return schema.optional().overwrite((value) => (value === undefined || empty(value) ? undefined : value));
+}
+
+/**
+ * A member the Rust skips when `false` (`skip_serializing_if =
+ * "std::ops::Not::not"`, `"is_false"`, `"FalseOr::is_false"`):
+ * optional, since absent means `false`, and a `false` dropped on
+ * parse, so that it goes out as serde writes it — not at all.
+ */
+export function skipFalse<S extends z.ZodType>(schema: S) {
+  return schema.optional().overwrite((value) => (value === false ? undefined : value));
+}
+
 /**
  * `value` as compact JSON, in UTF-8, written as `schema` states it
  * (`written`): the Rust's member order, whatever the caller's.

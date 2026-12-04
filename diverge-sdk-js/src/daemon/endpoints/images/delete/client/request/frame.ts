@@ -1,7 +1,7 @@
 // Deleting one image in a Store of the daemon's, or some of its platforms.
 
 import { z } from "zod";
-import { json, tagged } from "../../../../../../wire/encode.js";
+import { json, tagged, skipEmpty } from "../../../../../../wire/encode.js";
 import { Identity } from "../../../../../agent_log/identity.js";
 import { Relay } from "../../../../../../shared/relay.js";
 
@@ -24,7 +24,7 @@ export const Frame = z.object({
    * platform held deletes the image. The digest is the image still
    * where some stay.
    */
-  platforms: z.array(z.string()).optional(),
+  platforms: skipEmpty(z.array(z.string())),
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
 });

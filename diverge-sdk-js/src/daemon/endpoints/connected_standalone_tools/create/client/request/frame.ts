@@ -1,7 +1,7 @@
 // Holding another daemon's standalone tool under a name.
 
 import { z } from "zod";
-import { json, tagged } from "../../../../../../wire/encode.js";
+import { json, tagged, skipEmpty } from "../../../../../../wire/encode.js";
 import { Relay } from "../../../../../../shared/relay.js";
 import { RemoteTool } from "../../../../../../daemon/reference/remote_tool.js";
 import { DaemonId } from "../../../../daemons/id.js";
@@ -21,7 +21,7 @@ export const Frame = z.object({
   /** The remote daemon the tool is on, by the ID of this daemon's record of it: see `daemons`. An ID no record has is the create's error. */
   daemon: DaemonId,
   /** The remote-daemon records the tool's connect is relayed through beyond `daemon`, each by its ID on the daemon before it: the tool is on the last. Absent when empty, and then the tool is on `daemon`. */
-  route: z.array(DaemonId).optional(),
+  route: skipEmpty(z.array(DaemonId)),
   /** The tool, as that daemon names it once and for all: by its template and its index there, never by its name there. */
   tool: RemoteTool,
   /** The name, if the tool is to have one; unique among the caller's connected tools. Absent, none. */

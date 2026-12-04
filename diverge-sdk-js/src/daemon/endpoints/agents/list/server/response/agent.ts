@@ -7,6 +7,7 @@ import { Tool } from "../../../../../../daemon/key/tool.js";
 import type { Keyed } from "../../../../../../shared/listing/keyed.js";
 import { Grant } from "../../../../../../shared/permission/grant.js";
 import { Provider } from "../../../../../agent_log/provider.js";
+import { skipEmpty } from "../../../../../../wire/encode.js";
 
 /**
  * One agent of the caller's: what the daemon knows of it without
@@ -42,13 +43,13 @@ export const Agent = z.object({
   /** The `logs_index` of its latest log item: how long its log is, and where a read that wants only what comes next starts. `0` for an empty log. */
   logs_index: z.number().int().nonnegative(),
   /** The `standalone_tools` and the `connected_standalone_tools` it has: those attached to it directly, in the order they were attached, then those attached to its template, in theirs, one it has both ways once — each by its `key`, a `record` by its template and its index, a `connected_standalone` by its daemon, its tool there and its index, with its name beside when it has one; empty for an agent with none. The two tools lists report the same attachments from the other side. */
-  tools: z.array(Tool).optional(),
+  tools: skipEmpty(z.array(Tool)),
   /** The dependency templates its LAST registration declared, by id, in the order it first declared them, each once: what it depends on now, as `dependency_tools` lists the same attachments from the other side. A registration replaces them whole. Absent when empty — an agent that never registered, or declared nothing. */
-  dependencies: z.array(z.string()).optional(),
+  dependencies: skipEmpty(z.array(z.string())),
   /** What its container declared it may ask of the daemon, at its registration when it last started. Declared anew at every start, so it changes as the image does. Absent when empty — an agent whose container declared none, or has never started. */
-  permissions: z.array(Grant).optional(),
+  permissions: skipEmpty(z.array(Grant)),
   /** Its tags, sorted bytewise: what `tag` put on it and `untag` has not taken off. Absent when empty. */
-  tags: z.array(z.string()).optional(),
+  tags: skipEmpty(z.array(z.string())),
 });
 export type Agent = z.infer<typeof Agent>;
 

@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { Template } from "../../../../../../../shared/containers/dependencies/template.js";
 import { Grant } from "../../../../../../../shared/permission/grant.js";
+import { skipEmpty } from "../../../../../../../wire/encode.js";
 
 /**
  * The program's answer to its registration, as `begun` carries it:
@@ -14,8 +15,8 @@ import { Grant } from "../../../../../../../shared/permission/grant.js";
  */
 export const Registered = z.object({
   /** The dependencies, in the order the program declared them. Absent when empty. */
-  dependencies: z.array(Template).optional(),
+  dependencies: skipEmpty(z.array(Template)),
   /** What the program may ask of the daemon, as grants, in the order it declared them. Absent when empty. */
-  permissions: z.array(Grant).optional(),
+  permissions: skipEmpty(z.array(Grant)),
 });
 export type Registered = z.infer<typeof Registered>;

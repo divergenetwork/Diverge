@@ -8,6 +8,7 @@ import { Tool } from "../../../../../../daemon/key/tool.js";
 import * as reference from "../../../../../../daemon/reference/volume.js";
 import { Mode } from "../../../../../../provider/endpoints/volumes/mode.js";
 import type { Keyed } from "../../../../../../shared/listing/keyed.js";
+import { skipEmpty, skipFalse } from "../../../../../../wire/encode.js";
 
 /**
  * One volume: the provider that holds it, and what that provider's
@@ -36,13 +37,13 @@ export const Volume = z.object({
    * `provided`. Its tags are the daemon's, and are put on and taken
    * off as any volume's. Absent when `false`.
    */
-  provided: z.boolean().optional(),
+  provided: skipFalse(z.boolean()),
   /** The agents that name it in their mounts, running or not. Absent when empty. */
-  agents: z.array(Agent).optional(),
+  agents: skipEmpty(z.array(Agent)),
   /** The tools that name it in their mounts. Absent when empty. */
-  tools: z.array(Tool).optional(),
+  tools: skipEmpty(z.array(Tool)),
   /** The tags on it: the daemon's, not the provider's. Absent when empty. */
-  tags: z.array(z.string()).optional(),
+  tags: skipEmpty(z.array(z.string())),
 });
 export type Volume = z.infer<typeof Volume>;
 

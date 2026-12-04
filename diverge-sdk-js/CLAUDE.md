@@ -69,8 +69,13 @@ what the CLI prints — never the wire bytes:
   spread of `.shape`); a flattened tagged enum becomes a discriminated
   union of the parent extended per variant;
 - a `transparent` newtype is the inner schema;
-- a `Vec` or a map skipped when empty is `.optional()` too — absent
-  means empty, and the schema states the wire, so never `.default([])`;
+- a `Vec` or a map skipped when empty (`skip_serializing_if =
+  "Vec::is_empty"`, `"IndexMap::is_empty"`, or a function saying the
+  same) is `wire.encode.skipEmpty(z.array(…))`: optional — absent means
+  empty, and the schema states the wire, so never `.default([])` — and
+  an empty one dropped on parse; a `bool` or a `FalseOr` skipped when
+  `false` (`"std::ops::Not::not"`, `"is_false"`) is
+  `wire.encode.skipFalse(…)`, a `false` dropped the same way;
 - `serde_json::Value` is `z.json()`; `u64` is `z.number().int().nonnegative()`;
   `DateTime<Utc>` is `daemon.time.UtcDateTime`, which writes on parse what
   chrono writes (UTC, `Z`, 0, 3, 6 or 9 fraction digits); `IpAddr` is
@@ -103,7 +108,9 @@ where the Rust holds an rmcp type takes it from `shared/mcp/rmcp.ts`,
 which re-exports it under MCP's own name, writing on parse what rmcp
 writes (below). A notification is
 `ServerNotificationSchema.or(NotificationSchema)`, since rmcp reads any `{method, params?}` as a custom notification
-and the specification's nine would refuse one. There is no `.default()`
+and the specification's nine would refuse one — with `"params":null`
+read as none, as rmcp reads it and writes it for a custom notification
+without params. There is no `.default()`
 in the tree: a schema states the wire.
 
 ## Bytes against serde's
@@ -124,7 +131,10 @@ writes on parse with `.overwrite`, so parse and encode agree: a
 `DateTime<Utc>` as chrono writes it (`daemon.time.UtcDateTime`); a
 member serde always writes though it defaults it (`#[serde(default)]`
 without a skip — a frontend head's `headers`, `[]` where there are
-none); a map the Rust skips when empty (an exec's `env`); a provider's
+none); every `Vec` and map the Rust skips when empty, and every flag
+it skips when `false`, left out (`skipEmpty`, `skipFalse`, above), so
+a caller's `[]`, `{}` or `false` there goes out as serde writes it, not
+at all; a provider's
 `info` as `written` gives it, defaults filled in; a chunk of the
 agentic loop as its `written` gives it; and MCP's shapes in rmcp's
 members and order, by `shared/mcp/rmcp.ts` — `type` first on a
@@ -134,6 +144,18 @@ before its `name` — a member rmcp's struct does not have (a tool's
 the value into rmcp's struct, and an open map (`_meta`, `arguments`,
 a schema, `structuredContent`) kept as it came.
 
+A notification is written as rmcp's `serde_impl.rs` writes the
+`ServerNotification` it reads (`shared/mcp/rmcp.ts`, `notification`):
+`_meta` first in `params`; a `NotificationNoParam` (the three
+`list_changed`) as `{"method"}` alone, or with `"params":{"_meta"}`,
+nothing else of its params kept; a typed `Notification<M, P>` always
+with `params`, `{}` where it had none, its struct's members in order;
+one rmcp cannot read as its struct, and any other method, as a
+`CustomNotification`: `"params":null` where there were none, else its
+params as they came. A request the inside client sends has `params`
+always, `{}` for a list with none, as rmcp's `RequestOptionalParam`
+writes it.
+
 Numbers are the one difference left: `JSON.stringify` writes `2`
 where serde writes an `f64` as `2.0`, `1e+21` where it writes `1e21`.
 serde reads either alike, so an ordinary frame keeps `JSON.stringify`.
@@ -141,10 +163,7 @@ Where bytes are HASHED or compared, they are written as serde writes
 them, by `wire.encode.serdeJson`: the canonical form
 (`shared.canonical.bytes`), and a document's frontmatter
 (`shared.containers.info.render`), with the info frame's document in
-the Rust's member order. Where the Rust skips an empty `Vec` or map
-(`skip_serializing_if = "Vec::is_empty"`), the SDK's own constructors
-leave it out (a grant's tags); a caller who writes `[]` there gets
-`[]` on the wire, which serde reads alike.
+the Rust's member order.
 
 Where a Rust doc is stale against its code, the code wins and the
 doc is not carried: the postgres action is `list`, not

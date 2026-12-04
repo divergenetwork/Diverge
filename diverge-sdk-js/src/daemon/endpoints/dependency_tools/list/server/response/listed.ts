@@ -12,6 +12,7 @@ import { Grant } from "../../../../../../shared/permission/grant.js";
 import { Attached } from "./attached.js";
 import { Run } from "./run.js";
 import { Shown } from "./shown.js";
+import { skipEmpty } from "../../../../../../wire/encode.js";
 
 /**
  * One dependency tool of the caller's: its template and its owner,
@@ -36,11 +37,11 @@ export const Listed = z.object({
   /** Who made it: the agent whose registration first declared the template under this owner. One `Creator`, the direct maker; the maker's own maker is on the maker's list item. */
   creator: Creator,
   /** Its tags, sorted bytewise: what `tag` put on it and `untag` has not taken off. Absent when empty. */
-  tags: z.array(z.string()).optional(),
+  tags: skipEmpty(z.array(z.string())),
   /** The template, as the program declared it, its `arguments` only where the request asked for them: see `Shown`. */
   template: Shown,
   /** The agents that depend on it now — every agent whose LAST registration declared the template under this owner, in the order they first did, each with when it last did: see `Attached`. At most one for an instance tool. Absent when empty. */
-  agents: z.array(Attached).optional(),
+  agents: skipEmpty(z.array(Attached)),
   /** Whether active now: a call or a read in flight. */
   active: z.boolean(),
   /** When that last changed; absent for a tool never asked. */
@@ -52,9 +53,9 @@ export const Listed = z.object({
   /** Its run, while it is deployed: see `Run`. Absent while it does not run. */
   run: Run.optional(),
   /** What its container declared it may ask of the daemon, at its registration when it last started. Declared anew at every start. Absent when empty — none declared, or never started. */
-  permissions: z.array(Grant).optional(),
+  permissions: skipEmpty(z.array(Grant)),
   /** What of it is reached at a public URL, as each of its template's exposures came to. Absent when empty, and empty while no agent's latest registration declares the tool. */
-  exposures: z.array(Exposure).optional(),
+  exposures: skipEmpty(z.array(Exposure)),
 });
 export type Listed = z.infer<typeof Listed>;
 

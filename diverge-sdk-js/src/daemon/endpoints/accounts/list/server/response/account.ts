@@ -5,6 +5,7 @@ import { UtcDateTime } from "../../../../../time.js";
 import { Creator } from "../../../../../../daemon/creator/creator.js";
 import { Identity } from "../../../../../../shared/identity.js";
 import type { Keyed } from "../../../../../../shared/listing/keyed.js";
+import { skipEmpty, skipFalse } from "../../../../../../wire/encode.js";
 
 /**
  * One account: its identity, what it is for, the roles it holds,
@@ -20,19 +21,19 @@ export const Account = z.object({
   /** What the account is for, as its create or edit said. Absent, none. */
   description: z.string().optional(),
   /** The roles it holds, by name, sorted bytewise. Absent when empty. */
-  roles: z.array(z.string()).optional(),
+  roles: skipEmpty(z.array(z.string())),
   /** Whether a client is connected as it now. */
   connected: z.boolean(),
   /** When that last changed; absent for one never connected as. */
   last_connected: UtcDateTime.optional(),
   /** Its tags, sorted bytewise. Absent when empty. */
-  tags: z.array(z.string()).optional(),
+  tags: skipEmpty(z.array(z.string())),
   /** When the create made it: an RFC 3339 timestamp in UTC. Absent for an administrator with no account of its own. */
   created: UtcDateTime.optional(),
   /** Who created it, the direct maker. Absent for an administrator with no account of its own. */
   creator: Creator.optional(),
   /** Whether the daemon's configuration names the identity an administrator. Absent, false. */
-  admin: z.boolean().optional(),
+  admin: skipFalse(z.boolean()),
 });
 export type Account = z.infer<typeof Account>;
 

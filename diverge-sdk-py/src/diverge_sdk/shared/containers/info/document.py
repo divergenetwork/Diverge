@@ -74,8 +74,8 @@ class _ToolFrontmatter(Strict):
     disk: U64
     mode: Mode
     scope: Scope
-    frontend: bool = False
-    api: bool = False
+    frontend: bool = Field(default=False, exclude_if=is_false)
+    api: bool = Field(default=False, exclude_if=is_false)
 
 
 def _is_fence(line: str) -> bool:

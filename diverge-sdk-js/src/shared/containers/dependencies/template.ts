@@ -8,6 +8,7 @@ import { hashedMounts, hashedProvider } from "../../../daemon/template/template.
 import { sha256 } from "../../canonical/index.js";
 import { Image, hashed as hashedImage } from "../request/image.js";
 import { Mount } from "./mount.js";
+import { skipEmpty } from "../../../wire/encode.js";
 
 /**
  * One tool container an agent's program depends on: everything the
@@ -32,15 +33,15 @@ export const Template = z.object({
   /** The one provider the tool runs on, with the volumes of it the tool mounts. Named only with at least one volume mount. Absent, the caller chooses a provider at each start. */
   provider: Provider.optional(),
   /** Files of providers' volumes served live over FUSE into the tool container. */
-  fuse_file_mounts: z.array(FuseMount).optional(),
+  fuse_file_mounts: skipEmpty(z.array(FuseMount)),
   /** Directories of providers' volumes served live over FUSE into the tool container. */
-  fuse_directory_mounts: z.array(FuseMount).optional(),
+  fuse_directory_mounts: skipEmpty(z.array(FuseMount)),
   /** Files of the agent container served live into the tool container. Only of an image that is lazy and of the `instance` scope. */
-  agent_fuse_file_mounts: z.array(Mount).optional(),
+  agent_fuse_file_mounts: skipEmpty(z.array(Mount)),
   /** Directories of the agent container served live into the tool container. Only of an image that is lazy and of the `instance` scope. */
-  agent_fuse_directory_mounts: z.array(Mount).optional(),
+  agent_fuse_directory_mounts: skipEmpty(z.array(Mount)),
   /** What of the tool is reached at a public URL, for as long as some agent's latest registration declares the template. Of an image of any mode and scope. */
-  expose: z.array(Expose).optional(),
+  expose: skipEmpty(z.array(Expose)),
 });
 export type Template = z.infer<typeof Template>;
 

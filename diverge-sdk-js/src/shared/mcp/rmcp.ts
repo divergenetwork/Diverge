@@ -23,7 +23,7 @@
 // where the Rust holds an rmcp type, so that parsing a value — which
 // is how every encoder writes one — gives the Rust's bytes.
 
-import type { z } from "zod";
+import { z } from "zod";
 import * as core from "@modelcontextprotocol/core";
 
 /** A writer: a value of one shape to the same value, its members in rmcp's order. */
@@ -226,31 +226,183 @@ export function paginatedRequestParams(value: unknown): unknown {
   return ordered(value, ["_meta", "cursor"]);
 }
 
-/**
- * A notification's params members after its `_meta`, by method, as
- * rmcp's params struct declares them; a member the struct does not
- * have is dropped. A method not here (a custom notification's, a
- * task's) has its params as they came: a `Value` there.
- */
-const NOTIFICATION_PARAMS: Readonly<Record<string, readonly string[]>> = {
-  "notifications/cancelled": ["requestId", "reason"],
-  "notifications/progress": ["progressToken", "progress", "total", "message"],
-  "notifications/message": ["level", "logger", "data"],
-  "notifications/resources/updated": ["uri"],
-  "notifications/subscriptions/acknowledged": ["notifications"],
-};
+/** Whether `value` is a JSON object: not `null`, not an array. */
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
 /**
- * A `ServerNotification`: `method`, then `params`, whose `_meta` rmcp
- * writes first and the rest after it, in the params struct's order.
+ * One of rmcp's typed notifications (`Notification<M, P>`): its params
+ * struct's members after `_meta`, in declaration order, and those of
+ * them it requires — a member that is `Option` there is optional here
+ * and skipped when `None`.
+ */
+interface Typed {
+  readonly members: readonly string[];
+  readonly required: readonly string[];
+  /** The writers of members that are rmcp structs themselves; `undefined` from one is a value rmcp cannot read. */
+  readonly writers?: Writers;
+}
+
+/** A `SubscriptionFilter`'s members, every one an `Option` skipped when `None`. */
+const SUBSCRIPTION_FILTER = ["toolsListChanged", "promptsListChanged", "resourcesListChanged", "resourceSubscriptions"] as const;
+
+/** A `SubscriptionFilter`, or `undefined` where it is not an object. */
+function subscriptionFilter(value: unknown): unknown {
+  if (!isObject(value)) {
+    return undefined;
+  }
+  const out: Record<string, unknown> = {};
+  for (const key of SUBSCRIPTION_FILTER) {
+    if (value[key] !== undefined && value[key] !== null) {
+      out[key] = value[key];
+    }
+  }
+  return out;
+}
+
+/**
+ * The typed variants of rmcp's `ServerNotification`, by method, as
+ * `model.rs` declares their params structs. `notifications/tasks`
+ * (`TaskStatusNotificationParams`) is written by `taskParams`.
+ */
+const TYPED: Readonly<Record<string, Typed>> = {
+  "notifications/cancelled": { members: ["requestId", "reason"], required: [] },
+  "notifications/progress": { members: ["progressToken", "progress", "total", "message"], required: ["progressToken", "progress"] },
+  "notifications/message": { members: ["level", "logger", "data"], required: ["level", "data"] },
+  "notifications/resources/updated": { members: ["uri"], required: ["uri"] },
+  "notifications/subscriptions/acknowledged": {
+    members: ["notifications"],
+    required: ["notifications"],
+    writers: { notifications: subscriptionFilter },
+  },
+};
+
+/** The variants of rmcp's `ServerNotification` that are `NotificationNoParam`. */
+const NO_PARAM: ReadonlySet<string> = new Set([
+  "notifications/resources/list_changed",
+  "notifications/tools/list_changed",
+  "notifications/prompts/list_changed",
+]);
+
+/** A `Task`'s members, as `model/task.rs` declares them; `ttlMs` is an `Option` serde writes `null`. */
+const TASK = ["taskId", "status", "statusMessage", "createdAt", "lastUpdatedAt", "ttlMs", "pollIntervalMs"] as const;
+
+/** The payload member a task's `status` requires, by status; a status not here has none. */
+const TASK_PAYLOAD: Readonly<Record<string, string>> = {
+  input_required: "inputRequests",
+  completed: "result",
+  failed: "error",
+};
+
+/** A `TaskStatus`, as rmcp reads one. */
+const TASK_STATUSES: ReadonlySet<unknown> = new Set(["working", "input_required", "completed", "failed", "cancelled"]);
+
+/**
+ * A `TaskStatusNotificationParams`'s members after `_meta`, or
+ * `undefined` where rmcp would not read them as one: the `Task`'s
+ * members (`ttlMs` written `null` where it is absent), then the one
+ * payload member its status requires, and no other.
+ */
+function taskParams(params: Record<string, unknown>): Record<string, unknown> | undefined {
+  const { taskId, status, createdAt, lastUpdatedAt } = params;
+  if (typeof taskId !== "string" || !TASK_STATUSES.has(status) || typeof createdAt !== "string" || typeof lastUpdatedAt !== "string") {
+    return undefined;
+  }
+  const payload = TASK_PAYLOAD[status as string];
+  if (payload !== undefined && !isObject(params[payload])) {
+    return undefined;
+  }
+  const out: Record<string, unknown> = {};
+  for (const key of TASK) {
+    const value = params[key];
+    if (key === "ttlMs") {
+      out[key] = value ?? null;
+    } else if (value !== undefined && value !== null) {
+      out[key] = value;
+    }
+  }
+  if (payload !== undefined) {
+    out[payload] = params[payload];
+  }
+  return out;
+}
+
+/**
+ * A typed notification's params members after `_meta`, or `undefined`
+ * where rmcp would not read them as its struct: a required member
+ * absent or `null` (`data`, a `Value`, may be `null`).
+ */
+function typedParams(typed: Typed, params: Record<string, unknown>): Record<string, unknown> | undefined {
+  const out: Record<string, unknown> = {};
+  for (const key of typed.members) {
+    const write = typed.writers?.[key];
+    const value = write === undefined || params[key] === undefined || params[key] === null ? params[key] : write(params[key]);
+    if (value === undefined && params[key] !== undefined) {
+      return undefined;
+    }
+    if (typed.required.includes(key)) {
+      if (value === undefined || (value === null && key !== "data")) {
+        return undefined;
+      }
+      out[key] = value;
+    } else if (value !== undefined && value !== null) {
+      out[key] = value;
+    }
+  }
+  return out;
+}
+
+/**
+ * A `ServerNotification`, written as rmcp 3.11.0's `serde_impl.rs`
+ * writes it. rmcp reads the union untagged, each variant fixed to its
+ * method, a `CustomNotification` last; what it writes is the variant's:
+ *
+ * 1. `_meta` is taken out of `params` on read and written back as the
+ *    params' FIRST member, wherever it was; a `_meta` of `null` is
+ *    none.
+ * 2. A `NotificationNoParam` (the three `list_changed`) is
+ *    `{"method"}` alone, or `{"method","params":{"_meta"}}` where
+ *    there is a `_meta`: any other params member is dropped, and an
+ *    empty `params` is not written.
+ * 3. A typed `Notification<M, P>` ALWAYS writes `params`: absent or
+ *    `null` reads as `{}`, so a notification with nothing in it is
+ *    `"params":{}`. After `_meta`, the params struct's members in its
+ *    order, an optional one skipped when absent or `null`, any other
+ *    dropped.
+ * 4. A typed one rmcp cannot read as its struct (a required member
+ *    missing) is read as the custom notification instead, rule 5.
+ * 5. A `CustomNotification` (any other method, MCP's
+ *    `notifications/elicitation/complete` among them) ALWAYS writes
+ *    `params`: `null` where there are none, else `_meta` first and
+ *    the rest as they came.
  */
 export function notification(value: unknown): unknown {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+  if (!isObject(value) || typeof value.method !== "string") {
     return value;
   }
-  const method = (value as { method?: unknown }).method;
-  const rest = typeof method === "string" ? NOTIFICATION_PARAMS[method] : undefined;
-  return ordered(value, ["method", "params"], rest === undefined ? {} : { params: (params) => ordered(params, ["_meta", ...rest]) });
+  const method = value.method;
+  const params = isObject(value.params) ? value.params : undefined;
+  const meta = params?._meta ?? undefined;
+  const withMeta = (rest: Record<string, unknown>) => (meta === undefined ? rest : { _meta: meta, ...rest });
+  if (NO_PARAM.has(method)) {
+    return meta === undefined ? { method } : { method, params: { _meta: meta } };
+  }
+  const typed = TYPED[method];
+  const rest =
+    typed !== undefined
+      ? typedParams(typed, params ?? {})
+      : method === "notifications/tasks"
+        ? taskParams(params ?? {})
+        : undefined;
+  if (rest !== undefined) {
+    return { method, params: withMeta(rest) };
+  }
+  if (params === undefined) {
+    return { method, params: null };
+  }
+  const { _meta: _, ...came } = params;
+  return { method, params: withMeta(came) };
 }
 
 /**
@@ -281,5 +433,25 @@ export const PaginatedRequestParamsSchema: typeof core.PaginatedRequestParamsSch
 export const ErrorDataSchema: typeof core.JSONRPCErrorResponseSchema.shape.error = writing(core.JSONRPCErrorResponseSchema.shape.error, errorData);
 /** MCP's server notifications or any notification, the union `shared.mcp` reads. */
 const ANY_NOTIFICATION = core.ServerNotificationSchema.or(core.NotificationSchema);
-/** A notification as `shared.mcp` reads one, written as rmcp's. */
-export const NotificationSchema: typeof ANY_NOTIFICATION = writing(ANY_NOTIFICATION, notification);
+
+/**
+ * A notification as rmcp writes one: one of MCP's, or a custom
+ * notification with no params, which rmcp writes `"params":null`
+ * (`notification`, rule 5).
+ */
+export type Notification = z.output<typeof ANY_NOTIFICATION> | { method: string; params: null };
+
+/**
+ * A notification as `shared.mcp` reads one — `"params":null` read as
+ * none, as rmcp reads it, where MCP's own schemas refuse it — written
+ * as rmcp's.
+ */
+export const NotificationSchema: z.ZodType<Notification> = z
+  .preprocess((value) => {
+    if (!isObject(value) || value.params !== null) {
+      return value;
+    }
+    const { params: _, ...rest } = value;
+    return rest;
+  }, ANY_NOTIFICATION)
+  .overwrite((value) => notification(value) as typeof value);

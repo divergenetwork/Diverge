@@ -1,7 +1,7 @@
 // A daemons add request.
 
 import { z } from "zod";
-import { json, tagged } from "../../../../../../wire/encode.js";
+import { json, tagged, skipEmpty } from "../../../../../../wire/encode.js";
 import { Identity } from "../../../../../../shared/identity.js";
 import { Relay } from "../../../../../../shared/relay.js";
 import { Routes } from "../../../routes.js";
@@ -16,7 +16,7 @@ export const Frame = z.object({
   identity: Identity,
   ...Routes.shape,
   /** The tags to put on it. Absent, none. */
-  tags: z.array(z.string()).optional(),
+  tags: skipEmpty(z.array(z.string())),
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
 });

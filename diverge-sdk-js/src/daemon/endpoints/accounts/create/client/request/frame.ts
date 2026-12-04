@@ -1,7 +1,7 @@
 // Creating an account: an identity, with what it is for and the roles it holds.
 
 import { z } from "zod";
-import { json, tagged } from "../../../../../../wire/encode.js";
+import { json, tagged, skipEmpty } from "../../../../../../wire/encode.js";
 import { Identity } from "../../../../../../shared/identity.js";
 import { Relay } from "../../../../../../shared/relay.js";
 
@@ -18,7 +18,7 @@ export const Frame = z.object({
   /** What the account is for, in words of the caller's; compared by nobody and read by people. Absent, none. */
   description: z.string().optional(),
   /** The roles it holds, by name, each one the daemon has and the caller holds the `grant` grant over. Empty, an account that may do nothing. */
-  roles: z.array(z.string()).optional(),
+  roles: skipEmpty(z.array(z.string())),
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
 });

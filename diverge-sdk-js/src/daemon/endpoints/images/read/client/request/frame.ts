@@ -1,7 +1,7 @@
 // Asking the daemon for an image's bytes.
 
 import { z } from "zod";
-import { json, tagged } from "../../../../../../wire/encode.js";
+import { json, tagged, skipEmpty } from "../../../../../../wire/encode.js";
 import { Identity } from "../../../../../../shared/identity.js";
 import { Relay } from "../../../../../../shared/relay.js";
 import { Image } from "../../../../../../shared/containers/request/image.js";
@@ -27,7 +27,7 @@ export const Frame = z.object({
    * answer as. A daemon asking another sends every identity it was
    * itself told to ignore, and its own. Absent, none.
    */
-  ignore: z.array(Identity).optional(),
+  ignore: skipEmpty(z.array(Identity)),
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
 });

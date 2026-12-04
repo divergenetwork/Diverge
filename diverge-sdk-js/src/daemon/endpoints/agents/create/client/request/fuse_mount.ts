@@ -4,6 +4,7 @@ import { z } from "zod";
 import { Mode } from "../../../../../../provider/endpoints/volumes/mode.js";
 import { Identity } from "../../../../../agent_log/identity.js";
 import { DaemonId } from "../../../../daemons/id.js";
+import { skipEmpty } from "../../../../../../wire/encode.js";
 
 /**
  * A file or a directory in a volume of some provider the daemon
@@ -35,7 +36,7 @@ export const FuseMount = z
     /** The remote daemon the volume is on, by the ID of this daemon's record of it. Absent, the volume is a provider's of this daemon's own. An ID no record has is the create's error; the caller must hold the daemons grant's `relay` over the record. */
     daemon: DaemonId.optional(),
     /** The remote-daemon records the serve is relayed through beyond `daemon`, each by its ID on the daemon before it: the volume is on the last. Absent when empty, and then the volume is on `daemon`. Stated only with `daemon`: a route with no daemon is the create's error. */
-    route: z.array(DaemonId).optional(),
+    route: skipEmpty(z.array(DaemonId)),
     /** Which provider holds the volume. For a volume on another daemon, a provider of THAT daemon's, which this daemon does not check. */
     provider: Identity,
     /** Which of that provider's volumes, by name. Naming it takes the `mount` grant over it; for a volume on another daemon, `relay` over the daemon's record is the grant, and the volume is that daemon's to find. */

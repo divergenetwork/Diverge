@@ -17,6 +17,7 @@ from mcp_types import (
 )
 from pydantic import BaseModel, ValidationError
 
+from diverge_sdk.shared.mcp._json import plain
 from diverge_sdk.wire.client.socket_handle import SocketHandle
 
 from . import daemon as _daemon
@@ -70,8 +71,11 @@ class Client:
         return await asyncio.shield(self._mcp)
 
     async def _exchange(self, method: str, params: BaseModel | None, result: type[M]) -> M:
-        """One exchange on the session, its result read as `result`."""
-        sent: Any = None if params is None else params.model_dump(mode="json", by_alias=True, exclude_none=True)
+        """One exchange on the session, its result read as `result`.
+        `params` is written as rmcp's request writes its `params`, which
+        every request of the four has: a list with none is `{}`, as
+        rmcp's `RequestOptionalParam` writes it."""
+        sent: Any = {} if params is None else plain(params)
         answer = await (await self._session()).request(method, sent)
         try:
             return result.model_validate(answer)

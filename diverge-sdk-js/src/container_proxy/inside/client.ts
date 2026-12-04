@@ -16,6 +16,8 @@ import { dialDaemon } from "./daemon.js";
 import { Error } from "./error.js";
 import { mcpUrl } from "./mcp.js";
 import { McpPeer } from "./mcp_peer.js";
+import * as rmcp from "../../shared/mcp/rmcp.js";
+import { written } from "../../wire/encode.js";
 import { postgresAddress, postgresUrl, type Address, type Database } from "./postgres.js";
 
 /**
@@ -58,9 +60,14 @@ export class Client {
     return this.#mcp;
   }
 
-  /** One exchange on the session, its result read by `schema`. */
+  /**
+   * One exchange on the session, its result read by `schema`. `params`
+   * is what rmcp's request writes as its `params`, which every request
+   * of the four has: a list with none is `{}`, as rmcp's
+   * `RequestOptionalParam` writes it.
+   */
   async #exchange<S extends z.ZodType>(method: string, params: unknown, schema: S): Promise<z.output<S>> {
-    const result = await (await this.#session()).request(method, params ?? undefined);
+    const result = await (await this.#session()).request(method, params);
     const parsed = schema.safeParse(result);
     if (!parsed.success) {
       throw new Error("mcp_service", parsed.error);
@@ -70,12 +77,12 @@ export class Client {
 
   /** What tools there are. No params asks for the first page. */
   mcpListTools(params?: list_tools.Request): Promise<z.infer<typeof ListToolsResultSchema>> {
-    return this.#exchange("tools/list", params, ListToolsResultSchema);
+    return this.#exchange("tools/list", written(rmcp.PaginatedRequestParamsSchema, params ?? {}), ListToolsResultSchema);
   }
 
   /** What resources there are. No params asks for the first page. */
   mcpListResources(params?: list_resources.Request): Promise<z.infer<typeof ListResourcesResultSchema>> {
-    return this.#exchange("resources/list", params, ListResourcesResultSchema);
+    return this.#exchange("resources/list", written(rmcp.PaginatedRequestParamsSchema, params ?? {}), ListResourcesResultSchema);
   }
 
   /**
@@ -86,12 +93,12 @@ export class Client {
    * itself failing, and nothing else.
    */
   mcpCallTool(params: call_tool.Request): Promise<z.infer<typeof CallToolResultSchema>> {
-    return this.#exchange("tools/call", params, CallToolResultSchema);
+    return this.#exchange("tools/call", written(rmcp.CallToolRequestParamsSchema, params), CallToolResultSchema);
   }
 
   /** Read one resource, by URI. */
   mcpReadResource(params: read_resource.Request): Promise<z.infer<typeof ReadResourceResultSchema>> {
-    return this.#exchange("resources/read", params, ReadResourceResultSchema);
+    return this.#exchange("resources/read", written(rmcp.ReadResourceRequestParamsSchema, params), ReadResourceResultSchema);
   }
 
   /** The MCP session itself, for whatever the four methods do not cover. Dials the session if none exists yet. */

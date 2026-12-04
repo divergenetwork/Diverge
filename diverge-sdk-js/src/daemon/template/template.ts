@@ -6,6 +6,7 @@ import { sha256 } from "../../shared/canonical/index.js";
 import { FuseMount } from "../endpoints/agents/create/client/request/fuse_mount.js";
 import { Image, hashed as hashedImage } from "../endpoints/agents/create/client/request/image.js";
 import { Provider } from "../endpoints/agents/create/client/request/provider.js";
+import { skipEmpty } from "../../wire/encode.js";
 
 /** The members every template has, beside its `type`. */
 export const members = {
@@ -20,9 +21,9 @@ export const members = {
   /** The one provider every container made from the template runs on, with the volumes of that provider each mounts. Named only with at least one volume mount; a provider with none is the create's error. Absent, the template names none, and a create may name one. Present, a create or an edit that names a provider of its own is refused. */
   provider: Provider.optional(),
   /** Files of providers' volumes mounted over FUSE into every container made from the template, before the create's own. */
-  fuse_file_mounts: z.array(FuseMount).optional(),
+  fuse_file_mounts: skipEmpty(z.array(FuseMount)),
   /** Directories of providers' volumes mounted over FUSE into every container made from the template, before the create's own. */
-  fuse_directory_mounts: z.array(FuseMount).optional(),
+  fuse_directory_mounts: skipEmpty(z.array(FuseMount)),
 };
 
 /** The members every template has, as a get or a list answers it: the same, the `arguments` optional. */

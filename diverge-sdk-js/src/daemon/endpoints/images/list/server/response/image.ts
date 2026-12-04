@@ -5,6 +5,7 @@ import { UtcDateTime } from "../../../../../time.js";
 import { Identity } from "../../../../../agent_log/identity.js";
 import { Reference } from "../../../../../../shared/containers/request/reference.js";
 import type { Keyed } from "../../../../../../shared/listing/keyed.js";
+import { skipEmpty } from "../../../../../../wire/encode.js";
 
 /**
  * One image the daemon owns: the provider whose Store it is in, and
@@ -28,7 +29,7 @@ export const Image = z.object({
   /** The platforms the daemon holds of it on the provider. Equal to `manifest_platforms`, the image is whole. */
   platforms: z.array(z.string()),
   /** Where it was published from that provider. Absent when empty. */
-  references: z.array(Reference).optional(),
+  references: skipEmpty(z.array(Reference)),
 });
 export type Image = z.infer<typeof Image>;
 

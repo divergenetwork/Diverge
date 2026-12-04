@@ -6,6 +6,7 @@ import { Creator } from "../../../../../../daemon/creator/creator.js";
 import { Reference } from "../../../../../../daemon/endpoints/accounts/reference.js";
 import { Grant } from "../../../../../../daemon/grant/grant.js";
 import type { Keyed } from "../../../../../../shared/listing/keyed.js";
+import { skipEmpty } from "../../../../../../wire/encode.js";
 
 /**
  * One role: its name, what it is for, its grants, the accounts that
@@ -18,11 +19,11 @@ export const Role = z.object({
   /** What the role is for, as its create or edit said. Absent, none. */
   description: z.string().optional(),
   /** The grants, as the create or the last edit gave them, in that order. Absent when empty, and then the role allows nothing. */
-  grants: z.array(Grant).optional(),
+  grants: skipEmpty(z.array(Grant)),
   /** The accounts that hold it, in no order, each by its identity. Absent when empty. */
-  accounts: z.array(Reference).optional(),
+  accounts: skipEmpty(z.array(Reference)),
   /** Its tags, sorted bytewise. Absent when empty. */
-  tags: z.array(z.string()).optional(),
+  tags: skipEmpty(z.array(z.string())),
   /** When the create made it: an RFC 3339 timestamp in UTC. */
   created: UtcDateTime,
   /** Who created it, the direct maker. */

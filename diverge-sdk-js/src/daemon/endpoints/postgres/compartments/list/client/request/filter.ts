@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { UtcDateTime } from "../../../../../../time.js";
 import { Compartment, Database, Kind } from "../../../compartment.js";
+import { skipEmpty } from "../../../../../../../wire/encode.js";
 
 /**
  * The filter over compartments: every member optional, and every one
@@ -15,21 +16,21 @@ import { Compartment, Database, Kind } from "../../../compartment.js";
  */
 export const Filter = z.object({
   /** Exactly these, each as the daemon answers it: an agent by its template and index, never by name. */
-  compartments: z.array(Compartment).optional(),
+  compartments: skipEmpty(z.array(Compartment)),
   /** Any one of these of a container's three: `"instance"`, `"template"`, `"image"`. */
-  databases: z.array(Database).optional(),
+  databases: skipEmpty(z.array(Database)),
   /** Of any one of these kinds of container. */
-  kinds: z.array(Kind).optional(),
+  kinds: skipEmpty(z.array(Kind)),
   /** Of any one of these templates, by id: a `template` compartment's own, an agent's or a tool's `instance`'s, a dependency tool's `instance`'s dependency template. */
-  templates: z.array(z.string()).optional(),
+  templates: skipEmpty(z.array(z.string())),
   /** Of any one of these images, by digest: an `image` compartment's own. */
-  images: z.array(z.string()).optional(),
+  images: skipEmpty(z.array(z.string())),
   /** Whether a delete would be allowed now, connections apart — `true` — or not, `false`; absent, either. */
   deletable: z.boolean().optional(),
   /** Every one of these among the thing's tags. Absent when empty, and then any tags. */
-  all_tags: z.array(z.string()).optional(),
+  all_tags: skipEmpty(z.array(z.string())),
   /** Any one of these among the thing's tags; with `all_tags`, both hold. Absent when empty. */
-  any_tags: z.array(z.string()).optional(),
+  any_tags: skipEmpty(z.array(z.string())),
   /** The earliest `created` to list, inclusive; absent, no earliest. */
   created_from: UtcDateTime.optional(),
   /** The latest `created` to list, inclusive; absent, no latest. */

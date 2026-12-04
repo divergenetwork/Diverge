@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { UtcDateTime } from "../../../../../time.js";
 import { Identity } from "../../../../../agent_log/identity.js";
+import { skipEmpty } from "../../../../../../wire/encode.js";
 
 /**
  * The filter over the images in the daemon's Stores: every member
@@ -15,9 +16,9 @@ import { Identity } from "../../../../../agent_log/identity.js";
  */
 export const Filter = z.object({
   /** In the daemon's Store on any one of these providers. */
-  providers: z.array(Identity).optional(),
+  providers: skipEmpty(z.array(Identity)),
   /** Any one of these digests, `<algorithm>:<hex>`, on whichever provider. */
-  digests: z.array(z.string()).optional(),
+  digests: skipEmpty(z.array(z.string())),
   /** The earliest `created` to list, inclusive; absent, no earliest. */
   created_from: UtcDateTime.optional(),
   /** The latest `created` to list, inclusive; absent, no latest. */

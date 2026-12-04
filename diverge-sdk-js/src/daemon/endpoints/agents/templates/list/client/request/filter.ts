@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { UtcDateTime } from "../../../../../../time.js";
 import { Creator } from "../../../../../../creator/creator.js";
+import { skipEmpty } from "../../../../../../../wire/encode.js";
 
 /**
  * The filter over agent templates: every member optional, and every one given
@@ -14,15 +15,15 @@ import { Creator } from "../../../../../../creator/creator.js";
  */
 export const Filter = z.object({
   /** Any one of these ids. */
-  ids: z.array(z.string()).optional(),
+  ids: skipEmpty(z.array(z.string())),
   /** Made by any one of these, directly. Absent when empty, and then made by anybody. */
-  creators: z.array(Creator).optional(),
+  creators: skipEmpty(z.array(Creator)),
   /** Whether some agent of the caller's was made from it: `true`, or none, `false`; absent, either. */
   in_use: z.boolean().optional(),
   /** Every one of these among the thing's tags. Absent when empty, and then any tags. */
-  all_tags: z.array(z.string()).optional(),
+  all_tags: skipEmpty(z.array(z.string())),
   /** Any one of these among the thing's tags; with `all_tags`, both hold. Absent when empty. */
-  any_tags: z.array(z.string()).optional(),
+  any_tags: skipEmpty(z.array(z.string())),
   /** The earliest `created` to list, inclusive; absent, no earliest. */
   created_from: UtcDateTime.optional(),
   /** The latest `created` to list, inclusive; absent, no latest. */

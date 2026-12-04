@@ -9,6 +9,7 @@ import { Grant } from "../../../../../../shared/permission/grant.js";
 import type { Keyed } from "../../../../../../shared/listing/keyed.js";
 import { Provider } from "../../../../../agent_log/provider.js";
 import { Mode } from "../../../../../../shared/containers/info/mode.js";
+import { skipEmpty } from "../../../../../../wire/encode.js";
 
 /**
  * One tool of the caller's: what the daemon knows of it.
@@ -47,15 +48,15 @@ export const Tool = z.object({
   /** When that last changed; absent for one never deployed. */
   last_deployed: UtcDateTime.optional(),
   /** The agents it is attached to directly, by `attach_agent_instance`, each by its `key` — its template and its index, with its name beside when it has one — in the order they were attached; empty for none. The agents list reports the same attachments from the other side, beside those an agent has through its template. */
-  attached_agent_instances: z.array(Agent).optional(),
+  attached_agent_instances: skipEmpty(z.array(Agent)),
   /** The agent templates it is attached to, by `attach_agent_template`, each by its id, in the order they were attached; empty for none. Every agent of each has the tool. */
-  attached_agent_templates: z.array(z.string()).optional(),
+  attached_agent_templates: skipEmpty(z.array(z.string())),
   /** What its container declared it may ask of the daemon, at its registration when it last started. Declared anew at every start. Absent when empty — none declared, or never started. */
-  permissions: z.array(Grant).optional(),
+  permissions: skipEmpty(z.array(Grant)),
   /** Its tags, sorted bytewise: what `tag` put on it and `untag` has not taken off. Absent when empty. */
-  tags: z.array(z.string()).optional(),
+  tags: skipEmpty(z.array(z.string())),
   /** What of it is reached at a public URL, as each came to: its template's exposures, in order, and then its own. Absent when empty. */
-  exposures: z.array(Exposure).optional(),
+  exposures: skipEmpty(z.array(Exposure)),
 });
 export type Tool = z.infer<typeof Tool>;
 

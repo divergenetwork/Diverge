@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { Reference } from "./reference.js";
+import { skipEmpty } from "../../../../../../wire/encode.js";
 
 /**
  * The image, by its manifest digest and the references under which
@@ -13,7 +14,7 @@ export const Image = z.object({
   /** The manifest digest, `<algorithm>:<hex>`. */
   digest: z.string(),
   /** Where the bytes may be fetched, each a registry and a path there. Absent when there are none. */
-  references: z.array(Reference).optional(),
+  references: skipEmpty(z.array(Reference)),
 });
 export type Image = z.infer<typeof Image>;
 

@@ -5,6 +5,7 @@ import { UtcDateTime } from "../../../../../time.js";
 import { Key } from "../../../../../../shared/permission/standalone_tools/key.js";
 import { Creator } from "../../../../../creator/creator.js";
 import { Mode } from "../../../../../../shared/containers/info/mode.js";
+import { skipEmpty } from "../../../../../../wire/encode.js";
 
 /**
  * The filter over tools: every member optional, and every one given
@@ -16,27 +17,27 @@ import { Mode } from "../../../../../../shared/containers/info/mode.js";
  */
 export const Filter = z.object({
   /** Exactly these tools, each by its template and index. Absent when empty, and then any tool. */
-  tools: z.array(Key).optional(),
+  tools: skipEmpty(z.array(Key)),
   /** Any one of these names, as a create gave them. */
-  names: z.array(z.string()).optional(),
+  names: skipEmpty(z.array(z.string())),
   /** Made from any one of these templates, by id. */
-  templates: z.array(z.string()).optional(),
+  templates: skipEmpty(z.array(z.string())),
   /** Made by any one of these, directly. Absent when empty, and then made by anybody. */
-  creators: z.array(Creator).optional(),
+  creators: skipEmpty(z.array(Creator)),
   /** Made from a template whose `mode` is any one of these. Absent when empty, and then either. */
-  modes: z.array(Mode).optional(),
+  modes: skipEmpty(z.array(Mode)),
   /** Whether active — working, a call or a read in flight — `true`, or not, `false`; absent, either. */
   active: z.boolean().optional(),
   /** Whether deployed — its container up — or not; absent, either. */
   deployed: z.boolean().optional(),
   /** Attached directly to every one of these agents, by name. Absent when empty. */
-  attached_agent_instances: z.array(z.string()).optional(),
+  attached_agent_instances: skipEmpty(z.array(z.string())),
   /** Attached to every one of these agent templates, by id. Absent when empty. */
-  attached_agent_templates: z.array(z.string()).optional(),
+  attached_agent_templates: skipEmpty(z.array(z.string())),
   /** Every one of these among the thing's tags. Absent when empty, and then any tags. */
-  all_tags: z.array(z.string()).optional(),
+  all_tags: skipEmpty(z.array(z.string())),
   /** Any one of these among the thing's tags; with `all_tags`, both hold. Absent when empty. */
-  any_tags: z.array(z.string()).optional(),
+  any_tags: skipEmpty(z.array(z.string())),
   /** The earliest `created` to list, inclusive; absent, no earliest. */
   created_from: UtcDateTime.optional(),
   /** The latest `created` to list, inclusive; absent, no latest. */

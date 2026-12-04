@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 
-import { serdeJson } from "../../../wire/encode.js";
+import { serdeJson, skipFalse } from "../../../wire/encode.js";
 import { Description } from "../../description.js";
 import { Chat } from "./chat.js";
 import { falseOr } from "./false_or.js";
@@ -35,8 +35,8 @@ const body = z.string();
  * `true` only where the frontmatter says so; absent, `false`.
  */
 const doors = {
-  frontend: z.boolean().optional(),
-  api: z.boolean().optional(),
+  frontend: skipFalse(z.boolean()),
+  api: skipFalse(z.boolean()),
 };
 
 /**
@@ -50,8 +50,8 @@ export const Agent = z
   .strictObject({
     type: z.literal("agent"),
     ...common,
-    chat: falseOr(Chat).optional(),
-    structured_decisions: falseOr(StructuredDecisions).optional(),
+    chat: skipFalse(falseOr(Chat)),
+    structured_decisions: skipFalse(falseOr(StructuredDecisions)),
     body,
   })
   .refine((agent) => typeof agent.chat === "object" || typeof agent.structured_decisions === "object");
@@ -125,8 +125,8 @@ const AgentFrontmatter = z.strictObject({
   schema: z.json(),
   memory: z.number().int().nonnegative(),
   disk: z.number().int().nonnegative(),
-  chat: falseOr(Chat).optional(),
-  structured_decisions: falseOr(StructuredDecisions).optional(),
+  chat: skipFalse(falseOr(Chat)),
+  structured_decisions: skipFalse(falseOr(StructuredDecisions)),
 });
 
 /** A tool's frontmatter as written, less its `type`: these members and no other. */
@@ -138,8 +138,8 @@ const ToolFrontmatter = z.strictObject({
   disk: z.number().int().nonnegative(),
   mode: Mode,
   scope: Scope,
-  frontend: z.boolean().optional(),
-  api: z.boolean().optional(),
+  frontend: skipFalse(z.boolean()),
+  api: skipFalse(z.boolean()),
 });
 
 /** Whether one line, with or without the `\n` that ends it, is a fence: exactly `---`. */

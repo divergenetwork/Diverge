@@ -5,6 +5,7 @@ import { UtcDateTime } from "../../../../../../time.js";
 import { Creator } from "../../../../../../../daemon/creator/creator.js";
 import type { Keyed } from "../../../../../../../shared/listing/keyed.js";
 import { Shown } from "../../../shown.js";
+import { skipEmpty } from "../../../../../../../wire/encode.js";
 
 /**
  * One template of the caller's: its id, when it was made, who made it,
@@ -19,7 +20,7 @@ export const Listed = z.object({
   /** Who made it: the client, over an endpoint, or the agent or the tool of the client's that did so through the daemon. One `Creator`, the direct maker; the maker's own maker is on the maker's list item. A template made again — answered `Exists`, or made anew after a delete — is the first maker's still. */
   creator: Creator,
   /** Its tags, sorted bytewise: what `tag` put on it and `untag` has not taken off. Absent when empty. */
-  tags: z.array(z.string()).optional(),
+  tags: skipEmpty(z.array(z.string())),
   /** The template, as it was handed in, its `arguments` only where the request asked for them: see `Shown`. */
   template: Shown,
 });

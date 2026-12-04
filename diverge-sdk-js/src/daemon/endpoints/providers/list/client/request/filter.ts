@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { Identity } from "../../../../../../shared/identity.js";
+import { skipEmpty } from "../../../../../../wire/encode.js";
 
 /**
  * The filter over providers: every member optional, and every one
@@ -12,7 +13,7 @@ import { Identity } from "../../../../../../shared/identity.js";
  */
 export const Filter = z.object({
   /** Any one of these identities. */
-  identities: z.array(Identity).optional(),
+  identities: skipEmpty(z.array(Identity)),
   /** Whether the daemon's status with it is `connected`: `true`, or not, `false`; absent, either. */
   connected: z.boolean().optional(),
   /** Whether its record is enabled: `true`, `false`; absent, either. */

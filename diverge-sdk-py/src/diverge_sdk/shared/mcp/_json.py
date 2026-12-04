@@ -20,7 +20,7 @@ serde_json writes them.
 
 from __future__ import annotations
 
-from typing import Any, Literal, get_args, get_origin
+from typing import Any, Literal, cast, get_args, get_origin
 
 from mcp_types import (
     Annotations,
@@ -36,6 +36,7 @@ from mcp_types import (
     ListResourcesResult,
     ListToolsResult,
     LoggingMessageNotificationParams,
+    Notification,
     PaginatedRequestParams,
     ProgressNotificationParams,
     ReadResourceRequestParams,
@@ -149,8 +150,158 @@ def _keep(value: Any, dumped: Any) -> Any:
     return dumped
 
 
+_TYPED: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
+    "notifications/cancelled": (("requestId", "reason"), ()),
+    "notifications/progress": (("progressToken", "progress", "total", "message"), ("progressToken", "progress")),
+    "notifications/message": (("level", "logger", "data"), ("level", "data")),
+    "notifications/resources/updated": (("uri",), ("uri",)),
+    "notifications/subscriptions/acknowledged": (("notifications",), ("notifications",)),
+}
+"""The typed variants of rmcp's `ServerNotification`, by method: each
+params struct's members after `_meta`, in declaration order, and those
+of them it requires (the rest are `Option`s, skipped when `None`).
+`notifications/tasks` is `_task_params`'s."""
+
+_NO_PARAM = frozenset(
+    {
+        "notifications/resources/list_changed",
+        "notifications/tools/list_changed",
+        "notifications/prompts/list_changed",
+    }
+)
+"""The variants of rmcp's `ServerNotification` that are
+`NotificationNoParam`."""
+
+_TASK = ("taskId", "status", "statusMessage", "createdAt", "lastUpdatedAt", "ttlMs", "pollIntervalMs")
+"""A `Task`'s members; `ttlMs` is an `Option` serde writes `null`."""
+
+_TASK_PAYLOAD = {"input_required": "inputRequests", "completed": "result", "failed": "error"}
+"""The payload member a task's `status` requires; a status not here has
+none."""
+
+_TASK_STATUSES = frozenset({"working", "input_required", "completed", "failed", "cancelled"})
+"""A `TaskStatus`, as rmcp reads one."""
+
+
+def _task_params(params: dict[str, Any]) -> dict[str, Any] | None:
+    """A `TaskStatusNotificationParams`'s members after `_meta`, or `None`
+    where rmcp would not read them as one: the `Task`'s members (`ttlMs`
+    written `null` where absent), then the one payload member its status
+    requires, and no other."""
+    status = params.get("status")
+    if (
+        not isinstance(params.get("taskId"), str)
+        or not isinstance(status, str)
+        or status not in _TASK_STATUSES
+        or not isinstance(params.get("createdAt"), str)
+        or not isinstance(params.get("lastUpdatedAt"), str)
+    ):
+        return None
+    payload = _TASK_PAYLOAD.get(status)
+    if payload is not None and not isinstance(params.get(payload), dict):
+        return None
+    out: dict[str, Any] = {}
+    for key in _TASK:
+        item = params.get(key)
+        if key == "ttlMs":
+            out[key] = item
+        elif item is not None:
+            out[key] = item
+    if payload is not None:
+        out[payload] = params[payload]
+    return out
+
+
+_SUBSCRIPTION_FILTER = ("toolsListChanged", "promptsListChanged", "resourcesListChanged", "resourceSubscriptions")
+"""A `SubscriptionFilter`'s members, every one an `Option` skipped when
+`None`."""
+
+
+def _subscription_filter(value: Any) -> Any:
+    """A `SubscriptionFilter`, or `None` where it is not an object."""
+    if not isinstance(value, dict):
+        return None
+    filter_ = cast(dict[str, Any], value)
+    return {key: filter_[key] for key in _SUBSCRIPTION_FILTER if filter_.get(key) is not None}
+
+
+_WRITERS: dict[str, Any] = {"notifications": _subscription_filter}
+"""The writers of typed params members that are rmcp structs themselves;
+`None` from one is a value rmcp cannot read."""
+
+
+def _typed_params(members: tuple[str, ...], required: tuple[str, ...], params: dict[str, Any]) -> dict[str, Any] | None:
+    """A typed notification's params members after `_meta`, or `None`
+    where rmcp would not read them as its struct: a required member
+    absent or `null` (`data`, a `Value`, may be `null`)."""
+    params = dict(params)
+    for key, write in _WRITERS.items():
+        if key in members and params.get(key) is not None:
+            written = write(params[key])
+            if written is None:
+                return None
+            params[key] = written
+    out: dict[str, Any] = {}
+    for key in members:
+        if key in required:
+            if key not in params or (params[key] is None and key != "data"):
+                return None
+            out[key] = params[key]
+        elif params.get(key) is not None:
+            out[key] = params[key]
+    return out
+
+
+def _notification(value: dict[str, Any]) -> dict[str, Any]:
+    """A `ServerNotification`, written as rmcp 3.11.0's `serde_impl.rs`
+    writes it. rmcp reads the union untagged, each variant fixed to its
+    method, a `CustomNotification` last; what it writes is the variant's:
+
+    1. `_meta` is taken out of `params` on read and written back as the
+       params' FIRST member, wherever it was; a `_meta` of `null` is none.
+    2. A `NotificationNoParam` (the three `list_changed`) is `{"method"}`
+       alone, or `{"method","params":{"_meta"}}` where there is a
+       `_meta`: any other params member is dropped, and an empty
+       `params` is not written.
+    3. A typed `Notification<M, P>` ALWAYS writes `params`: absent or
+       `null` reads as `{}`, so a notification with nothing in it is
+       `"params":{}`. After `_meta`, the params struct's members in its
+       order, an optional one skipped when absent or `null`, any other
+       dropped.
+    4. A typed one rmcp cannot read as its struct (a required member
+       missing) is read as the custom notification instead, rule 5.
+    5. A `CustomNotification` (any other method, MCP's
+       `notifications/elicitation/complete` among them) ALWAYS writes
+       `params`: `null` where there are none, else `_meta` first and the
+       rest as they came."""
+    method = value.get("method")
+    if not isinstance(method, str):
+        return value
+    raw = value.get("params")
+    params: dict[str, Any] | None = cast(dict[str, Any], raw) if isinstance(raw, dict) else None
+    meta = None if params is None else params.get("_meta")
+    head: dict[str, Any] = {} if meta is None else {"_meta": meta}
+    if method in _NO_PARAM:
+        return {"method": method} if meta is None else {"method": method, "params": head}
+    rest: dict[str, Any] | None
+    if method in _TYPED:
+        rest = _typed_params(*_TYPED[method], params or {})
+    elif method == "notifications/tasks":
+        rest = _task_params(params or {})
+    else:
+        rest = None
+    if rest is not None:
+        return {"method": method, "params": {**head, **rest}}
+    if params is None:
+        return {"method": method, "params": None}
+    return {"method": method, "params": {**head, **{key: item for key, item in params.items() if key != "_meta"}}}
+
+
 def plain(value: Any) -> Any:
-    """`value` as the plain JSON value rmcp would write for it."""
+    """`value` as the plain JSON value rmcp would write for it: a
+    notification as `_notification` writes it."""
+    if isinstance(value, Notification):
+        return _notification(_keep(value, value.model_dump(mode="json", by_alias=True, round_trip=True)))
     if isinstance(value, BaseModel):
         return _keep(value, value.model_dump(mode="json", by_alias=True, round_trip=True))
     return to_jsonable_python(value)

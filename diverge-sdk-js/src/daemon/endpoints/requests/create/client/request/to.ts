@@ -5,6 +5,7 @@ import { Identity } from "../../../../../agent_log/identity.js";
 import { Agent } from "../../../../../reference/agent.js";
 import { Dependency } from "../../../../../reference/dependency.js";
 import { Tool } from "../../../../../reference/tool.js";
+import { skipEmpty } from "../../../../../../wire/encode.js";
 
 /**
  * The accounts, agents and tools a request is made of, each named by itself
@@ -19,21 +20,21 @@ import { Tool } from "../../../../../reference/tool.js";
  */
 export const Only = z.strictObject({
   /** Accounts, each by its identity. */
-  accounts: z.array(Identity).optional(),
+  accounts: skipEmpty(z.array(Identity)),
   /** Every account that carries any of these tags. */
-  account_tags: z.array(z.string()).optional(),
+  account_tags: skipEmpty(z.array(z.string())),
   /** Agents, each by its name, or its template and index. */
-  agents: z.array(Agent).optional(),
+  agents: skipEmpty(z.array(Agent)),
   /** Every agent that carries any of these tags. */
-  agent_tags: z.array(z.string()).optional(),
+  agent_tags: skipEmpty(z.array(z.string())),
   /** Standalone tools, each by its name, or its template and index. */
-  standalone_tools: z.array(Tool).optional(),
+  standalone_tools: skipEmpty(z.array(Tool)),
   /** Every standalone tool that carries any of these tags. */
-  standalone_tool_tags: z.array(z.string()).optional(),
+  standalone_tool_tags: skipEmpty(z.array(z.string())),
   /** Dependency tools, each by its template and its owner. */
-  dependency_tools: z.array(Dependency).optional(),
+  dependency_tools: skipEmpty(z.array(Dependency)),
   /** Every dependency tool that carries any of these tags. */
-  dependency_tool_tags: z.array(z.string()).optional(),
+  dependency_tool_tags: skipEmpty(z.array(z.string())),
 });
 export type Only = z.infer<typeof Only>;
 
