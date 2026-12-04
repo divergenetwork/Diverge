@@ -11,7 +11,7 @@ from diverge_sdk._model import Model, is_empty
 from diverge_sdk.daemon.agent_log.identity import Identity
 from diverge_sdk.shared.containers.request.reference import Reference
 
-__all__ = ["Image"]
+__all__ = ["Image", "key"]
 
 
 class Image(Model):
@@ -47,3 +47,8 @@ class Image(Model):
     references: list[Reference] = Field(default_factory=list, exclude_if=is_empty)
     """Where it was published from that provider: each a registry and a
     repository path there. Absent when empty."""
+
+
+def key(image: Image) -> tuple[Identity, str]:
+    """Keyed by the provider and the digest: see `shared.listing.Keyed`."""
+    return (image.provider, image.digest)

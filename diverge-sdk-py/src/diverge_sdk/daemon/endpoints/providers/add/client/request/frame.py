@@ -42,7 +42,7 @@ class _Tail(Model):
     description: str | None = Field(default=None, exclude_if=is_none)
     """What it is, in the caller's words: the operator's note, which the
     provider never sees. Absent, none."""
-    tags: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """The tags to put on it. Absent, none."""
     relay: Relay | None = Field(default=None, exclude_if=is_none)
     """Served by another daemon: see `Relay`. Absent, served here."""

@@ -16,7 +16,7 @@ class Filter(Model):
     flattened into the request and narrows what the daemon sends. A filter
     with no member given passes every provider."""
 
-    identities: list[Identity] = Field(default_factory=list, exclude_if=is_empty)
+    identities: list[Identity] = Field(default_factory=list[Identity], exclude_if=is_empty)
     """Any one of these identities. Absent when empty, and then any."""
     connected: bool | None = Field(default=None, exclude_if=is_none)
     """Whether the daemon's `Status` with it is `connected`: `true`, or not —

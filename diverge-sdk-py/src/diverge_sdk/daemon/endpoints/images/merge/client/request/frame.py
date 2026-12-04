@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from pydantic import Field
+from typing import Annotated
+
+from pydantic import AfterValidator, Field
 
 from diverge_sdk._model import Model, is_none
 from diverge_sdk.daemon.agent_log.identity import Identity
@@ -14,6 +16,13 @@ from diverge_sdk.wire.encode import json, tagged
 __all__ = ["Frame", "TAG", "encode", "decode"]
 
 
+def _parts(parts: list[Part]) -> list[Part]:
+    """One image or more: an empty list does not validate."""
+    if not parts:
+        raise ValueError("a merge names one image or more")
+    return parts
+
+
 class Frame(Model):
     """Ask the daemon to make one image of one or more, in its Store on a
     provider. See `merge` for where the images come from and what the
@@ -22,7 +31,7 @@ class Frame(Model):
     provider: Identity
     """The provider the image is made on, and whose Store of the daemon's it
     goes into: see `Identity`."""
-    images: list[Part]
+    images: Annotated[list[Part], AfterValidator(_parts)]
     """The images, and the platforms taken of each: one or more. A platform
     two of them take is `platform_repeated`. A list that is empty does not
     parse."""

@@ -7,6 +7,7 @@ from pydantic import Field
 from diverge_sdk._model import Model, is_empty, is_none
 from diverge_sdk.shared.containers.request.image import Image
 from diverge_sdk.shared.identity import Identity
+from diverge_sdk.shared.platform import Some
 from diverge_sdk.shared.relay import Relay
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
@@ -23,7 +24,7 @@ class Frame(Model):
     image: Image
     """The image: see `Image`. The digest is the image; the references are
     where a provider may fetch it from."""
-    platforms: list[str] | None = Field(default=None, exclude_if=is_none)
+    platforms: Some | None = Field(default=None, exclude_if=is_none)
     """The platforms wanted of the image: one or more, each once, each a
     platform string such as `linux/amd64`. The daemon looks until it has
     found a source for every one, and reports no platform that is not

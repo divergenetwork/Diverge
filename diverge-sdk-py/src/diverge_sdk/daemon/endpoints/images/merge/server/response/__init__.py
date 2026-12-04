@@ -5,6 +5,8 @@ as a push does."""
 from diverge_sdk._lazy import submodules
 
 from diverge_sdk.daemon.endpoints.images.publish.server.response.merged import Merged as Merged
+from diverge_sdk.daemon.endpoints.images.push.server.response.added import Added as Added
+from diverge_sdk.daemon.endpoints.images.push.server.response.blob import Blob as Blob
 
 from .frame import *  # noqa: F403
 

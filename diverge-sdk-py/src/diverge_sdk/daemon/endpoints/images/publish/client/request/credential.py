@@ -18,9 +18,15 @@ class Credential(Model):
        publish is done on, which presents it to the registry and keeps
        nothing of it after. The daemon keeps it nowhere: its record of the
        request has the password replaced.
-    3. **Never shown.** `Debug` prints the username and no password."""
+    3. **Never shown.** Its `repr` (the Rust's `Debug`) prints the username and no password."""
 
     username: str
     """The username."""
     password: str
     """The password, or the token the registry takes in its place."""
+
+    def __repr__(self) -> str:
+        """The username, and no password: rule 3."""
+        return f"Credential(username={self.username!r}, password='…')"
+
+    __str__ = __repr__

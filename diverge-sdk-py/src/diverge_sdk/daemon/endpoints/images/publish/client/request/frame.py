@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from pydantic import Field
+from typing import Annotated
+
+from pydantic import AfterValidator, Field
 
 from diverge_sdk._model import Model, is_empty, is_none
 from diverge_sdk.daemon.agent_log.identity import Identity
@@ -17,12 +19,19 @@ from .part import Part
 __all__ = ["Frame", "TAG", "encode", "decode"]
 
 
+def _parts(parts: list[Part]) -> list[Part]:
+    """One image or more: an empty list does not validate."""
+    if not parts:
+        raise ValueError("a publish names one or more images")
+    return parts
+
+
 class Frame(Model):
     """Ask the daemon to publish one or more images to a registry as one
     image. See `publish` for what the daemon does with it and what the
     request is judged by."""
 
-    images: list[Part]
+    images: Annotated[list[Part], AfterValidator(_parts)]
     """The images, and the platforms taken of each: one or more. One that
     takes every platform its manifest names is published as it is;
     anything else is merged into one new image first. A platform two of

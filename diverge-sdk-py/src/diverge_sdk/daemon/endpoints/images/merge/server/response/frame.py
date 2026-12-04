@@ -9,6 +9,7 @@ from pydantic import TypeAdapter
 from diverge_sdk._model import Strict
 from diverge_sdk.daemon.endpoints.images.publish.server.response.merged import Merged
 from diverge_sdk.daemon.endpoints.images.push.server.response.added import Added
+from diverge_sdk.daemon.endpoints.images.push.server.response.blob import Blob
 from diverge_sdk.shared import error as shared_error
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged

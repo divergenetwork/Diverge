@@ -7,6 +7,7 @@ from pydantic import Field
 from diverge_sdk._model import Model, is_none
 from diverge_sdk.daemon.agent_log.identity import Identity
 from diverge_sdk.shared.containers.request.image import Image
+from diverge_sdk.shared.platform import Some
 from diverge_sdk.shared.relay import Relay
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
@@ -32,7 +33,7 @@ class Frame(Model):
     source: Source
     """Who is asked for the image where the provider asks: the client, or the
     daemon, which finds a source itself. See `Source`. Required."""
-    platforms: list[str]
+    platforms: Some
     """The platforms to hold of the image: one or more, each once, each a
     platform string such as `linux/amd64`. Required. Every one must be a
     platform the image has, or the push is `platform_not_found` and
