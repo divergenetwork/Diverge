@@ -10,7 +10,7 @@ import { VolumeMode } from "../../../../../../../shared/containers/response/volu
 import { VolumeMountUnsupported } from "../../../../../../../shared/containers/response/volume_mount_unsupported.js";
 import { VolumeMounted } from "../../../../../../../shared/containers/response/volume_mounted.js";
 import { Error } from "../../../../../../../shared/error.js";
-import { AgenticLoopChunk } from "./chunk.js";
+import { AgenticLoopChunk, written } from "./chunk.js";
 
 /**
  * A run's answer: the container's id, then the agent's conversation
@@ -116,7 +116,7 @@ export function encode(frame: Frame): Uint8Array {
   if ("volume_mount_unsupported" in frame) return tagged(VOLUME_MOUNT_UNSUPPORTED, json(frame.volume_mount_unsupported));
   if ("volume_mode" in frame) return tagged(VOLUME_MODE, json(frame.volume_mode));
   if ("error" in frame) return tagged(ERROR, json(frame.error));
-  return tagged(CHUNK, json(frame.chunk));
+  return tagged(CHUNK, json(written(frame.chunk)));
 }
 
 /** The frame out of its payload, each variant's JSON parsed by its schema; a tag that names no variant is the `unexpected_tag` error. */

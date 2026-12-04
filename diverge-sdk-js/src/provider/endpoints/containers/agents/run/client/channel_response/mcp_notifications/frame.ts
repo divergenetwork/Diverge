@@ -1,6 +1,7 @@
 // A notification, as they come.
 
 import { json, tagged } from "../../../../../../../../wire/encode.js";
+import * as rmcp from "../../../../../../../../shared/mcp/rmcp.js";
 import type { Frame } from "../../../../../../../../shared/mcp/notifications/response/frame.js";
 
 /**
@@ -12,5 +13,5 @@ export { Frame, decode } from "../../../../../../../../shared/mcp/notifications/
 
 /** The frame as its payload: one byte — `0` for `notification`, `1` for `error` — then that variant's JSON. */
 export function encode(frame: Frame): Uint8Array {
-  return "error" in frame ? tagged(1, json(frame.error)) : tagged(0, json(frame.notification));
+  return "error" in frame ? tagged(1, json(rmcp.errorData(frame.error))) : tagged(0, json(rmcp.notification(frame.notification)));
 }

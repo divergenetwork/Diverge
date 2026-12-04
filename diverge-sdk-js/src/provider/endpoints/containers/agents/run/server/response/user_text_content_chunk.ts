@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { TextContentSchema } from "@modelcontextprotocol/core";
+import * as rmcp from "../../../../../../../shared/mcp/rmcp.js";
 
 /** `UserTextContentChunk`'s discriminator: its `type`, always `"user_text_content"`. */
 export const UserTextContentChunkType = z.literal("user_text_content");
@@ -30,6 +31,6 @@ export const UserTextContentChunk = z.object({
   /** Which message of the agent's inbox the part belongs to, as the daemon keyed it. Absent, the part is of no message the run was handed, and is credited to no one: what a program says of a message that went into another run than this one. A key the run was not handed is read as none. */
   key: z.string().optional(),
   /** The content, MCP's own, flattened in: its `type` is this chunk's. */
-  ...TextContentSchema.omit({ type: true }).shape,
+  ...rmcp.shaped(TextContentSchema.omit({ type: true }).shape, rmcp.TEXT),
 });
 export type UserTextContentChunk = z.infer<typeof UserTextContentChunk>;

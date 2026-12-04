@@ -12,7 +12,7 @@ const TAG = 8;
 
 /** The tag, then the size's JSON. */
 export function encode(frame: Frame): Uint8Array {
-  return tagged_json.encode(TAG, frame);
+  return tagged_json.encode(TAG, { cols: frame.cols, rows: frame.rows });
 }
 
 /** The frame out of its payload, its tag checked. */

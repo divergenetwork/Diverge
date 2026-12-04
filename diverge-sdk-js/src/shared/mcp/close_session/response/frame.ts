@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { DecodeError, jsonOf, splitTag } from "../../../../wire/decode.js";
 import { json, tagged } from "../../../../wire/encode.js";
+import * as rmcp from "../../rmcp.js";
 import { ErrorData } from "../../error_data.js";
 
 /**
@@ -31,7 +32,7 @@ export const ERROR = 1;
 
 /** The tag, and the error's JSON after it where there is one. */
 export function encode(frame: Frame): Uint8Array {
-  return frame === "closed" ? tagged(CLOSED) : tagged(ERROR, json(frame.error));
+  return frame === "closed" ? tagged(CLOSED) : tagged(ERROR, json(rmcp.errorData(frame.error)));
 }
 
 /** A frame out of its payload. Whatever follows `closed`'s tag is ignored. */

@@ -12,7 +12,10 @@ const TAG = 7;
 
 /** The tag, then the command's JSON. */
 export function encode(frame: Frame): Uint8Array {
-  return tagged_json.encode(TAG, frame);
+  // `argv`, then `cwd` where there is one, then `env` where it is not
+  // empty, as the Rust's request writes them.
+  const { argv, cwd, env } = frame;
+  return tagged_json.encode(TAG, { argv, cwd, env: env === undefined || Object.keys(env).length === 0 ? undefined : env });
 }
 
 /** The frame out of its payload, its tag checked. */

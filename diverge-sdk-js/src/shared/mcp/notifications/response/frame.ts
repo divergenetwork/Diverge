@@ -4,6 +4,7 @@ import { z } from "zod";
 import { Notification } from "./notification.js";
 import { DecodeError, jsonOf, splitTag } from "../../../../wire/decode.js";
 import { json, tagged } from "../../../../wire/encode.js";
+import * as rmcp from "../../rmcp.js";
 import { ErrorData } from "../../error_data.js";
 
 /**
@@ -33,7 +34,7 @@ const ERROR = 1;
  * a side answering the ask writes.
  */
 export function encode(frame: Frame): Uint8Array {
-  return "notification" in frame ? tagged(NOTIFICATION, json(frame.notification)) : tagged(ERROR, json(frame.error));
+  return "notification" in frame ? tagged(NOTIFICATION, json(rmcp.notification(frame.notification))) : tagged(ERROR, json(rmcp.errorData(frame.error)));
 }
 
 /**

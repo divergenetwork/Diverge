@@ -2,6 +2,7 @@
 // `shared.mcp.read_resource`'s response frame.
 
 import { json, tagged } from "../../../../../../../../wire/encode.js";
+import * as rmcp from "../../../../../../../../shared/mcp/rmcp.js";
 import type { Frame } from "../../../../../../../../shared/mcp/read_resource/response/frame.js";
 
 export { Frame, decode } from "../../../../../../../../shared/mcp/read_resource/response/frame.js";
@@ -13,5 +14,5 @@ const ERROR = 1;
 
 /** The tag, then the variant's JSON. */
 export function encode(frame: Frame): Uint8Array {
-  return "error" in frame ? tagged(ERROR, json(frame.error)) : tagged(RESULT, json(frame.result));
+  return "error" in frame ? tagged(ERROR, json(rmcp.errorData(frame.error))) : tagged(RESULT, json(rmcp.readResourceResult(frame.result)));
 }

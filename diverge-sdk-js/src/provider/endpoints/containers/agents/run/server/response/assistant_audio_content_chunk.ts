@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { AudioContentSchema } from "@modelcontextprotocol/core";
+import * as rmcp from "../../../../../../../shared/mcp/rmcp.js";
 
 /** `AssistantAudioContentChunk`'s discriminator: its `type`, always `"assistant_audio_content"`. */
 export const AssistantAudioContentChunkType = z.literal("assistant_audio_content");
@@ -24,6 +25,6 @@ export const AssistantAudioContentChunk = z.object({
   /** The tool call this is part of, when the loop ran it inside one; absent at the top. */
   parent_tool_call_id: z.string().optional(),
   /** The content, MCP's own, flattened in: its `type` is this chunk's. */
-  ...AudioContentSchema.omit({ type: true }).shape,
+  ...rmcp.shaped(AudioContentSchema.omit({ type: true }).shape, rmcp.MEDIA),
 });
 export type AssistantAudioContentChunk = z.infer<typeof AssistantAudioContentChunk>;

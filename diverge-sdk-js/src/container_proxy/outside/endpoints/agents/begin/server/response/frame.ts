@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { DecodeError, jsonOf, splitTag } from "../../../../../../../wire/decode.js";
 import { json, tagged } from "../../../../../../../wire/encode.js";
-import { AgenticLoopChunk } from "../../../../../../../provider/endpoints/containers/agents/run/server/response/chunk.js";
+import { AgenticLoopChunk, written } from "../../../../../../../provider/endpoints/containers/agents/run/server/response/chunk.js";
 import { Error } from "../../../../../../../shared/error.js";
 import { Registered } from "./registered.js";
 
@@ -93,7 +93,7 @@ export function encode(frame: Frame): Uint8Array {
   if ("error" in frame) {
     return tagged(ERROR, json(frame.error));
   }
-  return tagged(CHUNK, json(frame.chunk));
+  return tagged(CHUNK, json(written(frame.chunk)));
 }
 
 /** A frame out of its payload. */

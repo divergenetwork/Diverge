@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { ImageContentSchema } from "@modelcontextprotocol/core";
+import * as rmcp from "../../../../../../../shared/mcp/rmcp.js";
 
 /** `AssistantImageContentChunk`'s discriminator: its `type`, always `"assistant_image_content"`. */
 export const AssistantImageContentChunkType = z.literal("assistant_image_content");
@@ -24,6 +25,6 @@ export const AssistantImageContentChunk = z.object({
   /** The tool call this is part of, when the loop ran it inside one; absent at the top. */
   parent_tool_call_id: z.string().optional(),
   /** The content, MCP's own, flattened in: its `type` is this chunk's. */
-  ...ImageContentSchema.omit({ type: true }).shape,
+  ...rmcp.shaped(ImageContentSchema.omit({ type: true }).shape, rmcp.MEDIA),
 });
 export type AssistantImageContentChunk = z.infer<typeof AssistantImageContentChunk>;

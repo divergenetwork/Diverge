@@ -132,6 +132,15 @@ export const CANCELS: Cancels = withChannels(scope(CANCEL), [
   [TERMINAL_ATTACH, TERMINAL_DETACH],
 ]);
 
+/**
+ * An exec request's members as the Rust writes them: `argv`, then
+ * `cwd` where there is one, then `env` where it is not empty.
+ */
+function execMembers(request: exec.Request): Record<string, unknown> {
+  const { argv, cwd, env } = request;
+  return { argv, cwd, env: env === undefined || Object.keys(env).length === 0 ? undefined : env };
+}
+
 /** One byte of tag, then the variant's own bytes: JSON, a connection id's four bytes, a stdin's id and bytes, a cancelled channel's number, or nothing. */
 export function encode(frame: Frame): Uint8Array {
   switch (frame) {
@@ -150,12 +159,12 @@ export function encode(frame: Frame): Uint8Array {
   if ("postgres" in frame) return tagged(POSTGRES, postgres.encode(frame.postgres));
   if ("enqueue" in frame) return tagged(ENQUEUE, enqueue.encode(frame.enqueue));
   if ("fuse_mount" in frame) return tagged(FUSE_MOUNT, fuse_mount.encode(frame.fuse_mount));
-  if ("exec" in frame) return tagged(EXEC, exec.encode(frame.exec));
-  if ("terminal_open" in frame) return tagged(TERMINAL_OPEN, json(frame.terminal_open));
-  if ("terminal_attach" in frame) return tagged(TERMINAL_ATTACH, json(frame.terminal_attach));
+  if ("exec" in frame) return tagged(EXEC, json(execMembers(frame.exec)));
+  if ("terminal_open" in frame) return tagged(TERMINAL_OPEN, json({ cols: frame.terminal_open.cols, rows: frame.terminal_open.rows }));
+  if ("terminal_attach" in frame) return tagged(TERMINAL_ATTACH, json({ id: frame.terminal_attach.id }));
   if ("terminal_stdin" in frame) return tagged(TERMINAL_STDIN, session.encodeStdin(frame.terminal_stdin));
-  if ("terminal_resize" in frame) return tagged(TERMINAL_RESIZE, json(frame.terminal_resize));
-  if ("terminal_close" in frame) return tagged(TERMINAL_CLOSE, json(frame.terminal_close));
+  if ("terminal_resize" in frame) return tagged(TERMINAL_RESIZE, json({ id: frame.terminal_resize.id, cols: frame.terminal_resize.cols, rows: frame.terminal_resize.rows }));
+  if ("terminal_close" in frame) return tagged(TERMINAL_CLOSE, json({ id: frame.terminal_close.id }));
   if ("daemon" in frame) return tagged(DAEMON, daemon.encode(frame.daemon));
   if ("filetree_cancel" in frame) return channelCancel(FILETREE_CANCEL, frame.filetree_cancel);
   if ("read_cancel" in frame) return channelCancel(READ_CANCEL, frame.read_cancel);
