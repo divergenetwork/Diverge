@@ -2,11 +2,13 @@
 
 `request` opens the scope. `channel_request` reaches into the container
 once it runs. `channel_response` answers the channels the provider
-opens."""
+opens. `execute` performs the exchange."""
 
 from typing import TYPE_CHECKING
 
 from diverge_sdk._lazy import submodules
+
+from .execute import *  # noqa: F403
 
 if TYPE_CHECKING:
     from . import (
@@ -15,4 +17,4 @@ if TYPE_CHECKING:
         request as request,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("channel_request", "channel_response", "request"))
+__getattr__, __dir__ = submodules(__name__, ("channel_request", "channel_response", "request", "execute"))
