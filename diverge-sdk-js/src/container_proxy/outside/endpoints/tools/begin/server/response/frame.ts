@@ -71,7 +71,7 @@ export function encode(frame: Frame): Uint8Array {
   if (frame === "inactive") {
     return tagged(INACTIVE);
   }
-  return "begun" in frame ? tagged(BEGUN, json(frame.begun)) : tagged(ERROR, json(frame.error));
+  return "begun" in frame ? tagged(BEGUN, json(Registered, frame.begun)) : tagged(ERROR, json(Error, frame.error));
 }
 
 /** A frame out of its payload. */

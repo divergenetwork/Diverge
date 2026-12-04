@@ -57,9 +57,9 @@ export function encode(frame: Frame): Uint8Array {
     return Uint8Array.of(UNSUPPORTED);
   }
   if ("volume_mode" in frame) {
-    return tagged(VOLUME_MODE, json(frame.volume_mode));
+    return tagged(VOLUME_MODE, json(VolumeMode, frame.volume_mode));
   }
-  return tagged(ERROR, json(frame.error));
+  return tagged(ERROR, json(Error, frame.error));
 }
 
 /** A frame out of its payload: the tag, then the variant's own bytes, parsed as the tag promised. */

@@ -10,7 +10,7 @@ import { VolumeMode } from "../../../../../../../shared/containers/response/volu
 import { VolumeMountUnsupported } from "../../../../../../../shared/containers/response/volume_mount_unsupported.js";
 import { VolumeMounted } from "../../../../../../../shared/containers/response/volume_mounted.js";
 import { Error } from "../../../../../../../shared/error.js";
-import { AgenticLoopChunk, written } from "./chunk.js";
+import { AgenticLoopChunk } from "./chunk.js";
 
 /**
  * A run's answer: the container's id, then the agent's conversation
@@ -109,14 +109,14 @@ export function encode(frame: Frame): Uint8Array {
     case "proof_failed":
       return tagged(PROOF_FAILED);
   }
-  if ("id" in frame) return tagged(ID, json(frame.id));
-  if ("volume_held" in frame) return tagged(VOLUME_HELD, json(frame.volume_held));
-  if ("volume_mounted" in frame) return tagged(VOLUME_MOUNTED, json(frame.volume_mounted));
-  if ("volume_fuse_served" in frame) return tagged(VOLUME_FUSE_SERVED, json(frame.volume_fuse_served));
-  if ("volume_mount_unsupported" in frame) return tagged(VOLUME_MOUNT_UNSUPPORTED, json(frame.volume_mount_unsupported));
-  if ("volume_mode" in frame) return tagged(VOLUME_MODE, json(frame.volume_mode));
-  if ("error" in frame) return tagged(ERROR, json(frame.error));
-  return tagged(CHUNK, json(written(frame.chunk)));
+  if ("id" in frame) return tagged(ID, json(Id, frame.id));
+  if ("volume_held" in frame) return tagged(VOLUME_HELD, json(VolumeHeld, frame.volume_held));
+  if ("volume_mounted" in frame) return tagged(VOLUME_MOUNTED, json(VolumeMounted, frame.volume_mounted));
+  if ("volume_fuse_served" in frame) return tagged(VOLUME_FUSE_SERVED, json(VolumeFuseServed, frame.volume_fuse_served));
+  if ("volume_mount_unsupported" in frame) return tagged(VOLUME_MOUNT_UNSUPPORTED, json(VolumeMountUnsupported, frame.volume_mount_unsupported));
+  if ("volume_mode" in frame) return tagged(VOLUME_MODE, json(VolumeMode, frame.volume_mode));
+  if ("error" in frame) return tagged(ERROR, json(Error, frame.error));
+  return tagged(CHUNK, json(AgenticLoopChunk, frame.chunk));
 }
 
 /** The frame out of its payload, each variant's JSON parsed by its schema; a tag that names no variant is the `unexpected_tag` error. */

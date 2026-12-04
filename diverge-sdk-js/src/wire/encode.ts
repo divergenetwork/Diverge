@@ -6,19 +6,62 @@
 // then JSON, which is what these helpers write; the filetree's
 // postcard has its own module.
 
+import type { z } from "zod";
+
 /** An encoder: a value to the payload bytes that carry it. */
 export type Encode<T> = (value: T) => Uint8Array;
 
 const ENCODER = new TextEncoder();
+
+/** Why a value could not be written. */
+export type EncodeErrorKind = "body";
+
+/**
+ * A value its schema refuses: one the Rust type it is written for
+ * could not hold — a member a `deny_unknown_fields` struct does not
+ * have, a missing required member, a timestamp that is not one — so
+ * there are no bytes of the Rust's to write for it. The cause is the
+ * schema's own error.
+ */
+export class EncodeError extends Error {
+  /** Which. */
+  readonly kind: EncodeErrorKind;
+
+  constructor(kind: EncodeErrorKind, cause?: unknown) {
+    super("the value is not one its schema describes", cause === undefined ? undefined : { cause });
+    this.name = "EncodeError";
+    this.kind = kind;
+  }
+}
 
 /** `text` as UTF-8. */
 export function utf8(text: string): Uint8Array {
   return ENCODER.encode(text);
 }
 
-/** `value` as compact JSON, in UTF-8. */
-export function json(value: unknown): Uint8Array {
-  return ENCODER.encode(JSON.stringify(value));
+/**
+ * `value` as `schema` states it: parsed by the schema, which builds
+ * the value afresh in the schema's member order — the Rust's, since
+ * the schema states the Rust type's JSON form — whatever order the
+ * caller's object held its members in, drops what the Rust type
+ * would not keep, and writes what the schema writes on parse (a
+ * timestamp as chrono writes it, an MCP shape in rmcp's order). A
+ * value the schema refuses is the `body` error.
+ */
+export function written<S extends z.ZodType>(schema: S, value: z.input<S>): z.output<S> {
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) {
+    throw new EncodeError("body", parsed.error);
+  }
+  return parsed.data;
+}
+
+/**
+ * `value` as compact JSON, in UTF-8, written as `schema` states it
+ * (`written`): the Rust's member order, whatever the caller's.
+ */
+export function json<S extends z.ZodType>(schema: S, value: z.input<S>): Uint8Array {
+  return ENCODER.encode(JSON.stringify(written(schema, value)));
 }
 
 /**

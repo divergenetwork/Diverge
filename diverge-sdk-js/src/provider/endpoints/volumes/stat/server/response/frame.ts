@@ -56,7 +56,7 @@ export function encode(frame: Frame): Uint8Array {
     write(writer, frame.stat);
     return writer.finish();
   }
-  return tagged(ERROR, json(frame.error));
+  return tagged(ERROR, json(Error, frame.error));
 }
 
 /** A frame out of its payload: the tag, then the variant's own bytes, parsed as the tag promised. */

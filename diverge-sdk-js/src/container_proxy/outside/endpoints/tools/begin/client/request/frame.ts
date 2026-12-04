@@ -63,8 +63,7 @@ const TAG = 1;
  * `arguments`, `template`, `index` or `owner` flat after it, `image`.
  */
 export function encode(frame: Frame): Uint8Array {
-  const which = "index" in frame ? { index: frame.index } : { owner: frame.owner };
-  return tagged_json.encode(TAG, { arguments: frame.arguments, template: frame.template, ...which, image: frame.image });
+  return tagged_json.encode(TAG, Frame, frame);
 }
 
 /** The frame out of its payload, its tag checked. */

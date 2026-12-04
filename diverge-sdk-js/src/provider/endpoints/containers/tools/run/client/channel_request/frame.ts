@@ -10,7 +10,7 @@ import { Request as FrontendRequest } from "../../../../../../../shared/containe
 import * as fuse_mount from "../../../../../../../shared/containers/fuse_mount/request/request.js";
 import * as postgres from "../../../../../../../shared/containers/postgres/request/postgres.js";
 import * as read from "../../../../../../../shared/containers/read/request/request.js";
-import { Open } from "../../../../../../../shared/containers/terminal/open/open.js";
+import * as open from "../../../../../../../shared/containers/terminal/open/open.js";
 import * as session from "../../../../../../../shared/containers/terminal/session.js";
 import * as transfer from "../../../../../../../shared/containers/transfer/request/request.js";
 import * as write_path from "../../../../../../../shared/containers/write_path/request/request.js";
@@ -69,7 +69,7 @@ export type Frame =
   | { readonly mcp_notifications: sessioned.Sessioned<notifications.Request> }
   | { readonly fuse_mount: fuse_mount.Request }
   | { readonly exec: exec.Request }
-  | { readonly terminal_open: Open }
+  | { readonly terminal_open: open.Open }
   | { readonly terminal_attach: session.Id }
   | { readonly terminal_stdin: session.Stdin }
   | { readonly terminal_resize: session.Resize }
@@ -143,24 +143,6 @@ export const CANCELS: Cancels = withChannels(scope(CANCEL), [
   [MCP_NOTIFICATIONS, MCP_NOTIFICATIONS_CANCEL],
 ]);
 
-/**
- * An exec request's members as the Rust writes them: `argv`, then
- * `cwd` where there is one, then `env` where it is not empty.
- */
-function execMembers(request: exec.Request): Record<string, unknown> {
-  const { argv, cwd, env } = request;
-  return { argv, cwd, env: env === undefined || Object.keys(env).length === 0 ? undefined : env };
-}
-
-/**
- * A frontend or API request's members as the Rust writes them:
- * `write_id`, then the head flat — `headers` always, `[]` where there
- * are none, as its `#[serde(default)]` without a skip writes it.
- */
-function frontendMembers(request: FrontendRequest): Record<string, unknown> {
-  return { write_id: request.write_id, method: request.method, path: request.path, headers: request.headers ?? [] };
-}
-
 /** One byte of tag, then the variant's own bytes; the bare words are the tag alone, a channel's cancel the tag and the channel's number. */
 export function encode(frame: Frame): Uint8Array {
   switch (frame) {
@@ -184,15 +166,15 @@ export function encode(frame: Frame): Uint8Array {
   if ("mcp_read_resource" in frame) return tagged(MCP_READ_RESOURCE, sessioned.encode(frame.mcp_read_resource, sessioned.readResource));
   if ("mcp_notifications" in frame) return tagged(MCP_NOTIFICATIONS, sessioned.encode(frame.mcp_notifications, sessioned.notificationsRequest));
   if ("fuse_mount" in frame) return tagged(FUSE_MOUNT, fuse_mount.encode(frame.fuse_mount));
-  if ("exec" in frame) return tagged(EXEC, json(execMembers(frame.exec)));
-  if ("terminal_open" in frame) return tagged(TERMINAL_OPEN, json({ cols: frame.terminal_open.cols, rows: frame.terminal_open.rows }));
-  if ("terminal_attach" in frame) return tagged(TERMINAL_ATTACH, json({ id: frame.terminal_attach.id }));
+  if ("exec" in frame) return tagged(EXEC, exec.encode(frame.exec));
+  if ("terminal_open" in frame) return tagged(TERMINAL_OPEN, open.encode(frame.terminal_open));
+  if ("terminal_attach" in frame) return tagged(TERMINAL_ATTACH, json(session.Id, frame.terminal_attach));
   if ("terminal_stdin" in frame) return tagged(TERMINAL_STDIN, session.encodeStdin(frame.terminal_stdin));
-  if ("terminal_resize" in frame) return tagged(TERMINAL_RESIZE, json({ id: frame.terminal_resize.id, cols: frame.terminal_resize.cols, rows: frame.terminal_resize.rows }));
-  if ("terminal_close" in frame) return tagged(TERMINAL_CLOSE, json({ id: frame.terminal_close.id }));
-  if ("frontend" in frame) return tagged(FRONTEND, json(frontendMembers(frame.frontend)));
+  if ("terminal_resize" in frame) return tagged(TERMINAL_RESIZE, json(session.Resize, frame.terminal_resize));
+  if ("terminal_close" in frame) return tagged(TERMINAL_CLOSE, json(session.Id, frame.terminal_close));
+  if ("frontend" in frame) return tagged(FRONTEND, json(FrontendRequest, frame.frontend));
   if ("mcp_close_session" in frame) return tagged(MCP_CLOSE_SESSION, sessioned.encode(frame.mcp_close_session, sessioned.closeSession));
-  if ("api" in frame) return tagged(API, json(frontendMembers(frame.api)));
+  if ("api" in frame) return tagged(API, json(FrontendRequest, frame.api));
   if ("filetree_cancel" in frame) return channelCancel(FILETREE_CANCEL, frame.filetree_cancel);
   if ("read_cancel" in frame) return channelCancel(READ_CANCEL, frame.read_cancel);
   if ("exec_cancel" in frame) return channelCancel(EXEC_CANCEL, frame.exec_cancel);
@@ -255,7 +237,7 @@ export function decode(bytes: Uint8Array): Frame {
     case EXEC:
       return { exec: body(() => exec.decode(rest)) };
     case TERMINAL_OPEN:
-      return { terminal_open: body(() => Open.parse(jsonOf(rest))) };
+      return { terminal_open: body(() => open.decode(rest)) };
     case TERMINAL_ATTACH:
       return { terminal_attach: body(() => session.Id.parse(jsonOf(rest))) };
     case TERMINAL_STDIN:

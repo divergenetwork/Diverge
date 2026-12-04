@@ -34,7 +34,7 @@ const UNSUPPORTED = 1;
 
 /** The tag, then the `Url` as JSON, or nothing. */
 export function encode(frame: Frame): Uint8Array {
-  return frame === "unsupported" ? tagged(UNSUPPORTED) : tagged(URL, json({ url: frame.url.url }));
+  return frame === "unsupported" ? tagged(UNSUPPORTED) : tagged(URL, json(Url, frame.url));
 }
 
 /** A frame out of its payload. A tag that names no variant is the `unexpected_tag` error. */

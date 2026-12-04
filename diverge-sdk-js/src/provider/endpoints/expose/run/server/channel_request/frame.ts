@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { jsonOf } from "../../../../../../wire/decode.js";
 import { json } from "../../../../../../wire/encode.js";
-import { Head } from "../../../../../../shared/containers/frontend/request/head.js";
+import { Head, headed } from "../../../../../../shared/containers/frontend/request/head.js";
 
 /**
  * A request arrived at the exposure: the provider's half of it. One
@@ -27,13 +27,12 @@ export const Frame = z.object({
   request_id: z.number().int().min(0).max(0xffffffff),
   /** The request's head, flattened: its `path` is what follows the exposure's path in the URL, query included, beginning with `/`. No header of it is named `diverge.network`. */
   ...Head.shape,
-});
+}).overwrite(headed);
 export type Frame = z.infer<typeof Frame>;
 
 /** The frame as JSON, members in the Rust's order, and nothing in front of it. */
 export function encode(frame: Frame): Uint8Array {
-  const { request_id, method, path, headers } = frame;
-  return json(headers === undefined ? { request_id, method, path } : { request_id, method, path, headers });
+  return json(Frame, frame);
 }
 
 /** The frame out of its JSON. */

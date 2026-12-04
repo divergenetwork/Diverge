@@ -31,7 +31,7 @@ const ERROR = 1;
 
 /** The tag, then the piece as it is, or the error as JSON. */
 export function encode(frame: Frame): Uint8Array {
-  return "body" in frame ? tagged(BODY, write_bytes.encode(frame.body)) : tagged(ERROR, json(frame.error));
+  return "body" in frame ? tagged(BODY, write_bytes.encode(frame.body)) : tagged(ERROR, json(Error, frame.error));
 }
 
 /**

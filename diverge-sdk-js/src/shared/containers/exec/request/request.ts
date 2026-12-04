@@ -16,13 +16,17 @@ export const Request = z.object({
   /** Where it runs, as path components from the container's root; absent, the image's `WORKDIR`. */
   cwd: z.array(z.string()).optional(),
   /** Variables set for it, over the container's own environment; absent, none. */
-  env: z.record(z.string(), z.string()).optional(),
+  env: z
+    .record(z.string(), z.string())
+    .optional()
+    // Written as the Rust writes it, which skips an empty map.
+    .overwrite((env) => (env === undefined || Object.keys(env).length === 0 ? undefined : env)),
 });
 export type Request = z.infer<typeof Request>;
 
 /** Its JSON, and nothing in front of it. */
 export function encode(request: Request): Uint8Array {
-  return json(request);
+  return json(Request, request);
 }
 
 /** The request out of its JSON. */

@@ -14,12 +14,15 @@ import { json } from "../../../../../wire/encode.js";
  * discriminate; a daemon's record embeds it as it came. A member this
  * version does not know is ignored.
  */
-export const Frame = z.looseObject({
+const Members = z.looseObject({
   /** The revision: `MAJOR.MINOR.PATCH`. */
   version: z.string(),
   /** What the provider does. Absent, nothing beyond what every provider serves. */
   capabilities: Capabilities.optional(),
 });
+
+/** Parsed, the frame is written as the Rust writes it: `written`. */
+export const Frame = Members.overwrite((frame) => written(frame));
 export type Frame = z.infer<typeof Frame>;
 
 /** A volume mode's capabilities as serde writes them: all six, `false` where absent. */
@@ -73,7 +76,7 @@ export function written(frame: Frame): Frame {
 
 /** The struct as JSON, as `written` gives it, and nothing in front of it. */
 export function encode(frame: Frame): Uint8Array {
-  return json(written(frame));
+  return json(Frame, frame);
 }
 
 /** The frame out of its payload: the JSON, parsed by the schema. */

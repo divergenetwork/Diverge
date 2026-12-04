@@ -52,7 +52,7 @@ export function encode(frame: Frame): Uint8Array {
   if (frame === "unsupported") {
     return Uint8Array.of(UNSUPPORTED);
   }
-  return tagged(ERROR, json(frame.error));
+  return tagged(ERROR, json(Error, frame.error));
 }
 
 /** A frame out of its payload: the tag, then the variant's own bytes, parsed as the tag promised. */

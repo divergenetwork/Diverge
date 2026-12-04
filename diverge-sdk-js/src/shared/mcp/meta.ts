@@ -1,7 +1,8 @@
 // The key under which an attestation rides a `_meta`.
 
 import type { Attested } from "./attestation/attested.js";
-import type { Caller } from "./attestation/caller.js";
+import { written } from "../../wire/encode.js";
+import { Caller } from "./attestation/caller.js";
 
 /**
  * The one key this SDK claims in MCP's `_meta`: the attestation of
@@ -34,8 +35,9 @@ export function attest_request(params: { _meta?: Meta | undefined }, attestation
  * character outside ASCII written as a `\uXXXX` escape (a surrogate
  * pair beyond the basic plane, each half its own), so the value is a
  * valid HTTP header value and parses to the same `Caller` as the
- * `_meta` value does.
+ * `_meta` value does; written as its schema states it, the Rust's
+ * member order.
  */
 export function header(caller: Caller): string {
-  return JSON.stringify(caller).replace(/[^\x00-\x7f]/g, (unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, "0")}`);
+  return JSON.stringify(written(Caller, caller)).replace(/[^\x00-\x7f]/g, (unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, "0")}`);
 }

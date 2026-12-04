@@ -23,7 +23,7 @@ export type Request = z.infer<typeof Request>;
 
 /** Its JSON, and nothing in front of it: the tag that says which ask belongs to whichever frame carries it. */
 export function encode(request: Request): Uint8Array {
-  return json(request);
+  return json(Request, request);
 }
 
 /** The ask out of its JSON, with nothing in front of it: what a side answering the ask reads. */

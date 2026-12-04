@@ -32,7 +32,7 @@ export type Frame = z.infer<typeof Frame>;
 
 /** The struct as JSON, and nothing in front of it. */
 export function encode(frame: Frame): Uint8Array {
-  return json(frame);
+  return json(Frame, frame);
 }
 
 /** The frame out of its payload: the JSON, parsed by the schema. */

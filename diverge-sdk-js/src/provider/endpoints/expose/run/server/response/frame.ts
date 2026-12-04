@@ -46,7 +46,7 @@ export function encode(frame: Frame): Uint8Array {
     case "already_exposed":
       return tagged(ALREADY_EXPOSED);
     default:
-      return tagged(ERROR, json(frame.error));
+      return tagged(ERROR, json(Error, frame.error));
   }
 }
 

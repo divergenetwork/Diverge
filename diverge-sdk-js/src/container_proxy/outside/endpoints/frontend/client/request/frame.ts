@@ -12,9 +12,7 @@ const TAG = 9;
 
 /** The tag, then the head's JSON. */
 export function encode(frame: Frame): Uint8Array {
-  // `headers` always written, `[]` where there are none, as the Rust's
-  // `#[serde(default)]` without a skip writes it.
-  return tagged_json.encode(TAG, { method: frame.method, path: frame.path, headers: frame.headers ?? [] });
+  return tagged_json.encode(TAG, Frame, frame);
 }
 
 /** The frame out of its payload, its tag checked. */

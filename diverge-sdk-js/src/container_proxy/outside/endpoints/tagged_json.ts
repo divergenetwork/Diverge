@@ -9,9 +9,9 @@ import type { z } from "zod";
 import { DecodeError, jsonOf, splitTag } from "../../../wire/decode.js";
 import { json, tagged } from "../../../wire/encode.js";
 
-/** The tag, then `value` as JSON. */
-export function encode(tag: number, value: unknown): Uint8Array {
-  return tagged(tag, json(value));
+/** The tag, then `value` as JSON, written as `schema` states it (`wire.encode.json`): the Rust's member order, whatever the caller's. */
+export function encode<S extends z.ZodType>(tag: number, schema: S, value: z.input<S>): Uint8Array {
+  return tagged(tag, json(schema, value));
 }
 
 /**

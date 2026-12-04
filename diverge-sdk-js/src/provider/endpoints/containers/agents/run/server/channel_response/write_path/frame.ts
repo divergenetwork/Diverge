@@ -31,7 +31,7 @@ const ERROR = 1;
 
 /** The tag alone, or the tag and the error's JSON. */
 export function encode(frame: Frame): Uint8Array {
-  return "error" in frame ? tagged(ERROR, json(frame.error)) : tagged(WRITTEN);
+  return "error" in frame ? tagged(ERROR, json(Error, frame.error)) : tagged(WRITTEN);
 }
 
 /** The frame out of its payload; a tag that names neither is the `unexpected_tag` error. */

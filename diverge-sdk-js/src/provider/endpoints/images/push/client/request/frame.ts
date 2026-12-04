@@ -41,7 +41,7 @@ const TAG = 17;
 
 /** The tag, then the frame as JSON. */
 export function encode(frame: Frame): Uint8Array {
-  return tagged(TAG, json(frame));
+  return tagged(TAG, json(Frame, frame));
 }
 
 /** The tag checked, then the JSON parsed. */

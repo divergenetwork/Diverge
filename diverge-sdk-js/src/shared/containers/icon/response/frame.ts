@@ -40,7 +40,7 @@ export function encode(frame: Frame): Uint8Array {
   if ("icon" in frame) {
     return tagged(ICON, frame.icon);
   }
-  return tagged(ERROR, json(frame.error));
+  return tagged(ERROR, json(Error, frame.error));
 }
 
 /**

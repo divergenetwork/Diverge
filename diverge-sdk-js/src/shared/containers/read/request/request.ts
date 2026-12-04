@@ -21,7 +21,7 @@ export type Request = z.infer<typeof Request>;
 
 /** Its JSON. */
 export function encode(request: Request): Uint8Array {
-  return json(request);
+  return json(Request, request);
 }
 
 /** The request out of its JSON. */

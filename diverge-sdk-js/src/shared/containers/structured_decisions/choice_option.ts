@@ -1,7 +1,7 @@
 // One option of a choice.
 
 import { z } from "zod";
-import { ContentBlockSchema } from "@modelcontextprotocol/core";
+import { ContentBlockSchema } from "../../mcp/rmcp.js";
 
 /**
  * One option of a choice question: its value, and perhaps a

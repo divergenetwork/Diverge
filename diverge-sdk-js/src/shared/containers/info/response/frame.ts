@@ -44,7 +44,7 @@ export function encode(frame: Frame): Uint8Array {
   if ("info" in frame) {
     return tagged(INFO, utf8(serdeJson({ type: frame.info.type, ...members(frame.info), body: frame.info.body })));
   }
-  return tagged(ERROR, json(frame.error));
+  return tagged(ERROR, json(Error, frame.error));
 }
 
 /**

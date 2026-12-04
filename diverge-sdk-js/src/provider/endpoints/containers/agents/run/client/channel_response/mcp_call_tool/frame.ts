@@ -13,5 +13,5 @@ export { Frame, decode } from "../../../../../../../../shared/mcp/call_tool/resp
 
 /** The frame as its payload: one byte — `0` for `result`, `1` for `error` — then that variant's JSON. */
 export function encode(frame: Frame): Uint8Array {
-  return "error" in frame ? tagged(1, json(rmcp.errorData(frame.error))) : tagged(0, json(rmcp.callToolResult(frame.result)));
+  return "error" in frame ? tagged(1, json(rmcp.ErrorDataSchema, frame.error)) : tagged(0, json(rmcp.CallToolResultSchema, frame.result));
 }

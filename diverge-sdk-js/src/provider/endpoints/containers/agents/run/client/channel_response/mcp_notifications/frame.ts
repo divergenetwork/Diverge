@@ -13,5 +13,5 @@ export { Frame, decode } from "../../../../../../../../shared/mcp/notifications/
 
 /** The frame as its payload: one byte — `0` for `notification`, `1` for `error` — then that variant's JSON. */
 export function encode(frame: Frame): Uint8Array {
-  return "error" in frame ? tagged(1, json(rmcp.errorData(frame.error))) : tagged(0, json(rmcp.notification(frame.notification)));
+  return "error" in frame ? tagged(1, json(rmcp.ErrorDataSchema, frame.error)) : tagged(0, json(rmcp.NotificationSchema, frame.notification));
 }

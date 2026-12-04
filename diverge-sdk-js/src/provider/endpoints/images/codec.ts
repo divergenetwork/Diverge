@@ -78,7 +78,7 @@ export function readSource(reader: Reader): Source {
 
 /** The tag, then the error's JSON: how every frame of the family carries `Error`. */
 export function errorPayload(tag: number, error: Error): Uint8Array {
-  return tagged(tag, json(error));
+  return tagged(tag, json(Error, error));
 }
 
 /** The error after a tag, parsed. */

@@ -35,7 +35,7 @@ const ERROR = 1;
 
 /** The tag, then the piece verbatim or the error's JSON. */
 export function encode(frame: Frame): Uint8Array {
-  return "body" in frame ? tagged(BODY, frame.body) : tagged(ERROR, json(frame.error));
+  return "body" in frame ? tagged(BODY, frame.body) : tagged(ERROR, json(Error, frame.error));
 }
 
 /** The frame out of its payload: an empty one, a tag that is neither, or an error that does not parse is the `DecodeError`. */

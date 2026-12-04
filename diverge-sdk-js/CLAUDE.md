@@ -90,35 +90,61 @@ what the CLI prints — never the wire bytes:
 
 Where the Rust uses rmcp — a message's content blocks, a tool
 result, `_meta` — this package uses the Model Context Protocol's own
-zod schemas from `@modelcontextprotocol/core`, imported where they
-are used and never renamed. They were checked member for member
-against rmcp 3.1.2: the same tags and names, three validations
-stricter in the specification's direction (`data` and `blob` must be
+zod schemas from `@modelcontextprotocol/core`, never renamed. They
+were checked member for member against rmcp 3.11.0, the version
+`diverge-sdk-rs/Cargo.toml` pins: the same tags and names, three
+validations stricter in the specification's direction (`data` and `blob` must be
 base64, `priority` within 0..=1, `lastModified` an ISO datetime),
 and `CallToolResult`'s `content` defaulting to `[]` as rmcp's own
 deserialize does. What this SDK adds to MCP — the five exchanges as
 frames, the server's error whole, the attestation in `_meta` — is
-`shared.mcp`. A notification is `ServerNotificationSchema.or(NotificationSchema)`,
-since rmcp reads any `{method, params?}` as a custom notification
+`shared.mcp`. A schema of this package that holds one of MCP's shapes
+where the Rust holds an rmcp type takes it from `shared/mcp/rmcp.ts`,
+which re-exports it under MCP's own name, writing on parse what rmcp
+writes (below). A notification is
+`ServerNotificationSchema.or(NotificationSchema)`, since rmcp reads any `{method, params?}` as a custom notification
 and the specification's nine would refuse one. There is no `.default()`
 in the tree: a schema states the wire.
 
 ## Bytes against serde's
 
-A frame here is written by `JSON.stringify`, which differs from
-`serde_json` in two ways a reader never sees: member order (the
-schema's or the caller's, where rmcp's puts `type` first, `_meta`
-before `annotations`, `progressToken` where its struct has it), and
-numbers (`2` where serde writes an `f64` as `2.0`, `1e+21` where it
-writes `1e21`). serde reads either alike, so an ordinary frame keeps
-`JSON.stringify`. Where bytes are HASHED or compared, they are written
-as serde writes them, by `wire.encode.serdeJson`: the canonical form
+Every `encode` writes a JSON value THROUGH ITS SCHEMA:
+`wire.encode.json(schema, value)` parses the value by the schema the
+module states and writes what the parse gives, so a caller's object
+comes out in the schema's member order — the Rust's, since the
+schema states the Rust type's JSON form — whatever order the caller
+built it in, with what the Rust type would not keep dropped. A value
+the schema refuses is `wire.encode.EncodeError` (kind `body`, the
+schema's error its cause): the Rust type could not hold it, so there
+are no bytes of the Rust's to write. `json` takes no bare value; a
+new encoder states its schema.
+
+What the Rust writes differently from what was read, the schema
+writes on parse with `.overwrite`, so parse and encode agree: a
+`DateTime<Utc>` as chrono writes it (`daemon.time.UtcDateTime`); a
+member serde always writes though it defaults it (`#[serde(default)]`
+without a skip — a frontend head's `headers`, `[]` where there are
+none); a map the Rust skips when empty (an exec's `env`); a provider's
+`info` as `written` gives it, defaults filled in; a chunk of the
+agentic loop as its `written` gives it; and MCP's shapes in rmcp's
+members and order, by `shared/mcp/rmcp.ts` — `type` first on a
+content block, `_meta` before `annotations`, a resource's `uri`
+before its `name` — a member rmcp's struct does not have (a tool's
+`execution`, a call's `task`) dropped, as the Rust drops it reading
+the value into rmcp's struct, and an open map (`_meta`, `arguments`,
+a schema, `structuredContent`) kept as it came.
+
+Numbers are the one difference left: `JSON.stringify` writes `2`
+where serde writes an `f64` as `2.0`, `1e+21` where it writes `1e21`.
+serde reads either alike, so an ordinary frame keeps `JSON.stringify`.
+Where bytes are HASHED or compared, they are written as serde writes
+them, by `wire.encode.serdeJson`: the canonical form
 (`shared.canonical.bytes`), and a document's frontmatter
 (`shared.containers.info.render`), with the info frame's document in
-the Rust's member order. Where the Rust always writes a member serde
-defaults (`#[serde(default)]` without a skip — a frontend head's
-`headers`), the encoder writes it too; where the Rust skips an empty
-one, the SDK's own constructors leave it out (a grant's tags).
+the Rust's member order. Where the Rust skips an empty `Vec` or map
+(`skip_serializing_if = "Vec::is_empty"`), the SDK's own constructors
+leave it out (a grant's tags); a caller who writes `[]` there gets
+`[]` on the wire, which serde reads alike.
 
 Where a Rust doc is stale against its code, the code wins and the
 doc is not carried: the postgres action is `list`, not

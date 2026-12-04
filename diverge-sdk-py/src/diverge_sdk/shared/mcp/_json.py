@@ -2,9 +2,11 @@
 
 Private to `shared.mcp`. An `mcp_types` model is written member by
 member in rmcp's declaration order (`_ORDER`; a model it does not name
-in its own declaration order, and a member rmcp does not have after
-rmcp's), under its wire name, with what rmcp
-would leave out left out: a member that is `None` (rmcp skips its
+in its own declaration order, every member kept), under its wire name.
+A model `_ORDER` names is written with rmcp's members alone: a member
+rmcp's struct does not have (a tool's `execution`, a call's `task`, an
+extra member a model allows) is dropped, as the Rust drops it reading
+the value into rmcp's struct. What rmcp would leave out is left out: a member that is `None` (rmcp skips its
 `None`s), and a member that was never set and only holds the model's
 default (rmcp writes an `Option` only when it is `Some`, so a result
 read without `isError` is written without it). A discriminator (a
@@ -95,20 +97,25 @@ def _wire(name: str, field: FieldInfo) -> str:
     return field.serialization_alias or field.alias or name
 
 
+def _order(model: type[BaseModel]) -> tuple[str, ...] | None:
+    """rmcp's members for `model`, in order: `_ORDER`'s for the nearest
+    class of its MRO the table names; `None` for a model it does not."""
+    return next((_ORDER[base] for base in model.__mro__ if base in _ORDER), None)
+
+
 def _fields(model: type[BaseModel]) -> list[tuple[str, FieldInfo]]:
-    """`model`'s members in the order rmcp writes them: `_ORDER`'s for
-    the model (the nearest class of its MRO the table names), then any
-    member rmcp does not have, in the model's own order."""
+    """`model`'s members in the order rmcp writes them: for a model
+    `_ORDER` names, rmcp's members alone in its order, a member rmcp
+    does not have dropped; for any other, all of them in its own."""
     fields = list(model.model_fields.items())
-    order = next((_ORDER[base] for base in model.__mro__ if base in _ORDER), None)
+    order = _order(model)
     if order is None:
         return fields
     rank = {wire: index for index, wire in enumerate(order)}
-    known = sorted(
+    return sorted(
         (item for item in fields if _wire(*item) in rank),
         key=lambda item: rank[_wire(*item)],
     )
-    return known + [item for item in fields if _wire(*item) not in rank]
 
 
 def _discriminator(annotation: Any) -> bool:
@@ -132,7 +139,7 @@ def _keep(value: Any, dumped: Any) -> Any:
             wire = _wire(name, field)
             out[wire] = _keep(item, whole.get(wire))
         extra = value.__pydantic_extra__
-        if extra:
+        if extra and _order(type(value)) is None:
             for key in extra:
                 out[key] = whole.get(key)
         return out

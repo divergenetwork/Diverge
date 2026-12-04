@@ -1,7 +1,7 @@
 // Making a request of others.
 
 import { z } from "zod";
-import { ContentBlockSchema } from "@modelcontextprotocol/core";
+import { ContentBlockSchema } from "../../../../../../shared/mcp/rmcp.js";
 import { json, tagged } from "../../../../../../wire/encode.js";
 import { Relay } from "../../../../../../shared/relay.js";
 import { To } from "./to.js";
@@ -22,5 +22,5 @@ const TAG = 166;
 
 /** The payload: the tag, then the frame as JSON, as every request of the daemon's is. */
 export function encode(frame: Frame): Uint8Array {
-  return tagged(TAG, json(frame));
+  return tagged(TAG, json(Frame, frame));
 }

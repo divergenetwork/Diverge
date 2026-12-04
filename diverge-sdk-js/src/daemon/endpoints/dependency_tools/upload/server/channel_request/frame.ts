@@ -20,7 +20,7 @@ export type Frame = z.infer<typeof Frame>;
 
 /** JSON, and nothing in front of it: the payload is the object. */
 export function encode(frame: Frame): Uint8Array {
-  return json(frame);
+  return json(Frame, frame);
 }
 
 /** The object, parsed; a payload that is not one throws. */

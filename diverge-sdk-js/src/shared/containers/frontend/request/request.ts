@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { jsonOf } from "../../../../wire/decode.js";
 import { json } from "../../../../wire/encode.js";
-import { Head } from "./head.js";
+import { Head, headed } from "./head.js";
 
 /** The prefix every reachable path begins with. */
 export const PREFIX = "/frontend";
@@ -17,7 +17,7 @@ export const Request = z.object({
   /** The id the body is asked for by. */
   write_id: z.number().int().min(0).max(0xffffffff),
   ...Head.shape,
-});
+}).overwrite(headed);
 export type Request = z.infer<typeof Request>;
 
 /**
@@ -62,7 +62,7 @@ export function reachable(head: Head): boolean {
  * Absent reads as empty, as there.
  */
 export function encode(head: Head): Uint8Array {
-  return json({ method: head.method, path: head.path, headers: head.headers ?? [] });
+  return json(Head, head);
 }
 
 /** A head out of its JSON. */

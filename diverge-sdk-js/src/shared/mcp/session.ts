@@ -90,7 +90,7 @@ export const closeSession: Carried<close_session.Request> = { params: () => new 
 /** Rule 1, written: the session, then the request's own bytes as `params` where it has any. */
 export function encode<R>(sessioned: Sessioned<R>, carried: Carried<R>): Uint8Array {
   const params = carried.params(sessioned.request);
-  const session = text(json(sessioned.session));
+  const session = text(json(Caller, sessioned.session));
   return utf8(params.length === 0 ? `{"session":${session}}` : `{"session":${session},"params":${text(params)}}`);
 }
 
@@ -111,7 +111,7 @@ export function decode<R>(bytes: Uint8Array, carried: Carried<R>): Sessioned<R> 
   }
   let request: R;
   try {
-    request = carried.fromParams(json(members.params ?? null));
+    request = carried.fromParams(utf8(JSON.stringify(members.params ?? null)));
   } catch (cause) {
     throw new DecodeError("body", undefined, cause);
   }

@@ -24,7 +24,7 @@ const ERROR = 1;
 
 /** The tag, then the tree's postcard or the error's JSON. */
 export function encode(frame: Frame): Uint8Array {
-  return "filetree" in frame ? tagged(FILETREE, filetree.encode(frame.filetree)) : tagged(ERROR, json(frame.error));
+  return "filetree" in frame ? tagged(FILETREE, filetree.encode(frame.filetree)) : tagged(ERROR, json(Error, frame.error));
 }
 
 /** A frame out of its payload. */

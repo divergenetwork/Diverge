@@ -1,7 +1,7 @@
 // The channels a client opens on a terminal.
 
-import { json, tagged } from "../../../../../../wire/encode.js";
-import type { Open } from "../../../../../../shared/containers/terminal/open/open.js";
+import { tagged } from "../../../../../../wire/encode.js";
+import * as open from "../../../../../../shared/containers/terminal/open/open.js";
 import { scope, type Cancels } from "../../../../../../wire/cancel.js";
 
 /**
@@ -13,7 +13,7 @@ import { scope, type Cancels } from "../../../../../../wire/cancel.js";
  * once done, and the next `stdin` is sent once the last is finished,
  * which keeps them in order.
  */
-export type Frame = "close" | { readonly stdin: Uint8Array } | { readonly resize: Open };
+export type Frame = "close" | { readonly stdin: Uint8Array } | { readonly resize: open.Open };
 
 const CLOSE = 0;
 const STDIN = 1;
@@ -27,7 +27,7 @@ export function encode(frame: Frame): Uint8Array {
   if ("stdin" in frame) {
     return tagged(STDIN, frame.stdin);
   }
-  return tagged(RESIZE, json(frame.resize));
+  return tagged(RESIZE, open.encode(frame.resize));
 }
 
 /**

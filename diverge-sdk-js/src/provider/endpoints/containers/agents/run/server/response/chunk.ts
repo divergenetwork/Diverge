@@ -37,6 +37,9 @@ import { UserTextContentChunk } from "./user_text_content_chunk.js";
  * That also means variant order here is not load-bearing. Untagged
  * deserialization takes the first variant that matches, and with
  * distinct `type` constants at most one ever can.
+ *
+ * Parsed, a chunk is written as the Rust's serde writes it: see
+ * `written`.
  */
 export const AgenticLoopChunk = z.discriminatedUnion("type", [
   AssistantReasoningChunk,
@@ -55,7 +58,7 @@ export const AgenticLoopChunk = z.discriminatedUnion("type", [
   StructuredDecisionsResponseChunk,
   UsageChunk,
   NotificationChunk,
-]);
+]).overwrite((chunk) => written(chunk) as typeof chunk);
 export type AgenticLoopChunk = z.infer<typeof AgenticLoopChunk>;
 
 /** A `TopLogprob`'s members, in the Rust's order. */

@@ -1,7 +1,7 @@
 // The request's answer.
 
 import { z } from "zod";
-import { ContentBlockSchema } from "@modelcontextprotocol/core";
+import { ContentBlockSchema } from "../../../../../../shared/mcp/rmcp.js";
 import { Creator } from "../../../../../creator/creator.js";
 
 /** The one answer the request got. */

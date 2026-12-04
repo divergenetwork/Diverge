@@ -36,7 +36,7 @@ export function encode(input: Input): Uint8Array {
   if (input === "cancel") {
     return tagged(CANCEL);
   }
-  return "stdin" in input ? tagged(STDIN, input.stdin) : tagged(RESIZE, json(input.resize));
+  return "stdin" in input ? tagged(STDIN, input.stdin) : tagged(RESIZE, json(Open, input.resize));
 }
 
 /** An input out of its payload. */

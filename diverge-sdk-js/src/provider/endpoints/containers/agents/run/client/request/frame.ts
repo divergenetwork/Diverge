@@ -22,7 +22,7 @@ const TAG = 0;
 
 /** The payload: the tag, then the container as JSON. */
 export function encode(frame: Frame): Uint8Array {
-  return tagged(TAG, json(frame));
+  return tagged(TAG, json(Frame, frame));
 }
 
 /** The frame out of its payload: a tag other than this request's is the `unexpected_tag` error. */

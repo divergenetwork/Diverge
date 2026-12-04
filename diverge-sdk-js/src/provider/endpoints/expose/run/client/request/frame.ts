@@ -20,7 +20,7 @@ const TAG = 31;
 
 /** The tag, then the frame as JSON. */
 export function encode(frame: Frame): Uint8Array {
-  return tagged(TAG, json({ path: frame.path }));
+  return tagged(TAG, json(Frame, frame));
 }
 
 /** The request out of its payload. */

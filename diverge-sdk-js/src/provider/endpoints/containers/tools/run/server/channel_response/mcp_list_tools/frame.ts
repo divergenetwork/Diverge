@@ -14,5 +14,5 @@ const ERROR = 1;
 
 /** The tag, then the variant's JSON. */
 export function encode(frame: Frame): Uint8Array {
-  return "error" in frame ? tagged(ERROR, json(rmcp.errorData(frame.error))) : tagged(RESULT, json(rmcp.listToolsResult(frame.result)));
+  return "error" in frame ? tagged(ERROR, json(rmcp.ErrorDataSchema, frame.error)) : tagged(RESULT, json(rmcp.ListToolsResultSchema, frame.result));
 }

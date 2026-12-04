@@ -32,7 +32,7 @@ const ERROR = 1;
 
 /** The tag, and for the error its JSON. */
 export function encode(frame: Frame): Uint8Array {
-  return frame === "serving" ? tagged(SERVING) : tagged(ERROR, json(frame.error));
+  return frame === "serving" ? tagged(SERVING) : tagged(ERROR, json(Error, frame.error));
 }
 
 /** A frame out of its payload. */

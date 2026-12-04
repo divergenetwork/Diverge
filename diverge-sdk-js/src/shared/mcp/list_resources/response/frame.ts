@@ -1,10 +1,9 @@
 // What a `list resources` answers.
 
 import { z } from "zod";
-import { ListResourcesResultSchema } from "@modelcontextprotocol/core";
+import { ListResourcesResultSchema } from "../../rmcp.js";
 import { DecodeError, jsonOf, splitTag } from "../../../../wire/decode.js";
 import { json, tagged } from "../../../../wire/encode.js";
-import * as rmcp from "../../rmcp.js";
 import { ErrorData } from "../../error_data.js";
 
 /**
@@ -31,7 +30,7 @@ const ERROR = 1;
  * a side answering the ask writes.
  */
 export function encode(frame: Frame): Uint8Array {
-  return "result" in frame ? tagged(RESULT, json(rmcp.listResourcesResult(frame.result))) : tagged(ERROR, json(rmcp.errorData(frame.error)));
+  return "result" in frame ? tagged(RESULT, json(ListResourcesResultSchema, frame.result)) : tagged(ERROR, json(ErrorData, frame.error));
 }
 
 /**

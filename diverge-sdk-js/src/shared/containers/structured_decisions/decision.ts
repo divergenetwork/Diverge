@@ -1,7 +1,7 @@
 // One structured decision, as it is handed to an agent.
 
 import { z } from "zod";
-import { ContentBlockSchema } from "@modelcontextprotocol/core";
+import { ContentBlockSchema } from "../../mcp/rmcp.js";
 import { Question } from "./question.js";
 
 /**

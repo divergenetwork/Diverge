@@ -1,7 +1,7 @@
 // An answer to a request.
 
 import { z } from "zod";
-import { ContentBlockSchema } from "@modelcontextprotocol/core";
+import { ContentBlockSchema } from "../../../../../../shared/mcp/rmcp.js";
 import { RequestId } from "../../../id.js";
 
 /** The caller's answer to one request it was sent. */

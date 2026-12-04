@@ -1,9 +1,8 @@
 // What a `list tools` asks.
 
 import type { z } from "zod";
-import { PaginatedRequestParamsSchema } from "@modelcontextprotocol/core";
+import { PaginatedRequestParamsSchema } from "../../rmcp.js";
 import { json } from "../../../../wire/encode.js";
-import * as rmcp from "../../rmcp.js";
 import { jsonOf } from "../../../../wire/decode.js";
 
 /**
@@ -15,7 +14,7 @@ export type Request = z.infer<typeof PaginatedRequestParamsSchema> | null;
 
 /** Its JSON, and nothing in front of it: the tag that says which exchange belongs to whichever frame carries it. */
 export function encode(request: Request): Uint8Array {
-  return json(rmcp.paginatedRequestParams(request));
+  return json(PaginatedRequestParamsSchema.nullable(), request);
 }
 
 /** The request out of its JSON: `null`, no params, or MCP's params, parsed. */

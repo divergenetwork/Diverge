@@ -32,7 +32,7 @@ const ERROR = 1;
 
 /** The frame as its payload. */
 export function encode(frame: Frame): Uint8Array {
-  return frame === "serving" ? Uint8Array.of(SERVING) : tagged(ERROR, json(frame.error));
+  return frame === "serving" ? Uint8Array.of(SERVING) : tagged(ERROR, json(Error, frame.error));
 }
 
 /** A frame out of its payload; a tag that names no variant is the `unexpected_tag` error. */
