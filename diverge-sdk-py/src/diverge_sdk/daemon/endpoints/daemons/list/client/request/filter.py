@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-
 from pydantic import Field
 
 from diverge_sdk._model import Model, is_empty, is_none
+from diverge_sdk.daemon._time import UtcDateTime
 from diverge_sdk.daemon.creator.creator import Creator
 from diverge_sdk.daemon.endpoints.daemons.id import DaemonId
 from diverge_sdk.shared.permission.within import mixed
@@ -25,22 +24,22 @@ class Filter(Model):
     A member that lists candidates matches a daemon that is any one of
     them. An empty list is absent, and matches every daemon."""
 
-    ids: list[DaemonId] = Field(default_factory=list, exclude_if=is_empty)
+    ids: list[DaemonId] = Field(default_factory=list[DaemonId], exclude_if=is_empty)
     """Any one of these IDs."""
-    issuers: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    issuers: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """The remote at any one of these issuers."""
-    creators: list[Creator] = Field(default_factory=list, exclude_if=is_empty)
+    creators: list[Creator] = Field(default_factory=list[Creator], exclude_if=is_empty)
     """Added by any one of these."""
     connected: bool | None = Field(default=None, exclude_if=is_none)
     """Whether this daemon holds a connection to it now: `true`, or none,
     `false`; absent, either."""
-    all_tags: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    all_tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Every one of these among its tags."""
-    any_tags: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    any_tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """At least one of these among its tags."""
-    created_from: datetime | None = Field(default=None, exclude_if=is_none)
+    created_from: UtcDateTime | None = Field(default=None, exclude_if=is_none)
     """Added at or after this."""
-    created_to: datetime | None = Field(default=None, exclude_if=is_none)
+    created_to: UtcDateTime | None = Field(default=None, exclude_if=is_none)
     """Added at or before this."""
 
     def mixed(self) -> str | None:

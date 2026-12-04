@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Annotated
 
 from pydantic import Field
 
 from diverge_sdk._model import Model, is_empty
+from diverge_sdk.daemon._time import UtcDateTime
 from diverge_sdk.daemon.agent_log.identity import Identity
 from diverge_sdk.shared.containers.request.reference import Reference
 
@@ -33,7 +33,7 @@ class Image(Model):
     bytes: Annotated[int, Field(ge=0, le=0xFFFF_FFFF_FFFF_FFFF)]
     """Its size in BYTES: every blob it reaches and its manifests, as the
     provider counts them against the Store's capacity."""
-    created: datetime
+    created: UtcDateTime
     """When the daemon came to own it — the build or the push ended — as the
     provider says: its listing's seconds since the Unix epoch, as an RFC
     3339 timestamp in UTC."""

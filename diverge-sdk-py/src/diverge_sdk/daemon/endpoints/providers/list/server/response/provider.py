@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-
 from typing import Annotated
 
 from pydantic import Field, TypeAdapter
 
 from diverge_sdk._model import Model, is_none
+from diverge_sdk.daemon._time import UtcDateTime
 from diverge_sdk.daemon.creator.creator import Creator
 from diverge_sdk.daemon.endpoints.providers.status import Status
 from diverge_sdk.shared.announcement import Announcement
@@ -49,7 +48,7 @@ class _Tail(Model):
     provider never sees; empty where none was given."""
     tags: list[str]
     """The tags on it, sorted."""
-    created: datetime
+    created: UtcDateTime
     """When the record was made."""
     creator: Creator
     """Who made it."""

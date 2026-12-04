@@ -39,7 +39,7 @@ class Frame(Model):
     """The dial targets that provider may have dialled it at — each a
     `host:port` or a URL, as the provider's configuration writes it.
     Absent, or empty, any, a route the provider did not dial among them."""
-    tags: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """The tags to put on it. Absent, none."""
     relay: Relay | None = Field(default=None, exclude_if=is_none)
     """Served by another daemon: see `Relay`. Absent, served here."""

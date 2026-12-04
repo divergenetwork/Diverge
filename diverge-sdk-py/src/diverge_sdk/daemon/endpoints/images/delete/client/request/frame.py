@@ -23,7 +23,7 @@ class Frame(Model):
     see `Identity`."""
     digest: str
     """The image's manifest digest, `<algorithm>:<hex>`."""
-    platforms: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    platforms: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """The platforms to delete of it: each once, each a platform string such
     as `linux/amd64`. Absent or empty, the whole image. Every one must be
     a platform the daemon holds of the image there, or the delete is

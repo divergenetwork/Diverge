@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-
 from pydantic import Field
 
 from diverge_sdk._model import Model, is_empty, is_none
+from diverge_sdk.daemon._time import UtcDateTime
 from diverge_sdk.daemon.agent_log.identity import Identity
 
 __all__ = ["Filter"]
@@ -28,9 +27,9 @@ class Filter(Model):
 
     providers: list[Identity] = Field(default_factory=list[Identity], exclude_if=is_empty)
     """In the daemon's Store on any one of these providers: see `Identity`."""
-    digests: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    digests: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Any one of these digests, `<algorithm>:<hex>`, on whichever provider."""
-    created_from: datetime | None = Field(default=None, exclude_if=is_none)
+    created_from: UtcDateTime | None = Field(default=None, exclude_if=is_none)
     """The earliest `created` to list, inclusive; absent, no earliest."""
-    created_to: datetime | None = Field(default=None, exclude_if=is_none)
+    created_to: UtcDateTime | None = Field(default=None, exclude_if=is_none)
     """The latest `created` to list, inclusive; absent, no latest."""

@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-
 from pydantic import Field
 
 from diverge_sdk._model import Model, is_none
+from diverge_sdk.daemon._time import UtcDateTime
 from diverge_sdk.daemon.creator.creator import Creator
 from diverge_sdk.daemon.endpoints.providers.ip import Ip
 from diverge_sdk.shared.identity import Identity
@@ -56,7 +55,7 @@ class Daemon(Model):
     Absent, or empty, any, a route the provider did not dial among them."""
     tags: list[str]
     """The tags on it, sorted."""
-    created: datetime
+    created: UtcDateTime
     """When it was added."""
     creator: Creator
     """Who added it."""

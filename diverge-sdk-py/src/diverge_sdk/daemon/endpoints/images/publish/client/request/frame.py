@@ -40,7 +40,7 @@ class Frame(Model):
     """Where it goes: the registry, and the repository path there. See
     `Reference`. The registry is one the provider the publish is done on
     uses."""
-    tags: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """The tags to put on it there, each a tag as a registry takes one: one
     to 128 of letters, digits, `_`, `.` and `-`, the first not `.` or `-`.
     Absent or empty, the image is published by its digest alone."""
