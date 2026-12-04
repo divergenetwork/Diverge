@@ -89,7 +89,7 @@ def py_items():
             for m in re.finditer(r'^([A-Za-z][A-Za-z0-9_]*)\s*(?::[^=\n]*)?=', src, re.M):
                 if m.group(1) != 'TYPE_CHECKING':
                     items[mod].add(m.group(1))
-        for m in re.finditer(r'^from\s+\.([A-Za-z_0-9]+)\s+import\s+\*', src, re.M):
+        for m in re.finditer(r'^\s*from\s+\.([A-Za-z_0-9]+)\s+import\s+\*', src, re.M):
             child = resolve(base, m.group(1))
             if child:
                 walk(child, mod)
