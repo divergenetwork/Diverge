@@ -14,25 +14,30 @@ from pydantic import BaseModel, ConfigDict
 
 __all__ = ["Model", "Strict", "is_none", "is_empty"]
 
-_CONFIG = ConfigDict(
-    serialize_by_alias=True,
-    validate_by_name=True,
-    validate_by_alias=True,
-    ser_json_bytes="base64",
-    val_json_bytes="base64",
-)
-
-
 class Model(BaseModel):
     """A struct whose unknown members are ignored."""
 
-    model_config = ConfigDict(**_CONFIG, extra="ignore")
+    model_config = ConfigDict(
+        serialize_by_alias=True,
+        validate_by_name=True,
+        validate_by_alias=True,
+        ser_json_bytes="base64",
+        val_json_bytes="base64",
+        extra="ignore",
+    )
 
 
 class Strict(BaseModel):
     """A struct whose unknown members are refused: `deny_unknown_fields`."""
 
-    model_config = ConfigDict(**_CONFIG, extra="forbid")
+    model_config = ConfigDict(
+        serialize_by_alias=True,
+        validate_by_name=True,
+        validate_by_alias=True,
+        ser_json_bytes="base64",
+        val_json_bytes="base64",
+        extra="forbid",
+    )
 
 
 def is_none(value: Any) -> bool:
