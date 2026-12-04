@@ -1,6 +1,7 @@
 // One role, as a list reports it.
 
 import { z } from "zod";
+import { UtcDateTime } from "../../../../../time.js";
 import { Creator } from "../../../../../../daemon/creator/creator.js";
 import { Reference } from "../../../../../../daemon/endpoints/accounts/reference.js";
 import { Grant } from "../../../../../../daemon/grant/grant.js";
@@ -23,7 +24,7 @@ export const Role = z.object({
   /** Its tags, sorted bytewise. Absent when empty. */
   tags: z.array(z.string()).optional(),
   /** When the create made it: an RFC 3339 timestamp in UTC. */
-  created: z.iso.datetime({ offset: true }),
+  created: UtcDateTime,
   /** Who created it, the direct maker. */
   creator: Creator,
 });

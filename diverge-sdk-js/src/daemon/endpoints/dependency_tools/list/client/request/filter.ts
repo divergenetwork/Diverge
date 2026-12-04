@@ -1,6 +1,7 @@
 // What narrows a list of dependency tools.
 
 import { z } from "zod";
+import { UtcDateTime } from "../../../../../time.js";
 import { Key } from "../../../../../../shared/permission/dependency_tools/key.js";
 import { Creator } from "../../../../../creator/creator.js";
 import { Owner } from "../../../../../reference/owner.js";
@@ -39,8 +40,8 @@ export const Filter = z.object({
   /** Any one of these among the thing's tags; with `all_tags`, both hold. Absent when empty. */
   any_tags: z.array(z.string()).optional(),
   /** The earliest `created` to list, inclusive; absent, no earliest. */
-  created_from: z.iso.datetime({ offset: true }).optional(),
+  created_from: UtcDateTime.optional(),
   /** The latest `created` to list, inclusive; absent, no latest. */
-  created_to: z.iso.datetime({ offset: true }).optional(),
+  created_to: UtcDateTime.optional(),
 });
 export type Filter = z.infer<typeof Filter>;

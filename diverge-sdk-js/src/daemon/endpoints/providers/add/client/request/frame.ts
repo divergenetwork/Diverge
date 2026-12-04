@@ -25,9 +25,14 @@ import { Relay } from "../../../../../../shared/relay.js";
  *    Absent, `false`.
  */
 export const Frame = z.intersection(
+  z.intersection(
+    z.object({
+      /** The provider, by the identity its token establishes. */
+      identity: Identity,
+    }),
+    Direction,
+  ),
   z.object({
-    /** The provider, by the identity its token establishes. */
-    identity: Identity,
     /** Whether the daemon announces itself on the provider, and with what: rule 1. Required: `false`, `true`, or a text. */
     announcement: Announcement,
     /** Whether the daemon accepts connections from other daemons through the provider: rule 2. Absent, `true`. */
@@ -43,7 +48,6 @@ export const Frame = z.intersection(
     /** Served by another daemon: see `Relay`. Absent, served here. */
     relay: Relay.optional(),
   }),
-  Direction,
 );
 export type Frame = z.infer<typeof Frame>;
 

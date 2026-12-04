@@ -1,6 +1,7 @@
 // One agent, as the daemon lists it.
 
 import { z } from "zod";
+import { UtcDateTime } from "../../../../../time.js";
 import { Creator } from "../../../../../../daemon/creator/creator.js";
 import { Tool } from "../../../../../../daemon/key/tool.js";
 import type { Keyed } from "../../../../../../shared/listing/keyed.js";
@@ -27,15 +28,15 @@ export const Agent = z.object({
   /** Who made it: the client, over an endpoint, or the agent or the tool of the client's that did so through the daemon. One `Creator`, the direct maker; the maker's own maker is on the maker's list item. */
   creator: Creator,
   /** When the create made it. */
-  created: z.iso.datetime({ offset: true }),
+  created: UtcDateTime,
   /** Whether the agent is active now: working, a loop running in it. Whether its container is up is `deployed`. */
   active: z.boolean(),
   /** When that last changed: the time its loop began, if one runs; the time its last loop ended, if not; absent for an agent that has never run a loop. */
-  last_active: z.iso.datetime({ offset: true }).optional(),
+  last_active: UtcDateTime.optional(),
   /** Whether its container is up now (a connected tool: the daemon holds a connect to it). */
   deployed: z.boolean(),
   /** When that last changed; absent for one never deployed. */
-  last_deployed: z.iso.datetime({ offset: true }).optional(),
+  last_deployed: UtcDateTime.optional(),
   /** The provider it is deployed on, or was last; absent for an agent never deployed. See `Provider`. */
   provider: Provider.optional(),
   /** The `logs_index` of its latest log item: how long its log is, and where a read that wants only what comes next starts. `0` for an empty log. */

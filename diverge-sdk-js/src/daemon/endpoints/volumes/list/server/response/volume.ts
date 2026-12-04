@@ -1,6 +1,7 @@
 // One volume, as a provider lists it and the daemon knows it.
 
 import { z } from "zod";
+import { UtcDateTime } from "../../../../../time.js";
 import { Identity } from "../../../../../agent_log/identity.js";
 import { Agent } from "../../../../../../daemon/key/agent.js";
 import { Tool } from "../../../../../../daemon/key/tool.js";
@@ -27,7 +28,7 @@ export const Volume = z.object({
   /** The mode it is in. */
   mode: Mode,
   /** When it came into being, as the provider says: an RFC 3339 timestamp in UTC. */
-  created: z.iso.datetime({ offset: true }),
+  created: UtcDateTime,
   /**
    * Whether the provider provides the volume as it is, as its listing
    * says: `true`, and its size and its mode cannot be edited and it

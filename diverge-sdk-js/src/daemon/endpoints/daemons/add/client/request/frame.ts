@@ -8,13 +8,13 @@ import { Routes } from "../../../routes.js";
 
 /** Ask the daemon to record a remote daemon, the account of ours it is reached as, and the routes it may be reached by. Our identity's issuer must be the remote's. The record's ID is the hash of those, and the answer carries it. */
 export const Frame = z.object({
-  ...Routes.shape,
   /** What it is, in the caller's words. Absent, none. */
   description: z.string().optional(),
   /** The remote daemon, by the identity it answers a handshake as. */
   daemon: Identity,
   /** The identity this daemon presents to it, one of the host's, at the remote's issuer. */
   identity: Identity,
+  ...Routes.shape,
   /** The tags to put on it. Absent, none. */
   tags: z.array(z.string()).optional(),
   /** Served by another daemon: see `Relay`. Absent, served here. */

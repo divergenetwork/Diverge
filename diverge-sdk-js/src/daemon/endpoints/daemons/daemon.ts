@@ -1,6 +1,7 @@
 // One remote daemon's record, as this daemon reports it.
 
 import { z } from "zod";
+import { UtcDateTime } from "../../time.js";
 import { Creator } from "../../creator/creator.js";
 import { DaemonId } from "./id.js";
 import { Routes } from "./routes.js";
@@ -19,17 +20,17 @@ import type { Keyed } from "../../../shared/listing/keyed.js";
 export const Daemon = z.object({
   /** The ID: what it reaches and as whom, hashed. Unique among the records. */
   id: DaemonId,
-  ...Routes.shape,
   /** What it is, in the caller's words; empty where none was given. */
   description: z.string(),
   /** The remote daemon, by the identity it answers as. */
   daemon: Identity,
   /** The identity this daemon presents to it: our account there. */
   identity: Identity,
+  ...Routes.shape,
   /** The tags on it, sorted. */
   tags: z.array(z.string()),
   /** When it was added. */
-  created: z.iso.datetime({ offset: true }),
+  created: UtcDateTime,
   /** Who added it. */
   creator: Creator,
   /** Whether this daemon holds a connection to it now. */

@@ -1,6 +1,7 @@
 // What narrows a list of images.
 
 import { z } from "zod";
+import { UtcDateTime } from "../../../../../time.js";
 import { Identity } from "../../../../../agent_log/identity.js";
 
 /**
@@ -18,8 +19,8 @@ export const Filter = z.object({
   /** Any one of these digests, `<algorithm>:<hex>`, on whichever provider. */
   digests: z.array(z.string()).optional(),
   /** The earliest `created` to list, inclusive; absent, no earliest. */
-  created_from: z.iso.datetime({ offset: true }).optional(),
+  created_from: UtcDateTime.optional(),
   /** The latest `created` to list, inclusive; absent, no latest. */
-  created_to: z.iso.datetime({ offset: true }).optional(),
+  created_to: UtcDateTime.optional(),
 });
 export type Filter = z.infer<typeof Filter>;

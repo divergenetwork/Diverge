@@ -1,6 +1,7 @@
 // One compartment, as a list reports it.
 
 import { z } from "zod";
+import { UtcDateTime } from "../../../../../../time.js";
 import type { Keyed } from "../../../../../../../shared/listing/keyed.js";
 import { Compartment, Kind } from "../../../compartment.js";
 
@@ -18,7 +19,7 @@ export const Listed = z.object({
   /** Its tags, sorted bytewise. Absent when empty. */
   tags: z.array(z.string()).optional(),
   /** Since when it is on record: an RFC 3339 timestamp in UTC. */
-  created: z.iso.datetime({ offset: true }),
+  created: UtcDateTime,
   /** Whether a delete would be allowed now, connections apart. */
   deletable: z.boolean(),
   /** How many connections containers hold through it now. While it is not `0` a delete answers `in_use`. */

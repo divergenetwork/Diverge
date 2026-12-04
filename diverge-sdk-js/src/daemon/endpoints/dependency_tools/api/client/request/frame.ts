@@ -15,9 +15,10 @@ import { Head } from "../../../../../../shared/containers/api/request/head.js";
  * header: the `Caller` as the daemon attests it, set in place of any
  * the request carried.
  */
-export const Frame = Head.extend({
+export const Frame = z.object({
   /** Whose API. */
   dependency: Dependency,
+  ...Head.shape,
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
 });

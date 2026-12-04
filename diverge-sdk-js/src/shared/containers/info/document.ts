@@ -15,8 +15,7 @@ import { StructuredDecisions } from "./structured_decisions.js";
 /**
  * What every document has, whichever of the two it is: the image's
  * own name, what it is in one line, the JSON Schema of its arguments,
- * the memory and the disk a container of it needs, in bytes, and
- * the prose beneath the frontmatter.
+ * and the memory and the disk a container of it needs, in bytes.
  */
 const common = {
   name: Name,
@@ -24,8 +23,10 @@ const common = {
   schema: z.json(),
   memory: z.number().int().nonnegative(),
   disk: z.number().int().nonnegative(),
-  body: z.string(),
 };
+
+/** The prose beneath the frontmatter: every document's last member, as the Rust declares it. */
+const body = z.string();
 
 /**
  * What a tool's document has, and no agent's: the two doors of its
@@ -51,6 +52,7 @@ export const Agent = z
     ...common,
     chat: falseOr(Chat).optional(),
     structured_decisions: falseOr(StructuredDecisions).optional(),
+    body,
   })
   .refine((agent) => typeof agent.chat === "object" || typeof agent.structured_decisions === "object");
 export type Agent = z.infer<typeof Agent>;
@@ -67,9 +69,10 @@ export type Agent = z.infer<typeof Agent>;
 export const Tool = z.strictObject({
   type: z.literal("tool"),
   ...common,
-  ...doors,
   mode: Mode,
   scope: Scope,
+  ...doors,
+  body,
 });
 export type Tool = z.infer<typeof Tool>;
 

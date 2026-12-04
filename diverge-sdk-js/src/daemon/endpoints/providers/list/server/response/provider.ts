@@ -1,6 +1,7 @@
 // One provider, as the daemon reports it.
 
 import { z } from "zod";
+import { UtcDateTime } from "../../../../../time.js";
 import { Creator } from "../../../../../creator/creator.js";
 import { Direction } from "../../../direction.js";
 import { Status } from "../../../status.js";
@@ -19,9 +20,14 @@ import type { Keyed } from "../../../../../../shared/listing/keyed.js";
  * its latest capacity.
  */
 export const Provider = z.intersection(
+  z.intersection(
+    z.object({
+      /** The provider's identity: the `(issuer, subject)` its token establishes in the handshake. */
+      identity: Identity,
+    }),
+    Direction,
+  ),
   z.object({
-    /** The provider's identity: the `(issuer, subject)` its token establishes in the handshake. */
-    identity: Identity,
     /** What the daemon announces itself with on it: the text of the `daemons::announce` the daemon holds open there while connected, by which its `daemons::list` lists the daemon. Absent, the daemon does not announce itself there. */
     announcement: Announcement,
     /** Whether the daemon accepts connections from other daemons through it: holds its `daemons::accept` open while connected. */
@@ -35,7 +41,7 @@ export const Provider = z.intersection(
     /** The tags on it, sorted. */
     tags: z.array(z.string()),
     /** When the record was made. */
-    created: z.string(),
+    created: UtcDateTime,
     /** Who made it. */
     creator: Creator,
     /** Where the daemon stands with it now. */
@@ -43,7 +49,6 @@ export const Provider = z.intersection(
     /** The provider's latest answer to the daemon's `capacity` ask. Absent until it has answered once, and whenever the status is not `connected`. */
     capacity: Capacity.optional(),
   }),
-  Direction,
 );
 export type Provider = z.infer<typeof Provider>;
 

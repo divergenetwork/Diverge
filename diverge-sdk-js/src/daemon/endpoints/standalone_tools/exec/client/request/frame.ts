@@ -11,9 +11,10 @@ import { Request } from "../../../../../../shared/containers/exec/request/reques
  * tool, then the command's own members — `argv`, `cwd`, `env` —
  * as `shared.containers.exec.request.Request` states them.
  */
-export const Frame = Request.extend({
+export const Frame = z.object({
   /** Whose container. */
   tool: Tool,
+  ...Request.shape,
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
 });

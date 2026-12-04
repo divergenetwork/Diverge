@@ -72,7 +72,8 @@ what the CLI prints — never the wire bytes:
 - a `Vec` or a map skipped when empty is `.optional()` too — absent
   means empty, and the schema states the wire, so never `.default([])`;
 - `serde_json::Value` is `z.json()`; `u64` is `z.number().int().nonnegative()`;
-  `DateTime<Utc>` is `z.iso.datetime({ offset: true })`; `IpAddr` is
+  `DateTime<Utc>` is `daemon.time.UtcDateTime`, which writes on parse what
+  chrono writes (UTC, `Z`, 0, 3, 6 or 9 fraction digits); `IpAddr` is
   `z.union([z.ipv4(), z.ipv6()])`; `IndexMap<String, String>` is
   `z.record(z.string(), z.string())`;
 - a generic Rust type is a FUNCTION of its parameter schemas:

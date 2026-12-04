@@ -15,9 +15,10 @@ import { Head } from "../../../../../../shared/containers/frontend/request/head.
  * header: the `Caller` as the daemon attests it, set in place of any
  * the request carried.
  */
-export const Frame = Head.extend({
+export const Frame = z.object({
   /** Whose frontend. */
   tool: Tool,
+  ...Head.shape,
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
 });

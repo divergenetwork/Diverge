@@ -1,6 +1,7 @@
 // What narrows a list of remote daemons' records.
 
 import { z } from "zod";
+import { UtcDateTime } from "../../../../../time.js";
 import { Creator } from "../../../../../creator/creator.js";
 import { DaemonId } from "../../../id.js";
 
@@ -25,8 +26,8 @@ export const Filter = z.object({
   /** At least one of these among its tags. */
   any_tags: z.array(z.string()).optional(),
   /** Added at or after this. */
-  created_from: z.string().optional(),
+  created_from: UtcDateTime.optional(),
   /** Added at or before this. */
-  created_to: z.string().optional(),
+  created_to: UtcDateTime.optional(),
 });
 export type Filter = z.infer<typeof Filter>;

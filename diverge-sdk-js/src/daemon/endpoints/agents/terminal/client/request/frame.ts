@@ -11,9 +11,10 @@ import { Open } from "../../../../../../shared/containers/terminal/open/open.js"
  * own members — `cols`, `rows` — as
  * `shared.containers.terminal.open.Open` states them.
  */
-export const Frame = Open.extend({
+export const Frame = z.object({
   /** Whose container. */
   agent: Agent,
+  ...Open.shape,
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
 });

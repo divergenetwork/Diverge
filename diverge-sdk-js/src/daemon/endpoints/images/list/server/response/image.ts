@@ -1,6 +1,7 @@
 // One image in a Store of the daemon's, as its provider lists it.
 
 import { z } from "zod";
+import { UtcDateTime } from "../../../../../time.js";
 import { Identity } from "../../../../../agent_log/identity.js";
 import { Reference } from "../../../../../../shared/containers/request/reference.js";
 import type { Keyed } from "../../../../../../shared/listing/keyed.js";
@@ -21,7 +22,7 @@ export const Image = z.object({
   /** Its size in BYTES, as the provider counts it against the Store's capacity. */
   bytes: z.number().int().nonnegative(),
   /** When the daemon came to own it, as the provider says: an RFC 3339 timestamp in UTC. */
-  created: z.iso.datetime({ offset: true }),
+  created: UtcDateTime,
   /** The platforms the image's manifest names, in the manifest's order: what the digest is for. */
   manifest_platforms: z.array(z.string()),
   /** The platforms the daemon holds of it on the provider. Equal to `manifest_platforms`, the image is whole. */

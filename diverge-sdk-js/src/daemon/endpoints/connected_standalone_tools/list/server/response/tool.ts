@@ -1,6 +1,7 @@
 // One connected tool, as the daemon holds it.
 
 import { z } from "zod";
+import { UtcDateTime } from "../../../../../time.js";
 import { Creator } from "../../../../../../daemon/creator/creator.js";
 import { Agent } from "../../../../../../daemon/key/agent.js";
 import { RemoteTool } from "../../../../../../daemon/reference/remote_tool.js";
@@ -29,15 +30,15 @@ export const ConnectedStandaloneTool = z.object({
   /** Who made it: the client, over an endpoint, or the agent or the tool of the client's that did so through the daemon. One `Creator`, the direct maker. */
   creator: Creator,
   /** When the create made it. */
-  created: z.iso.datetime({ offset: true }),
+  created: UtcDateTime,
   /** Whether the tool is active now: a call or a read the daemon routed into it in flight. Whether its connect is held is `deployed`. */
   active: z.boolean(),
   /** When that last changed; absent for a tool never asked. */
-  last_active: z.iso.datetime({ offset: true }).optional(),
+  last_active: UtcDateTime.optional(),
   /** Whether it is deployed now: the daemon holds the other daemon's connect on it. */
   deployed: z.boolean(),
   /** When that last changed; absent for one never deployed. */
-  last_deployed: z.iso.datetime({ offset: true }).optional(),
+  last_deployed: UtcDateTime.optional(),
   /** The agents it is attached to directly, by `attach_agent_instance`, each by its `key`, in the order they were attached. Absent when empty. */
   attached_agent_instances: z.array(Agent).optional(),
   /** The agent templates it is attached to, by `attach_agent_template`, each by its id, in the order they were attached. Absent when empty. */
