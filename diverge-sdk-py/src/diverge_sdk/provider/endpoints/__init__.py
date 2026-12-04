@@ -107,6 +107,7 @@ if TYPE_CHECKING:
         volumes as volumes,
     )
 
-__getattr__, __dir__ = submodules(
-    __name__, ("capacity", "containers", "daemons", "expose", "images", "info", "volumes")
-)
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(
+        __name__, ("capacity", "containers", "daemons", "expose", "images", "info", "volumes")
+    )

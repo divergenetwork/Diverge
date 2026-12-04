@@ -37,4 +37,5 @@ if TYPE_CHECKING:
         upload as upload,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("cancel", "one_shot", "pending", "stream", "upload"))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("cancel", "one_shot", "pending", "stream", "upload"))

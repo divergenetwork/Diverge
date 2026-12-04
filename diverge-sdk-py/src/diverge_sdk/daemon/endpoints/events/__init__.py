@@ -49,4 +49,5 @@ if TYPE_CHECKING:
         list as list,
     )
 
-__getattr__, __dir__ = submodules(__name__, ('list', ))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ('list', ))

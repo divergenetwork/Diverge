@@ -72,4 +72,5 @@ if TYPE_CHECKING:
         message as message,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("accept", "announce", "connect", "list", "listen", "message"))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("accept", "announce", "connect", "list", "listen", "message"))

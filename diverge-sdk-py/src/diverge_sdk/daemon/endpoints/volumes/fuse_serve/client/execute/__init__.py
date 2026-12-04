@@ -9,7 +9,6 @@ channels byte for byte."""
 
 from typing import TypeAlias
 
-from diverge_sdk._lazy import submodules
 from diverge_sdk.provider.endpoints.volumes.fuse_serve.client.execute import AskError as _AskError
 from diverge_sdk.provider.endpoints.volumes.fuse_serve.client.execute import End as _End
 from diverge_sdk.provider.endpoints.volumes.fuse_serve.client.execute import ExecuteHandle as _ExecuteHandle
@@ -26,5 +25,3 @@ End: TypeAlias = _End
 
 AskError = _AskError
 """An ask a served scope could not carry: the provider scope's own."""
-
-__getattr__, __dir__ = submodules(__name__, ())

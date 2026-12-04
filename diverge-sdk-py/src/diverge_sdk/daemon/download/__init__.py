@@ -6,8 +6,4 @@ asked for, so that a reader writes every chunk at its destination joined
 with the chunk's path and needs no other state. The chunk is one shape
 for all, defined here and wrapped by each family's response frame."""
 
-from diverge_sdk._lazy import submodules
-
 from .chunk import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

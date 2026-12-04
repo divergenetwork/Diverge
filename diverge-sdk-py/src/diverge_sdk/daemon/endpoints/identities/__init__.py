@@ -32,4 +32,5 @@ if TYPE_CHECKING:
         untag as untag,
     )
 
-__getattr__, __dir__ = submodules(__name__, ('get', 'list', 'login', 'tag', 'untag', ))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ('get', 'list', 'login', 'tag', 'untag', ))

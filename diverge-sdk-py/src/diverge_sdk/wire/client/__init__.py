@@ -50,6 +50,7 @@ if TYPE_CHECKING:
         socket_handle as socket_handle,
     )
 
-__getattr__, __dir__ = submodules(
-    __name__, ("channel", "dial", "handle", "registration", "router", "scope", "socket_handle")
-)
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(
+        __name__, ("channel", "dial", "handle", "registration", "router", "scope", "socket_handle")
+    )

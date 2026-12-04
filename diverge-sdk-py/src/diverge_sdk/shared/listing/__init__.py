@@ -12,10 +12,6 @@ from another by its `Keyed` key, which each listed record states for
 itself, beside its definition.
 """
 
-from diverge_sdk._lazy import submodules
-
 from .change import *  # noqa: F403
 from .keyed import *  # noqa: F403
 from .listing import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

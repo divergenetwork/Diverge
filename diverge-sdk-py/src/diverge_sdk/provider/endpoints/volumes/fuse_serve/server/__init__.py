@@ -11,4 +11,5 @@ if TYPE_CHECKING:
         channel_response as channel_response,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("response", "channel_response"))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("response", "channel_response"))

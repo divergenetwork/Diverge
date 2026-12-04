@@ -93,4 +93,5 @@ from .verify import *
 if TYPE_CHECKING:
     from . import verify as verify
 
-__getattr__, __dir__ = submodules(__name__, ("verify",))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("verify",))

@@ -19,11 +19,7 @@ create gave one. A connected tool makes nothing and is never a creator.
 Every list narrows by creator: a request naming creators matches what
 was made by any one of them, directly."""
 
-from diverge_sdk._lazy import submodules
-
 from .agent import *  # noqa: F403
 from .client import *  # noqa: F403
 from .tool import *  # noqa: F403
 from .creator import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

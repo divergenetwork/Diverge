@@ -19,4 +19,5 @@ if TYPE_CHECKING:
         server as server,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("client", "server",))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("client", "server",))

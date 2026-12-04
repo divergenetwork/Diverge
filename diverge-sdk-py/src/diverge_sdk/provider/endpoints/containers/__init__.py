@@ -72,4 +72,5 @@ if TYPE_CHECKING:
         tools as tools,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("agents", "client", "fuse_serve", "tools"))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("agents", "client", "fuse_serve", "tools"))

@@ -32,8 +32,6 @@ of its own. The executors under `provider.endpoints.containers` read
 every ask off the scope, decode it, and answer it on a task of its own
 through these."""
 
-from diverge_sdk._lazy import submodules
-
 from .acceptor import *  # noqa: F403
 from .answerers import *  # noqa: F403
 from .daemon import *  # noqa: F403
@@ -42,5 +40,3 @@ from .mcp_server import *  # noqa: F403
 from .oci_store import *  # noqa: F403
 from .postgres_dialer import *  # noqa: F403
 from .registrar import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

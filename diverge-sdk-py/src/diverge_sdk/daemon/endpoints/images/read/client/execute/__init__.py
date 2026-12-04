@@ -8,8 +8,6 @@ ask, and the cancel.
 Its own files are flattened into it, so everything is named through
 this module and not through the file it lives in."""
 
-from diverge_sdk._lazy import submodules
-
 from diverge_sdk.provider.endpoints.images.read.client.execute import execute_handle as _source
 
 from .error import *  # noqa: F403
@@ -28,5 +26,3 @@ type, which only a daemon's scope has more than the end of."""
 
 End = _source.End
 """How a held scope ended: the provider scope's own."""
-
-__getattr__, __dir__ = submodules(__name__, ())

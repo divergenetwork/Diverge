@@ -20,9 +20,5 @@ dependencies. A dependency's own container is a tool container,
 registered like any other.
 """
 
-from diverge_sdk._lazy import submodules
-
 from .mount import *  # noqa: F403
 from .template import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

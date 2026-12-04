@@ -23,11 +23,7 @@ as `logs` subjects of their own; a tool's commands go into its
    through.
 5. A request the daemon could not read is not kept."""
 
-from diverge_sdk._lazy import submodules
-
 from .command import *  # noqa: F403
 from .item import *  # noqa: F403
 from .item_type import *  # noqa: F403
 from .item_wrapper import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

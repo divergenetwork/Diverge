@@ -12,4 +12,5 @@ if TYPE_CHECKING:
         execute as execute,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("request", "channel_request", "execute"))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("request", "channel_request", "execute"))

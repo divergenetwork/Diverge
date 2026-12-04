@@ -22,4 +22,5 @@ if TYPE_CHECKING:
         request as request,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("channel_request", "request",))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("channel_request", "request",))

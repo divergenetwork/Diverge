@@ -291,24 +291,25 @@ if TYPE_CHECKING:
         volumes as volumes,
     )
 
-__getattr__, __dir__ = submodules(
-    __name__,
-    (
-        "accounts",
-        "agents",
-        "connected_standalone_tools",
-        "daemons",
-        "dependency_tools",
-        "events",
-        "identities",
-        "images",
-        "info",
-        "logs",
-        "postgres",
-        "providers",
-        "requests",
-        "roles",
-        "standalone_tools",
-        "volumes",
-    ),
-)
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(
+        __name__,
+        (
+            "accounts",
+            "agents",
+            "connected_standalone_tools",
+            "daemons",
+            "dependency_tools",
+            "events",
+            "identities",
+            "images",
+            "info",
+            "logs",
+            "postgres",
+            "providers",
+            "requests",
+            "roles",
+            "standalone_tools",
+            "volumes",
+        ),
+    )

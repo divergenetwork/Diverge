@@ -11,10 +11,6 @@ are the providers', and the providers grant makes and tags them.
 Its own files are flattened into it, so everything is named through this
 module and not through the file it lives in."""
 
-from diverge_sdk._lazy import submodules
-
 from .listed import *  # noqa: F403
 from .over import *  # noqa: F403
 from .permission import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

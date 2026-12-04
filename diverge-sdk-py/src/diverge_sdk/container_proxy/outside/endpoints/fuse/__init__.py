@@ -15,4 +15,5 @@ if TYPE_CHECKING:
         mount as mount,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("mount",))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("mount",))

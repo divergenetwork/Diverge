@@ -65,11 +65,12 @@ if TYPE_CHECKING:
         write_path as write_path,
     )
 
-__getattr__, __dir__ = submodules(
-    __name__,
-    (
-        'api', 'daemon', 'dependencies', 'enqueue', 'exec', 'filetree', 'frontend', 'fuse', 'fuse_mount',
-        'icon', 'info', 'oci', 'postgres', 'read', 'registration', 'request', 'response',
-        'structured_decisions', 'terminal', 'transfer', 'usage', 'write_bytes', 'write_path',
-    ),
-)
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(
+        __name__,
+        (
+            'api', 'daemon', 'dependencies', 'enqueue', 'exec', 'filetree', 'frontend', 'fuse', 'fuse_mount',
+            'icon', 'info', 'oci', 'postgres', 'read', 'registration', 'request', 'response',
+            'structured_decisions', 'terminal', 'transfer', 'usage', 'write_bytes', 'write_path',
+        ),
+    )

@@ -27,12 +27,8 @@ The rules:
    `inactive` stretches, `undeployed`, and again for the next run. A run
    that never came up keeps an `error` and no `deployed`."""
 
-from diverge_sdk._lazy import submodules
-
 from .cause import *  # noqa: F403
 from .provider import *  # noqa: F403
 from .reason import *  # noqa: F403
 from .deployed import *  # noqa: F403
 from .undeployed import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

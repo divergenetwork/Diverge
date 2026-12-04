@@ -10,4 +10,5 @@ if TYPE_CHECKING:
         content as content,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("content",))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("content",))

@@ -48,4 +48,5 @@ if TYPE_CHECKING:
         listen as listen,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("create", "listen",))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("create", "listen",))

@@ -75,4 +75,5 @@ if TYPE_CHECKING:
         refusal as refusal,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("create", "create_capacity", "delete", "edit", "edit_capacity", "filetree", "list", "read", "fuse_serve", "stat", "write", "names", "refusal"))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("create", "create_capacity", "delete", "edit", "edit_capacity", "filetree", "list", "read", "fuse_serve", "stat", "write", "names", "refusal"))

@@ -19,4 +19,5 @@ if TYPE_CHECKING:
         prove as prove,
     )
 
-__getattr__, __dir__ = submodules(__name__, ('blob', 'has', 'manifest', 'prove', ))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ('blob', 'has', 'manifest', 'prove', ))

@@ -32,4 +32,5 @@ if TYPE_CHECKING:
         session as session,
     )
 
-__getattr__, __dir__ = submodules(__name__, ('input', 'open', 'output', 'session', ))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ('input', 'open', 'output', 'session', ))

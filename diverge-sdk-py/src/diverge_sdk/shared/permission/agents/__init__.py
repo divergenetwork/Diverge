@@ -9,13 +9,9 @@ of either, or of tagging. The daemon's grants over agents are made of
 the same `Make` and `Over`, and reach by a filter: the word `attached`
 and the list of agents are declared grants', here, and no role's."""
 
-from diverge_sdk._lazy import submodules
-
 from .key import *  # noqa: F403
 from .listed import *  # noqa: F403
 from .make import *  # noqa: F403
 from .over import *  # noqa: F403
 from .within import *  # noqa: F403
 from .permission import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

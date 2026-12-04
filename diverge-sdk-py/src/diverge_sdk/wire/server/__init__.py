@@ -40,6 +40,7 @@ if TYPE_CHECKING:
         verdict as verdict,
     )
 
-__getattr__, __dir__ = submodules(
-    __name__, ("answer", "answers", "channel", "listen", "received", "scope_handle", "session", "verdict")
-)
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(
+        __name__, ("answer", "answers", "channel", "listen", "received", "scope_handle", "session", "verdict")
+    )

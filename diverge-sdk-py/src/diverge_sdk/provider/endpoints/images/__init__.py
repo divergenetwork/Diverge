@@ -44,4 +44,5 @@ if TYPE_CHECKING:
         refusal as refusal,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("build", "delete", "list", "merge", "publish", "read", "push", "stat", "refusal"))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("build", "delete", "list", "merge", "publish", "read", "push", "stat", "refusal"))

@@ -10,8 +10,4 @@ is from the container's root.
 can also fail and a filetree cannot: what a change to a tree looks like
 is shared, and what can go wrong watching one belongs to this scope."""
 
-from diverge_sdk._lazy import submodules
-
 from .frame import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

@@ -31,4 +31,5 @@ if TYPE_CHECKING:
         message as message,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("list", "listen", "message",))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("list", "listen", "message",))

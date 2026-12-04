@@ -60,26 +60,27 @@ if TYPE_CHECKING:
         usage as usage,
     )
 
-__getattr__, __dir__ = submodules(
-    __name__,
-    (
-        "agent_log",
-        "client",
-        "command_log",
-        "create",
-        "creator",
-        "download",
-        "endpoints",
-        "expose",
-        "grant",
-        "key",
-        "lifecycle",
-        "link",
-        "patch",
-        "reference",
-        "template",
-        "tool_log",
-        "transfer",
-        "usage",
-    ),
-)
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(
+        __name__,
+        (
+            "agent_log",
+            "client",
+            "command_log",
+            "create",
+            "creator",
+            "download",
+            "endpoints",
+            "expose",
+            "grant",
+            "key",
+            "lifecycle",
+            "link",
+            "patch",
+            "reference",
+            "template",
+            "tool_log",
+            "transfer",
+            "usage",
+        ),
+    )

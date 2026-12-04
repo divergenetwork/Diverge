@@ -48,4 +48,5 @@ if TYPE_CHECKING:
         session as session,
     )
 
-__getattr__, __dir__ = submodules(__name__, ('attestation', 'call_tool', 'close_session', 'list_resources', 'list_tools', 'notifications', 'read_resource', 'session', ))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ('attestation', 'call_tool', 'close_session', 'list_resources', 'list_tools', 'notifications', 'read_resource', 'session', ))

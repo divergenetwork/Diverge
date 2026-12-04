@@ -75,8 +75,6 @@ drawn under:
 hands the connection back, sealed, as a `Handshook`.
 """
 
-from diverge_sdk._lazy import submodules
-
 from .accept import *  # noqa: F403
 from .authenticator import *  # noqa: F403
 from .connect import *  # noqa: F403
@@ -84,5 +82,3 @@ from .error import *  # noqa: F403
 from .handshook import *  # noqa: F403
 from .peer import *  # noqa: F403
 from .thumbprint import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

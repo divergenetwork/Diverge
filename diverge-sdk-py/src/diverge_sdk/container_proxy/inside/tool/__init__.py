@@ -29,7 +29,3 @@ kept while its transport lives, and every notification the server sends
 is heard by that client and fanned out to whoever asked. Nothing of the
 server's is otherwise kept, and the provider's caller speaks to it in
 MCP's own vocabulary."""
-
-from diverge_sdk._lazy import submodules
-
-__getattr__, __dir__ = submodules(__name__, ())

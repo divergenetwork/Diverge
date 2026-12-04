@@ -53,8 +53,9 @@ if TYPE_CHECKING:
 # `Daemon` is the family's record, flattened as the Rust flattens it,
 # but read when first named: its creator's key names a daemon by its
 # id, from this package, so loading it with the package is a cycle.
-__getattr__, __dir__ = submodules(
-    __name__,
-    ("add", "delete", "edit", "get", "list", "tag", "untag",),
-    {"Daemon": "daemon", "key": "daemon"},
-)
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(
+        __name__,
+        ("add", "delete", "edit", "get", "list", "tag", "untag",),
+        {"Daemon": "daemon", "key": "daemon"},
+    )

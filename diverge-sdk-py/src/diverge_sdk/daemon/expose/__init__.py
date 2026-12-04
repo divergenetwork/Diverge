@@ -29,10 +29,6 @@ answer. The rules:
 9. **A tool that is not exposed has failed**: made, edited, started and
    served only where every exposure of its is open."""
 
-from diverge_sdk._lazy import submodules
-
 from .door import *  # noqa: F403
 from .expose import *  # noqa: F403
 from .exposure import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

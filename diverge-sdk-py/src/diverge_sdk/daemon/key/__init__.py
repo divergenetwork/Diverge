@@ -10,10 +10,6 @@ agent, or everyone); each carries its name beside, when it has one, for
 a reader. The agents list names a tool's attachments this way and the
 tools lists an agent's, and a `creator` names a maker the same way."""
 
-from diverge_sdk._lazy import submodules
-
 from .agent import *  # noqa: F403
 from .owner import *  # noqa: F403
 from .tool import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

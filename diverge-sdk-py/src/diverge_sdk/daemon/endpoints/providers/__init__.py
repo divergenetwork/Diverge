@@ -77,4 +77,5 @@ if TYPE_CHECKING:
         untag as untag,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("add", "daemons", "delete", "disable", "edit", "enable", "get", "list", "tag", "untag",))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("add", "daemons", "delete", "disable", "edit", "enable", "get", "list", "tag", "untag",))

@@ -7,9 +7,5 @@ wire a bare array of the `Action`s held,
 whole of it, as it is for a making action. `Permission` is that array as
 a type."""
 
-from diverge_sdk._lazy import submodules
-
 from .action import *  # noqa: F403
 from .permission import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

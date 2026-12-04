@@ -21,10 +21,6 @@ each is answered with one `Frame`. The rules, the same for all eight:
 6. **The `usage` action** of the thing's kind of grant allows both
    questions."""
 
-from diverge_sdk._lazy import submodules
-
 from diverge_sdk.shared.containers.usage.response.usage import Usage as Usage
 
 from .frame import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

@@ -14,8 +14,6 @@ in flight. `ItemWrapper` is one entry, `Item` what it holds, and
 `ItemType` the kinds by name. It is read by `logs`, the subject a
 standalone tool or a dependency tool."""
 
-from diverge_sdk._lazy import submodules
-
 from .call import *  # noqa: F403
 from .call_error import *  # noqa: F403
 from .call_interrupted import *  # noqa: F403
@@ -29,5 +27,3 @@ from .read_result import *  # noqa: F403
 from .item import *  # noqa: F403
 from .item_type import *  # noqa: F403
 from .item_wrapper import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

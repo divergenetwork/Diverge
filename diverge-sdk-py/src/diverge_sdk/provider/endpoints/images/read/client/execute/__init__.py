@@ -20,4 +20,5 @@ if TYPE_CHECKING:
         answered as answered,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("answered",))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("answered",))

@@ -17,8 +17,6 @@ provider, `Active` and `Inactive` again, and `Undeployed`. `Provider` is
 what a deployment says of the provider, and `Identity` is who it is.
 `ItemType` names the kinds."""
 
-from diverge_sdk._lazy import submodules
-
 from diverge_sdk.daemon.lifecycle.provider import Provider as Provider
 from diverge_sdk.daemon.lifecycle.reason import Reason as Reason
 
@@ -36,5 +34,3 @@ from .user_structured_decisions import *  # noqa: F403
 from .item import *  # noqa: F403
 from .item_type import *  # noqa: F403
 from .item_wrapper import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

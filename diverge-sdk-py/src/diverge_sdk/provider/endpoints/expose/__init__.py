@@ -47,4 +47,5 @@ if TYPE_CHECKING:
         url as url,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("path", "run", "url"))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("path", "run", "url"))

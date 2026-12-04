@@ -17,10 +17,6 @@ cannot be schemed. A patch names one place by a pointer
 says what happens there, in a form every client and every schema can
 read."""
 
-from diverge_sdk._lazy import submodules
-
 from .operation import *  # noqa: F403
 from .error import *  # noqa: F403
 from .apply import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

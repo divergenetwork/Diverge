@@ -5,8 +5,4 @@ a body piece of at most `CHUNK_SIZE`, appended to the pieces before it,
 or an error that abandons that file. A file of zero bytes is one empty
 piece. The channel's finish is the end of the file."""
 
-from diverge_sdk._lazy import submodules
-
 from .frame import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

@@ -21,4 +21,5 @@ if TYPE_CHECKING:
         outside as outside,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("inside", "outside"))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("inside", "outside"))

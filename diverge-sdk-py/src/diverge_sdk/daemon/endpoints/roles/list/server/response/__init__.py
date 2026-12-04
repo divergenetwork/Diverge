@@ -5,10 +5,5 @@ that the list is whole, forbidden, or a failure.
 to be listed, changes, or goes, the word, forbidden, or a failure.
 `Role` is what one role is."""
 
-
-from diverge_sdk._lazy import submodules
-
 from .role import *  # noqa: F403
 from .frame import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

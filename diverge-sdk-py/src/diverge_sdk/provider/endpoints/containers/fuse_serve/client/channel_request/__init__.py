@@ -8,7 +8,6 @@ very frame, so a caller bridging a mount to a container forwards each
 ask as it is, exactly as it would to a volume: `Path`, `Read`, `Write`,
 `Rename`, `Truncate` and `Setattr` are theirs."""
 
-from diverge_sdk._lazy import submodules
 from diverge_sdk.container_proxy.outside.endpoints.fuse.mount.server.channel_request import (
     Path as Path,
     Read as Read,
@@ -19,5 +18,3 @@ from diverge_sdk.container_proxy.outside.endpoints.fuse.mount.server.channel_req
 )
 
 from .frame import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

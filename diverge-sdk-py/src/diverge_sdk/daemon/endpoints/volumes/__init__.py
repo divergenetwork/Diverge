@@ -71,4 +71,5 @@ if TYPE_CHECKING:
         upload as upload,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("create", "delete", "download", "edit", "filetree", "fuse_serve", "get", "list", "stat", "tag", "transfer", "untag", "upload",))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("create", "delete", "download", "edit", "filetree", "fuse_serve", "get", "list", "stat", "tag", "transfer", "untag", "upload",))

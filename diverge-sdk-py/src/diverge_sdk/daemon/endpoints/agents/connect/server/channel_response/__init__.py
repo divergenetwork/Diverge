@@ -21,4 +21,5 @@ if TYPE_CHECKING:
         mcp_read_resource as mcp_read_resource,
     )
 
-__getattr__, __dir__ = submodules(__name__, ('mcp_call_tool', 'mcp_list_resources', 'mcp_list_tools', 'mcp_notifications', 'mcp_read_resource', ))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ('mcp_call_tool', 'mcp_list_resources', 'mcp_list_tools', 'mcp_notifications', 'mcp_read_resource', ))

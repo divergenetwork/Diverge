@@ -45,4 +45,5 @@ if TYPE_CHECKING:
         untag as untag,
     )
 
-__getattr__, __dir__ = submodules(__name__, ('attach_agent_instance', 'attach_agent_template', 'create', 'delete', 'detach_agent_instance', 'detach_agent_template', 'disk_usage', 'edit', 'get', 'list', 'memory_usage', 'tag', 'untag', ))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ('attach_agent_instance', 'attach_agent_template', 'create', 'delete', 'detach_agent_instance', 'detach_agent_template', 'disk_usage', 'edit', 'get', 'list', 'memory_usage', 'tag', 'untag', ))

@@ -27,7 +27,8 @@ if TYPE_CHECKING:
         write_path as write_path,
     )
 
-__getattr__, __dir__ = submodules(
-    __name__,
-    ("daemon", "enqueue", "exec", "filetree", "fuse_mount", "postgres", "read", "transfer", "write_path"),
-)
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(
+        __name__,
+        ("daemon", "enqueue", "exec", "filetree", "fuse_mount", "postgres", "read", "transfer", "write_path"),
+    )

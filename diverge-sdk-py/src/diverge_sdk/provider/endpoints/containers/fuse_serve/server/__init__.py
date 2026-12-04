@@ -27,4 +27,5 @@ if TYPE_CHECKING:
         response as response,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("channel_response", "response"))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("channel_response", "response"))

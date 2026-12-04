@@ -49,4 +49,5 @@ if TYPE_CHECKING:
         relay as relay,
     )
 
-__getattr__, __dir__ = submodules(__name__, ('announcement', 'base64', 'canonical', 'containers', 'daemons', 'description', 'error', 'filetree', 'listing', 'mcp', 'nullable', 'permission', 'platform', 'relay', ))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ('announcement', 'base64', 'canonical', 'containers', 'daemons', 'description', 'error', 'filetree', 'listing', 'mcp', 'nullable', 'permission', 'platform', 'relay', ))

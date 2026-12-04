@@ -18,8 +18,6 @@ from here.
 Its own files are flattened into it, so everything is named through
 this module and not through the file it lives in."""
 
-from diverge_sdk._lazy import submodules
-
 from .assistant_audio_content_chunk import *  # noqa: F403
 from .assistant_image_content_chunk import *  # noqa: F403
 from .assistant_reasoning_chunk import *  # noqa: F403
@@ -41,5 +39,3 @@ from .user_resource_chunk import *  # noqa: F403
 from .user_resource_link_chunk import *  # noqa: F403
 from .user_structured_decisions_chunk import *  # noqa: F403
 from .user_text_content_chunk import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

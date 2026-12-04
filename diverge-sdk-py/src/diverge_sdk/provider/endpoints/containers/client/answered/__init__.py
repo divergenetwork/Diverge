@@ -7,8 +7,6 @@ of an MCP session. The answers each family envelopes in a type of its
 own (`filetree`, `read`, `write_path`, `transfer`, `exec`) have their
 readings beside that family's `execute`."""
 
-from diverge_sdk._lazy import submodules
-
 from .answered import *  # noqa: F403
 from .daemon import *  # noqa: F403
 from .enqueue import *  # noqa: F403
@@ -23,5 +21,3 @@ from .mcp_read_resource import *  # noqa: F403
 from .postgres import *  # noqa: F403
 from .terminal import *  # noqa: F403
 from .usage import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

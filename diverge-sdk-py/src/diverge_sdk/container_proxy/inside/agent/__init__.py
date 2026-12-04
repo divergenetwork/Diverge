@@ -82,4 +82,5 @@ if TYPE_CHECKING:
         run as run,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("enqueue", "run"))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("enqueue", "run"))

@@ -6,10 +6,6 @@ index, who made it, whether it is active and deployed, the agents and
 templates it is attached to, and its tags); `Key` is what tells one from
 another."""
 
-from diverge_sdk._lazy import submodules
-
 from .frame import *  # noqa: F403
 from .key import *  # noqa: F403
 from .tool import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

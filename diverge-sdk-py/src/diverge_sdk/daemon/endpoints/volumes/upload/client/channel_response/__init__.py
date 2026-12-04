@@ -7,8 +7,4 @@ content ask, which is the same exchange: a body piece of at most
 abandons that file. A file of zero bytes is one empty piece. The
 channel's finish is the end of the file."""
 
-from diverge_sdk._lazy import submodules
-
 from .frame import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

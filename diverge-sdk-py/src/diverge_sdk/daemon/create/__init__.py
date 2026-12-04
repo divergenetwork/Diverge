@@ -7,8 +7,4 @@ create flattens it into its own request beside the one thing that is the
 family's (the name), so that the two requests are the same shape member
 for member on the wire, and a reader of one has read the other."""
 
-from diverge_sdk._lazy import submodules
-
 from .inner import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

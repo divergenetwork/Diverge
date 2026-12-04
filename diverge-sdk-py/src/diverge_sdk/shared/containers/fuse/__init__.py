@@ -146,4 +146,5 @@ if TYPE_CHECKING:
         write as write,
     )
 
-__getattr__, __dir__ = submodules(__name__, ('ack', 'list', 'mkdir', 'read', 'remove', 'rename', 'setattr', 'stat', 'truncate', 'write', ))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ('ack', 'list', 'mkdir', 'read', 'remove', 'rename', 'setattr', 'stat', 'truncate', 'write', ))

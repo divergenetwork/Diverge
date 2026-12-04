@@ -39,19 +39,20 @@ if TYPE_CHECKING:
         server as server,
     )
 
-__getattr__, __dir__ = submodules(
-    __name__,
-    (
-        "cancel",
-        "client",
-        "connection",
-        "credit",
-        "decode",
-        "encode",
-        "frame",
-        "handshake",
-        "postcard",
-        "seal",
-        "server",
-    ),
-)
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(
+        __name__,
+        (
+            "cancel",
+            "client",
+            "connection",
+            "credit",
+            "decode",
+            "encode",
+            "frame",
+            "handshake",
+            "postcard",
+            "seal",
+            "server",
+        ),
+    )

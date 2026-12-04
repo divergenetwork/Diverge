@@ -7,9 +7,4 @@ be listed or its count changes, the word, forbidden, or a failure.
 What one event is, is the family's: see
 `events`."""
 
-
-from diverge_sdk._lazy import submodules
-
 from .frame import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

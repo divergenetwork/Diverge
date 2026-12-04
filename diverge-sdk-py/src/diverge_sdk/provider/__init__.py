@@ -33,4 +33,5 @@ if TYPE_CHECKING:
         endpoints as endpoints,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("client", "endpoints"))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("client", "endpoints"))

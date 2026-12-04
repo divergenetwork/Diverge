@@ -37,18 +37,19 @@ if TYPE_CHECKING:
         wire as wire,
     )
 
-__getattr__, __dir__ = submodules(
-    __name__,
-    (
-        "wire",
-        "shared",
-        "daemon",
-        "provider",
-        "container_proxy",
-        "identities",
-        "identity_diverge_network",
-        "file_lock",
-        "process",
-        "postgres_supervisor",
-    ),
-)
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(
+        __name__,
+        (
+            "wire",
+            "shared",
+            "daemon",
+            "provider",
+            "container_proxy",
+            "identities",
+            "identity_diverge_network",
+            "file_lock",
+            "process",
+            "postgres_supervisor",
+        ),
+    )

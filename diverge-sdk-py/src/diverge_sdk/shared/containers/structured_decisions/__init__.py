@@ -23,12 +23,8 @@ them; the question kinds are `NoulVariant`, `ChoiceVariant` and
 `ScoreVariant`.
 """
 
-from diverge_sdk._lazy import submodules
-
 from .answer import *  # noqa: F403
 from .choice_option import *  # noqa: F403
 from .decision import *  # noqa: F403
 from .question import *  # noqa: F403
 from .validate import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

@@ -23,4 +23,5 @@ if TYPE_CHECKING:
         json as json,
     )
 
-__getattr__, __dir__ = submodules(__name__, ('json', ))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ('json', ))

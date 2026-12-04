@@ -29,21 +29,22 @@ if TYPE_CHECKING:
         write_path as write_path,
     )
 
-__getattr__, __dir__ = submodules(
-    __name__,
-    (
-        "exec",
-        "filetree",
-        "fuse_mount",
-        "mcp_call_tool",
-        "mcp_list_resources",
-        "mcp_list_tools",
-        "mcp_notifications",
-        "mcp_read_resource",
-        "daemon",
-        "postgres",
-        "read",
-        "transfer",
-        "write_path",
-    ),
-)
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(
+        __name__,
+        (
+            "exec",
+            "filetree",
+            "fuse_mount",
+            "mcp_call_tool",
+            "mcp_list_resources",
+            "mcp_list_tools",
+            "mcp_notifications",
+            "mcp_read_resource",
+            "daemon",
+            "postgres",
+            "read",
+            "transfer",
+            "write_path",
+        ),
+    )

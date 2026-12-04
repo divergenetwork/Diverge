@@ -11,13 +11,9 @@ a template and a tool name their image by (a digest, and the
 `Reference`s under which its bytes may be fetched). The daemon's own
 definitions, not the provider's container request."""
 
-from diverge_sdk._lazy import submodules
-
 from .frame import *  # noqa: F403
 from .fuse_mount import *  # noqa: F403
 from .image import *  # noqa: F403
 from .provider import *  # noqa: F403
 from .reference import *  # noqa: F403
 from .volume_mount import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

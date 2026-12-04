@@ -13,10 +13,6 @@ judged.
 
 `Permission` is that object as a type."""
 
-from diverge_sdk._lazy import submodules
-
 from .listed import *  # noqa: F403
 from .action import *  # noqa: F403
 from .permission import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

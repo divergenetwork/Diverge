@@ -21,4 +21,5 @@ if TYPE_CHECKING:
         write as write,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("fuse_serve", "read", "tree", "write"))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("fuse_serve", "read", "tree", "write"))

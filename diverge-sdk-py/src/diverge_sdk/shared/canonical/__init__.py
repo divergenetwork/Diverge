@@ -10,9 +10,5 @@ same. Array element order is data and is kept. `sort_object_keys` is
 the sort; `bytes` is the whole rule, for whoever hashes.
 """
 
-from diverge_sdk._lazy import submodules
-
 from .sort import *  # noqa: F403
 from .bytes import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

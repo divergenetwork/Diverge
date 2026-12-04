@@ -7,8 +7,6 @@ scope's very frame, so a provider relaying a container FUSE serve
 forwards each ask as it is: `Path`, `Read`, `Write`, `Rename`,
 `Truncate` and `Setattr` are the mount's."""
 
-from diverge_sdk._lazy import submodules
-
 from diverge_sdk.container_proxy.outside.endpoints.fuse.mount.server.channel_request import (
     Path as Path,
     Read as Read,
@@ -19,5 +17,3 @@ from diverge_sdk.container_proxy.outside.endpoints.fuse.mount.server.channel_req
 )
 
 from .frame import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

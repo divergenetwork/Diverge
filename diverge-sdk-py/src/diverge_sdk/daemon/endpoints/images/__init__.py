@@ -46,4 +46,5 @@ if TYPE_CHECKING:
         read as read,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("build", "delete", "get", "list", "merge", "publish", "push", "read",))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("build", "delete", "get", "list", "merge", "publish", "push", "read",))

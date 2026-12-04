@@ -22,4 +22,5 @@ if TYPE_CHECKING:
         postgres as postgres,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("daemon", "mcp_call_tool", "mcp_close_session", "mcp_list_resources", "mcp_list_tools", "mcp_notifications", "mcp_read_resource", "postgres"))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("daemon", "mcp_call_tool", "mcp_close_session", "mcp_list_resources", "mcp_list_tools", "mcp_notifications", "mcp_read_resource", "postgres"))

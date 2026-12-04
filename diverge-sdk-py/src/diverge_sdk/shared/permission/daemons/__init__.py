@@ -8,11 +8,7 @@ and holding a connected tool on one or relaying to one - reaching all,
 those listed, or by tags; and `Permission`, one grant's worth of either,
 or of tagging."""
 
-from diverge_sdk._lazy import submodules
-
 from .listed import *  # noqa: F403
 from .make import *  # noqa: F403
 from .over import *  # noqa: F403
 from .permission import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

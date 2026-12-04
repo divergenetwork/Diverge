@@ -6,11 +6,7 @@ of narrowing what comes back, and a cap on how much, each optional.
 item, and `Types` the narrowing itself: the kinds listed, or every
 kind but them."""
 
-from diverge_sdk._lazy import submodules
-
 from .frame import *  # noqa: F403
 from .item_type import *  # noqa: F403
 from .subject import *  # noqa: F403
 from .types import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

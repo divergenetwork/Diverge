@@ -29,9 +29,5 @@ A get and a list answer a template as a `Shown`: the template, its
 which takes the `arguments` action over the template beside the `get`
 or the `list`."""
 
-from diverge_sdk._lazy import submodules
-
 from .template import *  # noqa: F403
 from .shown import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

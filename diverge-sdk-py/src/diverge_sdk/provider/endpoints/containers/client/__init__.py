@@ -44,4 +44,5 @@ if TYPE_CHECKING:
         streams as streams,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("answered", "streams"))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("answered", "streams"))

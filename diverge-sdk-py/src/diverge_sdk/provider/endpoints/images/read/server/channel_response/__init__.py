@@ -16,4 +16,5 @@ if TYPE_CHECKING:
         oci_prove as oci_prove,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("icon_512", "icon_64", "icon_svg", "info", "oci_blob", "oci_manifest", "oci_prove"))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("icon_512", "icon_64", "icon_svg", "info", "oci_blob", "oci_manifest", "oci_prove"))

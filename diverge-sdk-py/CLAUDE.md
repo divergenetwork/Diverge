@@ -37,8 +37,15 @@ from .frame import *  # flattened files, if any
 if TYPE_CHECKING:
     from . import client as client, server as server
 
-__getattr__, __dir__ = submodules(__name__, ("client", "server"))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("client", "server"))
 ```
+
+The `__getattr__` is hidden from the type checker on purpose: a
+module-level `__getattr__` makes every name of the package look present
+to pyright, so a wrong relative-import depth would type-check and fail
+only at run time. Hidden, the children are what the `TYPE_CHECKING`
+import names, and nothing else.
 
 A consumer writes `diverge_sdk.daemon.endpoints.info.client.execute(...)`
 or imports the module it wants.

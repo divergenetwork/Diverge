@@ -63,4 +63,5 @@ if TYPE_CHECKING:
         upload as upload,
     )
 
-__getattr__, __dir__ = submodules(__name__, ('api', 'attach_agent_instance', 'attach_agent_template', 'connect', 'create', 'delete', 'detach_agent_instance', 'detach_agent_template', 'disk_usage', 'download', 'edit', 'exec', 'filetree', 'frontend', 'get', 'list', 'memory_usage', 'tag', 'templates', 'terminal', 'transfer', 'untag', 'upload', ))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ('api', 'attach_agent_instance', 'attach_agent_template', 'connect', 'create', 'delete', 'detach_agent_instance', 'detach_agent_template', 'disk_usage', 'download', 'edit', 'exec', 'filetree', 'frontend', 'get', 'list', 'memory_usage', 'tag', 'templates', 'terminal', 'transfer', 'untag', 'upload', ))

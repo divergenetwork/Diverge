@@ -17,4 +17,5 @@ if TYPE_CHECKING:
         postgres as postgres,
     )
 
-__getattr__, __dir__ = submodules(__name__, ("daemon", "enqueue", "postgres"))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ("daemon", "enqueue", "postgres"))

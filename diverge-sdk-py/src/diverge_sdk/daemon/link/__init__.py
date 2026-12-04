@@ -37,12 +37,8 @@ pressing it opens that tab of that thing. The rules:
    has a frontend, that the reader may read it: each is found when the
    link is pressed."""
 
-from diverge_sdk._lazy import submodules
-
 from .error import *  # noqa: F403
 from .part import *  # noqa: F403
 from .tab import *  # noqa: F403
 from .target import *  # noqa: F403
 from .link import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

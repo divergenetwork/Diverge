@@ -21,8 +21,6 @@ the `Tool`. Either read refuses a `_meta` the daemon did not attest
 that way, with the `Error`.
 """
 
-from diverge_sdk._lazy import submodules
-
 from .agent import *  # noqa: F403
 from .attested import *  # noqa: F403
 from .caller import *  # noqa: F403
@@ -30,5 +28,3 @@ from .error import *  # noqa: F403
 from .request import *  # noqa: F403
 from .response import *  # noqa: F403
 from .tool import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())

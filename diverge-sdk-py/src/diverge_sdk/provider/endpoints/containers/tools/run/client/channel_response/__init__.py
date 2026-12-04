@@ -34,24 +34,25 @@ if TYPE_CHECKING:
         write_bytes as write_bytes,
     )
 
-__getattr__, __dir__ = submodules(
-    __name__,
-    (
-        "daemon",
-        "fuse_list",
-        "fuse_mkdir",
-        "fuse_read",
-        "fuse_remove",
-        "fuse_rename",
-        "fuse_setattr",
-        "fuse_stat",
-        "fuse_truncate",
-        "fuse_write",
-        "oci_blob",
-        "oci_has",
-        "oci_manifest",
-        "oci_prove",
-        "postgres",
-        "write_bytes",
-    ),
-)
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(
+        __name__,
+        (
+            "daemon",
+            "fuse_list",
+            "fuse_mkdir",
+            "fuse_read",
+            "fuse_remove",
+            "fuse_rename",
+            "fuse_setattr",
+            "fuse_stat",
+            "fuse_truncate",
+            "fuse_write",
+            "oci_blob",
+            "oci_has",
+            "oci_manifest",
+            "oci_prove",
+            "postgres",
+            "write_bytes",
+        ),
+    )

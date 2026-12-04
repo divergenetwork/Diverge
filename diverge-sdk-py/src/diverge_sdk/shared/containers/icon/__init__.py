@@ -40,4 +40,5 @@ if TYPE_CHECKING:
         valid as valid,
     )
 
-__getattr__, __dir__ = submodules(__name__, ('response', 'valid', ))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ('response', 'valid', ))

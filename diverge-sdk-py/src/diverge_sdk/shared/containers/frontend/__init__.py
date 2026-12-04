@@ -31,4 +31,5 @@ if TYPE_CHECKING:
         request as request,
     )
 
-__getattr__, __dir__ = submodules(__name__, ('input', 'output', 'request', ))
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ('input', 'output', 'request', ))

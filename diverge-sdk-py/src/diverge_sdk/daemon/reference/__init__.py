@@ -26,8 +26,6 @@ provider that holds it and the name that provider lists it under.
 A name is optional, so the once-and-for-all forms are the ones that
 always work."""
 
-from diverge_sdk._lazy import submodules
-
 from .agent import *  # noqa: F403
 from .remote_tool import *  # noqa: F403
 from .connected_standalone_tool import *  # noqa: F403
@@ -35,5 +33,3 @@ from .owner import *  # noqa: F403
 from .dependency import *  # noqa: F403
 from .tool import *  # noqa: F403
 from .volume import *  # noqa: F403
-
-__getattr__, __dir__ = submodules(__name__, ())
