@@ -5,6 +5,7 @@ from __future__ import annotations
 from pydantic import Field
 
 from diverge_sdk._model import Model
+from diverge_sdk.shared.base64 import Base64
 from diverge_sdk.shared.identity import Identity
 
 __all__ = ["Message"]
@@ -24,5 +25,5 @@ class Message(Model):
     from_: Identity = Field(alias="from")
     """The identity of the sending connection at that provider, as the
     provider authorized it."""
-    body: Bytes
+    body: Base64
     """The body, exactly as the send carried it."""

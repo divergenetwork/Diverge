@@ -2,24 +2,40 @@
 
 from __future__ import annotations
 
-from typing import Literal
+import struct
+from typing import Annotated, Literal
 
-from pydantic import TypeAdapter
+from pydantic import Field, TypeAdapter
 
-from diverge_sdk._model import Strict
+from diverge_sdk._model import Model, Strict
 from diverge_sdk.shared import error as shared_error
+from diverge_sdk.shared.identity import Identity
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
 
 from .message import Message
 
-__all__ = ["Frame", "FRAME", "MessageVariant", "ErrorVariant", "encode", "decode"]
+__all__ = ["Frame", "FRAME", "MessageVariant", "Skipped", "SkippedBody", "ErrorVariant", "encode", "encode_message", "decode"]
 
 
 class MessageVariant(Strict):
     """One message sent to the daemon (rule 1). Tag `0`."""
 
     message: Message
+
+
+class SkippedBody(Strict):
+    """The members of a `Skipped`."""
+
+    count: Annotated[int, Field(ge=0, le=0xFFFF_FFFF_FFFF_FFFF)]
+    """How many messages it missed."""
+
+
+class Skipped(Strict):
+    """The listener fell further behind than the daemon keeps, and missed
+    `count` messages (rule 3). Tag `1`."""
+
+    skipped: SkippedBody
 
 
 class ErrorVariant(Strict):
@@ -30,7 +46,7 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = MessageVariant | Literal["forbidden"] | ErrorVariant
+Frame = MessageVariant | Skipped | Literal["forbidden"] | ErrorVariant
 """A listen's answer: a message, the count of those missed, forbidden, or
 a failure.
 
@@ -82,21 +98,57 @@ FORBIDDEN = 2
 ERROR = 3
 
 
+
+class _Head(Model):
+    """The two identities of a `Message`, as its payload writes them ahead
+    of the body: what the length before them counts."""
+
+    provider: Identity
+    from_: Identity = Field(alias="from")
+
+
+class _SkippedJson(Model):
+    """The `Skipped` payload's JSON."""
+
+    count: Annotated[int, Field(ge=0, le=0xFFFF_FFFF_FFFF_FFFF)]
+
+
+def encode_message(provider: Identity, from_: Identity, body: bytes) -> bytes:
+    """A message's payload from its parts, as `MessageVariant` is written:
+    the tag, the head's length as a `u32` big-endian, the head's JSON,
+    then the body raw (rule 1)."""
+    head = json(_Head(provider=provider, from_=from_))
+    return tagged(MESSAGE, struct.pack(">I", len(head)) + head + body)
+
+
 def encode(frame: Frame) -> bytes:
-    """A tag, then the variant's own JSON, if it has any."""
+    """A tag, then the variant's own payload, if it has any."""
     if isinstance(frame, MessageVariant):
-        return tagged(MESSAGE, json(frame.message))
+        message = frame.message
+        return encode_message(message.provider, message.from_, message.body)
+    if isinstance(frame, Skipped):
+        return tagged(SKIPPED, json(_SkippedJson(count=frame.skipped.count)))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     return tagged(FORBIDDEN)
 
 
 def decode(data: bytes) -> Frame:
-    """A frame out of its payload: the tag, then the variant's own JSON,
-    parsed as what the tag promised."""
+    """A frame out of its payload: the tag, then the variant's own
+    payload, read as what the tag promised. A message shorter than its
+    length says is the `body` error."""
     tag, rest = split_tag(data)
     if tag == MESSAGE:
-        return MessageVariant(message=parse(Message, rest))
+        if len(rest) < 4:
+            raise DecodeError("body")
+        (length,) = struct.unpack(">I", rest[:4])
+        rest = rest[4:]
+        if len(rest) < length:
+            raise DecodeError("body")
+        head = parse(_Head, rest[:length])
+        return MessageVariant(message=Message(provider=head.provider, from_=head.from_, body=rest[length:]))
+    if tag == SKIPPED:
+        return Skipped(skipped=SkippedBody(count=parse(_SkippedJson, rest).count))
     if tag == FORBIDDEN:
         return "forbidden"
     if tag == ERROR:

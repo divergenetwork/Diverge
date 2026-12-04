@@ -5,6 +5,7 @@ from __future__ import annotations
 from pydantic import Field
 
 from diverge_sdk._model import Model, is_none
+from diverge_sdk.shared.base64 import Base64
 from diverge_sdk.shared.identity import Identity
 from diverge_sdk.shared.relay import Relay
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
@@ -22,7 +23,7 @@ class Frame(Model):
 
     to: Identity
     """The identity to message, as the providers daemons list lists it."""
-    body: Bytes
+    body: Base64
     """The body, as standard base64 in JSON. Neither the daemon nor a
     provider reads it, and neither prescribes a format for it."""
     relay: Relay | None = Field(default=None, exclude_if=is_none)
