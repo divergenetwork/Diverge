@@ -3,8 +3,8 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use jsonwebtoken::jwk::JwkSet;
 
+use super::set::KeySet;
 use super::{KeySets, VerifyError};
 
 impl KeySets {
@@ -12,7 +12,7 @@ impl KeySets {
     /// [rules](super), rule 3: the read lock first, used where its
     /// entry settles `kid`; else the write lock, the entry looked at
     /// again, and only then a fetch, the entry replaced.
-    pub(super) async fn keys(&self, issuer: &str, kid: &str) -> Result<Arc<JwkSet>, VerifyError> {
+    pub(super) async fn keys(&self, issuer: &str, kid: &str) -> Result<Arc<KeySet>, VerifyError> {
         let lock = self.entry(issuer);
         {
             let read = lock.read().await;

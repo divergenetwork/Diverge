@@ -4,7 +4,9 @@ use aes_gcm::aead::Aead;
 use aes_gcm::{Aes256Gcm, Key, KeyInit, Nonce};
 use bytes::Bytes;
 
-/// The length of a session key, in bytes.
+/// The length of a session key, in bytes: one of the two the
+/// [`handshake`](crate::wire::handshake) draws with HKDF-SHA-384 from
+/// its hybrid ML-KEM-1024 and X25519 shared secret.
 pub const KEY_LEN: usize = 32;
 
 /// The length of a nonce, in bytes.

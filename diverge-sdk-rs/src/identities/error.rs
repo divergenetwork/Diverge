@@ -94,6 +94,11 @@ pub enum Error {
         /// What was wrong.
         why: String,
     },
+    /// The identity had no key on this host, or one of a former kind —
+    /// a P-256 key, from before keys were ML-DSA-87 — so a new key was
+    /// made; and the refresh token, bound to the key that is gone, is
+    /// spent by no other. The identity must sign in again.
+    Rekeyed(Name),
     /// The identity's issuer answered an access token that is not
     /// bound to the identity's key: it is no JWT, or carries no
     /// `cnf.jkt`, or another key's, and no Diverge program takes such
@@ -129,6 +134,10 @@ impl fmt::Display for Error {
                 write!(f, "the issuer's new token is good for {expires_in} seconds, no longer than was asked")
             }
             Error::Key { path, why } => write!(f, "`{}` is not an identity's key: {why}", path.display()),
+            Error::Rekeyed(name) => write!(
+                f,
+                "the identity {name} has no ML-DSA-87 key on this host (its key was missing or of a former kind, such as P-256), so its refresh token cannot be spent: the identity must sign in again"
+            ),
             Error::Unbound(name) => write!(f, "the issuer of {name} answered an access token that is not bound to the identity's key: it cannot be presented"),
         }
     }

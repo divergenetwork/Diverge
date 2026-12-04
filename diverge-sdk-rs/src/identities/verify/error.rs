@@ -20,8 +20,8 @@ pub enum VerifyError {
     },
     /// The issuer's key set could not be fetched: why.
     Fetch(String),
-    /// The signature or a claim did not check.
-    Invalid(jsonwebtoken::errors::Error),
+    /// The key, the signature or a claim did not check: why.
+    Invalid(String),
     /// The token is bound to no key: it has no `cnf` claim whose
     /// `jkt` is a thumbprint, so nobody can prove it is theirs.
     Unbound,
@@ -35,17 +35,10 @@ impl fmt::Display for VerifyError {
             VerifyError::Algorithm(alg) => write!(f, "the algorithm {alg} is not one a key set checks"),
             VerifyError::UnknownKey { issuer, kid } => write!(f, "`{issuer}` has no key `{kid}`"),
             VerifyError::Fetch(why) => write!(f, "the issuer's keys could not be fetched: {why}"),
-            VerifyError::Invalid(error) => write!(f, "the token does not check: {error}"),
+            VerifyError::Invalid(why) => write!(f, "the token does not check: {why}"),
             VerifyError::Unbound => f.write_str("the token is bound to no key its presenter could prove"),
         }
     }
 }
 
-impl std::error::Error for VerifyError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            VerifyError::Invalid(error) => Some(error),
-            _ => None,
-        }
-    }
-}
+impl std::error::Error for VerifyError {}

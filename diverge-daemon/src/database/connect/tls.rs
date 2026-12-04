@@ -19,7 +19,7 @@ use crate::database::{Ssl, Target};
 /// with `require`, `prefer` and `allow` nothing is verified, as libpq
 /// has it: the password crosses as a SCRAM exchange either way.
 pub async fn secure(tcp: TcpStream, target: &Target) -> Result<TlsStream<TcpStream>, String> {
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
     let builder = ClientConfig::builder_with_provider(Arc::clone(&provider))
         .with_safe_default_protocol_versions()
         .map_err(|error| error.to_string())?;

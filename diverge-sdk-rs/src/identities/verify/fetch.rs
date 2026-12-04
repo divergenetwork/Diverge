@@ -3,10 +3,10 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use jsonwebtoken::jwk::JwkSet;
 use reqwest::header::CACHE_CONTROL;
 
 use super::entry::Entry;
+use super::set::KeySet;
 use super::{KeySets, VerifyError};
 use crate::identities::discovery::{at, discover};
 
@@ -29,7 +29,7 @@ impl KeySets {
         let lifetime = max_age(response.headers().get(CACHE_CONTROL).and_then(|value| value.to_str().ok()))
             .map(|age| age.clamp(SHORTEST, LONGEST))
             .unwrap_or(self.lifetime);
-        let keys: JwkSet = response.json().await.map_err(|error| failed(error.to_string()))?;
+        let keys: KeySet = response.json().await.map_err(|error| failed(error.to_string()))?;
         let fetched = Instant::now();
         Ok(Entry { keys: Arc::new(keys), fetched, expires: fetched + lifetime })
     }

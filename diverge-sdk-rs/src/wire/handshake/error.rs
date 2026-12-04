@@ -22,8 +22,8 @@ pub enum Error {
     /// The other end's signature is not its key's over this
     /// handshake: it did not prove it holds the key.
     Signature,
-    /// The key exchange yielded nothing: the other end's one-time key
-    /// is no point of the curve.
+    /// The key exchange yielded nothing: the connector's encapsulation
+    /// key is not one, or the X25519 shared secret is all zero.
     Exchange,
     /// This end has no token to present: why.
     Present(String),

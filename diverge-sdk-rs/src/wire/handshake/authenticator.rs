@@ -6,14 +6,15 @@ use std::sync::Arc;
 use futures_util::future::BoxFuture;
 
 use super::Peer;
-use crate::wire::frame::auth::{POINT_LEN, SIGNATURE_LEN, THUMBPRINT_LEN};
+use crate::wire::frame::auth::{PUBLIC_KEY_LEN, SIGNATURE_LEN, THUMBPRINT_LEN};
 
 /// What signs as an identity: the private half of the key the
 /// identity's token is bound to, kept wherever its holder keeps it.
 /// The handshake asks it for one signature, and never for the key.
 pub trait Signer: Send + Sync {
-    /// The ECDSA signature of `message` over P-256 with SHA-256, FIPS
-    /// 186-4, as the 32 bytes of `r` followed by the 32 bytes of `s`.
+    /// The ML-DSA-87 signature of `message`, FIPS 204 Algorithm 2,
+    /// `ML-DSA.Sign`, pure, with the empty context: its
+    /// [`SIGNATURE_LEN`] bytes, encoded as Algorithm 26 encodes one.
     fn sign(&self, message: &[u8]) -> [u8; SIGNATURE_LEN];
 }
 
@@ -25,8 +26,8 @@ pub trait Signer: Send + Sync {
 pub struct Presented {
     /// The token: an access token bound to `key`, by its `cnf.jkt`.
     pub token: String,
-    /// The public key the token is bound to.
-    pub key: [u8; POINT_LEN],
+    /// The ML-DSA-87 public key the token is bound to.
+    pub key: [u8; PUBLIC_KEY_LEN],
     /// What signs with that key's private half.
     pub signer: Arc<dyn Signer>,
 }

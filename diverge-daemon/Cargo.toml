@@ -33,9 +33,11 @@ postgres-protocol = "0.6.12"
 # mechanisms offered, an error's fields — are walked with; its
 # version, which the trait is tied to.
 fallible-iterator = "0.2.0"
-# TLS toward a remote database, by the URL's `sslmode`.
-tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring"] }
-rustls = { version = "0.23.46", default-features = false, features = ["ring", "std"] }
+# TLS toward a remote database, by the URL's `sslmode`, and toward a
+# `wss://` provider: aws-lc-rs, with the hybrid post-quantum key
+# exchange X25519MLKEM768 offered first (`prefer-post-quantum`).
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs"] }
+rustls = { version = "0.23.46", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std"] }
 rustls-pki-types = "1.16.0"
 webpki-roots = "1.0.12"
 # A remote URL answered without its password, and read for where to
@@ -72,7 +74,7 @@ sha2 = "0.11.1"
 # The records, in Postgres. Runtime queries alone — no macros, so no
 # database at build time — over tokio with rustls; `chrono` and `json`
 # for the columns of those types.
-sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "chrono", "json"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls-aws-lc-rs", "postgres", "chrono", "json"] }
 # The outgoing socket: `connect` is how the daemon dials a provider.
 socket2 = "0.6.5"
 # `rustls-tls-webpki-roots` for one thing: the stream of a provider
