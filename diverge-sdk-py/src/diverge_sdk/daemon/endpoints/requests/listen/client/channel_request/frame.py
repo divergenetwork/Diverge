@@ -7,12 +7,13 @@ from typing import Literal
 from pydantic import TypeAdapter
 
 from diverge_sdk._model import Strict
+from diverge_sdk.wire import cancel
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
 
 from .respond import Respond
 
-__all__ = ["Frame", "FRAME", "RespondVariant", "encode", "decode"]
+__all__ = ["Frame", "FRAME", "RespondVariant", "CANCELS", "encode", "decode"]
 
 
 class RespondVariant(Strict):
@@ -38,7 +39,18 @@ variant's own bytes.
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 
 CANCEL = 0
+"""Tag for `cancel`: stop listening. Carries nothing, and it is the
+scope's cancel, as `wire.cancel` states one: it needs no room, the
+daemon acts on it where it arrives, and this channel is answered with a
+bare finish. What follows is the scope's finish, and nothing else: an
+answer still being given ends with the scope, with no finish of its
+own. This is how a listen, which never ends on its own, is ended."""
 RESPOND = 1
+"""Tag for `respond`."""
+
+CANCELS = cancel.scope(CANCEL)
+"""What the request says of cancels: `cancel` ends its scope, and none
+of its channels is cancelled apart from it."""
 
 
 def encode(frame: Frame) -> bytes:

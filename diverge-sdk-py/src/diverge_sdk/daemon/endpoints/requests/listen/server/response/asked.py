@@ -7,6 +7,7 @@ from pydantic import Field
 from diverge_sdk._model import Model
 from diverge_sdk.daemon.creator.creator import Creator
 from diverge_sdk.daemon.endpoints.requests.id import RequestId
+from diverge_sdk.shared.containers._content import ContentBlocks
 
 __all__ = ["Asked"]
 
@@ -17,7 +18,7 @@ class Asked(Model):
     id: RequestId
     """What the request is known by: what an answer to it, and its
     withdrawal, name."""
-    request: list[ContentBlock]
+    request: ContentBlocks
     """The request: its content, in order, as its creator wrote it. The
     daemon reads none of it."""
     from_: Creator = Field(alias="from")

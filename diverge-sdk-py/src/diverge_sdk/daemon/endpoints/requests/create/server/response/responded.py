@@ -6,6 +6,7 @@ from pydantic import Field
 
 from diverge_sdk._model import Model
 from diverge_sdk.daemon.creator.creator import Creator
+from diverge_sdk.shared.containers._content import ContentBlocks
 
 __all__ = ["Responded"]
 
@@ -13,7 +14,7 @@ __all__ = ["Responded"]
 class Responded(Model):
     """The one answer the request got."""
 
-    response: list[ContentBlock]
+    response: ContentBlocks
     """The answer: its content, in order, as the listener wrote it. The
     daemon reads none of it."""
     from_: Creator = Field(alias="from")

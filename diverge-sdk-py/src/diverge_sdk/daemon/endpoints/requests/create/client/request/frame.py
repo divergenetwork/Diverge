@@ -5,6 +5,7 @@ from __future__ import annotations
 from pydantic import Field
 
 from diverge_sdk._model import Model, is_none
+from diverge_sdk.shared.containers._content import ContentBlocks
 from diverge_sdk.shared.relay import Relay
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
@@ -19,7 +20,7 @@ class Frame(Model):
     `create` for what the daemon does with it and what the request is
     judged by."""
 
-    request: list[ContentBlock]
+    request: ContentBlocks
     """The request: its content, in order, as a chat message's is. The daemon
     reads none of it, and every listener is sent it as it is."""
     to: To
