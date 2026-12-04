@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Annotated
 
 from pydantic import Field
 
+from diverge_sdk.daemon._time import UtcDateTime
 from diverge_sdk._model import Model, is_empty, is_none
 from diverge_sdk.daemon import key as daemon_key
 from diverge_sdk.daemon.agent_log import Provider
@@ -45,18 +45,18 @@ class Agent(Model):
     tool of the client's that did so through the daemon. One `Creator`,
     the direct maker; the maker's own maker is on the maker's list
     item."""
-    created: datetime
+    created: UtcDateTime
     """When the create made it."""
     active: bool
     """Whether the agent is active now: working, a loop running in it.
     Whether its container is up is `deployed`."""
-    last_active: datetime | None = Field(default=None, exclude_if=is_none)
+    last_active: UtcDateTime | None = Field(default=None, exclude_if=is_none)
     """When that last changed: the time its loop began, if one runs; the
     time its last loop ended, if not; absent for an agent that has never
     run a loop."""
     deployed: bool
     """Whether its container is up now."""
-    last_deployed: datetime | None = Field(default=None, exclude_if=is_none)
+    last_deployed: UtcDateTime | None = Field(default=None, exclude_if=is_none)
     """When that last changed: the time its container came up, if it is
     up; the time it last went down, if not; absent for one never
     deployed."""
