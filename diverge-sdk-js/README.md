@@ -35,27 +35,32 @@ no scheme, port 14980 by default — makes the handshake, and returns a
 handle that speaks the protocol itself. This is the handle for Node,
 Deno, Bun and any browser allowed to open the socket.
 
-The handshake is three frames. This end sends a one-time key, the
-account's public key and the account's token; the daemon answers with
-its own one-time key, its public key, its token, and a signature by
-that key; this end checks that the daemon's key is the one its token
-is bound to, checks the signature, and sends its own. Every frame
-after that is encrypted, AES-256-GCM under keys only the two ends
-hold. The `authenticator` supplies both halves of this end's part:
+The handshake is three frames. This end sends two one-time keys
+(X25519 and ML-KEM-1024), the account's public key and the account's
+token; the daemon answers with its own one-time X25519 key, a
+ciphertext encapsulated to this end's ML-KEM key, its public key, its
+token, and a signature by that key; this end checks that the daemon's
+key is the one its token is bound to, checks the signature, and sends
+its own. Every frame after that is encrypted, AES-256-GCM under keys
+only the two ends hold, drawn from both exchanges together, so they
+hold while either does. The `authenticator` supplies both halves of
+this end's part:
 
 - `present()` answers `{ token, key, sign }`: the account's access
-  token, bound to a P-256 key as RFC 9449 (DPoP) binds one; that
-  key's public half, sixty-five bytes; and a function that signs with
-  its private half. The package holds no key and no token of its own.
+  token, bound to an ML-DSA-87 key as RFC 9449 (DPoP) binds one; that
+  key's public half, 2592 bytes; and a function that signs with its
+  private half. The package holds no key and no token of its own.
 - `verify(token)` judges the daemon's token and answers
   `{ peer, thumbprint }`: who it is, and the key thumbprint its
   `cnf.jkt` names. It must verify the token against its issuer's
   keys: the handshake holds the daemon to whatever thumbprint this
   answers.
 
-It uses the platform's Web Crypto and nothing else: ECDSA and ECDH on
-P-256, HKDF and AES-GCM from `crypto.subtle`, which Node and every
-current browser have had for years.
+The cryptography is post-quantum, CNSA 2.0: ML-DSA-87 signatures and
+the hybrid X25519 + ML-KEM-1024 exchange from `@noble/post-quantum`
+and `@noble/curves`, in plain JavaScript; SHA-384, HKDF and AES-GCM
+from the platform's `crypto.subtle`. It runs in Node and every current
+browser alike.
 
 **Through a proxy.** `wire.proxy.handle(transport)` returns a handle
 whose connection lives on the other side of a Tauri boundary: the

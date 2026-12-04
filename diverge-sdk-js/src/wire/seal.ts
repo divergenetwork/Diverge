@@ -1,6 +1,6 @@
 // One direction of a connection, encrypted.
 
-/** The length of a session key, in bytes. */
+/** The length of a session key, in bytes: one of the two the handshake draws with HKDF-SHA-384 from its hybrid ML-KEM-1024 and X25519 shared secret. */
 export const KEY_LEN = 32;
 
 /** The length of a nonce, in bytes. */

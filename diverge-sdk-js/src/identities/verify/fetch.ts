@@ -1,8 +1,9 @@
 // Fetching an issuer's key set.
 
 import { at, discover } from "../discovery.js";
-import type { Entry, Jwk } from "./entry.js";
+import type { Entry } from "./entry.js";
 import { VerifyError } from "./error.js";
+import { keySet } from "./set.js";
 
 /** The shortest a `max-age` holds a key set for, in seconds. */
 const SHORTEST = 60;
@@ -35,12 +36,12 @@ export async function fetchEntry(issuer: string, lifetime: number): Promise<Entr
   } catch (error) {
     throw failed(error instanceof Error ? error.message : String(error));
   }
-  const keys = typeof body === "object" && body !== null ? (body as { keys?: unknown }).keys : undefined;
-  if (!Array.isArray(keys) || !keys.every((key) => typeof key === "object" && key !== null)) {
+  const keys = keySet(body);
+  if (keys === null) {
     throw failed(`the key set at \`${jwksUri}\` is no JSON Web Key Set`);
   }
   const fetched = performance.now();
-  return { keys: keys as Jwk[], fetched, expires: fetched + seconds * 1000 };
+  return { keys, fetched, expires: fetched + seconds * 1000 };
 }
 
 /** The `max-age` a `Cache-Control` value names, in seconds, where it names one. */

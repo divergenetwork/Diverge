@@ -44,6 +44,13 @@ export type IdentityErrorDetail =
   | { readonly kind: "too_short"; readonly expires_in: number }
   /** An identity's key file is not a key this module wrote. */
   | { readonly kind: "key"; readonly path: string; readonly why: string }
+  /**
+   * The identity had no key on this host, or one of a former kind — a
+   * P-256 key, from before keys were ML-DSA-87 — so a new key was
+   * made; and the refresh token, bound to the key that is gone, is
+   * spent by no other. The identity must sign in again.
+   */
+  | { readonly kind: "rekeyed"; readonly name: Name }
   /** The issuer answered an access token not bound to the identity's key. */
   | { readonly kind: "unbound"; readonly name: Name };
 
@@ -109,6 +116,8 @@ function message(detail: IdentityErrorDetail, cause: unknown): string {
       return `the issuer's new token is good for ${detail.expires_in} seconds, no longer than was asked`;
     case "key":
       return `\`${detail.path}\` is not an identity's key: ${detail.why}`;
+    case "rekeyed":
+      return `the identity ${nameText(detail.name)} has no ML-DSA-87 key on this host (its key was missing or of a former kind, such as P-256), so its refresh token cannot be spent: the identity must sign in again`;
     case "unbound":
       return `the issuer of ${nameText(detail.name)} answered an access token that is not bound to the identity's key: it cannot be presented`;
   }

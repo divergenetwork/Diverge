@@ -262,11 +262,13 @@ importing it, `daemon.endpoints.accounts.get.client.execute(handle, { account: {
 
 `wire.client.dial.dial(address, authenticator)` makes a handle
 over a real WebSocket, after the handshake — three auth frames: this
-end's one-time key, public key and token, the daemon's one-time key,
-public key, token and signature, and this end's signature, each
-signature by the P-256 key its end's access token is bound to — and
-with every frame after it sealed, AES-256-GCM under keys drawn from
-that exchange, by Web Crypto alone: it
+end's one-time X25519 and ML-KEM-1024 keys, public key and token, the
+daemon's one-time X25519 key, ciphertext, public key, token and
+signature, and this end's signature, each signature by the ML-DSA-87
+key its end's access token is bound to — and with every frame after
+it sealed, AES-256-GCM under keys drawn from that hybrid exchange by
+HKDF-SHA-384 (`@noble` for the post-quantum and X25519 parts, Web
+Crypto for the rest): it
 speaks the nine-byte frames, mints scopes and channels, and routes
 what comes back. `wire.proxy.handle(transport)` makes a
 handle over a Tauri app's `invoke` and `Channel`, where the Rust side
