@@ -38,33 +38,32 @@ async def execute(handle: Handle, frame: request.Frame) -> ExecuteHandle:
     except Exception as cause:
         raise ExecuteError("send") from cause
     scope.request_receiver.close()
-    held = False
     try:
         data = await scope.response_receiver.recv()
-        if data is None:
-            raise ExecuteError("closed")
-        try:
-            envelope = server_frame.decode(data)
-        except FrameError as cause:
-            raise ExecuteError("frame") from cause
-        if isinstance(envelope, server_frame.ResponseFinish):
-            raise ExecuteError("unanswered")
-        if not isinstance(envelope, server_frame.Response):
-            raise ExecuteError("misrouted")
-        try:
-            answer = response.decode(envelope.payload)
-        except Exception as cause:
-            raise ExecuteError("response") from cause
-        if isinstance(answer, response.Held):
-            held = True
-            return ExecuteHandle(handle, scope.scope, scope.response_receiver, answer.held.platforms)
-        if isinstance(answer, response.ErrorVariant):
-            raise ExecuteError("provider", answer.error)
-        raise ExecuteError(answer)
     except asyncio.CancelledError:
+        # Let go of before the answer: the scope's cancel is sent.
+        scope.response_receiver.close()
         raise
-    finally:
-        if not held:
-            # Not held: the finish behind the answer, if one comes, is read
-            # by nobody, and nothing is cancelled.
-            scope.response_receiver.disarm()
+    if data is None:
+        raise ExecuteError("closed")
+    try:
+        envelope = server_frame.decode(data)
+    except FrameError as cause:
+        raise ExecuteError("frame") from cause
+    if isinstance(envelope, server_frame.ResponseFinish):
+        raise ExecuteError("unanswered")
+    if not isinstance(envelope, server_frame.Response):
+        scope.response_receiver.close()
+        raise ExecuteError("misrouted")
+    try:
+        answer = response.decode(envelope.payload)
+    except Exception as cause:
+        scope.response_receiver.close()
+        raise ExecuteError("response") from cause
+    if isinstance(answer, response.Held):
+        return ExecuteHandle(handle, scope.scope, scope.response_receiver, answer.held.platforms)
+    # Not held: the finish follows at once, and is read by nobody.
+    scope.response_receiver.disarm()
+    if isinstance(answer, response.ErrorVariant):
+        raise ExecuteError("provider", answer.error)
+    raise ExecuteError(answer)

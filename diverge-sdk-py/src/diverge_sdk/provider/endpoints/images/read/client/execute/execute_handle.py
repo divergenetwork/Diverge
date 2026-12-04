@@ -156,7 +156,7 @@ class ExecuteHandle:
             raise UnaryError[Never]("request") from cause
         try:
             return await unary(self._handle, self._scope, payload, answered.OciManifest)
-        except UnaryError as error:
+        except UnaryError as error:  # pyright: ignore[reportUnknownVariableType]
             if error.kind == "unanswered":
                 return None
             raise
@@ -186,7 +186,7 @@ class ExecuteHandle:
             raise UnaryError[Never]("request") from cause
         try:
             return await unary(self._handle, self._scope, payload, answered.OciProve)
-        except UnaryError as error:
+        except UnaryError as error:  # pyright: ignore[reportUnknownVariableType]
             if error.kind == "unanswered":
                 return None
             raise
