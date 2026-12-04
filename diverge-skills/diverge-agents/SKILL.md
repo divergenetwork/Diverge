@@ -398,7 +398,7 @@ Only the daemon writes these four items, in this order, per run of the container
 ```
 deployed            container is up on a provider (names the provider)
   active            a loop began, or an exchange the agent's own container asked for is in flight
-    user_text_content / assistant_* / tool_response / usage …
+    user_text_content / assistant_* / tool_response …
   inactive          the work ceased; the idle clock runs from here
   active … inactive (again, for each further stretch of work)
 undeployed          container is down: {"interrupted":false} and no "reason" when it was asked to stop
