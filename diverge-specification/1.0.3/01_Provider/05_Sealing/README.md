@@ -33,12 +33,14 @@ closes the connection.
 ## The session keys
 
 - **The derivation.** The session keys are derived by HKDF, as
-  RFC 5869 defines it, with the hash function SHA-256. The salt is
-  the SHA-256 hash of the transcript, as
+  RFC 5869 defines it, with the hash function SHA-384. The salt is
+  the 48 bytes of the SHA-384 hash of the transcript, as
   [Authorization](../04_Authorization/#the-transcript) defines the
   transcript, with no byte following it. The input keying material is
-  the 32 bytes of the shared secret. The output of each derivation is
-  32 bytes.
+  the 64 bytes of the shared secret, as
+  [Authorization](../04_Authorization/#the-shared-secret) defines it:
+  the 32 bytes of the ML-KEM-1024 secret, followed by the 32 bytes of
+  the X25519 secret. The output of each derivation is 32 bytes.
 - **The connector's key.** The session key derived with the info
   being the 17 bytes of the ASCII string `diverge connector` is the
   key under which the connector seals every message it sends.
@@ -93,8 +95,8 @@ closes. Nothing in this layer recovers from it.
 ## What sealing leaves in the clear
 
 - **The handshake.** The three authorization frames, and so both
-  tokens, both one-time public keys, both identity keys and both
-  signatures.
+  tokens, both one-time X25519 keys, the encapsulation key, the
+  ciphertext, both identity keys and both signatures.
 - **The message boundaries.** The length of each sealed message, and
   the time at which it is sent.
 
