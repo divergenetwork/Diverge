@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { Question } from "../../../../../../shared/containers/structured_decisions/question.js";
-import { ContentBlockSchema } from "@modelcontextprotocol/core";
+import { ContentBlockSchema } from "../../../../../../shared/mcp/rmcp.js";
 
 /**
  * What is asked, by its `type`. The content of either is MCP's own

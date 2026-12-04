@@ -5,6 +5,7 @@ import { json, tagged } from "../../../../../../wire/encode.js";
 import { Relay } from "../../../../../../shared/relay.js";
 import { Dependency } from "../../../../../../daemon/reference/dependency.js";
 import { Head } from "../../../../../../shared/containers/api/request/head.js";
+import { headed } from "../../../../../../shared/containers/frontend/request/head.js";
 
 /**
  * One HTTP request to a dependency tool's API: the dependency, then the head's
@@ -15,12 +16,13 @@ import { Head } from "../../../../../../shared/containers/api/request/head.js";
  * header: the `Caller` as the daemon attests it, set in place of any
  * the request carried.
  */
-export const Frame = Head.extend({
+export const Frame = z.object({
   /** Whose API. */
   dependency: Dependency,
+  ...Head.shape,
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
-});
+}).overwrite(headed);
 export type Frame = z.infer<typeof Frame>;
 
 /** This frame's tag among the scope-opening requests: one byte at the front of the payload. */
@@ -28,5 +30,5 @@ const TAG = 174;
 
 /** The payload: the tag, then the frame as JSON, as every request of the daemon's is. */
 export function encode(frame: Frame): Uint8Array {
-  return tagged(TAG, json(frame));
+  return tagged(TAG, json(Frame, frame));
 }

@@ -54,7 +54,7 @@ export function encode(frame: Frame): Uint8Array {
   if ("tree" in frame) {
     return tagged(TREE, new postcard.Writer().seq(frame.tree, writeNode).finish());
   }
-  return tagged(ERROR, json(frame.error));
+  return tagged(ERROR, json(Error, frame.error));
 }
 
 /** A frame out of its payload: the tag, then the variant's own bytes, parsed as the tag promised. */

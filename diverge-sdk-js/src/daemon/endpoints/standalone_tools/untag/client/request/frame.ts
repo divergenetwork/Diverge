@@ -26,5 +26,5 @@ const TAG = 24;
 
 /** The payload: the tag, then the frame as JSON, as every request of the daemon's is. */
 export function encode(frame: Frame): Uint8Array {
-  return tagged(TAG, json(frame));
+  return tagged(TAG, json(Frame, frame));
 }

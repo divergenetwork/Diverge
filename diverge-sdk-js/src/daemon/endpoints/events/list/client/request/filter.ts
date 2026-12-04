@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { Party } from "../../../../../../daemon/endpoints/events/party.js";
+import { skipEmpty } from "../../../../../../wire/encode.js";
 
 /**
  * The filter over events: every member optional, and every one given
@@ -12,10 +13,10 @@ import { Party } from "../../../../../../daemon/endpoints/events/party.js";
  */
 export const Filter = z.object({
   /** Any one of these on either side, as the sender or as the receiver. */
-  parties: z.array(Party).optional(),
+  parties: skipEmpty(z.array(Party)),
   /** Sent by any one of these. */
-  senders: z.array(Party).optional(),
+  senders: skipEmpty(z.array(Party)),
   /** Received by any one of these. */
-  receivers: z.array(Party).optional(),
+  receivers: skipEmpty(z.array(Party)),
 });
 export type Filter = z.infer<typeof Filter>;

@@ -11,9 +11,10 @@ import { Open } from "../../../../../../shared/containers/terminal/open/open.js"
  * own members — `cols`, `rows` — as
  * `shared.containers.terminal.open.Open` states them.
  */
-export const Frame = Open.extend({
+export const Frame = z.object({
   /** Whose container. */
   tool: Tool,
+  ...Open.shape,
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
 });
@@ -24,5 +25,5 @@ const TAG = 119;
 
 /** The payload: the tag, then the frame as JSON, as every request of the daemon's is. */
 export function encode(frame: Frame): Uint8Array {
-  return tagged(TAG, json(frame));
+  return tagged(TAG, json(Frame, frame));
 }

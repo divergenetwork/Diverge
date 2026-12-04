@@ -35,7 +35,7 @@ export function encode(frame: Frame): Uint8Array {
   if (frame === "unsupported") {
     return tagged(UNSUPPORTED);
   }
-  return "usage" in frame ? tagged(USAGE, json(frame.usage)) : tagged(ERROR, json(frame.error));
+  return "usage" in frame ? tagged(USAGE, json(Usage, frame.usage)) : tagged(ERROR, json(Error, frame.error));
 }
 
 /** A frame out of its payload. */

@@ -39,7 +39,7 @@ const ERROR = 1;
 
 /** The tag, then the postcard frame or the error's JSON. */
 export function encode(frame: Frame): Uint8Array {
-  return "filetree" in frame ? tagged(FILETREE, filetree.encode(frame.filetree)) : tagged(ERROR, json(frame.error));
+  return "filetree" in frame ? tagged(FILETREE, filetree.encode(frame.filetree)) : tagged(ERROR, json(Error, frame.error));
 }
 
 /** The frame out of its payload; a tag that names neither is the `unexpected_tag` error. */

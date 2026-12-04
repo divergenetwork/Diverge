@@ -1,8 +1,10 @@
 // What narrows a list of remote daemons' records.
 
 import { z } from "zod";
+import { UtcDateTime } from "../../../../../time.js";
 import { Creator } from "../../../../../creator/creator.js";
 import { DaemonId } from "../../../id.js";
+import { skipEmpty } from "../../../../../../wire/encode.js";
 
 /**
  * The filter over remote daemons' records: every member optional, and
@@ -13,20 +15,20 @@ import { DaemonId } from "../../../id.js";
  */
 export const Filter = z.object({
   /** Any one of these IDs. */
-  ids: z.array(DaemonId).optional(),
+  ids: skipEmpty(z.array(DaemonId)),
   /** The remote at any one of these issuers. */
-  issuers: z.array(z.string()).optional(),
+  issuers: skipEmpty(z.array(z.string())),
   /** Added by any one of these. */
-  creators: z.array(Creator).optional(),
+  creators: skipEmpty(z.array(Creator)),
   /** Whether this daemon holds a connection to it now: `true`, or not, `false`; absent, either. */
   connected: z.boolean().optional(),
   /** Every one of these among its tags. */
-  all_tags: z.array(z.string()).optional(),
+  all_tags: skipEmpty(z.array(z.string())),
   /** At least one of these among its tags. */
-  any_tags: z.array(z.string()).optional(),
+  any_tags: skipEmpty(z.array(z.string())),
   /** Added at or after this. */
-  created_from: z.string().optional(),
+  created_from: UtcDateTime.optional(),
   /** Added at or before this. */
-  created_to: z.string().optional(),
+  created_to: UtcDateTime.optional(),
 });
 export type Filter = z.infer<typeof Filter>;

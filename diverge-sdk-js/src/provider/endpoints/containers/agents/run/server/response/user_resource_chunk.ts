@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { EmbeddedResourceSchema } from "@modelcontextprotocol/core";
+import * as rmcp from "../../../../../../../shared/mcp/rmcp.js";
 
 /** `UserResourceChunk`'s discriminator: its `type`, always `"user_resource"`. */
 export const UserResourceChunkType = z.literal("user_resource");
@@ -30,6 +31,6 @@ export const UserResourceChunk = z.object({
   /** Which message of the agent's inbox the part belongs to, as the daemon keyed it. Absent, the part is of no message the run was handed, and is credited to no one: what a program says of a message that went into another run than this one. A key the run was not handed is read as none. */
   key: z.string().optional(),
   /** The content, MCP's own, flattened in: its `type` is this chunk's. */
-  ...EmbeddedResourceSchema.omit({ type: true }).shape,
+  ...rmcp.shaped(EmbeddedResourceSchema.omit({ type: true }).shape, rmcp.EMBEDDED_RESOURCE),
 });
 export type UserResourceChunk = z.infer<typeof UserResourceChunk>;

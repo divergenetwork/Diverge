@@ -161,6 +161,12 @@ CARGO_TOMLS=(
   diverge-viewer/src-tauri/Cargo.toml
 )
 
+# Python projects: the `[project]` table's `version`, the first
+# `version = "..."` line, as a Cargo manifest's is.
+PYPROJECTS=(
+  diverge-sdk-py/pyproject.toml
+)
+
 PACKAGE_JSONS=(
   diverge-sdk-js/package.json
   diverge-viewer/package.json
@@ -172,6 +178,7 @@ PACKAGE_JSONS=(
 LITERALS=(
   diverge-sdk-js/reports/build-order.md
   diverge-sdk-js/src/container_proxy/inside/mcp_peer.ts
+  diverge-sdk-py/src/diverge_sdk/__init__.py
   diverge-sdk-rs/reports/5-active-inactive-local-connection.md
   diverge-sdk-rs/src/daemon/endpoints/info/server/response/frame.rs
   diverge-sdk-rs/src/daemon/endpoints/info/server/response/info.rs
@@ -208,6 +215,7 @@ update() {
 echo "Setting version to $NEW_VERSION (was $OLD_VERSION)"
 
 for rel in "${CARGO_TOMLS[@]}";   do update cargo "$rel"; done
+for rel in "${PYPROJECTS[@]}";    do update cargo "$rel"; done
 for rel in "${PACKAGE_JSONS[@]}"; do update pkg   "$rel"; done
 
 if [ "$OLD_VERSION" != "$NEW_VERSION" ]; then

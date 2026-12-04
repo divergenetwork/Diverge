@@ -1,6 +1,7 @@
 // One dependency tool, as the daemon lists it.
 
 import { z } from "zod";
+import { UtcDateTime } from "../../../../../time.js";
 import { Exposure } from "../../../../../../daemon/expose/exposure.js";
 import { Creator } from "../../../../../../daemon/creator/creator.js";
 import { Owner } from "../../../../../../daemon/key/owner.js";
@@ -11,6 +12,7 @@ import { Grant } from "../../../../../../shared/permission/grant.js";
 import { Attached } from "./attached.js";
 import { Run } from "./run.js";
 import { Shown } from "./shown.js";
+import { skipEmpty } from "../../../../../../wire/encode.js";
 
 /**
  * One dependency tool of the caller's: its template and its owner,
@@ -31,29 +33,29 @@ export const Listed = z.object({
   /** Its number among all dependency tools ever made from the template, whatever their owners: the first is `1`, and no number is given twice. The template and the index name the tool once and for all, as an events party does. */
   index: z.number().int().nonnegative(),
   /** When the first registration that declared the template under this owner made the tool. On the wire an RFC 3339 timestamp in UTC. */
-  created: z.iso.datetime({ offset: true }),
+  created: UtcDateTime,
   /** Who made it: the agent whose registration first declared the template under this owner. One `Creator`, the direct maker; the maker's own maker is on the maker's list item. */
   creator: Creator,
   /** Its tags, sorted bytewise: what `tag` put on it and `untag` has not taken off. Absent when empty. */
-  tags: z.array(z.string()).optional(),
+  tags: skipEmpty(z.array(z.string())),
   /** The template, as the program declared it, its `arguments` only where the request asked for them: see `Shown`. */
   template: Shown,
   /** The agents that depend on it now — every agent whose LAST registration declared the template under this owner, in the order they first did, each with when it last did: see `Attached`. At most one for an instance tool. Absent when empty. */
-  agents: z.array(Attached).optional(),
+  agents: skipEmpty(z.array(Attached)),
   /** Whether active now: a call or a read in flight. */
   active: z.boolean(),
   /** When that last changed; absent for a tool never asked. */
-  last_active: z.iso.datetime({ offset: true }).optional(),
+  last_active: UtcDateTime.optional(),
   /** Whether its container is up now. */
   deployed: z.boolean(),
   /** When that last changed; absent for one never deployed. */
-  last_deployed: z.iso.datetime({ offset: true }).optional(),
+  last_deployed: UtcDateTime.optional(),
   /** Its run, while it is deployed: see `Run`. Absent while it does not run. */
   run: Run.optional(),
   /** What its container declared it may ask of the daemon, at its registration when it last started. Declared anew at every start. Absent when empty — none declared, or never started. */
-  permissions: z.array(Grant).optional(),
+  permissions: skipEmpty(z.array(Grant)),
   /** What of it is reached at a public URL, as each of its template's exposures came to. Absent when empty, and empty while no agent's latest registration declares the tool. */
-  exposures: z.array(Exposure).optional(),
+  exposures: skipEmpty(z.array(Exposure)),
 });
 export type Listed = z.infer<typeof Listed>;
 

@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { TextContentSchema } from "@modelcontextprotocol/core";
 import { Logprob } from "./logprobs.js";
+import * as rmcp from "../../../../../../../shared/mcp/rmcp.js";
 
 /** `AssistantRefusalChunk`'s discriminator: its `type`, always `"assistant_refusal"`. */
 export const AssistantRefusalChunkType = z.literal("assistant_refusal");
@@ -32,6 +33,6 @@ export const AssistantRefusalChunk = z.object({
   /** What the model thought of each token, where the provider says. */
   logprobs: z.array(Logprob).optional(),
   /** The content, MCP's own, flattened in: its `type` is this chunk's. */
-  ...TextContentSchema.omit({ type: true }).shape,
+  ...rmcp.shaped(TextContentSchema.omit({ type: true }).shape, rmcp.TEXT),
 });
 export type AssistantRefusalChunk = z.infer<typeof AssistantRefusalChunk>;

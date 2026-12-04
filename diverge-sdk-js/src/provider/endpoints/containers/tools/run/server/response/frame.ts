@@ -90,13 +90,13 @@ export function encode(frame: Frame): Uint8Array {
     case "proof_failed":
       return Uint8Array.of(PROOF_FAILED);
   }
-  if ("id" in frame) return tagged(ID, json(frame.id));
-  if ("volume_held" in frame) return tagged(VOLUME_HELD, json(frame.volume_held));
-  if ("volume_mounted" in frame) return tagged(VOLUME_MOUNTED, json(frame.volume_mounted));
-  if ("volume_fuse_served" in frame) return tagged(VOLUME_FUSE_SERVED, json(frame.volume_fuse_served));
-  if ("volume_mount_unsupported" in frame) return tagged(VOLUME_MOUNT_UNSUPPORTED, json(frame.volume_mount_unsupported));
-  if ("volume_mode" in frame) return tagged(VOLUME_MODE, json(frame.volume_mode));
-  return tagged(ERROR, json(frame.error));
+  if ("id" in frame) return tagged(ID, json(Id, frame.id));
+  if ("volume_held" in frame) return tagged(VOLUME_HELD, json(VolumeHeld, frame.volume_held));
+  if ("volume_mounted" in frame) return tagged(VOLUME_MOUNTED, json(VolumeMounted, frame.volume_mounted));
+  if ("volume_fuse_served" in frame) return tagged(VOLUME_FUSE_SERVED, json(VolumeFuseServed, frame.volume_fuse_served));
+  if ("volume_mount_unsupported" in frame) return tagged(VOLUME_MOUNT_UNSUPPORTED, json(VolumeMountUnsupported, frame.volume_mount_unsupported));
+  if ("volume_mode" in frame) return tagged(VOLUME_MODE, json(VolumeMode, frame.volume_mode));
+  return tagged(ERROR, json(Error, frame.error));
 }
 
 /** The frame out of its payload, each variant parsed by its schema: an empty one, a tag that is none of the eleven, or a body that does not parse is the `DecodeError`. */

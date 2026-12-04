@@ -33,7 +33,7 @@ const TAG = 2;
 
 /** The tag, then the frame as JSON. */
 export function encode(frame: Frame): Uint8Array {
-  return tagged(TAG, json(frame));
+  return tagged(TAG, json(Frame, frame));
 }
 
 /** A frame out of its bytes: a tag naming some other request is the `unexpected_tag` error. */

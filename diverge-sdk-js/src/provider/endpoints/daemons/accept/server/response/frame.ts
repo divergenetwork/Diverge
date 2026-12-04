@@ -46,10 +46,9 @@ export function encode(frame: Frame): Uint8Array {
     return tagged(UNSUPPORTED);
   }
   if ("accepting" in frame) {
-    const { issuer, subject } = frame.accepting.identity;
-    return tagged(ACCEPTING, json({ identity: { issuer, subject } }));
+    return tagged(ACCEPTING, json(Accepting, frame.accepting));
   }
-  return tagged(ERROR, json(frame.error));
+  return tagged(ERROR, json(Error, frame.error));
 }
 
 /** A frame out of its payload. A tag that names no variant is the `unexpected_tag` error. */

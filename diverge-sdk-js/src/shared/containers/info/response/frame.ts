@@ -2,8 +2,9 @@
 
 import { z } from "zod";
 import { DecodeError, jsonOf, splitTag } from "../../../../wire/decode.js";
+import { json, serdeJson, tagged, utf8 } from "../../../../wire/encode.js";
 import { Error } from "../../../error.js";
-import { Document } from "../document.js";
+import { Document, members } from "../document.js";
 
 /**
  * The image's document, that it ships none, why it could not be
@@ -26,6 +27,25 @@ const INFO = 0;
 const MISSING = 1;
 const ERROR = 2;
 const TOO_LARGE = 3;
+
+/**
+ * The frame's payload: the tag byte, then, for the document, its JSON
+ * — `type` first, then its members in the Rust's order, a `false` one
+ * left out, as serde writes the Rust's `Document`; for an error, its
+ * JSON; for `missing` and `too_large`, nothing.
+ */
+export function encode(frame: Frame): Uint8Array {
+  if (frame === "missing") {
+    return tagged(MISSING);
+  }
+  if (frame === "too_large") {
+    return tagged(TOO_LARGE);
+  }
+  if ("info" in frame) {
+    return tagged(INFO, utf8(serdeJson({ type: frame.info.type, ...members(frame.info), body: frame.info.body })));
+  }
+  return tagged(ERROR, json(Error, frame.error));
+}
 
 /**
  * A frame out of its payload: the tag byte, then the variant's own

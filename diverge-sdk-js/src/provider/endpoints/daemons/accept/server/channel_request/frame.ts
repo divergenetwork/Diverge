@@ -20,7 +20,7 @@ export type Frame = Connection;
 
 /** The connection as JSON, and nothing in front of it. */
 export function encode(frame: Frame): Uint8Array {
-  return json({ connection_id: frame.connection_id, identity: { issuer: frame.identity.issuer, subject: frame.identity.subject }, address: frame.address });
+  return json(Frame, frame);
 }
 
 /** The connection out of its JSON. */

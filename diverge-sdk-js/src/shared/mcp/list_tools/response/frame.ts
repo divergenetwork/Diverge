@@ -1,7 +1,7 @@
 // What a `list tools` answers.
 
 import { z } from "zod";
-import { ListToolsResultSchema } from "@modelcontextprotocol/core";
+import { ListToolsResultSchema } from "../../rmcp.js";
 import { DecodeError, jsonOf, splitTag } from "../../../../wire/decode.js";
 import { json, tagged } from "../../../../wire/encode.js";
 import { ErrorData } from "../../error_data.js";
@@ -30,7 +30,7 @@ const ERROR = 1;
  * a side answering the ask writes.
  */
 export function encode(frame: Frame): Uint8Array {
-  return "result" in frame ? tagged(RESULT, json(frame.result)) : tagged(ERROR, json(frame.error));
+  return "result" in frame ? tagged(RESULT, json(ListToolsResultSchema, frame.result)) : tagged(ERROR, json(ErrorData, frame.error));
 }
 
 /**

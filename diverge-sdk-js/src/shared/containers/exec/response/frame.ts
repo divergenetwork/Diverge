@@ -52,12 +52,12 @@ export function encode(frame: Frame): Uint8Array {
     return tagged(STDERR, frame.stderr);
   }
   if ("exited" in frame) {
-    return tagged(EXITED, json(frame.exited));
+    return tagged(EXITED, json(i32, frame.exited));
   }
   if ("signaled" in frame) {
-    return tagged(SIGNALED, json(frame.signaled));
+    return tagged(SIGNALED, json(i32, frame.signaled));
   }
-  return tagged(ERROR, json(frame.error));
+  return tagged(ERROR, json(Error, frame.error));
 }
 
 /** A frame out of its payload. */

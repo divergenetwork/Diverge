@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { jsonOf } from "../../../../wire/decode.js";
-import { json } from "../../../../wire/encode.js";
+import { json, skipEmpty } from "../../../../wire/encode.js";
 
 /**
  * Run one command in the container: an argv run as it is, no shell
@@ -16,13 +16,13 @@ export const Request = z.object({
   /** Where it runs, as path components from the container's root; absent, the image's `WORKDIR`. */
   cwd: z.array(z.string()).optional(),
   /** Variables set for it, over the container's own environment; absent, none. */
-  env: z.record(z.string(), z.string()).optional(),
+  env: skipEmpty(z.record(z.string(), z.string())),
 });
 export type Request = z.infer<typeof Request>;
 
 /** Its JSON, and nothing in front of it. */
 export function encode(request: Request): Uint8Array {
-  return json(request);
+  return json(Request, request);
 }
 
 /** The request out of its JSON. */

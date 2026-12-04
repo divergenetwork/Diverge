@@ -6,6 +6,7 @@ import { FuseMount } from "../../../../agents/create/client/request/fuse_mount.j
 import { Provider } from "../../../../agents/create/client/request/provider.js";
 import { Expose } from "../../../../../expose/expose.js";
 import { Image } from "../../../../../../shared/containers/request/image.js";
+import { skipEmpty } from "../../../../../../wire/encode.js";
 
 /**
  * A dependency `Template` as an answer carries it: every member of
@@ -26,14 +27,14 @@ export const Shown = z.object({
   /** The template's `provider`, with its volume mounts. Absent, the template names none. */
   provider: Provider.optional(),
   /** The template's `fuse_file_mounts`. Absent when empty. */
-  fuse_file_mounts: z.array(FuseMount).optional(),
+  fuse_file_mounts: skipEmpty(z.array(FuseMount)),
   /** The template's `fuse_directory_mounts`. Absent when empty. */
-  fuse_directory_mounts: z.array(FuseMount).optional(),
+  fuse_directory_mounts: skipEmpty(z.array(FuseMount)),
   /** The template's `agent_fuse_file_mounts`. Absent when empty. */
-  agent_fuse_file_mounts: z.array(Mount).optional(),
+  agent_fuse_file_mounts: skipEmpty(z.array(Mount)),
   /** The template's `agent_fuse_directory_mounts`. Absent when empty. */
-  agent_fuse_directory_mounts: z.array(Mount).optional(),
+  agent_fuse_directory_mounts: skipEmpty(z.array(Mount)),
   /** The template's `expose`. Absent when empty. */
-  expose: z.array(Expose).optional(),
+  expose: skipEmpty(z.array(Expose)),
 });
 export type Shown = z.infer<typeof Shown>;

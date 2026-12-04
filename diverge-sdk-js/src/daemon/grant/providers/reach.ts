@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { Identity } from "../../agent_log/identity.js";
+import { skipEmpty } from "../../../wire/encode.js";
 
 /**
  * Which of the daemon's providers a grant reaches: by identity, by
@@ -21,10 +22,10 @@ import { Identity } from "../../agent_log/identity.js";
  */
 export const Reach = z.strictObject({
   /** Any one of these providers. Absent when empty, and then any provider. */
-  identities: z.array(Identity).optional(),
+  identities: skipEmpty(z.array(Identity)),
   /** Every one of these among the provider's record's tags. Absent when empty, and then any tags. */
-  all_tags: z.array(z.string()).optional(),
+  all_tags: skipEmpty(z.array(z.string())),
   /** Any one of these among the provider's record's tags; with `all_tags`, both hold. Absent when empty. */
-  any_tags: z.array(z.string()).optional(),
+  any_tags: skipEmpty(z.array(z.string())),
 });
 export type Reach = z.infer<typeof Reach>;

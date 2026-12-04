@@ -11,9 +11,10 @@ import { Request } from "../../../../../../shared/containers/exec/request/reques
  * dependency, then the command's own members — `argv`, `cwd`, `env` —
  * as `shared.containers.exec.request.Request` states them.
  */
-export const Frame = Request.extend({
+export const Frame = z.object({
   /** Whose container. */
   dependency: Dependency,
+  ...Request.shape,
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
 });
@@ -24,5 +25,5 @@ const TAG = 117;
 
 /** The payload: the tag, then the frame as JSON, as every request of the daemon's is. */
 export function encode(frame: Frame): Uint8Array {
-  return tagged(TAG, json(frame));
+  return tagged(TAG, json(Frame, frame));
 }

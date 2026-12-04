@@ -12,8 +12,8 @@ import { Dependency, Record } from "./tool.js";
  * `record` or `dependency`, beside the `type`.
  */
 export const Creator = z.union([
-  Client.extend({ type: z.literal("client") }),
-  Agent.extend({ type: z.literal("agent") }),
+  z.object({ type: z.literal("client"), ...Client.shape }),
+  z.object({ type: z.literal("agent"), ...Agent.shape }),
   z.object({ type: z.literal("tool"), record: Record }),
   z.object({ type: z.literal("tool"), dependency: Dependency }),
 ]);

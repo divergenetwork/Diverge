@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { some } from "../../../../../shared/platform.js";
+import { skipEmpty } from "../../../../../wire/encode.js";
 
 /**
  * The provider builds, and the platforms it builds for. The object
@@ -48,7 +49,7 @@ export const ImagesCapabilities = z.looseObject({
    */
   store: StoreCapabilities.optional(),
   /** The registries the provider pulls from, each a host. Absent, none. */
-  registries: z.array(z.string()).optional(),
+  registries: skipEmpty(z.array(z.string())),
 });
 export type ImagesCapabilities = z.infer<typeof ImagesCapabilities>;
 

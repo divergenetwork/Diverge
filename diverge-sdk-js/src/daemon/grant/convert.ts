@@ -363,11 +363,15 @@ function reach<L extends object, F>(within: permission.Reach<L>, member: string,
   return member in within ? listed(within as L) : (tagged(within as Tags) as F);
 }
 
-/** A tags test as a filter of tags alone. */
+/**
+ * A tags test as a filter of tags alone. A member that is empty is left
+ * out, as the Rust's `skip_serializing_if = "Vec::is_empty"` leaves it
+ * out: `{"all_tags":[]}` and `{}` read alike, and are written as `{}`.
+ */
 function tagged(test: Tags): Tags {
   return {
-    ...(test.all_tags === undefined ? {} : { all_tags: test.all_tags }),
-    ...(test.any_tags === undefined ? {} : { any_tags: test.any_tags }),
+    ...(test.all_tags === undefined || test.all_tags.length === 0 ? {} : { all_tags: test.all_tags }),
+    ...(test.any_tags === undefined || test.any_tags.length === 0 ? {} : { any_tags: test.any_tags }),
   };
 }
 

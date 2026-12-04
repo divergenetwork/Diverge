@@ -1,7 +1,7 @@
 // A resource read's result, as the tool's log keeps it.
 
 import { z } from "zod";
-import { ReadResourceResultSchema } from "@modelcontextprotocol/core";
+import { ReadResourceResultSchema } from "../../shared/mcp/rmcp.js";
 
 /** The tool's answer to a `Read`, whole. */
 export const ReadResult = z.object({

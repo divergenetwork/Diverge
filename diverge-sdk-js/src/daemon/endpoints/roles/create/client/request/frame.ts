@@ -1,7 +1,7 @@
 // Creating a role: a name, what it is for, and its grants.
 
 import { z } from "zod";
-import { json, tagged } from "../../../../../../wire/encode.js";
+import { json, tagged, skipEmpty } from "../../../../../../wire/encode.js";
 import { Relay } from "../../../../../../shared/relay.js";
 import { Grant } from "../../../../../../daemon/grant/grant.js";
 
@@ -16,7 +16,7 @@ export const Frame = z.object({
   /** What the role is for, in words of the caller's. Absent, none. */
   description: z.string().optional(),
   /** The grants. Empty, a role that allows nothing, which is not a failure. */
-  grants: z.array(Grant).optional(),
+  grants: skipEmpty(z.array(Grant)),
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
 });
@@ -27,5 +27,5 @@ const TAG = 52;
 
 /** The payload: the tag, then the frame as JSON, as every request of the daemon's is. */
 export function encode(frame: Frame): Uint8Array {
-  return tagged(TAG, json(frame));
+  return tagged(TAG, json(Frame, frame));
 }

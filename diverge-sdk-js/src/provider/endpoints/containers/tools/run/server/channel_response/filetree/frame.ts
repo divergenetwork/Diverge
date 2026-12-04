@@ -27,7 +27,7 @@ const ERROR = 1;
 
 /** The tag, then the variant's own bytes, or the error's JSON. */
 export function encode(frame: Frame): Uint8Array {
-  return "error" in frame ? tagged(ERROR, json(frame.error)) : tagged(FILETREE, filetree.encode(frame.filetree));
+  return "error" in frame ? tagged(ERROR, json(Error, frame.error)) : tagged(FILETREE, filetree.encode(frame.filetree));
 }
 
 /** The frame out of its payload: an empty one, a tag that is neither, or a body that does not read is the `DecodeError`. */

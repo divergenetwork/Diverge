@@ -27,17 +27,22 @@ import { Which } from "../../../../shared/containers/request/which.js";
  * `{"agent":{"template":…,"index":…}}` that these two members make.
  */
 export const Request = z.intersection(
+  z.intersection(
+    z.object({
+      /** The arguments, as the image defines them. */
+      arguments: z.json(),
+      /**
+       * The template the container was made from, by id: an agent's agent
+       * template, a tool's tool template, or a dependency's dependency
+       * tool template — each the lowercase hexadecimal SHA-256 of the
+       * template's canonical bytes, as the caller that made the container
+       * names it.
+       */
+      template: z.string(),
+    }),
+    Which,
+  ),
   z.object({
-    /** The arguments, as the image defines them. */
-    arguments: z.json(),
-    /**
-     * The template the container was made from, by id: an agent's agent
-     * template, a tool's tool template, or a dependency's dependency
-     * tool template — each the lowercase hexadecimal SHA-256 of the
-     * template's canonical bytes, as the caller that made the container
-     * names it.
-     */
-    template: z.string(),
     /**
      * The image the container runs: its manifest digest, and the
      * references under which its bytes may be fetched, absent when
@@ -45,6 +50,5 @@ export const Request = z.intersection(
      */
     image: Image,
   }),
-  Which,
 );
 export type Request = z.infer<typeof Request>;

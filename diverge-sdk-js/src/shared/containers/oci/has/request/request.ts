@@ -18,7 +18,7 @@ export type Request = z.infer<typeof Request>;
 
 /** Its JSON, and nothing in front of it: the tag that says which request this is belongs to whichever frame carries it. */
 export function encode(request: Request): Uint8Array {
-  return json(request);
+  return json(Request, request);
 }
 
 /** A request out of its JSON; JSON that is not one is the `body` error, or zod's. */

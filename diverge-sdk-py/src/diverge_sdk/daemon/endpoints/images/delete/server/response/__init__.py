@@ -1,0 +1,6 @@
+"""The delete response: deleted, in use, a platform not held, none,
+unsupported, forbidden, or a failure.
+
+`Frame` is what a response frame holds."""
+
+from .frame import *  # noqa: F403

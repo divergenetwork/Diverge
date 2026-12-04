@@ -33,7 +33,7 @@ const ERROR = 1;
  * a side answering the ask writes.
  */
 export function encode(frame: Frame): Uint8Array {
-  return "notification" in frame ? tagged(NOTIFICATION, json(frame.notification)) : tagged(ERROR, json(frame.error));
+  return "notification" in frame ? tagged(NOTIFICATION, json(Notification, frame.notification)) : tagged(ERROR, json(ErrorData, frame.error));
 }
 
 /**

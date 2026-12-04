@@ -1,6 +1,7 @@
 // The answer to a tool listing.
 
 import { json, tagged } from "../../../../../../../../wire/encode.js";
+import * as rmcp from "../../../../../../../../shared/mcp/rmcp.js";
 import type { Frame } from "../../../../../../../../shared/mcp/list_tools/response/frame.js";
 
 /**
@@ -12,5 +13,5 @@ export { Frame, decode } from "../../../../../../../../shared/mcp/list_tools/res
 
 /** The frame as its payload: one byte — `0` for `result`, `1` for `error` — then that variant's JSON. */
 export function encode(frame: Frame): Uint8Array {
-  return "error" in frame ? tagged(1, json(frame.error)) : tagged(0, json(frame.result));
+  return "error" in frame ? tagged(1, json(rmcp.ErrorDataSchema, frame.error)) : tagged(0, json(rmcp.ListToolsResultSchema, frame.result));
 }

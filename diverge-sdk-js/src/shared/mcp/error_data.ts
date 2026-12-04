@@ -1,7 +1,7 @@
 // An MCP server's error, relayed whole.
 
 import type { z } from "zod";
-import { JSONRPCErrorResponseSchema } from "@modelcontextprotocol/core";
+import { ErrorDataSchema } from "./rmcp.js";
 
 /**
  * An MCP server's error, as JSON-RPC states one: the code, a message,
@@ -10,7 +10,7 @@ import { JSONRPCErrorResponseSchema } from "@modelcontextprotocol/core";
  * such tool", `-32602` is "the arguments were wrong" — and a relay
  * that lost it would be deciding that an MCP error means less than
  * MCP says it does. MCP's own schema, the `error` member of a
- * JSON-RPC error response.
+ * JSON-RPC error response, written on parse as rmcp's `ErrorData`.
  */
-export const ErrorData = JSONRPCErrorResponseSchema.shape.error;
+export const ErrorData = ErrorDataSchema;
 export type ErrorData = z.infer<typeof ErrorData>;

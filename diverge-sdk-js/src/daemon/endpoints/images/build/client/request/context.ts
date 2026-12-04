@@ -1,6 +1,7 @@
 // The directory a build reads from.
 
 import { z } from "zod";
+import { skipEmpty } from "../../../../../../wire/encode.js";
 
 /**
  * A directory of one volume on the build's provider, as the context
@@ -14,6 +15,6 @@ export const Context = z.strictObject({
   /** The volume, by its name on the build's provider. */
   volume: z.string(),
   /** How far into the volume the context is, as path components. Absent or empty, the volume itself. */
-  path: z.array(z.string()).optional(),
+  path: skipEmpty(z.array(z.string())),
 });
 export type Context = z.infer<typeof Context>;

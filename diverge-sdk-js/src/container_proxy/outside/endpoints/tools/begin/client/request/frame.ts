@@ -39,24 +39,31 @@ import * as tagged_json from "../../../../tagged_json.js";
  * `error` and finished, and the first goes on.
  */
 export const Frame = z.intersection(
+  z.intersection(
+    z.object({
+      /** The arguments, as the image defines them. */
+      arguments: z.json(),
+      /** The template the container is made from, by id. */
+      template: z.string(),
+    }),
+    Which,
+  ),
   z.object({
-    /** The arguments, as the image defines them. */
-    arguments: z.json(),
-    /** The template the container is made from, by id. */
-    template: z.string(),
     /** The image the container runs: the digest, and its references, absent when there are none. */
     image: Image,
   }),
-  Which,
 );
 export type Frame = z.infer<typeof Frame>;
 
 /** This frame's tag among the scope-opening requests: see the table in `outside.endpoints`. */
 const TAG = 1;
 
-/** The tag, then the frame as JSON. */
+/**
+ * The tag, then the frame as JSON, in the Rust's member order:
+ * `arguments`, `template`, `index` or `owner` flat after it, `image`.
+ */
 export function encode(frame: Frame): Uint8Array {
-  return tagged_json.encode(TAG, frame);
+  return tagged_json.encode(TAG, Frame, frame);
 }
 
 /** The frame out of its payload, its tag checked. */

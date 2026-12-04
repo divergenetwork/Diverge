@@ -1,0 +1,200 @@
+"""Every request a client can open a scope with: the provider protocol's
+table of tags as a type, the one place the values meet, and what each
+request says of cancels."""
+
+from __future__ import annotations
+
+import importlib
+from dataclasses import dataclass
+from types import ModuleType
+from typing import Any, Literal
+
+from diverge_sdk.wire import cancel
+
+__all__ = [
+    "ClientRequest",
+    "ClientRequestKind",
+    "ClientRequestEncodeError",
+    "ClientRequestEncodeErrorKind",
+    "encode",
+    "decode",
+    "cancels",
+]
+
+ClientRequestKind = Literal[
+    "containers_agents_run",
+    "containers_tools_run",
+    "containers_fuse_serve",
+    "volumes_list",
+    "volumes_stat",
+    "volumes_read",
+    "volumes_write",
+    "volumes_filetree",
+    "volumes_fuse_serve",
+    "volumes_create_capacity",
+    "volumes_create",
+    "volumes_edit_capacity",
+    "volumes_edit",
+    "volumes_delete",
+    "images_list",
+    "images_stat",
+    "images_build",
+    "images_push",
+    "images_merge",
+    "images_publish",
+    "images_delete",
+    "images_read",
+    "info",
+    "capacity",
+    "daemons_accept",
+    "daemons_connect",
+    "daemons_list",
+    "daemons_listen",
+    "daemons_message",
+    "daemons_announce",
+    "expose_url",
+    "expose_run",
+    "invalid",
+]
+"""A request's kind: the Rust variant's name in snake case, one per
+tag, in tag order, and `invalid`."""
+
+ClientRequestEncodeErrorKind = Literal["json", "postcard"]
+"""Which encoding a request failed in."""
+
+_Format = Literal["json", "postcard"] | None
+
+_TABLE: tuple[tuple[ClientRequestKind, str, _Format, bool], ...] = (
+    ("containers_agents_run", "containers.agents.run", "json", True),
+    ("containers_tools_run", "containers.tools.run", "json", True),
+    ("containers_fuse_serve", "containers.fuse_serve", "json", True),
+    ("volumes_list", "volumes.list", None, True),
+    ("volumes_stat", "volumes.stat", "postcard", False),
+    ("volumes_read", "volumes.read", "postcard", True),
+    ("volumes_write", "volumes.write", "postcard", True),
+    ("volumes_filetree", "volumes.filetree", "postcard", True),
+    ("volumes_fuse_serve", "volumes.fuse_serve", "postcard", True),
+    ("volumes_create_capacity", "volumes.create_capacity", None, False),
+    ("volumes_create", "volumes.create", "postcard", False),
+    ("volumes_edit_capacity", "volumes.edit_capacity", "postcard", False),
+    ("volumes_edit", "volumes.edit", "postcard", False),
+    ("volumes_delete", "volumes.delete", "postcard", False),
+    ("images_list", "images.list", None, True),
+    ("images_stat", "images.stat", "postcard", False),
+    ("images_build", "images.build", "postcard", True),
+    ("images_push", "images.push", "json", True),
+    ("images_merge", "images.merge", "postcard", False),
+    ("images_publish", "images.publish", "postcard", True),
+    ("images_delete", "images.delete", "postcard", False),
+    ("images_read", "images.read", "json", True),
+    ("info", "info", None, False),
+    ("capacity", "capacity", None, False),
+    ("daemons_accept", "daemons.accept", None, True),
+    ("daemons_connect", "daemons.connect", "json", True),
+    ("daemons_list", "daemons.list", None, True),
+    ("daemons_listen", "daemons.listen", None, True),
+    ("daemons_message", "daemons.message", "postcard", True),
+    ("daemons_announce", "daemons.announce", None, True),
+    ("expose_url", "expose.url", None, False),
+    ("expose_run", "expose.run", "json", True),
+)
+"""The table: by tag, the kind, the request's package beneath
+`provider.endpoints`, the encoding its request is written in (`None`
+for one that has nothing to encode, or is its text's own bytes), and
+whether it has a `client.channel_request` whose `CANCELS` says what is
+cancelled. The modules are imported when a row is first used, so
+decoding one request builds no other's models."""
+
+_KINDS: dict[str, int] = {kind: tag for tag, (kind, _, _, _) in enumerate(_TABLE)}
+
+
+def _module(path: str, side: str) -> ModuleType:
+    return importlib.import_module(f"{__package__}.{path}.client.{side}")
+
+
+@dataclass(frozen=True, slots=True)
+class ClientRequest:
+    """The payload of a request frame, decoded: one kind per scope, in
+    tag order, with `frame` the request's own frame; plus `invalid`, for
+    something this version cannot read, whose `frame` is the payload
+    verbatim (bytes), and which encodes back to exactly those bytes.
+
+    This is the only place the tag values meet: each request states its
+    own in its own module, and nothing else can see all of them at once,
+    so this is what the table in `provider.endpoints` is a table OF, and
+    what a provider dispatches on.
+
+    DECODING CANNOT FAIL. A payload `decode` does not understand (an
+    unknown tag, a body that will not parse, no bytes at all) becomes
+    `invalid` rather than a failure, so a server always has a request to
+    answer and a malformed one is a scope like any other. A server
+    finishes the scope over it with nothing in front, which every
+    executor reads as its own `unanswered`. It carries no reason: a
+    server that wants one has the bytes and can ask the specific
+    request to decode them."""
+
+    kind: ClientRequestKind
+    """Which request."""
+    frame: Any
+    """The request's own `Frame`; for `invalid`, the payload's bytes."""
+
+
+class ClientRequestEncodeError(Exception):
+    """A request that could not be written. Named for the encoding rather
+    than for the request, because twenty-two requests share two of them
+    and a kind per request would be twenty-two names that mean the same
+    failure. The encoder's own error is its cause."""
+
+    kind: ClientRequestEncodeErrorKind
+    """Which."""
+
+    def __init__(self, kind: ClientRequestEncodeErrorKind) -> None:
+        super().__init__(f"request did not serialize as {kind}")
+        self.kind = kind
+
+
+def encode(request: ClientRequest) -> bytes:
+    """The request's own payload; `invalid`'s bytes as they arrived."""
+    if request.kind == "invalid":
+        return bytes(request.frame)
+    _, path, form, _ = _TABLE[_KINDS[request.kind]]
+    module = _module(path, "request")
+    try:
+        return module.encode(request.frame)
+    except Exception as cause:
+        if form is None:
+            raise
+        raise ClientRequestEncodeError(form) from cause
+
+
+def decode(data: bytes) -> ClientRequest:
+    """Dispatch on the tag, and fall back to `invalid` rather than
+    refusing. Each request is handed the WHOLE payload, tag included,
+    because each checks its own tag."""
+    if not data or data[0] >= len(_TABLE):
+        return ClientRequest("invalid", bytes(data))
+    kind, path, _, _ = _TABLE[data[0]]
+    try:
+        return ClientRequest(kind, _module(path, "request").decode(data))
+    except Exception:
+        return ClientRequest("invalid", bytes(data))
+
+
+def cancels(payload: bytes) -> cancel.Cancels:
+    """What each request says of cancels, by its payload: the table a
+    connection carrying a provider's requests is opened with, at either
+    end. See `wire.cancel`. The rules:
+
+    1. A request is known by the tag its payload leads with, the one
+       `ClientRequest` is decoded by; nothing else of it is read.
+    2. A request that has a `client.channel_request` says so itself, in
+       the `CANCELS` beside its frame, and this names it.
+    3. Every other request (one that answers once, an unknown tag, an
+       empty payload) has nothing that is cancelled."""
+    if not payload or payload[0] >= len(_TABLE):
+        return cancel.NONE
+    _, path, _, channelled = _TABLE[payload[0]]
+    if not channelled:
+        return cancel.NONE
+    table: cancel.Cancels = _module(path, "channel_request").CANCELS
+    return table

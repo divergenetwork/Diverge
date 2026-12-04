@@ -1,6 +1,7 @@
 // Reading a log: an agent's or a tool's, the subject named.
 
 import { z } from "zod";
+import { UtcDateTime } from "../../../../time.js";
 import { json, tagged } from "../../../../../wire/encode.js";
 import { Relay } from "../../../../../shared/relay.js";
 import { Subject } from "./subject.js";
@@ -25,7 +26,7 @@ import { Types } from "./types.js";
  * reached. A watch goes on from there, an item that lands while the
  * daemon counts back sent after the history. `0` sends no history.
  */
-const Members = z.object({
+const Head = z.object({
   /** Whose log. */
   of: Subject,
   /** The first `logs_index` to read, inclusive; absent, the log's first. */
@@ -33,9 +34,13 @@ const Members = z.object({
   /** The last `logs_index` to read, inclusive; absent, the log's last — and, watching, no last at all. */
   logs_index_to: z.number().int().nonnegative().optional(),
   /** The earliest `created` to read, inclusive; absent, the log's first. */
-  created_from: z.iso.datetime({ offset: true }).optional(),
+  created_from: UtcDateTime.optional(),
   /** The latest `created` to read, inclusive; absent, the log's last — and, watching, no last at all. */
-  created_to: z.iso.datetime({ offset: true }).optional(),
+  created_to: UtcDateTime.optional(),
+});
+
+/** The members after `Types`, where the Rust declares them. */
+const Tail = z.object({
   /** Begin at the last this-many items the filter lets through, counted from the newest. Absent, the read begins at the first the spans hold. */
   last: z.number().int().nonnegative().optional(),
   /** How many items to send at most, counting what comes back and not what the filter reads; once that many have been sent the scope finishes, whether or not more would have matched. `0` sends nothing and finishes at once. Absent, no cap. */
@@ -47,11 +52,12 @@ const Members = z.object({
 });
 
 /**
- * The request: its members, and among them `include` or `exclude` —
+ * The request: its members, and among them, where the Rust flattens
+ * `Types` — after `created_to` — `include` or `exclude`:
  * which kinds of item, by their `type`: those listed, or every one but
  * those listed. See `Types`. Neither, every kind; both, no request.
  */
-export const Frame = z.intersection(Members, Types);
+export const Frame = z.intersection(z.intersection(Head, Types), Tail);
 export type Frame = z.infer<typeof Frame>;
 
 /** This frame's tag among the scope-opening requests: one byte at the front of the payload. */
@@ -59,5 +65,5 @@ const TAG = 114;
 
 /** The payload: the tag, then the frame as JSON, as every request of the daemon's is. */
 export function encode(frame: Frame): Uint8Array {
-  return tagged(TAG, json(frame));
+  return tagged(TAG, json(Frame, frame));
 }

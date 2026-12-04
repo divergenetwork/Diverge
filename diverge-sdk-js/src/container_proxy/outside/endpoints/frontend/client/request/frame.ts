@@ -12,7 +12,7 @@ const TAG = 9;
 
 /** The tag, then the head's JSON. */
 export function encode(frame: Frame): Uint8Array {
-  return tagged_json.encode(TAG, frame);
+  return tagged_json.encode(TAG, Frame, frame);
 }
 
 /** The frame out of its payload, its tag checked. */

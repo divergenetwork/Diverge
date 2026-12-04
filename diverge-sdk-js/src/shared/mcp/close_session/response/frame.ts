@@ -31,7 +31,7 @@ export const ERROR = 1;
 
 /** The tag, and the error's JSON after it where there is one. */
 export function encode(frame: Frame): Uint8Array {
-  return frame === "closed" ? tagged(CLOSED) : tagged(ERROR, json(frame.error));
+  return frame === "closed" ? tagged(CLOSED) : tagged(ERROR, json(ErrorData, frame.error));
 }
 
 /** A frame out of its payload. Whatever follows `closed`'s tag is ignored. */

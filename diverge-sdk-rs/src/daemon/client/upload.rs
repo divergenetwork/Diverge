@@ -82,7 +82,19 @@ where
                 };
                 tokio::spawn(answer(handle.clone(), scope.scope, channel, content));
             }
-            Either::Left(None) => return Err(UploadError::Closed),
+            Either::Left(None) => {
+                // The asks ended, which they do as the scope ends: the
+                // answer may have arrived beside that end, and is read
+                // before the end is called a close. Polling the asks
+                // first must not lose an upload that was answered.
+                return match scope.response_receiver.recv().await {
+                    Some(bytes) => {
+                        scope.response_receiver.disarm();
+                        one_shot::answer(&bytes).map_err(UploadError::from)
+                    }
+                    None => Err(UploadError::Closed),
+                };
+            }
             Either::Right(Some(bytes)) => {
                 // The answer is the last thing the scope says: its
                 // finish is not waited for, and nothing is left to

@@ -48,7 +48,7 @@ export function encode(frame: Frame): Uint8Array {
   if ("frame" in frame) {
     return tagged(FRAME, frame.frame);
   }
-  return tagged(ERROR, json(frame.error));
+  return tagged(ERROR, json(Error, frame.error));
 }
 
 /** A frame out of its payload. A tag that names no variant is the `unexpected_tag` error. */

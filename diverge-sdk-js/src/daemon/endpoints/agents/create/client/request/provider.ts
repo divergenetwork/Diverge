@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { Identity } from "../../../../../agent_log/identity.js";
 import { VolumeMount } from "./volume_mount.js";
+import { skipEmpty } from "../../../../../../wire/encode.js";
 
 /**
  * Pin every agent, or every tool, made from a template to one
@@ -16,6 +17,6 @@ export const Provider = z.object({
   /** Which provider. */
   identity: Identity,
   /** Volumes of that provider, made visible inside the container, in order. Absent, none: the pin alone. */
-  volume_mounts: z.array(VolumeMount).optional(),
+  volume_mounts: skipEmpty(z.array(VolumeMount)),
 });
 export type Provider = z.infer<typeof Provider>;

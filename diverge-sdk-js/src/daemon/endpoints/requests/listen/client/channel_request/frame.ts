@@ -1,7 +1,7 @@
 // The channels a caller opens on a listen: an answer, and the cancel.
 
 import { json, tagged } from "../../../../../../wire/encode.js";
-import type { Respond } from "./respond.js";
+import { Respond } from "./respond.js";
 import { scope, type Cancels } from "../../../../../../wire/cancel.js";
 
 /**
@@ -23,7 +23,7 @@ const RESPOND = 1;
 
 /** A tag, then the answer's JSON; the cancel is the tag alone. */
 export function encode(frame: Frame): Uint8Array {
-  return frame === "cancel" ? Uint8Array.of(CANCEL) : tagged(RESPOND, json(frame.respond));
+  return frame === "cancel" ? Uint8Array.of(CANCEL) : tagged(RESPOND, json(Respond, frame.respond));
 }
 
 /**

@@ -1,6 +1,7 @@
 // The one test a grant that names nothing reaches by.
 
 import { z } from "zod";
+import { skipEmpty } from "../../wire/encode.js";
 
 /**
  * Which of a kind a grant reaches, by their tags: those carrying
@@ -14,8 +15,8 @@ import { z } from "zod";
  */
 export const Tags = z.strictObject({
   /** Every one of these among the thing's tags. Absent when empty, and then any tags. */
-  all_tags: z.array(z.string()).optional(),
+  all_tags: skipEmpty(z.array(z.string())),
   /** Any one of these among the thing's tags; with `all_tags`, both hold. Absent when empty. */
-  any_tags: z.array(z.string()).optional(),
+  any_tags: skipEmpty(z.array(z.string())),
 });
 export type Tags = z.infer<typeof Tags>;

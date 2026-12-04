@@ -83,3 +83,21 @@ export function parse(text: string): DaemonId {
   }
   return text;
 }
+
+/**
+ * The 64-bit value a daemon ID spells, which the Rust holds as the
+ * `u64` inside its `DaemonId` and writes in decimal wherever it formats
+ * that number and not the ID — an MCP session's key. A `bigint`, since
+ * the value is a hash's first eight bytes and passes 2^53 in nearly
+ * every ID. Throws the `DaemonIdError` for a string that is no ID.
+ */
+export function value(id: DaemonId): bigint {
+  parse(id);
+  let total = 0n;
+  for (const character of id) {
+    const code = character.charCodeAt(0);
+    const digit = code <= 0x39 ? code - 0x30 : code <= 0x5a ? code - 0x41 + 10 : code - 0x61 + 36;
+    total = total * 62n + BigInt(digit);
+  }
+  return total;
+}

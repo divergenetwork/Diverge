@@ -1,7 +1,7 @@
 // One message of a batch.
 
 import { z } from "zod";
-import { ContentBlockSchema } from "@modelcontextprotocol/core";
+import { ContentBlockSchema } from "../../../mcp/rmcp.js";
 
 /**
  * One message: the key and the content. An enqueue's `Request` carries

@@ -44,7 +44,7 @@ export function encode(frame: Frame): Uint8Array {
     case "taken":
       return tagged(TAKEN);
     default:
-      return tagged(ERROR, json(frame.error));
+      return tagged(ERROR, json(Error, frame.error));
   }
 }
 

@@ -2,19 +2,20 @@
 
 import { z } from "zod";
 
+import { serdeJson, skipFalse } from "../../../wire/encode.js";
 import { Description } from "../../description.js";
 import { Chat } from "./chat.js";
 import { falseOr } from "./false_or.js";
 import { Mode } from "./mode.js";
-import { Name } from "./name.js";
+import { Name, named } from "./name.js";
+import { ParseError } from "./parse_error.js";
 import { Scope } from "./scope.js";
 import { StructuredDecisions } from "./structured_decisions.js";
 
 /**
  * What every document has, whichever of the two it is: the image's
  * own name, what it is in one line, the JSON Schema of its arguments,
- * the memory and the disk a container of it needs, in bytes, and
- * the prose beneath the frontmatter.
+ * and the memory and the disk a container of it needs, in bytes.
  */
 const common = {
   name: Name,
@@ -22,8 +23,10 @@ const common = {
   schema: z.json(),
   memory: z.number().int().nonnegative(),
   disk: z.number().int().nonnegative(),
-  body: z.string(),
 };
+
+/** The prose beneath the frontmatter: every document's last member, as the Rust declares it. */
+const body = z.string();
 
 /**
  * What a tool's document has, and no agent's: the two doors of its
@@ -32,8 +35,8 @@ const common = {
  * `true` only where the frontmatter says so; absent, `false`.
  */
 const doors = {
-  frontend: z.boolean().optional(),
-  api: z.boolean().optional(),
+  frontend: skipFalse(z.boolean()),
+  api: skipFalse(z.boolean()),
 };
 
 /**
@@ -47,8 +50,9 @@ export const Agent = z
   .strictObject({
     type: z.literal("agent"),
     ...common,
-    chat: falseOr(Chat).optional(),
-    structured_decisions: falseOr(StructuredDecisions).optional(),
+    chat: skipFalse(falseOr(Chat)),
+    structured_decisions: skipFalse(falseOr(StructuredDecisions)),
+    body,
   })
   .refine((agent) => typeof agent.chat === "object" || typeof agent.structured_decisions === "object");
 export type Agent = z.infer<typeof Agent>;
@@ -65,9 +69,10 @@ export type Agent = z.infer<typeof Agent>;
 export const Tool = z.strictObject({
   type: z.literal("tool"),
   ...common,
-  ...doors,
   mode: Mode,
   scope: Scope,
+  ...doors,
+  body,
 });
 export type Tool = z.infer<typeof Tool>;
 
@@ -78,3 +83,185 @@ export type Tool = z.infer<typeof Tool>;
  */
 export const Document = z.union([Agent, Tool]);
 export type Document = z.infer<typeof Document>;
+
+/**
+ * A document's frontmatter members less its `type`, in the Rust's
+ * order and as serde writes them: the name, the description, the
+ * schema, the memory, the disk; in an agent's `chat` and
+ * `structured_decisions`, each left out when `false`; in a tool's
+ * `mode` and `scope`, then `frontend` and `api`, each left out unless
+ * `true`. The body is not among them.
+ */
+export function members(document: Document): Record<string, unknown> {
+  const { name, description, schema, memory, disk } = document;
+  if (document.type === "agent") {
+    return {
+      name,
+      description,
+      schema,
+      memory,
+      disk,
+      ...(document.chat === undefined || document.chat === false ? {} : { chat: document.chat }),
+      ...(document.structured_decisions === undefined || document.structured_decisions === false ? {} : { structured_decisions: document.structured_decisions }),
+    };
+  }
+  return {
+    name,
+    description,
+    schema,
+    memory,
+    disk,
+    mode: document.mode,
+    scope: document.scope,
+    ...(document.frontend === true ? { frontend: true } : {}),
+    ...(document.api === true ? { api: true } : {}),
+  };
+}
+
+/** An agent's frontmatter as written, less its `type`: these members and no other. */
+const AgentFrontmatter = z.strictObject({
+  name: z.string(),
+  description: Description,
+  schema: z.json(),
+  memory: z.number().int().nonnegative(),
+  disk: z.number().int().nonnegative(),
+  chat: skipFalse(falseOr(Chat)),
+  structured_decisions: skipFalse(falseOr(StructuredDecisions)),
+});
+
+/** A tool's frontmatter as written, less its `type`: these members and no other. */
+const ToolFrontmatter = z.strictObject({
+  name: z.string(),
+  description: Description,
+  schema: z.json(),
+  memory: z.number().int().nonnegative(),
+  disk: z.number().int().nonnegative(),
+  mode: Mode,
+  scope: Scope,
+  frontend: skipFalse(z.boolean()),
+  api: skipFalse(z.boolean()),
+});
+
+/** Whether one line, with or without the `\n` that ends it, is a fence: exactly `---`. */
+function isFence(line: string): boolean {
+  return (line.endsWith("\n") ? line.slice(0, -1) : line) === "---";
+}
+
+/** Rules 6 and 7 of `parse`: `name` is an image's name, and `schema` is an object. */
+function held(name: string, schema: unknown): void {
+  if (!named(name)) {
+    throw new ParseError("name");
+  }
+  if (typeof schema !== "object" || schema === null || Array.isArray(schema)) {
+    throw new ParseError("not_object");
+  }
+}
+
+/**
+ * Read a `/.diverge/DIVERGE.md` from its text, as the Rust's
+ * `Document::parse` does. The rules, in the order they are checked:
+ *
+ * 1. The text begins with a line that is exactly `---`; a line ends at
+ *    `\n`, so a fence followed by a space or a carriage return is not
+ *    one. Otherwise `no_frontmatter`.
+ * 2. The frontmatter is every line after it up to the next line that
+ *    is exactly `---`, which closes it. No such line is `unterminated`.
+ * 3. The frontmatter parses as JSON into one object. Otherwise `json`.
+ * 4. The object's `type` is the string `agent` or the string `tool`.
+ *    Otherwise `type`.
+ * 5. The object's other members are exactly its type's: both have
+ *    `name`, `description` (a `Description`), `schema`, `memory` and
+ *    `disk`, all required; an agent's perhaps `chat` and
+ *    `structured_decisions`, each `false` or an object; a tool's `mode`
+ *    and `scope`, required, and perhaps `frontend` and `api`, each a
+ *    boolean. A member missing, one that is none of its type's, or one
+ *    of the wrong type is `json`.
+ * 6. `name` is an image's name, as `named` states one. Otherwise
+ *    `name`.
+ * 7. `schema` is an object. Otherwise `not_object`.
+ * 8. In an agent's, at least one of `chat` and `structured_decisions`
+ *    is an object. Otherwise `neither`.
+ * 9. The body is everything after the closing line, as the author left
+ *    it: nothing is trimmed.
+ *
+ * The document comes out as the wire carries it: `type` first, the
+ * members in the Rust's order, a `false` one left out, the body last.
+ * The text's size is not among the rules: whoever reads the file holds
+ * it to `MAX_BYTES` first.
+ */
+export function parse(text: string): Document {
+  // Rule 1.
+  let newline = text.indexOf("\n");
+  let end = newline === -1 ? text.length : newline + 1;
+  if (text.length === 0 || !isFence(text.slice(0, end))) {
+    throw new ParseError("no_frontmatter");
+  }
+  // Rule 2.
+  const start = end;
+  for (;;) {
+    if (end >= text.length) {
+      throw new ParseError("unterminated");
+    }
+    newline = text.indexOf("\n", end);
+    const next = newline === -1 ? text.length : newline + 1;
+    if (isFence(text.slice(end, next))) {
+      return of(text.slice(start, end), text.slice(next));
+    }
+    end = next;
+  }
+}
+
+/** Rules 3 to 8 of `parse`, over the frontmatter's text, with the body it closes over. */
+function of(frontmatter: string, body: string): Document {
+  // Rule 3.
+  let value: unknown;
+  try {
+    value = JSON.parse(frontmatter);
+  } catch (cause) {
+    throw new ParseError("json", cause);
+  }
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new ParseError("json");
+  }
+  // Rule 4.
+  const { type, ...rest } = value as Record<string, unknown>;
+  if (type === "agent") {
+    // Rules 5 to 8.
+    const parsed = AgentFrontmatter.safeParse(rest);
+    if (!parsed.success) {
+      throw new ParseError("json", parsed.error);
+    }
+    const agent = parsed.data;
+    held(agent.name, agent.schema);
+    if (typeof agent.chat !== "object" && typeof agent.structured_decisions !== "object") {
+      throw new ParseError("neither");
+    }
+    const document = { type: "agent" as const, ...agent, body };
+    return { type: "agent", ...(members(document) as Omit<Agent, "type" | "body">), body };
+  }
+  if (type === "tool") {
+    const parsed = ToolFrontmatter.safeParse(rest);
+    if (!parsed.success) {
+      throw new ParseError("json", parsed.error);
+    }
+    const tool = parsed.data;
+    held(tool.name, tool.schema);
+    const document = { type: "tool" as const, ...tool, body };
+    return { type: "tool", ...(members(document) as Omit<Tool, "type" | "body">), body };
+  }
+  throw new ParseError("type");
+}
+
+/**
+ * Write the document back as its text, as the Rust's
+ * `Document::render` does: `---`, the frontmatter — `type` first, then
+ * the members `members` gives, in that order — pretty-printed as
+ * `serde_json` prints it, `---`, and the body, each fence on a line of
+ * its own. `parse` of what it writes is this document again, member
+ * for member: a pretty-printed object has no line that is exactly
+ * `---`, and the body is copied verbatim.
+ */
+export function render(document: Document): string {
+  const frontmatter = serdeJson({ type: document.type, ...members(document) }, true);
+  return `---\n${frontmatter}\n---\n${document.body}`;
+}

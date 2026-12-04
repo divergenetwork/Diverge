@@ -1,7 +1,7 @@
 // What a server says on its own account.
 
 import type { z } from "zod";
-import { NotificationSchema, ServerNotificationSchema } from "@modelcontextprotocol/core";
+import { NotificationSchema } from "../../rmcp.js";
 
 /**
  * One notification, the whole of MCP's union: narrowing it would
@@ -9,7 +9,8 @@ import { NotificationSchema, ServerNotificationSchema } from "@modelcontextproto
  * nine the specification names, and after them any
  * `{method, params?}` at all — what rmcp reads as a custom
  * notification — so that one of a kind this package does not know
- * arrives as a notification rather than as a failure.
+ * arrives as a notification rather than as a failure. Parsed, it is
+ * written as rmcp writes it.
  */
-export const Notification = ServerNotificationSchema.or(NotificationSchema);
+export const Notification = NotificationSchema;
 export type Notification = z.infer<typeof Notification>;

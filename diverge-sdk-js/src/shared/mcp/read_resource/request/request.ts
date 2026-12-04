@@ -1,7 +1,7 @@
 // What a `read resource` asks.
 
 import type { z } from "zod";
-import { ReadResourceRequestParamsSchema } from "@modelcontextprotocol/core";
+import { ReadResourceRequestParamsSchema } from "../../rmcp.js";
 import { json } from "../../../../wire/encode.js";
 import { jsonOf } from "../../../../wire/decode.js";
 
@@ -10,7 +10,7 @@ export type Request = z.infer<typeof ReadResourceRequestParamsSchema>;
 
 /** Its JSON, and nothing in front of it: the tag that says which exchange belongs to whichever frame carries it. */
 export function encode(request: Request): Uint8Array {
-  return json(request);
+  return json(ReadResourceRequestParamsSchema, request);
 }
 
 /** The request out of its JSON: MCP's params, parsed. */

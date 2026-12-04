@@ -27,7 +27,7 @@ export const ERROR = 1;
 
 /** A tag, and — for the error alone — its JSON. */
 export function encode(frame: Frame): Uint8Array {
-  return frame === "deployed" ? tagged(DEPLOYED) : tagged(ERROR, json(frame.error));
+  return frame === "deployed" ? tagged(DEPLOYED) : tagged(ERROR, json(Error, frame.error));
 }
 
 /** A frame out of its payload. */

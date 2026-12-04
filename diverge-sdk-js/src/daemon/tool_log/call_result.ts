@@ -1,7 +1,7 @@
 // A tool call's result, as the tool's log keeps it.
 
 import { z } from "zod";
-import { CallToolResultSchema } from "@modelcontextprotocol/core";
+import { CallToolResultSchema } from "../../shared/mcp/rmcp.js";
 
 /**
  * The tool's answer to a `Call`, whole, as the tool gave it — an

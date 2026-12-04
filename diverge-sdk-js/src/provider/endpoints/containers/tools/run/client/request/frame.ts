@@ -31,7 +31,7 @@ const TAG = 1;
  * back out of postcard at all.
  */
 export function encode(frame: Frame): Uint8Array {
-  return tagged(TAG, json(frame));
+  return tagged(TAG, json(Frame, frame));
 }
 
 /** The request out of its payload: an empty one, a tag naming some other request, or a body that does not parse is the `DecodeError`. */

@@ -1,0 +1,152 @@
+"""What a server's response frame carries for an agent container
+begin."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import TypeAdapter
+
+from diverge_sdk._model import Strict
+from diverge_sdk.provider.endpoints.containers.agents.run.server.response import AgenticLoopChunk
+from diverge_sdk.shared import error as shared_error
+from diverge_sdk.wire.decode import DecodeError, parse, split_tag
+from diverge_sdk.wire.encode import json, tagged
+
+from .registered import Registered
+
+__all__ = ["Frame", "FRAME", "Begun", "ErrorVariant", "Chunk", "CHUNK", "ACTIVE", "INACTIVE", "encode", "decode"]
+
+
+class Begun(Strict):
+    """The connection has begun, the container holds its arguments for
+    its life, and this is what its program declared. Tag `0`.
+
+    Arrives once, when the container's server has taken the arguments and
+    answered its registration: as JSON, a `Registered`, the dependencies
+    (a list, empty for a program that needs none) and the permissions it
+    holds (a list, empty for a program that asks the daemon nothing); see
+    `shared.containers.registration` for what the provider does with
+    both. A channel on this scope is opened only after it."""
+
+    begun: Registered
+
+
+class ErrorVariant(Strict):
+    """A failure. Tag `1`.
+
+    A second begin on a connection that had one, or arguments the
+    container refused, in the container's server's own words: a value the
+    image will not take. It is the one variant that ends the scope rather
+    than adding to it. See `shared.error.Error` for why it says so
+    little."""
+
+    error: shared_error.Error
+
+
+class Chunk(Strict):
+    """One chunk of the agent's conversation. Tag `2`.
+
+    After `Begun`, zero or more, for as long as the connection lives, each
+    as the agent's server streamed it (the proxy sets nothing under its
+    `_meta`; the daemon that keeps it does, see `shared.mcp`); never
+    before `Begun`, never outside an `"active"` and its `"inactive"`, and
+    never after a finish. See `AgenticLoopChunk` for what one is."""
+
+    chunk: AgenticLoopChunk
+
+
+Frame = Begun | ErrorVariant | Chunk | Literal["active", "inactive"]
+"""A begin's answer: that the connection has begun, then the agent's
+conversation for as long as the connection lives, each loop of it
+bracketed by the proxy's own word that it began and that it ended; or a
+failure.
+
+A payload leads with one byte saying which (`0` `Begun`, `1`
+`ErrorVariant`, `2` `Chunk`, `3` `"active"`, `4` `"inactive"`) and the
+rest is that variant's own JSON, or nothing: the two bare words carry
+nothing after the byte.
+
+| the scope | means |
+|-----------|-------|
+| a begun, then quiet, and stays open | the container holds its arguments, what its program declared is known, and no loop has run |
+| a begun, an active, then chunks, and stays open | a loop is running, and the agent is speaking |
+| ...an active, chunks, an inactive, and stays open | that loop ran and ended; the agent is quiet until the next message |
+| an error, then a finish | it has not begun: this connection had already begun, or the arguments were refused |
+| a finish, with no error | the proxy is ending |
+
+# The conversation is this stream
+
+What the agent says arrives here, chunk by chunk, in the order the
+agent's server streams them, and the server carries each one on to the
+caller as the run scope's own chunk. Nothing opens a loop: an enqueue
+with no loop running starts one on its message, and one while a loop
+runs joins the queue.
+
+# The proxy marks the loop, and only the proxy can
+
+A loop is one `POST /run` on the agent's server: it begins when that
+call answers `2xx`, and it ends when the event stream of that answer
+ends, however it ends. The proxy makes the call, so the proxy is the one
+party that knows both moments, and it says them here as `"active"`
+(tag `3`, sent by the proxy, never relayed from the program) before the
+loop's first chunk and `"inactive"` (tag `4`: the stream ended, cleanly
+or by dying; a loop that failed said so in a fatal notification chunk
+before this) after its last. The program's stream is chunks and only
+chunks, every one of them a `Chunk` here, so nothing a program writes is
+read as either word. Between an `"inactive"` and the next `"active"` the
+agent says nothing; quiet between an `"active"` and its `"inactive"` is
+an agent still working.
+
+The asks the container makes, and the family's other exchanges, are
+channels, not this stream. It carries no readiness signal beyond
+`Begun`: the proxy is here, the arguments are held, and channels may be
+opened."""
+
+FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
+
+_BEGUN = 0
+_ERROR = 1
+CHUNK = 2
+"""Tag for `Chunk`. Public, so a relay that carries a chunk's JSON
+without reading it can frame it."""
+ACTIVE = 3
+"""Tag for `"active"`. Public, so the proxy writes the one byte that is
+the whole frame."""
+INACTIVE = 4
+"""Tag for `"inactive"`. Public, so the proxy writes the one byte that is
+the whole frame."""
+
+
+def encode(frame: Frame) -> bytes:
+    """A tag, and that variant's own JSON, or the tag alone."""
+    if frame == "active":
+        return tagged(ACTIVE)
+    if frame == "inactive":
+        return tagged(INACTIVE)
+    if isinstance(frame, Begun):
+        return tagged(_BEGUN, json(frame.begun))
+    if isinstance(frame, ErrorVariant):
+        return tagged(_ERROR, shared_error.encode(frame.error))
+    return tagged(CHUNK, json(frame.chunk))
+
+
+def decode(data: bytes) -> Frame:
+    """A frame out of its payload: a tag none of the five is
+    `unexpected_tag`, what a proxy newer than its server produces, which
+    is the case the tag exists to make survivable."""
+    tag, rest = split_tag(data)
+    if tag == _BEGUN:
+        return Begun(begun=parse(Registered, rest))
+    if tag == _ERROR:
+        return ErrorVariant(error=shared_error.decode(rest))
+    if tag == CHUNK:
+        return Chunk(chunk=parse(_CHUNK, rest))
+    if tag == ACTIVE:
+        return "active"
+    if tag == INACTIVE:
+        return "inactive"
+    raise DecodeError("unexpected_tag", tag)
+
+
+_CHUNK: TypeAdapter[AgenticLoopChunk] = TypeAdapter(AgenticLoopChunk)

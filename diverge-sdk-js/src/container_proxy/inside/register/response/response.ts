@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { Template } from "../../../../shared/containers/dependencies/template.js";
 import { Grant } from "../../../../shared/permission/grant.js";
+import { skipEmpty } from "../../../../wire/encode.js";
 
 /**
  * The body of a `2xx` to `POST /register`.
@@ -20,13 +21,13 @@ import { Grant } from "../../../../shared/permission/grant.js";
  */
 export const Response = z.object({
   /** The dependencies, in the order the program names them. A tool container's are ignored. Absent, none. */
-  dependencies: z.array(Template).optional(),
+  dependencies: skipEmpty(z.array(Template)),
   /**
    * What the program may ask of the daemon, as grants: the whole of its
    * authority for this run, held to nothing else, and declared again
    * at every start. Either kind of container's. Absent, none:
    * everything the program asks is refused.
    */
-  permissions: z.array(Grant).optional(),
+  permissions: skipEmpty(z.array(Grant)),
 });
 export type Response = z.infer<typeof Response>;

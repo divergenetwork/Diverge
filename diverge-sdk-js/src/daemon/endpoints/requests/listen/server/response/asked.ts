@@ -1,7 +1,7 @@
 // A request, as a listener is sent it.
 
 import { z } from "zod";
-import { ContentBlockSchema } from "@modelcontextprotocol/core";
+import { ContentBlockSchema } from "../../../../../../shared/mcp/rmcp.js";
 import { RequestId } from "../../../id.js";
 import { Creator } from "../../../../../creator/creator.js";
 

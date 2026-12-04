@@ -1,7 +1,7 @@
 // A providers add request.
 
 import { z } from "zod";
-import { json, tagged } from "../../../../../../wire/encode.js";
+import { json, tagged, skipEmpty, skipFalse } from "../../../../../../wire/encode.js";
 import { Direction } from "../../../direction.js";
 import { Announcement } from "../../../../../../shared/announcement.js";
 import { Identity } from "../../../../../../shared/identity.js";
@@ -25,25 +25,29 @@ import { Relay } from "../../../../../../shared/relay.js";
  *    Absent, `false`.
  */
 export const Frame = z.intersection(
+  z.intersection(
+    z.object({
+      /** The provider, by the identity its token establishes. */
+      identity: Identity,
+    }),
+    Direction,
+  ),
   z.object({
-    /** The provider, by the identity its token establishes. */
-    identity: Identity,
     /** Whether the daemon announces itself on the provider, and with what: rule 1. Required: `false`, `true`, or a text. */
     announcement: Announcement,
     /** Whether the daemon accepts connections from other daemons through the provider: rule 2. Absent, `true`. */
     accept_daemons: z.boolean().optional(),
     /** Whether the daemon listens for messages on the provider: rule 3. Absent, `false`. */
-    messageable: z.boolean().optional(),
+    messageable: skipFalse(z.boolean()),
     /** Whether the daemon works with it from now on. Absent, `true`. */
     enabled: z.boolean().optional(),
     /** What it is, in the caller's words: the operator's note, which the provider never sees. Absent, none. */
     description: z.string().optional(),
     /** The tags to put on it. Absent, none. */
-    tags: z.array(z.string()).optional(),
+    tags: skipEmpty(z.array(z.string())),
     /** Served by another daemon: see `Relay`. Absent, served here. */
     relay: Relay.optional(),
   }),
-  Direction,
 );
 export type Frame = z.infer<typeof Frame>;
 
@@ -52,5 +56,5 @@ const TAG = 136;
 
 /** The payload: the tag, then the frame as JSON, as every request of the daemon's is. */
 export function encode(frame: Frame): Uint8Array {
-  return tagged(TAG, json(frame));
+  return tagged(TAG, json(Frame, frame));
 }

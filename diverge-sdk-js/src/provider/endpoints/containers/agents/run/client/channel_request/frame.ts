@@ -12,7 +12,7 @@ import * as postgres from "../../../../../../../shared/containers/postgres/reque
 import * as read from "../../../../../../../shared/containers/read/request/request.js";
 import * as transfer from "../../../../../../../shared/containers/transfer/request/request.js";
 import * as write_path from "../../../../../../../shared/containers/write_path/request/request.js";
-import { Open } from "../../../../../../../shared/containers/terminal/open/open.js";
+import * as open from "../../../../../../../shared/containers/terminal/open/open.js";
 import * as session from "../../../../../../../shared/containers/terminal/session.js";
 
 /**
@@ -77,7 +77,7 @@ export type Frame =
   | { readonly enqueue: enqueue.Request }
   | { readonly fuse_mount: fuse_mount.Request }
   | { readonly exec: exec.Request }
-  | { readonly terminal_open: Open }
+  | { readonly terminal_open: open.Open }
   | { readonly terminal_attach: session.Id }
   | { readonly terminal_stdin: { readonly id: number; readonly bytes: Uint8Array } }
   | { readonly terminal_resize: session.Resize }
@@ -151,11 +151,11 @@ export function encode(frame: Frame): Uint8Array {
   if ("enqueue" in frame) return tagged(ENQUEUE, enqueue.encode(frame.enqueue));
   if ("fuse_mount" in frame) return tagged(FUSE_MOUNT, fuse_mount.encode(frame.fuse_mount));
   if ("exec" in frame) return tagged(EXEC, exec.encode(frame.exec));
-  if ("terminal_open" in frame) return tagged(TERMINAL_OPEN, json(frame.terminal_open));
-  if ("terminal_attach" in frame) return tagged(TERMINAL_ATTACH, json(frame.terminal_attach));
+  if ("terminal_open" in frame) return tagged(TERMINAL_OPEN, open.encode(frame.terminal_open));
+  if ("terminal_attach" in frame) return tagged(TERMINAL_ATTACH, json(session.Id, frame.terminal_attach));
   if ("terminal_stdin" in frame) return tagged(TERMINAL_STDIN, session.encodeStdin(frame.terminal_stdin));
-  if ("terminal_resize" in frame) return tagged(TERMINAL_RESIZE, json(frame.terminal_resize));
-  if ("terminal_close" in frame) return tagged(TERMINAL_CLOSE, json(frame.terminal_close));
+  if ("terminal_resize" in frame) return tagged(TERMINAL_RESIZE, json(session.Resize, frame.terminal_resize));
+  if ("terminal_close" in frame) return tagged(TERMINAL_CLOSE, json(session.Id, frame.terminal_close));
   if ("daemon" in frame) return tagged(DAEMON, daemon.encode(frame.daemon));
   if ("filetree_cancel" in frame) return channelCancel(FILETREE_CANCEL, frame.filetree_cancel);
   if ("read_cancel" in frame) return channelCancel(READ_CANCEL, frame.read_cancel);
@@ -197,7 +197,7 @@ export function decode(bytes: Uint8Array): Frame {
     case EXEC:
       return { exec: exec.decode(rest) };
     case TERMINAL_OPEN:
-      return { terminal_open: Open.parse(jsonOf(rest)) };
+      return { terminal_open: open.decode(rest) };
     case TERMINAL_ATTACH:
       return { terminal_attach: session.Id.parse(jsonOf(rest)) };
     case TERMINAL_STDIN:

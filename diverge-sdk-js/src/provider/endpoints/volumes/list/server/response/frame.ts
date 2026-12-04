@@ -70,7 +70,7 @@ export function encode(frame: Frame): Uint8Array {
   if ("removed" in frame) {
     return volume(REMOVED, frame.removed);
   }
-  return tagged(ERROR, json(frame.error));
+  return tagged(ERROR, json(Error, frame.error));
 }
 
 /** A frame out of its payload: the tag, then the variant's own bytes. */

@@ -47,7 +47,7 @@ export function encode(frame: Frame): Uint8Array {
   if ("body" in frame) {
     return tagged(BODY, read.encode(frame.body));
   }
-  return tagged(ERROR, json(frame.error));
+  return tagged(ERROR, json(Error, frame.error));
 }
 
 /** A frame out of its payload: the tag, then the variant's own bytes. */

@@ -17,9 +17,14 @@ import { Message } from "./message.js";
  * it out, and nothing takes the request back.
  */
 export const Frame = z.intersection(
+  z.intersection(
+    z.object({
+      /** The agent: by name, or by template and index. */
+      agent: Agent,
+    }),
+    Message,
+  ),
   z.object({
-    /** The agent: by name, or by template and index. */
-    agent: Agent,
     /**
      * Whether to watch: `true` has the answer be the part of the
      * agent's log that is the request's, as the response states.
@@ -29,7 +34,6 @@ export const Frame = z.intersection(
     /** Served by another daemon: see `Relay`. Absent, served here. */
     relay: Relay.optional(),
   }),
-  Message,
 );
 export type Frame = z.infer<typeof Frame>;
 
@@ -38,5 +42,5 @@ const TAG = 3;
 
 /** The payload: the tag, then the frame as JSON, as every request of the daemon's is. */
 export function encode(frame: Frame): Uint8Array {
-  return tagged(TAG, json(frame));
+  return tagged(TAG, json(Frame, frame));
 }

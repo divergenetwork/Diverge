@@ -47,7 +47,7 @@ export function encode(frame: Frame): Uint8Array {
     return Uint8Array.of(UNSUPPORTED);
   }
   if ("held" in frame) {
-    return tagged(HELD, json(frame.held.platforms));
+    return tagged(HELD, json(z.array(z.string()), frame.held.platforms));
   }
   return errorPayload(ERROR, frame.error);
 }

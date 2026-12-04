@@ -112,7 +112,7 @@ export type Answer = z.infer<typeof Answer>;
 
 /** An `Opened`'s payload. */
 export function encodeOpened(opened: Opened): Uint8Array {
-  return "opened" in opened ? tagged(OPENED, be32(opened.opened)) : tagged(ERROR, json(opened.error));
+  return "opened" in opened ? tagged(OPENED, be32(opened.opened)) : tagged(ERROR, json(Error, opened.error));
 }
 
 /** An `Opened` out of its payload; no id after the tag is `empty`. */
@@ -133,7 +133,7 @@ export function decodeOpened(bytes: Uint8Array): Opened {
 
 /** An `Answer`'s payload. */
 export function encodeAnswer(answer: Answer): Uint8Array {
-  return answer === "done" ? tagged(DONE) : tagged(ERROR, json(answer.error));
+  return answer === "done" ? tagged(DONE) : tagged(ERROR, json(Error, answer.error));
 }
 
 /** An `Answer` out of its payload. */

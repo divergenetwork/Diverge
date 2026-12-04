@@ -1,7 +1,7 @@
 // Publishing images to a registry as one image.
 
 import { z } from "zod";
-import { json, tagged } from "../../../../../../wire/encode.js";
+import { json, tagged, skipEmpty } from "../../../../../../wire/encode.js";
 import { Identity } from "../../../../../agent_log/identity.js";
 import { Relay } from "../../../../../../shared/relay.js";
 import { Reference } from "../../../../../../shared/containers/request/reference.js";
@@ -21,7 +21,7 @@ export const Frame = z.object({
   /** Where it goes: the registry, and the repository path there. The registry is one the provider the publish is done on uses. */
   reference: Reference,
   /** The tags to put on it there. Absent or empty, the image is published by its digest alone. */
-  tags: z.array(z.string()).optional(),
+  tags: skipEmpty(z.array(z.string())),
   /** What to write to the registry as. Absent, the registry is asked as nobody. */
   credential: Credential.optional(),
   /** The provider to do it on. Absent, the daemon picks one: of those the caller's grant reaches that keep a Store and use the registry, the one holding the most of the platforms taken already. */
@@ -36,5 +36,5 @@ const TAG = 164;
 
 /** The payload: the tag, then the frame as JSON, as every request of the daemon's is. */
 export function encode(frame: Frame): Uint8Array {
-  return tagged(TAG, json(frame));
+  return tagged(TAG, json(Frame, frame));
 }

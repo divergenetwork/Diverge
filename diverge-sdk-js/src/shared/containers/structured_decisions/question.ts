@@ -1,7 +1,7 @@
 // One question of a structured decision.
 
 import { z } from "zod";
-import { ContentBlockSchema } from "@modelcontextprotocol/core";
+import { ContentBlockSchema } from "../../mcp/rmcp.js";
 import { ChoiceOption } from "./choice_option.js";
 
 /**

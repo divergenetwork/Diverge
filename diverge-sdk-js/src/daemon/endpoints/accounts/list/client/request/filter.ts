@@ -1,8 +1,10 @@
 // What narrows a list of accounts.
 
 import { z } from "zod";
+import { UtcDateTime } from "../../../../../time.js";
 import { Creator } from "../../../../../creator/creator.js";
 import { Identity } from "../../../../../../shared/identity.js";
+import { skipEmpty } from "../../../../../../wire/encode.js";
 
 /**
  * The filter over accounts: every member optional, and every one given
@@ -14,20 +16,20 @@ import { Identity } from "../../../../../../shared/identity.js";
  */
 export const Filter = z.object({
   /** Any one of these identities. */
-  identities: z.array(Identity).optional(),
+  identities: skipEmpty(z.array(Identity)),
   /** Holding any one of these roles, by name. */
-  roles: z.array(z.string()).optional(),
+  roles: skipEmpty(z.array(z.string())),
   /** Whether a client is connected as it now: `true`, or none, `false`; absent, either. */
   connected: z.boolean().optional(),
   /** Made by any one of these, directly. Absent when empty, and then made by anybody. */
-  creators: z.array(Creator).optional(),
+  creators: skipEmpty(z.array(Creator)),
   /** Every one of these among the thing's tags. Absent when empty, and then any tags. */
-  all_tags: z.array(z.string()).optional(),
+  all_tags: skipEmpty(z.array(z.string())),
   /** Any one of these among the thing's tags; with `all_tags`, both hold. Absent when empty. */
-  any_tags: z.array(z.string()).optional(),
+  any_tags: skipEmpty(z.array(z.string())),
   /** The earliest `created` to list, inclusive; absent, no earliest. */
-  created_from: z.iso.datetime({ offset: true }).optional(),
+  created_from: UtcDateTime.optional(),
   /** The latest `created` to list, inclusive; absent, no latest. */
-  created_to: z.iso.datetime({ offset: true }).optional(),
+  created_to: UtcDateTime.optional(),
 });
 export type Filter = z.infer<typeof Filter>;

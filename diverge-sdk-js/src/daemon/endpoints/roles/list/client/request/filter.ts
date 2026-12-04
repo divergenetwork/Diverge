@@ -1,8 +1,10 @@
 // What narrows a list of roles.
 
 import { z } from "zod";
+import { UtcDateTime } from "../../../../../time.js";
 import { Creator } from "../../../../../creator/creator.js";
 import { Reference } from "../../../../accounts/reference.js";
+import { skipEmpty } from "../../../../../../wire/encode.js";
 
 /**
  * The filter over roles: every member optional, and every one given
@@ -14,18 +16,18 @@ import { Reference } from "../../../../accounts/reference.js";
  */
 export const Filter = z.object({
   /** Any one of these names. */
-  names: z.array(z.string()).optional(),
+  names: skipEmpty(z.array(z.string())),
   /** Held by any one of these accounts. */
-  accounts: z.array(Reference).optional(),
+  accounts: skipEmpty(z.array(Reference)),
   /** Made by any one of these, directly. Absent when empty, and then made by anybody. */
-  creators: z.array(Creator).optional(),
+  creators: skipEmpty(z.array(Creator)),
   /** Every one of these among the thing's tags. Absent when empty, and then any tags. */
-  all_tags: z.array(z.string()).optional(),
+  all_tags: skipEmpty(z.array(z.string())),
   /** Any one of these among the thing's tags; with `all_tags`, both hold. Absent when empty. */
-  any_tags: z.array(z.string()).optional(),
+  any_tags: skipEmpty(z.array(z.string())),
   /** The earliest `created` to list, inclusive; absent, no earliest. */
-  created_from: z.iso.datetime({ offset: true }).optional(),
+  created_from: UtcDateTime.optional(),
   /** The latest `created` to list, inclusive; absent, no latest. */
-  created_to: z.iso.datetime({ offset: true }).optional(),
+  created_to: UtcDateTime.optional(),
 });
 export type Filter = z.infer<typeof Filter>;

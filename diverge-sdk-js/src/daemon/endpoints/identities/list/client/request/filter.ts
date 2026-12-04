@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { Identity as Named } from "../../../../../../shared/identity.js";
+import { skipEmpty } from "../../../../../../wire/encode.js";
 
 /**
  * The filter over the host's identities: every member optional, and
@@ -12,14 +13,14 @@ import { Identity as Named } from "../../../../../../shared/identity.js";
  */
 export const Filter = z.object({
   /** Exactly these identities, each by its issuer and its subject together. Absent when empty, and then any identity. */
-  identities: z.array(Named).optional(),
+  identities: skipEmpty(z.array(Named)),
   /** At any one of these issuers. */
-  issuers: z.array(z.string()).optional(),
+  issuers: skipEmpty(z.array(z.string())),
   /** Any one of these subjects, at whichever issuer. */
-  subjects: z.array(z.string()).optional(),
+  subjects: skipEmpty(z.array(z.string())),
   /** Every one of these among the identity's tags. */
-  all_tags: z.array(z.string()).optional(),
+  all_tags: skipEmpty(z.array(z.string())),
   /** At least one of these among the identity's tags. */
-  any_tags: z.array(z.string()).optional(),
+  any_tags: skipEmpty(z.array(z.string())),
 });
 export type Filter = z.infer<typeof Filter>;
