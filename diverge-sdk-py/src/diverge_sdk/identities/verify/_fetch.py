@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-import json
 import time
-from typing import Any
 
 import httpx
+from pydantic import ValidationError
 
 from .._discovery import at, discover
-from ._entry import Entry, Jwk
+from ._entry import Entry
+from ._set import KeySet
 from .error import VerifyError
 
 __all__: list[str] = []
@@ -37,15 +37,11 @@ async def fetch(http: httpx.AsyncClient, issuer: str, lifetime: float) -> Entry:
             response.raise_for_status()
         age = _max_age(response.headers.get("cache-control"))
         seconds = lifetime if age is None else min(max(age, _SHORTEST), _LONGEST)
-        body: Any = json.loads(response.content)
-    except (httpx.HTTPError, ValueError) as error:
+        keys = KeySet.model_validate_json(response.content)
+    except (httpx.HTTPError, ValidationError) as error:
         raise VerifyError("fetch", why=str(error)) from error
-    keys: Any = body.get("keys") if isinstance(body, dict) else None  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
-    if not isinstance(keys, list) or not all(isinstance(key, dict) for key in keys):  # pyright: ignore[reportUnknownVariableType]
-        raise VerifyError("fetch", why=f"the key set at `{jwks_uri}` is no JSON Web Key Set")
-    held: tuple[Jwk, ...] = tuple(keys)  # pyright: ignore[reportUnknownVariableType, reportUnknownArgumentType]
     fetched = time.monotonic()
-    return Entry(held, fetched, fetched + seconds)
+    return Entry(keys, fetched, fetched + seconds)
 
 
 def _max_age(cache_control: str | None) -> int | None:

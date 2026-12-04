@@ -14,16 +14,16 @@ def _base64url(data: bytes) -> str:
 
 
 def thumbprint(key: bytes) -> bytes:
-    """The RFC 7638 SHA-256 thumbprint of the P-256 public key `key`, an
-    uncompressed point: the SHA-256 of the key as a JSON Web Key with its
+    """The RFC 7638 SHA-256 thumbprint of the ML-DSA-87 public key `key`:
+    the SHA-256 of the key as a JSON Web Key of RFC 9964 with its
     required members alone, in lexicographic order and with nothing
     between them,
 
-        {"crv":"P-256","kty":"EC","x":"<x>","y":"<y>"}
+        {"alg":"ML-DSA-87","kty":"AKP","pub":"<pub>"}
 
-    `x` and `y` the 32 bytes of each coordinate as unpadded base64url.
-    It is what a token bound to the key carries as `cnf.jkt`, RFC 9449
-    6.1; an end computes it over the key the other end sent and holds it
-    against the one the other end's token names."""
-    canonical = f'{{"crv":"P-256","kty":"EC","x":"{_base64url(key[1:33])}","y":"{_base64url(key[33:65])}"}}'
+    `pub` the key's 2592 bytes as unpadded base64url. It is what a token
+    bound to the key carries as `cnf.jkt`, there as unpadded base64url,
+    RFC 9449 6.1; an end computes it over the key the other end sent and
+    holds it against the one the other end's token names."""
+    canonical = f'{{"alg":"ML-DSA-87","kty":"AKP","pub":"{_base64url(key)}"}}'
     return hashlib.sha256(canonical.encode("ascii")).digest()

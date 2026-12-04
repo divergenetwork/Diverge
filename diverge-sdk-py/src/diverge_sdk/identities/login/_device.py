@@ -79,12 +79,12 @@ async def try_login(identities: Identities, name: Name, client_id: str, scope: s
 async def _begin(identities: Identities, held: file_lock.Held, name: Name, client_id: str, scope: str, resource: str | None) -> Pending:
     """The login, the identity's lock in hand: the identity's key read,
     and made where it has none; the discovery document read, which must
-    name `ES256` among the algorithms the issuer takes a proof signed
+    name `ML-DSA-87` among the algorithms the issuer takes a proof signed
     with; the device code asked for; and the `Pending` holding the lock
     from here on -- a failure here lets it go at once."""
     try:
         issuer = name.issuer
-        key = await _key.ensure(identities.paths(name))
+        key, _ = await _key.ensure(identities.paths(name))
         discovery = await discover(identities.http, issuer)
         # An issuer that takes no proof signed as this host signs one
         # binds no token to the identity's key, and is not signed in at.

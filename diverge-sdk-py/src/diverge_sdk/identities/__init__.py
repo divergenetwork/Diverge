@@ -37,13 +37,17 @@ The rules, the Rust's:
    with none -- `no_id_token`.
 
    A handshake presents the **access token**, bound to the identity's
-   key on this host as RFC 9449 -- DPoP -- binds one. It must be a
-   signed JWT naming its issuer, its subject and its expiry, as RFC
-   9068 lays one out. The ID token is read at the login for the
+   key on this host as RFC 9449 -- DPoP -- binds one. The key is
+   ML-DSA-87, FIPS 204, and so is every proof it signs, RFC 9964. The
+   token must be a JWT signed ML-DSA-87 naming its issuer, its subject
+   and its expiry, as RFC 9068 lays one out. The ID token is read at the login for the
    subject, and no handshake reads it.
 5. **Signed out.** A refresh the issuer refuses as `invalid_grant` is
    `signed_out`. The file is kept; a new login replaces it. Any other
-   refusal is `refused`, with what the issuer said.
+   refusal is `refused`, with what the issuer said. An identity whose
+   key on this host is missing, or of a former kind -- a P-256 key from
+   before keys were ML-DSA-87 -- holds a refresh token no new key
+   spends: its refusal is `rekeyed`, and the identity signs in again.
 6. **Login.** `login` names the identity it signs in, takes its
    `.lock` before anything else, and holds it until the login ends,
    approved or not; `try_login` waits for no one, and is `held` at once

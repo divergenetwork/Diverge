@@ -17,8 +17,9 @@ class Signer(Protocol):
     handshake asks it for one signature, and never for the key."""
 
     async def sign(self, message: bytes) -> bytes:
-        """The ECDSA signature of `message` over P-256 with SHA-256, FIPS
-        186-4, as the 32 bytes of `r` followed by the 32 bytes of `s`."""
+        """The ML-DSA-87 signature of `message`, FIPS 204 Algorithm 2,
+        `ML-DSA.Sign`, pure, with the empty context: its `SIGNATURE_LEN`
+        bytes, encoded as Algorithm 26 encodes one."""
         ...
 
 
@@ -33,8 +34,8 @@ class Presented:
     """The token: an access token bound to `key` as RFC 9449 binds one,
     its `cnf.jkt` the key's thumbprint."""
     key: bytes
-    """The public key the token is bound to: a P-256 point in the
-    uncompressed form, sixty-five bytes."""
+    """The ML-DSA-87 public key the token is bound to: its
+    `PUBLIC_KEY_LEN` bytes."""
     signer: Signer
     """What signs with that key's private half."""
 

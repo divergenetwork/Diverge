@@ -17,7 +17,7 @@ VerifyErrorKind = Literal["malformed", "untrusted", "algorithm", "unknown_key", 
 - `unknown_key`: the issuer's key set holds no key of the token's
   `kid` (`issuer`, `kid`);
 - `fetch`: the issuer's key set could not be fetched (`why`);
-- `invalid`: the signature or a claim did not check (`why`);
+- `invalid`: the key, the signature or a claim did not check (`why`);
 - `unbound`: the token is bound to no key: it has no `cnf` claim whose
   `jkt` is a thumbprint, so nobody can prove it is theirs.
 """

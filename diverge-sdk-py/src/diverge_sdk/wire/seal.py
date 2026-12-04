@@ -8,7 +8,9 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 __all__ = ["KEY_LEN", "Broken", "Seal"]
 
 KEY_LEN = 32
-"""The length of a session key, in bytes."""
+"""The length of a session key, in bytes: one of the two the
+`handshake` draws with HKDF-SHA-384 from its hybrid ML-KEM-1024 and
+X25519 shared secret."""
 
 _NONCE_LEN = 12
 _COUNT_END = 1 << 64
