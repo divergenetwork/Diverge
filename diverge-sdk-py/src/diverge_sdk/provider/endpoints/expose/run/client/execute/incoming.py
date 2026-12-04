@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator
 from typing import Literal
 
 from diverge_sdk.shared import error as shared_error
@@ -113,15 +113,8 @@ class Answer:
         """Returns once the answer is over before its own finish: the
         scope finished or was cancelled, or the connection ended. What an
         answer that follows a source of its own waits on beside that
-        source. A handle that cannot tell (one that is not a socket's)
-        never returns it."""
-        answer_over: Callable[[int, int], Awaitable[None]] | None = getattr(self._handle, "answer_over", None)
-        if answer_over is None:
-            import asyncio
-
-            await asyncio.Event().wait()
-            return
-        await answer_over(self._scope, self._channel)
+        source."""
+        await self._handle.answer_over(self._scope, self._channel)
 
     @property
     def finished(self) -> bool:

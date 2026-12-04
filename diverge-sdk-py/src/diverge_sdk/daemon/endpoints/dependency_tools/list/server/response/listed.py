@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Annotated
 
 from pydantic import Field
 
 from diverge_sdk._model import Model, is_empty, is_none
 from diverge_sdk.daemon import key as daemon_key
+from diverge_sdk.daemon._time import UtcDateTime
 from diverge_sdk.daemon.creator import Creator
 from diverge_sdk.daemon.expose.exposure import Exposure
 from diverge_sdk.shared.containers.info.mode import Mode
@@ -49,7 +49,7 @@ class Listed(Model):
     whatever their owners: the first is `1`, and no number is given twice.
     The template and the index name the tool once and for all, as an
     `events` party does."""
-    created: datetime
+    created: UtcDateTime
     """When the first registration that declared the template under this
     owner made the tool. On the wire an RFC 3339 timestamp in UTC."""
     creator: Creator
@@ -71,13 +71,13 @@ class Listed(Model):
     active: bool
     """Whether it is active now: working, a call or a read the daemon
     routed into it in flight, what its log marks `active`."""
-    last_active: datetime | None = Field(default=None, exclude_if=is_none)
+    last_active: UtcDateTime | None = Field(default=None, exclude_if=is_none)
     """When that last changed: the time its first call or read in flight
     began, if one is; the time its last ended, if not; absent for a tool
     never asked."""
     deployed: bool
     """Whether its container is up now."""
-    last_deployed: datetime | None = Field(default=None, exclude_if=is_none)
+    last_deployed: UtcDateTime | None = Field(default=None, exclude_if=is_none)
     """When that last changed: the time its container came up, if it is
     up; the time it last went down, if not; absent for one never
     deployed."""

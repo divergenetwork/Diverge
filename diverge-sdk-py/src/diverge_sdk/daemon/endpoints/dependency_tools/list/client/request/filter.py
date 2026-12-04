@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-
 from pydantic import Field
 
 from diverge_sdk._model import Model, is_empty, is_none
+from diverge_sdk.daemon._time import UtcDateTime
 from diverge_sdk.daemon.creator import Creator
 from diverge_sdk.daemon.reference.owner import Owner
 from diverge_sdk.shared.containers.info.mode import Mode
 from diverge_sdk.shared.containers.info.scope import Scope
 from diverge_sdk.shared.permission.dependency_tools.key import Key
+from diverge_sdk.shared.permission.within import mixed
 
 __all__ = ["Filter"]
 
@@ -67,7 +67,13 @@ class Filter(Model):
     any_tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Any one of these among the tool's tags; with `all_tags`, both hold.
     Absent when empty, and then any tags."""
-    created_from: datetime | None = Field(default=None, exclude_if=is_none)
+    created_from: UtcDateTime | None = Field(default=None, exclude_if=is_none)
     """The earliest `created` to list, inclusive; absent, no earliest."""
-    created_to: datetime | None = Field(default=None, exclude_if=is_none)
+    created_to: UtcDateTime | None = Field(default=None, exclude_if=is_none)
     """The latest `created` to list, inclusive; absent, no latest."""
+
+    def mixed(self) -> str | None:
+        """As a grant's `within`: `tools` names records, and
+        `all_tags` and `any_tags` are the tags. Every other member
+        narrows. See `shared.permission.Only`."""
+        return mixed([bool(self.tools)], bool(self.all_tags) or bool(self.any_tags))

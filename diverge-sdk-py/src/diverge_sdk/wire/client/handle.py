@@ -43,8 +43,9 @@ class Handle(Protocol):
     """The write half of a connection, as every endpoint's `execute`
     takes it. Four acts: open a scope with a request; open a channel
     inside one; answer, and finish answering, a channel the SERVER
-    opened. `socket_handle.SocketHandle`, which `dial` makes, speaks the
-    wire itself; anything else that can do the four is as good, and
+    opened; and one wait, for an answer's end before its finish.
+    `socket_handle.SocketHandle`, which `dial` makes, speaks the wire
+    itself; anything else that can do the same is as good, and
     nothing above it can tell which it holds. Every payload is written as
     given, tag and all: this layer does not know what a request says."""
 
@@ -72,4 +73,15 @@ class Handle(Protocol):
         """End an answer to a channel the server opened. Exactly one, even
         for an answer that carried nothing: an empty answer and an answer
         still coming are the same thing until this arrives."""
+        ...
+
+    async def answer_over(self, scope: int, channel: int) -> None:
+        """Returns once this end's answer on the server's channel
+        `channel` in `scope` is over before its own finish: the scope
+        finished, this end cancelled it, or the connection ended; or at
+        once for a channel this end does not hold. What an answer that
+        follows a source of its own waits on beside that source, so that
+        it ends with its scope however quiet the source is. No server
+        cancels an answer (see `wire.cancel`): while the scope is open,
+        the answer is wanted."""
         ...

@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Annotated
 
 from pydantic import Field
 
 from diverge_sdk._model import Model, is_empty, is_none
 from diverge_sdk.daemon import key as daemon_key
+from diverge_sdk.daemon._time import UtcDateTime
 from diverge_sdk.daemon.agent_log import Provider
 from diverge_sdk.daemon.creator import Creator
 from diverge_sdk.daemon.expose.exposure import Exposure
@@ -55,19 +55,19 @@ class Tool(Model):
     """Who made it: the client, over an endpoint, or the agent or the tool
     of the client's that did so through the daemon. One `Creator`, the
     direct maker."""
-    created: datetime
+    created: UtcDateTime
     """When the create made it."""
     active: bool
     """Whether the tool is active now: working, a call or a read the
     daemon routed into it in flight, what its log marks `active`. Whether
     its container is up is `deployed`."""
-    last_active: datetime | None = Field(default=None, exclude_if=is_none)
+    last_active: UtcDateTime | None = Field(default=None, exclude_if=is_none)
     """When that last changed: the time its first call or read in flight
     began, if one is; the time its last ended, if not; absent for a tool
     never asked."""
     deployed: bool
     """Whether its container is up now."""
-    last_deployed: datetime | None = Field(default=None, exclude_if=is_none)
+    last_deployed: UtcDateTime | None = Field(default=None, exclude_if=is_none)
     """When that last changed: the time it came up, if it is up; the time
     it last went down, if not; absent for one never deployed."""
     attached_agent_instances: list[daemon_key.Agent] = Field(default_factory=list[daemon_key.Agent], exclude_if=is_empty)

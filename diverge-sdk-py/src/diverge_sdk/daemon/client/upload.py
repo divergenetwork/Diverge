@@ -8,11 +8,11 @@ from collections.abc import AsyncIterable, Callable
 from typing import TypeAlias, TypeVar
 
 from diverge_sdk import CHUNK_SIZE
-from diverge_sdk.shared import error as shared_error
+from diverge_sdk.provider.endpoints.volumes.write.client import channel_response
 from diverge_sdk.wire.client.handle import Handle
 from diverge_sdk.wire.client.scope import Scope
 from diverge_sdk.wire.decode import Decode
-from diverge_sdk.wire.encode import Encode, tagged
+from diverge_sdk.wire.encode import Encode
 from diverge_sdk.wire.frame import server as server_frame
 from diverge_sdk.wire.frame.error import FrameError
 
@@ -45,13 +45,6 @@ that will not decode raises, and the file is refused."""
 
 UploadErrorKind: TypeAlias = OneShotErrorKind
 """Why an upload got no answer: the one-answer kinds."""
-
-_BODY = 0
-_ERROR = 1
-"""The tags of a volume write's content frame (the provider's
-`volumes.write` channel response, which the daemon's uploads carry): a
-body, the bytes as they are; or the channel's own error, as JSON."""
-
 
 class UploadError(Exception):
     """An upload that did not produce an answer: the open failing; the
@@ -225,15 +218,16 @@ async def _send(handle: Handle, scope: int, channel: int, content: Content) -> b
 async def _pieces(handle: Handle, scope: int, channel: int, piece: bytes) -> bool:
     """One piece, sliced to `CHUNK_SIZE`, as bodies."""
     for at in range(0, len(piece), CHUNK_SIZE):
-        if not await _deliver(handle, scope, channel, tagged(_BODY, piece[at : at + CHUNK_SIZE])):
+        if not await _deliver(handle, scope, channel, channel_response.encode(channel_response.Body(body=piece[at : at + CHUNK_SIZE]))):
             return False
     return True
 
 
 async def _refuse(handle: Handle, scope: int, channel: int, message: str) -> bool:
-    """The channel's own error: the daemon gives up the file. Whether it
-    was taken."""
-    return await _deliver(handle, scope, channel, tagged(_ERROR, shared_error.encode(message)))
+    """The channel's own error (the provider's `volumes.write` channel
+    response, which the daemon's uploads carry): the daemon gives up the
+    file. Whether it was taken."""
+    return await _deliver(handle, scope, channel, channel_response.encode(channel_response.ErrorVariant(error=message)))
 
 
 async def _deliver(handle: Handle, scope: int, channel: int, payload: bytes) -> bool:

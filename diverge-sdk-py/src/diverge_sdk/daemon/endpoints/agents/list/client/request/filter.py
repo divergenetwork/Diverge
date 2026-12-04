@@ -9,6 +9,7 @@ from diverge_sdk.daemon._time import UtcDateTime
 from diverge_sdk._model import Model, is_empty, is_none
 from diverge_sdk.daemon.creator import Creator
 from diverge_sdk.shared.permission.agents.key import Key
+from diverge_sdk.shared.permission.within import mixed
 
 from .active import Active
 
@@ -62,3 +63,9 @@ class Filter(Model):
     """The earliest `created` to list, inclusive; absent, no earliest."""
     created_to: UtcDateTime | None = Field(default=None, exclude_if=is_none)
     """The latest `created` to list, inclusive; absent, no latest."""
+
+    def mixed(self) -> str | None:
+        """As a grant's `within`: `agents` and `names` name records, and
+        `all_tags` and `any_tags` are the tags. Every other member
+        narrows. See `shared.permission.Only`."""
+        return mixed([bool(self.agents), bool(self.names)], bool(self.all_tags) or bool(self.any_tags))

@@ -21,7 +21,7 @@ from diverge_sdk.shared.mcp.read_resource import response as read_resource_respo
 from diverge_sdk.wire.client.handle import Handle
 
 from ..encoders import encoded
-from .send import Stop, answer_over, finish, respond
+from .send import Stop, finish, respond
 
 __all__ = ["list_tools", "list_resources", "call_tool", "read_resource", "notifications"]
 
@@ -117,7 +117,7 @@ async def notifications(handle: Handle, scope: int, channel: int, server: McpSer
     stream is let go of."""
     stream = aiter(await server.notifications())
     loop = asyncio.get_running_loop()
-    over = loop.create_task(answer_over(handle, scope, channel))
+    over = loop.create_task(handle.answer_over(scope, channel))
     try:
         while True:
             following = loop.create_task(_next(stream))

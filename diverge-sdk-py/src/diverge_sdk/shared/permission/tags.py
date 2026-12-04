@@ -23,9 +23,9 @@ class Tags(Strict):
     Naming records is the other form of a `Reach`, and is never written
     with this one."""
 
-    all_tags: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    all_tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Every one of these among the thing's tags. Absent when empty, and
     then any tags."""
-    any_tags: list[str] = Field(default_factory=list, exclude_if=is_empty)
+    any_tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Any one of these among the thing's tags; with `all_tags`, both
     hold. Absent when empty, and then any tags."""

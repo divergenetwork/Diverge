@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import asyncio
-from collections.abc import Awaitable, Callable
-from typing import cast
+from collections.abc import Callable
 
 from diverge_sdk import CHUNK_SIZE
 from diverge_sdk.wire.client.handle import Handle
 
-__all__ = ["Stop", "respond", "respond_pieces", "finish", "answer_over"]
+__all__ = ["Stop", "respond", "respond_pieces", "finish"]
 
 
 class Stop(Exception):
@@ -48,16 +46,3 @@ async def finish(handle: Handle, scope: int, channel: int) -> None:
         await handle.send_channel_response_finish(scope, channel)
     except Exception as cause:
         raise Stop() from cause
-
-
-async def answer_over(handle: Handle, scope: int, channel: int) -> None:
-    """Returns once this end's answer on the server's channel is over
-    before its own finish: the scope finished, or the connection ended.
-    The Rust's `Handle::answer_over`, asked of a handle that has it; one
-    that has not never returns, and its answer ends with its first send
-    that fails."""
-    over = cast("Callable[[int, int], Awaitable[None]] | None", getattr(handle, "answer_over", None))
-    if over is not None:
-        await over(scope, channel)
-        return
-    await asyncio.Event().wait()

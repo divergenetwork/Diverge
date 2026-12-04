@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-
 from pydantic import Field
 
 from diverge_sdk._model import Model, is_empty
+from diverge_sdk.daemon._time import UtcDateTime
 from diverge_sdk.daemon.creator import Creator
 from diverge_sdk.daemon.endpoints.standalone_tools.templates.tool_type import Shown
 
@@ -21,7 +20,7 @@ class Listed(Model):
 
     id: str
     """The id: the template's hash, as `templates` states it."""
-    created: datetime
+    created: UtcDateTime
     """When the first create made it. On the wire an RFC 3339 timestamp in
     UTC. A template made again (answered `exists`, or made anew after a
     delete) keeps it, as it keeps its creator."""
