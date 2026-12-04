@@ -8,7 +8,7 @@ from diverge_sdk._model import Model
 from diverge_sdk.shared.containers.request.reference import Reference
 from diverge_sdk.wire import postcard
 
-from ... import _codec
+from .... import _codec
 
 __all__ = ["Image", "key", "write_image", "read_image"]
 

@@ -16,7 +16,7 @@ from diverge_sdk.shared.listing.change import Removed as RemovedChange
 from diverge_sdk.wire.decode import DecodeError, split_tag
 from diverge_sdk.wire.encode import tagged
 
-from ... import _codec
+from .... import _codec
 from .image import Image, read_image, write_image
 
 __all__ = [
