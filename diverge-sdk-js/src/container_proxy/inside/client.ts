@@ -117,9 +117,9 @@ export class Client {
     return dialDaemon();
   }
 
-  /** Where to point the Postgres driver: the proxy's pgwire listener on the container's loopback. See `postgresAddress`. */
-  postgresAddress(): Address {
-    return postgresAddress();
+  /** Where to point the Postgres driver for one of the container's databases: the proxy's pgwire listener for it on the container's loopback. See `postgresAddress`. */
+  postgresAddress(database: Database): Address {
+    return postgresAddress(database);
   }
 
   /** The whole URL of one of the container's databases, for a driver that takes one. See `postgresUrl`. */
