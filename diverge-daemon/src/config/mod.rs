@@ -26,7 +26,7 @@
 //!     subject: alice
 //! postgres:
 //!   kind: local
-//!   max_connections: 16384
+//!   max_connections: 8192
 //! idle_seconds: 10
 //! ```
 //!

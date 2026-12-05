@@ -81,8 +81,8 @@ diverge daemon admins add --issuer https://identity.diverge.network --subject ro
 diverge daemon admins delete 0
 diverge daemon identity get             # {"issuer":"…","subject":"…"}, or null
 diverge daemon identity set --issuer https://identity.diverge.network --subject ronald.daemon-a
-diverge daemon postgres get             # {"kind":"local","max_connections":16384}  or  {"kind":"remote","url":"…","has_password":true}
-diverge daemon postgres set local                             # the daemon's own Postgres, 16384 connections
+diverge daemon postgres get             # {"kind":"local","max_connections":8192}  or  {"kind":"remote","url":"…","has_password":true}
+diverge daemon postgres set local                             # the daemon's own Postgres, 8192 connections
 diverge daemon postgres set local --max-connections 200
 diverge daemon postgres set remote --url postgres://diverge@db.example.com:5432/diverge --password s3cret
 ```
@@ -94,7 +94,7 @@ diverge daemon postgres set remote --url postgres://diverge@db.example.com:5432/
   no account, so the first account is made by an administrator. `admins add` refuses one already listed.
 - `idle_seconds`: a container unused this long is stopped; the next use starts it again.
 - `postgres set` writes the whole choice and carries nothing over: `set local` without `--max-connections`
-  writes 16384, and `set remote` without `--password` writes no password, whatever was set before. `--url` is
+  writes 8192, and `set remote` without `--password` writes no password, whatever was set before. `--url` is
   required for `remote` and holds no password. `postgres get` never prints the password. A password given as a
   flag is in the shell's history. A different database is a different set of records.
 - A `remote` Postgres must be **version 16 or newer**, and the URL's role must hold **`CREATEROLE` and
