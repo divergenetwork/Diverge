@@ -43,7 +43,7 @@ diverge run logs '{"of":{"type":"agent","name":"echo"}}'                       #
 diverge run logs '{"of":{"type":"agent","name":"echo"},"logs_index_from":120}'  # from entry 120 on
 diverge run logs '{"of":{"type":"agent","name":"echo"},"include":["assistant_text_content"],"count":5}'
 diverge run logs '{"of":{"type":"agent","name":"echo"},"last":20}'              # the newest 20 entries, oldest first
-diverge run logs '{"of":{"type":"agent","name":"echo"},"last":20,"exclude":["usage","active","inactive"]}'
+diverge run logs '{"of":{"type":"agent","name":"echo"},"last":20,"exclude":["active","inactive"]}'
 diverge run logs '{"of":{"type":"agent","name":"echo"},"created_from":"2026-11-10T06:00:00Z","created_to":"2026-11-10T07:00:00Z"}'
 diverge run logs '{"of":{"type":"agent","name":"echo"},"logs_index_from":178,"watch":true}'   # then follow live
 ```
@@ -106,7 +106,6 @@ Every entry has `logs_index`, `created` and `type`. The common ones:
 | `assistant_refusal` | The model declined. | `text` |
 | `user_structured_decisions` | A structured decision that landed, whole. | `id` (the log's number for it), `key`, `content`, `questions`, `sender` |
 | `structured_decisions_response` | The agent's answers to one. | `id`, `decisions`: question id → `{"noul":n}`, `{"choice":value,"probabilities":{value:n}}` or `{"score":n,"probabilities":[n…]}`. `choice` (highest probability, alphabetically first on a tie) and `score` (sum of probability × level position, first level 0) are the daemon's, computed as the item is written |
-| `usage` | Token usage so far. | `prompt_tokens`, `completion_tokens`, `total_tokens` |
 | `notification` | Something about the run itself. | `message`, `is_fatal` |
 | `error` | A run that would not start, or a message the agent refused. | `error` (free-form) |
 
@@ -286,9 +285,6 @@ diverge run logs '{"of":{"type":"agent","name":"echo"},"include":["undeployed"]}
 
 # Errors in a log
 diverge run logs '{"of":{"type":"agent","name":"echo"},"include":["error"]}' --jq '.item.agent | {created, error}'
-
-# Token usage, latest
-diverge run logs '{"of":{"type":"agent","name":"echo"},"include":["usage"]}' --jq '.item.agent | {prompt_tokens, completion_tokens, total_tokens}' | tail -1
 
 # What an account did, and what it was refused
 diverge run logs '{"of":{"type":"account","issuer":"https://identity.diverge.network","subject":"ronald.alice"}}' \

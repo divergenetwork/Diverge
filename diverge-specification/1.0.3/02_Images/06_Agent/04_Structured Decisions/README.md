@@ -93,7 +93,7 @@ conversation. It is one question and its answer.
    `key`, the `content` and the `questions` of the decision as the
    request stated them.
 2. **Whatever else the program says.** The program may send
-   reasoning, usage and notifications, as in any other loop.
+   reasoning and notifications, as in any other loop.
 3. **The answers.** The program sends exactly one chunk whose `type`
    is `structured_decisions_response`.
 4. **The end.** The program ends the stream.

@@ -104,7 +104,7 @@ The script contract ([`HARNESS.md`](https://github.com/divergenetwork/Python-Age
 JSON) must be a list of assistant chunks, for example
 `[{"type":"assistant_text_content","text":"…"}]` or
 `[{"type":"assistant_tool_call","id":"call_…","name":"<tool>","arguments":"<json string>"}]`. A
-script may never emit `user_*`, `usage` or `tool_response` chunks.
+script may never emit `user_*` or `tool_response` chunks.
 
 Credentials: **none**.
 

@@ -97,7 +97,6 @@ connection):
 | `assistant_tool_call` | The model calling a tool. | `id`, `name` (as the agent sees it, prefixed), `arguments` |
 | `assistant_refusal` | The model declining. | `text` |
 | `tool_response` | A tool call's result. | `id` (the call's `id`), `content`, `structuredContent`, `isError` |
-| `usage` | Token usage so far. | `prompt_tokens`, `completion_tokens`, `total_tokens` |
 | `notification` | Something about the run itself. | `message`, `is_fatal` |
 | `error` | The run that would not start, or the message the agent refused, in the words the daemon received. | `error`: an arbitrary JSON value |
 | `command` | A request the agent's own container put to the daemon. Makes the agent neither active nor inactive. | `path`, `request`, `allowed` |
@@ -157,6 +156,6 @@ The daemon's own record of every exchange it routed into the tool; never the too
 
 `user_text_content`, `user_image_content`, `user_audio_content`, `user_resource`, `user_resource_link`,
 `assistant_reasoning`, `assistant_text_content`, `assistant_image_content`, `assistant_audio_content`,
-`assistant_tool_call`, `assistant_refusal`, `tool_response`, `usage`, `notification`, `error`, `deployed`,
+`assistant_tool_call`, `assistant_refusal`, `tool_response`, `notification`, `error`, `deployed`,
 `active`, `inactive`, `undeployed`, `call`, `call_result`, `call_error`, `call_interrupted`, `read`,
 `read_result`, `read_error`, `read_interrupted`, `command`.

@@ -30,7 +30,6 @@ files:
   choice_option: diverge-sdk-rs/src/shared/containers/structured_decisions/choice_option.rs
   answer: diverge-sdk-rs/src/shared/containers/structured_decisions/answer.rs
   notification_chunk: diverge-sdk-rs/src/provider/endpoints/containers/agents/run/server/response/notification_chunk.rs
-  usage_chunk: diverge-sdk-rs/src/provider/endpoints/containers/agents/run/server/response/usage_chunk.rs
   logprobs: diverge-sdk-rs/src/provider/endpoints/containers/agents/run/server/response/logprobs.rs
 ---
 
@@ -368,12 +367,6 @@ and by `diverge-sdk-rs/src/provider/endpoints/containers/agents/run/server/respo
 
 ```rust
 {{ notification_chunk }}
-```
-
-and by `diverge-sdk-rs/src/provider/endpoints/containers/agents/run/server/response/usage_chunk.rs`:
-
-```rust
-{{ usage_chunk }}
 ```
 
 and by `diverge-sdk-rs/src/provider/endpoints/containers/agents/run/server/response/logprobs.rs`:
