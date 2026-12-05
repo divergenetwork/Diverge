@@ -20,8 +20,9 @@ use diverge_sdk::container_proxy::inside::Database;
 #[derive(Debug, Clone)]
 pub enum Asker {
     /// A container, on its run: the compartment is the one of its
-    /// three its startup packet names.
-    Container(Key),
+    /// three that the provider's channel request names, by the
+    /// listener the container's driver dialled.
+    Container(Key, Database),
     /// A client, by a
     /// [`compartments::connect`](diverge_sdk::daemon::endpoints::postgres::compartments::connect):
     /// the compartment is the one its request named.
@@ -47,7 +48,7 @@ impl Asker {
     /// Who holds the connection: see [`Holder`].
     pub fn holder(&self) -> Holder {
         match self {
-            Asker::Container(key) => Holder::Container(*key),
+            Asker::Container(key, _) => Holder::Container(*key),
             Asker::Client(client) => Holder::Client(client.holder.clone()),
         }
     }
@@ -59,12 +60,12 @@ impl Asker {
 /// connection closed. In order:
 ///
 /// 1. The startup packet is read. A cancel is sent on and done.
-/// 2. A container's names one of its three databases, or the
-///    connection is refused as Postgres refuses a database that does
-///    not exist, SQLSTATE `3D000`: a name that is none of them, no
-///    name at all, and `instance` from a dependency tool whose
-///    image's scope is `template`. A client's names nothing that is
-///    read: its request named the compartment.
+/// 2. A container's reaches the one of its three databases its
+///    channel request named, or the connection is refused as Postgres
+///    refuses a database that does not exist, SQLSTATE `3D000`:
+///    `instance` from a dependency tool whose image's scope is
+///    `template`. A client's reaches the compartment its request
+///    named. Neither reads the database the startup packet names.
 /// 3. The compartment is made if it was not.
 /// 4. The database is dialled and the handshake performed as the
 ///    compartment's role, the container answered `AuthenticationOk`
@@ -85,15 +86,15 @@ pub async fn run(
         return;
     };
     let holder = asker.holder();
-    let (named, parameters) = match packet {
-        Packet::Startup { database, parameters } => (database, parameters),
+    let parameters = match packet {
+        Packet::Startup { parameters } => parameters,
         Packet::Cancel { process_id, secret_key } => {
             cancel::cancel(&daemon, &holder, process_id, secret_key).await;
             return;
         }
     };
     // Rules 2 and 3.
-    let (scope, compartment) = match reach(&daemon, &asker, named).await {
+    let (scope, compartment) = match reach(&daemon, &asker).await {
         Ok(reached) => reached,
         Err((code, why)) => {
             let _ = to_container.send(error_response(code, &why)).await;
@@ -144,22 +145,13 @@ pub async fn run(
 
 /// Rules 2 and 3 of [`run`]: the compartment the asker reaches, made
 /// if it was not, or the SQLSTATE and the words it is refused with.
-async fn reach(daemon: &Daemon, asker: &Asker, named: Option<String>) -> Result<(Arc<Scope>, Compartment), (&'static str, String)> {
+async fn reach(daemon: &Daemon, asker: &Asker) -> Result<(Arc<Scope>, Compartment), (&'static str, String)> {
     let refused = |refusal: Refusal| match refusal {
         Refusal::Absent(why) => ("3D000", why),
         Refusal::Failed(why) => ("08004", why),
     };
     match asker {
-        Asker::Container(key) => {
-            let named = named.unwrap_or_default();
-            let Some(database) = Database::named(&named) else {
-                return Err((
-                    "3D000",
-                    format!("database \"{named}\" does not exist: a container's databases are `instance`, `template` and `image`"),
-                ));
-            };
-            scope(daemon, *key, database).await.map_err(refused)
-        }
+        Asker::Container(key, database) => scope(daemon, *key, *database).await.map_err(refused),
         Asker::Client(client) => {
             let making = Making { tool: None, of: !client.made };
             let scope = provisioned(daemon, &client.compartment, client.kind, making).await.map_err(refused)?;

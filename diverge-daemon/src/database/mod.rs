@@ -11,8 +11,9 @@
 //! A COMPARTMENT is one login role and one schema of the same name,
 //! owned by the role, in the one database: `diverge_`, then forty hex
 //! of the hash of what the compartment is — see [`role_of`]. A
-//! container reaches three, and its connection names which, as the
-//! database its driver dials: `instance`, the container's own;
+//! container reaches three, and its connection names which by the
+//! proxy's listener its driver dials, which the provider's channel
+//! request carries: `instance`, the container's own;
 //! `template`, every container's made from its template; `image`,
 //! every container's of its image. Which those are for each kind of
 //! container is [`Reached`]'s to state; a dependency tool whose
@@ -39,9 +40,9 @@
 //! container reaches it; nothing is ever handed to the container.
 //!
 //! A CONNECTION a container opens arrives on its run scope as a pair
-//! of channels, raw pgwire. The daemon answers the container's
-//! handshake itself — an `SSLRequest` is answered `N`, the startup
-//! message read for the database it names and its parameters,
+//! of channels, raw pgwire, the first naming the database. The daemon
+//! answers the container's handshake itself — an `SSLRequest` is
+//! answered `N`, the startup message read for its parameters alone,
 //! `AuthenticationOk` sent, since the loopback is the trust boundary —
 //! and performs its own toward the database as the compartment's
 //! role: the URL dialled, TLS by its `sslmode` as libpq reads it, a
