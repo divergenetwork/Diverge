@@ -1025,9 +1025,14 @@ impl Live {
         Arc::clone(scopes.entry(role.clone()).or_insert_with(|| Arc::new(Scope::new(role))))
     }
 
-    /// The compartment is removed: its role's password is forgotten.
-    pub async fn forget_scope(&self, role: &str) {
-        self.scopes.lock().await.remove(role);
+    /// The compartment is removed: its role's password is forgotten,
+    /// and every one of its roles', which begin with its role and `_`.
+    pub async fn forget_scopes_of(&self, role: &str) {
+        let members = format!("{role}_");
+        self.scopes
+            .lock()
+            .await
+            .retain(|name, _| name != role && !name.starts_with(&members));
     }
 
     /// A session of the holder's was given the backend key.

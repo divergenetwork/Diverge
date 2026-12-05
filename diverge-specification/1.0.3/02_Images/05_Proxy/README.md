@@ -1,5 +1,5 @@
 ---
-summary: 'The proxy offers the program three things on the loopback of the container: an MCP server at http://127.0.0.1:80/mcp, to an agent’s program only; the daemon as a WebSocket at ws://127.0.0.1:80/daemon; and a Postgres listener at 127.0.0.1:81; the program presents no credential to any of them.'
+summary: 'The proxy offers the program three things on the loopback of the container: an MCP server at http://127.0.0.1:80/mcp, to an agent’s program only; the daemon as a WebSocket at ws://127.0.0.1:80/daemon; and a Postgres listener for each of the three scopes of the container, each reaching that scope’s compartment, at 127.0.0.1:81, 127.0.0.1:82 and 127.0.0.1:83; the program presents no credential to any of them.'
 files:
   inside: diverge-sdk-rs/src/container_proxy/inside/mod.rs
 ---
@@ -16,15 +16,18 @@ of it.
 |-------------------|------------|------------|------------|
 | `http://127.0.0.1:80/mcp` | an MCP server whose tools and resources are those of every tool the agent is served | an agent's program | [MCP](01_MCP/) |
 | `ws://127.0.0.1:80/daemon` | the daemon, under the permissions the program declared | the program of either type | [Daemon](02_Daemon/) |
-| `127.0.0.1:81` | a Postgres server: the three databases of the container | the program of either type | [Postgres](03_Postgres/) |
+| `127.0.0.1:81` | a Postgres server: the compartment of the scope `instance` of the container | the program of either type | [Postgres](03_Postgres/) |
+| `127.0.0.1:82` | a Postgres server: the compartment of the scope `template` of the container | the program of either type | [Postgres](03_Postgres/) |
+| `127.0.0.1:83` | a Postgres server: the compartment of the scope `image` of the container | the program of either type | [Postgres](03_Postgres/) |
 
 - **Three, and no other.** The proxy offers the program nothing that
   this table does not state.
 - **The addresses are fixed.** The address `127.0.0.1`, the ports
-  `80` and `81`, and the paths `/mcp` and `/daemon` do not vary from
-  one container to another, and no environment variable changes them.
-- **Never published.** Neither port is reachable from outside the
-  container.
+  `80`, `81`, `82` and `83`, and the paths `/mcp` and `/daemon` do
+  not vary from one container to another, and no environment variable
+  changes them.
+- **Never published.** No one of the four ports is reachable from
+  outside the container.
 
 ## The rules that hold for all three
 

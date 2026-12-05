@@ -3,8 +3,8 @@
 //!
 //! The daemon protocol as a WebSocket at `/daemon`, either kind of
 //! container's, an agent's and a tool's alike; a compliant MCP server
-//! at `/mcp` for an agent container; and a pgwire listener that is a
-//! database to the program's driver. None of them changes with the
+//! at `/mcp` for an agent container; and a pgwire listener per
+//! database, each a database to the program's driver. None of them changes with the
 //! wire outside: each is the proxy's own ask, a channel on the begin
 //! scope, and its answer handed back untouched; what a family does
 //! not have answers the program that it has none.
