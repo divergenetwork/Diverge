@@ -3,7 +3,8 @@
 //
 // A container's driver names one of three databases, `instance`,
 // `template` or `image`, and each is a `Compartment`: one login role
-// and one schema in the daemon's one database. An agent's or a tool's
+// and one database of the same name, owned by the role, on the
+// daemon's Postgres server. An agent's or a tool's
 // `instance` goes with its delete, and its `template` with the
 // template's; a dependency tool's `instance` goes with its agent's.
 // A dependency template's `template` and every `image` go by `delete`
