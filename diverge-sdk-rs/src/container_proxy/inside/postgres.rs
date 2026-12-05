@@ -50,7 +50,7 @@ pub const POSTGRES_USER: &str = "admin";
 
 /// The longest role name, in bytes: what Postgres's 63 leaves once the
 /// compartment's own name and the `_` before the role's are taken.
-pub const ROLE_MAX_LEN: usize = 29;
+pub const ROLE_MAX_LEN: usize = 36;
 
 /// Why a user is no role of a compartment.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

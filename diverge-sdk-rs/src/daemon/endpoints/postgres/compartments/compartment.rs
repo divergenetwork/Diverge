@@ -56,13 +56,15 @@ pub enum Compartment {
 
 impl Compartment {
     /// The compartment's name in Postgres: its database's, and its
-    /// owner role's. `diverge_`, then the first sixteen bytes of the
+    /// owner role's. `d`, then the first sixteen bytes of the
     /// SHA-256 of the compartment's
     /// [canonical bytes](crate::shared::canonical::bytes) — an agent in
     /// it by its template and index — as one 128-bit number written in
     /// base 36, `0`–`9` then `a`–`z`, to twenty-five digits, zeros
-    /// leading. Thirty-three bytes of `[a-z0-9_]`: stable, safe to
-    /// write as a bare identifier, and short enough that `_` and a
+    /// leading. Twenty-six bytes of `[a-z0-9]`: stable, safe to write
+    /// as a bare identifier — the `d` makes it begin with a letter,
+    /// which an unquoted name must and a base-36 number may not — and
+    /// short enough that `_` and a
     /// role's name of up to
     /// [`ROLE_MAX_LEN`](crate::container_proxy::inside::ROLE_MAX_LEN)
     /// bytes still fit Postgres's sixty-three. The daemon names the
@@ -78,8 +80,8 @@ impl Compartment {
             *digit = BASE36[(value % 36) as usize];
             value /= 36;
         }
-        let mut name = String::with_capacity(8 + BASE36_WIDTH);
-        name.push_str("diverge_");
+        let mut name = String::with_capacity(1 + BASE36_WIDTH);
+        name.push('d');
         name.extend(digits.iter().map(|&digit| char::from(digit)));
         name
     }
