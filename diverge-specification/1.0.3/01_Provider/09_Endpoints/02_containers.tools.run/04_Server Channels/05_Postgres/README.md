@@ -1,5 +1,5 @@
 ---
-summary: 'Tag 4: the server announces a database connection the container opened, under a connection id it minted; the client answers with everything the database says, which the server relays onto the proxy’s channel, and its channel response finish finishes it.'
+summary: 'Tag 4: the server announces a database connection the container opened, under a connection id it minted and with the database the proxy named; the client answers with everything the database says, which the server relays onto the proxy’s channel, and its channel response finish finishes it.'
 ---
 
 The server opens this channel when the container's proxy announces a
@@ -8,8 +8,9 @@ the server's half of the
 connection; the client's half is a [postgres](../../03_Client%20Channels/06_Postgres/)
 channel the client opens, quoting the same id.
 
-- **The request.** The tag byte `4` followed by a connection id, four
-  bytes, that the server minted.
+- **The request.** The tag byte `4`, followed by a connection id of
+  four bytes that the server minted and by one byte that names the
+  database the proxy named for the connection.
   [Request](01_Request/) states its form.
 - **The response.** What the database says, as channel responses,
   and the channel response finish, which closes the container's
@@ -18,6 +19,14 @@ channel the client opens, quoting the same id.
 - **The id.** The server chooses the id and keeps it unique among the
   connections open on the scope. It may reuse an id after both
   halves of its connection have finished.
+- **The database.** The client takes the database of the connection
+  from the request of this channel, and from nothing the driver
+  writes.
+- **A database that does not exist.** A request that names `instance`
+  for the program of a dependency whose image states the `scope`
+  `template` names a database that does not exist. The client answers
+  it with channel responses that carry exactly one ErrorResponse whose
+  SQLSTATE is `3D000`, and the channel response finish follows them.
 - **What the server holds.** From the moment it opens this channel,
   the server holds every byte the container's driver writes until
   the client opens its half, and sends them on that half first, in

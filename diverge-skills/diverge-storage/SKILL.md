@@ -275,18 +275,20 @@ Which database is the daemon's `postgres` setting (`diverge daemon postgres get`
 Postgres the daemon runs beside itself, the default; or `remote`, one it dials), read at start.
 Nothing on the wire changes it; see `diverge-config`.
 
-What a container sees: its driver dials its own proxy at `127.0.0.1:81`, user `diverge`, **no
-password**, and names one of three databases. The daemon authenticates toward the real database for
-it. Each name is one **compartment**: a login role and a schema of the same name, search path pinned
-to it. Unqualified table names land there, and another compartment's tables are `permission denied`.
+What a container sees: its own proxy listens for Postgres on three loopback ports, one per database,
+user `diverge`, **no password**. The **port** the driver dials picks the database: `81` is `instance`,
+`82` is `template`, `83` is `image`. The database name in the URL is not read by anyone; write the URLs
+as shown. The daemon authenticates toward the real database for it. Each database is
+one **compartment**: a login role and a schema of the same name, search path pinned to it.
+Unqualified table names land there, and another compartment's tables are `permission denied`.
 
 ```
 postgres://diverge@127.0.0.1:81/instance?sslmode=disable
-postgres://diverge@127.0.0.1:81/template?sslmode=disable
-postgres://diverge@127.0.0.1:81/image?sslmode=disable
+postgres://diverge@127.0.0.1:82/template?sslmode=disable
+postgres://diverge@127.0.0.1:83/image?sslmode=disable
 ```
 
-Which compartment each name is:
+Which compartment each database is:
 
 | container | `instance` | `template` | `image` |
 |---|---|---|---|
@@ -297,13 +299,13 @@ Which compartment each name is:
 
 - One connection reaches exactly one compartment. A program may hold any number of connections to
   each, so a pool per database is the ordinary case. No single query reaches two compartments.
-- Any other database name, `diverge` included, is refused with Postgres's own error for a database
-  that does not exist (SQLSTATE `3D000`). So is `instance` from a `template` dependency tool, which runs
-  for no one agent.
-- A compartment is made by the first connection that names it: its record, its role and its schema
+- A connection to port `81` from a `template` dependency tool, which runs for no one agent, is
+  refused with Postgres's own error for a database that does not exist (SQLSTATE `3D000`). A wrong
+  name in the URL changes nothing: the port alone decides.
+- A compartment is made by the first connection to it: its record, its role and its schema
   together. Before that it does not exist: it is not listed and cannot be tagged or deleted. A
   container that never opens a connection to one of its three leaves that one unmade, and a connection
-  makes only the one compartment it names.
+  makes only the one compartment its port reaches.
 - A program built with the Rust SDK asks for the URL with
   `client.postgres_url(Database::Instance)` (or `Template`, `Image`).
 
