@@ -34,7 +34,7 @@ U32 = Annotated[int, Field(ge=0, le=0xFFFF_FFFF)]
 
 class Postgres(Strict):
     """The proxy's half of a database connection, by the id the proxy
-    minted and the database it reaches."""
+    minted and the scope the driver dialled."""
 
     postgres: Connect
 

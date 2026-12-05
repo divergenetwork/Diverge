@@ -89,8 +89,8 @@ class Write(Strict):
 
 class Postgres(Strict):
     """The provider's half of a database connection the container
-    opened. Tag `4`. The id the provider minted, and the database the
-    container chose.
+    opened. Tag `4`. The id the provider minted, and the scope the
+    container's driver dialled: the caller takes the scope from here.
 
     What comes back is everything the database says; the caller opens
     the other half, or declines. See `shared.containers.postgres`."""
@@ -283,7 +283,7 @@ _OCI_PROVE = 16
 def encode(frame: Frame) -> bytes:
     """One byte of tag, then the ask's own bytes: JSON for the OCI asks
     and the registration, four big-endian bytes for a write's or a
-    daemon connection's id, the same four then the database's one byte
+    daemon connection's id, the same four then the scope's one byte
     for a database connection, the FUSE vocabulary's own bytes for the FUSE asks.
     A FUSE id or path too long for its prefix raises the FUSE
     vocabulary's error."""

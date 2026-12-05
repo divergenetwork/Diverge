@@ -24,7 +24,7 @@ from . import daemon as _daemon
 from .error import Error
 from .mcp import mcp_url
 from .mcp_peer import McpPeer
-from .postgres import Database, postgres_address, postgres_url, postgres_url_as
+from .postgres import Scope, postgres_address, postgres_url, postgres_url_as
 
 __all__ = ["Client"]
 
@@ -129,21 +129,21 @@ class Client:
         with scopes of its own."""
         return await _daemon.dial()
 
-    def postgres_address(self, database: Database) -> tuple[str, int]:
+    def postgres_address(self, scope: Scope) -> tuple[str, int]:
         """Where to point the Postgres driver for one of the container's
-        databases: the proxy's pgwire listener for it on the container's
+        scopes: the proxy's pgwire listener for it on the container's
         loopback. See `postgres_address`."""
-        return postgres_address(database)
+        return postgres_address(scope)
 
-    def postgres_url(self, database: Database) -> str:
-        """The whole URL of one of the container's databases as its owner,
-        for a driver that takes one. See `postgres_url`."""
-        return postgres_url(database)
+    def postgres_url(self, scope: Scope) -> str:
+        """The whole URL of one of the container's scopes as its owner, for
+        a driver that takes one. See `postgres_url`."""
+        return postgres_url(scope)
 
-    def postgres_url_as(self, database: Database, role: str) -> str:
-        """The whole URL of one of the container's databases as a role.
-        See `postgres_url_as`."""
-        return postgres_url_as(database, role)
+    def postgres_url_as(self, scope: Scope, role: str) -> str:
+        """The whole URL of one of the container's scopes as a role. See
+        `postgres_url_as`."""
+        return postgres_url_as(scope, role)
 
     async def close(self) -> None:
         """End the MCP session, if one was made: what letting go of the

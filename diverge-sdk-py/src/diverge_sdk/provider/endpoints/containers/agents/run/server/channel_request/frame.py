@@ -118,8 +118,8 @@ class Write(Strict):
 
 class Postgres(Strict):
     """The provider's half of a database connection the container
-    opened. Tag `5`. The id the provider minted, and the database the
-    container chose.
+    opened. Tag `5`. The id the provider minted, and the scope the
+    container's driver dialled: the caller takes the scope from here.
 
     What comes back is everything the database says; the caller opens
     the other half, or declines. See `shared.containers.postgres`."""
@@ -319,7 +319,7 @@ caller's MCP servers, the files the caller mounted live, and its daemon
 connection, numbered after the proof because it came after. The OCI,
 registration and MCP bodies are JSON; a write's and a daemon
 connection's id four bytes, big-endian; a database connection's id the
-same four, then its database's one byte; the FUSE asks the FUSE
+same four, then its scope's one byte; the FUSE asks the FUSE
 vocabulary's own bytes.
 
 Each variant is a model of one member, named as the variant: what

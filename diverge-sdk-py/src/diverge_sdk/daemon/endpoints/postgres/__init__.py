@@ -20,7 +20,7 @@ database holds stays there.
 # What a container sees
 
 Nothing of this. A container's driver dials its own proxy, on the port
-of one of its three databases (`POSTGRES_INSTANCE_PORT`,
+of one of its three scopes (`POSTGRES_INSTANCE_PORT`,
 `POSTGRES_TEMPLATE_PORT`, `POSTGRES_IMAGE_PORT`), as the compartment's
 owner (`POSTGRES_USER`) or as a role of the compartment's own (see
 `role_error`), by the user its startup message names; which Postgres is
@@ -31,7 +31,7 @@ container is told.
 
 What a connection reaches is one compartment: one login role and one
 database of the same name on the daemon's Postgres server, owned by
-the role, made at the first connection that names it. Which compartment is the database the driver chose by its
+the role, made at the first connection that names it. Which compartment is the scope the driver chose by its
 port — `instance`, the container's own; `template`, its template's;
 `image`, its image's — and the daemon's alone to resolve: see `compartments`,
 which also lists them, tags them and deletes them. The role owns its

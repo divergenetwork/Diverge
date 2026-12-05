@@ -19,7 +19,7 @@ async def postgres(
     handle: Handle, scope: int, channel: int, connect: Connect, dialer: PostgresDialer, encoders: Encoders
 ) -> None:
     """The pair: the dialer is offered the connection, its id and the
-    database it reaches; declined, the provider's channel is finished
+    scope it reaches; declined, the provider's channel is finished
     with nothing. Accepted, this end opens its own half (the family's
     `postgres` channel request, quoting the id alone) whose pieces
     the dialer reads, while everything the database says goes out on the
@@ -29,7 +29,7 @@ async def postgres(
     container, so a half that cannot be built or opened is a dial
     declined."""
     half = Half(postgres_response.decode)
-    from_database = await dialer.dial(connect.connection_id, connect.database, half.heard())
+    from_database = await dialer.dial(connect.connection_id, connect.scope, half.heard())
     if from_database is None:
         half.open(None)
         return await finish(handle, scope, channel)

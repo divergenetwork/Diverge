@@ -97,7 +97,7 @@ class Write:
 @dataclass(frozen=True, slots=True)
 class Postgres:
     """A database connection the container opened: the id the provider
-    minted, and the database it reaches."""
+    minted, and the scope the container's driver dialled."""
 
     connect: Connect
 
