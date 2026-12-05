@@ -28,6 +28,8 @@ files:
   `template`, and port `83` is `image`, as
   [Postgres](../../../../../../02_Images/05_Proxy/03_Postgres/#the-addresses)
   states. The server reads no byte of the connection to choose it.
+- **No user.** The request names no user. The server reads no byte
+  of the connection to learn it.
 
 The channel request is defined by `diverge-sdk-rs/src/container_proxy/outside/endpoints/tools/begin/server/channel_request/frame.rs`:
 

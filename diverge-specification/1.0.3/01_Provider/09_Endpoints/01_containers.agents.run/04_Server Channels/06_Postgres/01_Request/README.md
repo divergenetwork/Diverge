@@ -30,6 +30,9 @@ files:
 - **The database is read here alone.** The client takes the database
   of the connection from this byte. The client does not read the
   database that the driver's startup message names.
+- **No user.** The request names no user. The client reads the user
+  of the connection from the driver's startup message, which arrives
+  on the client's half of the connection.
 
 The channel request is defined by `diverge-sdk-rs/src/provider/endpoints/containers/agents/run/server/channel_request/frame.rs`:
 

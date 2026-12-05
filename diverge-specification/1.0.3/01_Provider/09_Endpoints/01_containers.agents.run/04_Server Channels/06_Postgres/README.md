@@ -22,6 +22,17 @@ channel the client opens, quoting the same id.
 - **The database.** The client takes the database of the connection
   from the request of this channel, and from nothing the driver
   writes.
+- **The user.** The request names no user. The client reads the user
+  of the connection from the startup message the driver writes, which
+  the server sends first on the client's half. The user chooses the
+  role of the session, as
+  [Postgres](../../../../../02_Images/05_Proxy/03_Postgres/#the-roles) states.
+- **A user that the rules refuse.** A startup message that names no
+  user, or that names a user the rules of
+  [Postgres](../../../../../02_Images/05_Proxy/03_Postgres/#the-roles) do not admit, is
+  refused. The client answers it with channel responses that carry
+  exactly one ErrorResponse whose SQLSTATE is `28000`, and the channel
+  response finish follows them.
 - **A database that does not exist.** A request that names `instance`
   for the program of a dependency whose image states the `scope`
   `template` names a database that does not exist. The client answers
