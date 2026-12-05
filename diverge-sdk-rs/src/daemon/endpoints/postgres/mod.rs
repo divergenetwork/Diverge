@@ -24,11 +24,10 @@
 //! # What a container sees
 //!
 //! Nothing of this. A container's driver dials its own proxy, on the
-//! proxy's
-//! [`POSTGRES_LOOPBACK_PORT`](crate::container_proxy::inside::POSTGRES_LOOPBACK_PORT),
-//! as the one [user](crate::container_proxy::inside::POSTGRES_USER)
-//! every container names, and names one of its three
-//! [databases](crate::container_proxy::inside::Database); which
+//! port of one of its three
+//! [databases](crate::container_proxy::inside::Database), as the one
+//! [user](crate::container_proxy::inside::POSTGRES_USER) every
+//! container names; which
 //! Postgres is behind that is the daemon's to decide, and the mode
 //! changes nothing the container is told.
 //!
@@ -37,8 +36,8 @@
 //! What a connection reaches is one compartment: one login role and
 //! one schema of the same name, owned by the role, with the role's
 //! search path pinned to that schema alone, made at the first
-//! connection that names it. Which compartment is the database the
-//! driver named — `instance`, the container's own; `template`, its
+//! connection that names it. Which compartment is the database whose
+//! port the driver dialled — `instance`, the container's own; `template`, its
 //! template's; `image`, its image's — and the daemon's alone to
 //! resolve: see [`compartments`], which also lists them, tags them and
 //! deletes them. An unqualified table name lands in the compartment
@@ -47,10 +46,9 @@
 //! no `SET ROLE` reaches further, and no one connection reaches two.
 //! The container holds no credential: its driver is asked no password,
 //! and the daemon authenticates toward the database for it, from the
-//! run scope the connection arrived on. A name that is none of the
-//! three, and `instance` from a dependency tool whose image's `scope`
-//! is `template`, are refused in Postgres's own words for a database
-//! that does not exist.
+//! run scope the connection arrived on. `instance` from a dependency
+//! tool whose image's `scope` is `template` is refused in Postgres's
+//! own words for a database that does not exist.
 //!
 //! # The URL is never answered whole
 //!
