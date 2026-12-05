@@ -13,8 +13,8 @@ use tokio::sync::watch;
 use super::{AUTHENTICATION_OK, Packet, auth, cancel, dial, error_response, read_startup, relay};
 use crate::containers::{self, Key};
 use crate::daemon::Daemon;
-use crate::database::{Holder, Making, Refusal, Scope, provisioned, scope};
-use diverge_sdk::container_proxy::inside::Database;
+use crate::database::{Holder, Making, Refusal, Scope, member_provisioned, provisioned, scope};
+use diverge_sdk::container_proxy::inside::{Database, POSTGRES_USER, role_error};
 
 /// Who asks for a connection, and so which compartment it reaches.
 #[derive(Debug, Clone)]
@@ -60,16 +60,26 @@ impl Asker {
 /// connection closed. In order:
 ///
 /// 1. The startup packet is read. A cancel is sent on and done.
-/// 2. A container's reaches the one of its three databases its
+/// 2. A container's names a role by its user: [`POSTGRES_USER`], the
+///    compartment's owner, or a name [`role_error`] passes, a role of
+///    the compartment's own; no user, or any other, is refused as
+///    Postgres refuses a user it does not know, SQLSTATE `28000`,
+///    before anything is made or dialled. A client's is the owner's,
+///    whatever its user.
+/// 3. A container's reaches the one of its three databases its
 ///    channel request named, or the connection is refused as Postgres
 ///    refuses a database that does not exist, SQLSTATE `3D000`:
 ///    `instance` from a dependency tool whose image's scope is
 ///    `template`. A client's reaches the compartment its request
 ///    named. Neither reads the database the startup packet names.
-/// 3. The compartment is made if it was not.
-/// 4. The database is dialled and the handshake performed as the
-///    compartment's role, the container answered `AuthenticationOk`
-///    and what the database said, and the rest relayed.
+/// 4. The compartment is made if it was not; then the role, if it is
+///    not the owner's and was not.
+/// 5. The database is dialled and the handshake performed as the role,
+///    the container answered `AuthenticationOk` and what the database
+///    said, and the rest relayed. A password the server refuses —
+///    which a role that changed its own leaves the daemon holding — has
+///    the role made again, once among every connection that found it
+///    so, and the dial and the handshake tried once more.
 ///
 /// A failure before the relay is an `ErrorResponse` to the container,
 /// in the server's words when there are any, and the end; for an
@@ -86,40 +96,69 @@ pub async fn run(
         return;
     };
     let holder = asker.holder();
-    let parameters = match packet {
-        Packet::Startup { parameters } => parameters,
+    let (user, parameters) = match packet {
+        Packet::Startup { user, parameters } => (user, parameters),
         Packet::Cancel { process_id, secret_key } => {
             cancel::cancel(&daemon, &holder, process_id, secret_key).await;
             return;
         }
     };
-    // Rules 2 and 3.
-    let (scope, compartment) = match reach(&daemon, &asker).await {
-        Ok(reached) => reached,
-        Err((code, why)) => {
+    let refuse = |code: &'static str, why: String| {
+        let to_container = to_container.clone();
+        let daemon = Arc::clone(&daemon);
+        let holder = holder.clone();
+        async move {
             let _ = to_container.send(error_response(code, &why)).await;
             note(&daemon, &holder, &why).await;
-            return;
         }
     };
-    // Rule 4.
-    let (mut server, encrypted) = match dial::dial(&daemon.database).await {
-        Ok(dialled) => dialled,
-        Err(why) => {
-            let _ = to_container.send(error_response("08006", &why)).await;
-            note(&daemon, &holder, &why).await;
-            return;
-        }
+    // Rule 2.
+    let role = match &asker {
+        Asker::Container(..) => match user.as_deref().map(|user| (user, role_error(user))) {
+            None => return refuse("28000", "the connection names no user, and a user is the role it connects as".to_string()).await,
+            Some((user, Some(error))) => return refuse("28000", format!("user \"{user}\" is no role: {error}")).await,
+            Some((user, None)) => user.to_string(),
+        },
+        Asker::Client(_) => POSTGRES_USER.to_string(),
     };
-    let established = match auth::handshake(&mut server, encrypted, &scope, parameters).await {
-        Ok(established) => established,
-        Err(failure) => {
+    // Rules 3 and 4.
+    let (owner, owner_seen, compartment) = match reach(&daemon, &asker, 0).await {
+        Ok(reached) => reached,
+        Err((code, why)) => return refuse(code, why).await,
+    };
+    let member = role != POSTGRES_USER;
+    let (mut scope, seen) = if member {
+        match member_provisioned(&daemon, &owner, &role, 0).await {
+            Ok(made) => made,
+            Err(refusal) => return refuse("08004", refusal.why()).await,
+        }
+    } else {
+        (Arc::clone(&owner), owner_seen)
+    };
+    // Rule 5.
+    let mut retried = false;
+    let (server, established) = loop {
+        let failure = match connect_as(&daemon, &scope, parameters.clone()).await {
+            Ok(connected) => break connected,
+            Err(failure) => failure,
+        };
+        if retried || !failure.password_refused() {
             let _ = to_container.send(match failure.response {
                 Some(response) => response,
                 None => error_response("08006", &failure.why),
             }).await;
             note(&daemon, &holder, &failure.why).await;
             return;
+        }
+        retried = true;
+        let remade = if member {
+            member_provisioned(&daemon, &owner, &role, seen).await.map_err(|refusal| ("08004", refusal.why()))
+        } else {
+            reach(&daemon, &asker, seen).await.map(|(made, generation, _)| (made, generation))
+        };
+        match remade {
+            Ok((made, _)) => scope = made,
+            Err((code, why)) => return refuse(code, why).await,
         }
     };
     if to_container.send(Bytes::from_static(&AUTHENTICATION_OK)).await.is_err() {
@@ -143,19 +182,29 @@ pub async fn run(
     }
 }
 
-/// Rules 2 and 3 of [`run`]: the compartment the asker reaches, made
-/// if it was not, or the SQLSTATE and the words it is refused with.
-async fn reach(daemon: &Daemon, asker: &Asker) -> Result<(Arc<Scope>, Compartment), (&'static str, String)> {
+/// Rule 5's dial and handshake, as the scope's role into its
+/// compartment's database.
+async fn connect_as(daemon: &Daemon, scope: &Scope, parameters: Vec<(String, String)>) -> Result<(dial::Server, auth::Established), auth::Failure> {
+    let (mut server, encrypted) = dial::dial(&daemon.database).await.map_err(auth::Failure::new)?;
+    let established = auth::handshake(&mut server, encrypted, scope, parameters).await?;
+    Ok((server, established))
+}
+
+/// Rules 3 and 4 of [`run`] for the compartment: the one the asker
+/// reaches, made if it was not since the making `seen`, with the
+/// making's generation, or the SQLSTATE and the words it is refused
+/// with.
+async fn reach(daemon: &Daemon, asker: &Asker, seen: u64) -> Result<(Arc<Scope>, u64, Compartment), (&'static str, String)> {
     let refused = |refusal: Refusal| match refusal {
         Refusal::Absent(why) => ("3D000", why),
         Refusal::Failed(why) => ("08004", why),
     };
     match asker {
-        Asker::Container(key, database) => scope(daemon, *key, *database).await.map_err(refused),
+        Asker::Container(key, database) => scope(daemon, *key, *database, seen).await.map_err(refused),
         Asker::Client(client) => {
             let making = Making { tool: None, of: !client.made };
-            let scope = provisioned(daemon, &client.compartment, client.kind, making).await.map_err(refused)?;
-            Ok((scope, client.compartment.clone()))
+            let (scope, generation) = provisioned(daemon, &client.compartment, client.kind, making, seen).await.map_err(refused)?;
+            Ok((scope, generation, client.compartment.clone()))
         }
     }
 }

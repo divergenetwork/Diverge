@@ -49,6 +49,18 @@
 //! daemon's life and never written anywhere, one per role whichever
 //! container reaches it; nothing is ever handed to the container.
 //!
+//! A ROLE of a compartment is a login of the compartment's own: a
+//! container's connection names one by its startup message's user —
+//! [`POSTGRES_USER`](diverge_sdk::container_proxy::inside::POSTGRES_USER)
+//! is the owner, any other name
+//! [`role_error`](diverge_sdk::container_proxy::inside::role_error)
+//! passes is one — and it is the compartment's role, `_`, and the
+//! name, see [`member_of`]. It is made by its first connection, once
+//! among however many arrive at once, by [`member_provisioned`], with
+//! the right to connect and nothing else: what it may do is the
+//! owner's to grant, and the owner is a member of it, so whatever it
+//! makes is the owner's to change. It is dropped with its compartment.
+//!
 //! A CONNECTION a container opens arrives on its run scope as a pair
 //! of channels, raw pgwire, the first naming the database. The daemon
 //! answers the container's handshake itself — an `SSLRequest` is

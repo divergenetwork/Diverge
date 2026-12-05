@@ -54,7 +54,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     // The compartments' databases and roles go once their records
     // have. A drop that fails stays to be dropped, and the next one,
     // or the next start, finishes it: the delete is done either way.
-    let _ = database::drop_pending(&daemon.store).await;
+    let _ = database::drop_pending(&daemon.store, &daemon.database).await;
     daemon.live.changed(Kind::StandaloneToolsTemplates);
     daemon.live.changed(Kind::PostgresCompartments);
     Ok(Frame::Deleted)

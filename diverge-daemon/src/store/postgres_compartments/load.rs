@@ -65,3 +65,13 @@ pub async fn is_dropping(conn: &mut PgConnection, role: &str) -> Result<bool, Er
         .await?;
     Ok(row.is_some())
 }
+
+/// Whether the compartment's database was made whole — made, its
+/// `PUBLIC` given nothing, and opened — since it was last dropped.
+pub async fn is_made(conn: &mut PgConnection, role: &str) -> Result<bool, Error> {
+    let row = sqlx::query("SELECT 1 FROM diverge.postgres_compartments_made WHERE role = $1")
+        .bind(role)
+        .fetch_optional(&mut *conn)
+        .await?;
+    Ok(row.is_some())
+}

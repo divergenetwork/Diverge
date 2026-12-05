@@ -28,12 +28,16 @@ pub const AUTHENTICATION_OK: [u8; 9] = [b'R', 0, 0, 0, 8, 0, 0, 0, 0];
 /// What the container's first packet was.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Packet {
-    /// A startup message: its parameters, in order, with `user`,
-    /// `database`, `replication` and `options` taken out — those are
-    /// the daemon's or nobody's to send on. The database it names is
-    /// not read: the channel request named it, or the client's
-    /// request named the compartment.
+    /// A startup message: the user it names, and its parameters, in
+    /// order, with `user`, `database`, `replication` and `options`
+    /// taken out — those are the daemon's or nobody's to send on. The
+    /// user is the role a container's connection is made as; the
+    /// database it names is not read: the channel request named it, or
+    /// the client's request named the compartment.
     Startup {
+        /// The `user` parameter, as the driver wrote it; absent where
+        /// the driver named none.
+        user: Option<String>,
         /// Every parameter the container may set.
         parameters: Vec<(String, String)>,
     },
@@ -79,7 +83,8 @@ pub async fn read_startup(from: &mut Receiver<Bytes>, to: &Sender<Bytes>) -> Opt
                     });
                 }
                 PROTOCOL_3_0 => {
-                    return Some(Packet::Startup { parameters: parameters(&packet[8..]) });
+                    let (user, parameters) = parameters(&packet[8..]);
+                    return Some(Packet::Startup { user, parameters });
                 }
                 _ => return None,
             }
@@ -91,8 +96,10 @@ pub async fn read_startup(from: &mut Receiver<Bytes>, to: &Sender<Bytes>) -> Opt
 
 /// The parameters of a startup message: NUL-terminated names and
 /// values, alternating, ended by an empty name; the four that are not
-/// the container's to send on left out.
-fn parameters(body: &[u8]) -> Vec<(String, String)> {
+/// the container's to send on left out, and the `user` among them
+/// handed back beside, since it names the role.
+fn parameters(body: &[u8]) -> (Option<String>, Vec<(String, String)>) {
+    let mut user = None;
     let mut parameters = Vec::new();
     let mut fields = body.split(|byte| *byte == 0);
     while let Some(name) = fields.next() {
@@ -103,12 +110,16 @@ fn parameters(body: &[u8]) -> Vec<(String, String)> {
             break;
         };
         let name = String::from_utf8_lossy(name).into_owned();
-        if matches!(name.as_str(), "user" | "database" | "replication" | "options") {
+        if name == "user" {
+            user = Some(String::from_utf8_lossy(value).into_owned());
+            continue;
+        }
+        if matches!(name.as_str(), "database" | "replication" | "options") {
             continue;
         }
         parameters.push((name, String::from_utf8_lossy(value).into_owned()));
     }
-    parameters
+    (user, parameters)
 }
 
 /// An `ErrorResponse` of the daemon's own: `FATAL`, the SQLSTATE

@@ -56,7 +56,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
     // The compartments' databases and roles go once their records
     // have. A drop that fails stays to be dropped, and the next one,
     // or the next start, finishes it: the delete is done either way.
-    let _ = database::drop_pending(&daemon.store).await;
+    let _ = database::drop_pending(&daemon.store, &daemon.database).await;
     eager::tool_deleted(daemon, tool.id).await;
     tool_log::forget(daemon, ToolKey::Record(tool.id)).await;
     daemon.live.changed(Kind::StandaloneTools);

@@ -27,20 +27,32 @@ pub struct Established {
 }
 
 /// Why the handshake did not complete: the server's own
-/// `ErrorResponse`, whole, when it sent one, and why in a sentence.
+/// `ErrorResponse`, whole, and its SQLSTATE, when it sent one, and why
+/// in a sentence.
 pub struct Failure {
     /// The server's error, to forward.
     pub response: Option<Bytes>,
+    /// The server's SQLSTATE: `28P01` is a password the server did not
+    /// take.
+    pub code: Option<String>,
     /// Why.
     pub why: String,
 }
 
 impl Failure {
-    fn new(why: impl Into<String>) -> Failure {
+    /// A failure of the daemon's own, with no word from the server.
+    pub fn new(why: impl Into<String>) -> Failure {
         Failure {
             response: None,
+            code: None,
             why: why.into(),
         }
+    }
+
+    /// Whether the server refused the role's password: what a role
+    /// that changed its own password leaves the daemon holding.
+    pub fn password_refused(&self) -> bool {
+        self.code.as_deref() == Some("28P01")
     }
 }
 
@@ -131,15 +143,18 @@ pub async fn handshake(
             Message::ErrorResponse(body) => {
                 let mut fields = body.fields();
                 let mut why = None;
+                let mut code = None;
                 while let Ok(Some(field)) = fields.next() {
-                    if field.type_() == b'M' {
-                        why = Some(String::from_utf8_lossy(field.value_bytes()).into_owned());
-                        break;
+                    match field.type_() {
+                        b'M' => why = Some(String::from_utf8_lossy(field.value_bytes()).into_owned()),
+                        b'C' => code = Some(String::from_utf8_lossy(field.value_bytes()).into_owned()),
+                        _ => {}
                     }
                 }
                 let why = why.unwrap_or_else(|| "the database refused the connection".to_string());
                 return Err(Failure {
                     response: Some(raw),
+                    code,
                     why,
                 });
             }

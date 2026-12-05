@@ -51,7 +51,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
         }
     };
     // Rule 3.
-    Ok(match database::provisioned(daemon, &compartment, kind, Making { tool: None, of: true }).await {
+    Ok(match database::provisioned(daemon, &compartment, kind, Making { tool: None, of: true }, 0).await {
         Ok(_) => Frame::Created,
         Err(Refusal::Absent(_)) => Frame::NotFound,
         Err(Refusal::Failed(why)) => Frame::Error(reply::failure(&why)),

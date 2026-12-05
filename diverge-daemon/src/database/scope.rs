@@ -58,17 +58,47 @@ impl Reached {
     }
 }
 
-/// The role, and the database, of the compartment: `diverge_`, then the
-/// first forty hexadecimal characters of the SHA-256 of the
-/// compartment's canonical bytes, an agent in it by its template and
-/// index. Forty-eight bytes of `[a-z0-9_]`, stable across restarts and
-/// providers, never reused because what the compartment is of is never
-/// reused, safe to write as a bare identifier, and computable from the
-/// compartment at any time, which is how a delete finds what to drop.
+/// The role, and the database, of the compartment: `diverge_`, then
+/// the first sixteen bytes of the SHA-256 of the compartment's
+/// canonical bytes, an agent in it by its template and index, as one
+/// 128-bit number written in base 36 — `0`–`9`, then `a`–`z` — to
+/// twenty-five characters, zeros leading. Thirty-three bytes of
+/// `[a-z0-9_]`: stable across restarts and providers, safe to write as
+/// a bare identifier, computable from the compartment at any time,
+/// which is how a delete finds what to drop, and short enough that
+/// `_` and a role's name of up to
+/// [`ROLE_MAX_LEN`](diverge_sdk::container_proxy::inside::ROLE_MAX_LEN)
+/// bytes still fit Postgres's sixty-three. A name of 1.0.2's, forty
+/// hexadecimal characters, is never one of these, nor begins one.
 pub fn role_of(compartment: &Compartment) -> String {
     let bytes = canonical::bytes(compartment).unwrap_or_default();
-    let digest = hex::encode(Sha256::digest(&bytes));
-    format!("diverge_{}", &digest[..40])
+    let digest = Sha256::digest(&bytes);
+    let mut value = u128::from_be_bytes(digest[..16].try_into().unwrap_or([0; 16]));
+    let mut digits = [b'0'; BASE36_WIDTH];
+    for digit in digits.iter_mut().rev() {
+        *digit = BASE36[(value % 36) as usize];
+        value /= 36;
+    }
+    let mut role = String::with_capacity(8 + BASE36_WIDTH);
+    role.push_str("diverge_");
+    role.extend(digits.iter().map(|&digit| char::from(digit)));
+    role
+}
+
+/// The digits of base 36, in order of their value.
+const BASE36: &[u8; 36] = b"0123456789abcdefghijklmnopqrstuvwxyz";
+
+/// How many base-36 digits a 128-bit number takes at most: 36 to the
+/// 25th exceeds 2 to the 128th, and 36 to the 24th does not.
+const BASE36_WIDTH: usize = 25;
+
+/// The role of the compartment's own named `role`: the compartment's
+/// role, `_`, and the name, which the caller has checked by
+/// [`role_error`](diverge_sdk::container_proxy::inside::role_error).
+/// Every role of a compartment begins with its role and `_`, which no
+/// other compartment's name does, and which is how a drop finds them.
+pub fn member_of(owner: &str, role: &str) -> String {
+    format!("{owner}_{role}")
 }
 
 /// The key the compartment's provisioning and its drop are serialized

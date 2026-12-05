@@ -102,6 +102,15 @@ CREATE TABLE IF NOT EXISTS diverge.postgres_compartments_dropping (
     role        TEXT PRIMARY KEY
 );
 
+-- A compartment whose database was made whole: made, its `PUBLIC`
+-- given nothing on it or on its `public`, and opened. A database that
+-- is there with no row here was cut short by a crash, and its making
+-- is finished; one with a row is the owner's, as the owner has left
+-- it. Taken out with the compartment's drop.
+CREATE TABLE IF NOT EXISTS diverge.postgres_compartments_made (
+    role        TEXT PRIMARY KEY
+);
+
 -- An agent: a template plus what its create added. The container is
 -- work made from the row, never the row.
 CREATE TABLE IF NOT EXISTS diverge.agents (
