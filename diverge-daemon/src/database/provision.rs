@@ -1,11 +1,19 @@
-//! The statements a scope is: made, and dropped.
+//! The statements a compartment is: made, and dropped.
 //!
 //! Run on the daemon's own connection, as the URL's role, which holds
-//! `CREATEROLE` and `CREATE` on the database and nothing more. The
-//! role name is structurally `[a-z0-9_]`, so it is written bare; the
-//! verifier is a quoted literal. Each statement is one `query`, and
-//! the caller's transaction holds them together under
-//! [`lock`](crate::database::lock_key).
+//! `CREATEROLE` and `CREATEDB`, on Postgres 16 or newer, and nothing
+//! more. The role name is structurally `[a-z0-9_]`, so it is written
+//! bare, as the role's name and as its database's; the verifier is a
+//! quoted literal.
+//!
+//! Every statement states what is to be, whatever was there: a role of
+//! the name, found in any state, is put in the daemon's. There is no
+//! other path for a role an earlier daemon made.
+//!
+//! The making and the drop of one compartment are serialized by a
+//! session advisory lock on its role, [`lock`] and [`unlock`], since a
+//! database is made and dropped outside any transaction and a
+//! transaction's lock would not cover it.
 
 use postgres_protocol::escape::escape_literal;
 use postgres_protocol::password::scram_sha_256;
@@ -14,12 +22,19 @@ use sqlx::{PgConnection, Row as _};
 use super::lock_key;
 use crate::store;
 
-/// Whether the daemon's role may provision a scope here: `CREATEROLE`
-/// or superuser, and `CREATE` on the database. The lack, in a
-/// sentence, when it may not.
+/// The oldest Postgres the daemon provisions on: 16, whose
+/// `CREATEROLE` gives the role that makes another `ADMIN` over it and
+/// over no role it did not make, and whose databases' `public` belongs
+/// to their owner.
+const MINIMUM_SERVER_VERSION: i32 = 160000;
+
+/// Whether the daemon may provision a compartment here: Postgres 16 or
+/// newer, and its role a superuser or holding both `CREATEROLE` and
+/// `CREATEDB`. The lack, in a sentence, when it may not.
 pub async fn capable(conn: &mut PgConnection) -> Result<Result<(), String>, store::Error> {
     let row = sqlx::query(
-        "SELECT (rolcreaterole OR rolsuper) AS roles, has_database_privilege(current_database(), 'CREATE') AS create \
+        "SELECT current_setting('server_version_num')::int AS version, \
+         rolsuper OR rolcreaterole AS roles, rolsuper OR rolcreatedb AS databases \
          FROM pg_roles WHERE rolname = current_user",
     )
     .fetch_optional(&mut *conn)
@@ -27,26 +42,54 @@ pub async fn capable(conn: &mut PgConnection) -> Result<Result<(), String>, stor
     let Some(row) = row else {
         return Ok(Err("the daemon's role is not in pg_roles".to_string()));
     };
+    let version: i32 = row.try_get("version")?;
     let roles: bool = row.try_get("roles")?;
-    let create: bool = row.try_get("create")?;
-    Ok(match (roles, create) {
-        (true, true) => Ok(()),
-        (false, _) => Err("the daemon's role holds no CREATEROLE, so it cannot make a container's role".to_string()),
-        (_, false) => Err("the daemon's role holds no CREATE on the database, so it cannot make a container's schema".to_string()),
+    let databases: bool = row.try_get("databases")?;
+    Ok(if version < MINIMUM_SERVER_VERSION {
+        Err(format!("the database is Postgres {}, and a container's compartment needs Postgres 16 or newer", version / 10000))
+    } else if !roles {
+        Err("the daemon's role holds no CREATEROLE, so it cannot make a container's role".to_string())
+    } else if !databases {
+        Err("the daemon's role holds no CREATEDB, so it cannot make a container's database".to_string())
+    } else {
+        Ok(())
     })
 }
 
-/// Make the scope, or find it made: the role, a member of nothing and
-/// able to create nowhere but its schema, given the SCRAM-SHA-256
-/// verifier of `password`; the schema, owned by the role; the search
-/// path pinned to the schema alone. Idempotent, and serialized against
-/// another connection making the same scope by an advisory lock on
-/// the role, held for the caller's transaction.
-pub async fn ensure(conn: &mut PgConnection, role: &str, password: &str) -> Result<(), store::Error> {
-    sqlx::query("SELECT pg_advisory_xact_lock($1)")
+/// Take the compartment's lock, for the session: held until [`unlock`],
+/// through a transaction's commit and beyond it. Taken inside a
+/// transaction, it is taken after every lock that transaction took
+/// before it, which is the order every caller keeps.
+pub async fn lock(conn: &mut PgConnection, role: &str) -> Result<(), store::Error> {
+    sqlx::query("SELECT pg_advisory_lock($1)")
         .bind(lock_key(role))
         .execute(&mut *conn)
         .await?;
+    Ok(())
+}
+
+/// Release the compartment's lock. One not held is released as
+/// nothing.
+pub async fn unlock(conn: &mut PgConnection, role: &str) -> Result<(), store::Error> {
+    sqlx::query("SELECT pg_advisory_unlock($1)")
+        .bind(lock_key(role))
+        .execute(&mut *conn)
+        .await?;
+    Ok(())
+}
+
+/// Make the role, or find it made and put it in the daemon's state: a
+/// login, a member of nothing, able to make no role and no database,
+/// given the SCRAM-SHA-256 verifier of `password`, with no setting of
+/// its own; and the daemon's role a member of it, with `SET`, which
+/// makes a database it owns, and `INHERIT`, which drops that database,
+/// what the role owns and its sessions. Inside the caller's
+/// transaction, under [`lock`].
+///
+/// Superuser, replication and bypassing row security are stated at the
+/// making and not again: only a superuser may state them of a role
+/// that is there.
+pub async fn role(conn: &mut PgConnection, role: &str, password: &str) -> Result<(), store::Error> {
     sqlx::query(sqlx::AssertSqlSafe(format!(
         "DO $$ BEGIN CREATE ROLE {role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS; \
          EXCEPTION WHEN duplicate_object THEN NULL; END $$"
@@ -54,51 +97,74 @@ pub async fn ensure(conn: &mut PgConnection, role: &str, password: &str) -> Resu
     .execute(&mut *conn)
     .await?;
     let verifier = escape_literal(&scram_sha_256(password.as_bytes()));
-    sqlx::query(sqlx::AssertSqlSafe(format!("ALTER ROLE {role} PASSWORD {verifier}")))
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "ALTER ROLE {role} LOGIN NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD {verifier}"
+    )))
+    .execute(&mut *conn)
+    .await?;
+    sqlx::query(sqlx::AssertSqlSafe(format!("ALTER ROLE {role} RESET ALL")))
         .execute(&mut *conn)
         .await?;
-    sqlx::query(sqlx::AssertSqlSafe(format!("CREATE SCHEMA IF NOT EXISTS {role} AUTHORIZATION {role}")))
-        .execute(&mut *conn)
-        .await?;
-    sqlx::query(sqlx::AssertSqlSafe(format!("ALTER ROLE {role} SET search_path = {role}")))
+    sqlx::query(sqlx::AssertSqlSafe(format!("GRANT {role} TO CURRENT_USER WITH INHERIT TRUE, SET TRUE")))
         .execute(&mut *conn)
         .await?;
     Ok(())
 }
 
-/// Drop the scope: every session of the role ended, the schema and
-/// everything in it, then the role. A role that owns something in
-/// another database of the cluster cannot be dropped and is left,
-/// owning nothing here and holding no password anyone knows; the
-/// schema is gone either way.
-///
-/// This runs inside the caller's transaction, beside the delete of
-/// the record the scope is of, so that the two are kept or undone
-/// together. A statement that fails inside a transaction aborts the
-/// whole of it: every statement after it is refused, and a `COMMIT`
-/// then rolls back and answers as though it had not. So the role's
-/// drop, the one statement here that may fail and be let go, is made
-/// in a block that catches its failure: the block is a subtransaction
-/// of its own, its failure undoes the drop alone, and the caller's
-/// transaction goes on to its commit.
-///
-/// It takes the lock [`ensure`] takes, for the caller's transaction,
-/// so that a connection making the role anew waits for the drop to be
-/// committed and makes it whole, and never finds it half gone.
-pub async fn drop(conn: &mut PgConnection, role: &str) -> Result<(), store::Error> {
-    sqlx::query("SELECT pg_advisory_xact_lock($1)")
-        .bind(lock_key(role))
-        .execute(&mut *conn)
-        .await?;
-    sqlx::query("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = $1 AND pid <> pg_backend_pid()")
+/// Make the role's database, or find it made: of the role's name,
+/// owned by the role, copied from `template0` so that nothing anyone
+/// put in `template1` is in it, and connected to by its owner alone.
+/// The owner owns its `public`, where an unqualified name lands, and
+/// may make schemas of its own and the extensions Postgres trusts.
+/// Outside any transaction, which `CREATE DATABASE` cannot run in,
+/// after [`role`] is committed, under [`lock`].
+pub async fn database(conn: &mut PgConnection, role: &str) -> Result<(), store::Error> {
+    let there = sqlx::query("SELECT 1 FROM pg_database WHERE datname = $1")
         .bind(role)
+        .fetch_optional(&mut *conn)
+        .await?
+        .is_some();
+    if !there {
+        sqlx::query(sqlx::AssertSqlSafe(format!("CREATE DATABASE {role} OWNER {role} TEMPLATE template0")))
+            .execute(&mut *conn)
+            .await?;
+    }
+    sqlx::query(sqlx::AssertSqlSafe(format!("REVOKE ALL ON DATABASE {role} FROM PUBLIC")))
         .execute(&mut *conn)
         .await?;
-    sqlx::query(sqlx::AssertSqlSafe(format!("DROP SCHEMA IF EXISTS {role} CASCADE")))
+    Ok(())
+}
+
+/// Drop the compartment: its database, with every session of it ended
+/// and everything in it; whatever else the role owns in the daemon's
+/// database; then the role. Each is dropped if it is there, so a drop
+/// that stopped partway is finished by the next. Outside any
+/// transaction, which `DROP DATABASE` cannot run in, under [`lock`].
+///
+/// The daemon's role is made a member of the role first, with
+/// `INHERIT`, as [`role`] makes it: what the role owns and its sessions
+/// are the daemon's to drop only so.
+pub async fn drop(conn: &mut PgConnection, role: &str) -> Result<(), store::Error> {
+    let there = sqlx::query("SELECT 1 FROM pg_roles WHERE rolname = $1")
+        .bind(role)
+        .fetch_optional(&mut *conn)
+        .await?
+        .is_some();
+    if there {
+        sqlx::query(sqlx::AssertSqlSafe(format!("GRANT {role} TO CURRENT_USER WITH INHERIT TRUE, SET TRUE")))
+            .execute(&mut *conn)
+            .await?;
+    }
+    sqlx::query(sqlx::AssertSqlSafe(format!("DROP DATABASE IF EXISTS {role} WITH (FORCE)")))
         .execute(&mut *conn)
         .await?;
-    sqlx::query(sqlx::AssertSqlSafe(format!("DO $$ BEGIN DROP ROLE IF EXISTS {role}; EXCEPTION WHEN OTHERS THEN NULL; END $$")))
-        .execute(&mut *conn)
-        .await?;
+    if there {
+        sqlx::query(sqlx::AssertSqlSafe(format!("DROP OWNED BY {role}")))
+            .execute(&mut *conn)
+            .await?;
+        sqlx::query(sqlx::AssertSqlSafe(format!("DROP ROLE IF EXISTS {role}")))
+            .execute(&mut *conn)
+            .await?;
+    }
     Ok(())
 }

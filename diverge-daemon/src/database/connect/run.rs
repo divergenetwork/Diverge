@@ -111,7 +111,7 @@ pub async fn run(
             return;
         }
     };
-    let established = match auth::handshake(&mut server, encrypted, &daemon.database, &scope, parameters).await {
+    let established = match auth::handshake(&mut server, encrypted, &scope, parameters).await {
         Ok(established) => established,
         Err(failure) => {
             let _ = to_container.send(match failure.response {

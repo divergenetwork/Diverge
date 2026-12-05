@@ -83,6 +83,11 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
         postgres.stop().await;
         return Err(Error::Integrity(error));
     }
+    // What a crash left of a compartment's drop is finished before
+    // anything is live. One that fails stays to be dropped, and the
+    // next delete or start tries it again: a compartment that will not
+    // drop does not keep the daemon from starting.
+    let _ = database::drop_pending(&store).await;
     let database = match database::Target::parse(&url, postgres.is_local()) {
         Ok(database) => database,
         Err(error) => {

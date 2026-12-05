@@ -1,5 +1,5 @@
 //! A compartment as it is live: the password in memory, and the role
-//! made once per daemon life.
+//! and its database made once per daemon life; and its drop.
 
 use std::sync::Arc;
 
@@ -11,10 +11,10 @@ use tokio::sync::OnceCell;
 
 use diverge_sdk::daemon::endpoints::postgres::compartments::Kind as Of;
 
-use super::{dependency_template, kind_of, provision, reached, role_of};
+use super::{dependency_template, kind_of, lock_key, provision, reached, role_of};
 use crate::containers::{Key, ToolKey};
 use crate::daemon::{Daemon, Kind};
-use crate::store::{self, DependencyToolId, dependencies, dependency_tools, postgres_compartments};
+use crate::store::{self, DependencyToolId, Store, dependencies, dependency_tools, postgres_compartments};
 
 /// One compartment's role, live: its name, the password the daemon
 /// minted for this daemon's life, and whether the role has been made —
@@ -23,7 +23,7 @@ use crate::store::{self, DependencyToolId, dependencies, dependency_tools, postg
 /// password, or each would take the other's away.
 #[derive(Debug)]
 pub struct Scope {
-    /// The role, and the schema.
+    /// The role, and its database.
     pub role: String,
     /// The password, hex of thirty-two random bytes; in memory only.
     pub password: String,
@@ -128,25 +128,15 @@ pub async fn provisioned(daemon: &Daemon, compartment: &Compartment, kind: Of, m
     scope
         .ready
         .get_or_try_init(|| async {
-            let mut tx = daemon.store.begin().await.map_err(failed)?;
-            provision::capable(&mut tx).await.map_err(failed)?.map_err(Refusal::Failed)?;
-            // Rule 1.
-            if let Some(template) = dependency_template(compartment) {
-                dependencies::lock(&mut tx, template).await.map_err(failed)?;
+            let mut conn = daemon.store.acquire().await.map_err(failed)?;
+            let made = make(&mut conn, compartment, kind, making, &scope).await;
+            // Released whichever way the making went. A connection that
+            // could not release it is closed, which releases it, rather
+            // than given back to the pool holding it.
+            if provision::unlock(&mut conn, &scope.role).await.is_err() {
+                conn.close_on_drop();
             }
-            // Rule 2.
-            if let Some(id) = making.tool {
-                if dependency_tools::by_id(&mut tx, id, false).await.map_err(failed)?.is_none() {
-                    return Err(Refusal::Failed("the container's record is gone".to_string()));
-                }
-            }
-            // Rule 3.
-            if making.of && kind_of(&mut tx, compartment).await.map_err(failed)?.is_none() {
-                return Err(Refusal::Absent("what the compartment would be of is not there".to_string()));
-            }
-            postgres_compartments::register(&mut tx, compartment, kind).await.map_err(failed)?;
-            provision::ensure(&mut tx, &scope.role, &scope.password).await.map_err(failed)?;
-            tx.commit().await.map_err(|error| Refusal::Failed(error.to_string()))?;
+            made?;
             daemon.live.changed(Kind::PostgresCompartments);
             Ok::<(), Refusal>(())
         })
@@ -154,14 +144,104 @@ pub async fn provisioned(daemon: &Daemon, compartment: &Compartment, kind: Of, m
     Ok(scope)
 }
 
-/// Remove the compartment, in the caller's transaction: its role and
-/// its schema dropped with every table, its record gone, its password
-/// forgotten. One that was never made, or is on no record, is nothing
-/// to do.
+/// The making of [`provisioned`], on one connection, the rules checked
+/// in its transaction and the compartment's lock taken there, after
+/// the dependency template's, the order a removal takes them in; the
+/// record and the role committed; then the database made, which no
+/// transaction may hold. A compartment still to be dropped is dropped
+/// first, under the lock, and the making begun again, so that what is
+/// made is never what a drop pending since before it then takes. The
+/// lock is the caller's to release.
+async fn make(conn: &mut PgConnection, compartment: &Compartment, kind: Of, making: Making, scope: &Scope) -> Result<(), Refusal> {
+    let failed = |error: store::Error| Refusal::Failed(error.to_string());
+    loop {
+        let mut tx = sqlx::Connection::begin(&mut *conn).await.map_err(|error| failed(error.into()))?;
+        provision::capable(&mut tx).await.map_err(failed)?.map_err(Refusal::Failed)?;
+        // Rule 1.
+        if let Some(template) = dependency_template(compartment) {
+            dependencies::lock(&mut tx, template).await.map_err(failed)?;
+        }
+        // Rule 2.
+        if let Some(id) = making.tool {
+            if dependency_tools::by_id(&mut tx, id, false).await.map_err(failed)?.is_none() {
+                return Err(Refusal::Failed("the container's record is gone".to_string()));
+            }
+        }
+        // Rule 3.
+        if making.of && kind_of(&mut tx, compartment).await.map_err(failed)?.is_none() {
+            return Err(Refusal::Absent("what the compartment would be of is not there".to_string()));
+        }
+        provision::lock(&mut tx, &scope.role).await.map_err(failed)?;
+        if postgres_compartments::is_dropping(&mut tx, &scope.role).await.map_err(failed)? {
+            tx.rollback().await.map_err(|error| failed(error.into()))?;
+            let dropped = finish_drop(conn, &scope.role).await;
+            provision::unlock(conn, &scope.role).await.map_err(failed)?;
+            dropped.map_err(failed)?;
+            continue;
+        }
+        postgres_compartments::register(&mut tx, compartment, kind).await.map_err(failed)?;
+        provision::role(&mut tx, &scope.role, &scope.password).await.map_err(failed)?;
+        tx.commit().await.map_err(|error| failed(error.into()))?;
+        provision::database(conn, &scope.role).await.map_err(failed)?;
+        return Ok(());
+    }
+}
+
+/// Remove the compartment, in the caller's transaction: its record
+/// gone, its role put among those still to be dropped, its password
+/// forgotten. The drop of its database and its role is
+/// [`drop_pending`]'s, once the caller has committed: `DROP DATABASE`
+/// runs in no transaction. It takes the compartment's lock for the
+/// transaction, so a making under way finishes before the record goes.
+/// One that was never made, or is on no record, is put among those to
+/// drop all the same, which drops what there is of it and nothing
+/// else.
 pub async fn remove(daemon: &Daemon, conn: &mut PgConnection, compartment: &Compartment) -> Result<(), store::Error> {
     let role = role_of(compartment);
-    provision::drop(conn, &role).await?;
+    sqlx::query("SELECT pg_advisory_xact_lock($1)")
+        .bind(lock_key(&role))
+        .execute(&mut *conn)
+        .await?;
     postgres_compartments::delete(conn, &role).await?;
     daemon.live.forget_scope(&role).await;
     Ok(())
+}
+
+/// Drop every compartment still to be dropped: its database, what its
+/// role owns, its role, each under its lock, and then it is no longer
+/// to be. Run after each removal is committed, and at the daemon's
+/// start for what a crash left. One that fails stays to be dropped,
+/// and the next run tries it again; the first failure is answered
+/// once every one has been tried.
+pub async fn drop_pending(store: &Store) -> Result<(), store::Error> {
+    let mut conn = store.acquire().await?;
+    let mut first = None;
+    for role in postgres_compartments::dropping(&mut conn).await? {
+        let locked = provision::lock(&mut conn, &role).await;
+        let dropped = match locked {
+            Ok(()) => finish_drop(&mut conn, &role).await,
+            Err(error) => Err(error),
+        };
+        // A connection that could not release the lock is closed,
+        // which releases it, rather than given back to the pool
+        // holding it, and the run ends there.
+        if let Err(error) = provision::unlock(&mut conn, &role).await {
+            conn.close_on_drop();
+            return Err(error);
+        }
+        if let Err(error) = dropped {
+            first.get_or_insert(error);
+        }
+    }
+    first.map_or(Ok(()), Err)
+}
+
+/// One compartment's drop, under its lock: nothing where another drop
+/// took it out already.
+async fn finish_drop(conn: &mut PgConnection, role: &str) -> Result<(), store::Error> {
+    if !postgres_compartments::is_dropping(conn, role).await? {
+        return Ok(());
+    }
+    provision::drop(conn, role).await?;
+    postgres_compartments::dropped(conn, role).await
 }

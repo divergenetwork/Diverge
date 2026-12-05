@@ -58,7 +58,7 @@ impl Reached {
     }
 }
 
-/// The role, and the schema, of the compartment: `diverge_`, then the
+/// The role, and the database, of the compartment: `diverge_`, then the
 /// first forty hexadecimal characters of the SHA-256 of the
 /// compartment's canonical bytes, an agent in it by its template and
 /// index. Forty-eight bytes of `[a-z0-9_]`, stable across restarts and
