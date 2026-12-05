@@ -18,7 +18,7 @@ import { mcpUrl } from "./mcp.js";
 import { McpPeer } from "./mcp_peer.js";
 import * as rmcp from "../../shared/mcp/rmcp.js";
 import { written } from "../../wire/encode.js";
-import { postgresAddress, postgresUrl, type Address, type Database } from "./postgres.js";
+import { postgresAddress, postgresUrl, postgresUrlAs, type Address, type Database } from "./postgres.js";
 
 /**
  * The proxy beside the container, as one client.
@@ -122,9 +122,14 @@ export class Client {
     return postgresAddress(database);
   }
 
-  /** The whole URL of one of the container's databases, for a driver that takes one. See `postgresUrl`. */
+  /** The whole URL of one of the container's databases as its owner, for a driver that takes one. See `postgresUrl`. */
   postgresUrl(database: Database): string {
     return postgresUrl(database);
+  }
+
+  /** The whole URL of one of the container's databases as a role. See `postgresUrlAs`. */
+  postgresUrlAs(database: Database, role: string): string {
+    return postgresUrlAs(database, role);
   }
 
   /** End the MCP session, if one was made: what letting go of the Rust's client does. The next MCP method dials a new one. */

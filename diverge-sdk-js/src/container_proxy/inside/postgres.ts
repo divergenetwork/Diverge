@@ -1,16 +1,18 @@
-// Postgres: where the driver dials.
+// Postgres: where the driver dials, and as whom.
 //
 // The proxy is a database to the program beside it — three pgwire
 // listeners on the container's loopback, one per database, that carry
 // every connection to the caller's own database, raw, one connection
-// one session. The port the driver dials IS the database: the proxy
-// still reads no byte of the connection, and names the database the
-// listener stands for when it carries the connection out. Nothing here
-// speaks the protocol: the program's driver does, as it would to any
-// Postgres, and what it needs from this package is where — the
-// address, or the whole URL, with the one user every container uses
-// and the database it means. So nothing here needs a socket of its
-// own, and this runs wherever the package does.
+// one session. Nothing here speaks the protocol: the program's driver
+// does, as it would to any Postgres, and what it needs from this
+// package is where — the address, or the whole URL — and as whom. The
+// port names the database; the user names the role, `POSTGRES_USER`
+// for the compartment's owner or a name of the program's own, see
+// `roleError`. The proxy reads no byte of a connection: it says which
+// database by the listener the socket arrived on, in the channel
+// request it opens, and the caller reads the user from the driver's
+// startup message. So nothing here needs a socket of its own, and this
+// runs wherever the package does.
 
 import { z } from "zod";
 
@@ -32,11 +34,109 @@ export const POSTGRES_TEMPLATE_PORT = 82;
 export const POSTGRES_IMAGE_PORT = 83;
 
 /**
- * The user every container connects as. Not a credential: the
- * caller's side is the authority on what the connection may reach, and
- * passes the name through unread.
+ * The user that connects as the compartment's owner: the role that
+ * owns the database, every schema and every object in it, and decides
+ * with `GRANT`, `REVOKE` and row security what every other role of the
+ * compartment may do. Not a credential: the caller's side is the
+ * authority on what the connection may reach.
  */
-export const POSTGRES_USER = "diverge";
+export const POSTGRES_USER = "admin";
+
+/**
+ * The longest role name, in bytes: what Postgres's 63 leaves once the
+ * compartment's own name and the `_` before the role's are taken.
+ */
+export const ROLE_MAX_LEN = 29;
+
+/** Which way a user is no role of a compartment. */
+export type RoleErrorKind = "empty" | "long" | "character";
+
+/**
+ * Why a user is no role of a compartment: no name at all; more than
+ * `ROLE_MAX_LEN` bytes, with how many; or a character other than
+ * `a`–`z`, `0`–`9` and `_`, with it.
+ */
+export class RoleError extends Error {
+  /** Which. */
+  readonly kind: RoleErrorKind;
+  /** How many bytes, for `long`. */
+  readonly len: number | undefined;
+  /** The character, for `character`. */
+  readonly character: string | undefined;
+
+  constructor(kind: RoleErrorKind, detail?: number | string) {
+    const len = typeof detail === "number" ? detail : undefined;
+    const character = typeof detail === "string" ? detail : undefined;
+    super(
+      kind === "empty"
+        ? "a role name is empty"
+        : kind === "long"
+          ? `a role name is ${len} bytes, more than ${ROLE_MAX_LEN}`
+          : `a role name holds ${debugChar(character ?? "")}, and holds only \`a\` to \`z\`, \`0\` to \`9\` and \`_\``,
+    );
+    this.name = "RoleError";
+    this.kind = kind;
+    this.len = len;
+    this.character = character;
+  }
+}
+
+/**
+ * A character as Rust's `{:?}` writes a `char`: in single quotes, with
+ * `\0`, `\t`, `\r`, `\n`, `\'` and `\\` escaped, and any other control
+ * character as `\u{…}`.
+ */
+function debugChar(character: string): string {
+  switch (character) {
+    case "\0":
+      return "'\\0'";
+    case "\t":
+      return "'\\t'";
+    case "\r":
+      return "'\\r'";
+    case "\n":
+      return "'\\n'";
+    case "'":
+      return "'\\''";
+    case "\\":
+      return "'\\\\'";
+  }
+  return /\p{Cc}/u.test(character) ? `'\\u{${character.codePointAt(0)!.toString(16)}}'` : `'${character}'`;
+}
+
+/**
+ * Whether a user names a role of a compartment, and why not: the
+ * `RoleError`, or `undefined` when it does. The rules, which the
+ * caller checks before it makes or dials anything:
+ *
+ * 1. **One to `ROLE_MAX_LEN` bytes.**
+ * 2. **Only `a`–`z`, `0`–`9` and `_`.** Lowercase, so that a name
+ *    written unquoted in the program's SQL — `GRANT … TO name` — is
+ *    the name, Postgres folding nothing.
+ * 3. **`POSTGRES_USER` is the compartment's owner.** Any other is a
+ *    role of the compartment's own, made by its first connection with
+ *    nothing but the right to connect: what it may do is the owner's
+ *    to grant. Its name in Postgres is the compartment's database's,
+ *    `_`, and the name: `current_database() || '_' || 'name'`, as the
+ *    program's SQL computes it.
+ *
+ * The first offending character is the one reported.
+ */
+export function roleError(role: string): RoleError | undefined {
+  if (role.length === 0) {
+    return new RoleError("empty");
+  }
+  const len = new TextEncoder().encode(role).length;
+  if (len > ROLE_MAX_LEN) {
+    return new RoleError("long", len);
+  }
+  for (const character of role) {
+    if (!/^[a-z0-9_]$/.test(character)) {
+      return new RoleError("character", character);
+    }
+  }
+  return undefined;
+}
 
 /**
  * Which of its databases a container's connection reaches: the port
@@ -112,18 +212,28 @@ export function postgresAddress(database: Database): Address {
 }
 
 /**
- * The whole URL of one of the container's databases, for a driver that
- * takes one: `postgres://diverge@127.0.0.1:82/template?sslmode=disable`.
+ * The whole URL of one of the container's databases as its owner, for
+ * a driver that takes one:
+ * `postgres://admin@127.0.0.1:81?sslmode=disable`. See `postgresUrlAs`.
+ */
+export function postgresUrl(database: Database): string {
+  return postgresUrlAs(database, POSTGRES_USER);
+}
+
+/**
+ * The whole URL of one of the container's databases as a role:
+ * `postgres://reader@127.0.0.1:82?sslmode=disable`.
  *
- * The port is the database's (`databasePort`), which is what chooses
- * it. The user is `POSTGRES_USER`, fixed, with no password — a
- * container has no credential of its own to offer — and the path is
- * the `Database`'s name, a label for whoever reads the URL: nothing
- * reads it, since the proxy reads no byte of the connection. TLS is off, because the proxy is loopback and the
+ * The user is the role — `POSTGRES_USER` for the owner, or a name
+ * `roleError` passes — with no password: a container has no credential
+ * of its own to offer. The port is the `Database`'s (`databasePort`),
+ * which is what chooses it, and there is no path: the port names the
+ * database, and a driver that wants a database name sends one that
+ * nothing reads. TLS is off, because the proxy is loopback and the
  * conduit beyond it is the provider's to secure; a driver that
  * negotiated TLS here would be negotiating with whatever the caller
  * routed the bytes to.
  */
-export function postgresUrl(database: Database): string {
-  return `postgres://${POSTGRES_USER}@127.0.0.1:${databasePort(database)}/${databaseName(database)}?sslmode=disable`;
+export function postgresUrlAs(database: Database, role: string): string {
+  return `postgres://${role}@127.0.0.1:${databasePort(database)}?sslmode=disable`;
 }
