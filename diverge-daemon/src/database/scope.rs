@@ -1,10 +1,9 @@
 //! Which compartments are a container's, and what each is called.
 
-use diverge_sdk::container_proxy::inside::Database;
+use diverge_sdk::container_proxy::inside;
 use diverge_sdk::daemon::endpoints::postgres::Container;
 use diverge_sdk::daemon::endpoints::postgres::compartments::{Compartment, Kind};
 use diverge_sdk::daemon::reference;
-use diverge_sdk::shared::canonical;
 use diverge_sdk::shared::containers::info::Scope;
 use sha2::{Digest, Sha256};
 use sqlx::PgConnection;
@@ -44,11 +43,11 @@ pub struct Reached {
 
 impl Reached {
     /// The compartment the database names, or `None` by rule 4.
-    pub fn of(&self, database: Database) -> Option<&Compartment> {
-        match database {
-            Database::Instance => self.instance.as_ref(),
-            Database::Template => Some(&self.template),
-            Database::Image => Some(&self.image),
+    pub fn of(&self, scope: inside::Scope) -> Option<&Compartment> {
+        match scope {
+            inside::Scope::Instance => self.instance.as_ref(),
+            inside::Scope::Template => Some(&self.template),
+            inside::Scope::Image => Some(&self.image),
         }
     }
 
@@ -58,39 +57,14 @@ impl Reached {
     }
 }
 
-/// The role, and the database, of the compartment: `diverge_`, then
-/// the first sixteen bytes of the SHA-256 of the compartment's
-/// canonical bytes, an agent in it by its template and index, as one
-/// 128-bit number written in base 36 — `0`–`9`, then `a`–`z` — to
-/// twenty-five characters, zeros leading. Thirty-three bytes of
-/// `[a-z0-9_]`: stable across restarts and providers, safe to write as
-/// a bare identifier, computable from the compartment at any time,
-/// which is how a delete finds what to drop, and short enough that
-/// `_` and a role's name of up to
-/// [`ROLE_MAX_LEN`](diverge_sdk::container_proxy::inside::ROLE_MAX_LEN)
-/// bytes still fit Postgres's sixty-three. A name of 1.0.2's, forty
-/// hexadecimal characters, is never one of these, nor begins one.
+/// The role, and the database, of the compartment: its
+/// [name](Compartment::name), which a container computes from what it
+/// was registered with as the daemon does here. A name of 1.0.2's,
+/// forty hexadecimal characters, is never one of these, nor begins
+/// one.
 pub fn role_of(compartment: &Compartment) -> String {
-    let bytes = canonical::bytes(compartment).unwrap_or_default();
-    let digest = Sha256::digest(&bytes);
-    let mut value = u128::from_be_bytes(digest[..16].try_into().unwrap_or([0; 16]));
-    let mut digits = [b'0'; BASE36_WIDTH];
-    for digit in digits.iter_mut().rev() {
-        *digit = BASE36[(value % 36) as usize];
-        value /= 36;
-    }
-    let mut role = String::with_capacity(8 + BASE36_WIDTH);
-    role.push_str("diverge_");
-    role.extend(digits.iter().map(|&digit| char::from(digit)));
-    role
+    compartment.name()
 }
-
-/// The digits of base 36, in order of their value.
-const BASE36: &[u8; 36] = b"0123456789abcdefghijklmnopqrstuvwxyz";
-
-/// How many base-36 digits a 128-bit number takes at most: 36 to the
-/// 25th exceeds 2 to the 128th, and 36 to the 24th does not.
-const BASE36_WIDTH: usize = 25;
 
 /// The role of the compartment's own named `role`: the compartment's
 /// role, `_`, and the name, which the caller has checked by

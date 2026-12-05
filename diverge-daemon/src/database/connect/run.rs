@@ -14,7 +14,7 @@ use super::{AUTHENTICATION_OK, Packet, auth, cancel, dial, error_response, read_
 use crate::containers::{self, Key};
 use crate::daemon::Daemon;
 use crate::database::{Holder, Making, Refusal, Scope, member_provisioned, provisioned, scope};
-use diverge_sdk::container_proxy::inside::{Database, POSTGRES_USER, role_error};
+use diverge_sdk::container_proxy::inside::{self, POSTGRES_USER, role_error};
 
 /// Who asks for a connection, and so which compartment it reaches.
 #[derive(Debug, Clone)]
@@ -22,7 +22,7 @@ pub enum Asker {
     /// A container, on its run: the compartment is the one of its
     /// three that the provider's channel request names, by the
     /// listener the container's driver dialled.
-    Container(Key, Database),
+    Container(Key, inside::Scope),
     /// A client, by a
     /// [`compartments::connect`](diverge_sdk::daemon::endpoints::postgres::compartments::connect):
     /// the compartment is the one its request named.
@@ -200,7 +200,7 @@ async fn reach(daemon: &Daemon, asker: &Asker, seen: u64) -> Result<(Arc<Scope>,
         Refusal::Failed(why) => ("08004", why),
     };
     match asker {
-        Asker::Container(key, database) => scope(daemon, *key, *database, seen).await.map_err(refused),
+        Asker::Container(key, reached) => scope(daemon, *key, *reached, seen).await.map_err(refused),
         Asker::Client(client) => {
             let making = Making { tool: None, of: !client.made };
             let (scope, generation) = provisioned(daemon, &client.compartment, client.kind, making, seen).await.map_err(refused)?;

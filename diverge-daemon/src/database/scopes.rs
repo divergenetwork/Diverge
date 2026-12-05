@@ -6,7 +6,7 @@
 use std::future::Future;
 use std::sync::Arc;
 
-use diverge_sdk::container_proxy::inside::Database;
+use diverge_sdk::container_proxy::inside;
 use diverge_sdk::daemon::endpoints::postgres::compartments::Compartment;
 use rand::Rng as _;
 use sqlx::PgConnection;
@@ -100,7 +100,7 @@ impl Refusal {
 /// container's own row looked for where it is a dependency tool's.
 /// Only the compartment named is made: the container's other two are
 /// left as they are, made or not.
-pub async fn scope(daemon: &Daemon, key: Key, database: Database, seen: u64) -> Result<(Arc<Scope>, u64, Compartment), Refusal> {
+pub async fn scope(daemon: &Daemon, key: Key, wanted: inside::Scope, seen: u64) -> Result<(Arc<Scope>, u64, Compartment), Refusal> {
     let failed = |error: store::Error| Refusal::Failed(error.to_string());
     let reached = {
         let mut conn = daemon.store.acquire().await.map_err(failed)?;
@@ -109,10 +109,10 @@ pub async fn scope(daemon: &Daemon, key: Key, database: Database, seen: u64) -> 
             .map_err(failed)?
             .ok_or_else(|| Refusal::Failed("the container's record is gone".to_string()))?
     };
-    let Some(compartment) = reached.of(database).cloned() else {
+    let Some(compartment) = reached.of(wanted).cloned() else {
         return Err(Refusal::Absent(format!(
             "database \"{}\" does not exist: a dependency tool whose image's scope is `template` runs for no one agent, and has `template` and `image` alone",
-            database.name()
+            wanted.name()
         )));
     };
     let tool = match key {
