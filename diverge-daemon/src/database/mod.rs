@@ -10,8 +10,8 @@
 //! daemon on it would name the same compartments, and is not served.
 //!
 //! A COMPARTMENT is one login role and one database of the same name,
-//! owned by the role, on that server: `diverge_`, then forty hex of
-//! the hash of what the compartment is — see [`role_of`]. The role
+//! owned by the role, on that server: `d`, then twenty-five base-36
+//! digits of the hash of what the compartment is — see [`role_of`]. The role
 //! owns the database and its `public`, where an unqualified name
 //! lands, and may make schemas of its own and the extensions Postgres
 //! trusts; no other role connects to it. A
