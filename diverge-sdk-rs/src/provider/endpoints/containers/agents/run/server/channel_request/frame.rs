@@ -88,8 +88,8 @@ pub enum Frame<'a> {
     /// The provider's half of a database connection the container
     /// opened. Tag `5`.
     ///
-    /// An id the provider minted, and the database the container's
-    /// driver dialled: the caller takes the database from here. What
+    /// An id the provider minted, and the scope the container's
+    /// driver dialled: the caller takes the scope from here. What
     /// comes back is everything the database says; the caller opens
     /// the other half, or declines. See
     /// [`postgres`](crate::shared::containers::postgres).

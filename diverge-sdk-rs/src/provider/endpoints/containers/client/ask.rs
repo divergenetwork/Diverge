@@ -50,7 +50,7 @@ pub enum Ask {
     /// The content of a write this caller started, by its id.
     Write(u32),
     /// A database connection the container opened, by the id the
-    /// provider minted, and the database the container's driver
+    /// provider minted, and the scope the container's driver
     /// dialled.
     Postgres(postgres::request::Connect),
     /// A daemon connection the container's program opened, by the id

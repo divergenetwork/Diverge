@@ -1,12 +1,12 @@
 //! A database connection the container opened, carried to the caller.
 //!
 //! Something inside the container dials Postgres, on the listener of
-//! one of its three databases, and the database lives with the caller.
+//! one of its three scopes, and the database lives with the caller.
 //! The provider carries every such connection out as a PAIR of
 //! channels, one per direction, correlated by the id each carries:
 //!
 //! - The provider opens a channel on the scope carrying a
-//!   [`request::Connect`]: the id it minted, and the database. What
+//!   [`request::Connect`]: the id it minted, and the scope. What
 //!   comes back on it is everything the DATABASE says, as
 //!   [`response::Frame`]s; its finish is the database connection
 //!   closed — and an empty finish is the caller declining to dial.

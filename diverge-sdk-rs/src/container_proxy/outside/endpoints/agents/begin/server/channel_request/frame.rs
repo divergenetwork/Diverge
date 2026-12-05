@@ -37,7 +37,7 @@ pub enum Frame {
     /// The proxy's half of a database connection the container's
     /// driver opened. Tag `0`.
     ///
-    /// An id the proxy minted, and the database whose listener the
+    /// An id the proxy minted, and the scope whose listener the
     /// driver dialled. What comes back is everything the database
     /// says; the server opens the other half, or declines by finishing
     /// this one with nothing before it. See

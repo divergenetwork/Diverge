@@ -26,7 +26,7 @@
 //!
 //! Nothing of this. A container's driver dials its own proxy, on the
 //! port of one of its three
-//! [databases](crate::container_proxy::inside::Database), as the
+//! [scopes](crate::container_proxy::inside::Scope), as the
 //! compartment's [owner](crate::container_proxy::inside::POSTGRES_USER)
 //! or as a [role](crate::container_proxy::inside::role_error) of the
 //! compartment's own, by the user its startup message names; which

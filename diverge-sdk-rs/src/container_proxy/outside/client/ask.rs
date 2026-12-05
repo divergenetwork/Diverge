@@ -17,7 +17,7 @@ use crate::shared::mcp;
 #[derive(Debug, Clone)]
 pub enum Ask {
     /// The proxy's half of a database connection, by the id the proxy
-    /// minted, and the database the driver dialled.
+    /// minted, and the scope the driver dialled.
     Postgres(postgres::request::Connect),
     /// A daemon connection the program opened, by the id the proxy
     /// minted.
