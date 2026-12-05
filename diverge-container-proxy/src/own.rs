@@ -17,7 +17,7 @@ use crate::encode::encoded;
 /// family reads, or answers that the family has no such ask.
 pub enum Own {
     /// The proxy's half of a database connection the driver opened,
-    /// and the database whose listener it dialled.
+    /// and the scope whose listener it dialled.
     Postgres(postgres::request::Connect),
     /// Announce a daemon connection the program opened, by an id the
     /// proxy minted. Either kind of container's.

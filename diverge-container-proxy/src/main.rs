@@ -70,7 +70,7 @@ mod tool;
 use std::future::IntoFuture as _;
 use std::sync::Arc;
 
-use diverge_sdk::container_proxy::inside::{Database, INSIDE_PORT};
+use diverge_sdk::container_proxy::inside::{INSIDE_PORT, Scope};
 use diverge_sdk::container_proxy::outside::OUTSIDE_PORT;
 use futures_util::future;
 use rmcp::transport::streamable_http_server::StreamableHttpService;
@@ -132,20 +132,20 @@ async fn run() {
     // take the driver's connections to one of its databases, or serve
     // the server but not the program, would be a proxy that is
     // sometimes there.
-    let (outside_listener, inside_listener, databases) = future::try_join3(
+    let (outside_listener, inside_listener, scopes) = future::try_join3(
         TcpListener::bind(("0.0.0.0", OUTSIDE_PORT)),
         TcpListener::bind(("127.0.0.1", INSIDE_PORT)),
         future::try_join_all(
-            Database::ALL.map(|database| async move {
-                TcpListener::bind(("127.0.0.1", database.port())).await.map(|listener| (listener, database))
+            Scope::ALL.map(|scope| async move {
+                TcpListener::bind(("127.0.0.1", scope.port())).await.map(|listener| (listener, scope))
             }),
         ),
     )
     .await
     .expect("a port could not be bound");
 
-    for (listener, database) in databases {
-        tokio::spawn(inside::postgres::accept(listener, database, Arc::clone(&proxy)));
+    for (listener, scope) in scopes {
+        tokio::spawn(inside::postgres::accept(listener, scope, Arc::clone(&proxy)));
     }
 
     future::try_join(
