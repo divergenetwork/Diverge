@@ -118,6 +118,12 @@ pub async fn role(conn: &mut PgConnection, role: &str, password: &str) -> Result
 /// may make schemas of its own and the extensions Postgres trusts.
 /// Outside any transaction, which `CREATE DATABASE` cannot run in,
 /// after [`role`] is committed, under [`lock`].
+///
+/// No statement here is undone by a crash after it, so the database is
+/// made taking no connection at all, and opened to them only once
+/// `PUBLIC` holds nothing on it: a crash between the two leaves a
+/// database no one reaches, and the next making, which runs every
+/// statement again, opens it.
 pub async fn database(conn: &mut PgConnection, role: &str) -> Result<(), store::Error> {
     let there = sqlx::query("SELECT 1 FROM pg_database WHERE datname = $1")
         .bind(role)
@@ -125,11 +131,16 @@ pub async fn database(conn: &mut PgConnection, role: &str) -> Result<(), store::
         .await?
         .is_some();
     if !there {
-        sqlx::query(sqlx::AssertSqlSafe(format!("CREATE DATABASE {role} OWNER {role} TEMPLATE template0")))
-            .execute(&mut *conn)
-            .await?;
+        sqlx::query(sqlx::AssertSqlSafe(format!(
+            "CREATE DATABASE {role} OWNER {role} TEMPLATE template0 ALLOW_CONNECTIONS false"
+        )))
+        .execute(&mut *conn)
+        .await?;
     }
     sqlx::query(sqlx::AssertSqlSafe(format!("REVOKE ALL ON DATABASE {role} FROM PUBLIC")))
+        .execute(&mut *conn)
+        .await?;
+    sqlx::query(sqlx::AssertSqlSafe(format!("ALTER DATABASE {role} ALLOW_CONNECTIONS true")))
         .execute(&mut *conn)
         .await?;
     Ok(())
