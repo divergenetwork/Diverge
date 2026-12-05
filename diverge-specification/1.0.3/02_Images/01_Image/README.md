@@ -64,9 +64,9 @@ hold it, does not start it and does not stop it.
 | The proxy listens on | For | Defined by |
 |----------------------|-----|------------|
 | TCP port `80`, on the loopback | the program: the paths `/mcp` and `/daemon` | [Proxy](../05_Proxy/) |
-| TCP port `81`, on the loopback | the program's Postgres driver: the database `instance` | [Postgres](../05_Proxy/03_Postgres/) |
-| TCP port `82`, on the loopback | the program's Postgres driver: the database `template` | [Postgres](../05_Proxy/03_Postgres/) |
-| TCP port `83`, on the loopback | the program's Postgres driver: the database `image` | [Postgres](../05_Proxy/03_Postgres/) |
+| TCP port `81`, on the loopback | the program's Postgres driver: the compartment of the scope `instance` | [Postgres](../05_Proxy/03_Postgres/) |
+| TCP port `82`, on the loopback | the program's Postgres driver: the compartment of the scope `template` | [Postgres](../05_Proxy/03_Postgres/) |
+| TCP port `83`, on the loopback | the program's Postgres driver: the compartment of the scope `image` | [Postgres](../05_Proxy/03_Postgres/) |
 | TCP port `14979`, on every interface | the provider's server | [Container Proxy](../../01_Provider/07_Container%20Proxy/) |
 
 - **The program binds none of the five.** The program does not

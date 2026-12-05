@@ -85,7 +85,7 @@ the following holds a tool container.
   the memory or on the filesystem of its container is not carried to
   the next container by anything this part provides. A program that
   is to keep something across containers keeps it in a
-  [database](../../05_Proxy/03_Postgres/), or in a volume its template
+  [compartment](../../05_Proxy/03_Postgres/), or in a volume its template
   mounts.
 
 ## The scope
@@ -115,10 +115,11 @@ the agents whose programs declare the image as a dependency.
   [agent mount](../../04_Program/02_Dependencies/#an-agent-mount)
   only of an image whose `mode` is `lazy` and whose `scope` is
   `instance`.
-- **The databases.** A program has the three
-  [databases](../../05_Proxy/03_Postgres/#the-three-databases) whatever
-  its `scope`, with one exception: the program of a dependency whose
-  image states the `scope` `template` has no `instance` database.
+- **The compartments.** A program has the compartments of the three
+  [scopes](../../05_Proxy/03_Postgres/#the-three-scopes) of Postgres
+  whatever its `scope`, with one exception: the program of a
+  dependency whose image states the `scope` `template` has no
+  compartment of the scope `instance`.
 - **Its callers.** A program of an image whose `scope` is `template`
   is called by every agent that declares it, and tells them apart by
   the [caller](../01_MCP%20Server/#the-caller) each request states.

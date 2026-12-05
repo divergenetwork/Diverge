@@ -298,7 +298,7 @@ connection opened to it, a container's or a `connect`'s, or early by a `create`.
 | Over | `connect` | `postgres compartments connect`: a Postgres connection into one, every statement its owner may run over everything it holds |
 | Tagging | `tag`, `untag` | `postgres compartments tag` / `untag` |
 
-`within`: `compartments` (exact), `databases`, `kinds`, `templates`, `images`, `deletable`, `all_tags`,
+`within`: `compartments` (exact), `scopes`, `kinds`, `templates`, `images`, `deletable`, `all_tags`,
 `any_tags`, `created_from`, `created_to`.
 
 Example: `{"postgres_compartments":{"actions":["get","list"],"within":"any"}}`.

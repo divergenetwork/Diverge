@@ -1,34 +1,36 @@
 ---
-summary: 'The payload of the channel request the server sends: the tag byte 4, the connection id and the database.'
+summary: 'The payload of the channel request the server sends: the tag byte 4, the connection id and the scope.'
 files:
   frame: diverge-sdk-rs/src/provider/endpoints/containers/tools/run/server/channel_request/frame.rs
   connect: diverge-sdk-rs/src/shared/containers/postgres/request/connect.rs
 ---
 
 ```text
-[4][connection_id: u32, big-endian][database: u8]
+[4][connection_id: u32, big-endian][scope: u8]
 ```
 
 - **Five bytes.** The payload that follows the tag byte is exactly
-  five bytes: the connection id, then the database.
+  five bytes: the connection id, followed by the scope.
 - **`connection_id`.** Four bytes, big-endian, the id of the
   connection.
-- **`database`.** One byte, which names the database of the
-  connection. It is exactly one of the three values that the table
-  below states.
+- **`scope`.** One byte, which names the scope of the connection:
+  which of the container's three
+  [compartments](../../../../../../02_Images/05_Proxy/03_Postgres/#the-three-scopes)
+  the connection reaches. It is exactly one of the three values that
+  the table below states.
 
-| Byte | Database |
-|------|----------|
+| Byte | Scope |
+|------|-------|
 | `0` | `instance` |
 | `1` | `template` |
 | `2` | `image` |
 
-- **The database of the proxy's connection.** The byte names the
-  database that the proxy's
+- **The scope of the proxy's connection.** The byte names the
+  scope that the proxy's
   [postgres](../../../../../08_Container%20Proxy%20Endpoints/02_tools.begin/04_Server%20Channels/01_Postgres/01_Request/)
   channel request on the begin scope named for the same connection.
-- **The database is read here alone.** The client takes the database
-  of the connection from this byte. The client does not read the
+- **The scope is read here alone.** The client takes the scope of
+  the connection from this byte. The client does not read the
   database that the driver's startup message names.
 - **No user.** The request names no user. The client reads the user
   of the connection from the driver's startup message, which arrives

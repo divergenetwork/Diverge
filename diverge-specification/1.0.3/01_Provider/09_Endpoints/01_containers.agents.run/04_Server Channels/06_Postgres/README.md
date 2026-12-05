@@ -1,5 +1,5 @@
 ---
-summary: 'Tag 5: the server announces a database connection the container opened, under a connection id it minted and with the database the proxy named; the client answers with everything the database says, which the server relays onto the proxy’s channel, and its channel response finish finishes it.'
+summary: 'Tag 5: the server announces a database connection the container opened, under a connection id it minted and with the scope the proxy named; the client answers with everything the database says, which the server relays onto the proxy’s channel, and its channel response finish finishes it.'
 ---
 
 The server opens this channel when the container's proxy announces a
@@ -10,7 +10,7 @@ channel the client opens, quoting the same id.
 
 - **The request.** The tag byte `5`, followed by a connection id of
   four bytes that the server minted and by one byte that names the
-  database the proxy named for the connection.
+  scope the proxy named for the connection.
   [Request](01_Request/) states its form.
 - **The response.** What the database says, as channel responses,
   and the channel response finish, which closes the container's
@@ -19,9 +19,8 @@ channel the client opens, quoting the same id.
 - **The id.** The server chooses the id and keeps it unique among the
   connections open on the scope. It may reuse an id after both
   halves of its connection have finished.
-- **The database.** The client takes the database of the connection
-  from the request of this channel, and from nothing the driver
-  writes.
+- **The scope.** The client takes the scope of the connection from
+  the request of this channel, and from nothing the driver writes.
 - **The user.** The request names no user. The client reads the user
   of the connection from the startup message the driver writes, which
   the server sends first on the client's half. The user chooses the
@@ -33,9 +32,9 @@ channel the client opens, quoting the same id.
   refused. The client answers it with channel responses that carry
   exactly one ErrorResponse whose SQLSTATE is `28000`, and the channel
   response finish follows them.
-- **A database that does not exist.** A request that names `instance`
-  for the program of a dependency whose image states the `scope`
-  `template` names a database that does not exist. The client answers
+- **A compartment that does not exist.** A request that names the
+  scope `instance` for the program of a dependency whose image states
+  the `scope` `template` names a compartment that does not exist. The client answers
   it with channel responses that carry exactly one ErrorResponse whose
   SQLSTATE is `3D000`, and the channel response finish follows them.
 - **What the server holds.** From the moment it opens this channel,
