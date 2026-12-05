@@ -18,7 +18,7 @@ import * as read_resource from "../../../../../../../shared/mcp/read_resource/re
  *
  * | tag | asks for |
  * |-----|----------|
- * | `0` | `postgres`: the proxy's half of a database connection the container's driver opened, by an id the proxy minted and the database the driver chose by the port it dialed; what comes back is everything the database says, and the server opens the other half, or declines by finishing this one with nothing before it |
+ * | `0` | `postgres`: the proxy's half of a database connection the container's driver opened, by an id the proxy minted and the scope whose listener the driver dialled; what comes back is everything the database says, and the server opens the other half, or declines by finishing this one with nothing before it |
  * | `1` | `mcp_list_tools`: what tools the caller's servers have |
  * | `2` | `mcp_list_resources`: what resources they have |
  * | `3` | `mcp_call_tool`: run one of their tools |

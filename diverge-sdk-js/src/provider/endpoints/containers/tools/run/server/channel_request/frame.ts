@@ -29,7 +29,7 @@ import * as write_bytes from "../../../../../../../shared/containers/write_bytes
  * | `1` | `oci_blob`: a blob of the run's image, by digest |
  * | `2` | `oci_has`: whether the caller holds an image, and under what name |
  * | `3` | `write`: the content of a write the caller started, by its id |
- * | `4` | `postgres`: a database connection the container opened, by the id the provider minted and the database the container chose |
+ * | `4` | `postgres`: a database connection the container opened, by the id the provider minted and the scope the container's driver dialled, which the caller takes from here |
  * | `5` | `daemon`: a daemon connection the container's program opened |
  * | `6`–`14` | `fuse_read`, `fuse_write`, `fuse_list`, `fuse_remove`, `fuse_rename`, `fuse_mkdir`, `fuse_stat`, `fuse_truncate`, `fuse_setattr`: the files the caller mounted live |
  * | `15` | `registration`: the container's registration, its permissions to hold |

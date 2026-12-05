@@ -17,7 +17,7 @@ import type * as read_resource from "../../../shared/mcp/read_resource/request/r
  *
  * | variant | asks for |
  * |---------|----------|
- * | `postgres` | the proxy's half of a database connection, by the id the proxy minted and the database it reaches |
+ * | `postgres` | the proxy's half of a database connection, by the id the proxy minted and the scope the driver dialled |
  * | `daemon` | a daemon connection the program opened, by the id the proxy minted |
  * | `mcp_list_tools` | what tools the caller's servers have |
  * | `mcp_list_resources` | what resources they have |

@@ -2,8 +2,9 @@
 //
 // The provider carries every such connection out as a PAIR of
 // channels, one per direction, correlated by the id each carries: the
-// opening half carries a `request.Connect`, the id and the database
-// the container's driver chose by the port it dialed; the other half
+// opening half carries a `request.Connect`, the id and the scope the
+// container's driver chose by the port it dialed — one of its three
+// scopes, and the database lives with the caller; the other half
 // quotes the id alone, a `request.Postgres`. The provider's channel
 // carries what the DATABASE says, its
 // finish the database connection closed (an empty finish the caller

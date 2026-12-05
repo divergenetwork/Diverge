@@ -13,7 +13,7 @@ import * as connect from "../../../../../../../shared/containers/postgres/reques
  *
  * | tag | asks for |
  * |-----|----------|
- * | `0` | `postgres`: the proxy's half of a database connection the container's driver opened, by an id the proxy minted and the database the driver chose by the port it dialed; what comes back is everything the database says, and the server opens the other half, or declines by finishing this one with nothing before it |
+ * | `0` | `postgres`: the proxy's half of a database connection the container's driver opened, by an id the proxy minted and the scope whose listener the driver dialled; what comes back is everything the database says, and the server opens the other half, or declines by finishing this one with nothing before it |
  * | `1` | `daemon`: a daemon connection the program opened, by the id the proxy minted — the proxy's half, on which comes everything the DAEMON says; its finish is the connection closed, an empty finish the connection declined |
  *
  * Two: everything a tool container asks of the world outside — its

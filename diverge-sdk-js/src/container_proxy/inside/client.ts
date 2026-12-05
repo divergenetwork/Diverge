@@ -18,7 +18,7 @@ import { mcpUrl } from "./mcp.js";
 import { McpPeer } from "./mcp_peer.js";
 import * as rmcp from "../../shared/mcp/rmcp.js";
 import { written } from "../../wire/encode.js";
-import { postgresAddress, postgresUrl, postgresUrlAs, type Address, type Database } from "./postgres.js";
+import { postgresAddress, postgresUrl, postgresUrlAs, type Address, type Scope } from "./postgres.js";
 
 /**
  * The proxy beside the container, as one client.
@@ -117,19 +117,19 @@ export class Client {
     return dialDaemon();
   }
 
-  /** Where to point the Postgres driver for one of the container's databases: the proxy's pgwire listener for it on the container's loopback. See `postgresAddress`. */
-  postgresAddress(database: Database): Address {
-    return postgresAddress(database);
+  /** Where to point the Postgres driver for one of the container's scopes: the proxy's pgwire listener for it on the container's loopback. See `postgresAddress`. */
+  postgresAddress(scope: Scope): Address {
+    return postgresAddress(scope);
   }
 
-  /** The whole URL of one of the container's databases as its owner, for a driver that takes one. See `postgresUrl`. */
-  postgresUrl(database: Database): string {
-    return postgresUrl(database);
+  /** The whole URL of one of the container's scopes as its owner, for a driver that takes one. See `postgresUrl`. */
+  postgresUrl(scope: Scope): string {
+    return postgresUrl(scope);
   }
 
-  /** The whole URL of one of the container's databases as a role. See `postgresUrlAs`. */
-  postgresUrlAs(database: Database, role: string): string {
-    return postgresUrlAs(database, role);
+  /** The whole URL of one of the container's scopes as a role. See `postgresUrlAs`. */
+  postgresUrlAs(scope: Scope, role: string): string {
+    return postgresUrlAs(scope, role);
   }
 
   /** End the MCP session, if one was made: what letting go of the Rust's client does. The next MCP method dials a new one. */

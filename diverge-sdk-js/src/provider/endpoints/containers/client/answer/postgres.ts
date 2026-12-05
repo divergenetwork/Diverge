@@ -11,7 +11,7 @@ import { respondPieces } from "./send.js";
 
 /**
  * The pair: the dialer is offered the connection, its id and the
- * database it reaches; declined, the
+ * scope it reaches; declined, the
  * provider's channel is finished with nothing. Accepted, this end
  * opens its own half — the family's `postgres` channel request,
  * quoting the id alone —
@@ -27,7 +27,7 @@ export function answer(handle: Handle, scope: number, channel: number, connect: 
     channel,
     encoders.postgres_half(connect.connection_id),
     postgres.decode,
-    (fromContainer) => dialer.dial(connect.connection_id, connect.database, fromContainer),
+    (fromContainer) => dialer.dial(connect.connection_id, connect.scope, fromContainer),
     (piece) => respondPieces(handle, scope, channel, piece, postgres.encode),
   );
 }

@@ -45,7 +45,7 @@ export type Ask =
   | { readonly kind: "registration"; readonly id: string; readonly dependencies: readonly Template[]; readonly permissions: readonly Grant[] }
   /** The content of a write this caller started, by its id. */
   | { readonly kind: "write"; readonly write_id: number }
-  /** A database connection the container opened: the id the provider minted, and the database it reaches. */
+  /** A database connection the container opened: the id the provider minted, and the scope the container's driver dialled. */
   | { readonly kind: "postgres"; readonly connect: Connect }
   /** A daemon connection the container's program opened, by the id the provider minted. */
   | { readonly kind: "daemon"; readonly connection_id: number }

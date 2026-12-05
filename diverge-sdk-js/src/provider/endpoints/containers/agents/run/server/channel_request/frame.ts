@@ -36,7 +36,7 @@ import * as read_resource from "../../../../../../../shared/mcp/read_resource/re
  * | `2` | `oci_has`: whether the caller holds an image, and under what name; carries the run's own image, before anything of it is asked |
  * | `3` | `registration`: deploy the dependencies the container declared, and hold it to the permissions it declared; opened once, before the id, answered once |
  * | `4` | `write`: the content for a write the caller started, sent as responses on this channel |
- * | `5` | `postgres`: the provider's half of a database connection the container opened, by the id the provider minted and the database the container chose; the caller opens the other half, or declines |
+ * | `5` | `postgres`: the provider's half of a database connection the container opened, by the id the provider minted and the scope the container's driver dialled, which the caller takes from here; the caller opens the other half, or declines |
  * | `6` | `mcp_list_tools`: what tools the caller's servers have — the container asking OUTWARD |
  * | `7` | `mcp_list_resources`: what resources they have |
  * | `8` | `mcp_call_tool`: run one of their tools |
@@ -60,7 +60,7 @@ import * as read_resource from "../../../../../../../shared/mcp/read_resource/re
  * live, and its daemon connection. The OCI, registration and MCP
  * bodies are JSON; a write's and a daemon connection's id four bytes,
  * big-endian; a database connection's id the same four, then its
- * database's one byte; the FUSE asks the FUSE vocabulary's own bytes.
+ * scope's one byte; the FUSE asks the FUSE vocabulary's own bytes.
  */
 export type Frame =
   | { readonly oci_manifest: oci_manifest.Request }
