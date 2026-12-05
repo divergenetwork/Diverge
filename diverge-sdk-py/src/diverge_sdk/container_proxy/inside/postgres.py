@@ -1,18 +1,21 @@
-"""Postgres: where the driver dials.
+"""Postgres: where the driver dials, and as whom.
 
 The proxy is a database to the program beside it: three pgwire
 listeners on the container's loopback, one per database, that carry
 every connection to the caller's own database, raw, one connection one
-session. The port the driver dials IS the database: the proxy still
-reads no byte of the connection, and names the database the listener
-stands for when it carries the connection out. No function here speaks
-the protocol: the program's driver does, as it would to any Postgres,
-and what it needs from this package is where: the address, or the whole
-URL, with the one user every container uses and the database it means.
+session. No function here speaks the protocol: the program's driver
+does, as it would to any Postgres, and what it needs from this package
+is where (the address, or the whole URL) and as whom. The port names
+the database; the user names the role, `POSTGRES_USER` for the
+compartment's owner or a name of the program's own, see `role_error`.
+The proxy reads no byte of a connection: it says which database by the
+listener the socket arrived on, in the channel request it opens, and
+the caller reads the user from the driver's startup message.
 """
 
 from __future__ import annotations
 
+import unicodedata
 from typing import Literal, get_args
 
 __all__ = [
@@ -20,12 +23,17 @@ __all__ = [
     "POSTGRES_TEMPLATE_PORT",
     "POSTGRES_IMAGE_PORT",
     "POSTGRES_USER",
+    "ROLE_MAX_LEN",
+    "RoleError",
+    "RoleErrorKind",
+    "role_error",
     "Database",
     "database_name",
     "database_named",
     "database_port",
     "postgres_address",
     "postgres_url",
+    "postgres_url_as",
 ]
 
 POSTGRES_INSTANCE_PORT = 81
@@ -45,10 +53,94 @@ POSTGRES_IMAGE_PORT = 83
 """The port of the proxy's pgwire listener for the `image` database. See
 `POSTGRES_INSTANCE_PORT`."""
 
-POSTGRES_USER = "diverge"
-"""The user every container connects as. Not a credential: the caller's
-side is the authority on what the connection may reach, and passes the
-name through unread."""
+POSTGRES_USER = "admin"
+"""The user that connects as the compartment's owner: the role that owns
+the database, every schema and every object in it, and decides with
+`GRANT`, `REVOKE` and row security what every other role of the
+compartment may do. Not a credential: the caller's side is the
+authority on what the connection may reach."""
+
+ROLE_MAX_LEN = 29
+"""The longest role name, in bytes: what Postgres's 63 leaves once the
+compartment's own name and the `_` before the role's are taken."""
+
+RoleErrorKind = Literal["empty", "long", "character"]
+"""Which way a user is no role of a compartment."""
+
+_DEBUG_ESCAPES = {"\0": "\\0", "\t": "\\t", "\r": "\\r", "\n": "\\n", "'": "\\'", "\\": "\\\\"}
+"""The characters Rust's `{:?}` of a `char` escapes by name."""
+
+
+def _debug_char(character: str) -> str:
+    r"""A character as Rust's `{:?}` writes a `char`: in single quotes,
+    with `\0`, `\t`, `\r`, `\n`, `\'` and `\\` escaped, and any other
+    control character as `\u{...}`."""
+    escaped = _DEBUG_ESCAPES.get(character)
+    if escaped is not None:
+        return f"'{escaped}'"
+    if unicodedata.category(character) == "Cc":
+        return f"'\\u{{{ord(character):x}}}'"
+    return f"'{character}'"
+
+
+class RoleError(ValueError):
+    """Why a user is no role of a compartment: no name at all; more than
+    `ROLE_MAX_LEN` bytes, with how many; or a character other than
+    `a`-`z`, `0`-`9` and `_`, with it."""
+
+    kind: RoleErrorKind
+    """Which."""
+    len: int | None
+    """How many bytes, for `long`."""
+    character: str | None
+    """The character, for `character`."""
+
+    def __init__(self, kind: RoleErrorKind, detail: int | str | None = None) -> None:
+        len_ = detail if isinstance(detail, int) else None
+        character = detail if isinstance(detail, str) else None
+        super().__init__(
+            "a role name is empty"
+            if kind == "empty"
+            else f"a role name is {len_} bytes, more than {ROLE_MAX_LEN}"
+            if kind == "long"
+            else f"a role name holds {_debug_char(character or '')}, and holds only `a` to `z`, `0` to `9` and `_`"
+        )
+        self.kind = kind
+        self.len = len_
+        self.character = character
+
+
+_ROLE_CHARACTERS = frozenset("abcdefghijklmnopqrstuvwxyz0123456789_")
+"""What a role name holds: `a`-`z`, `0`-`9` and `_`."""
+
+
+def role_error(role: str) -> RoleError | None:
+    """Whether a user names a role of a compartment, and why not: the
+    `RoleError`, or `None` when it does. The rules, which the caller
+    checks before it makes or dials anything:
+
+    1. **One to `ROLE_MAX_LEN` bytes**, of its UTF-8.
+    2. **Only `a`-`z`, `0`-`9` and `_`.** Lowercase, so that a name
+       written unquoted in the program's SQL (`GRANT ... TO name`) is the
+       name, Postgres folding nothing.
+    3. **`POSTGRES_USER` is the compartment's owner.** Any other is a
+       role of the compartment's own, made by its first connection with
+       nothing but the right to connect: what it may do is the owner's to
+       grant. Its name in Postgres is the compartment's database's, `_`,
+       and the name: `current_database() || '_' || 'name'`, as the
+       program's SQL computes it.
+
+    The first offending character is the one reported."""
+    if not role:
+        return RoleError("empty")
+    length = len(role.encode("utf-8", "surrogatepass"))
+    if length > ROLE_MAX_LEN:
+        return RoleError("long", length)
+    for character in role:
+        if character not in _ROLE_CHARACTERS:
+            return RoleError("character", character)
+    return None
+
 
 Database = Literal["instance", "template", "image"]
 """Which of its databases a container's connection reaches: the port the
@@ -115,15 +207,23 @@ def postgres_address(database: Database) -> tuple[str, int]:
 
 
 def postgres_url(database: Database) -> str:
-    """The whole URL of one of the container's databases, for a driver
-    that takes one: `postgres://diverge@127.0.0.1:82/template?sslmode=disable`.
+    """The whole URL of one of the container's databases as its owner, for
+    a driver that takes one: `postgres://admin@127.0.0.1:81?sslmode=disable`.
+    See `postgres_url_as`."""
+    return postgres_url_as(database, POSTGRES_USER)
 
-    The port is the database's (`database_port`), which is what chooses
-    it. The user is `POSTGRES_USER`, fixed, with no password (a container
-    has no credential of its own to offer) and the path is the
-    `Database`'s name, a label for whoever reads the URL: nothing reads
-    it, since the proxy reads no byte of the connection. TLS is off, because the proxy is loopback and the
+
+def postgres_url_as(database: Database, role: str) -> str:
+    """The whole URL of one of the container's databases as a role:
+    `postgres://reader@127.0.0.1:82?sslmode=disable`.
+
+    The user is the role (`POSTGRES_USER` for the owner, or a name
+    `role_error` passes) with no password: a container has no credential
+    of its own to offer. The port is the `Database`'s (`database_port`),
+    which is what chooses it, and there is no path: the port names the
+    database, and a driver that wants a database name sends one that
+    nothing reads. TLS is off, because the proxy is loopback and the
     conduit beyond it is the provider's to secure; a driver that
     negotiated TLS here would be negotiating with whatever the caller
     routed the bytes to."""
-    return f"postgres://{POSTGRES_USER}@127.0.0.1:{database_port(database)}/{database_name(database)}?sslmode=disable"
+    return f"postgres://{role}@127.0.0.1:{database_port(database)}?sslmode=disable"

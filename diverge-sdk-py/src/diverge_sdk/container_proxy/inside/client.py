@@ -24,7 +24,7 @@ from . import daemon as _daemon
 from .error import Error
 from .mcp import mcp_url
 from .mcp_peer import McpPeer
-from .postgres import Database, postgres_address, postgres_url
+from .postgres import Database, postgres_address, postgres_url, postgres_url_as
 
 __all__ = ["Client"]
 
@@ -136,9 +136,14 @@ class Client:
         return postgres_address(database)
 
     def postgres_url(self, database: Database) -> str:
-        """The whole URL of one of the container's databases, for a driver
-        that takes one. See `postgres_url`."""
+        """The whole URL of one of the container's databases as its owner,
+        for a driver that takes one. See `postgres_url`."""
         return postgres_url(database)
+
+    def postgres_url_as(self, database: Database, role: str) -> str:
+        """The whole URL of one of the container's databases as a role.
+        See `postgres_url_as`."""
+        return postgres_url_as(database, role)
 
     async def close(self) -> None:
         """End the MCP session, if one was made: what letting go of the

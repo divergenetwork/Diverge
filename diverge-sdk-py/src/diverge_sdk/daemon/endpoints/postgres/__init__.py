@@ -19,11 +19,12 @@ database holds stays there.
 
 # What a container sees
 
-Nothing of this. A container's driver dials its own proxy, as the one
-user every container names, on the port of one of its three databases
-(`POSTGRES_INSTANCE_PORT`, `POSTGRES_TEMPLATE_PORT`,
-`POSTGRES_IMAGE_PORT`); which Postgres is behind
-that is the daemon's to decide, and the mode changes nothing the
+Nothing of this. A container's driver dials its own proxy, on the port
+of one of its three databases (`POSTGRES_INSTANCE_PORT`,
+`POSTGRES_TEMPLATE_PORT`, `POSTGRES_IMAGE_PORT`), as the compartment's
+owner (`POSTGRES_USER`) or as a role of the compartment's own (see
+`role_error`), by the user its startup message names; which Postgres is
+behind that is the daemon's to decide, and the mode changes nothing the
 container is told.
 
 # Three compartments per container
