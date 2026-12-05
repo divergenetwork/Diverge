@@ -19,9 +19,10 @@ database holds stays there.
 
 # What a container sees
 
-Nothing of this. A container's driver dials its own proxy, on the
-proxy's `POSTGRES_LOOPBACK_PORT`, as the one user every container
-names, and names one of its three databases; which Postgres is behind
+Nothing of this. A container's driver dials its own proxy, as the one
+user every container names, on the port of one of its three databases
+(`POSTGRES_INSTANCE_PORT`, `POSTGRES_TEMPLATE_PORT`,
+`POSTGRES_IMAGE_PORT`); which Postgres is behind
 that is the daemon's to decide, and the mode changes nothing the
 container is told.
 
@@ -30,9 +31,9 @@ container is told.
 What a connection reaches is one compartment: one login role and one
 schema of the same name, owned by the role, with the role's search
 path pinned to that schema alone, made at the first connection that
-names it. Which compartment is the database the driver named —
-`instance`, the container's own; `template`, its template's; `image`,
-its image's — and the daemon's alone to resolve: see `compartments`,
+names it. Which compartment is the database the driver chose by its
+port — `instance`, the container's own; `template`, its template's;
+`image`, its image's — and the daemon's alone to resolve: see `compartments`,
 which also lists them, tags them and deletes them. An unqualified
 table name lands in the compartment and resolves in it; another
 compartment's table is `permission denied`, as Postgres says it; the

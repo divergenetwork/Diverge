@@ -2,14 +2,16 @@
 
 Something inside the container dials Postgres, and the database lives
 with the caller. The provider carries every such connection out as a
-PAIR of channels, one per direction, correlated by a
-`request.Postgres` each carries:
+PAIR of channels, one per direction, correlated by the id each
+carries:
 
-- The provider opens a channel on the scope with the id it minted. What
-  comes back on it is everything the DATABASE says, as
+- The provider opens a channel on the scope carrying a
+  `request.Connect`: the id it minted, and the database the container's
+  driver chose by the port it dialed. What comes back on it is everything the DATABASE says, as
   `response.Frame`s; its finish is the database connection closed, and
   an empty finish is the caller declining to dial.
-- The caller opens a channel quoting the same id. What comes back on it
+- The caller opens a channel quoting the same id alone, a
+  `request.Postgres`. What comes back on it
   is everything the CONTAINER wrote, as `response.Frame`s; its finish
   is the container's socket ended.
 

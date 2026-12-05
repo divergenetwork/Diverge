@@ -129,10 +129,11 @@ class Client:
         with scopes of its own."""
         return await _daemon.dial()
 
-    def postgres_address(self) -> tuple[str, int]:
-        """Where to point the Postgres driver: the proxy's pgwire listener
-        on the container's loopback. See `postgres_address`."""
-        return postgres_address()
+    def postgres_address(self, database: Database) -> tuple[str, int]:
+        """Where to point the Postgres driver for one of the container's
+        databases: the proxy's pgwire listener for it on the container's
+        loopback. See `postgres_address`."""
+        return postgres_address(database)
 
     def postgres_url(self, database: Database) -> str:
         """The whole URL of one of the container's databases, for a driver
