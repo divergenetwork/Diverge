@@ -97,6 +97,10 @@ diverge daemon postgres set remote --url postgres://diverge@db.example.com:5432/
   writes 1024, and `set remote` without `--password` writes no password, whatever was set before. `--url` is
   required for `remote` and holds no password. `postgres get` never prints the password. A password given as a
   flag is in the shell's history. A different database is a different set of records.
+- A `remote` Postgres must be **version 16 or newer**, and the URL's role must hold **`CREATEROLE` and
+  `CREATEDB`** (or be a superuser): the daemon makes a role and a database of its own for every
+  compartment (see `postgres` in `diverge-storage`). **One daemon per Postgres server**: two daemons on
+  one server are not supported.
 - What the daemon announces itself as, whether it accepts other daemons and whether it hears messages are not
   settings here: they are on each provider's record (`diverge run providers edit`, skill `diverge-daemons`).
 
@@ -746,6 +750,9 @@ diverge update --skip-updating-skills --os linux --arch aarch64   # for another 
 - `--os` is `linux`, `macos` or `windows`; `--arch` is `x86_64` or `aarch64`. A version that does not
   exist, or was not built for the platform, is an error and changes nothing.
 - Start the programs again afterwards (`diverge provider start`, `diverge daemon start`).
+- **Postgres compartments from 1.0.2 are not carried over.** From 1.0.3 a compartment is a database of
+  its own; after the update each compartment starts as a new, empty database. What a 1.0.2 compartment
+  held is left where it was and nothing reads it.
 
 ## What needs a restart
 
@@ -838,7 +845,9 @@ start it. (Images: skill `diverge-images`.)
   one root is not established.
 - What a daemon or provider does when its `identity` is not signed in, or is signed out — whether it refuses
   to start or starts and fails each handshake — was not traced. Either way the fix is a login under that root.
-- Whether a `remote` Postgres needs anything prepared in it before the daemon's first start was not checked.
+- Beyond its version and its role's `CREATEROLE` and `CREATEDB` (stated above), whether a `remote` Postgres
+  needs anything prepared in it before the daemon's first start, such as the database its URL names, was not
+  checked.
 
 ## When this task is done
 

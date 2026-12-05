@@ -1,6 +1,6 @@
 ---
 name: diverge-storage
-description: Storage in Diverge through the `diverge` CLI — volumes (`diverge run volumes create|get|list|edit|delete|stat|tag|untag|filetree|download|upload|transfer`; modes persistent/ephemeral/read_only, sizes in bytes and the provider's 4 MiB floor, stored vs fixed volumes, mounting a volume into an agent or tool as a volume mount or a FUSE mount, what the provider's volume capabilities mean, `held` and `in_use` answers), and postgres (`diverge run postgres get|list` and `diverge run postgres compartments list|get|tag|untag|create|connect|delete`; the one database the daemon serves, the three compartments every container reaches by naming `instance`, `template` or `image`, which of them are shared, how each is removed, listing open container connections). Load it when you create or resize a volume, put files into or take files out of a volume, mount storage into a container, debug a start error about a volume, or need to know where a container's database is.
+description: Storage in Diverge through the `diverge` CLI — volumes (`diverge run volumes create|get|list|edit|delete|stat|tag|untag|filetree|download|upload|transfer`; modes persistent/ephemeral/read_only, sizes in bytes and the provider's 4 MiB floor, stored vs fixed volumes, mounting a volume into an agent or tool as a volume mount or a FUSE mount, what the provider's volume capabilities mean, `held` and `in_use` answers), and postgres (`diverge run postgres get|list` and `diverge run postgres compartments list|get|tag|untag|create|connect|delete`; the one Postgres server the daemon serves, each compartment a database of its own on it, the three compartments every container reaches by naming `instance`, `template` or `image`, which of them are shared, how each is removed, listing open container connections). Load it when you create or resize a volume, put files into or take files out of a volume, mount storage into a container, debug a start error about a volume, or need to know where a container's database is.
 ---
 
 # Diverge storage: volumes, postgres
@@ -9,8 +9,9 @@ Two kinds of state outlive a container:
 
 - A **volume** is a directory a *provider* keeps on its disk, mounted into containers. It belongs to
   the provider, is named by `{provider, name}`, and outlives every container and connection.
-- **Postgres** is the one database the *daemon* serves into its containers. Each container reaches
-  three compartments of it with no credential: its own, its template's and its image's.
+- **Postgres** is the one Postgres server the *daemon* serves into its containers. Each container
+  reaches three compartments on it with no credential: its own, its template's and its image's. Each
+  compartment is a database of its own.
 
 Every command is `diverge run <family> <leaf> [BODY]`, the body one JSON object. `request-schema` and
 `response-schema` beneath any leaf print the exact shapes and dial nothing. Global flags
@@ -270,23 +271,31 @@ judged here only by `relay` over that record; a FUSE mount whose serve is lost e
 
 # Postgres
 
-The daemon serves exactly **one** database into its containers, and keeps its own records in it too.
-Which database is the daemon's `postgres` setting (`diverge daemon postgres get`: `local`, a
+The daemon serves exactly **one** Postgres server into its containers, and keeps its own records on
+it too. Which server is the daemon's `postgres` setting (`diverge daemon postgres get`: `local`, a
 Postgres the daemon runs beside itself, the default; or `remote`, one it dials), read at start.
 Nothing on the wire changes it; see `diverge-config`.
 
 What a container sees: its own proxy listens for Postgres on three loopback ports, one per database,
 user `diverge`, **no password**. The **port** the driver dials picks the database: `81` is `instance`,
 `82` is `template`, `83` is `image`. The database name in the URL is not read by anyone; write the URLs
-as shown. The daemon authenticates toward the real database for it. Each database is
-one **compartment**: a login role and a schema of the same name, search path pinned to it.
-Unqualified table names land there, and another compartment's tables are `permission denied`.
+as shown. The daemon authenticates toward the real database for it.
 
 ```
 postgres://diverge@127.0.0.1:81/instance?sslmode=disable
 postgres://diverge@127.0.0.1:82/template?sslmode=disable
 postgres://diverge@127.0.0.1:83/image?sslmode=disable
 ```
+
+Each database is one **compartment**: a login role and a Postgres database of the same name on the
+daemon's server, owned by the role.
+
+- The role owns its database and the database's `public` schema. Unqualified names land in `public`
+  (the default search path).
+- Inside its database the compartment may create schemas of its own, and extensions Postgres marks
+  trusted (`CREATE EXTENSION` of a trusted extension).
+- No other role connects to the database. A connection reaches its one compartment's database and no
+  other, so another compartment's tables cannot be reached at all.
 
 Which compartment each database is:
 
@@ -302,8 +311,8 @@ Which compartment each database is:
 - A connection to port `81` from a `template` dependency tool, which runs for no one agent, is
   refused with Postgres's own error for a database that does not exist (SQLSTATE `3D000`). A wrong
   name in the URL changes nothing: the port alone decides.
-- A compartment is made by the first connection to it: its record, its role and its schema
-  together. Before that it does not exist: it is not listed and cannot be tagged or deleted. A
+- A compartment is made by the first connection to it (or by `postgres compartments create`): its
+  record, its role and its database together. Before that it does not exist: it is not listed and cannot be tagged or deleted. A
   container that never opens a connection to one of its three leaves that one unmade, and a connection
   makes only the one compartment its port reaches.
 - A program built with the Rust SDK asks for the URL with
@@ -321,7 +330,8 @@ How each compartment goes away:
 | a dependency template's `template` | only by `postgres compartments delete`, and only while no agent's latest registration declares that dependency template. While it exists it keeps the template's tools on record |
 | an `image` | only by `postgres compartments delete`. An agent's image: only while no existing agent template contains the digest. A tool's image: only while no existing tool template contains the digest and no agent's latest registration declares a dependency template of that digest |
 
-Removing a compartment drops its role, its schema and every table in it. It cannot be undone.
+Removing a compartment drops its database with everything in it (every schema, table and extension),
+then its role. It cannot be undone.
 
 ## `postgres get`: which database
 
@@ -401,7 +411,7 @@ diverge run postgres compartments connect '{"compartment":{"instance":{"agent":{
   row (`{"row":{<column>:<text or null>}}`, every value as text), `{"done":"<tag>"}` per statement,
   `{"notice":{…}}`, and `{"error":{"severity":…,"code":"<SQLSTATE>","message":…}}` for a statement that
   failed. Then it ends. It is not an interactive session.
-- The role owns its own schema and nothing else: a `connect` reads and writes that one compartment only.
+- The role owns its own database and nothing else: a `connect` reads and writes that one compartment only.
 - A `delete` of the compartment answers `"in_use"` while a `connect` is open on it.
 
 One list item:
