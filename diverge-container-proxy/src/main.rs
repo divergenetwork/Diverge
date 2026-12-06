@@ -125,6 +125,7 @@ async fn run() {
     // The program's side: what the program beside the proxy dials.
     let inside = axum::Router::new()
         .route("/daemon", axum::routing::any(inside::daemon::serve))
+        .route("/autonomous", axum::routing::post(inside::autonomous::serve))
         .nest_service("/mcp", mcp)
         .with_state(Arc::clone(&proxy));
 
