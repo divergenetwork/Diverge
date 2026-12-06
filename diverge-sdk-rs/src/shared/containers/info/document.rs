@@ -251,11 +251,11 @@ impl Document {
 
     /// Write the document back as its text: `---`, the frontmatter —
     /// `type` first, then the name, the description, the schema, the
-    /// memory, the disk, the mode, in a tool's
-    /// `scope`, and its `frontend`
+    /// memory, the disk, in a tool's the
+    /// `mode` and the `scope`, and its `frontend`
     /// and `api`, each when it is
     /// `true`, and, in an agent's, `chat` and `structured_decisions`
-    /// when they are not `false` — pretty-printed, `---`, and the
+    /// when they are not `false`, and then the `mode` — pretty-printed, `---`, and the
     /// body, each fence on a line of its own. One shape is written and
     /// read: the assembler that makes an image's file and any later
     /// writer use this, and [`parse`](Self::parse) of what it writes
