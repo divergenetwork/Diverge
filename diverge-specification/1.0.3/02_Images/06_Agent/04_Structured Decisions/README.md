@@ -102,7 +102,13 @@ conversation. It is one question and its answer.
   [`POST /enqueue`](../02_Enqueue/) while such a loop runs, and hands
   the program nothing further until the stream has ended.
 - **It waits for the program to be idle.** The proxy starts such a
-  loop only when no loop runs.
+  loop only when no loop runs. A loop that the program asked for by
+  [`POST /autonomous`](../06_Autonomous/) is a loop that runs, and the
+  decision waits for its end.
+- **It goes before a run of the program's own.** Where no loop runs,
+  the proxy holds a decision, and the program has asked for a run of
+  its own, the proxy starts the loop on the decision first. The run
+  of the program's own begins after that loop ends.
 - **A loop that fails.** A loop that cannot answer says so in a
   [notification chunk](../03_Chunks/#the-run) whose `is_fatal` is
   `true`, sends no `structured_decisions_response`, and ends the

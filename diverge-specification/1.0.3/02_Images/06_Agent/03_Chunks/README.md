@@ -119,7 +119,8 @@ fifteen kinds, the order of a stream, and what a chunk carries under
 - **What the request carried, first.** The first chunks of a stream
   report what the `POST /run` carried, before any other chunk: the
   user parts of each of its messages, or the one
-  `user_structured_decisions`.
+  `user_structured_decisions`. A `POST /run` whose `type` is
+  `autonomous` carried nothing, and no chunk reports it.
 - **In the order produced.** The program sends every other chunk in
   the order in which the event it reports occurred.
 - **Messages taken later.** The user parts of the messages a loop

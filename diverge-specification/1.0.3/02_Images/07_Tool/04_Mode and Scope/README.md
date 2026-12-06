@@ -10,6 +10,8 @@ The document of every tool image states a `mode` and a `scope`. Both
 state what the program is built to be, and the image is the only
 party that states either. This section states what each determines,
 and what a program therefore withstands.
+[Mode](../../06_Agent/05_Mode/) states what the `mode` determines of
+an agent.
 
 ## Who states them
 
