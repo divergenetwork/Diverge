@@ -129,6 +129,10 @@ pub struct Live {
     /// tool's row whose template is one — while any agent is attached
     /// to it: its supervisor, and what its last start came to.
     eager: Mutex<HashMap<ToolKey, Arc<State>>>,
+    /// Every eager agent kept now, run or no run, by its id — an agent
+    /// whose template's image's mode is eager — for as long as it is on
+    /// record: its supervisor, and what its last start came to.
+    eager_agents: Mutex<HashMap<AgentId, Arc<State>>>,
     /// What holds each tool up from outside its run — the active
     /// agents it is served to, an eager tool's attachments — by its
     /// key, run or no run: see [`Holds`].
@@ -1016,6 +1020,32 @@ impl Live {
     /// Every eager tool's state.
     pub async fn eager_states(&self) -> Vec<Arc<State>> {
         self.eager.lock().await.values().cloned().collect()
+    }
+
+    /// Keep `state` for the eager agent, unless one is kept already:
+    /// the one kept, and whether it is this one.
+    pub async fn keep_eager_agent(&self, id: AgentId, state: Arc<State>) -> (Arc<State>, bool) {
+        let mut kept = self.eager_agents.lock().await;
+        if let Some(state) = kept.get(&id) {
+            return (Arc::clone(state), false);
+        }
+        kept.insert(id, Arc::clone(&state));
+        (state, true)
+    }
+
+    /// The eager agent is kept no more: its state, once.
+    pub async fn remove_eager_agent(&self, id: AgentId) -> Option<Arc<State>> {
+        self.eager_agents.lock().await.remove(&id)
+    }
+
+    /// Whether the agent is kept: an eager agent on record.
+    pub async fn is_kept_agent(&self, id: AgentId) -> bool {
+        self.eager_agents.lock().await.contains_key(&id)
+    }
+
+    /// Every eager agent's state.
+    pub async fn eager_agent_states(&self) -> Vec<Arc<State>> {
+        self.eager_agents.lock().await.values().cloned().collect()
     }
 
     /// The role's password, live: the one there is, or one minted
