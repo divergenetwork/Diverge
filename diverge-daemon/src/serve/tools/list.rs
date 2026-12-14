@@ -1,4 +1,4 @@
-//! Listing dependency tools, and keeping the list.
+//! Listing tools, and keeping the list.
 
 use std::collections::HashMap;
 use std::future::Future;
@@ -28,11 +28,13 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 /// `list` grant reaches that the request's filter lets through, oldest
 /// first, the first `count` of them, one frame each, then the word
 /// that the list is whole — and from then on each tool added, changed
-/// or removed as registrations make tools and reset what agents depend
-/// on, as tools are tagged and deleted, and as their containers start
-/// and stop, until the client cancels. The agents and the attachments
-/// are one load each for the whole list, at every reading; a per-agent
-/// tool whose agent is gone is left out.
+/// or removed as registrations and edits make tools and change which
+/// agents have them, as tools are tagged and removed, and as their
+/// containers start and stop, until the client cancels. Another
+/// daemon's tool an agent's record lists is listed with this daemon's.
+/// The agents and who has which tool are one load each for the whole
+/// list, at every reading; a tool whose owning agent is gone is left
+/// out.
 ///
 /// The rules of the request's `arguments`:
 ///

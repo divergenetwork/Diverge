@@ -1,4 +1,4 @@
-//! An interactive shell in a dependency tool's container.
+//! An interactive shell in a tool's container.
 
 use std::sync::Arc;
 

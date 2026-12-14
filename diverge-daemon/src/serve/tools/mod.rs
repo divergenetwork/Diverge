@@ -1,4 +1,4 @@
-//! The requests over dependency tools, served: [`list`], [`get`],
+//! The requests over tools, served: [`list`], [`get`],
 //! [`tag`] and [`untag`] over the rows — one per template and owner —
 //! and
 //! [`filetree`], [`download`], [`upload`] and [`transfer`] over one's

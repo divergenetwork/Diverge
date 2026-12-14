@@ -1,4 +1,4 @@
-//! Tagged: the tags on a dependency tool.
+//! Tagged: the tags on a tool.
 
 use diverge_sdk::daemon::endpoints::tools::tag::client::request;
 use diverge_sdk::daemon::endpoints::tools::tag::server::response::Frame;

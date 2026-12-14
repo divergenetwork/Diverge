@@ -1,4 +1,4 @@
-//! Getting one dependency tool.
+//! Getting one tool.
 
 use diverge_sdk::daemon::endpoints::tools::get::client::request;
 use diverge_sdk::daemon::endpoints::tools::get::server::response::Frame;

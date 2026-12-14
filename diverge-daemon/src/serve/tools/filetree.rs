@@ -1,4 +1,4 @@
-//! Watching a dependency tool's container tree.
+//! Watching a tool's container tree.
 
 use std::sync::Arc;
 

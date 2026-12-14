@@ -1,4 +1,4 @@
-//! Running one command in a dependency tool's container.
+//! Running one command in a tool's container.
 
 use std::sync::Arc;
 

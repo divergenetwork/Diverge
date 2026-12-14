@@ -1,4 +1,4 @@
-//! Downloading a file or a directory out of a dependency tool's
+//! Downloading a file or a directory out of a tool's
 //! container.
 
 use std::sync::Arc;

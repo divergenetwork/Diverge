@@ -1,4 +1,4 @@
-//! The dependency tool a request names: its row, and its run.
+//! The tool a request names: its row, and its run.
 
 use std::sync::Arc;
 

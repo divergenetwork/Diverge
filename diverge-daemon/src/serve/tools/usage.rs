@@ -1,4 +1,4 @@
-//! How much a dependency tool's container is using.
+//! How much a tool's container is using.
 
 use std::sync::Arc;
 

@@ -1,4 +1,4 @@
-//! Untagged: the tags off a dependency tool.
+//! Untagged: the tags off a tool.
 
 use diverge_sdk::daemon::endpoints::tools::untag::client::request;
 use diverge_sdk::daemon::endpoints::tools::untag::server::response::Frame;

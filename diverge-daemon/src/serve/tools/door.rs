@@ -1,4 +1,4 @@
-//! One HTTP request through one of a dependency tool's two doors: its
+//! One HTTP request through one of a tool's two doors: its
 //! frontend, or its API.
 
 use std::sync::Arc;

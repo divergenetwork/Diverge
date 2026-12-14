@@ -1,4 +1,4 @@
-//! Uploading a file or a directory into a dependency tool's
+//! Uploading a file or a directory into a tool's
 //! container.
 
 use std::sync::Arc;

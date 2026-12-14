@@ -1,4 +1,4 @@
-//! One HTTP request to the API of a dependency tool's container.
+//! One HTTP request to the API of a tool's container.
 
 use std::sync::Arc;
 
