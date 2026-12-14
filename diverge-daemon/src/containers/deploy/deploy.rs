@@ -394,8 +394,8 @@ async fn record(
     Ok((tools, left, removed))
 }
 
-/// The first eight characters of a template id: what a dependency is
-/// served to its agent as.
+/// The first eight characters of a template id: what an error names
+/// a tool by that has no name yet, its server never having said one.
 pub fn short(template_id: &str) -> String {
     template_id.chars().take(8).collect()
 }
