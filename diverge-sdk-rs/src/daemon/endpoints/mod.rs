@@ -6,7 +6,7 @@
 //!
 //! | endpoint | scopes |
 //! |----------|--------|
-//! | [`agents`] | create an agent under a name; get one; delete one; send one a message; list them, narrowed; change what one mounts; tag one and untag one; make, get, list, delete, tag and untag the templates agents are made from; download files out of one, upload files into one, transfer files out of one; watch one's container whole |
+//! | [`agents`] | create an agent under a name; get one; delete one; send one a message; list them, narrowed; change one's name, its mounts and the tools its record lists; tag one and untag one; make, get, list, delete, tag and untag the templates agents are made from; download files out of one, upload files into one, transfer files out of one; watch one's container whole |
 //! | [`tools`] | make, get, list, delete, tag and untag the templates tools are made from; list the tools agents declare and list, one per template and owner, narrowed, each with the agents that have it and its run; get one; tag one and untag one; serve one to a client or another daemon; watch a running one's container whole; download files out of one, upload files into one, transfer files out of one; run a command in one, open a terminal in one, reach its frontend and its API; read what one's container uses |
 //! | [`providers`] | add a provider's record, get one, list them, edit one, delete a disabled one, enable one, disable one, tag one and untag one; list the identities their listings hold, listen for the messages sent to the daemon through them, and send one through them |
 //! | [`daemons`] | record a remote daemon, get one, list them, edit one, delete one, tag one and untag one |
@@ -215,7 +215,7 @@
 //!
 //! One hundred and eighty-four, so far, the value `110` standing empty
 //! where an image's document was once its own request, `91` where a
-//! dependency template's tools were once deleted by a request of their
+//! tool template's tools were once deleted by a request of their
 //! own, `103` to `108` where a vault's keys were once kept, `123`
 //! where an agent once had a frontend, and every value a tool once
 //! took as a record of its own, attached and detached by request, or
@@ -251,10 +251,11 @@
 //!
 //! # Who asks, and what they may
 //!
-//! Every request is served for one [account](accounts) — the account
-//! the connection dialed in as, or the `account` of the container the
-//! request came from — and is allowed or refused by the
-//! [grants](crate::daemon::grant) of the [`roles`] that account holds.
+//! Every request is asked by an [account](accounts) — the account
+//! the connection dialed in as — or by a container, an agent's or a
+//! tool's. An account's is allowed or refused by the
+//! [grants](crate::daemon::grant) of the [`roles`] it holds, and a
+//! container's by the grants its program declared at its registration.
 //! Every response has a `Forbidden` answer for the refusal, tagged just
 //! before its error.
 //!
