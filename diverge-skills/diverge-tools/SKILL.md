@@ -321,8 +321,9 @@ call is routed by the text before the first `_`.
   does not start. You cannot choose or rename a prefix from the daemon; it is the image's.
 - Two tools an agent has whose names fold alike: the first keeps the name, the next get `name-2`, `name-3`,
   in the order the agent came to have the tools.
-- A prefix is assigned when the tool's container is first found up for the agent, and kept until the agent
-  has the tool no more.
+- A prefix is assigned when the tool's container is first found up for the agent's container, and kept
+  for as long as that container runs and the agent has the tool. Each start of the agent assigns them
+  again, in the same order.
 - Example: the chat image's server names itself `chat`, so an agent sees `chat_read_messages` and
   `chat_send_message`. The memory image's sees `memory_remember`, and so on.
 - Resources are not renamed: a read is by URI.
