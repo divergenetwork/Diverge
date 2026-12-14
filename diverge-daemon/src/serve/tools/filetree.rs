@@ -41,7 +41,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Ar
         reply::reply(scope, &Frame::Forbidden).await;
         return Ok(());
     }
-    let Some((tool, _)) = resolve(&mut conn, daemon, &frame.dependency, false).await? else {
+    let Some((tool, _)) = resolve(&mut conn, daemon, &frame.tool, false).await? else {
         reply::reply(scope, &Frame::NotFound).await;
         return Ok(());
     };

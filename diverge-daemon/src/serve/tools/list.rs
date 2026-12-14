@@ -9,8 +9,7 @@ use diverge_sdk::daemon::grant::tools::Over;
 use diverge_sdk::daemon::key;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
-use super::{Loaded, run_of};
-use crate::containers::ToolKey;
+use super::{Loaded, RemoteLoaded, run_of};
 use crate::daemon::{Daemon, Kind};
 use crate::judge::{self, Standing, Who, filter};
 use crate::serve::stream::{self, Source};
@@ -72,7 +71,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Da
         reply::reply(scope, &Frame::Forbidden).await;
         return Ok(());
     }
-    stream::listing(scope, daemon, &[Kind::Tools, Kind::Tools], frame.count, &source, Frame::from)
+    stream::listing(scope, daemon, &[Kind::Tools], frame.count, &source, Frame::from)
     .await
 }
 
@@ -91,20 +90,22 @@ impl Tools<'_> {
     /// one of them is reached by no `arguments` grant: rule 2. Without
     /// it, such a one is left out: rule 3.
     async fn rows(&self, strict: bool) -> Result<Option<Vec<((String, key::Owner), Listed)>>, store::Error> {
-        let (all, rows, attached) = {
+        let (all, remote, rows, attached) = {
             let mut conn = self.daemon.store.acquire().await?;
             let all = tools::all(&mut conn).await?;
             let rows: HashMap<_, _> = agents::all(&mut conn).await?.into_iter().map(|agent| (agent.id, agent)).collect();
             let mut attached: HashMap<ToolId, Vec<Attached>> = HashMap::new();
-            for attachment in tools::attachments::all(&mut conn).await? {
-                if let Some(agent) = rows.get(&attachment.agent) {
-                    attached.entry(attachment.tool).or_default().push(Attached {
+            for hold in tools::holds::all(&mut conn).await? {
+                if let Some(agent) = rows.get(&hold.agent) {
+                    attached.entry(hold.tool).or_default().push(Attached {
                         agent: agent.key(),
-                        declared: attachment.declared,
+                        declared: hold.declared,
+                        listed: hold.listed,
                     });
                 }
             }
-            (all, rows, attached)
+            let remote = tools::remote_all(&mut conn).await?;
+            (all, remote, rows, attached)
         };
         let runs: HashMap<_, _> = self
             .daemon
@@ -112,10 +113,7 @@ impl Tools<'_> {
             .tool_runs()
             .await
             .into_iter()
-            .filter_map(|run| match run.id {
-                id => Some((id, run_of(&run))),
-                _ | _ => None,
-            })
+            .map(|run| (run.id, run_of(&run)))
             .collect();
         let busy = self.daemon.live.busy_tools().await;
         let exposures = self.daemon.exposures.all_shown().await;
@@ -144,6 +142,23 @@ impl Tools<'_> {
             let mut reported = loaded.report(tool, self.arguments);
             reported.exposures = exposures.get(&tool.id).cloned().unwrap_or_default();
             listed.push((key, reported));
+        }
+        // Another daemon's tools, which agents here list: what this
+        // daemon knows of each, and no template whose arguments a
+        // grant could keep back.
+        for tool in &remote {
+            let loaded = RemoteLoaded {
+                owner: key::Owner::Daemon(tool.remote.clone()),
+                attached: attached.get(&tool.id).cloned().unwrap_or_default(),
+                deployed: runs.contains_key(&tool.id),
+                active: busy.contains(&tool.id),
+            };
+            let facts = loaded.facts(tool);
+            if !judge::tools::over(self.standing, Over::List, &facts) || !filter::tools::test(self.filter, &facts) {
+                continue;
+            }
+            let key = (tool.template.clone(), loaded.owner.clone());
+            listed.push((key, loaded.report(tool)));
         }
         Ok(Some(listed))
     }

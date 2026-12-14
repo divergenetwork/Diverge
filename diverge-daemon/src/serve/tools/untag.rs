@@ -33,7 +33,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     if !judge::tools::holds_tagging(&standing, Tagging::Untag) {
         return Ok(Frame::Forbidden);
     }
-    let Some((tool, _)) = resolve(&mut tx, daemon, &frame.dependency, true).await? else {
+    let Some((tool, _)) = resolve(&mut tx, daemon, &frame.tool, true).await? else {
         return Ok(Frame::NotFound);
     };
     let Some(loaded) = load(&mut tx, daemon, &tool).await? else {

@@ -3,13 +3,14 @@
 use diverge_sdk::daemon::endpoints::tools::get::client::request;
 use diverge_sdk::daemon::endpoints::tools::get::server::response::Frame;
 use diverge_sdk::daemon::grant::tools::Over;
+use diverge_sdk::daemon::reference;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
-use super::{load, resolve};
+use super::{load, load_remote, resolve};
 use crate::daemon::Daemon;
 use crate::judge::{self, Standing, Who};
 use crate::serve::reply;
-use crate::store;
+use crate::store::{self, tools};
 
 /// Answer the get and finish the scope.
 pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon: &Daemon) {
@@ -34,7 +35,19 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     if !judge::tools::holds(&standing, Over::Get) {
         return Ok(Frame::Forbidden);
     }
-    let Some((tool, _)) = resolve(&mut conn, daemon, &frame.dependency, false).await? else {
+    // Another daemon's tool, which an agent here lists: what this
+    // daemon knows of it, and no template to show the arguments of.
+    if let reference::Owner::Daemon(place) = &frame.tool.owner {
+        let Some(tool) = tools::remote_by_place(&mut conn, &frame.tool.template, place).await? else {
+            return Ok(Frame::NotFound);
+        };
+        let loaded = load_remote(&mut conn, daemon, &tool).await?;
+        if !judge::tools::over(&standing, Over::Get, &loaded.facts(&tool)) {
+            return Ok(Frame::Forbidden);
+        }
+        return Ok(Frame::Found(loaded.report(&tool)));
+    }
+    let Some((tool, _)) = resolve(&mut conn, daemon, &frame.tool, false).await? else {
         return Ok(Frame::NotFound);
     };
     let Some(loaded) = load(&mut conn, daemon, &tool).await? else {
@@ -47,6 +60,6 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
         return Ok(Frame::Forbidden);
     }
     let mut reported = loaded.report(&tool, frame.arguments);
-    reported.exposures = daemon.exposures.shown(crate::containers::tool.id).await;
+    reported.exposures = daemon.exposures.shown(tool.id).await;
     Ok(Frame::Found(reported))
 }

@@ -1,6 +1,6 @@
 //! Getting one tool template.
 
-use diverge_sdk::daemon::grant::standalone_tools_templates::Over;
+use diverge_sdk::daemon::grant::tools_templates::Over;
 use diverge_sdk::daemon::endpoints::tools::templates::get::client::request;
 use diverge_sdk::daemon::endpoints::tools::templates::get::server::response::Frame;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;

@@ -7,7 +7,7 @@ use diverge_sdk::daemon::creator::Creator;
 use diverge_sdk::daemon::endpoints::tools::connect::client::channel_request;
 use diverge_sdk::daemon::endpoints::tools::connect::client::request;
 use diverge_sdk::daemon::endpoints::tools::connect::server::response::Frame;
-use diverge_sdk::daemon::grant::standalone_tools::Over;
+use diverge_sdk::daemon::grant::tools::Over;
 use diverge_sdk::daemon::tool_log::{self as log, Item};
 use diverge_sdk::shared::mcp::attestation::Caller;
 use diverge_sdk::shared::mcp::{self, attest_request};
@@ -42,7 +42,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 /// found, so none is ever served onward from here: one further away is
 /// reached by its record's route, the connect relayed to the daemon
 /// that runs it, see
-/// [`connected_standalone_tools::create`](diverge_sdk::daemon::endpoints::connected_standalone_tools::create);
+/// [`connected_tools::create`](diverge_sdk::daemon::endpoints::connected_tools::create);
 /// the container started, or
 /// touched if it runs, as a user
 /// of the scope's own, which failing is the `Error`; else exactly one
@@ -66,7 +66,7 @@ async fn serve(scope: &Arc<ScopeHandle>, frame: request::Frame, who: Who, daemon
         reply::reply(scope, &Frame::Forbidden).await;
         return Ok(());
     };
-    if !judge::standalone_tools::holds(&standing, Over::Connect) {
+    if !judge::tools::holds(&standing, Over::Connect) {
         reply::reply(scope, &Frame::Forbidden).await;
         return Ok(());
     }

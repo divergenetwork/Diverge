@@ -20,7 +20,7 @@ use crate::store::{self, tools};
 pub async fn resolve(
     conn: &mut PgConnection,
     daemon: &Daemon,
-    reference: &reference::Dependency,
+    reference: &reference::Tool,
     lock: bool,
 ) -> Result<Option<(Tool, Option<Arc<ToolRun>>)>, store::Error> {
     let Some(tool) = tools::by_reference(conn, reference, lock).await? else {

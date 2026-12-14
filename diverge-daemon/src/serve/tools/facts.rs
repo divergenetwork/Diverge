@@ -1,4 +1,4 @@
-//! What a dependency tool is attached to, whose it is and whether it
+//! Which agents have a tool, whose it is and whether it
 //! runs, loaded.
 
 use diverge_sdk::daemon::agent_log::Provider;
@@ -7,12 +7,12 @@ use diverge_sdk::daemon::grant::tools::Over;
 use diverge_sdk::daemon::key;
 use sqlx::PgConnection;
 
-use crate::containers::{ToolKey, ToolRun};
+use crate::containers::ToolRun;
 use crate::daemon::Daemon;
-use crate::judge::filter::tools::Facts;
+use crate::judge::filter::tools::{Facts, What};
 use crate::judge::{self, Standing};
-use crate::store::tools::Tool;
-use crate::store::{self, agents, tools};
+use crate::store::tools::{RemoteTool, Tool};
+use crate::store::{self, ToolId, agents, tools};
 
 /// What a row does not carry: whose the tool is, as the wire names
 /// it, the agents attached to it, and its run.
@@ -33,10 +33,10 @@ impl Loaded {
     /// The facts a grant and a filter judge the tool by.
     pub fn facts<'a>(&'a self, tool: &'a Tool) -> Facts<'a> {
         Facts {
-            tool,
+            what: What::Here(tool),
             owner: &self.owner,
             attached: &self.attached,
-            run: self.run.as_ref(),
+            deployed: self.run.is_some(),
         }
     }
 
@@ -67,15 +67,7 @@ pub async fn load(conn: &mut PgConnection, daemon: &Daemon, tool: &Tool) -> Resu
     let Some(owner) = tool.owner(owner_agent.as_ref()) else {
         return Ok(None);
     };
-    let mut attached = Vec::new();
-    for attachment in tools::attachments::attached(conn, tool.id).await? {
-        if let Some(agent) = agents::by_id(conn, attachment.agent, false).await? {
-            attached.push(Attached {
-                agent: agent.key(),
-                declared: attachment.declared,
-            });
-        }
-    }
+    let attached = attached_to(conn, tool.id).await?;
     let run = daemon.live.tool_run(tool.id).await.map(|run| run_of(&run));
     let active = daemon.live.is_busy(tool.id).await;
     Ok(Some(Loaded { owner, attached, run, active }))
@@ -88,5 +80,64 @@ pub async fn reaches(conn: &mut PgConnection, daemon: &Daemon, standing: &Standi
     Ok(match load(conn, daemon, tool).await? {
         Some(loaded) => judge::tools::over(standing, action, &loaded.facts(tool)),
         None => false,
+    })
+}
+
+/// The agents that have the tool, in the order they came to, each
+/// with how: declared, listed, or both.
+pub async fn attached_to(conn: &mut PgConnection, tool: ToolId) -> Result<Vec<Attached>, store::Error> {
+    let mut attached = Vec::new();
+    for hold in tools::holds::of_tool(conn, tool).await? {
+        if let Some(agent) = agents::by_id(conn, hold.agent, false).await? {
+            attached.push(Attached {
+                agent: agent.key(),
+                declared: hold.declared,
+                listed: hold.listed,
+            });
+        }
+    }
+    Ok(attached)
+}
+
+/// What another daemon's tool's row does not carry: whose it is, as
+/// the wire names it, the agents that list it, and whether this
+/// daemon's connect to it is open and busy.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RemoteLoaded {
+    /// Whose it is: the other daemon.
+    pub owner: key::Owner,
+    /// The agents that list it, in order.
+    pub attached: Vec<Attached>,
+    /// Whether this daemon's connect to it is open.
+    pub deployed: bool,
+    /// Whether a call or a read this daemon routed into it is
+    /// unanswered.
+    pub active: bool,
+}
+
+impl RemoteLoaded {
+    /// The facts a grant and a filter judge the tool by.
+    pub fn facts<'a>(&'a self, tool: &'a RemoteTool) -> Facts<'a> {
+        Facts {
+            what: What::Remote(tool),
+            owner: &self.owner,
+            attached: &self.attached,
+            deployed: self.deployed,
+        }
+    }
+
+    /// The tool as a list reports it.
+    pub fn report(self, tool: &RemoteTool) -> Listed {
+        tool.report(self.attached, self.active, self.deployed)
+    }
+}
+
+/// Another daemon's tool's listers and connect, loaded now.
+pub async fn load_remote(conn: &mut PgConnection, daemon: &Daemon, tool: &RemoteTool) -> Result<RemoteLoaded, store::Error> {
+    Ok(RemoteLoaded {
+        owner: key::Owner::Daemon(tool.remote.clone()),
+        attached: attached_to(conn, tool.id).await?,
+        deployed: daemon.live.tool_run(tool.id).await.is_some(),
+        active: daemon.live.is_busy(tool.id).await,
     })
 }

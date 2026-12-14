@@ -46,7 +46,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Ar
     if !judge::tools::holds(&standing, Over::Transfer) {
         return Ok(Frame::Forbidden);
     }
-    let Some((tool, _)) = resolve(&mut conn, daemon, &frame.dependency, false).await? else {
+    let Some((tool, _)) = resolve(&mut conn, daemon, &frame.tool, false).await? else {
         return Ok(Frame::NotFound);
     };
     if !reaches(&mut conn, daemon, &standing, Over::Transfer, &tool).await? {

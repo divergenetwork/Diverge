@@ -14,5 +14,5 @@ use crate::judge::Who;
 /// Send the request, serve its answer and its body, and finish the
 /// scope: [`door::handle`], through the tool's frontend.
 pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon: &Arc<Daemon>) {
-    door::handle::<Frame>(scope, frame.dependency, frame.head, who, daemon, Door::Frontend).await;
+    door::handle::<Frame>(scope, frame.tool, frame.head, who, daemon, Door::Frontend).await;
 }

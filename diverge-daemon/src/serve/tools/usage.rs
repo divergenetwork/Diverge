@@ -16,7 +16,7 @@ use crate::serve::usage::{self, Which};
 use crate::store;
 
 /// Answer, and finish the scope.
-pub async fn handle(scope: ScopeHandle, dependency: reference::Dependency, which: Which, who: Who, daemon: &Arc<Daemon>) {
+pub async fn handle(scope: ScopeHandle, tool: reference::Tool, which: Which, who: Who, daemon: &Arc<Daemon>) {
     let answer = match serve(&scope, &dependency, which, who, daemon).await {
         Ok(answer) => answer,
         Err(error) => Frame::Error(reply::failure(&error)),
@@ -30,7 +30,7 @@ pub async fn handle(scope: ScopeHandle, dependency: reference::Dependency, which
 /// `NotDeployed` for one whose container is not up, which nothing
 /// here deploys; else the provider's answer (see
 /// [`usage::of_tool`]).
-async fn serve(scope: &ScopeHandle, reference: &reference::Dependency, which: Which, who: Who, daemon: &Arc<Daemon>) -> Result<Frame, store::Error> {
+async fn serve(scope: &ScopeHandle, reference: &reference::Tool, which: Which, who: Who, daemon: &Arc<Daemon>) -> Result<Frame, store::Error> {
     let mut conn = daemon.store.acquire().await?;
     let Some(standing) = Standing::of(&mut conn, who).await? else {
         return Ok(Frame::Forbidden);

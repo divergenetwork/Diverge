@@ -2,7 +2,7 @@
 
 use std::future::Future;
 
-use diverge_sdk::daemon::grant::standalone_tools_templates::Over;
+use diverge_sdk::daemon::grant::tools_templates::Over;
 use diverge_sdk::daemon::endpoints::tools::templates::list::client::request::{self, Filter};
 use diverge_sdk::daemon::endpoints::tools::templates::list::server::response::{Frame, Listed};
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
@@ -92,7 +92,7 @@ impl Templates<'_> {
         let mut listed = Vec::new();
         for record in &all {
             let in_use = in_use(&held, record);
-            if !judge::tools_templates::over(self.standing, Over::List, record, in_use) || !filter::standalone_tools_templates::test(self.filter, record, in_use) {
+            if !judge::tools_templates::over(self.standing, Over::List, record, in_use) || !filter::tools_templates::test(self.filter, record, in_use) {
                 continue;
             }
             if self.arguments && !judge::tools_templates::over(self.standing, Over::Arguments, record, in_use) {

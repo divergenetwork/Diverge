@@ -21,6 +21,7 @@ pub use facts::*;
 pub use resolve::*;
 
 pub mod api;
+pub mod connect;
 pub mod download;
 pub mod exec;
 pub mod filetree;
@@ -28,6 +29,7 @@ pub mod frontend;
 pub mod get;
 pub mod list;
 pub mod tag;
+pub mod templates;
 pub mod terminal;
 pub mod transfer;
 pub mod untag;

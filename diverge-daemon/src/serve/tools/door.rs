@@ -28,7 +28,7 @@ fn action(door: Door) -> Over {
 /// and finish the scope: a [`frontend`](super::frontend) request and
 /// an [`api`](super::api) request alike, each answered in its own
 /// frame `A`.
-pub async fn handle<A: files::Answer>(scope: ScopeHandle, dependency: reference::Dependency, head: Head, who: Who, daemon: &Arc<Daemon>, door: Door) {
+pub async fn handle<A: files::Answer>(scope: ScopeHandle, tool: reference::Tool, head: Head, who: Who, daemon: &Arc<Daemon>, door: Door) {
     if let Err(error) = serve::<A>(&scope, dependency, head, who, daemon, door).await {
         reply::reply(&scope, &A::error(reply::failure(&error))).await;
     }
@@ -51,7 +51,7 @@ pub async fn handle<A: files::Answer>(scope: ScopeHandle, dependency: reference:
 ///    `NotFound` for a tool gone since.
 /// 7. The request (see [`files::door`]), the run held up while it is
 ///    answered.
-async fn serve<A: files::Answer>(scope: &ScopeHandle, dependency: reference::Dependency, head: Head, who: Who, daemon: &Arc<Daemon>, door: Door) -> Result<(), store::Error> {
+async fn serve<A: files::Answer>(scope: &ScopeHandle, tool: reference::Tool, head: Head, who: Who, daemon: &Arc<Daemon>, door: Door) -> Result<(), store::Error> {
     let mut conn = daemon.store.acquire().await?;
     let Some(standing) = Standing::of(&mut conn, who.clone()).await? else {
         reply::reply(scope, &A::forbidden()).await;
