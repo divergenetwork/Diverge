@@ -6,7 +6,9 @@
 //! failure. [`Listed`] is what one tool is: one tool as the
 //! daemon holds it — its template and its owner, when it was made, who
 //! made it — its [`creator`](crate::daemon::creator) — its tags, the
-//! template itself, a [`Shown`], the agents that have it, each an
+//! template itself, a
+//! [`Shown`](crate::daemon::endpoints::tools::templates::Shown), the
+//! agents that have it, each an
 //! [`Attached`], and its [`Run`], if any.
 
 mod attached;
