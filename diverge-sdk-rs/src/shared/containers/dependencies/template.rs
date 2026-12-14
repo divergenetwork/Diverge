@@ -124,8 +124,9 @@ pub struct Template {
     /// The memory the tool container has beyond what its image says it
     /// needs, in bytes. `0` gives it what the image needs and no more.
     /// The container's limit is the image's own `memory` and this,
-    /// summed: a sum past 2 to the power 64 less 1 is the
-    /// registration's error.
+    /// summed: a sum past 2 to the power 64 less 1 is refused where
+    /// an agent comes to have the tool — the registration's error, or
+    /// the edit's.
     pub extra_memory: u64,
     /// The bytes the tool container may write beyond what its image
     /// says it needs. `0` gives it what the image needs and no more.

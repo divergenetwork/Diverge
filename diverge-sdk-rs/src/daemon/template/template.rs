@@ -34,8 +34,8 @@ use crate::daemon::endpoints::agents::create::client::request::{FuseMount, Image
 /// # The image's kind is the template's
 ///
 /// An agent template's image is one whose document's `type` is
-/// `agent`. A template of an image of the
-/// other kind is the create's error.
+/// `agent`: an agent's create from a template of an image of the
+/// other kind is that create's error.
 ///
 /// # The provider and the mounts are the template's, and fixed
 ///
