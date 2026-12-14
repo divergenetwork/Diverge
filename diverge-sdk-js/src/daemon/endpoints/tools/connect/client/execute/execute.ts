@@ -12,7 +12,7 @@ export type ConnectErrorKind = "send" | "request" | "closed" | "frame" | "unansw
 /**
  * A connect that did not connect: the machinery failing as a
  * one-answer exchange's can, or the daemon's answer that is not
- * `connected` — no created tool is the one named, forbidden, or the
+ * `connected` — no tool is the one named, forbidden, or the
  * daemon's failure, whose value is the `cause`. The last three are
  * what the daemon said; the rest, the absence of an answer.
  */
@@ -30,8 +30,8 @@ export class ConnectError extends Error {
 /**
  * Open a connect on `handle` and read the daemon's one answer: the
  * `ExecuteHandle` when the tool is connected — holding what the
- * daemon told of it, its image and its template — else the
- * `ConnectError` saying why not. The scope's request receiver is
+ * daemon told of the tool, its image, its template and its server's
+ * name — else the `ConnectError` saying why not. The scope's request receiver is
  * left unread: the daemon opens no channel of its own on a connect.
  */
 export async function execute(handle: Handle, frame: request.Frame): Promise<ExecuteHandle> {

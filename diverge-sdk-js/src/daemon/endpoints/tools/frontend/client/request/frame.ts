@@ -1,13 +1,13 @@
-// One HTTP request to a dependency tool's frontend.
+// One HTTP request to a tool's frontend.
 
 import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";
 import { Relay } from "../../../../../../shared/relay.js";
-import { Dependency } from "../../../../../../daemon/reference/dependency.js";
+import { Tool } from "../../../../../../daemon/reference/tool.js";
 import { Head, headed } from "../../../../../../shared/containers/frontend/request/head.js";
 
 /**
- * One HTTP request to a dependency tool's frontend: the dependency, then the head's
+ * One HTTP request to a tool's frontend: the tool, then the head's
  * own members — `method`, `path`, `headers` — as
  * `shared.containers.frontend.request.Head` states them. Whoever asks — an
  * account, an agent's container or a tool's, each under the same
@@ -17,7 +17,7 @@ import { Head, headed } from "../../../../../../shared/containers/frontend/reque
  */
 export const Frame = z.object({
   /** Whose frontend. */
-  dependency: Dependency,
+  tool: Tool,
   ...Head.shape,
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),

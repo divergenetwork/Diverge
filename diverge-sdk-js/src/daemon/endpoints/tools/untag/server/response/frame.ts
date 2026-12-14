@@ -5,14 +5,14 @@ import { DecodeError, jsonOf, splitTag } from "../../../../../../wire/decode.js"
 import { Error } from "../../../../../../shared/error.js";
 
 /**
- * A untag's answer: the tags are off it, nothing is the one
+ * A untag's answer: the tags are off it, no tool is the one
  * named, forbidden, or a failure. Exactly one per scope, before the
  * finish.
  */
 export const Frame = z.union([
   /** The tags are off it. Tag `0`. */
   z.literal("untagged"),
-  /** Nothing is the one named; nothing changed. Tag `1`. */
+  /** No tool of the caller's is the one named; nothing changed. Tag `1`. */
   z.literal("not_found"),
   /** The account the request is served for holds no grant allowing it; nothing changed. Tag `2`. */
   z.literal("forbidden"),

@@ -18,7 +18,7 @@ export const Filter = z.object({
   ids: skipEmpty(z.array(z.string())),
   /** Made by any one of these, directly. Absent when empty, and then made by anybody. */
   creators: skipEmpty(z.array(Creator)),
-  /** Whether some tool of the caller's was made from it: `true`, or none, `false`; absent, either. */
+  /** Whether some tool is made from it — what a `delete` answers `InUse` for — `true`, or none, `false`; absent, either. */
   in_use: z.boolean().optional(),
   /** Every one of these among the thing's tags. Absent when empty, and then any tags. */
   all_tags: skipEmpty(z.array(z.string())),

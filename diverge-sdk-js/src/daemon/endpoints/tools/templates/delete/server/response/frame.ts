@@ -6,14 +6,22 @@ import { Error } from "../../../../../../../shared/error.js";
 
 /**
  * A delete's answer: the template is gone, no template is the one
- * named, a tool was made from it, forbidden, or a failure.
+ * named, a tool is made from it, forbidden, or a failure.
+ *
+ * `NotFound` and `InUse` are ANSWERS: the daemon looked, and either
+ * no template of the caller's has the id, or one does and a tool is
+ * made from it, and in either case nothing was deleted and nothing is
+ * retried — the caller has the wrong id, or asks again once nothing
+ * has a tool of the template. An `Error` is the absence of an answer:
+ * the daemon could not delete the template, for whatever reason it
+ * knows, and the template is as it was.
  */
 export const Frame = z.union([
   /** The template is gone. Tag `0`. */
   z.literal("deleted"),
   /** No template is the one named; nothing changed. Tag `1`. */
   z.literal("not_found"),
-  /** A tool of the caller's was made from it; nothing changed. Tag `2`. */
+  /** A tool is made from the template, and it was left as it is; nothing was deleted. Tag `2`. */
   z.literal("in_use"),
   /** The account the request is served for holds no grant allowing it; nothing changed. Tag `3`. */
   z.literal("forbidden"),

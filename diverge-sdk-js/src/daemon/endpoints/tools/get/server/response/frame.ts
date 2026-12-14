@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { DecodeError, jsonOf, splitTag } from "../../../../../../wire/decode.js";
 import { Error } from "../../../../../../shared/error.js";
-import { Listed } from "../../../../../../daemon/endpoints/dependency_tools/list/server/response/listed.js";
+import { Listed } from "../../../list/server/response/listed.js";
 
 /**
  * A get's answer: the tool as a list would report it, no tool is
@@ -12,7 +12,7 @@ import { Listed } from "../../../../../../daemon/endpoints/dependency_tools/list
 export const Frame = z.union([
   /** The tool, as the list reports it. Tag `0`. */
   z.strictObject({ found: Listed }),
-  /** No dependency tool is the one named. Tag `1`. */
+  /** No tool is the one named. Tag `1`. */
   z.literal("not_found"),
   /** The account the request is served for holds no grant allowing it; nothing changed. Tag `2`. */
   z.literal("forbidden"),

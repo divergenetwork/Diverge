@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { DecodeError, jsonOf, splitTag } from "../../../../../../../wire/decode.js";
 import { Error } from "../../../../../../../shared/error.js";
-import { Listed } from "../../../../../../../daemon/endpoints/standalone_tools/templates/list/server/response/listed.js";
+import { Listed } from "../../../list/server/response/listed.js";
 
 /**
  * A get's answer: the template as a list would report it, no

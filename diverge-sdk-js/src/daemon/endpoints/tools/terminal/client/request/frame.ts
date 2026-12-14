@@ -1,19 +1,19 @@
-// Opening a terminal in a dependency tool's container.
+// Opening a terminal in a tool's container.
 
 import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";
 import { Relay } from "../../../../../../shared/relay.js";
-import { Dependency } from "../../../../../../daemon/reference/dependency.js";
+import { Tool } from "../../../../../../daemon/reference/tool.js";
 import { Open } from "../../../../../../shared/containers/terminal/open/open.js";
 
 /**
- * Open a terminal in a dependency tool's container: the dependency, then the size's
+ * Open a terminal in a tool's container: the tool, then the size's
  * own members — `cols`, `rows` — as
  * `shared.containers.terminal.open.Open` states them.
  */
 export const Frame = z.object({
   /** Whose container. */
-  dependency: Dependency,
+  tool: Tool,
   ...Open.shape,
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),

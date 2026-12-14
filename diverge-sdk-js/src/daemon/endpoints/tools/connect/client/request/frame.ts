@@ -6,12 +6,14 @@ import { Relay } from "../../../../../../shared/relay.js";
 import { Tool } from "../../../../../../daemon/reference/tool.js";
 
 /**
- * Ask the daemon to hold a created tool open for MCP: its container
- * started if it does not run, and held while the scope is. A
- * connected tool is another daemon's, and no request of this family
- * finds one. While the scope is open the tool is in use by it
- * exactly as by an active attached agent. Any requester the grants
- * reach may open one: an account, an agent's container or a tool's.
+ * Ask the daemon to serve a tool: start its container if it does not
+ * run, hold it, and answer the tool's MCP exchanges on this scope.
+ * The tool is named by its template and its owner, as `reference`
+ * states. Another daemon's tool is not served on, and a connect makes
+ * no tool: either is `not_found`. While the scope is open the tool is
+ * held by it exactly as by an active agent that has it. Any requester
+ * the grants reach may open one: an account, an agent's container or
+ * a tool's.
  * Every exchange is stamped with the `Caller` as the daemon attests
  * whoever opened the scope: an account as a `client`, an agent's
  * container as the `agent` it is, a tool's container as a `tool`. A
@@ -20,7 +22,7 @@ import { Tool } from "../../../../../../daemon/reference/tool.js";
  * the tool ride, which the scope's end does not close.
  */
 export const Frame = z.object({
-  /** The tool: by name, by template and index, or another daemon's by the daemon, the account and its reference there. */
+  /** The tool: its template, by id, and whose it is. See `reference.Tool`. */
   tool: Tool,
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),

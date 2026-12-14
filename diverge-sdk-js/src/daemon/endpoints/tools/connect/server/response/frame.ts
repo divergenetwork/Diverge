@@ -13,9 +13,9 @@ import { Connected } from "./connected.js";
  * or the tool's run ending.
  */
 export const Frame = z.union([
-  /** The tool is held open: its image and its template. Tag `0`. */
+  /** The tool is connected: its container runs, and its channels answer. Tag `0`, once, first, then `{"image":…,"template":…,"name":…}`. */
   z.strictObject({ connected: Connected }),
-  /** No created tool is the one named. Tag `1`. */
+  /** No tool of the caller's is the one named; nothing changed. Tag `1`. */
   z.literal("not_found"),
   /** The account the request is served for holds no grant allowing it; nothing changed. Tag `2`. */
   z.literal("forbidden"),

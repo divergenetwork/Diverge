@@ -1,19 +1,19 @@
-// Running one command in a dependency tool's container.
+// Running one command in a tool's container.
 
 import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";
 import { Relay } from "../../../../../../shared/relay.js";
-import { Dependency } from "../../../../../../daemon/reference/dependency.js";
+import { Tool } from "../../../../../../daemon/reference/tool.js";
 import { Request } from "../../../../../../shared/containers/exec/request/request.js";
 
 /**
- * Run one command in a dependency tool's container, its output streamed: the
- * dependency, then the command's own members — `argv`, `cwd`, `env` —
+ * Run one command in a tool's container, its output streamed: the
+ * tool, then the command's own members — `argv`, `cwd`, `env` —
  * as `shared.containers.exec.request.Request` states them.
  */
 export const Frame = z.object({
   /** Whose container. */
-  dependency: Dependency,
+  tool: Tool,
   ...Request.shape,
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),

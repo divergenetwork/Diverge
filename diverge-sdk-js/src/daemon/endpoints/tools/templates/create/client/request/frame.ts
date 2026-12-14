@@ -3,14 +3,17 @@
 import { z } from "zod";
 import { json, tagged } from "../../../../../../../wire/encode.js";
 import { Relay } from "../../../../../../../shared/relay.js";
-import { Template } from "../../../../../../../daemon/endpoints/standalone_tools/templates/template.js";
+import { Template } from "../../../../../../../shared/containers/dependencies/template.js";
 
 /**
- * Ask the daemon to keep a tool template: the template itself,
- * flattened — `{"type":"tool"}` and its `mode` among its members,
- * the image, the limits, the arguments —
- * whose id is its hash, so a template made twice is the one
- * template, answered `exists` with the id the caller already has.
+ * Ask the daemon to make a template.
+ *
+ * The template and nothing else: there is no name to choose, since
+ * the template's id is its hash. The daemon answers the id whether
+ * the template is new or was made before — by a create, or by an
+ * agent's program declaring it at its registration — so a caller
+ * that creates the same template twice holds one. The template is
+ * whole and flat: its members are the request's.
  */
 export const Frame = z.object({
   ...Template.shape,

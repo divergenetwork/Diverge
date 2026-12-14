@@ -30,5 +30,5 @@ export type Listing = z.infer<typeof Listing>;
 
 /** Where on another daemon the tool is; `null` for a tool of this daemon. */
 export function remote(listing: Listing): Remote | null {
-  return "daemon" in listing ? listing : null;
+  return "daemon" in listing ? (listing as Remote) : null;
 }

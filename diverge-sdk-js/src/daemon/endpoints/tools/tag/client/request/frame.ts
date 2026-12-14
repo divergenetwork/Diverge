@@ -1,19 +1,19 @@
-// Putting tags on a dependency tool.
+// Putting tags on a tool.
 
 import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";
 import { Relay } from "../../../../../../shared/relay.js";
-import { Dependency } from "../../../../../../daemon/reference/dependency.js";
+import { Tool } from "../../../../../../daemon/reference/tool.js";
 
 /**
- * Ask the daemon to put tags on a dependency tool. A tag held already is held still, and
+ * Ask the daemon to put tags on a tool. A tag held already is held still, and
  * is not a failure. A tag is a string of the caller's choosing,
  * compared and not read; what is held is a set of them, which the
  * list item reports.
  */
 export const Frame = z.object({
-    /** The tool: its template by id, and whose it is. */
-  dependency: Dependency,
+  /** The tool: its template and its owner. */
+  tool: Tool,
   /** The tags to put tags on, one by one. Empty changes nothing and is not a failure. */
   tags: z.array(z.string()),
   /** Served by another daemon: see `Relay`. Absent, served here. */

@@ -30,7 +30,7 @@ export type End = "finished" | "closed";
 export type McpNotificationsStream = ChannelStream<Notification, ErrorData>;
 
 /**
- * A connected tool, held open: what the daemon told of it, and the
+ * A tool a connect is open on: what the daemon told of it, and the
  * channels this side opens on the scope — one per MCP exchange,
  * several in flight at once if wanted, and the disconnect. Nothing
  * happens on its own: dropping it sends nothing; `disconnect` asks
@@ -44,12 +44,15 @@ export class ExecuteHandle {
   readonly image: Image;
   /** The template the tool was made from, by id. */
   readonly template: string;
+  /** The name the tool's MCP server gives itself, as the daemon told it on the connect: what a connecting daemon merges the tool's list under, folded. */
+  readonly name: string;
 
   constructor(handle: Handle, scope: Scope, connected: Connected) {
     this.#handle = handle;
     this.#scope = scope;
     this.image = connected.image;
     this.template = connected.template;
+    this.name = connected.name;
   }
 
   /** The scope's number. */

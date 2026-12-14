@@ -13,7 +13,7 @@ export type ExecuteStream = stream.ExecuteStream<response.Frame>;
 export { OpenError } from "../../../../../daemon/client/error.js";
 
 /**
- * Send the request and hand back the stream of dependency tools — each added,
+ * Send the request and hand back the stream of tools — each added,
  * then `listed`, then every change — and the cancel that ends it:
  * one channel request on the scope, after which the daemon finishes
  * the scope and what was sent before stands.

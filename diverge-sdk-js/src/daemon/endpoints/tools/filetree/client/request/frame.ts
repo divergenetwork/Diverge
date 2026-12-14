@@ -1,23 +1,23 @@
-// Watching a dependency tool's container whole.
+// Watching a tool's container whole.
 
 import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";
 import { Relay } from "../../../../../../shared/relay.js";
-import { Dependency } from "../../../../../../daemon/reference/dependency.js";
+import { Tool } from "../../../../../../daemon/reference/tool.js";
 
 /**
- * Ask the daemon for a dependency tool's container's tree,
+ * Ask the daemon for a tool's container's tree,
  * and every change to it for as long as the scope is open: the
  * container's own filesystem with each FUSE mount's subtree spliced
  * in at its mount point. There is no path to narrow it, since a
  * watch is of the whole container. A tool whose
  * container is not running is deployed for it, and held up meanwhile;
  * a tool that mounts its agent's files brings its agent's container up
- * with it, and such a tool its agent then no longer declares is `not_found`.
+ * with it, and such a tool its agent then has no longer is `not_found`.
  */
 export const Frame = z.object({
   /** The tool: its template by id, and whose it is. */
-  dependency: Dependency,
+  tool: Tool,
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
 });

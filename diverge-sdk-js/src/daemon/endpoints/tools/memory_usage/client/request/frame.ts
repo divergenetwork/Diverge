@@ -1,14 +1,14 @@
-// Asking how much memory a dependency tool's container is using.
+// Asking how much memory a tool's container is using.
 
 import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";
 import { Relay } from "../../../../../../shared/relay.js";
-import { Dependency } from "../../../../../../daemon/reference/dependency.js";
+import { Tool } from "../../../../../../daemon/reference/tool.js";
 
-/** Ask the daemon how much memory a dependency tool's container is using now. Nothing is started for it: see `daemon.usage`. */
+/** Ask the daemon how much memory a tool's container is using now. Nothing is started for it: see `daemon.usage`. */
 export const Frame = z.object({
-  /** The dependency tool: its template, and whose it is. */
-  dependency: Dependency,
+  /** The tool: its template, and whose it is. */
+  tool: Tool,
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
 });

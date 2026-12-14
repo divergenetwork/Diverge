@@ -7,21 +7,21 @@ import type { Change } from "../../../../../../shared/listing/change.js";
 import { Listed } from "./listed.js";
 
 /**
- * A list's answer: a dependency tool added, changed or removed, the word that
+ * A list's answer: a tool added, changed or removed, the word that
  * the list is whole, forbidden, or a failure. First every one that
  * matches, oldest first, the first `count` of them, each as `added`;
  * then exactly one `listed`; then, for the scope's life, every
- * change — its tags, the agents that depend on it, or its run. The finish follows the client's cancel or
+ * change — its tags, its agents or its run. The finish follows the client's cancel or
  * exactly one `error`; or the scope is exactly one `forbidden`.
  */
 export const Frame = z.union([
-  /** One dependency tool that matches, listed now and not before. Tag `0`. */
+  /** One tool that matches, listed now and not before. Tag `0`. */
   z.strictObject({ added: Listed }),
-  /** One dependency tool listed already, as it is now, differing from what was last sent. Tag `1`. */
+  /** One tool listed already, as it is now, differing from what was last sent. Tag `1`. */
   z.strictObject({ changed: Listed }),
-  /** One dependency tool listed already, matching no more: as it was last sent. Tag `2`. */
+  /** One tool listed already, matching no more: as it was last sent. Tag `2`. */
   z.strictObject({ removed: Listed }),
-  /** Every dependency tool that matched when the scope opened has been sent. A client that wants the list once cancels here; one that watches reads on. Tag `3`. */
+  /** Every tool that matched when the scope opened has been sent. A client that wants the list once cancels here; one that watches reads on. Tag `3`. */
   z.literal("listed"),
   /** The account the request is served for holds no grant allowing it; nothing was sent. Tag `4`. */
   z.literal("forbidden"),

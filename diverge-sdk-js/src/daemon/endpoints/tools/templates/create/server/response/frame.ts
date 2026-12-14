@@ -8,11 +8,20 @@ import { Error } from "../../../../../../../shared/error.js";
  * A create's answer: the template is kept, under its id; it was kept
  * already, under that same id; forbidden; or a failure. The two
  * first carry the id as a JSON string after the tag.
+ *
+ * # Exists is not a failure
+ *
+ * `Exists` is an ANSWER: the daemon holds a template of exactly this
+ * hash already, made by a create or declared by an agent's program,
+ * and it made nothing — the id answered is the one that template has,
+ * and nothing is retried. An `Error` is the absence of an answer: the
+ * template could not be made, for whatever reason the daemon knows,
+ * and nothing is held.
  */
 export const Frame = z.union([
   /** The template is kept: its id, the hash of it. Tag `0`. */
   z.strictObject({ created: z.string() }),
-  /** The template was kept already, by anyone: its id, the one the caller already has. Tag `1`. */
+  /** The template was kept already, by anyone: its id, the one that template has. Tag `1`. */
   z.strictObject({ exists: z.string() }),
   /** The account the request is served for holds no grant allowing it; nothing changed. Tag `2`. */
   z.literal("forbidden"),
