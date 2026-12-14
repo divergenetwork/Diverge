@@ -50,8 +50,9 @@ daemon's tool.
 A tool's list item: `id` (its template's), `owner`, `mode`, `scope`, `created`, `creator`, `tags`,
 `template`, `agents` (each `{"agent":{template,index,name},"declared":"<time>"?,"listed":<bool>}`), `active`,
 `last_active`, `deployed`, `last_deployed`, `run` (`{provider, id}` while its container is up),
-`permissions`, `exposures`. Another daemon's tool has no `mode`, `scope`, `template`, `run`, `permissions`,
-`exposures` or `tags`.
+`permissions`, `exposures`. Another daemon's tool has no `mode`, `template`, `run`, `permissions`,
+`exposures` or `tags`; its `scope` is `"instance"` where the agent's entry names the owning agent there, else
+`"template"`.
 
 List filter: `tools`, `ids`, `owners`, `creators`, `modes`, `scopes`, `declared` (bool), `listed` (bool),
 `agents` (agent names; had by every one), `in_use` (bool), `all_tags`, `any_tags`, `created_from`,

@@ -73,7 +73,8 @@ FUSE serve ends the tool's run (`mount_lost`).
 | `eager` + `template` | tool template | `"template"` | when the first agent comes to have it; held while any does |
 
 A third owner, `{"daemon":{"daemon":"<daemon record id>","route":[…],"agent":{…}}}` (`route` and `agent`
-optional), is another daemon's tool that an agent here lists. It has no `mode` and no `scope` here.
+optional), is another daemon's tool that an agent here lists. It has no `mode` here, and its `scope` is
+`"instance"` where `agent` is given, else `"template"`.
 
 What a tool keeps in Postgres does not follow its scope. Its program dials the port of a database, as every
 container does (see `postgres` in `diverge-storage`):
@@ -110,7 +111,7 @@ answers `"forbidden"`, and a `list` answers `"forbidden"` unless the grant reach
 |---|---|
 | `id` | the tool template's id |
 | `owner` | as above |
-| `mode`, `scope` | what the tool image's document says: `"lazy"` or `"eager"`, and `"instance"` or `"template"`. Members of the item itself, not of its `template`. Absent for another daemon's tool |
+| `mode`, `scope` | what the tool image's document says: `"lazy"` or `"eager"`, and `"instance"` or `"template"`. Members of the item itself, not of its `template`. Another daemon's tool has no `mode`, and the `scope` its entry says |
 | `created`, `creator` | when the tool was made, and who made it: the agent whose registration first declared the template under this owner, or whoever's edit first listed it |
 | `tags` | the tool's own tags (not the template's, not in the hash); absent when none |
 | `template` | the template; its `arguments` only when the request said `"arguments": true`. Absent for another daemon's tool |
