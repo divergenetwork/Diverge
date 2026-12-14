@@ -997,6 +997,21 @@ impl Live {
         self.holds.lock().await.entry(key).or_default().agents.enter()
     }
 
+    /// One connect scope is open on the tool from now on, until the
+    /// guard is dropped: counted in under the lock the entry is
+    /// forgotten under, as an agent's hold is. What keeps the tool's
+    /// row while nothing else has it: see
+    /// [`reap`](crate::containers::reap).
+    pub async fn connect_tool(&self, key: ToolKey) -> Guard {
+        self.holds.lock().await.entry(key).or_default().connected.enter()
+    }
+
+    /// Whether a connect scope is open on the tool now. No entry is
+    /// made for the asking.
+    pub async fn is_connected(&self, key: ToolKey) -> bool {
+        self.holds.lock().await.get(&key).is_some_and(|entry| entry.connected.is_busy())
+    }
+
     /// Forget the tool's holds if they hold nothing: no agent counted,
     /// nothing attached, no run live under the key, no
     /// start of one in progress and no eager tool kept under it — so
@@ -1349,9 +1364,9 @@ async fn on_record(store: &Store, key: Key) -> bool {
     };
     let found = match key {
         Key::Agent(id) => store::agents::by_id(&mut conn, id, false).await.map(|row| row.is_some()),
-        Key::Tool(ToolKey::Record(id)) => store::tools::by_id(&mut conn, id, false).await.map(|row| row.is_some()),
-        Key::Tool(ToolKey::Connected(id)) => store::connected_standalone_tools::by_id(&mut conn, id, false).await.map(|row| row.is_some()),
-        Key::Tool(ToolKey::Dependency(id)) => store::dependency_tools::by_id(&mut conn, id, false).await.map(|row| row.is_some()),
+        Key::Tool(id) => store::tools::by_id(&mut conn, id, false).await.map(|row| row.is_some()),
+        Key::Tool(id) => store::connected_standalone_tools::by_id(&mut conn, id, false).await.map(|row| row.is_some()),
+        Key::Tool(id) => store::tools::by_id(&mut conn, id, false).await.map(|row| row.is_some()),
     };
     found.unwrap_or(true)
 }
