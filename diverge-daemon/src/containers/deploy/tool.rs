@@ -23,7 +23,7 @@ use crate::containers::{AgentRun, Holding, Inflight, Key, StartError, ToolHandle
 use crate::daemon::{Daemon, Kind};
 use crate::judge::{Container, ToolRef};
 use crate::store::agents;
-use crate::store::dependency_tools::DependencyTool;
+use crate::store::tools::Tool;
 
 /// The agent's container a dependency tool mounts from: what a tool
 /// that mounts its agent's files is deployed against. An agent's run
@@ -91,18 +91,18 @@ impl Mounted {
 ///
 /// The start runs in a task of its own, waited for: a caller
 /// cancelled midway neither tears it nor orphans what it opened.
-pub async fn tool(daemon: &Arc<Daemon>, tool: &DependencyTool, mounted: Option<Mounted>, cause: Cause) -> Result<Arc<ToolRun>, StartError> {
+pub async fn tool(daemon: &Arc<Daemon>, tool: &Tool, mounted: Option<Mounted>, cause: Cause) -> Result<Arc<ToolRun>, StartError> {
     let (daemon, tool) = (Arc::clone(daemon), tool.clone());
     let started = tokio::spawn(async move {
         // Rule 1.
-        let _starting = Starting::hold(&daemon, Key::Tool(ToolKey::Dependency(tool.id))).await;
+        let _starting = Starting::hold(&daemon, Key::Tool(tool.id)).await;
         start(&daemon, &tool, mounted, cause).await
     });
     started.await.unwrap_or_else(|error| Err(StartError::Unfinished(error.to_string())))
 }
 
-async fn start(daemon: &Arc<Daemon>, tool: &DependencyTool, mounted: Option<Mounted>, cause: Cause) -> Result<Arc<ToolRun>, StartError> {
-    let key = ToolKey::Dependency(tool.id);
+async fn start(daemon: &Arc<Daemon>, tool: &Tool, mounted: Option<Mounted>, cause: Cause) -> Result<Arc<ToolRun>, StartError> {
+    let key = tool.id;
     if let Some(run) = daemon.live.tool_run(key).await {
         return Ok(run);
     }
@@ -239,10 +239,10 @@ async fn start(daemon: &Arc<Daemon>, tool: &DependencyTool, mounted: Option<Moun
         }
         crate::containers::lifecycle::deployed(daemon.logs.clone(), run.id, Arc::clone(&run.log), run.epoch, run.provider.clone(), cause).await;
         if let Ok(mut conn) = daemon.store.acquire().await {
-            let _ = crate::store::dependency_tools::set_deployed(&mut conn, tool.id, chrono::Utc::now()).await;
+            let _ = crate::store::tools::set_deployed(&mut conn, tool.id, chrono::Utc::now()).await;
         }
         daemon.live.insert_tool(Arc::clone(&run)).await;
-        daemon.live.changed(Kind::DependencyTools);
+        daemon.live.changed(Kind::Tools);
         daemon.live.nudge_capacity(&run.provider);
         // Spawned and kept under the tasks' lock, while the run is still
         // the live one: an end meanwhile drains it after.
