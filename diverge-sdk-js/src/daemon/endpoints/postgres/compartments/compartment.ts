@@ -8,14 +8,10 @@ import type { Scope } from "../../../../container_proxy/inside/postgres.js";
 export { Scope } from "../../../../container_proxy/inside/postgres.js";
 
 /**
- * What kind of container a compartment is of: the family of the
- * container that first reached it. Snake case on the wire: `"agent"`,
- * `"standalone_tool"`, `"dependency_tool"`. It is not the `type` of an
- * image's document, which is `agent` or `tool`: an `image` compartment
- * of a tool's image is one compartment, whichever of the two tool
- * families reached it first, and both reach it.
+ * What kind of container a compartment is of. Snake case on the wire:
+ * `"agent"`, `"tool"`: the `type` of the container's image's document.
  */
-export const Kind = z.enum(["agent", "standalone_tool", "dependency_tool"]);
+export const Kind = z.enum(["agent", "tool"]);
 export type Kind = z.infer<typeof Kind>;
 
 /**
