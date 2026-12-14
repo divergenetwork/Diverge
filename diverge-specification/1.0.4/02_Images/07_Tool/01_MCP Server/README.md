@@ -54,7 +54,7 @@ The server names itself. The name is the member `name` of the
 - **No caller's session.** That session is the session of no caller.
   The session of each caller is opened at that caller's first
   exchange, as [The sessions](#the-sessions) states.
-- **The server answers by then.** A connection to the server that
+- **The server is serving at that moment.** A connection to the server that
   fails, and an `initialize` that the server does not answer or
   answers with an error, are each the refusal of the container: the
   container does not begin, and the provider's server is answered

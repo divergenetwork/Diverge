@@ -150,7 +150,7 @@ two.
 | The list names by | Each element is |
 |-------------------|-----------------|
 | `agents` | an object of exactly two members: `template`, a string, and `index`, an unsigned whole number |
-| `tools` | an object of exactly two members: `template`, a string, the id of a tool template, and `owner`, as [Which record](../01_Registration/#which-record) states an owner |
+| `tools` | an object of exactly two members: `template`, a string, the id of a tool template, and `owner`, which is exactly the string `template` or an object of exactly one member, `agent`, an agent as a list of `agents` names one |
 | `ids`, of `agents_templates` and of `tools_templates` | a string: the id of a template |
 | `ids`, of `daemons` | the id of the caller's record of another daemon |
 | `names`, of `roles` | a string: the name of a role |
@@ -158,6 +158,11 @@ two.
 | `compartments` | a compartment of the caller's Postgres server, as the reference crate defines one |
 | `identities` | an identity: an object of exactly two members, `issuer`, a string, and `subject`, a string |
 
+- **A listed owner names no agent by name.** The `agent` of a listed
+  `owner` has exactly the members `template` and `index`. An object
+  that has the member `name` besides does not decode. A tool that
+  another daemon runs is not listed: no form of a listed `owner`
+  names another daemon.
 - **A list is the arguments', never the image's.** A record is one
   daemon's: an id, an index or a name that means nothing on another.
   An image that is run by more than one caller therefore declares no
