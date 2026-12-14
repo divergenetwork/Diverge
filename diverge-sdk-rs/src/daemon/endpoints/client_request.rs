@@ -160,8 +160,6 @@ pub enum ClientRequest<'a> {
     /// Tag `97`. Transfer out of a running tool's
     /// container.
     ToolsTransfer(tools::transfer::client::request::Frame),
-    /// Something this version cannot read, kept as it arrived.
-    ///
     /// Tag `109`. List the events, narrowed, and keep the list.
     EventsList(events::list::client::request::Frame),
     /// Tag `111`. Say what the daemon is: its version.
