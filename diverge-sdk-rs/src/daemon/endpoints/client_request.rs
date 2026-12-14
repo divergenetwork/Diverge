@@ -136,7 +136,7 @@ pub enum ClientRequest<'a> {
     PostgresGet(postgres::get::client::request::Frame),
     /// Tag `80`. List the container connections open through the database.
     PostgresList(postgres::list::client::request::Frame),
-    /// Tag `81`. Serve a tool to another daemon.
+    /// Tag `81`. Connect to a tool, as a client or as another daemon.
     ToolsConnect(tools::connect::client::request::Frame),
     /// Tag `83`. Get one daemon.
     DaemonsGet(daemons::get::client::request::Frame),
