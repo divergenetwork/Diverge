@@ -188,7 +188,7 @@ Kind = Literal[
 - `volumes_filetree`: Tag `78`. See a volume's tree, once.
 - `postgres_get`: Tag `79`. Read which database the daemon serves.
 - `postgres_list`: Tag `80`. List the container connections open through the database.
-- `tools_connect`: Tag `81`. Serve a tool to another daemon.
+- `tools_connect`: Tag `81`. Connect to a tool, as a client or as another daemon.
 - `daemons_get`: Tag `83`. Get one daemon.
 - `daemons_list`: Tag `84`. List the remote daemons, narrowed.
 - `tools_list`: Tag `89`. List the daemon's tools, narrowed.
