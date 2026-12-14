@@ -26,9 +26,11 @@ import { skipEmpty } from "../../../../../../wire/encode.js";
  * A tool an agent's record lists from another daemon is listed here
  * as well, its owner that daemon. This daemon knows what its agents'
  * records say of it and what it routed into it, and nothing of what
- * it is made from: its `mode`, its `scope`, its `template`, its
- * `run`, its `permissions` and its `exposures` are absent, and it
- * carries no tags. It is `deployed` while this daemon's connect to
+ * it is made from: its `mode`, its `template`, its `run`, its
+ * `permissions` and its `exposures` are absent, and it carries no
+ * tags. Its `scope` is what the listing says: `instance` where the
+ * listing names the agent that owns the tool there, `template` where
+ * it names none. It is `deployed` while this daemon's connect to
  * it is open.
  */
 export const Listed = z.object({
@@ -38,7 +40,7 @@ export const Listed = z.object({
   owner: Owner,
   /** How the tool is kept running, as its image's `mode` says: lazy, run while anything holds it, or eager, held as well by any agent that has it. See `Mode`. Absent for another daemon's tool. */
   mode: Mode.optional(),
-  /** How far the tool is shared, as its image's `scope` says: one per agent, or one for all. See `Scope`. Absent for another daemon's tool. */
+  /** How far the tool is shared, as its image's `scope` says: one per agent, or one for all. See `Scope`. Another daemon's tool has the scope its listing says: `instance` where the listing names its owning agent there, `template` where it names none. */
   scope: Scope.optional(),
   /** When the tool was made: by the first registration that declared the template under this owner, or the first edit that listed it. On the wire an RFC 3339 timestamp in UTC. */
   created: UtcDateTime,
