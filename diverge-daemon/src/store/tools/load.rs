@@ -113,3 +113,15 @@ pub async fn unheld_templates(conn: &mut PgConnection) -> Result<Vec<String>, Er
         .fetch_all(&mut *conn)
         .await?)
 }
+
+/// The template of every tool the agent has or owns, each once, this
+/// daemon's and another daemon's alike: what its delete locks before
+/// it removes anything.
+pub async fn templates_of_agent(conn: &mut PgConnection, agent: AgentId) -> Result<Vec<String>, Error> {
+    Ok(sqlx::query_scalar(
+        "SELECT t.template FROM diverge.tools t JOIN diverge.tools_holds h ON h.tool = t.id WHERE h.agent = $1          UNION SELECT template FROM diverge.tools WHERE owner_agent = $1",
+    )
+    .bind(agent.0)
+    .fetch_all(&mut *conn)
+    .await?)
+}
