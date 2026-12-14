@@ -33,10 +33,8 @@ const CLICK = 6;
 const GROUPS: [string, Kind[]][] = [
   ["accounts", ["account"]],
   ["agents", ["agent"]],
-  ["standalone tools", ["standalone_tool"]],
-  ["connected tools", ["connected_standalone_tool"]],
+  ["tools", ["tool"]],
   ["daemons", ["daemon"]],
-  ["dependency tools", ["dependency_tool"]],
   ["volumes", ["volume"]],
   ["providers", ["provider"]],
 ];
@@ -338,7 +336,7 @@ export function outliner(game: Phaser.Game): void {
           types.append(b);
         }
         show.append(types);
-        for (const half of [ORDER.slice(0, 4), ORDER.slice(4)]) {
+        for (const half of [ORDER.slice(0, ORDER.length / 2), ORDER.slice(ORDER.length / 2)]) {
           const row = document.createElement("div");
           row.className = "chips";
           row.append(...half.map(kindChip));

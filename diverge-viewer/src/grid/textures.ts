@@ -16,7 +16,7 @@ export const DETAIL = 4;
 const STROKE = 2;
 
 /** How far from a node's middle a line to it stops: its shape's reach. */
-export const REACH: Record<Kind, number> = { account: 17, agent: 20, standalone_tool: 18, connected_standalone_tool: 18, dependency_tool: 13, volume: 15, provider: 19, daemon: 16 };
+export const REACH: Record<Kind, number> = { account: 17, agent: 20, tool: 18, volume: 15, provider: 19, daemon: 16 };
 
 /** Each texture's key: a kind's shape bright, or faint. */
 export const nodeKey = (kind: Kind, bright = true) => `grid-${kind}${bright ? "" : "-faint"}`;
@@ -41,17 +41,10 @@ const SHAPES: Record<Kind, Shape> = {
     { points: polygon(6, 20, -Math.PI / 2), closed: true },
     { points: polygon(6, 8, -Math.PI / 2), closed: true },
   ],
-  standalone_tool: [
+  tool: [
     { points: polygon(4, 19, -Math.PI / 2), closed: true },
     { points: [v(-7, 0), v(7, 0)], closed: false },
   ],
-  // The standalone tool's diamond, held by a link: two rings through each other.
-  connected_standalone_tool: [
-    { points: polygon(4, 19, -Math.PI / 2), closed: true },
-    { points: arc(4.5, 0, 2 * Math.PI, 16).map((p) => new Phaser.Math.Vector2(p.x - 3.5, p.y)), closed: true },
-    { points: arc(4.5, 0, 2 * Math.PI, 16).map((p) => new Phaser.Math.Vector2(p.x + 3.5, p.y)), closed: true },
-  ],
-  dependency_tool: [{ points: polygon(4, 13, Math.PI / 4), closed: true }],
   account: [
     { points: arc(17, -Math.PI * 0.35, Math.PI * 1.35), closed: false },
     { points: arc(7, 0, 2 * Math.PI), closed: true },
