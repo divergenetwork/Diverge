@@ -2,8 +2,8 @@
 //!
 //! `diverge run <family> [<family>…] <request> [BODY]`: the tree of
 //! subcommands is the daemon's own tree of families and requests —
-//! `agents create`, `standalone-tools templates list`,
-//! `connected-standalone-tools create`, `daemons add`, `events list`
+//! `agents create`, `tools templates list`,
+//! `tools connect list-tools`, `daemons add`, `events list`
 //! — and the tree of files
 //! under this module is the same tree, one folder per family and one
 //! file per request, each file holding the request's arguments and its
@@ -62,9 +62,7 @@ pub mod shape;
 
 pub mod accounts;
 pub mod agents;
-pub mod connected_standalone_tools;
 pub mod daemons;
-pub mod dependency_tools;
 pub mod events;
 pub mod identities;
 pub mod images;
@@ -74,7 +72,7 @@ pub mod postgres;
 pub mod providers;
 pub mod requests;
 pub mod roles;
-pub mod standalone_tools;
+pub mod tools;
 pub mod volumes;
 
 pub use below::*;
@@ -121,18 +119,10 @@ pub enum Command {
     /// The requests over agents, and their templates.
     #[command(subcommand)]
     Agents(agents::Agents),
-    /// The requests over connected standalone tools: another daemon's
-    /// standalone tools, held here under names, for this daemon's
-    /// agents.
-    #[command(subcommand)]
-    ConnectedStandaloneTools(connected_standalone_tools::ConnectedStandaloneTools),
     /// The requests over the remote daemons' records: relays and
-    /// connected standalone tools name them.
+    /// the tools an agent lists from another daemon name them.
     #[command(subcommand)]
     Daemons(daemons::Daemons),
-    /// The requests over dependency tools.
-    #[command(subcommand)]
-    DependencyTools(dependency_tools::DependencyTools),
     /// The requests over events: the graph of who sent what to whom
     /// through the daemon.
     #[command(subcommand)]
@@ -164,9 +154,9 @@ pub enum Command {
     /// The requests over roles.
     #[command(subcommand)]
     Roles(roles::Roles),
-    /// The requests over standalone tools, and their templates.
+    /// The requests over tools, and their templates.
     #[command(subcommand)]
-    StandaloneTools(standalone_tools::StandaloneTools),
+    Tools(tools::Tools),
     /// The requests over volumes.
     #[command(subcommand)]
     Volumes(volumes::Volumes),
@@ -203,11 +193,7 @@ async fn dispatch(
     match command {
         Command::Accounts(command) => accounts::run(command, target, emitter).await,
         Command::Agents(command) => agents::run(command, target, emitter).await,
-        Command::ConnectedStandaloneTools(command) => {
-            connected_standalone_tools::run(command, target, emitter).await
-        }
         Command::Daemons(command) => daemons::run(command, target, emitter).await,
-        Command::DependencyTools(command) => dependency_tools::run(command, target, emitter).await,
         Command::Events(command) => events::run(command, target, emitter).await,
         Command::Images(command) => images::run(command, target, emitter).await,
         Command::Identities(command) => identities::run(command, target, emitter).await,
@@ -217,7 +203,7 @@ async fn dispatch(
         Command::Providers(command) => providers::run(command, target, emitter).await,
         Command::Requests(command) => requests::run(command, target, emitter).await,
         Command::Roles(command) => roles::run(command, target, emitter).await,
-        Command::StandaloneTools(command) => standalone_tools::run(command, target, emitter).await,
+        Command::Tools(command) => tools::run(command, target, emitter).await,
         Command::Volumes(command) => volumes::run(command, target, emitter).await,
     }
 }

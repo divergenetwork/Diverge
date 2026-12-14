@@ -20,7 +20,7 @@
 //! [`arguments`] is the command line; [`cli`] runs it. Every request of
 //! the daemon's wire is reached under the one command `run`, as a
 //! subcommand under its family — `run agents create`, `run
-//! standalone-tools templates list` — with the daemon and the account
+//! tools templates list` — with the daemon and the account
 //! by name, else the defaults, and the body as JSON, whose schema
 //! `request-schema` beneath the request prints, and whose every answer
 //! `response-schema` states; see [`run`]. No program's document in
