@@ -1,73 +1,92 @@
 //! The tools one run is served.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use tokio::sync::watch;
 
 use super::Registry;
-use crate::containers::ToolKey;
-use crate::store::DependencyToolId;
-use crate::store::connected_standalone_tools::ConnectedTool;
-use crate::store::tools::Tool;
+use crate::containers::{Guard, Inflight, ToolKey};
 
-/// One served tool: an attached record, standalone or connected, whose
-/// run — up or not, and a new one after every end — is the live set's
-/// to find; or a dependency tool, by its row, whose run is the live
-/// set's to find as well: a lazy one of the agent's own, a lazy one
-/// shared with other agents, or an eager one. Whichever it is, it is
+/// What a served tool is, which decides how it is deployed and what
+/// its run goes down with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    /// A lazy tool that is the agent's alone, its image's scope
+    /// `instance`: the one kind that may mount the agent's files, and
+    /// that goes down with the agent's container where it does.
+    Own,
+    /// A lazy tool the agent shares with whoever else has it, its
+    /// image's scope `template`.
+    Shared,
+    /// An eager tool, of either scope: kept by the daemon while
+    /// anything has it.
+    Eager,
+    /// Another daemon's tool: nothing is run for it here, and its run
+    /// is the connect this daemon holds on it.
+    Remote,
+}
+
+impl Kind {
+    /// What a tool of this daemon is, by its image's mode and scope.
+    pub fn of(tool: &crate::store::tools::Tool) -> Kind {
+        if tool.is_eager() {
+            Kind::Eager
+        } else if tool.own() {
+            Kind::Own
+        } else {
+            Kind::Shared
+        }
+    }
+}
+
+/// How an agent has a tool.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum How {
+    /// Its program declared the tool's template at its registration.
+    Declared,
+    /// Its record lists the tool's template.
+    Listed,
+}
+
+/// One served tool, by its row, whose run — up or not, and a new one
+/// after every end — is the live set's to find. Whatever it is, it is
 /// deployed with the agent — at the agent's start, and again before a
 /// message is delivered where it has gone down — and an exchange that
 /// finds it down all the same starts it.
-pub enum Entry {
-    /// A standalone tool the agent has, directly or through its
-    /// template: its record. Its run is looked up at every use and
-    /// started at the first that finds none.
-    Attached {
-        /// The record.
-        tool: Tool,
-    },
-    /// A connected tool the agent has, directly or through its
-    /// template: its record. Its connect is looked up at every use and
-    /// opened at the first that finds none.
-    Connected {
-        /// The record.
-        tool: ConnectedTool,
-    },
-    /// A lazy dependency tool that is the agent's alone, its scope
-    /// `instance`: deployed at the agent's registration, and its run
-    /// looked up at every use and started at the first that finds
-    /// none.
-    Own {
-        /// The row.
-        id: DependencyToolId,
-        /// The template it was made from, by id.
-        template: String,
-    },
-    /// A lazy dependency tool the agent shares with others, its scope
-    /// `template`: its run looked up at every use and
-    /// started at the first that finds none.
-    Shared {
-        /// The row.
-        id: DependencyToolId,
-        /// The template it was made from, by id.
-        template: String,
-    },
-    /// An eager tool the agent is attached to: kept by the daemon while
-    /// any agent is, its run looked up when it is called.
-    Eager {
-        /// The row.
-        id: DependencyToolId,
-        /// The template it was made from, by id.
-        template: String,
-    },
+#[derive(Debug)]
+pub struct Entry {
+    /// The tool template it is made from, by id.
+    pub template: String,
+    /// What it is: see [`Kind`].
+    pub kind: Kind,
+    /// Whether the agent's last registration declared it.
+    pub declared: bool,
+    /// Whether the agent's record lists it.
+    pub listed: bool,
+    /// The agent's tool calls and resource reads into it that are
+    /// unanswered: its own program's, and those made as it on a
+    /// connect. What refuses its being taken from the agent's record:
+    /// rule 4 of [`Served`].
+    calls: Arc<Inflight>,
+    /// Whether it is being taken from the agent: rule 4.
+    leaving: bool,
+}
+
+impl Entry {
+    /// What deploys it at the agent's start, by how the agent has it:
+    /// a tool its program declares is the registration's, whether or
+    /// not its record lists it too.
+    pub fn declared_first(&self) -> How {
+        if self.declared { How::Declared } else { How::Listed }
+    }
 }
 
 /// The tools one run is served, in the order it was given them, each
 /// under its prefix once it has one, the revision
 /// every listener announces the merged lists by when the set changes,
 /// and the word to the daemon's own relay of the tools' notifications
-/// whenever the set or a served tool's run changed. The rules of a
-/// tool's prefix:
+/// whenever the set or a served tool's run changed. The rules:
 ///
 /// 1. **A tool is served before it is named.** It is put in the set
 ///    with no prefix, since its name is its own server's and it may
@@ -81,6 +100,14 @@ pub enum Entry {
 /// 3. **Naming is the change the listeners hear.** The merged lists
 ///    gain what the tool lists at that moment, and not when it was put
 ///    in the set.
+/// 4. **An agent has a tool one way, the other, or both**, and is
+///    served it once. It leaves the set when neither holds. One the
+///    agent's record lists is taken from it only while the agent has
+///    no call and no read unanswered in it: [`leave`](Self::leave)
+///    refuses otherwise, and from a leave that is allowed until
+///    [`left`](Self::left) or [`stay`](Self::stay) the tool admits no
+///    new call of the agent's — [`enter`](Self::enter) finds none — so
+///    that none begins on a tool being taken away.
 pub struct Served {
     registry: Registry<ToolKey>,
     entries: HashMap<ToolKey, Entry>,
@@ -113,69 +140,99 @@ impl Served {
         }
     }
 
-    /// Serve the attached tool, idle and not yet named. One served
-    /// already keeps its prefix, its place and its entry.
-    pub fn insert(&mut self, tool: Tool) {
-        let key = ToolKey::Record(tool.id);
-        self.place(key);
-        self.entries.entry(key).or_insert(Entry::Attached { tool });
-    }
-
-    /// Serve the attached connected tool, idle and not yet named. One
-    /// served already keeps its prefix, its place and its entry.
-    pub fn insert_connected(&mut self, tool: ConnectedTool) {
-        let key = ToolKey::Connected(tool.id);
-        self.place(key);
-        self.entries.entry(key).or_insert(Entry::Connected { tool });
-    }
-
-    /// Serve the agent's own lazy dependency tool, not yet named. One
-    /// served already keeps its prefix and its place.
-    pub fn insert_own(&mut self, id: DependencyToolId, template: &str) {
-        let key = ToolKey::Dependency(id);
-        self.place(key);
-        self.entries.insert(
-            key,
-            Entry::Own {
-                id,
-                template: template.to_string(),
-            },
-        );
-    }
-
-    /// Serve the shared lazy dependency tool, idle and not yet named.
-    /// One served already keeps its prefix and its place.
-    pub fn insert_shared(&mut self, id: DependencyToolId, template: &str) {
-        let key = ToolKey::Dependency(id);
-        self.place(key);
-        self.entries.insert(
-            key,
-            Entry::Shared {
-                id,
-                template: template.to_string(),
-            },
-        );
-    }
-
-    /// Serve the eager tool, not yet named. One served already keeps
-    /// its prefix and its place.
-    pub fn insert_eager(&mut self, id: DependencyToolId, template: &str) {
-        let key = ToolKey::Dependency(id);
-        self.place(key);
-        self.entries.insert(
-            key,
-            Entry::Eager {
-                id,
-                template: template.to_string(),
-            },
-        );
-    }
-
-    /// The key's place in the order: the last, where it has none.
-    fn place(&mut self, key: ToolKey) {
-        if !self.entries.contains_key(&key) {
-            self.order.push(key);
+    /// Serve the tool, not yet named, the agent having it as `how`
+    /// says. One served already keeps its prefix, its place, and the
+    /// other way the agent has it, and is of `kind` from now.
+    pub fn insert(&mut self, key: ToolKey, template: &str, kind: Kind, how: How) {
+        let entry = match self.entries.get_mut(&key) {
+            Some(entry) => entry,
+            None => {
+                self.order.push(key);
+                self.entries.entry(key).or_insert(Entry {
+                    template: template.to_string(),
+                    kind,
+                    declared: false,
+                    listed: false,
+                    calls: Arc::new(Inflight::new()),
+                    leaving: false,
+                })
+            }
+        };
+        entry.kind = kind;
+        match how {
+            How::Declared => entry.declared = true,
+            How::Listed => entry.listed = true,
         }
+    }
+
+    /// The agent's registration declared the tools in `keep` and no
+    /// others: every other served tool is declared no more, and one
+    /// the agent's record does not list leaves the set. What left.
+    pub fn undeclare_except(&mut self, keep: &[ToolKey]) -> Vec<ToolKey> {
+        let mut left = Vec::new();
+        for key in self.order.clone() {
+            if keep.contains(&key) {
+                continue;
+            }
+            let Some(entry) = self.entries.get_mut(&key) else {
+                continue;
+            };
+            entry.declared = false;
+            if !entry.listed {
+                self.remove(key);
+                left.push(key);
+            }
+        }
+        left
+    }
+
+    /// Rule 4: the agent's record is to list the tool no more. Whether
+    /// that is allowed now: `false` where the agent has a call or a
+    /// read unanswered in it, and nothing is changed. Allowed, the tool
+    /// admits no new call until [`left`](Self::left) or
+    /// [`stay`](Self::stay) says how the taking came out. A tool that
+    /// is not served is allowed, and nothing.
+    pub fn leave(&mut self, key: ToolKey) -> bool {
+        let Some(entry) = self.entries.get_mut(&key) else {
+            return true;
+        };
+        if entry.calls.is_busy() {
+            return false;
+        }
+        entry.leaving = true;
+        true
+    }
+
+    /// Rule 4: the taking [`leave`](Self::leave) allowed was made. The
+    /// tool is listed no more, and leaves the set unless the agent's
+    /// program declares it, when it is served still. Whether it left.
+    pub fn left(&mut self, key: ToolKey) -> bool {
+        let Some(entry) = self.entries.get_mut(&key) else {
+            return false;
+        };
+        entry.leaving = false;
+        entry.listed = false;
+        if entry.declared {
+            return false;
+        }
+        self.remove(key);
+        true
+    }
+
+    /// Rule 4: the taking [`leave`](Self::leave) allowed was not made.
+    /// The tool is as it was.
+    pub fn stay(&mut self, key: ToolKey) {
+        if let Some(entry) = self.entries.get_mut(&key) {
+            entry.leaving = false;
+        }
+    }
+
+    /// Rule 4: one call or read of the agent's begins in the tool,
+    /// counted until the guard is dropped. `None` for a tool that is
+    /// not served, or is being taken: there is none to ask.
+    pub fn enter(&self, key: ToolKey) -> Option<Guard> {
+        let entry = self.entries.get(&key)?;
+        (!entry.leaving).then(|| entry.calls.enter())
     }
 
     /// Rule 2: name the served tool by its run's `name`, folded
@@ -192,13 +249,6 @@ impl Served {
         let prefix = self.registry.assign(key, name);
         self.changed();
         Some(prefix)
-    }
-
-    /// Say the set changed, where nothing was named: a tool put in the
-    /// set on a run that is live, whose agent lists its tools again on
-    /// hearing so, which finds the tool's run and names it.
-    pub fn announce(&self) {
-        self.changed();
     }
 
     /// A served tool's run started: the relay of the tools'
@@ -229,28 +279,21 @@ impl Served {
         self.order.clone()
     }
 
-    /// Every lazy dependency tool that is the agent's alone, by id,
-    /// in no order: those among them that mount the agent's files go
-    /// down with the agent's container.
-    pub fn own(&self) -> Vec<DependencyToolId> {
-        self.entries
-            .values()
-            .filter_map(|entry| match entry {
-                Entry::Own { id, .. } => Some(*id),
-                Entry::Attached { .. } | Entry::Connected { .. } | Entry::Shared { .. } | Entry::Eager { .. } => None,
-            })
-            .collect()
+    /// Every lazy tool that is the agent's alone, in no order: those
+    /// among them that mount the agent's files go down with the
+    /// agent's container.
+    pub fn own(&self) -> Vec<ToolKey> {
+        self.of(Kind::Own)
     }
 
-    /// Every eager tool, by id, in no order.
-    pub fn eager(&self) -> Vec<DependencyToolId> {
-        self.entries
-            .values()
-            .filter_map(|entry| match entry {
-                Entry::Eager { id, .. } => Some(*id),
-                Entry::Attached { .. } | Entry::Connected { .. } | Entry::Own { .. } | Entry::Shared { .. } => None,
-            })
-            .collect()
+    /// Every eager tool, in no order.
+    pub fn eager(&self) -> Vec<ToolKey> {
+        self.of(Kind::Eager)
+    }
+
+    /// Every served tool of the kind, in no order.
+    fn of(&self, kind: Kind) -> Vec<ToolKey> {
+        self.entries.iter().filter(|(_, entry)| entry.kind == kind).map(|(key, _)| *key).collect()
     }
 
     /// The tool's prefix, once it is named.
