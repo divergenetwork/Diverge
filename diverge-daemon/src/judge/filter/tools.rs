@@ -1,57 +1,127 @@
 //! The tools filter, as a test.
 
+use chrono::{DateTime, Utc};
+use diverge_sdk::daemon::creator::Creator;
 use diverge_sdk::daemon::endpoints::tools::list::client::request::Filter;
-use diverge_sdk::daemon::endpoints::tools::list::server::response::{Attached, Run};
+use diverge_sdk::daemon::endpoints::tools::list::server::response::Attached;
 use diverge_sdk::daemon::key;
 use diverge_sdk::daemon::reference;
+use diverge_sdk::shared::containers::info::{Mode, Scope};
 
-use crate::store::tools::Tool;
+use crate::store::ToolId;
+use crate::store::tools::{RemoteTool, Tool};
 
-/// What a tool is, as a filter and a grant see it: its
-/// row, whose it is, the agents attached to it now, and its run, if
-/// its container is up.
-pub struct Facts<'a> {
-    /// The row.
-    pub tool: &'a Tool,
-    /// Whose it is, as the wire names it.
-    pub owner: &'a key::Owner,
-    /// The agents whose last registration declared it, in order.
-    pub attached: &'a [Attached],
-    /// Its run, while its container is up.
-    pub run: Option<&'a Run>,
+/// The row a tool is: this daemon's, or another daemon's.
+#[derive(Clone, Copy)]
+pub enum What<'a> {
+    /// A tool this daemon runs.
+    Here(&'a Tool),
+    /// Another daemon's, which an agent here lists.
+    Remote(&'a RemoteTool),
 }
 
-/// Whether the tool passes `filter`. The filter's `agents` is every
-/// one of them: a tool passes when each agent named is among those
-/// attached to it, by name. `owners` is any one of them, an agent
-/// reference matched by name or once and for all. `depended` is
-/// whether any agent is attached; `in_use` whether the container
-/// runs.
+/// What a tool is, as a filter and a grant see it: its
+/// row, whose it is, the agents that have it now, and whether its
+/// container — or, for another daemon's, this daemon's connect to it —
+/// is up.
+pub struct Facts<'a> {
+    /// The row.
+    pub what: What<'a>,
+    /// Whose it is, as the wire names it.
+    pub owner: &'a key::Owner,
+    /// The agents that have it, declared or listed, in order.
+    pub attached: &'a [Attached],
+    /// Whether it runs now.
+    pub deployed: bool,
+}
+
+impl Facts<'_> {
+    /// The row's id.
+    pub fn id(&self) -> ToolId {
+        match self.what {
+            What::Here(tool) => tool.id,
+            What::Remote(tool) => tool.id,
+        }
+    }
+
+    /// The tool template, by id.
+    pub fn template(&self) -> &str {
+        match self.what {
+            What::Here(tool) => &tool.template,
+            What::Remote(tool) => &tool.template,
+        }
+    }
+
+    /// Who made the row.
+    fn creator(&self) -> &Creator {
+        match self.what {
+            What::Here(tool) => &tool.creator,
+            What::Remote(tool) => &tool.creator,
+        }
+    }
+
+    /// When the row was made.
+    fn created(&self) -> DateTime<Utc> {
+        match self.what {
+            What::Here(tool) => tool.created,
+            What::Remote(tool) => tool.created,
+        }
+    }
+
+    /// Its tags: none for another daemon's tool, which carries none.
+    fn tags(&self) -> &[String] {
+        match self.what {
+            What::Here(tool) => &tool.tags,
+            What::Remote(_) => &[],
+        }
+    }
+
+    /// How it is kept running and how far it is shared: its image's
+    /// to say, and unknown here for another daemon's tool.
+    fn kept(&self) -> Option<(Mode, Scope)> {
+        match self.what {
+            What::Here(tool) => Some((tool.document.mode, tool.scope)),
+            What::Remote(_) => None,
+        }
+    }
+}
+
+/// Whether the tool passes `filter`. The rules:
+///
+/// 1. **`agents` is every one of them**: a tool passes when each agent
+///    named is among those that have it, by name.
+/// 2. **`owners` is any one of them**, an agent reference matched by
+///    name or once and for all, and another daemon by the place the
+///    listing named.
+/// 3. **`declared` and `listed`** are whether any agent has it that
+///    way; `in_use` whether it runs.
+/// 4. **Another daemon's tool has no mode, no scope and no tags.** A
+///    filter that names a mode, a scope or a tag passes none.
 pub fn test(filter: &Filter, facts: &Facts<'_>) -> bool {
-    let tool = facts.tool;
-    // How it is kept running is its image's to say; how far it is
-    // shared is what it was made under.
-    let (mode, scope) = (tool.document.mode, tool.scope);
-    (filter.tools.is_empty() || filter.tools.iter().any(|key| key.template == tool.template && owned(facts.owner, &key.owner)))
-        && (filter.ids.is_empty() || filter.ids.contains(&tool.template))
+    let kept = facts.kept();
+    let tags = facts.tags();
+    (filter.tools.is_empty() || filter.tools.iter().any(|key| key.template == facts.template() && owned(facts.owner, &key.owner)))
+        && (filter.ids.is_empty() || filter.ids.iter().any(|id| id == facts.template()))
         && (filter.owners.is_empty() || filter.owners.iter().any(|wanted| owned_by(facts.owner, wanted)))
-        && (filter.creators.is_empty() || filter.creators.contains(&tool.creator))
-        && (filter.modes.is_empty() || filter.modes.contains(&mode))
-        && (filter.scopes.is_empty() || filter.scopes.contains(&scope))
-        && filter.depended.is_none_or(|wanted| !facts.attached.is_empty() == wanted)
+        && (filter.creators.is_empty() || filter.creators.contains(facts.creator()))
+        && (filter.modes.is_empty() || kept.is_some_and(|(mode, _)| filter.modes.contains(&mode)))
+        && (filter.scopes.is_empty() || kept.is_some_and(|(_, scope)| filter.scopes.contains(&scope)))
+        && filter.declared.is_none_or(|wanted| facts.attached.iter().any(|attached| attached.declared.is_some()) == wanted)
+        && filter.listed.is_none_or(|wanted| facts.attached.iter().any(|attached| attached.listed) == wanted)
         && filter
             .agents
             .iter()
             .all(|wanted| facts.attached.iter().any(|attached| attached.agent.name.as_ref() == Some(wanted)))
-        && filter.in_use.is_none_or(|wanted| facts.run.is_some() == wanted)
-        && filter.all_tags.iter().all(|tag| tool.tags.contains(tag))
-        && (filter.any_tags.is_empty() || filter.any_tags.iter().any(|tag| tool.tags.contains(tag)))
-        && filter.created_from.is_none_or(|from| tool.created >= from)
-        && filter.created_to.is_none_or(|to| tool.created <= to)
+        && filter.in_use.is_none_or(|wanted| facts.deployed == wanted)
+        && filter.all_tags.iter().all(|tag| tags.contains(tag))
+        && (filter.any_tags.is_empty() || filter.any_tags.iter().any(|tag| tags.contains(tag)))
+        && filter.created_from.is_none_or(|from| facts.created() >= from)
+        && filter.created_to.is_none_or(|to| facts.created() <= to)
 }
 
 /// Whether the owner is the one the reference names: an agent by its
-/// name as it is called now or by its template and index, or nobody.
+/// name as it is called now or by its template and index, nobody, or
+/// another daemon by the place.
 pub fn owned_by(owner: &key::Owner, reference: &reference::Owner) -> bool {
     match (owner, reference) {
         (key::Owner::Agent(agent), reference::Owner::Agent(reference::Agent::Name { name })) => agent.name.as_ref() == Some(name),
@@ -59,6 +129,7 @@ pub fn owned_by(owner: &key::Owner, reference: &reference::Owner) -> bool {
             &agent.template == template && agent.index == *index
         }
         (key::Owner::Template, reference::Owner::Template) => true,
+        (key::Owner::Daemon(place), reference::Owner::Daemon(wanted)) => place == wanted,
         _ => false,
     }
 }

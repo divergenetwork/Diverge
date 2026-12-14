@@ -37,8 +37,8 @@ pub fn over(standing: &Standing, action: Over, facts: &Facts<'_>) -> bool {
     if standing.admin() {
         return true;
     }
-    standing.attached_tool(action, facts.tool.id)
-        || standing.own_tool(action, facts.tool.id)
+    standing.attached_tool(action, facts.id())
+        || standing.own_tool(action, facts.id())
         || standing.tools().any(|permission| match permission {
             Permission::Over { actions, within } => actions.contains(&action) && reaches(within, facts),
             Permission::Tags { .. } => false,
@@ -64,8 +64,8 @@ pub fn tagging(standing: &Standing, action: Tagging, facts: &Facts<'_>, tags: &[
     if standing.admin() {
         return true;
     }
-    standing.attached_tool_tagging(action, facts.tool.id, tags)
-        || standing.own_tool_tagging(action, facts.tool.id, tags)
+    standing.attached_tool_tagging(action, facts.id(), tags)
+        || standing.own_tool_tagging(action, facts.id(), tags)
         || standing.tools().any(|permission| match permission {
             Permission::Tags {
                 actions,
