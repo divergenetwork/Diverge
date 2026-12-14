@@ -76,12 +76,21 @@ impl Facts<'_> {
         }
     }
 
-    /// How it is kept running and how far it is shared: its image's
-    /// to say, and unknown here for another daemon's tool.
-    fn kept(&self) -> Option<(Mode, Scope)> {
+    /// How it is kept running: its image's to say, and unknown here
+    /// for another daemon's tool.
+    fn mode(&self) -> Option<Mode> {
         match self.what {
-            What::Here(tool) => Some((tool.document.mode, tool.scope)),
+            What::Here(tool) => Some(tool.document.mode),
             What::Remote(_) => None,
+        }
+    }
+
+    /// How far it is shared: its image's to say, and for another
+    /// daemon's tool what its listing says.
+    fn scope(&self) -> Scope {
+        match self.what {
+            What::Here(tool) => tool.scope,
+            What::Remote(tool) => tool.scope(),
         }
     }
 }
@@ -95,17 +104,18 @@ impl Facts<'_> {
 ///    listing named.
 /// 3. **`declared` and `listed`** are whether any agent has it that
 ///    way; `in_use` whether it runs.
-/// 4. **Another daemon's tool has no mode, no scope and no tags.** A
-///    filter that names a mode, a scope or a tag passes none.
+/// 4. **Another daemon's tool has no mode and no tags.** A filter
+///    that names a mode or a tag passes none. Its scope is what its
+///    listing says: `instance` where the listing names the agent that
+///    owns it there, `template` where it names none.
 pub fn test(filter: &Filter, facts: &Facts<'_>) -> bool {
-    let kept = facts.kept();
     let tags = facts.tags();
     (filter.tools.is_empty() || filter.tools.iter().any(|key| key.template == facts.template() && owned(facts.owner, &key.owner)))
         && (filter.ids.is_empty() || filter.ids.iter().any(|id| id == facts.template()))
         && (filter.owners.is_empty() || filter.owners.iter().any(|wanted| owned_by(facts.owner, wanted)))
         && (filter.creators.is_empty() || filter.creators.contains(facts.creator()))
-        && (filter.modes.is_empty() || kept.is_some_and(|(mode, _)| filter.modes.contains(&mode)))
-        && (filter.scopes.is_empty() || kept.is_some_and(|(_, scope)| filter.scopes.contains(&scope)))
+        && (filter.modes.is_empty() || facts.mode().is_some_and(|mode| filter.modes.contains(&mode)))
+        && (filter.scopes.is_empty() || filter.scopes.contains(&facts.scope()))
         && filter.declared.is_none_or(|wanted| facts.attached.iter().any(|attached| attached.declared.is_some()) == wanted)
         && filter.listed.is_none_or(|wanted| facts.attached.iter().any(|attached| attached.listed) == wanted)
         && filter

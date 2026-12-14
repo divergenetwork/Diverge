@@ -6,6 +6,7 @@ use diverge_sdk::daemon::endpoints::daemons::DaemonId;
 use diverge_sdk::daemon::endpoints::tools::list::server::response::{Attached, Listed};
 use diverge_sdk::daemon::key;
 use diverge_sdk::daemon::reference::{self, Remote};
+use diverge_sdk::shared::containers::info::Scope;
 use sqlx::postgres::PgRow;
 use sqlx::types::Json;
 use sqlx::{PgConnection, Row as _};
@@ -36,6 +37,17 @@ pub struct RemoteTool {
 }
 
 impl RemoteTool {
+    /// How far the tool is shared on the daemon that runs it, which
+    /// the listing says: one agent's own there where it names the
+    /// agent, and nobody's in particular where it names none. Nothing
+    /// of the tool's image is read for it.
+    pub fn scope(&self) -> Scope {
+        match self.remote.agent {
+            Some(_) => Scope::Instance,
+            None => Scope::Template,
+        }
+    }
+
     /// The tool, once and for all.
     pub fn key(&self) -> key::Tool {
         key::Tool {
@@ -44,14 +56,15 @@ impl RemoteTool {
         }
     }
 
-    /// The tool as a list reports it: what this daemon knows of it,
-    /// and nothing of what it is made from.
+    /// The tool as a list reports it: what this daemon knows of it —
+    /// its scope among it, by [`scope`](Self::scope) — and nothing
+    /// else of what it is made from.
     pub fn report(&self, agents: Vec<Attached>, active: bool, deployed: bool) -> Listed {
         Listed {
             id: self.template.clone(),
             owner: key::Owner::Daemon(self.remote.clone()),
             mode: None,
-            scope: None,
+            scope: Some(self.scope()),
             created: self.created,
             creator: self.creator.clone(),
             tags: Vec::new(),
