@@ -769,7 +769,8 @@ diverge update --skip-updating-skills --os linux --arch aarch64   # for another 
   - An agent's `permissions` show empty until its container next starts and declares them again.
 - **What to do after updating to 1.0.4:**
   1. **Rebuild every tool image** against 1.0.4 (`diverge-images`): an image built for 1.0.3 does not work
-     with a 1.0.4 daemon, and each tool's MCP server must name itself.
+     with a 1.0.4 daemon, and each tool's MCP server must name itself. An agent image is rebuilt only if
+     its program declares a grant of one of the removed kinds: its start fails until it does not.
   2. Tools an agent's image **declares** come back by themselves at that agent's next start (with the
      rebuilt image's digest in the agent template's arguments, which means a new agent template).
   3. Tools you had **attached** by hand must be given again: make the tool template

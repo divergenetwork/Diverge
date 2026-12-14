@@ -166,6 +166,11 @@ Otherwise create a volume and upload the source to it (`diverge-files`).
   with a 1.0.4 daemon: its program is registered with `"kind":"tool"` and an `owner`, which an older
   build does not expect. Rebuild it against the 1.0.4 SDK, and make sure its MCP server names itself
   (see "A tool's MCP server must name itself" below).
+- **An agent image is rebuilt for 1.0.4 only if its program declares a grant of a removed kind**
+  (`standalone_tools`, `standalone_tools_templates`, `connected_standalone_tools`, `dependency_tools`, or
+  `attach` over `agents_templates`). The daemon refuses that program's registration, so the agent's start
+  fails with the registration's error until the image declares the new kinds (`tools`, `tools_templates`).
+  An agent image that declares none of them runs as it is.
 
 Then use the digest in a template (see `diverge-agents` / `diverge-tools`). An image the daemon holds in
 a Store is found by its digest, so it needs no `references`:
