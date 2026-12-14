@@ -81,7 +81,9 @@ Diverge Viewer: the one Tauri desktop app, empty up-front. It was `diverge-world
   first ID off and relays the rest. The hex world (`world/snapshot.ts`, `world/watch.ts`) stays Home's.
 - **The board is what opens** (`scenes/backdrop.ts`, `scenes/board.ts`, `src/grid/`): the theme's grid on its ground, every agent,
   tool, account, volume, provider and daemon a flat node in its family's colour
-  (`grid/palette.ts`: who acts in the accent, what they use in ink, where it runs in the quietest words; gold only for where you are), first standing in a column
+  (`grid/palette.ts`: who acts in the accent, what they use in ink, where it runs in the quietest words; gold only for where you are) — a tool one kind in three shapes, by whose it is
+  (`Form` and `formOf` in `world/model.ts`: `template_tool`, nobody's in particular, the diamond with the bar; `agent_tool`, one agent's own, the small square; `daemon_tool`, another daemon's, the diamond held by two
+  rings): a texture, a reach, a hit area, a line's end, the trace, the gold corners and an outliner row go by the form, a chip, a section, a column, a colour and a count by the kind — first standing in a column
   per kind (`grid/place.ts`) and then wherever it is dragged — the links have no say, and positions live only for the
   page. Each way an event ran is a line in the sender's family colour with a chevron at the receiver, an attachment
   dashed in the strong edge, every line bowed a little so none runs under a node (`grid/links.ts`); a made-by line

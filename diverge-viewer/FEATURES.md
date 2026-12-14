@@ -39,7 +39,9 @@ is named, so the two can be checked against each other.
 |---|---|---|
 | Account | ◎ an open ring around a dot | the accent — who acts |
 | Agent | ⬡ a hexagon inside a hexagon | the accent — who acts |
-| Tool | ◇ a diamond with a bar across | ink — what they use |
+| Tool, nobody's in particular | ◇ a diamond with a bar across | ink — what they use |
+| Tool, one agent's own | □ a small square | ink — what they use |
+| Tool, another daemon's | ◈ a diamond held by two linked rings | ink — what they use |
 | Volume | ⛁ a cylinder | the quietest words — where it runs |
 | Provider | ▤ a server rack of three units | the quietest words — where it runs |
 | daemon | ⊕ a globe: its ring, meridian, equator and two parallels | the quietest words — where it runs |
@@ -48,6 +50,15 @@ is named, so the two can be checked against each other.
   the shape tells kinds apart inside a family. Gold is never a kind's:
   it marks only where you are.
 - **Flat.** Every shape is a flat 2px line; nothing glows at rest.
+- **One kind of tool, three shapes.** A tool's shape says whose it
+  is, and is the same for the tool's whole life: the small square is
+  one agent's own tool (its image's `scope` is `instance`); the
+  diamond with the bar is nobody's in particular (`scope` is
+  `template`), the one every agent that has it shares; the diamond
+  held by two rings is another daemon's. All three are tools: one
+  chip, one section of the outliner, one column, one colour, one key.
+  A tool known only from an event is shaped the same way, by the
+  owner the event names.
 
 - **Who is shown.** Every account, agent, tool (listed by `tools
   list`; another daemon's tool that an agent here has, held over that
@@ -234,7 +245,8 @@ on it, or the wheel over it, does not move the view.
   is shown; press it to hide or show that type, which takes its lines
   and lanes off the board. Creators start hidden: pointing at a node
   shows its own.
-- **The kinds** as chips, each its shape in its family's colour. Press
+- **The kinds** as chips, each its shape in its family's colour — the
+  tools' chip the diamond with the bar. Press
   one to hide or show that kind: its nodes go, and their lines and
   pulses with them; an open sheet for one of them closes, and its rows
   leave the list.
@@ -245,7 +257,8 @@ on it, or the wheel over it, does not move the view.
   every kind, even one with none. Each kind's head shows how many it lists and folds its
   rows away; the groups stand a little apart.
 - **Rows:** every node shown, by name, hung under its kind's head, with
-  its shape in its family's colour. A node that is not bright has its shape in the strong edge
+  its shape in its family's colour — a tool's row the shape its node
+  has. A node that is not bright has its shape in the strong edge
   and its name in the quietest words.
 - **The open sheet's row** is bold, on a raised band, with the gold bar
   down its left.
