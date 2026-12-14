@@ -30,7 +30,6 @@ use super::mcp::{Context, Served};
 use super::{ConnectionId, Frames, Guard, Holding, Holds, Inflight, Key, ToolKey, Use};
 use crate::content::Pieces;
 use crate::daemon::Daemon;
-use crate::store::tools::Tool;
 use crate::store::AgentId;
 
 /// A running agent: the scope held on its provider, whether a loop
@@ -382,7 +381,7 @@ pub enum ToolHandle {
 /// The one sentence every file operation on a connected tool answers
 /// with: a connected tool's container is another daemon's, and its
 /// files are there.
-pub const CONNECTED_FILES: &str = "a connected tool is another daemon's: its files are there";
+pub const CONNECTED_FILES: &str = "the tool is another daemon's: its files are there";
 
 impl ToolHandle {
     /// The tool's MCP tools, on `session`'s MCP session. A connected
@@ -802,9 +801,6 @@ pub struct ToolRun {
     /// The tasks that are the run's: the pump — a connected tool's
     /// waiter — and the idle clock.
     pub tasks: Mutex<Vec<AbortHandle>>,
-    /// What it is as a dependency tool, when it is one: the row, as
-    /// it was when this run started.
-    pub dependency: Option<Tool>,
     /// The callers' MCP sessions the tool has been asked on, by
     /// [`key`](diverge_sdk::shared::mcp::session::key), each with the
     /// reader that keeps its notifications on the tool's log from its

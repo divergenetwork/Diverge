@@ -452,7 +452,6 @@ async fn start_remote(daemon: &Arc<Daemon>, tool: &RemoteTool, cause: Cause) -> 
         ended: watch::channel(false).0,
         tasks: Mutex::new(Vec::new()),
         edits: Mutex::new(()),
-        dependency: None,
         sessions: Mutex::new(HashMap::new()),
         epoch: daemon.live.epoch().await,
         log: daemon.live.tool_log(&daemon.store, key).await,

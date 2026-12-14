@@ -220,7 +220,6 @@ async fn start(daemon: &Arc<Daemon>, tool: &Tool, mounted: Option<Mounted>, caus
             ended: watch::channel(false).0,
             tasks: Mutex::new(Vec::new()),
             edits: Mutex::new(()),
-            dependency: Some(tool.clone()),
             sessions: Mutex::new(HashMap::new()),
             epoch: daemon.live.epoch().await,
             log: daemon.live.tool_log(&daemon.store, key).await,
