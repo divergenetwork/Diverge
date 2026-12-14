@@ -67,7 +67,7 @@ impl fmt::Display for StartError {
         match self {
             StartError::Store(error) => write!(f, "{error}"),
             StartError::NoTemplate(id) => write!(f, "the template {id} is not on record"),
-            StartError::Gone => f.write_str("the dependency tool is not on record any more"),
+            StartError::Gone => f.write_str("the tool is not on record any more"),
             StartError::Provider(error) => write!(f, "{error}"),
             StartError::NoDaemon(id) => write!(f, "no remote daemon's record has the ID `{id}`"),
             StartError::Daemon(error) => write!(f, "{error}"),

@@ -111,7 +111,7 @@ pub async fn scope(daemon: &Daemon, key: Key, wanted: inside::Scope, seen: u64) 
     };
     let Some(compartment) = reached.of(wanted).cloned() else {
         return Err(Refusal::Absent(format!(
-            "database \"{}\" does not exist: a dependency tool whose image's scope is `template` runs for no one agent, and has `template` and `image` alone",
+            "database \"{}\" does not exist: a tool whose image's scope is `template` runs for no one agent, and has `template` and `image` alone",
             wanted.name()
         )));
     };
