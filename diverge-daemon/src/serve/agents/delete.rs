@@ -43,23 +43,34 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 /// agent's of the template, and of the image. A compartment no
 /// connection ever named was never made, and is nothing to drop.
 async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<Frame, Failure> {
-    let mut tx = daemon.store.begin().await?;
-    let Some(standing) = Standing::of(&mut tx, who).await? else {
-        return Ok(Frame::Forbidden);
-    };
-    if !judge::agents::holds(&standing, Over::Delete) {
-        return Ok(Frame::Forbidden);
-    }
     // The agent is read first for the tools it has, whose templates
     // are locked before any row is: the one order every making and
-    // removing of a tool keeps.
-    let Some(agent) = agents::by_reference(&mut tx, &frame.agent, false).await? else {
-        return Ok(Frame::NotFound);
-    };
-    let templates = tools::templates_of_agent(&mut tx, agent.id).await?;
-    tools::lock_all(&mut tx, &templates).await?;
-    let Some(agent) = agents::by_reference(&mut tx, &frame.agent, true).await? else {
-        return Ok(Frame::NotFound);
+    // removing of a tool keeps. An edit may give the agent a tool of
+    // one more template between that reading and the agent's row
+    // being locked, after which none can — a hold is a row that names
+    // the agent's — so the templates are read again under the row's
+    // lock, and a delete that finds one it did not lock lets
+    // everything go and begins again.
+    let (mut tx, standing, agent, templates) = loop {
+        let mut tx = daemon.store.begin().await?;
+        let Some(standing) = Standing::of(&mut tx, who.clone()).await? else {
+            return Ok(Frame::Forbidden);
+        };
+        if !judge::agents::holds(&standing, Over::Delete) {
+            return Ok(Frame::Forbidden);
+        }
+        let Some(agent) = agents::by_reference(&mut tx, &frame.agent, false).await? else {
+            return Ok(Frame::NotFound);
+        };
+        let templates = tools::templates_of_agent(&mut tx, agent.id).await?;
+        tools::lock_all(&mut tx, &templates).await?;
+        let Some(agent) = agents::by_reference(&mut tx, &frame.agent, true).await? else {
+            return Ok(Frame::NotFound);
+        };
+        let now = tools::templates_of_agent(&mut tx, agent.id).await?;
+        if now.iter().all(|template| templates.contains(template)) {
+            break (tx, standing, agent, templates);
+        }
     };
     let state = state(daemon, agent.id).await;
     if !judge::agents::over(&standing, Over::Delete, &agent, state) {
