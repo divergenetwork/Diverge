@@ -2,7 +2,7 @@
 
 use diverge_sdk::shared::Identity;
 
-use crate::judge::{Container, ToolRef, Who};
+use crate::judge::{Container, Who};
 use crate::store::{AccountId, AgentId, ToolId};
 
 /// A party that may listen for requests, as the daemon tells one from
@@ -17,10 +17,8 @@ pub enum Party {
     Admin(Identity),
     /// An agent, by its row.
     Agent(AgentId),
-    /// A standalone tool, by its row.
-    Standalone(ToolId),
-    /// A dependency tool, by its row.
-    Dependency(ToolId),
+    /// A tool, by its row.
+    Tool(ToolId),
 }
 
 impl Party {
@@ -31,8 +29,7 @@ impl Party {
             Who::Admin(identity) => Party::Admin(identity.clone()),
             Who::Container(declared) => match declared.container {
                 Container::Agent(id) => Party::Agent(id),
-                Container::Tool(ToolRef::Standalone(id)) => Party::Standalone(id),
-                Container::Tool(ToolRef::Dependency(id)) => Party::Dependency(id),
+                Container::Tool(id) => Party::Tool(id),
             },
         }
     }

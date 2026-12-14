@@ -34,7 +34,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 /// template the grants do not reach, or a destination they do not;
 /// `NoDestination`; `Held` for a destination volume that is held; else
 /// the tool's container deployed if it was down (see
-/// [`open_dependency`](crate::serve::files::open_dependency)), which
+/// [`open_tool`](crate::serve::files::open_tool)), which
 /// failing is the `Error`, the copy — through the provider when both
 /// ends run on it — and `Transferred`, the run held up while it is
 /// made.
@@ -63,7 +63,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Ar
     }
     scope.allowed().await;
     drop(conn);
-    let opened = match crate::serve::files::open_dependency(daemon, tool.id, diverge_sdk::daemon::lifecycle::Cause::Transfer).await {
+    let opened = match crate::serve::files::open_tool(daemon, tool.id, diverge_sdk::daemon::lifecycle::Cause::Transfer).await {
         Ok(opened) => opened,
         Err(StartError::Gone) => return Ok(Frame::NotFound),
         Err(error) => return Ok(Frame::Error(reply::failure(&error))),

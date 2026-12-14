@@ -1,6 +1,6 @@
 //! A transfer's destination, judged by its own grant.
 
-use diverge_sdk::daemon::grant::{agents, tools, standalone_tools, volumes};
+use diverge_sdk::daemon::grant::{agents, tools, volumes};
 use diverge_sdk::daemon::transfer::Destination;
 use sqlx::PgConnection;
 
@@ -24,9 +24,8 @@ pub enum Judged {
     Error(String),
 }
 
-/// A transfer lands by `upload` over the destination agent, tool,
-/// dependency template or volume — the grant an upload there would
-/// take. A dependency tool is judged by its template.
+/// A transfer lands by `upload` over the destination agent, tool
+/// or volume — the grant an upload there would take.
 pub async fn judged(conn: &mut PgConnection, daemon: &Daemon, standing: &Standing, destination: &Destination) -> Result<Judged, store::Error> {
     Ok(match destination {
         Destination::Agent { agent, .. } => {
@@ -37,17 +36,7 @@ pub async fn judged(conn: &mut PgConnection, daemon: &Daemon, standing: &Standin
             if judge::agents::over(standing, agents::Over::Upload, &record, state) { Judged::Allowed } else { Judged::Forbidden }
         }
         Destination::Tool { tool, .. } => {
-            let Some(tool) = serve::standalone_tools::resolve(conn, tool, false).await? else {
-                return Ok(Judged::NoDestination);
-            };
-            if serve::standalone_tools::reaches(conn, daemon, standing, standalone_tools::Over::Upload, &tool).await? {
-                Judged::Allowed
-            } else {
-                Judged::Forbidden
-            }
-        }
-        Destination::Dependency { dependency, .. } => {
-            let Some((tool, _)) = serve::tools::resolve(conn, daemon, dependency, false).await? else {
+            let Some((tool, _)) = serve::tools::resolve(conn, daemon, tool, false).await? else {
                 return Ok(Judged::NoDestination);
             };
             if serve::tools::reaches(conn, daemon, standing, tools::Over::Upload, &tool).await? {

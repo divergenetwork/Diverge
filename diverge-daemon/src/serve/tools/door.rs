@@ -47,7 +47,7 @@ pub async fn handle<A: files::Answer>(scope: ScopeHandle, tool: reference::Tool,
 /// 5. The door's `NoFrontend` or `NoApi` for a tool whose image
 ///    declares none, before anything is started.
 /// 6. The tool's container deployed if it was down (see
-///    [`files::open_dependency`]), which failing is the `Error`, and
+///    [`files::open_tool`]), which failing is the `Error`, and
 ///    `NotFound` for a tool gone since.
 /// 7. The request (see [`files::door`]), the run held up while it is
 ///    answered.
@@ -96,7 +96,7 @@ async fn serve<A: files::Answer>(scope: &ScopeHandle, tool: reference::Tool, hea
         }
     }
     // Rule 6.
-    let opened = match files::open_dependency(daemon, tool.id, door.cause()).await {
+    let opened = match files::open_tool(daemon, tool.id, door.cause()).await {
         Ok(opened) => opened,
         Err(StartError::Gone) => {
             reply::reply(scope, &A::not_found()).await;

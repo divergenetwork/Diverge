@@ -1364,9 +1364,7 @@ async fn on_record(store: &Store, key: Key) -> bool {
     };
     let found = match key {
         Key::Agent(id) => store::agents::by_id(&mut conn, id, false).await.map(|row| row.is_some()),
-        Key::Tool(id) => store::tools::by_id(&mut conn, id, false).await.map(|row| row.is_some()),
-        Key::Tool(id) => store::connected_standalone_tools::by_id(&mut conn, id, false).await.map(|row| row.is_some()),
-        Key::Tool(id) => store::tools::by_id(&mut conn, id, false).await.map(|row| row.is_some()),
+        Key::Tool(id) => store::tools::where_is(&mut conn, id).await.map(|row| row.is_some()),
     };
     found.unwrap_or(true)
 }

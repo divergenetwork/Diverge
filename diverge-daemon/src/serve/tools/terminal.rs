@@ -26,7 +26,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 /// `Forbidden` with no `exec` grant at all; `NotFound` for a tool that
 /// is none, or gone since; `Forbidden`
 /// for a tool the grants do not reach; else the tool's container
-/// deployed if it was down (see [`files::open_dependency`]), which
+/// deployed if it was down (see [`files::open_tool`]), which
 /// failing is the `Error`, and the terminal (see
 /// [`files::terminal`]), the run held up while it is open.
 async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<(), store::Error> {
@@ -50,7 +50,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Ar
         return Ok(());
     }
     scope.allowed().await;
-    let opened = match files::open_dependency(daemon, tool.id, diverge_sdk::daemon::lifecycle::Cause::Terminal).await {
+    let opened = match files::open_tool(daemon, tool.id, diverge_sdk::daemon::lifecycle::Cause::Terminal).await {
         Ok(opened) => opened,
         Err(StartError::Gone) => {
             reply::reply(scope, &Frame::NotFound).await;

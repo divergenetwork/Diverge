@@ -10,9 +10,8 @@ use sqlx::PgConnection;
 
 use super::table::Pick;
 use crate::containers::ToolKey;
-use crate::containers::effective::Effective;
 use crate::daemon::Daemon;
-use crate::store::{self, agents, tools, hash, tools, tools_templates};
+use crate::store::{self, agents, hash, tools};
 
 /// One exposure the records name: whose it is, through which door, at
 /// which path, and what it says of a provider. Nothing of it depends
@@ -51,36 +50,20 @@ pub(super) struct Wanted {
 /// to be counted. The rules, which are those of
 /// [`expose`](diverge_sdk::daemon::expose):
 ///
-/// 1. **Whose.** A standalone tool's are its template's entries, in
-///    order, and then its own, for as long as the tool is on record.
-///    A dependency tool's are its template's, and only while an agent
-///    is attached to it: while some agent's latest registration
-///    declares it. A standalone tool whose template is not live names
-///    none.
+/// 1. **Whose.** A tool's are its template's entries, in order, for
+///    as long as the tool is on record: while an agent has it,
+///    declared or listed, or a connect is open on it. Another daemon's
+///    tool exposes nothing here.
 /// 2. **The path.** The one the entry names; else the first
 ///    thirty-two characters of the hash of the door and of what names
-///    the tool once and for all: its template and its index, or, of a
-///    dependency tool, its template and its owner — the owning agent
+///    the tool once and for all: its template and its owner — the
+///    owning agent
 ///    by its template and its index, never its name, which changes.
 pub(super) async fn entries(conn: &mut PgConnection) -> Result<Vec<Entry>, store::Error> {
     let mut all = Vec::new();
-    // Rule 1: the standalone tools.
-    let templates = tools_templates::all(conn).await?;
-    for tool in tools::all(conn).await? {
-        let Some(template) = templates.iter().find(|template| template.id == tool.template) else {
-            continue;
-        };
-        let own = Effective::of_tool(&template.template, &tool).provider;
-        let named = json!({ "template": tool.template, "index": tool.index });
-        for entry in template.template.r#type.expose.iter().chain(&tool.expose) {
-            all.push(entry_of(tool.id, entry, own.clone(), &named)?);
-        }
-    }
-    // Rule 1: the dependency tools some agent declares.
-    let attachments = tools::attachments::all(conn).await?;
     let records = agents::all(conn).await?;
     for tool in tools::all(conn).await? {
-        if tool.declared.expose.is_empty() || !attachments.iter().any(|attachment| attachment.tool == tool.id) {
+        if tool.declared.expose.is_empty() {
             continue;
         }
         let owner = match tool.owner_agent {

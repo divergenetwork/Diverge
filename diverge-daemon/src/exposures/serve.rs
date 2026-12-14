@@ -209,7 +209,7 @@ async fn open(daemon: &Arc<Daemon>, tool: ToolKey, door: Door) -> Option<Opened>
             if !matches!(files::declares(daemon, &tool.declared.image, door).await, Ok(Ok(true))) {
                 return None;
             }
-            files::open_dependency(daemon, id, door.cause()).await.ok()
+            files::open_tool(daemon, id, door.cause()).await.ok()
         }
         _ => None,
     }

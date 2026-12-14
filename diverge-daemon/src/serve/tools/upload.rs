@@ -31,7 +31,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 /// template that is none, an owner it has no tool under, or a tool
 /// gone since; `Forbidden` for a tool the grants do not reach;
 /// else the tool's container deployed if it was down (see
-/// [`files::open_dependency`]), which failing is the `Error`, and
+/// [`files::open_tool`]), which failing is the `Error`, and
 /// every file asked for on its own channel and landed at the
 /// path, every parent made, and `Uploaded`; a file whose content ends
 /// in an error is the `Error`, files landed before it staying. The
@@ -57,7 +57,7 @@ async fn serve(scope: Arc<ScopeHandle>, frame: request::Frame, who: Who, daemon:
         return Ok(Frame::Forbidden);
     }
     scope.allowed().await;
-    let opened = match files::open_dependency(daemon, tool.id, diverge_sdk::daemon::lifecycle::Cause::Upload).await {
+    let opened = match files::open_tool(daemon, tool.id, diverge_sdk::daemon::lifecycle::Cause::Upload).await {
         Ok(opened) => opened,
         Err(StartError::Gone) => return Ok(Frame::NotFound),
         Err(error) => return Ok(Frame::Error(reply::failure(&error))),
