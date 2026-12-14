@@ -11,14 +11,15 @@ use crate::shared::permission::{self, Tags, Within};
 /// from them, since no grant of the daemon's own can say it, the
 /// actions held within `attached`, kind by kind, ordinary and
 /// tagging, which the daemon
-/// judges by what is attached to the container: see [`Attached`];
+/// judges by what has the container, or what it has: see [`Attached`];
 /// and the actions held within `self`, which it judges by which
 /// record the container is of: see [`Own`].
 /// `never_active` is a daemon grant of its own, its filter
 /// `{"active": "never"}`. Nothing is widened: a filter naming records
 /// reaches those records and nothing else, a filter of tags alone
-/// what the tags test reaches and nothing else, `attached` what is
-/// attached to the container and nothing else, and `never_active` the
+/// what the tags test reaches and nothing else, `attached` the agents
+/// that have the tool, or the tools the agent has, and nothing else,
+/// and `never_active` the
 /// agents that have never run and nothing else.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Converted {
@@ -60,23 +61,24 @@ pub struct Own {
 /// The actions a container's declaration holds within `attached`, one
 /// list for each kind the word is of. The rules:
 ///
-/// 1. **The other side of an attachment.** The word reaches the
-///    records attached to the container that holds the grant: for a
+/// 1. **The other side.** The word reaches the
+///    records on the other side from the container that holds the
+///    grant: for a
 ///    tool, the agents that have it, declared or listed; for an
 ///    agent, the tools it has, either way, another daemon's among
 ///    them.
-/// 4. **The templates of what is attached.** Over agent templates,
-///    the word reaches the template of every agent attached to the
-///    tool; over tool templates, the template of every tool attached
-///    to the agent. On its own side it reaches nothing,
-///    as rule 2 states.
 /// 2. **Nothing on its own side.** A tool that declares `attached`
 ///    over tools, and an agent that declares it over agents,
 ///    holds actions that reach nothing: the lists are kept as
-///    declared, and what is attached is the daemon's to read.
+///    declared, and who has what is the daemon's to read.
 /// 3. **Tagging the same way.** A tagging grant within `attached`
 ///    reaches what an ordinary one does, and is kept with the tags it
 ///    may touch: see [`Tagged`].
+/// 4. **The templates of the other side.** Over agent templates,
+///    the word reaches the template of every agent that has the
+///    tool; over tool templates, the template of every tool of this
+///    daemon the agent has. On its own side it reaches nothing,
+///    as rule 2 states.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Attached {
     /// Over agents.
