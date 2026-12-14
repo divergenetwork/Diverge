@@ -8,7 +8,6 @@ use diverge_sdk::daemon::template::Template;
 use diverge_sdk::shared::containers::dependencies;
 
 use crate::store::agents::Agent;
-use crate::store::tools::Tool;
 
 /// The provider and the mounts in effect for an agent or a standalone
 /// tool: what its container is started with, and what the record is

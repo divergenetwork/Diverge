@@ -1,6 +1,5 @@
 //! Listing agent templates, and keeping the list.
 
-use std::collections::HashMap;
 use std::future::Future;
 
 use diverge_sdk::daemon::grant::agents_templates::Over;
@@ -13,7 +12,6 @@ use crate::judge::{self, Standing, Who, filter};
 use crate::serve::stream::{self, Source};
 use crate::serve::reply;
 use crate::store::{self, agents_templates};
-use diverge_sdk::daemon::key;
 use super::in_use;
 
 /// Send the list and its changes, then finish the scope.

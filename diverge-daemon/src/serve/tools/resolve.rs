@@ -5,7 +5,7 @@ use std::sync::Arc;
 use diverge_sdk::daemon::reference;
 use sqlx::PgConnection;
 
-use crate::containers::{ToolKey, ToolRun};
+use crate::containers::ToolRun;
 use crate::daemon::Daemon;
 use crate::store::tools::Tool;
 use crate::store::{self, tools};

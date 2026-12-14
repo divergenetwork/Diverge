@@ -3,7 +3,6 @@
 use chrono::{DateTime, Utc};
 use diverge_sdk::daemon::creator::Creator;
 use diverge_sdk::daemon::endpoints::agents::templates::Template;
-use diverge_sdk::daemon::key;
 use diverge_sdk::daemon::endpoints::agents::templates::list::server::response::Listed;
 
 /// A live agent template row: the template whole, its id, its tags,

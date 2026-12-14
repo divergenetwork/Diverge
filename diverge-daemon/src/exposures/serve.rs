@@ -13,10 +13,10 @@ use diverge_sdk::shared::mcp::{self, attestation::Caller};
 use futures_util::StreamExt as _;
 use tokio::sync::{mpsc, watch};
 
-use crate::containers::{self, Door, Opened, ToolKey};
+use crate::containers::{Door, Opened, ToolKey};
 use crate::daemon::{Daemon, Kind};
 use crate::serve::files;
-use crate::store::{tools, tools_templates};
+use crate::store::tools;
 
 /// Hold one exposure: read every request the provider forwards on its
 /// scope and answer each on a task of its own, until the exposure is

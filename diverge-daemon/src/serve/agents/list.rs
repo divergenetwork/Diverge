@@ -1,12 +1,10 @@
 //! Listing agents, and keeping the list.
 
-use std::collections::HashMap;
 use std::future::Future;
 
 use diverge_sdk::daemon::endpoints::agents::list::client::request::{self, Filter};
 use diverge_sdk::daemon::endpoints::agents::list::server::response::{Agent, Frame};
 use diverge_sdk::daemon::grant::agents::Over;
-use diverge_sdk::daemon::key;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use super::Failure;

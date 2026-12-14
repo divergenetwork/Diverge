@@ -7,7 +7,7 @@ use diverge_sdk::daemon::lifecycle::Reason;
 use futures_util::future;
 
 use super::lifecycle::{self, End};
-use super::{AgentRun, ToolHandle, ToolKey, ToolRun, eager, tool_log};
+use super::{AgentRun, ToolHandle, ToolRun, eager, tool_log};
 use crate::daemon::{Daemon, Kind};
 use crate::store::{AgentId, ToolId, agents};
 

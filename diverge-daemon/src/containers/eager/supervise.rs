@@ -11,7 +11,7 @@ use super::{Outcome, State};
 use crate::containers::lifecycle::End;
 use crate::containers::{ToolKey, ToolRun, stop};
 use crate::daemon::Daemon;
-use crate::store::{ToolId, tools};
+use crate::store::tools;
 
 /// How long a supervisor waits after a start that failed before it
 /// tries again: long enough not to hammer a provider that is down,

@@ -24,7 +24,7 @@ use crate::daemon::{Daemon, Kind};
 use crate::serve::inner::{self, Checked, Mounted as Checks};
 use crate::store::agents;
 use crate::store::tools::{self, Tool};
-use crate::store::{self, AgentId, hash, tools_templates};
+use crate::store::{AgentId, hash, tools_templates};
 
 /// Deploy every template for the agent `answerer` answers for, whose
 /// container runs under `id` on the answerer's provider.
