@@ -217,7 +217,7 @@ The exchange is stated by `diverge-sdk-rs/src/shared/containers/dependencies/mod
 {{ dependencies }}
 ```
 
-A dependency template is defined by `diverge-sdk-rs/src/shared/containers/dependencies/template.rs`:
+A tool template is defined by `diverge-sdk-rs/src/shared/containers/dependencies/template.rs`:
 
 ```rust
 {{ template }}
