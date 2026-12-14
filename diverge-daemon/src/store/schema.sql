@@ -27,6 +27,11 @@ REVOKE ALL ON SCHEMA diverge FROM PUBLIC;
 --      attached a tool to every agent of one; a grant over agents that
 --      reached by the dependency templates they declared reaches by the
 --      tool templates they have;
+--    - a grant over compartments that reached by the two tool kinds
+--      1.0.3 had reaches by the one kind, `tool`; and one that named
+--      compartments one by one names those of them that are no 1.0.3
+--      tool's and no 1.0.3 tool template's — a grant left naming none
+--      is taken out whole, since a grant that names none reaches all;
 --    - an agent's declared permissions are emptied: its next start
 --      declares them anew;
 --    - a creator that is a 1.0.3 tool is the tool as this daemon names
@@ -88,6 +93,41 @@ BEGIN
             END AS granted
          ) AS reached
          WHERE NOT (given.granted ?| ARRAY['standalone_tools', 'standalone_tools_templates', 'connected_standalone_tools', 'dependency_tools'])
+    ), '[]'::jsonb);
+    -- A grant over compartments, narrowed to what this daemon names.
+    UPDATE diverge.roles AS role SET grants = COALESCE((
+        SELECT jsonb_agg(
+                   CASE
+                       WHEN fixed.kinds IS NOT NULL AND fixed.kept IS NOT NULL
+                       THEN jsonb_set(jsonb_set(given.granted, '{postgres_compartments,within,kinds}', fixed.kinds),
+                                      '{postgres_compartments,within,compartments}', fixed.kept)
+                       WHEN fixed.kinds IS NOT NULL
+                       THEN jsonb_set(given.granted, '{postgres_compartments,within,kinds}', fixed.kinds)
+                       WHEN fixed.kept IS NOT NULL
+                       THEN jsonb_set(given.granted, '{postgres_compartments,within,compartments}', fixed.kept)
+                       ELSE given.granted
+                   END ORDER BY given.place)
+          FROM jsonb_array_elements(role.grants) WITH ORDINALITY AS given(granted, place)
+         CROSS JOIN LATERAL (
+            SELECT CASE
+                WHEN jsonb_typeof(given.granted #> '{postgres_compartments,within}') = 'object'
+                THEN given.granted #> '{postgres_compartments,within}'
+            END AS within
+         ) AS had
+         CROSS JOIN LATERAL (
+            SELECT
+                (SELECT jsonb_agg(DISTINCT CASE
+                            WHEN kind.named IN ('"standalone_tool"'::jsonb, '"dependency_tool"'::jsonb) THEN '"tool"'::jsonb
+                            ELSE kind.named
+                        END)
+                   FROM jsonb_array_elements(had.within -> 'kinds') AS kind(named)) AS kinds,
+                (SELECT jsonb_agg(listed.named ORDER BY listed.place)
+                   FROM jsonb_array_elements(had.within -> 'compartments') WITH ORDINALITY AS listed(named, place)
+                  WHERE NOT COALESCE((listed.named -> 'instance') ?| ARRAY['tool', 'dependency'], false)
+                    AND COALESCE(listed.named #>> '{template,kind}', 'agent') NOT IN ('standalone_tool', 'dependency_tool')) AS kept,
+                COALESCE(jsonb_array_length(had.within -> 'compartments'), 0) AS listed
+         ) AS fixed
+         WHERE fixed.listed = 0 OR fixed.kept IS NOT NULL
     ), '[]'::jsonb);
     UPDATE diverge.agents SET permissions = '[]';
     FOR held IN
