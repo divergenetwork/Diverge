@@ -24,8 +24,6 @@
 pub mod accounts;
 pub mod agents;
 pub mod agents_templates;
-pub mod connected_standalone_tools;
-pub mod dependency_tools;
 pub mod events;
 pub mod identities;
 pub mod images;
@@ -33,6 +31,6 @@ pub mod daemons;
 pub mod providers;
 pub mod postgres_compartments;
 pub mod roles;
-pub mod standalone_tools;
-pub mod standalone_tools_templates;
+pub mod tools;
+pub mod tools_templates;
 pub mod volumes;

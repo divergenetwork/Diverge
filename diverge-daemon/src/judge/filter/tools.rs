@@ -1,18 +1,18 @@
-//! The dependency tools filter, as a test.
+//! The tools filter, as a test.
 
-use diverge_sdk::daemon::endpoints::dependency_tools::list::client::request::Filter;
-use diverge_sdk::daemon::endpoints::dependency_tools::list::server::response::{Attached, Run};
+use diverge_sdk::daemon::endpoints::tools::list::client::request::Filter;
+use diverge_sdk::daemon::endpoints::tools::list::server::response::{Attached, Run};
 use diverge_sdk::daemon::key;
 use diverge_sdk::daemon::reference;
 
-use crate::store::dependency_tools::DependencyTool;
+use crate::store::tools::Tool;
 
-/// What a dependency tool is, as a filter and a grant see it: its
+/// What a tool is, as a filter and a grant see it: its
 /// row, whose it is, the agents attached to it now, and its run, if
 /// its container is up.
 pub struct Facts<'a> {
     /// The row.
-    pub tool: &'a DependencyTool,
+    pub tool: &'a Tool,
     /// Whose it is, as the wire names it.
     pub owner: &'a key::Owner,
     /// The agents whose last registration declared it, in order.
@@ -65,8 +65,8 @@ pub fn owned_by(owner: &key::Owner, reference: &reference::Owner) -> bool {
 
 /// Whether `owner` is the one a listed tool's key names: an agent by
 /// its template and index, or nobody.
-fn owned(owner: &key::Owner, wanted: &diverge_sdk::shared::permission::dependency_tools::Owner) -> bool {
-    use diverge_sdk::shared::permission::dependency_tools::Owner;
+fn owned(owner: &key::Owner, wanted: &diverge_sdk::shared::permission::tools::Owner) -> bool {
+    use diverge_sdk::shared::permission::tools::Owner;
     match (owner, wanted) {
         (key::Owner::Agent(agent), Owner::Agent(key)) => agent.template == key.template && agent.index == key.index,
         (key::Owner::Template, Owner::Template) => true,

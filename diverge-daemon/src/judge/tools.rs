@@ -1,33 +1,33 @@
-//! Judging requests over dependency tools.
+//! Judging requests over tools.
 //!
 //! The shape of [`accounts`](super::accounts) less the making action,
-//! which a dependency tool has none of: an action over a tool is
+//! which a tool has none of: an action over a tool is
 //! allowed by a grant that holds it and whose `within` reaches the
 //! tool — `any`, or the family's list filter as
-//! [`filter::dependency_tools::test`] reads it, over the [`Facts`] of
+//! [`filter::tools::test`] reads it, over the [`Facts`] of
 //! the row, its owner, the agents attached to it and its run, which
 //! the caller knows — or, an agent's, by an action held within
 //! `attached` where the agent's latest registration declared the
 //! tool; a tagging action by a grant that holds it,
 //! reaches the tool, and covers every tag named.
 
-use diverge_sdk::daemon::endpoints::dependency_tools::list::client::request::Filter;
-use diverge_sdk::daemon::grant::dependency_tools::{Over, Permission};
+use diverge_sdk::daemon::endpoints::tools::list::client::request::Filter;
+use diverge_sdk::daemon::grant::tools::{Over, Permission};
 use diverge_sdk::daemon::grant::{Tagging, Within};
 
 use super::Standing;
-use super::filter::{self, dependency_tools::Facts};
+use super::filter::{self, tools::Facts};
 
-/// Whether the standing holds `action` over any dependency tool at
+/// Whether the standing holds `action` over any tool at
 /// all.
 pub fn holds(standing: &Standing, action: Over) -> bool {
     if standing.admin() {
         return true;
     }
-    standing.attached_dependency_tools_hold(action)
-        || standing.own_dependency_tools_hold(action)
+    standing.attached_tools_hold(action)
+        || standing.own_tools_hold(action)
         || standing
-            .dependency_tools()
+            .tools()
             .any(|permission| matches!(permission, Permission::Over { actions, .. } if actions.contains(&action)))
 }
 
@@ -37,9 +37,9 @@ pub fn over(standing: &Standing, action: Over, facts: &Facts<'_>) -> bool {
     if standing.admin() {
         return true;
     }
-    standing.attached_dependency_tool(action, facts.tool.id)
-        || standing.own_dependency_tool(action, facts.tool.id)
-        || standing.dependency_tools().any(|permission| match permission {
+    standing.attached_tool(action, facts.tool.id)
+        || standing.own_tool(action, facts.tool.id)
+        || standing.tools().any(|permission| match permission {
             Permission::Over { actions, within } => actions.contains(&action) && reaches(within, facts),
             Permission::Tags { .. } => false,
         })
@@ -51,10 +51,10 @@ pub fn holds_tagging(standing: &Standing, action: Tagging) -> bool {
     if standing.admin() {
         return true;
     }
-    standing.attached_dependency_tools_tagging_hold(action)
-        || standing.own_dependency_tools_tagging_hold(action)
+    standing.attached_tools_tagging_hold(action)
+        || standing.own_tools_tagging_hold(action)
         || standing
-            .dependency_tools()
+            .tools()
             .any(|permission| matches!(permission, Permission::Tags { actions, .. } if actions.contains(&action)))
 }
 
@@ -64,9 +64,9 @@ pub fn tagging(standing: &Standing, action: Tagging, facts: &Facts<'_>, tags: &[
     if standing.admin() {
         return true;
     }
-    standing.attached_dependency_tool_tagging(action, facts.tool.id, tags)
-        || standing.own_dependency_tool_tagging(action, facts.tool.id, tags)
-        || standing.dependency_tools().any(|permission| match permission {
+    standing.attached_tool_tagging(action, facts.tool.id, tags)
+        || standing.own_tool_tagging(action, facts.tool.id, tags)
+        || standing.tools().any(|permission| match permission {
             Permission::Tags {
                 actions,
                 within,
@@ -80,7 +80,7 @@ pub fn tagging(standing: &Standing, action: Tagging, facts: &Facts<'_>, tags: &[
 fn reaches(within: &Within<Filter>, facts: &Facts<'_>) -> bool {
     match within {
         Within::Any => true,
-        Within::Only(filter) => filter::dependency_tools::test(filter, facts),
+        Within::Only(filter) => filter::tools::test(filter, facts),
     }
 }
 

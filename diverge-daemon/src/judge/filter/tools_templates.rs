@@ -1,6 +1,6 @@
 //! The tool templates filter, as a test.
 
-use diverge_sdk::daemon::endpoints::standalone_tools::templates::list::client::request::Filter;
+use diverge_sdk::daemon::endpoints::tools::templates::list::client::request::Filter;
 
 use crate::store::tools_templates::Record;
 
