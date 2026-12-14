@@ -21,7 +21,7 @@ use crate::containers::mcp::Served;
 use crate::containers::start::Starting;
 use crate::containers::{AgentRun, Holding, Inflight, Key, StartError, ToolHandle, ToolKey, ToolRun, build, idle, lost, permissions, provider, pump_tool, undo_tool};
 use crate::daemon::{Daemon, Kind};
-use crate::judge::{Container, ToolRef};
+use crate::judge::Container;
 use crate::store::agents;
 use crate::store::tools::Tool;
 
@@ -118,7 +118,7 @@ async fn start(daemon: &Arc<Daemon>, tool: &Tool, mounted: Option<Mounted>, caus
     let Some(owner) = tool.owner(owner_agent.as_ref()) else {
         return Err(StartError::Gone);
     };
-    let sender = Creator::Tool(creator::Tool::Dependency {
+    let sender = Creator::Tool(creator::Tool {
         template: tool.template.clone(),
         owner: owner.clone(),
     });
@@ -157,7 +157,7 @@ async fn start(daemon: &Arc<Daemon>, tool: &Tool, mounted: Option<Mounted>, caus
             .map_err(StartError::mounts)?;
     }
     let container = build::dependency(&tool.template, owner.clone(), &tool.declared, limits, &mounts).await;
-    let attestation = attestation::Tool::Dependency {
+    let attestation = attestation::Tool {
         image: container.image.clone(),
         template: tool.template.clone(),
         owner,
@@ -170,7 +170,7 @@ async fn start(daemon: &Arc<Daemon>, tool: &Tool, mounted: Option<Mounted>, caus
             key: Key::Tool(key),
             caller: None,
             sender: sender.clone(),
-            container: Container::Tool(ToolRef::Dependency(tool.id)),
+            container: Container::Tool(tool.id),
             permissions: Mutex::new(Vec::new()),
             provider: identity.clone(),
             mounts: Arc::clone(&mounts),
@@ -233,7 +233,7 @@ async fn start(daemon: &Arc<Daemon>, tool: &Tool, mounted: Option<Mounted>, caus
             undo_tool(daemon, run, false).await;
             return Err(StartError::Run(crate::containers::start::unnamed(&id.name)));
         }
-        if let Err(error) = permissions::record(daemon, Container::Tool(ToolRef::Dependency(tool.id)), &permissions).await {
+        if let Err(error) = permissions::record(daemon, Container::Tool(tool.id), &permissions).await {
             undo_tool(daemon, run, false).await;
             return Err(error.into());
         }

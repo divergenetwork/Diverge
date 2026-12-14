@@ -68,17 +68,9 @@ pub async fn working(daemon: &Daemon, key: ToolKey, busy: bool) {
     daemon.live.set_busy(key, busy).await;
     if let Ok(mut conn) = daemon.store.acquire().await {
         let now = chrono::Utc::now();
-        let _ = match key {
-            id => crate::store::tools::set_active(&mut conn, id, now).await,
-            id => crate::store::connected_standalone_tools::set_active(&mut conn, id, now).await,
-            id => crate::store::tools::set_active(&mut conn, id, now).await,
-        };
+        let _ = crate::store::tools::set_active(&mut conn, key, now).await;
     }
-    daemon.live.changed(match key {
-        _ => crate::daemon::Kind::Tools,
-        _ => crate::daemon::Kind::Tools,
-        _ => crate::daemon::Kind::Tools,
-    });
+    daemon.live.changed(crate::daemon::Kind::Tools);
 }
 
 /// Rules 3 and 4: keep `item` — a notification, an error, a command.

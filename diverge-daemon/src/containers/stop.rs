@@ -9,7 +9,7 @@ use futures_util::future;
 use super::lifecycle::{self, End};
 use super::{AgentRun, ToolHandle, ToolKey, ToolRun, eager, tool_log};
 use crate::daemon::{Daemon, Kind};
-use crate::store::{AgentId, ToolId, agents, connected_standalone_tools as connected_records, tools as tool_records};
+use crate::store::{AgentId, ToolId, agents};
 
 /// Stop the agent's run, if one is up, as asked: the container is told
 /// to stop, and the pump hears the end.
@@ -178,24 +178,8 @@ async fn down_tool(daemon: &Daemon, run: Arc<ToolRun>) {
     run.ended.send_replace(true);
     run.mounts.stop().await;
     drop(run.agent.lock().await.take());
-    if let id = run.id
-        && let Ok(mut conn) = daemon.store.acquire().await
-    {
-        let _ = crate::store::tools::set_deployed(&mut conn, id, Utc::now()).await;
-    }
-    match (run.id, &run.dependency) {
-        (id, _) => {
-            if let Ok(mut conn) = daemon.store.acquire().await {
-                let _ = tool_records::set_deployed(&mut conn, id, &run.provider, Utc::now()).await;
-            }
-        }
-        (id, _) => {
-            if let Ok(mut conn) = daemon.store.acquire().await {
-                let _ = connected_records::set_deployed(&mut conn, id, Utc::now()).await;
-            }
-        }
-        // A dependency tool's was kept above.
-        (_, _) => {}
+    if let Ok(mut conn) = daemon.store.acquire().await {
+        let _ = crate::store::tools::set_deployed(&mut conn, run.id, Utc::now()).await;
     }
     daemon.live.release_holds(run.id).await;
     daemon.live.changed(Kind::Tools);
