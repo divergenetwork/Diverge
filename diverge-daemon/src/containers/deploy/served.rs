@@ -8,7 +8,7 @@ use tokio::sync::Mutex;
 
 use super::{Mounted, tool};
 use crate::containers::mcp::{Entry, Served};
-use crate::containers::{StartError, tools};
+use crate::containers::{StartError, serve_name, serve_name_connected, tools};
 use crate::daemon::Daemon;
 use crate::store::DependencyToolId;
 use crate::store::connected_standalone_tools::ConnectedTool;
@@ -63,7 +63,9 @@ enum Down {
 ///    start in a task of its own, one at a time per tool — and every
 ///    one is waited for before this answers.
 /// 4. **The first that fails is the error**, in the order the agent
-///    is served them: the name the agent is served it under, and the
+///    is served them: the name the agent is served it under — or,
+///    where it has none yet, having never run for this agent, what it
+///    is on record — and the
 ///    reason. Every other one that came up is left up, to its own
 ///    holds and its idle clock: nothing is stopped here.
 /// 5. **No start of the agent's is waited for.** A tool that mounts
@@ -81,6 +83,10 @@ enum Down {
 ///    exposure that is not open has failed, running or not: it is the
 ///    error, and nothing is deployed. The tool's own run is left as
 ///    it is.
+/// 8. **Every one that is up is named.** Once they were waited for,
+///    each served tool with no prefix yet whose run is live is named
+///    by it, in the order the agent is served them: rule 2 of
+///    [`Served`].
 pub async fn served(daemon: &Arc<Daemon>, served: &Mutex<Served>, mounted: &Mounted, causes: Causes) -> Result<(), (String, String)> {
     // Rule 2: read under the served lock, and acted on after it.
     let mut down = Vec::new();
@@ -88,12 +94,13 @@ pub async fn served(daemon: &Arc<Daemon>, served: &Mutex<Served>, mounted: &Moun
         let set = served.lock().await;
         for key in set.keys() {
             let one = match set.entry(key) {
-                Some(Entry::Attached { tool }) => Down::Attached(tool.clone()),
-                Some(Entry::Connected { tool }) => Down::Connected(tool.clone()),
-                Some(Entry::Own { id, .. }) | Some(Entry::Eager { id, .. }) | Some(Entry::Shared { id, .. }) => Down::Dependency(*id),
+                Some(Entry::Attached { tool }) => (serve_name(tool), Down::Attached(tool.clone())),
+                Some(Entry::Connected { tool }) => (serve_name_connected(tool), Down::Connected(tool.clone())),
+                Some(Entry::Own { id, template }) | Some(Entry::Eager { id, template }) | Some(Entry::Shared { id, template }) => (super::short(template), Down::Dependency(*id)),
                 None => continue,
             };
-            down.push((key, set.prefix(key).unwrap_or_default(), one));
+            let (on_record, one) = one;
+            down.push((key, set.prefix(key).unwrap_or(on_record), one));
         }
     }
     // Rule 7: before anything is deployed.
@@ -108,9 +115,6 @@ pub async fn served(daemon: &Arc<Daemon>, served: &Mutex<Served>, mounted: &Moun
             starting.push((name, one));
         }
     }
-    if starting.is_empty() {
-        return Ok(());
-    }
     // Rule 3.
     let started = future::join_all(starting.into_iter().map(|(name, one)| async move {
         let outcome = match one {
@@ -121,9 +125,22 @@ pub async fn served(daemon: &Arc<Daemon>, served: &Mutex<Served>, mounted: &Moun
         (name, outcome)
     }))
     .await;
-    // What the notifications relay keeps in step with: a served tool's
-    // run started.
-    served.lock().await.started();
+    // Rule 8, and what the notifications relay keeps in step with: a
+    // served tool's run started.
+    {
+        let keys = served.lock().await.keys();
+        let mut runs = Vec::new();
+        for key in keys {
+            if let Some(run) = daemon.live.tool_run(key).await {
+                runs.push((key, run));
+            }
+        }
+        let mut set = served.lock().await;
+        for (key, run) in &runs {
+            set.name(*key, &run.name);
+        }
+        set.started();
+    }
     // Rule 4.
     match started.into_iter().find_map(|(name, outcome)| outcome.err().map(|error| (name, error.to_string()))) {
         Some(failed) => Err(failed),

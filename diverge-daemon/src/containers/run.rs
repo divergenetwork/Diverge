@@ -734,6 +734,14 @@ pub struct ToolRun {
     pub attestation: attestation::Tool,
     /// The tool as a sender and a maker.
     pub sender: Creator,
+    /// The name its MCP server gives itself, folded: its
+    /// `serverInfo.name` as its run's id told it — a connected tool's
+    /// as the other daemon's connect told it — through
+    /// [`fold`](diverge_sdk::shared::mcp::prefix::fold). What an agent
+    /// it is served to has its tools named under: see
+    /// [`prefix`](super::mcp::prefix). Never empty on a run that is
+    /// live: a start whose server's name folds to nothing is undone.
+    pub name: String,
     /// The provider it runs on, or the daemon connection to its daemon
     /// goes through.
     pub provider: Identity,

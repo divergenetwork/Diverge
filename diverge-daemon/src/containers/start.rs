@@ -8,6 +8,7 @@ use std::time::Instant;
 
 use chrono::Utc;
 use diverge_sdk::shared::mcp::attestation;
+use diverge_sdk::shared::mcp::prefix::fold;
 use diverge_sdk::shared::relay::Relay;
 use diverge_sdk::daemon::agent_log::{self as log, Item};
 use diverge_sdk::daemon::lifecycle::Cause;
@@ -24,7 +25,7 @@ use super::effective::Effective;
 use super::fuse::Mounts;
 use super::lifecycle::{self, End};
 use super::mcp::Served;
-use super::{AgentRun, Gate, Holding, Inflight, activity, deploy, Key, StartError, ToolHandle, ToolKey, ToolRun, build, idle, lost, provider, pump, pump_tool, sender_of_agent, sender_of_connected, sender_of_tool, serve_name, serve_name_connected, eager, stop};
+use super::{AgentRun, Gate, Holding, Inflight, activity, deploy, Key, StartError, ToolHandle, ToolKey, ToolRun, build, idle, lost, provider, pump, pump_tool, sender_of_agent, sender_of_connected, sender_of_tool, eager, stop};
 use crate::daemon::{Daemon, Kind};
 use crate::daemons;
 use crate::containers::permissions;
@@ -223,12 +224,10 @@ async fn start_agent(daemon: &Arc<Daemon>, agent: &Agent, cause: Cause) -> Resul
     {
         let mut set = served.lock().await;
         for tool in attached {
-            let name = serve_name(&tool);
-            set.insert(tool, &name);
+            set.insert(tool);
         }
         for tool in connected {
-            let name = serve_name_connected(&tool);
-            set.insert_connected(tool, &name);
+            set.insert_connected(tool);
         }
     }
     let touched = watch::channel(Instant::now()).0;
@@ -411,7 +410,7 @@ async fn start_tool(daemon: &Arc<Daemon>, tool: &Tool, cause: Cause) -> Result<A
     daemon.exposures.green(ToolKey::Record(tool.id)).await.map_err(StartError::Exposure)?;
     let touched = watch::channel(Instant::now()).0;
     let template = &tool.template;
-    let (identity, container, handle, mounts, attestation, eager, stream, permissions, scopes, volumes) = {
+    let (identity, container, name, handle, mounts, attestation, eager, stream, permissions, scopes, volumes) = {
         let record = {
             let mut conn = daemon.store.acquire().await?;
             tools_templates::by_id(&mut conn, template, false)
@@ -473,7 +472,7 @@ async fn start_tool(daemon: &Arc<Daemon>, tool: &Tool, cause: Cause) -> Result<A
             match started {
                 Ok((id, handle, stream)) => {
                     let permissions = answerer.permissions.lock().await.clone();
-                    opened = Some((identity, id.id, handle, stream, permissions, Arc::clone(&answerer.scopes)));
+                    opened = Some((identity, id.id, id.name, handle, stream, permissions, Arc::clone(&answerer.scopes)));
                     break;
                 }
                 Err(error) => {
@@ -481,7 +480,7 @@ async fn start_tool(daemon: &Arc<Daemon>, tool: &Tool, cause: Cause) -> Result<A
                 }
             }
         }
-        let Some((identity, id, handle, stream, permissions, scopes)) = opened else {
+        let Some((identity, id, name, handle, stream, permissions, scopes)) = opened else {
             mounts.stop().await;
             return Err(StartError::Run(last));
         };
@@ -492,12 +491,13 @@ async fn start_tool(daemon: &Arc<Daemon>, tool: &Tool, cause: Cause) -> Result<A
             name: tool.name.clone(),
         };
         let eager = document.mode() == Mode::Eager;
-        (identity, Some(id), ToolHandle::Run(handle), mounts, attestation, eager, stream, permissions, scopes, effective.volumes())
+        (identity, Some(id), name, ToolHandle::Run(handle), mounts, attestation, eager, stream, permissions, scopes, effective.volumes())
     };
     let run = Arc::new(ToolRun {
         id: ToolKey::Record(tool.id),
         attestation,
         sender: sender_of_tool(tool),
+        name: fold(&name).unwrap_or_default(),
         provider: identity.clone(),
         container,
         handle,
@@ -522,7 +522,13 @@ async fn start_tool(daemon: &Arc<Daemon>, tool: &Tool, cause: Cause) -> Result<A
         ending: Mutex::new(None),
     });
     // From here a failure is the run's undoing: its container, its
-    // mounts and its `deployed`. What its program
+    // mounts and its `deployed`. A server whose name folds to nothing
+    // names no tool: there is nothing to serve it under.
+    if run.name.is_empty() {
+        stop::undo_tool(daemon, run, false).await;
+        return Err(StartError::Run(unnamed(&name)));
+    }
+    // What its program
     // declared it may ask of the daemon is kept on its row.
     let recorded = permissions::record(daemon, Container::Tool(ToolRef::Standalone(tool.id)), &permissions).await;
     if let Err(error) = recorded {
@@ -607,10 +613,12 @@ async fn start_connected(daemon: &Arc<Daemon>, tool: &ConnectedTool, cause: Caus
     };
     let identity = peer.provider.clone();
     let key = ToolKey::Connected(tool.id);
+    let name = connected.name().to_string();
     let run = Arc::new(ToolRun {
         id: key,
         attestation,
         sender: sender_of_connected(tool),
+        name: fold(&name).unwrap_or_default(),
         provider: identity.clone(),
         container: None,
         handle: ToolHandle::Connected(connected),
@@ -636,6 +644,12 @@ async fn start_connected(daemon: &Arc<Daemon>, tool: &ConnectedTool, cause: Caus
         log: daemon.live.tool_log(&daemon.store, key).await,
         ending: Mutex::new(None),
     });
+    // A server whose name folds to nothing names no tool: the other
+    // daemon told one this daemon can serve nothing under.
+    if run.name.is_empty() {
+        stop::undo_tool(daemon, run, false).await;
+        return Err(StartError::Run(unnamed(&name)));
+    }
     lifecycle::deployed(daemon.logs.clone(), run.id, Arc::clone(&run.log), run.epoch, identity, cause).await;
     // From here a failure is the run's undoing: its connect and its
     // `deployed`.
@@ -670,6 +684,11 @@ async fn start_connected(daemon: &Arc<Daemon>, tool: &ConnectedTool, cause: Caus
         }
     }
     Ok(run)
+}
+
+/// A start's refusal of a tool whose server's name folds to nothing.
+pub(super) fn unnamed(name: &str) -> String {
+    format!("the tool's server names itself `{name}`, which holds no letter or digit to name its tools by")
 }
 
 /// Why the other daemon's connect did not connect, in a start's words:

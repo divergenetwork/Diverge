@@ -114,6 +114,7 @@ async fn serve(scope: &Arc<ScopeHandle>, frame: request::Frame, who: Who, daemon
         &Frame::Connected {
             image: run.attestation.image().clone(),
             template,
+            name: run.name.clone(),
         },
     )
     .await;

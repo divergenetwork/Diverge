@@ -9,6 +9,7 @@ use diverge_sdk::daemon::creator::{self, Creator};
 use diverge_sdk::daemon::lifecycle::Cause;
 use diverge_sdk::provider::endpoints::containers::tools::run::client::{execute as tools_run, request as tools_request};
 use diverge_sdk::shared::mcp::attestation;
+use diverge_sdk::shared::mcp::prefix::fold;
 use tokio::sync::{Mutex, watch};
 
 use crate::containers::answerers::{Answerer, Registration};
@@ -200,6 +201,7 @@ async fn start(daemon: &Arc<Daemon>, tool: &DependencyTool, mounted: Option<Moun
             id: key,
             attestation: attestation.clone(),
             sender: sender.clone(),
+            name: fold(&id.name).unwrap_or_default(),
             provider: identity,
             container: Some(id.id),
             handle: ToolHandle::Run(handle),
@@ -224,7 +226,13 @@ async fn start(daemon: &Arc<Daemon>, tool: &DependencyTool, mounted: Option<Moun
             log: daemon.live.tool_log(&daemon.store, key).await,
             ending: Mutex::new(None),
         });
-        // From here a failure is the run's undoing.
+        // From here a failure is the run's undoing. A server whose
+        // name folds to nothing names no tool: there is nothing to
+        // serve it under.
+        if run.name.is_empty() {
+            undo_tool(daemon, run, false).await;
+            return Err(StartError::Run(crate::containers::start::unnamed(&id.name)));
+        }
         if let Err(error) = permissions::record(daemon, Container::Tool(ToolRef::Dependency(tool.id)), &permissions).await {
             undo_tool(daemon, run, false).await;
             return Err(error.into());

@@ -89,6 +89,9 @@ enum Next {
 /// 3. A start that left none: the exchange is answered that the
 ///    agent's container did not start. Nothing is started for it — a
 ///    container that is gone asks for nothing.
+///
+/// The run found, the tool is named by it where it has no prefix yet:
+/// rule 2 of [`Served`].
 pub async fn running(context: &Context, key: ToolKey) -> Result<Arc<ToolRun>, String> {
     let next = {
         let served = context.served.lock().await;
@@ -103,6 +106,7 @@ pub async fn running(context: &Context, key: ToolKey) -> Result<Arc<ToolRun>, St
         return Err("no tool is served under that prefix".to_string());
     }
     if let Some(run) = context.daemon.live.tool_run(key).await {
+        context.served.lock().await.name(key, &run.name);
         return Ok(run);
     }
     let run = match next {
@@ -123,7 +127,11 @@ pub async fn running(context: &Context, key: ToolKey) -> Result<Arc<ToolRun>, St
         Next::Attached(tool) => tools::use_tool(&context.daemon, &tool, context.cause).await.map_err(|error| error.to_string())?,
         Next::Connected(tool) => tools::use_connected(&context.daemon, &tool, context.cause).await.map_err(|error| error.to_string())?,
     };
-    context.served.lock().await.started();
+    {
+        let mut served = context.served.lock().await;
+        served.started();
+        served.name(key, &run.name);
+    }
     Ok(run)
 }
 

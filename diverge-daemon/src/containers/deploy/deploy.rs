@@ -177,15 +177,15 @@ pub async fn deploy(answerer: &Answerer, id: String, templates: Vec<Template>) -
     let mut served = answerer.served.lock().await;
     for tool in &tools {
         if tool.is_eager() {
-            served.insert_eager(tool.id, &tool.template, &short(&tool.template));
+            served.insert_eager(tool.id, &tool.template);
         } else if tool.own() {
             // A lazy tool of the agent's own: deployed above.
-            served.insert_own(tool.id, &tool.template, &short(&tool.template));
+            served.insert_own(tool.id, &tool.template);
         } else {
             // A lazy tool shared with other agents: served here, and
             // deployed by the agent's start as soon as this is
             // answered.
-            served.insert_shared(tool.id, &tool.template, &short(&tool.template));
+            served.insert_shared(tool.id, &tool.template);
         }
     }
     daemon.live.changed(Kind::DependencyTools);

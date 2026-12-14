@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use super::{Guard, ToolKey, serve_name, serve_name_connected};
+use super::{Guard, ToolKey};
 use crate::daemon::Daemon;
 use crate::store::connected_standalone_tools::ConnectedTool;
 use crate::store::tools::Tool;
@@ -12,7 +12,7 @@ use crate::store::AgentId;
 
 /// The tool is attached to every one of `agents` now — directly, or
 /// through their template: each one running has it served from this
-/// instant, under its name, and hears its tool list changed; one
+/// instant, under its server's name once its run is found up, and hears its tool list changed; one
 /// served it already keeps it as it was. One that holds its tools now
 /// — in setup, a message on its way, or active — holds the
 /// tool from this instant, as it holds every tool it is served: see
@@ -23,9 +23,14 @@ pub async fn attached(daemon: &Arc<Daemon>, tool: &Tool, agents: &[AgentId]) {
     let key = ToolKey::Record(tool.id);
     for agent in agents {
         if let Some(run) = daemon.live.agent_run(*agent).await {
-            let name = serve_name(tool);
             let mut holding = run.holding.held.lock().await;
-            run.served.lock().await.insert(tool.clone(), &name);
+            {
+                // Not named until its run is found up: the agent,
+                // told its list changed, lists again, which finds it.
+                let mut served = run.served.lock().await;
+                served.insert(tool.clone());
+                served.announce();
+            }
             held(daemon, &mut holding, key).await;
         }
     }
@@ -75,15 +80,18 @@ pub async fn detached(daemon: &Arc<Daemon>, tool: ToolKey, agents: &[AgentId], k
 
 /// The connected tool is attached to every one of `agents` now, as
 /// [`attached`] states for a standalone tool: served from this instant
-/// under its name, held by an agent that holds its tools, its connect
+/// under its server's name, held by an agent that holds its tools, its connect
 /// opened at the agent's next use of it, or before the next message
 /// is delivered to it.
 pub async fn attached_connected(daemon: &Arc<Daemon>, tool: &ConnectedTool, agents: &[AgentId]) {
     for agent in agents {
         if let Some(run) = daemon.live.agent_run(*agent).await {
-            let name = serve_name_connected(tool);
             let mut holding = run.holding.held.lock().await;
-            run.served.lock().await.insert_connected(tool.clone(), &name);
+            {
+                let mut served = run.served.lock().await;
+                served.insert_connected(tool.clone());
+                served.announce();
+            }
             held(daemon, &mut holding, ToolKey::Connected(tool.id)).await;
         }
     }
