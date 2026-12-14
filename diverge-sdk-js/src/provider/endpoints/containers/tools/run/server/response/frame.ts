@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { DecodeError, jsonOf, splitTag } from "../../../../../../../wire/decode.js";
 import { json, tagged } from "../../../../../../../wire/encode.js";
-import { Id } from "../../../../../../../shared/containers/response/id.js";
+import { Id } from "./id.js";
 import { VolumeFuseServed } from "../../../../../../../shared/containers/response/volume_fuse_served.js";
 import { VolumeHeld } from "../../../../../../../shared/containers/response/volume_held.js";
 import { VolumeMode } from "../../../../../../../shared/containers/response/volume_mode.js";
@@ -39,7 +39,7 @@ import { Error } from "../../../../../../../shared/error.js";
  * a time.
  */
 export const Frame = z.union([
-  /** The container's id. Tag `0`. Arrives once, whenever the provider has it. */
+  /** The container's id, and its MCP server's name. Tag `0`. Arrives once, whenever the provider has it: after the container's program registered, since the name is read then. See `Id`. */
   z.strictObject({ id: Id }),
   /** Refused: a volume it names is under a stat, a read, a write, a filetree, an edit or a delete. Tag `1`. */
   z.strictObject({ volume_held: VolumeHeld }),

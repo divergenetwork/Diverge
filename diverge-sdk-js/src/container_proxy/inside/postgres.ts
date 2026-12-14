@@ -172,17 +172,16 @@ function compartmentOf(registered: Request, scope: Scope): Compartment {
   switch (scope) {
     case "instance":
       if ("index" in registered) {
-        const index = registered.index;
-        return registered.kind === "agent"
-          ? { instance: { agent: { template, index } } }
-          : { instance: { tool: { template, index } } };
+        return { instance: { agent: { template, index: registered.index } } };
       }
-      if (registered.owner === "template") {
+      // Nobody's in particular has no compartment of its own, and
+      // another daemon's tool registers with that daemon.
+      if (registered.owner === "template" || "daemon" in registered.owner) {
         throw new RoleNameError("no_instance");
       }
       return {
         instance: {
-          dependency: {
+          tool: {
             template,
             owner: { agent: { template: registered.owner.agent.template, index: registered.owner.agent.index } },
           },
@@ -201,8 +200,9 @@ export type RoleNameErrorKind = "role" | "no_instance";
 /**
  * Why `roleName` has no name: `role`, the role is no role — see
  * `roleError`, the `RoleError` its `role` and its cause; or
- * `no_instance`, the `instance` scope of a dependency tool whose owner
- * is `template`, which runs for no one agent and has no `instance`.
+ * `no_instance`, the `instance` scope of a tool that is nobody's in
+ * particular, its owner `template`: it runs for no one agent, and has
+ * no `instance`.
  */
 export class RoleNameError extends Error {
   /** Which. */
@@ -212,7 +212,7 @@ export class RoleNameError extends Error {
 
   constructor(kind: RoleNameErrorKind, role?: RoleError) {
     super(
-      role !== undefined ? role.message : "a dependency tool whose owner is `template` has no `instance` scope",
+      role !== undefined ? role.message : "a tool whose owner is `template` has no `instance` scope",
       role === undefined ? undefined : { cause: role },
     );
     this.name = "RoleNameError";
