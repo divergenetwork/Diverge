@@ -99,10 +99,8 @@ permission, in exactly one of the following shapes.
 | `postgres` | the one thing: `get`, `list` | | no | |
 | `events` | the one thing: `list` | | no | |
 
-- **Fifteen kinds.** No other name is a kind. The names
-  `standalone_tools`, `standalone_tools_templates`,
-  `connected_standalone_tools` and `dependency_tools` are not kinds,
-  and an object whose one member bears one of them is no grant.
+- **Fifteen kinds.** No other name is a kind, and an object whose
+  one member bears another name is no grant.
 - **The shapes of a kind.** A kind has the making shape where the
   table states a making action, the tagging shape where the table
   states `yes`, and the shape over what exists where the table states
