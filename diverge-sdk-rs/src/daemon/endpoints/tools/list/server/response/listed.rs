@@ -24,9 +24,11 @@ use crate::daemon::endpoints::tools::templates::Shown;
 /// A tool an agent's record lists from another daemon is listed here
 /// as well, its owner that daemon. This daemon knows what its agents'
 /// records say of it and what it routed into it, and nothing of what
-/// it is made from: its `mode`, its `scope`, its `template`, its
-/// `run`, its `permissions` and its `exposures` are absent, and it
-/// carries no tags. It is `deployed` while this daemon's connect to
+/// it is made from: its `mode`, its `template`, its `run`, its
+/// `permissions` and its `exposures` are absent, and it carries no
+/// tags. Its `scope` is what the listing says: `instance` where the
+/// listing names the agent that owns the tool there, `template` where
+/// it names none. It is `deployed` while this daemon's connect to
 /// it is open.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
@@ -47,8 +49,9 @@ pub struct Listed {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mode: Option<Mode>,
     /// How far the tool is shared, as its image's `scope` says: one
-    /// per agent, or one for all. See [`Scope`]. Absent for another
-    /// daemon's tool.
+    /// per agent, or one for all. See [`Scope`]. Another daemon's tool
+    /// has the scope its listing says: `instance` where the listing
+    /// names its owning agent there, `template` where it names none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scope: Option<Scope>,
     /// When the tool was made: by the first registration that declared
