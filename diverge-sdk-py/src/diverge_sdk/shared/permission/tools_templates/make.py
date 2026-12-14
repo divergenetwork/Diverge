@@ -1,4 +1,4 @@
-"""What brings tool templates into being."""
+"""What brings a tool template into being."""
 
 from __future__ import annotations
 
@@ -11,4 +11,4 @@ Make = Literal["create"]
 which a grant holds or does not and judges by nothing else. Snake case
 on the wire: `"create"`.
 
-- `create`: Make a tool template, as `standalone_tools.templates.create` does."""
+- `create`: Make a tool template, as `tools.templates.create` does."""
