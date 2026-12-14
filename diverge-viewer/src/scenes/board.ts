@@ -19,7 +19,7 @@ import { notice } from "../lib/notice";
 import { Sheet, type Tab, tabsOf } from "../sheet/sheet";
 import { names } from "../world/link";
 import { follow } from "../world/live";
-import { accountKey, agentKey, daemonKey, type Entity, type Kind, type Model, model, providerKey, providerLive, toolKey, volumeKey } from "../world/model";
+import { accountKey, agentKey, daemonKey, type Entity, formOf, type Kind, type Model, model, providerKey, providerLive, toolKey, volumeKey } from "../world/model";
 import { mountsOf } from "../world/mounts";
 import type { Snapshot } from "../world/snapshot";
 import type { Watching } from "../world/watch";
@@ -407,7 +407,7 @@ export class Board extends Phaser.Scene {
 
   /** Rule 3: the outliner's counts, as the world has them; rule 8: the outliner's nodes. */
   private count(read: Snapshot, made: Model) {
-    this.say(OUTLINE, made.entities.map((e) => ({ key: e.key, kind: e.kind, label: e.label, bright: this.bright.get(e.key) === true })) satisfies Outline);
+    this.say(OUTLINE, made.entities.map((e) => ({ key: e.key, kind: e.kind, form: formOf(e), label: e.label, bright: this.bright.get(e.key) === true })) satisfies Outline);
     const counts: Counts = { account: 0, agent: 0, tool: 0, volume: 0, provider: 0, daemon: 0, call: 0, attachment: 0, creator: 0 };
     for (const e of made.entities) counts[e.kind]++;
     for (const e of this.edges) counts[e.type]++;
@@ -495,7 +495,7 @@ export class Board extends Phaser.Scene {
     if (!node || !this.here) return;
     this.selected = entity.key;
     this.say(SELECTED, entity.key);
-    this.here.show(entity.kind, node.image.x, node.image.y);
+    this.here.show(formOf(entity), node.image.x, node.image.y);
     this.refocus();
     // Whatever selected it — a click on it, or its row in the outliner
     // — the view glides to it.

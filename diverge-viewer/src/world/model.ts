@@ -28,9 +28,46 @@ export type Files =
  * daemon's `line` is the sheet's second line, where no log names it: a
  * provider's direction and where the daemon stands with it, a
  * daemon's account there and whether the daemon is connected to it. A
- * daemon's `daemon` is its record's ID: the hop a route to it takes.
+ * daemon's `daemon` is its record's ID: the hop a route to it takes. A
+ * tool's `owner` is whose it is, which decides the shape it is drawn
+ * in (`formOf`).
  */
-export type Entity = { key: string; kind: Kind; label: string; detail: string; agent?: { template: string; index: number }; subject?: Subject; files?: Files; frontend?: Frontend; live?: Live; line?: string; daemon?: { id: string }; capacity?: Capacity };
+export type Entity = { key: string; kind: Kind; label: string; detail: string; agent?: { template: string; index: number }; owner?: daemon.key.Owner; subject?: Subject; files?: Files; frontend?: Frontend; live?: Live; line?: string; daemon?: { id: string }; capacity?: Capacity };
+
+/**
+ * The shape an entity is drawn in: its kind, for everything but a
+ * tool; for a tool, one of three, by whose it is.
+ */
+export type Form = Exclude<Kind, "tool"> | "template_tool" | "agent_tool" | "daemon_tool";
+
+/**
+ * An entity's form.
+ *
+ * The rules:
+ *
+ * 1. Everything but a tool is drawn as its kind.
+ * 2. A tool is still one kind — one chip, one section, one column, one
+ *    colour — and only its shape goes by its owner: nobody's in
+ *    particular (`template`), `template_tool`; one agent's own,
+ *    `agent_tool`; another daemon's, `daemon_tool`.
+ * 3. A tool's owner is part of what names it, so its form never
+ *    changes for its life. A tool known only from an event carries the
+ *    owner its party names, and is formed the same way.
+ */
+export function formOf(entity: Pick<Entity, "kind" | "owner">): Form {
+  // Rule 1.
+  if (entity.kind !== "tool") return entity.kind;
+  // Rule 2.
+  const owner = entity.owner;
+  if (owner === undefined || owner === "template") return "template_tool";
+  return away(owner) ? "daemon_tool" : "agent_tool";
+}
+
+/** The kind a form is of: a tool's three forms are the one kind. */
+export const kindOf = (form: Form): Kind => (form === "template_tool" || form === "agent_tool" || form === "daemon_tool" ? "tool" : form);
+
+/** The form a kind is shown by where one mark stands for the whole kind — a chip, a section's head: a tool's is the one nobody in particular owns. */
+export const kindForm = (kind: Kind): Form => (kind === "tool" ? "template_tool" : kind);
 
 /**
  * A provider's capacity, as its list has it now: whether the daemon
@@ -163,7 +200,7 @@ function partyEntity(party: Party): Entity {
         agent: { template: party.template, index: party.index },
       };
     case "tool":
-      return { key: toolAt(party), kind: "tool", label: brief(party.template), detail: `${party.template} · ${whose(party.owner)}` };
+      return { key: toolAt(party), kind: "tool", label: brief(party.template), detail: `${party.template} · ${whose(party.owner)}`, owner: party.owner };
   }
 }
 
@@ -183,6 +220,7 @@ function partyEntity(party: Party): Entity {
  * 3. A tool of this daemon has files — its container's — and, where
  *    its image declares one, a frontend. Another daemon's has neither:
  *    its image, its files and its container are that daemon's.
+ * 4. It carries its owner, which its shape goes by (`formOf`).
  */
 function toolEntity(snapshot: Snapshot, tool: Tool): Entity {
   const reference = { template: tool.id, owner: ownerRef(tool.owner) };
@@ -192,10 +230,10 @@ function toolEntity(snapshot: Snapshot, tool: Tool): Entity {
   // Rule 2.
   const subject: Subject = { type: "tool", ...reference };
   const detail = `${label} — ${tool.id} · ${whose(tool.owner)}`;
-  if (away(tool.owner)) return { key: toolKey(tool), kind: "tool", label, detail, subject };
+  if (away(tool.owner)) return { key: toolKey(tool), kind: "tool", label, detail, owner: tool.owner, subject };
   // Rule 3.
   const frontend = image !== undefined && snapshot.frontends.has(image.digest) ? { tool: reference } : undefined;
-  return { key: toolKey(tool), kind: "tool", label, detail, subject, files: { tool: reference }, frontend };
+  return { key: toolKey(tool), kind: "tool", label, detail, owner: tool.owner, subject, files: { tool: reference }, frontend };
 }
 
 /** Where the daemon stands with a provider, in a word or two. */
