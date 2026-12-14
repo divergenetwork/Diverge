@@ -22,10 +22,11 @@ use crate::daemon::reference;
 /// provider's
 /// [`volumes::write`](crate::provider::endpoints::volumes::write)
 /// writes it: one a running container has, or another download, upload
-/// or transfer is on, is the transfer's `Held`. A tool is
-/// written only while it runs: one that does not is the transfer's
-/// `NoDestination`, and nothing is started for it. Another daemon's
-/// tool is no destination: its container is that daemon's.
+/// or transfer is on, is the transfer's `Held`. An agent or a tool
+/// that is not running is started for the transfer, and held up until
+/// it finishes. Another daemon's
+/// tool is no destination: its container is that daemon's, and naming
+/// one is the transfer's `NoDestination`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[serde(untagged, deny_unknown_fields)]
@@ -38,7 +39,7 @@ pub enum Destination {
         /// least one, each a name.
         path: Vec<String>,
     },
-    /// A path in a tool's container, while it runs.
+    /// A path in a tool's container.
     Tool {
         /// The tool: see [`reference::Tool`].
         tool: reference::Tool,
