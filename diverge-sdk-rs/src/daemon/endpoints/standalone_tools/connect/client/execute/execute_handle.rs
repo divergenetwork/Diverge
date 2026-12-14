@@ -45,6 +45,7 @@ pub struct ExecuteHandle {
     main: Mutex<crate::wire::credit::Receiver>,
     image: Image,
     template: String,
+    name: String,
 }
 
 /// One channel request of this scope, as its bytes.
@@ -55,13 +56,14 @@ fn payload(frame: &channel_request::Frame) -> Result<Vec<u8>, serde_json::Error>
 }
 
 impl ExecuteHandle {
-    pub(super) fn new(handle: Handle, scope: u32, main: crate::wire::credit::Receiver, image: Image, template: String) -> Self {
+    pub(super) fn new(handle: Handle, scope: u32, main: crate::wire::credit::Receiver, image: Image, template: String, name: String) -> Self {
         ExecuteHandle {
             handle,
             scope,
             main: Mutex::new(main),
             image,
             template,
+            name,
         }
     }
 
@@ -76,6 +78,13 @@ impl ExecuteHandle {
     /// it on the connect: likewise attested.
     pub fn template(&self) -> &str {
         &self.template
+    }
+
+    /// The name the tool's MCP server gives itself, as the daemon told
+    /// it on the connect: what a connecting daemon merges the tool's
+    /// list under, folded.
+    pub fn name(&self) -> &str {
+        &self.name
     }
 
     /// The scope's number, as this end minted it.

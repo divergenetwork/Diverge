@@ -26,11 +26,14 @@ use crate::wire::encode::{Encode, Writer};
 ///
 /// What the connecting daemon cannot see of the tool, since the
 /// daemon that answers ran its container and the connecting daemon
-/// did not: the image the container was made from, and the template
-/// the tool was made from. The connecting daemon attests both on
+/// did not: the image the container was made from, the template
+/// the tool was made from, and the name the tool's MCP server gives
+/// itself. The connecting daemon attests the first two on
 /// everything the tool answers its agents, as its own `connected`
 /// stamp — see [`attestation`](crate::shared::mcp::attestation) —
-/// in place of whatever the answering daemon stamped.
+/// in place of whatever the answering daemon stamped, and merges the
+/// tool's list into its agents' under the third, folded: see
+/// [`fold`](crate::shared::mcp::prefix::fold).
 ///
 /// # A finish with nothing is an answer
 ///
@@ -54,7 +57,7 @@ use crate::wire::encode::{Encode, Writer};
 /// # As JSON
 ///
 /// For a client that prints what the daemon answered: the variant,
-/// snake case, over its payload — `{"connected":{"image":…,"template":…}}`,
+/// snake case, over its payload — `{"connected":{"image":…,"template":…,"name":…}}`,
 /// `{"error":…}` — and a bare variant the string alone —
 /// `"not_found"`. The wire is the tag byte and the payload, never
 /// this.
@@ -63,12 +66,16 @@ use crate::wire::encode::{Encode, Writer};
 #[serde(rename_all = "snake_case")]
 pub enum Frame {
     /// The tool is connected: its container runs, and its channels
-    /// answer. Tag `0`, once, first, then `{"image":…,"template":…}`.
+    /// answer. Tag `0`, once, first, then
+    /// `{"image":…,"template":…,"name":…}`.
     Connected {
         /// The image the tool's container was made from.
         image: Image,
         /// The template the tool was made from, by id.
         template: String,
+        /// The name the tool's MCP server gives itself: its
+        /// `serverInfo.name`, as the tool's run told it.
+        name: String,
     },
     /// No tool of the caller's is the one named; nothing changed. Tag
     /// `1`.
@@ -105,9 +112,9 @@ impl Encode for Frame {
     // called `Error`, so the associated type is ambiguous by that name.
     fn encode(&self, out: &mut Writer<'_>) -> Result<(), serde_json::Error> {
         match self {
-            Frame::Connected { image, template } => {
+            Frame::Connected { image, template, name } => {
                 out.extend_from_slice(&[CONNECTED]);
-                serde_json::to_writer(out, &Connected { image, template })
+                serde_json::to_writer(out, &Connected { image, template, name })
             }
             Frame::NotFound => {
                 out.extend_from_slice(&[NOT_FOUND]);
@@ -133,10 +140,11 @@ impl Decode<'_> for Frame {
     fn decode(bytes: &[u8]) -> Result<Self, FrameError> {
         let (tag, rest) = bytes.split_first().ok_or(FrameError::Empty)?;
         match *tag {
-            CONNECTED => serde_json::from_slice::<Connected<Image, String>>(rest)
+            CONNECTED => serde_json::from_slice::<Connected<Image, String, String>>(rest)
                 .map(|told| Frame::Connected {
                     image: told.image,
                     template: told.template,
+                    name: told.name,
                 })
                 .map_err(FrameError::Connected),
             NOT_FOUND => Ok(Frame::NotFound),
@@ -151,11 +159,13 @@ impl Decode<'_> for Frame {
 /// wire, written from the frame's borrowed members and read into
 /// owned ones.
 #[derive(Serialize, Deserialize)]
-struct Connected<I, T> {
+struct Connected<I, T, N> {
     /// The image.
     image: I,
     /// The template, by id.
     template: T,
+    /// The server's name.
+    name: N,
 }
 
 /// A connect response frame that could not be read.

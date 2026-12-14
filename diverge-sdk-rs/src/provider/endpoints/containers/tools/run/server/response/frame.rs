@@ -4,8 +4,9 @@ use std::fmt;
 
 use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
+use super::Id;
 use crate::shared::containers::response::{
-    Id, VolumeFuseServed, VolumeHeld, VolumeMode, VolumeMountUnsupported, VolumeMounted,
+    VolumeFuseServed, VolumeHeld, VolumeMode, VolumeMountUnsupported, VolumeMounted,
 };
 use crate::shared::error::Error;
 
@@ -89,9 +90,11 @@ use crate::shared::error::Error;
 /// out, one exchange at a time.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Frame {
-    /// The container's id. Tag `0`.
+    /// The container's id, and its MCP server's name. Tag `0`.
     ///
-    /// Arrives once, whenever the provider has it. See [`Id`].
+    /// Arrives once, whenever the provider has it: after the
+    /// container's program registered, since the name is read then.
+    /// See [`Id`].
     Id(Id),
     /// The run was refused: a volume it names is under a stat, a
     /// read, a write, a filetree, an edit or a delete. Tag `1`.

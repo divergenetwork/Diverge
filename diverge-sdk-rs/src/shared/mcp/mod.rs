@@ -92,5 +92,6 @@ pub mod close_session;
 pub mod list_resources;
 pub mod list_tools;
 pub mod notifications;
+pub mod prefix;
 pub mod read_resource;
 pub mod session;

@@ -13,7 +13,8 @@ use crate::wire::frame;
 
 /// Open a connect on `handle` and read the daemon's one answer: the
 /// [`ExecuteHandle`] when the tool is connected — holding what the
-/// daemon told of the tool, its image and its template — else why it
+/// daemon told of the tool, its image, its template and its server's
+/// name — else why it
 /// is not.
 /// The scope's request stream is dropped unread: the daemon opens no
 /// channel of its own on a connect.
@@ -28,13 +29,13 @@ pub async fn execute(handle: &Handle, request: &request::Frame) -> Result<Execut
         frame::server::ServerFrame::ResponseFinish { .. } => return Err(ExecuteError::Unanswered),
         _ => return Err(ExecuteError::Misrouted),
     };
-    let (image, template) = match response::Frame::decode(payload).map_err(ExecuteError::Response)? {
-        response::Frame::Connected { image, template } => (image, template),
+    let (image, template, name) = match response::Frame::decode(payload).map_err(ExecuteError::Response)? {
+        response::Frame::Connected { image, template, name } => (image, template, name),
         response::Frame::NotFound => return Err(ExecuteError::NotFound),
         response::Frame::Forbidden => return Err(ExecuteError::Forbidden),
         response::Frame::Error(error) => return Err(ExecuteError::Daemon(error)),
     };
-    Ok(ExecuteHandle::new(handle.clone(), scope.scope, scope.response_receiver, image, template))
+    Ok(ExecuteHandle::new(handle.clone(), scope.scope, scope.response_receiver, image, template, name))
 }
 
 /// A connect that did not connect.
