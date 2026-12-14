@@ -72,14 +72,14 @@ impl RemoteTool {
 const SELECT: &str = "SELECT id, template, daemon, route, remote_agent, last_deployed, last_active, created, creator FROM diverge.tools WHERE scope = 'remote'";
 
 /// Every remote tool, in the order they were made.
-pub async fn all(conn: &mut PgConnection) -> Result<Vec<RemoteTool>, Error> {
+pub async fn remote_all(conn: &mut PgConnection) -> Result<Vec<RemoteTool>, Error> {
     let rows = sqlx::query(sqlx::AssertSqlSafe(format!("{SELECT} ORDER BY created, id"))).fetch_all(&mut *conn).await?;
     rows.iter().map(tool).collect()
 }
 
 /// The remote tool with the id; `None` for no row, and for a tool of
 /// this daemon.
-pub async fn by_id(conn: &mut PgConnection, id: ToolId) -> Result<Option<RemoteTool>, Error> {
+pub async fn remote_by_id(conn: &mut PgConnection, id: ToolId) -> Result<Option<RemoteTool>, Error> {
     let row = sqlx::query(sqlx::AssertSqlSafe(format!("{SELECT} AND id = $1")))
         .bind(id.0)
         .fetch_optional(&mut *conn)
@@ -88,7 +88,7 @@ pub async fn by_id(conn: &mut PgConnection, id: ToolId) -> Result<Option<RemoteT
 }
 
 /// The remote tool of the template at the place, if there is one.
-pub async fn by_place(conn: &mut PgConnection, template: &str, remote: &Remote) -> Result<Option<RemoteTool>, Error> {
+pub async fn remote_by_place(conn: &mut PgConnection, template: &str, remote: &Remote) -> Result<Option<RemoteTool>, Error> {
     let row = sqlx::query(sqlx::AssertSqlSafe(format!(
         "{SELECT} AND template = $1 AND daemon = $2 AND route = $3 AND remote_agent IS NOT DISTINCT FROM $4"
     )))
@@ -101,9 +101,18 @@ pub async fn by_place(conn: &mut PgConnection, template: &str, remote: &Remote) 
     row.as_ref().map(tool).transpose()
 }
 
+/// Every remote tool of the template, wherever it is.
+pub async fn remote_of_template(conn: &mut PgConnection, template: &str) -> Result<Vec<RemoteTool>, Error> {
+    let rows = sqlx::query(sqlx::AssertSqlSafe(format!("{SELECT} AND template = $1 ORDER BY created, id FOR UPDATE")))
+        .bind(template)
+        .fetch_all(&mut *conn)
+        .await?;
+    rows.iter().map(tool).collect()
+}
+
 /// Every remote tool on the daemon record: what keeps the record from
 /// being deleted.
-pub async fn of_daemon(conn: &mut PgConnection, daemon: DaemonId) -> Result<Vec<RemoteTool>, Error> {
+pub async fn remote_of_daemon(conn: &mut PgConnection, daemon: DaemonId) -> Result<Vec<RemoteTool>, Error> {
     let rows = sqlx::query(sqlx::AssertSqlSafe(format!("{SELECT} AND daemon = $1 ORDER BY created, id")))
         .bind(signed(daemon))
         .fetch_all(&mut *conn)
@@ -114,8 +123,8 @@ pub async fn of_daemon(conn: &mut PgConnection, daemon: DaemonId) -> Result<Vec<
 /// The remote tool of the template at the place, found, or made now
 /// by `creator`. The template's lock is the caller's to hold: see
 /// [`lock`](super::lock).
-pub async fn find_or_create(conn: &mut PgConnection, template: &str, remote: &Remote, creator: &Creator) -> Result<RemoteTool, Error> {
-    if let Some(found) = by_place(conn, template, remote).await? {
+pub async fn remote_find_or_create(conn: &mut PgConnection, template: &str, remote: &Remote, creator: &Creator) -> Result<RemoteTool, Error> {
+    if let Some(found) = remote_by_place(conn, template, remote).await? {
         return Ok(found);
     }
     sqlx::query(
@@ -129,7 +138,7 @@ pub async fn find_or_create(conn: &mut PgConnection, template: &str, remote: &Re
     .bind(Json(creator))
     .execute(&mut *conn)
     .await?;
-    by_place(conn, template, remote)
+    remote_by_place(conn, template, remote)
         .await?
         .ok_or_else(|| Error::Json(serde::de::Error::custom("the remote tool made is not there")))
 }

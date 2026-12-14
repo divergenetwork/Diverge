@@ -26,7 +26,7 @@
 //! is what an account may do, read fresh for every request; [`tags`]
 //! is the one way a set of tags is kept; the ids are [`AccountId`],
 //! [`RoleId`], [`AgentId`], [`ToolId`], [`ConnectedToolId`] and
-//! [`DependencyToolId`], so
+//! [`ToolId`], so
 //! that an
 //! id of one kind is never handed to a query of another.
 //!
