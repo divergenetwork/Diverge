@@ -308,7 +308,7 @@ diverge provider expose port set 15080
   to the public. Port 80 may need elevated rights on some systems.
 - `enable` on an already enabled provider changes nothing.
 - Enabling it exposes nothing by itself: it only lets the provider serve what is exposed through it. A tool
-  is exposed by an `expose` list on its template, on the tool, or on a dependency template: see
+  is exposed by an `expose` list on its tool template: see
   `diverge-tools`.
 - The provider removes any `diverge.network` header the outside caller sent and hands each request to the
   daemon that exposed the tool. That daemon marks the caller `public` and sends the request to the tool,
@@ -753,6 +753,33 @@ diverge update --skip-updating-skills --os linux --arch aarch64   # for another 
 - **Postgres compartments from 1.0.2 are not carried over.** From 1.0.3 a compartment is a database of
   its own; after the update each compartment starts as a new, empty database. What a 1.0.2 compartment
   held is left where it was and nothing reads it.
+- **From 1.0.3 to 1.0.4, tools change shape, and the daemon's first start after the update carries that
+  through once.** 1.0.4 has one family of tools (`diverge run tools …`, see `diverge-tools`); the
+  standalone, dependency and connected tool families are gone. What the first start does:
+  - **Kept:** agents, agent templates, accounts, roles, provider records and remote daemon records. The
+    host's identities are not touched by this change: nobody has to sign in again.
+  - **Dropped:** every tool record of all three old families, every tool template, what was attached to
+    agents and to agent templates, and the event graph (`events list` starts empty).
+  - **Roles lose their grants of the removed kinds** (`standalone_tools`, `standalone_tools_templates`,
+    `connected_standalone_tools`, `dependency_tools`) and the `attach` action over `agents_templates`. Give
+    roles the new grants by hand: `tools`, `tools_templates`, and the attach grant (`diverge-access`).
+  - **A tool's own data is not carried over.** The `instance` and `template` databases of the old tools are
+    taken off record and left where they were; nothing reads them. A tool image's `image` database is kept.
+  - **Old tool logs are left where they were and nothing reads them.** Agents' logs are kept and readable.
+  - An agent's `permissions` show empty until its container next starts and declares them again.
+- **What to do after updating to 1.0.4:**
+  1. **Rebuild every tool image** against 1.0.4 (`diverge-images`): an image built for 1.0.3 does not work
+     with a 1.0.4 daemon, and each tool's MCP server must name itself.
+  2. Tools an agent's image **declares** come back by themselves at that agent's next start (with the
+     rebuilt image's digest in the agent template's arguments, which means a new agent template).
+  3. Tools you had **attached** by hand must be given again: make the tool template
+     (`diverge run tools templates create`), then list it on each agent
+     (`diverge run agents edit` with a patch on `/tools/<tool template id>`). Nothing is attached to an
+     agent template any more: list the tool on each agent.
+  4. A tool that was held from **another daemon** is listed on the agent the same way, with a value naming
+     the daemon (`diverge-daemons`).
+  5. Agents' prompts that name MCP tools by their old prefixes need the new names: the prefix is now the
+     tool server's own name (`diverge-tools`).
 
 ## What needs a restart
 
