@@ -180,11 +180,21 @@ pub async fn deploy(answerer: &Answerer, id: String, templates: Vec<Template>) -
     // deployed by the agent's start as soon as this is answered. What
     // an earlier registration of this run declared and this one does
     // not is declared no more; what the agent's record lists stays.
+    // In the order the agent came to have them, whichever way: a
+    // tool its record lists and one its program declares take their
+    // numbers, where they share a name, in the same order at every
+    // run.
+    let order: Vec<ToolKey> = {
+        let mut conn = daemon.store.acquire().await.map_err(|failure| error("", &failure.to_string()))?;
+        let holds = tools::holds::of_agent(&mut conn, agent).await.map_err(|failure| error("", &failure.to_string()))?;
+        holds.into_iter().map(|hold| hold.tool).collect()
+    };
     let mut served = answerer.served.lock().await;
     served.undeclare_except(&keys);
     for tool in &tools {
         served.insert(tool.id, &tool.template, ServedKind::of(tool), How::Declared);
     }
+    served.arrange(&order);
     daemon.live.changed(Kind::Tools);
     Ok(())
 }

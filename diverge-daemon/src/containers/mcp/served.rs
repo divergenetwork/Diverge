@@ -165,6 +165,22 @@ impl Served {
         }
     }
 
+    /// Put the set in `order`: the tools the agent has, in the order
+    /// it came to have them, which is the order tools of one name take
+    /// their numbers in — rule 2 — whichever of them was put in the
+    /// set first. A served tool `order` does not name keeps its place
+    /// after those it does. A tool named already keeps its name.
+    pub fn arrange(&mut self, order: &[ToolKey]) {
+        let mut arranged: Vec<ToolKey> = order.iter().copied().filter(|key| self.entries.contains_key(key)).collect();
+        arranged.dedup();
+        for key in &self.order {
+            if !arranged.contains(key) {
+                arranged.push(*key);
+            }
+        }
+        self.order = arranged;
+    }
+
     /// The agent's registration declared the tools in `keep` and no
     /// others: every other served tool is declared no more, and one
     /// the agent's record does not list leaves the set. What left.
