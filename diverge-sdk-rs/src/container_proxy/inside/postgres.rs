@@ -22,7 +22,7 @@ use serde::{Deserialize, Serialize};
 use crate::container_proxy::inside::Client;
 use crate::container_proxy::inside::register::request::Request;
 use crate::daemon::endpoints::postgres::Container;
-use crate::daemon::endpoints::postgres::compartments::{Compartment, Kind};
+use crate::daemon::endpoints::postgres::compartments::Compartment;
 use crate::daemon::key::Owner;
 use crate::daemon::reference;
 use crate::shared::containers::request::Which;
@@ -123,18 +123,17 @@ pub fn role_name(registered: &Request, scope: Scope, role: &str) -> Result<Strin
     let template = registered.template.clone();
     let compartment = match scope {
         Scope::Instance => Compartment::Instance(match &registered.which {
-            Which::Index(index) if registered.kind == Kind::Agent => {
-                Container::Agent(reference::Agent::TemplateIndex { template, index: *index })
-            }
-            Which::Index(index) => Container::Tool(reference::Tool::TemplateIndex { template, index: *index }),
-            Which::Owner(Owner::Agent(agent)) => Container::Dependency(reference::Dependency {
+            Which::Index(index) => Container::Agent(reference::Agent::TemplateIndex { template, index: *index }),
+            Which::Owner(Owner::Agent(agent)) => Container::Tool(reference::Tool {
                 template,
                 owner: reference::Owner::Agent(reference::Agent::TemplateIndex {
                     template: agent.template.clone(),
                     index: agent.index,
                 }),
             }),
-            Which::Owner(Owner::Template) => return Err(RoleNameError::NoInstance),
+            // Nobody's in particular has no compartment of its own, and
+            // another daemon's tool registers with that daemon.
+            Which::Owner(Owner::Template | Owner::Daemon(_)) => return Err(RoleNameError::NoInstance),
         }),
         Scope::Template => Compartment::Template { kind: registered.kind, template },
         Scope::Image => Compartment::Image { digest: registered.image.digest.clone() },
@@ -148,8 +147,9 @@ pub fn role_name(registered: &Request, scope: Scope, role: &str) -> Result<Strin
 pub enum RoleNameError {
     /// The role is no role: see [`role_error`].
     Role(RoleError),
-    /// The `instance` scope of a dependency tool whose owner is
-    /// `template`: it runs for no one agent, and has no `instance`.
+    /// The `instance` scope of a tool that is nobody's in particular,
+    /// its owner `template`: it runs for no one agent, and has no
+    /// `instance`.
     NoInstance,
 }
 
@@ -158,7 +158,7 @@ impl std::fmt::Display for RoleNameError {
         match self {
             RoleNameError::Role(error) => error.fmt(f),
             RoleNameError::NoInstance => f.write_str(
-                "a dependency tool whose owner is `template` has no `instance` scope",
+                "a tool whose owner is `template` has no `instance` scope",
             ),
         }
     }

@@ -125,10 +125,8 @@ pub use crate::shared::permission::{Tagging, Within};
 
 pub mod agents;
 pub mod agents_templates;
-pub mod standalone_tools;
-pub mod standalone_tools_templates;
-pub mod connected_standalone_tools;
-pub mod dependency_tools;
+pub mod tools;
+pub mod tools_templates;
 pub mod providers;
 pub mod providers_daemons;
 pub mod daemons;

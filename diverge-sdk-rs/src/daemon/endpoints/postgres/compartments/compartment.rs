@@ -96,12 +96,9 @@ impl Compartment {
     }
 }
 
-/// What kind of container a compartment is of: the family of the
-/// container that first reached it. Snake case on the wire:
-/// `"agent"`, `"standalone_tool"`, `"dependency_tool"`. It is not the
-/// `type` of an image's document, which is `agent` or `tool`: an
-/// `image` compartment of a tool's image is one compartment, whichever
-/// of the two tool families reached it first, and both reach it.
+/// What kind of container a compartment is of. Snake case on the
+/// wire: `"agent"`, `"tool"`: the `type` of the container's image's
+/// document.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[schemars(rename = "PostgresCompartmentKind")]
@@ -109,10 +106,8 @@ impl Compartment {
 pub enum Kind {
     /// An agent's.
     Agent,
-    /// A standalone tool's.
-    StandaloneTool,
-    /// A dependency tool's.
-    DependencyTool,
+    /// A tool's.
+    Tool,
 }
 
 /// The digits of base 36, in order of their value.

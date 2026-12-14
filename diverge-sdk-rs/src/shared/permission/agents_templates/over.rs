@@ -20,13 +20,6 @@ pub enum Over {
     /// is held beside `get` or `list` and never in place of either:
     /// alone it answers nothing.
     Arguments,
-    /// Attach a tool to every agent of one, or detach one, as
-    /// [`attach_agent_template`](crate::daemon::endpoints::standalone_tools::attach_agent_template)
-    /// and
-    /// [`detach_agent_template`](crate::daemon::endpoints::standalone_tools::detach_agent_template)
-    /// do; the tool is judged by an `attach` or a `detach` grant over
-    /// tools.
-    Attach,
     /// Delete one, as
     /// [`agents::templates::delete`](crate::daemon::endpoints::agents::templates::delete)
     /// does.
