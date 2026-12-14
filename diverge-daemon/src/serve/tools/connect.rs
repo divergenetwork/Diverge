@@ -1,5 +1,5 @@
-//! Serving a tool to another daemon: its container up and held, and
-//! its MCP exchanges answered on the scope's channels.
+//! Serving a tool to a client or another daemon: its container up
+//! and held, and its MCP exchanges answered on the scope's channels.
 
 use std::sync::Arc;
 
@@ -38,11 +38,11 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 }
 
 /// `Forbidden` with no `connect` grant at all; `NotFound`; `Forbidden`
-/// for a tool the grants do not reach — a connected tool is never
+/// for a tool the grants do not reach — another daemon's tool is never
 /// found, so none is ever served onward from here: one further away is
-/// reached by its record's route, the connect relayed to the daemon
-/// that runs it, see
-/// [`connected_tools::create`](diverge_sdk::daemon::endpoints::connected_tools::create);
+/// reached by the route its listing names, the connect relayed to the
+/// daemon that runs it; the scope counted on the tool, as the rules
+/// below state;
 /// the container started, or
 /// touched if it runs, as a user
 /// of the scope's own, which failing is the `Error`; else exactly one
@@ -60,6 +60,24 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 /// in place of anything the tool's server put; or the disconnect; a
 /// channel request that does not decode is finished with nothing. On
 /// either end the tasks are ended and the scope lets the tool go.
+///
+/// The rules of the scope's count on the tool:
+///
+/// 1. **A connect makes no tool.** The tool is one an agent declares
+///    or lists, or one another connect keeps: a template with no tool
+///    under the owner named is `NotFound`.
+/// 2. **Counted before it is started.** The scope is counted on the
+///    tool under its template's lock, with the tool's row read again
+///    there: from then the tool is had, by this scope, and a removal
+///    of the last agent that has it leaves the tool. A tool removed
+///    before the lock was taken is `NotFound`, and nothing is started.
+/// 3. **Counted out at the scope's end, and the tool looked at.** The
+///    count is let go when the scope ends, however it ends, and the
+///    tool is removed then if nothing has it any more: see
+///    [`reap`](containers::reap).
+/// 4. **Its owner's delete ends it.** A tool an agent owns goes with
+///    that agent's delete whatever is counted on it: its run is
+///    stopped, which ends the scope.
 async fn serve(scope: &Arc<ScopeHandle>, frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<(), store::Error> {
     let mut conn = daemon.store.acquire().await?;
     let Some(standing) = Standing::of(&mut conn, who.clone()).await? else {
@@ -71,7 +89,8 @@ async fn serve(scope: &Arc<ScopeHandle>, frame: request::Frame, who: Who, daemon
         return Ok(());
     }
     let sender = Arc::new(standing.creator.clone());
-    let Some(tool) = resolve(&mut conn, &frame.tool, false).await? else {
+    // Rule 1.
+    let Some((tool, _)) = resolve(&mut conn, daemon, &frame.tool, false).await? else {
         reply::reply(scope, &Frame::NotFound).await;
         return Ok(());
     };
@@ -95,10 +114,25 @@ async fn serve(scope: &Arc<ScopeHandle>, frame: request::Frame, who: Who, daemon
         }
     };
     let template = tool.template.clone();
+    // Rule 2.
+    let counted = {
+        let mut tx = daemon.store.begin().await?;
+        store::tools::lock(&mut tx, &template).await?;
+        if store::tools::by_id(&mut tx, tool.id, false).await?.is_none() {
+            reply::reply(scope, &Frame::NotFound).await;
+            return Ok(());
+        }
+        let counted = daemon.live.connect_tool(tool.id).await;
+        tx.commit().await?;
+        counted
+    };
     let connection = daemon.live.mint_connection().await;
-    let run = match containers::use_tool(daemon, &tool, diverge_sdk::daemon::lifecycle::Cause::Connect).await {
+    let run = match containers::use_tool(daemon, tool.id, diverge_sdk::daemon::lifecycle::Cause::Connect).await {
         Ok(run) => run,
         Err(error) => {
+            // Rule 3.
+            drop(counted);
+            containers::reap_now(daemon, std::slice::from_ref(&template)).await;
             let error = match (error.unsupported(), error.no_source()) {
                 (Some(what), _) => reply::unsupported(what),
                 (None, Some(what)) => reply::no_source(what),
@@ -108,7 +142,13 @@ async fn serve(scope: &Arc<ScopeHandle>, frame: request::Frame, who: Who, daemon
             return Ok(());
         }
     };
-    let scoped = Scoped { run: Arc::clone(&run), caller: Arc::clone(&caller), hold: Some(containers::connect(&run, connection).await) };
+    let scoped = Scoped {
+        daemon: Arc::clone(daemon),
+        run: Arc::clone(&run),
+        caller: Arc::clone(&caller),
+        template: template.clone(),
+        held: Some((containers::connect(&run, connection).await, counted)),
+    };
     reply::reply(
         scope,
         &Frame::Connected {
@@ -152,35 +192,42 @@ async fn serve(scope: &Arc<ScopeHandle>, frame: request::Frame, who: Who, daemon
 }
 
 /// What one connect scope holds in the tool from its `Connected` on:
-/// its hold on the run, and its MCP session — the one its fresh caller
-/// names. Let go once, as the scope ends: [`close`](Scoped::close) on
-/// the way out, or the drop however else it ends.
+/// its hold on the run, its count on the tool, and its MCP session —
+/// the one its fresh caller names. Let go once, as the scope ends:
+/// [`close`](Scoped::close) on the way out, or the drop however else
+/// it ends.
 struct Scoped {
+    /// The daemon.
+    daemon: Arc<Daemon>,
     /// The run.
     run: Arc<ToolRun>,
     /// The scope's caller: its session's name.
     caller: Arc<Caller>,
-    /// The hold on the run, until it is let go.
-    hold: Option<containers::Hold>,
+    /// The tool's template, by id: what its removal is looked for
+    /// under once the count is let go.
+    template: String,
+    /// The hold on the run and the count on the tool, until they are
+    /// let go.
+    held: Option<(containers::Hold, containers::Guard)>,
 }
 
 impl Scoped {
     /// The scope is over: [`closed`] in a task of its own, waited for,
     /// so a caller cancelled meanwhile tears nothing.
     async fn close(mut self) {
-        if let Some(hold) = self.hold.take() {
-            let _ = tokio::spawn(closed(Arc::clone(&self.run), Arc::clone(&self.caller), hold)).await;
+        if let Some((hold, counted)) = self.held.take() {
+            let _ = tokio::spawn(closed(Arc::clone(&self.daemon), Arc::clone(&self.run), Arc::clone(&self.caller), self.template.clone(), hold, counted)).await;
         }
     }
 }
 
 impl Drop for Scoped {
     fn drop(&mut self) {
-        let Some(hold) = self.hold.take() else {
+        let Some((hold, counted)) = self.held.take() else {
             return;
         };
         if let Ok(runtime) = tokio::runtime::Handle::try_current() {
-            runtime.spawn(closed(Arc::clone(&self.run), Arc::clone(&self.caller), hold));
+            runtime.spawn(closed(Arc::clone(&self.daemon), Arc::clone(&self.run), Arc::clone(&self.caller), self.template.clone(), hold, counted));
         }
     }
 }
@@ -190,19 +237,23 @@ impl Drop for Scoped {
 /// does not wait for
 /// ([`close_session`](tool_log::close_session)); its session forgotten
 /// on the run — its key out of the run's sessions, its notifications
-/// reader ended — and its hold on the run let go. The close is sent
+/// reader ended — its hold on the run let go; and then its count on
+/// the tool, after which the tool is removed if nothing has it any
+/// more: rule 3 of [`serve`]. The close is sent
 /// whether or not the key was there, since a close of a session not
 /// open is answered `Closed` all the same. An agent's session is not
 /// the scope's: it is the one the agent's own calls into the tool
 /// ride, which ends with the agent and not with a connect of its, so
 /// a scope an agent's container opened closes no session and lets
-/// only its hold go.
-async fn closed(run: Arc<ToolRun>, caller: Arc<Caller>, hold: containers::Hold) {
+/// only its hold and its count go.
+async fn closed(daemon: Arc<Daemon>, run: Arc<ToolRun>, caller: Arc<Caller>, template: String, hold: containers::Hold, counted: containers::Guard) {
     if !matches!(*caller, Caller::Agent(_)) {
         tool_log::close_session(&run, &caller);
         tool_log::end_session(&run, &caller).await;
     }
     hold.disconnect().await;
+    drop(counted);
+    containers::reap_now(&daemon, std::slice::from_ref(&template)).await;
 }
 
 /// Resolves when the run has ended, or its word is gone.
