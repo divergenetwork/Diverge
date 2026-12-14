@@ -208,11 +208,11 @@ pub async fn deploy(answerer: &Answerer, id: String, templates: Vec<Template>) -
 ///    volume mount are an image's of any mode and scope.
 ///
 /// The reason it is not, in a sentence.
-fn holds(template: &Template, document: info::Document) -> Result<info::Tool, String> {
+pub fn holds(template: &Template, document: info::Document) -> Result<info::Tool, String> {
     // Rule 1.
     let document = match document {
         info::Document::Tool(document) => document,
-        info::Document::Agent(_) => return Err("the image's document is an agent's, and a dependency is a tool's image".to_string()),
+        info::Document::Agent(_) => return Err("the image's document is an agent's, and a tool is made from a tool's image".to_string()),
     };
     // Rule 2.
     if template.agent_mounts() && !(document.mode == Mode::Lazy && document.scope == Scope::Instance) {

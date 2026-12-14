@@ -91,7 +91,7 @@ pub fn agent_for(daemon: Arc<Daemon>, record: Agent, cause: Cause) -> Pin<Box<dy
 /// tool's holds with it where the start left no run and they hold
 /// nothing. A drop
 /// cannot wait on the live map's lock, so that is a task of its own.
-pub(super) struct Starting {
+pub struct Starting {
     /// The daemon whose map the entry is in.
     daemon: Arc<Daemon>,
     /// Whose start it is.
@@ -103,7 +103,7 @@ pub(super) struct Starting {
 
 impl Starting {
     /// The start lock of `key`, waited for and held.
-    pub(super) async fn hold(daemon: &Arc<Daemon>, key: Key) -> Starting {
+    pub(crate) async fn hold(daemon: &Arc<Daemon>, key: Key) -> Starting {
         let lock = daemon.live.starting(key).await;
         let held = lock.lock_owned().await;
         Starting { daemon: Arc::clone(daemon), key, held: Some(held) }

@@ -125,3 +125,16 @@ pub async fn templates_of_agent(conn: &mut PgConnection, agent: AgentId) -> Resu
     .fetch_all(&mut *conn)
     .await?)
 }
+
+/// The tool of the template the agent's record lists, this daemon's
+/// or another daemon's; `None` where it lists none.
+pub async fn listed(conn: &mut PgConnection, agent: AgentId, template: &str) -> Result<Option<ToolId>, Error> {
+    let id: Option<i64> = sqlx::query_scalar(
+        "SELECT t.id FROM diverge.tools t JOIN diverge.tools_holds h ON h.tool = t.id WHERE h.agent = $1 AND h.listed AND t.template = $2",
+    )
+    .bind(agent.0)
+    .bind(template)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(id.map(ToolId))
+}

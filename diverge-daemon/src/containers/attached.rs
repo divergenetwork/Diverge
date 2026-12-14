@@ -22,6 +22,16 @@ pub async fn hold(daemon: &Daemon, agent: &AgentRun, tool: ToolKey) {
     }
 }
 
+/// The hold [`hold`] took is let go: the tool the agent was to be
+/// served did not come up, and is served to it by nothing.
+pub async fn unhold(daemon: &Daemon, agent: &AgentRun, tool: ToolKey) {
+    let let_go = agent.holding.held.lock().await.as_mut().and_then(|held| held.remove(&tool));
+    if let_go.is_some() {
+        drop(let_go);
+        daemon.live.release_holds(tool).await;
+    }
+}
+
 /// The running agent's record lists the tool, whose run is `run`, up:
 /// it is served from this instant, of `kind`, and named by its run's
 /// name, which is what tells the agent its tool list changed. One the
