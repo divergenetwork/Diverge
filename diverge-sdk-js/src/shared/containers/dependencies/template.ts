@@ -38,19 +38,23 @@ import { skipEmpty } from "../../../wire/encode.js";
  * way an agent has it.
  */
 export const Template = z.object({
+  /** The image: a digest and its references, as a `containers.tools.run` request names one. A tool's. */
   image: Image,
+  /** The memory the tool container has beyond what its image says it needs, in bytes. `0` gives it what the image needs and no more. The container's limit is the image's own `memory` and this, summed: a sum past 2 to the power 64 less 1 is refused where an agent comes to have the tool — the registration's error, or the edit's. */
   extra_memory: z.number().int().nonnegative(),
+  /** The bytes the tool container may write beyond what its image says it needs. `0` gives it what the image needs and no more. The container's limit is the image's own `disk` and this, summed, as `extra_memory` is. */
   extra_disk: z.number().int().nonnegative(),
+  /** The arguments the tool container is registered with — the `arguments` of the run request that makes it, verbatim. */
   arguments: z.json(),
-  /** The one provider the tool runs on, with the volumes of it the tool mounts. Named only with at least one volume mount. Absent, the caller chooses a provider at each start. */
+  /** The one provider the tool container runs on, and the volumes of that provider it mounts: see `Provider`. Named only with at least one volume mount. Absent, the caller chooses a provider at each start, and the tool mounts no volume of one directly. */
   provider: Provider.optional(),
-  /** Files of providers' volumes served live over FUSE into the tool container. */
+  /** Files of providers' volumes served live across the caller, mounted one each over FUSE into the tool container: see `FuseMount`. Of an image of any mode and scope. Absent when empty. */
   fuse_file_mounts: skipEmpty(z.array(FuseMount)),
-  /** Directories of providers' volumes served live over FUSE into the tool container. */
+  /** Directories of providers' volumes served live across the caller, mounted one each over FUSE into the tool container: see `FuseMount`. Of an image of any mode and scope. Absent when empty. */
   fuse_directory_mounts: skipEmpty(z.array(FuseMount)),
-  /** Files of the agent container served live into the tool container. Only of an image that is lazy and of the `instance` scope. */
+  /** Files of the agent container served live into the tool container, one each over FUSE: see `Mount`. The agent's path names a file; the tool's path is where it appears. Only of an image whose `mode` is `lazy` and whose `scope` is `instance`. Absent when empty. */
   agent_fuse_file_mounts: skipEmpty(z.array(Mount)),
-  /** Directories of the agent container served live into the tool container. Only of an image that is lazy and of the `instance` scope. */
+  /** Directories of the agent container served live into the tool container, one each over FUSE: see `Mount`. The agent's path names a directory, whose whole tree the tool sees; the tool's path is where it appears. Only of an image whose `mode` is `lazy` and whose `scope` is `instance`. Absent when empty. */
   agent_fuse_directory_mounts: skipEmpty(z.array(Mount)),
   /** What of the tool is reached at a public URL: see `daemon.expose`. Of an image of any mode and scope. Open for as long as the tool is there to expose. Absent when empty. */
   expose: skipEmpty(z.array(Expose)),
