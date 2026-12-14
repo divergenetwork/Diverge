@@ -581,8 +581,7 @@ Each is an image under `diverge-examples/` with a `DIVERGE.md` (read it with `di
 - A tool template alone does nothing: no tool exists until an agent declares it or lists it.
 - There is no way to keep a tool, or its `instance` data, without an agent having it (or a connect open on
   it). Take a tool from its last agent and it is gone, with its `instance` database.
-- **Every tool image must be rebuilt for 1.0.4, and its MCP server must name itself.** An image built for an
-  earlier version does not work with a 1.0.4 daemon; a server with no `serverInfo.name` fails the tool's start.
+- **A tool's MCP server must name itself.** A server with no `serverInfo.name` fails the tool's start.
 - The names an agent's prompt relies on are `<the tool server's name>_<tool>`. They do not come from the
   template's id, and not from anything you name on the daemon.
 - A changed argument in a declared dependency is a new tool with empty `instance` and `template` data; the

@@ -37,7 +37,7 @@ uses the container afterwards is not recorded.
 | `attachment` | tool | An agent came to have it: an eager tool an agent now declares or lists, or any tool listed on an agent (`agents edit`) while that agent's container runs. |
 | `restart` | eager agent, eager tool | An eager agent, or an eager tool still held, was started again: after its container ended, or at the daemon's start. |
 | `create` | eager agent | The agent was created, and its container started with it. |
-| `dependency_tool` | agent | A tool of the agent's that mounts the agent's files was deployed while the agent's container was down. The word is kept from when only a declared tool could mount them. |
+| `dependency_tool` | agent | A tool of the agent's that mounts the agent's files was deployed while the agent's container was down. |
 | `download`, `upload`, `transfer`, `filetree`, `exec`, `terminal` | agent, tool | That request into the container. A transfer's destination says `transfer`. |
 | `frontend`, `api` | tool | That request into the tool's program. |
 
@@ -83,8 +83,7 @@ connection):
 
 - `{"type":"client","identity":{"issuer":…,"subject":…}}`: an account or administrator, with `agents message`.
 - `{"type":"agent","template":…,"index":…,"name":…}`: another agent, through the daemon.
-- `{"type":"tool","template":…,"owner":…}`: a tool, through the daemon. Entries a 1.0.3 daemon wrote are
-  shown in this form too.
+- `{"type":"tool","template":…,"owner":…}`: a tool, through the daemon.
 
 ### What the agent said and did
 

@@ -471,7 +471,7 @@ undeployed          container is down: {"interrupted":false} and no "reason" whe
   item just before says how). `interrupted: true` means it was working when it went down.
 - `deployed` carries `cause`, what found the container down and started it: `message`, `connect` (an `agents connect` scope opening), `dependency_tool`, `create` (an eager agent was created, and its container started with it), `restart` (an eager agent was started again: after its container ended, or at the daemon's start), or one of `download`, `upload`, `transfer`, `filetree`, `exec`, `terminal`.
   `dependency_tool` means a tool of this agent's that mounts its files was deployed while the agent was
-  down (the word is kept from when only a declared tool could); that tool holds the agent's container up for
+  down; that tool holds the agent's container up for
   as long as the tool is up.
 - A run that never came up keeps an `error` item and no `deployed`.
 - A `command` item (`path`, `request`, `allowed`) is one request the agent's own container put to the

@@ -162,15 +162,8 @@ Otherwise create a volume and upload the source to it (`diverge-files`).
   contract deploys but misbehaves against the current proxy (refused enqueues, a channel that finishes
   with no answer). The container proxy itself is never part of an image; the provider mounts it in.
 - **A rebuild is a new digest.** Templates name digests, so a rebuilt image needs a new template.
-- **Every tool image must be rebuilt for 1.0.4.** A tool image built for an earlier version does not work
-  with a 1.0.4 daemon: its program is registered with `"kind":"tool"` and an `owner`, which an older
-  build does not expect. Rebuild it against the 1.0.4 SDK, and make sure its MCP server names itself
+- **A tool's MCP server must name itself.** A tool whose server gives no `serverInfo.name` does not start
   (see "A tool's MCP server must name itself" below).
-- **An agent image is rebuilt for 1.0.4 only if its program declares a grant of a removed kind**
-  (`standalone_tools`, `standalone_tools_templates`, `connected_standalone_tools`, `dependency_tools`, or
-  `attach` over `agents_templates`). The daemon refuses that program's registration, so the agent's start
-  fails with the registration's error until the image declares the new kinds (`tools`, `tools_templates`).
-  An agent image that declares none of them runs as it is.
 
 Then use the digest in a template (see `diverge-agents` / `diverge-tools`). An image the daemon holds in
 a Store is found by its digest, so it needs no `references`:

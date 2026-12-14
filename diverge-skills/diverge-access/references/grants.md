@@ -211,8 +211,8 @@ Examples: `{"providers_daemons":{"actions":["list","listen","message"],"within":
 ## images
 
 The daemon's Stores: the images it owns on each provider. Over shape only; `within` is `"any"` or a provider
-reach (identities, tags, or both: see `providers` above). **A bare array, `{"images":["build"]}`, no longer
-decodes.**
+reach (identities, tags, or both: see `providers` above). **A bare array, `{"images":["build"]}`, does not
+decode.**
 
 | Action | Allows |
 |---|---|

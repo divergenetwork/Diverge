@@ -733,8 +733,8 @@ diverge update --skip-updating-skills --os linux --arch aarch64   # for another 
   if it does not exist.
 - The skills installed are the ones released with the version being installed, so the programs and the
   skills always match. **After an update that installed skills, load the skills again**: what you read
-  before may describe the old version.
-- A version released before skills were shipped has none: naming a directory for it is refused with
+  before is not what is installed.
+- A version that ships no skills has none to install: naming a directory for it is refused with
   nothing changed, saying to pass `--skip-updating-skills`.
 
 - With no `--version` it installs the version next after the one installed, never further in one run.
@@ -750,37 +750,6 @@ diverge update --skip-updating-skills --os linux --arch aarch64   # for another 
 - `--os` is `linux`, `macos` or `windows`; `--arch` is `x86_64` or `aarch64`. A version that does not
   exist, or was not built for the platform, is an error and changes nothing.
 - Start the programs again afterwards (`diverge provider start`, `diverge daemon start`).
-- **Postgres compartments from 1.0.2 are not carried over.** From 1.0.3 a compartment is a database of
-  its own; after the update each compartment starts as a new, empty database. What a 1.0.2 compartment
-  held is left where it was and nothing reads it.
-- **From 1.0.3 to 1.0.4, tools change shape, and the daemon's first start after the update carries that
-  through once.** 1.0.4 has one family of tools (`diverge run tools …`, see `diverge-tools`); the
-  standalone, dependency and connected tool families are gone. What the first start does:
-  - **Kept:** agents, agent templates, accounts, roles, provider records and remote daemon records. The
-    host's identities are not touched by this change: nobody has to sign in again.
-  - **Dropped:** every tool record of all three old families, every tool template, what was attached to
-    agents and to agent templates, and the event graph (`events list` starts empty).
-  - **Roles lose their grants of the removed kinds** (`standalone_tools`, `standalone_tools_templates`,
-    `connected_standalone_tools`, `dependency_tools`) and the `attach` action over `agents_templates`. Give
-    roles the new grants by hand: `tools`, `tools_templates`, and the attach grant (`diverge-access`).
-  - **A tool's own data is not carried over.** The `instance` and `template` databases of the old tools are
-    taken off record and left where they were; nothing reads them. A tool image's `image` database is kept.
-  - **Old tool logs are left where they were and nothing reads them.** Agents' logs are kept and readable.
-  - An agent's `permissions` show empty until its container next starts and declares them again.
-- **What to do after updating to 1.0.4:**
-  1. **Rebuild every tool image** against 1.0.4 (`diverge-images`): an image built for 1.0.3 does not work
-     with a 1.0.4 daemon, and each tool's MCP server must name itself. An agent image is rebuilt only if
-     its program declares a grant of one of the removed kinds: its start fails until it does not.
-  2. Tools an agent's image **declares** come back by themselves at that agent's next start (with the
-     rebuilt image's digest in the agent template's arguments, which means a new agent template).
-  3. Tools you had **attached** by hand must be given again: make the tool template
-     (`diverge run tools templates create`), then list it on each agent
-     (`diverge run agents edit` with a patch on `/tools/<tool template id>`). Nothing is attached to an
-     agent template any more: list the tool on each agent.
-  4. A tool that was held from **another daemon** is listed on the agent the same way, with a value naming
-     the daemon (`diverge-daemons`).
-  5. Agents' prompts that name MCP tools by their old prefixes need the new names: the prefix is now the
-     tool server's own name (`diverge-tools`).
 
 ## What needs a restart
 

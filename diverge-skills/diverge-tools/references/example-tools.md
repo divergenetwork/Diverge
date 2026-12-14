@@ -13,8 +13,6 @@ by the agent's image, and `chat` is listed on an agent by hand.
 Each tool's MCP server names itself after the example (`memory`, `taskboard`, `courier`, `alarm`, `chat`,
 `human-desk`), so an agent sees its tools as `memory_remember`, `chat_send_message`, and so on.
 
-**Every tool image must be rebuilt for 1.0.4** before a 1.0.4 daemon can run it (`diverge-images`).
-
 In every example below `<digest>` is the image's digest in the provider's store, and the `references` entry
 must name a registry the provider lists (for locally built images that is typically `docker.io` with the
 local repository name; nothing is pulled when the provider already holds the digest).

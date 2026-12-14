@@ -213,8 +213,8 @@ connecting its `connections` capability, and messages its `messages` capability 
 there.
 
 The `announcement` is not the record's `description`: the description is your own note about the
-provider and is never sent anywhere. There is no daemon-wide description any more, and no
-`accept_daemons` among the daemon's settings: both are per provider record, changed by `providers edit` with no
+provider and is never sent anywhere. The daemon has no description of its own, and no
+`accept_daemons` among its settings: both are per provider record, changed by `providers edit` with no
 restart.
 
 ## 2. Peers through providers (`diverge run providers daemons …`)

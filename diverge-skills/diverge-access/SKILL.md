@@ -100,11 +100,9 @@ kind: those are *actions* inside the kinds that have them (`logs` over agents, t
 `exec` over agents and tools; `frontend` and `api` over tools only; a terminal is judged as `exec`; `usage`
 over agents and tools, for `memory-usage` and `disk-usage`).
 
-There is one kind for tools, `tools`, and one for tool templates, `tools_templates`. The kinds
-`standalone_tools`, `standalone_tools_templates`, `connected_standalone_tools` and `dependency_tools` no
-longer exist, and neither does the `attach` action over `agents_templates`: a role that lists any of them
-does not decode. Nothing makes, edits or deletes a tool by a request, so `tools` has no `create`, `edit` or
-`delete`.
+There is one kind for tools, `tools`, and one for tool templates, `tools_templates`. Nothing makes, edits
+or deletes a tool by a request, so `tools` has no `create`, `edit` or `delete`. A role that lists a kind or
+an action that does not exist does not decode.
 
 ### The attach grant: giving agents tools
 

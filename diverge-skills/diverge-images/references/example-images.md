@@ -15,8 +15,6 @@ they apply however an agent came to have the tool. Each tool's MCP server names 
 (`courier`, `taskboard`, `memory`, `alarm`, `chat`, `human-desk`), and that name is the prefix an agent
 sees its MCP tools under: `memory_remember`, `chat_send_message`.
 
-**Every one of these tool images must be rebuilt for 1.0.4** before a 1.0.4 daemon can run it.
-
 | image | kind | mode / scope | permissions it declares at registration | database |
 |---|---|---|---|---|
 | `courier` | tool | eager, `template` | `get`, `list`, `message` over agents `attached` and over agents `never_active` | yes |
