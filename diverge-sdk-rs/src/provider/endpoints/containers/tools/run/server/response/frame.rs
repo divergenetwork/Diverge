@@ -84,9 +84,11 @@ use crate::shared::error::Error;
 ///
 /// Everything else a caller reads from the container — the tree, the
 /// family's own exchange — is a channel it opens, not this stream.
-/// Which is why this carries no readiness signal either: a provider
-/// knows when a CONTAINER has started, and that is not the same fact
-/// as the thing inside it having bound its port. The channels find
+/// The id says that the container's program answered its
+/// registration and that its MCP server answered one `initialize`,
+/// since the name is read from that answer, and it says no more: a
+/// provider knows when a CONTAINER has started, and not what the
+/// thing inside it does after. The channels find
 /// out, one exchange at a time.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Frame {
