@@ -138,8 +138,9 @@ impl Drop for Starting {
 ///    earlier start and not on this one are not served, not held and
 ///    not touched.
 /// 2. **Every served tool is deployed, at once, and waited for** —
-///    [`deploy::served`]: the dependency tools of either scope, lazy
-///    or eager, the attached standalone tools and the connected ones.
+///    [`deploy::served`]: every tool its program declared and every
+///    one its record lists, of either scope, lazy or eager, this
+///    daemon's or another's.
 ///    This is before the run's `deployed` is kept: an agent whose
 ///    tools are not all up did not come up.
 /// 3. **One that cannot be deployed fails the start**, naming it —
@@ -369,7 +370,7 @@ async fn start_agent(daemon: &Arc<Daemon>, agent: &Agent, cause: Cause) -> Resul
     Err(StartError::Run(last))
 }
 
-/// The connected tool's run, connected now, `cause` being what
+/// The remote tool's run, connected now, `cause` being what
 /// connected it: the daemon its record
 /// names connected to, over the one connection to it, and that
 /// daemon's connect opened naming the tool, relayed along the record's
@@ -379,7 +380,7 @@ async fn start_agent(daemon: &Arc<Daemon>, agent: &Agent, cause: Cause) -> Resul
 /// provider reserved, no permission kept. The waiter takes the run down
 /// when the connect scope ends, which the other daemon finishes when
 /// the tool's run ends there; the idle clock ends it `idle_seconds`
-/// after the last hold left it. A connected tool is never a
+/// after the last hold left it. A remote tool is never a
 /// eager tool here. The start runs in a task of its own, waited for, as a
 /// tool's does.
 pub async fn remote(daemon: &Arc<Daemon>, tool: &RemoteTool, cause: Cause) -> Result<Arc<ToolRun>, StartError> {
@@ -440,7 +441,7 @@ async fn start_remote(daemon: &Arc<Daemon>, tool: &RemoteTool, cause: Cause) -> 
         connections: Mutex::new(HashSet::new()),
         held: watch::channel(false).0,
         holds: daemon.live.holds(key).await,
-        // A connected tool's program is another daemon's, and opens
+        // A remote tool's program is another daemon's, and opens
         // nothing on this one.
         scopes: Arc::new(Inflight::new()),
         agent: Mutex::new(None),

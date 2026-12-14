@@ -11,7 +11,7 @@ use crate::logs;
 use crate::store;
 
 /// What a start fails with, in the order a start goes: the records,
-/// the template, the provider — or, a connected tool, the daemon
+/// the template, the provider — or, a remote tool, the daemon
 /// record and the connection to it — the mounts, the run itself, the
 /// log.
 pub enum StartError {
@@ -19,12 +19,12 @@ pub enum StartError {
     Store(store::Error),
     /// The template the record names is not on record any more.
     NoTemplate(String),
-    /// The dependency tool is not on record any more: its row is gone,
+    /// The tool is not on record any more: its row is gone,
     /// its agent is, or its agent's program no longer declares it.
     Gone,
     /// No provider to run on.
     Provider(NoProvider),
-    /// The remote daemon's record a connected tool names, by ID, is not
+    /// The remote daemon's record a remote tool names, by ID, is not
     /// on record.
     NoDaemon(DaemonId),
     /// No connection to the daemon named could be opened.

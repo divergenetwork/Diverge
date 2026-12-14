@@ -34,8 +34,7 @@ pub enum Sink {
 }
 
 impl Sink {
-    /// The destination resolved: its agent or tool — standalone or
-    /// dependency — found and started, or joined, for the operation,
+    /// The destination resolved: its agent or tool found and started, or joined, for the operation,
     /// deployed by the transfer where it was down, its volume found on
     /// its provider; `NoDestination` for one that is none.
     pub async fn resolve(daemon: &Arc<Daemon>, destination: Destination) -> Result<Sink, Fail> {

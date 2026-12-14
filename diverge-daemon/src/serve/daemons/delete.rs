@@ -21,7 +21,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 }
 
 /// `Forbidden` with no `delete` grant at all; `NotFound`; `Forbidden` for
-/// a record the grants do not reach; `InUse` while a connected tool names
+/// a record the grants do not reach; `InUse` while a remote tool names
 /// it, those deleted first; else the record gone, its connection — if
 /// one is held — dropped, and the lists told.
 async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame, store::Error> {

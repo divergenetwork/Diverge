@@ -97,7 +97,7 @@ impl Refusal {
 /// not this daemon life: what the container reaches looked up, the
 /// compartment the database names taken — or refused, where the
 /// container has none — and made, by [`provisioned`], with the
-/// container's own row looked for where it is a dependency tool's.
+/// container's own row looked for where it is a tool's.
 /// Only the compartment named is made: the container's other two are
 /// left as they are, made or not.
 pub async fn scope(daemon: &Daemon, key: Key, wanted: inside::Scope, seen: u64) -> Result<(Arc<Scope>, u64, Compartment), Refusal> {

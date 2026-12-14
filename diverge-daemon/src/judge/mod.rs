@@ -18,8 +18,7 @@
 //! `attached` reaches read fresh — and
 //! [`accounts`], [`roles`], [`providers`], [`providers_daemons`],
 //! [`daemons`], [`agents_templates`],
-//! [`standalone_tools_templates`], [`dependency_tools`],
-//! [`agents`], [`standalone_tools`], [`connected_standalone_tools`],
+//! [`tools_templates`], [`agents`], [`tools`],
 //! [`postgres`], [`events`] and [`volumes`] are the pure functions that say whether a
 //! standing holds a making action, holds an action over a record, or
 //! holds a tagging action over a record and its tags, by the rule the

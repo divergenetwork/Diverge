@@ -1,4 +1,4 @@
-//! One run of a dependency tool.
+//! One run of a tool.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -25,7 +25,7 @@ use crate::judge::Container;
 use crate::store::agents;
 use crate::store::tools::Tool;
 
-/// The agent's container a dependency tool mounts from: what a tool
+/// The agent's container a tool mounts from: what a tool
 /// that mounts its agent's files is deployed against. An agent's run
 /// once it is live — [`Mounted::of`] — or, at the agent's
 /// registration, when no run is made yet, what its answerer holds.
@@ -57,8 +57,8 @@ impl Mounted {
     }
 }
 
-/// The dependency tool's run, deployed now if it was not up, `cause`
-/// being what deployed it: any dependency tool's — lazy or eager, of
+/// The tool's run, deployed now if it was not up, `cause`
+/// being what deployed it: any tool's — lazy or eager, of
 /// either scope.
 ///
 /// The rules:
@@ -73,8 +73,8 @@ impl Mounted {
 ///    from there; a mount that cannot be served is the start's
 ///    failure. Every other tool has no agent mount, and `mounted` is
 ///    not read. A tool of any mode and scope has the volume mounts
-///    its template names, served as a standalone tool's are; a serve
-///    of one lost ends the run.
+///    its template names, each served by its volume's provider; a
+///    serve of one lost ends the run.
 /// 3. It runs on the provider its template names, where it names one,
 ///    and on no other; else on the first candidate provider that will. It runs under the
 ///    grants its program declared at its registration, kept on its
@@ -156,7 +156,7 @@ async fn start(daemon: &Arc<Daemon>, tool: &Tool, mounted: Option<Mounted>, caus
             .await
             .map_err(StartError::mounts)?;
     }
-    let container = build::dependency(&tool.template, owner.clone(), &tool.declared, limits, &mounts).await;
+    let container = build::tool_container(&tool.template, owner.clone(), &tool.declared, limits, &mounts).await;
     let attestation = attestation::Tool {
         image: container.image.clone(),
         template: tool.template.clone(),

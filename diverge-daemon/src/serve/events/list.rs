@@ -40,7 +40,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 ///
 /// 0. The store is read again at every `Events` word, at every word
 ///    of the records an edge's end can be — `Accounts`, `Agents`,
-///    `AgentsTemplates`, `StandaloneTools`, `Tools`, each
+///    `AgentsTemplates`, `Tools`, each
 ///    said by every delete of its kind, whose cascade may have taken
 ///    edges — and whenever the listing fell behind the words.
 ///

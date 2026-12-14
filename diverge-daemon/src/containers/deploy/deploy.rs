@@ -200,12 +200,13 @@ pub async fn deploy(answerer: &Answerer, id: String, templates: Vec<Template>) -
 }
 
 /// Whether a declaration is one the daemon deploys, by its image's
-/// document: the image's own, a dependency tool's, where it is. The
+/// document: the image's own, a tool's, where it is. The
 /// rules, in order:
 ///
 /// 1. **The image is a tool's.** An agent's image is no dependency.
-///    Any tool's image is one, a tool template of it or not: one
-///    image is made into standalone tools and declared here alike.
+///    Any tool's image is one, whether a tool template of it was
+///    made by hand already or not: the declaration and the template
+///    made by hand are the one template.
 /// 2. **A mount is a lazy tool's of one agent.** A declaration that
 ///    names a mount of the agent's files or directories is of an image
 ///    whose `mode` is `lazy` and whose `scope` is `instance`: of any

@@ -9,8 +9,7 @@
 //! carries every one; `any_tags` any one; an empty list is absent.
 //! [`accounts`], [`roles`], [`providers`],
 //! [`daemons`], [`agents_templates`],
-//! [`standalone_tools_templates`], [`dependency_tools`], [`agents`],
-//! [`standalone_tools`], [`connected_standalone_tools`],
+//! [`tools_templates`], [`agents`], [`tools`],
 //! [`events`], [`images`] and
 //! [`volumes`] are the tests. The images filter is its list's alone:
 //! a grant over images reaches providers, not images.

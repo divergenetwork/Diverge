@@ -9,8 +9,8 @@ use diverge_sdk::shared::containers::dependencies;
 
 use crate::store::agents::Agent;
 
-/// The provider and the mounts in effect for an agent or a standalone
-/// tool: what its container is started with, and what the record is
+/// The provider and the mounts in effect for an agent or a tool:
+/// what its container is started with, and what the record is
 /// said to mount. The one place the template's and the record's own
 /// are put together; every reader of either goes through it. The
 /// rules:
@@ -56,7 +56,7 @@ impl Effective {
         }
     }
 
-    /// What is in effect for a dependency tool: its template's own
+    /// What is in effect for a tool: its template's own
     /// provider and volume mounts, whole, since no record of one adds
     /// anything beside its template. The agent's paths it mounts are
     /// no volume's and are not here.

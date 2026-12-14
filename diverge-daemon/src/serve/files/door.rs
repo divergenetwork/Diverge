@@ -146,8 +146,8 @@ pub async fn declares(daemon: &Arc<Daemon>, image: &Image, door: Door) -> Result
 ///    [`mcp::header`] of the caller — as `_meta` is stamped on an MCP
 ///    request, nothing under the key the client sent is kept.
 ///
-/// Every family's channels, and both doors', are the same bytes, read
-/// here as the standalone tools' frontend's.
+/// Both doors' channels are the same bytes, read here as the
+/// frontend's.
 pub async fn door<R>(scope: &ScopeHandle, opened: &Opened, mut head: frontend::request::Head, caller: &Caller, door: Door) -> Result<(), String>
 where
     R: From<frontend::output::Owned> + Encode,

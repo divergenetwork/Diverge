@@ -17,8 +17,8 @@ pub enum Judged {
     Allowed,
     /// The grants do not reach the destination.
     Forbidden,
-    /// The destination names an agent, a tool, a dependency tool or a
-    /// volume that is none.
+    /// The destination names an agent, a tool or a volume that is
+    /// none.
     NoDestination,
     /// The destination's provider could not be asked.
     Error(String),

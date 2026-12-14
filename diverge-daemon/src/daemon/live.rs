@@ -43,8 +43,7 @@ use crate::volumes::Mirror;
 /// tasks keeping the ones it dials connected; which remote daemons it
 /// holds a connection to through them; which providers hold which image,
 /// and the pull scope held on each; every agent's log as
-/// it is appended and watched; which agents and tools run — a tool
-/// on record, or a dependency tool — and what is
+/// it is appended and watched; which agents and tools run, and what is
 /// live for each; and every agent's outbox, the messages admitted for
 /// it and not yet sent. Behind async mutexes, held for a lookup and never
 /// across anything that waits on the outside.
@@ -122,7 +121,7 @@ pub struct Live {
     command_logs: Mutex<HashMap<Commander, Arc<Log>>>,
     /// The agents running now.
     agents: Mutex<HashMap<AgentId, Arc<AgentRun>>>,
-    /// The tools running now, or joined: records and dependency tools.
+    /// The tools running now, or joined: records and tools.
     tools: Mutex<HashMap<ToolKey, Arc<ToolRun>>>,
     /// Every eager tool kept now, run or no run, by its tool — a
     /// record whose image's mode is an eager tool, or a dependency
@@ -945,7 +944,7 @@ impl Live {
         self.tools.lock().await.get(&run.id).is_some_and(|live| Arc::ptr_eq(live, run))
     }
 
-    /// Every tool running now, records and dependency tools.
+    /// Every tool running now, records and tools.
     pub async fn tool_runs(&self) -> Vec<Arc<ToolRun>> {
         self.tools.lock().await.values().cloned().collect()
     }

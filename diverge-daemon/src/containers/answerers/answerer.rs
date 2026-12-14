@@ -47,8 +47,8 @@ pub struct Answerer {
     pub caller: Option<attestation::Caller>,
     /// The container as a sender.
     pub sender: Creator,
-    /// Which container the run is — an agent's, or a tool's, standalone
-    /// or dependency: whose attachments its `attached` grants reach,
+    /// Which container the run is — an agent's or a tool's: what its
+    /// `attached` and `self` grants reach,
     /// and whose log keeps its commands.
     pub container: Container,
     /// What the container's program declared at its registration it
@@ -74,7 +74,7 @@ pub struct Answerer {
     /// its run takes when it is made. A tool's answerer counts none.
     pub inflight: Arc<Inflight>,
     /// The uses in progress on the run: an agent's own, which its run
-    /// takes when it is made, and which a dependency tool that mounts
+    /// takes when it is made, and which a tool that mounts
     /// the agent's files is counted in for as long as it is up. A
     /// tool's answerer counts none.
     pub files: Arc<Inflight>,

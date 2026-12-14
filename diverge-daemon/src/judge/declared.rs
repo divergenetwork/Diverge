@@ -43,9 +43,6 @@ impl Fixed {
     }
 }
 
-/// Which tool a run is, by its row: a standalone tool or a dependency
-/// tool, whose attached agents are read differently.
-
 /// Which container a run is, by its row: the two kinds whose program
 /// may open a `/daemon` connection and put requests to the daemon.
 /// What tells them apart is what `attached` reaches — see
@@ -54,8 +51,7 @@ impl Fixed {
 pub enum Container {
     /// An agent's container: attached to the tools it is served.
     Agent(AgentId),
-    /// A tool's container, standalone or dependency: attached to
-    /// agents.
+    /// A tool's container: attached to the agents that have it.
     Tool(ToolId),
 }
 
