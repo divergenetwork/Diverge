@@ -10,10 +10,12 @@ use crate::wire::encode::{Encode, Writer};
 ///
 /// The id is the one a [`create`](crate::daemon::endpoints::tools::templates::create)
 /// answered — the template's hash — compared as the daemon compares
-/// ids and not read. A template any tool of the caller's was made
+/// ids and not read. A template any tool is made
 /// from is not deleted, and the daemon says so with a variant of its
-/// own, because a caller acts on it differently from a failure:
-/// delete the tools, and ask again.
+/// own, because a caller acts on it differently from a failure: no
+/// request deletes a tool, so the caller asks again once no agent
+/// declares the template or lists it and no connect is open on a tool
+/// of it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Frame {

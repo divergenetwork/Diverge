@@ -7,7 +7,8 @@
 //! finishes. A tag the tool held already is held still, and is not
 //! a failure. A tag is a string of the caller's choosing, compared and
 //! not read, as a name is; what a tool holds is a set of them,
-//! which its list item reports.
+//! which its list item reports. A tool another daemon runs carries no
+//! tags: naming one is `NotFound`.
 //!
 //! Split by who SENDS, as everywhere else. A client asks — so the
 //! question is in [`client`] — and the daemon answers, so the answer

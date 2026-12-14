@@ -16,16 +16,16 @@ use super::Filter;
 /// but `arguments` and `count` together are the filter. The daemon applies the filter, oldest
 /// created first, and sends each tool it lets through as a
 /// [`Listed`](crate::daemon::endpoints::tools::list::server::response::Listed),
-/// and keeps sending as the tools, what depends on them and what
+/// and keeps sending as the tools, the agents that have them and what
 /// runs change. The count keeps the
 /// list to the first that many that match.
 ///
 /// # Any one of, every one of
 ///
 /// A member that lists candidates — `ids`, `owners`, `creators`,
-/// `types`, `scopes` — matches a tool that is of any one of them,
-/// owned or made by any one of them, or of any one of their types or
-/// scopes; `agents` one that every one of them depends on. `all_tags`
+/// `modes`, `scopes` — matches a tool that is of any one of them,
+/// owned or made by any one of them, or of any one of their modes or
+/// scopes; `agents` one that every one of them has. `all_tags`
 /// matches a tool that carries every one of them, and `any_tags` one
 /// that carries any one of them. An empty list is absent, and matches
 /// every tool.

@@ -29,8 +29,8 @@ use crate::wire::encode::{Encode, Writer};
 /// did not: the image the container was made from, the template
 /// the tool was made from, and the name the tool's MCP server gives
 /// itself. The connecting daemon attests the first two on
-/// everything the tool answers its agents, as its own `connected`
-/// stamp — see [`attestation`](crate::shared::mcp::attestation) —
+/// everything the tool answers its agents, as its own stamp of the
+/// tool — see [`attestation`](crate::shared::mcp::attestation) —
 /// in place of whatever the answering daemon stamped, and merges the
 /// tool's list into its agents' under the third, folded: see
 /// [`fold`](crate::shared::mcp::prefix::fold).

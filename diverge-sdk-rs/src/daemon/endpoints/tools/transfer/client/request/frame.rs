@@ -7,7 +7,7 @@ use crate::shared::relay::Relay;
 
 use crate::daemon::reference;
 use crate::daemon::transfer::Destination;
-/// Ask the daemon to copy a file or a directory out of a running
+/// Ask the daemon to copy a file or a directory out of a
 /// tool's container to a destination: see [`Destination`] for what lands
 /// where.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]

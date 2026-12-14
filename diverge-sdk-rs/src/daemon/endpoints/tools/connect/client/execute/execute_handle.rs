@@ -1,4 +1,4 @@
-//! A connected tool, and everything a client can do with it.
+//! A tool a connect is open on, and everything a client can do with it.
 
 use std::fmt;
 
@@ -22,7 +22,7 @@ pub type McpNotificationsStream = ChannelStream<McpNotifications>;
 
 /// The scope a connect opened, held for the connection's life.
 ///
-/// Every channel a client may open on a connected tool is a method
+/// Every channel a client may open on the tool is a method
 /// here: the five MCP exchanges, and the disconnect. Each opens its
 /// own channel, so several may be in flight at once. The readers are
 /// the provider protocol's: the same shared frames answer the same

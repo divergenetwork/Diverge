@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::shared::relay::Relay;
 
 use crate::daemon::reference;
-/// Ask the daemon to send a file or a directory out of a running
+/// Ask the daemon to send a file or a directory out of a
 /// tool's container. What comes back is addressed relative to the path named:
 /// a file's chunks carry the empty path, a directory's each file's path
 /// within it — see [`Chunk`](crate::daemon::download::Chunk).

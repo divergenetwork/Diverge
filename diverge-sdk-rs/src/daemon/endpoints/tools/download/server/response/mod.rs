@@ -1,5 +1,5 @@
 //! The download response: one chunk each, no such tool
-//! running or no such path,
+//! or no such path,
 //! forbidden, or a failure.
 //!
 //! [`Frame`] is what a response frame holds. A chunk is the daemon's

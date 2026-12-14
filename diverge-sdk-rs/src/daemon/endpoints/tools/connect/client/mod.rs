@@ -9,7 +9,7 @@
 //!
 //! [`execute`] performs the exchange rather than describing it: hand it
 //! a [`Handle`](crate::wire::client::handle::Handle) and the request,
-//! and get a handle on the connected tool.
+//! and get a handle on the tool.
 
 pub mod channel_request;
 pub mod request;

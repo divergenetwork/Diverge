@@ -18,15 +18,19 @@ pub struct Listed {
     /// [`templates`](crate::daemon::endpoints::tools::templates) states
     /// it.
     pub id: String,
-    /// When the first create made it. On the wire an RFC 3339
-    /// timestamp in UTC. A template made again — answered `Exists`,
-    /// or made anew after a delete — keeps it, as it keeps its creator.
+    /// When it was first made: by a create, or by the registration of
+    /// the agent's program that first declared it. On the wire an RFC
+    /// 3339 timestamp in UTC. A template made again — answered
+    /// `Exists`, declared again, or made anew after a delete — keeps
+    /// it, as it keeps its creator.
     pub created: DateTime<Utc>,
-    /// Who made it: the client, over an endpoint, or the agent or the
-    /// tool of the client's that did so through the daemon.
+    /// Who made it: the client, over an endpoint; the agent or the
+    /// tool of the client's that did so through the daemon; or the
+    /// agent whose program first declared it at its registration.
     /// One [`Creator`](crate::daemon::creator::Creator), the direct
     /// maker; the maker's own maker is on the maker's list item. A
-    /// template made again — answered `Exists`, or made anew after a
+    /// template made again — answered `Exists`, declared again, or
+    /// made anew after a
     /// delete — is the first maker's still.
     pub creator: Creator,
     /// Its tags, sorted bytewise: what

@@ -22,10 +22,10 @@ use crate::wire::encode::{Encode, Writer};
 ///
 /// [`NotFound`](Self::NotFound) and [`InUse`](Self::InUse) are
 /// ANSWERS: the daemon looked, and either no template of the caller's
-/// has the id, or one does and a tool of the caller's was made from
+/// has the id, or one does and a tool is made from
 /// it, and in either case nothing was deleted and nothing is retried
-/// — the caller has the wrong id, or deletes the tools and asks
-/// again. An [`Error`](Self::Error) is the absence of an answer: the
+/// — the caller has the wrong id, or asks again once nothing has a
+/// tool of the template. An [`Error`](Self::Error) is the absence of an answer: the
 /// daemon could not delete the template, for whatever reason it
 /// knows, and the template is as it was.
 ///
@@ -54,7 +54,7 @@ pub enum Frame {
     /// No template of the caller's has the id; nothing was deleted.
     /// Tag `1`.
     NotFound,
-    /// A tool of the caller's was made from the template, and it
+    /// A tool is made from the template, and it
     /// was left as it is; nothing was deleted. Tag `2`.
     InUse,
     /// The account the request is served for holds no grant allowing

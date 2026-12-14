@@ -28,7 +28,7 @@ pub struct Filter {
     /// and then made by anybody.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub creators: Vec<Creator>,
-    /// Whether some tool of the caller's was made from it — what a
+    /// Whether some tool is made from it — what a
     /// [`delete`](crate::daemon::endpoints::tools::templates::delete)
     /// answers `InUse` for — `true`, or none, `false`; absent, either.
     #[serde(default, skip_serializing_if = "Option::is_none")]

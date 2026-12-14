@@ -1,4 +1,4 @@
-//! What a server's response frame carries for a templates list.
+//! What a server's response frame carries for a tools list.
 
 use serde::Serialize;
 use std::fmt;
@@ -10,13 +10,13 @@ use crate::shared::listing::Change;
 
 use super::Listed;
 
-/// A list's answer: a template added, changed or removed, the word that
+/// A list's answer: a tool added, changed or removed, the word that
 /// the list is whole, forbidden, or a failure.
 ///
-/// A list is a stream kept open. First every template that matches as
+/// A list is a stream kept open. First every tool that matches as
 /// the daemon holds it, oldest first, the first `count` of them,
 /// each as [`Added`](Self::Added); then exactly one
-/// [`Listed`](Self::Listed); then, for the scope's life, a template come
+/// [`Listed`](Self::Listed); then, for the scope's life, a tool come
 /// to match as `Added`, one that matches still and differs from what
 /// was last sent as [`Changed`](Self::Changed) — its tags, its agents
 /// or its run — one that matches no
@@ -68,16 +68,16 @@ use super::Listed;
 #[derive(schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Frame {
-    /// One template that matches, as the daemon holds it, listed now and
+    /// One tool that matches, as the daemon holds it, listed now and
     /// not before. Tag `0`.
     Added(Listed),
-    /// One template listed already, as it is now, differing from what was
+    /// One tool listed already, as it is now, differing from what was
     /// last sent. Tag `1`.
     Changed(Listed),
-    /// One template listed already, matching no more: as it was last
+    /// One tool listed already, matching no more: as it was last
     /// sent. Tag `2`.
     Removed(Listed),
-    /// Every template that matched when the scope opened has been sent.
+    /// Every tool that matched when the scope opened has been sent.
     /// Tag `3`.
     ///
     /// Carries nothing — the variant is bare. A client that wants the
@@ -203,7 +203,7 @@ pub enum FrameError {
     Empty,
     /// A tag that is none of this frame's six.
     UnknownTag(u8),
-    /// The template, added, changed or removed, did not parse.
+    /// The tool, added, changed or removed, did not parse.
     Listed(serde_json::Error),
     /// The error did not parse.
     Error(serde_json::Error),

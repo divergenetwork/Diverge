@@ -18,7 +18,7 @@ use crate::shared::containers::info::{Mode, Scope};
 /// A member that lists candidates matches a tool that is of any one
 /// of them, owned by any one of them, was made by any one of them, or
 /// is of any one of their modes or scopes; `agents` a tool every one
-/// of them depends on; `all_tags` a tool that carries every one of
+/// of them has; `all_tags` a tool that carries every one of
 /// them, `any_tags` one that carries any one of them. An empty list is
 /// absent, and matches every tool.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]

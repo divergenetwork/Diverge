@@ -21,7 +21,7 @@ use crate::shared::error::Error;
 ///
 /// [`NotFound`](Self::NotFound) is an ANSWER: the daemon looked, and
 /// no tool of the caller's is the one named, and nothing is retried —
-/// the caller has the wrong id. An [`Error`](Self::Error) is the
+/// the caller names the wrong tool. An [`Error`](Self::Error) is the
 /// absence of an answer: the daemon could not change the tool's
 /// tags, for whatever reason it knows, and the tags are as they were.
 ///
@@ -47,7 +47,7 @@ use crate::shared::error::Error;
 pub enum Frame {
     /// The tags are off the tool. Tag `0`.
     Untagged,
-    /// No template of the caller's has the id; nothing changed.
+    /// No tool of the caller's is the one named; nothing changed.
     /// Tag `1`.
     NotFound,
     /// The account the request is served for holds no grant allowing

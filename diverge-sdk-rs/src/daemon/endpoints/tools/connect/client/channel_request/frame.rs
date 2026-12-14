@@ -33,8 +33,9 @@ pub enum Frame {
     /// cancel, as [`cancel`](crate::wire::cancel) states one: it needs
     /// no room, the daemon acts on it where it arrives, and this
     /// channel is answered with a bare finish. What follows is the
-    /// scope's finish: the scope holds the tool no more, and a tool
-    /// held by nothing else stops. A disconnect of a scope that has
+    /// scope's finish: the scope holds the tool no more, a tool
+    /// held by nothing else stops, and one that no agent has is
+    /// deleted. A disconnect of a scope that has
     /// finished already, or is finishing, changes nothing; a second
     /// disconnect changes nothing either.
     Disconnect,

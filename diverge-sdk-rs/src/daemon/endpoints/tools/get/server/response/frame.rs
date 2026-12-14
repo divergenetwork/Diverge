@@ -135,7 +135,7 @@ pub enum FrameError {
     Empty,
     /// A tag that is none of this frame's four.
     UnknownTag(u8),
-    /// The template did not parse.
+    /// The tool did not parse.
     Found(serde_json::Error),
     /// The error did not parse.
     Error(serde_json::Error),
