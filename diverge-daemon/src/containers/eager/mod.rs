@@ -51,7 +51,6 @@
 
 mod agent;
 mod boot;
-mod deleted;
 mod held;
 mod keep;
 mod outcome;
@@ -64,7 +63,6 @@ mod up;
 
 pub use agent::*;
 pub use boot::*;
-pub use deleted::*;
 pub use held::*;
 use keep::*;
 pub use outcome::*;
