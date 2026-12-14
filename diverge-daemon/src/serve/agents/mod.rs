@@ -9,11 +9,9 @@
 //! log.
 
 mod active;
-mod attached;
 mod failure;
 
 pub use active::*;
-pub use attached::*;
 pub use failure::*;
 
 pub mod connect;

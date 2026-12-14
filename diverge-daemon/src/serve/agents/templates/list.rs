@@ -12,7 +12,7 @@ use crate::daemon::{Daemon, Kind};
 use crate::judge::{self, Standing, Who, filter};
 use crate::serve::stream::{self, Source};
 use crate::serve::reply;
-use crate::store::{self, agents_templates, connected_standalone_tools, tools};
+use crate::store::{self, agents_templates};
 use diverge_sdk::daemon::key;
 use super::in_use;
 
@@ -87,25 +87,11 @@ impl Templates<'_> {
     /// one of them is reached by no `arguments` grant: rule 2. Without
     /// it, such a one is left out: rule 3.
     async fn rows(&self, strict: bool) -> Result<Option<Vec<(String, Listed)>>, store::Error> {
-        let (all, held, attached) = {
+        let (all, held) = {
             let mut conn = self.daemon.store.acquire().await?;
             let all = agents_templates::all(&mut conn).await?;
             let held = store::in_use::agents_templates(&mut conn).await?;
-            let keys: HashMap<_, _> = tools::all(&mut conn).await?.into_iter().map(|tool| (tool.id, tool.key())).collect();
-            let mut attached: HashMap<String, Vec<key::Tool>> = HashMap::new();
-            for attachment in tools::template_attachments::all(&mut conn).await? {
-                if let Some(key) = keys.get(&attachment.tool) {
-                    attached.entry(attachment.template).or_default().push(key.clone());
-                }
-            }
-            // The connected tools after the standalone ones.
-            let connected: HashMap<_, _> = connected_standalone_tools::all(&mut conn).await?.into_iter().map(|tool| (tool.id, tool.key())).collect();
-            for attachment in connected_standalone_tools::template_attachments::all(&mut conn).await? {
-                if let Some(key) = connected.get(&attachment.tool) {
-                    attached.entry(attachment.template).or_default().push(key.clone());
-                }
-            }
-            (all, held, attached)
+            (all, held)
         };
         let mut listed = Vec::new();
         for record in &all {
@@ -119,7 +105,7 @@ impl Templates<'_> {
                 }
                 continue;
             }
-            listed.push((record.id.clone(), record.report(attached.get(&record.id).cloned().unwrap_or_default(), self.arguments)));
+            listed.push((record.id.clone(), record.report(self.arguments)));
         }
         Ok(Some(listed))
     }
