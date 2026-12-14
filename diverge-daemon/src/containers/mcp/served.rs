@@ -191,11 +191,16 @@ impl Served {
     /// read unanswered in it, and nothing is changed. Allowed, the tool
     /// admits no new call until [`left`](Self::left) or
     /// [`stay`](Self::stay) says how the taking came out. A tool that
-    /// is not served is allowed, and nothing.
+    /// is not served is allowed, and nothing. So is one the agent's
+    /// program declares: the agent is served it after as before, so
+    /// its calls are neither counted nor held back.
     pub fn leave(&mut self, key: ToolKey) -> bool {
         let Some(entry) = self.entries.get_mut(&key) else {
             return true;
         };
+        if entry.declared {
+            return true;
+        }
         if entry.calls.is_busy() {
             return false;
         }
