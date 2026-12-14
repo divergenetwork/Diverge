@@ -43,7 +43,7 @@
 // - **Over the one thing.** For the database, of which the daemon
 //   serves exactly one, and the events, one graph of which it keeps,
 //   a bare array of the kind's actions,
-//   `{"postgres":["get","connections"]}`, `{"events":["list"]}`:
+//   `{"postgres":["get","list"]}`, `{"events":["list"]}`:
 //   there is nothing to name and nothing to narrow, so holding the
 //   action is the whole of it, as for making.
 //
