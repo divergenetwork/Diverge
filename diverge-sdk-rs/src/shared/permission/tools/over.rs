@@ -1,5 +1,4 @@
-//! What is done to tools that exist, and to the tools
-//! running from them.
+//! What is done to tools that exist.
 
 use serde::{Deserialize, Serialize};
 
@@ -7,17 +6,19 @@ use serde::{Deserialize, Serialize};
 /// reaches as far as its `within` says: each tool is judged on its
 /// own, by the tools list filter.
 /// Snake case on the wire: `"get"`, `"list"`, `"arguments"`,
-/// `"download"`, `"upload"`, `"transfer"`, `"filetree"`, `"exec"`, `"frontend"`, `"api"`, `"logs"`, `"request"`, `"usage"`.
+/// `"download"`, `"upload"`, `"transfer"`, `"filetree"`, `"exec"`,
+/// `"frontend"`, `"api"`, `"connect"`, `"logs"`, `"request"`,
+/// `"usage"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Over {
     /// Get one, as
-    /// [`dependencies::get`](crate::daemon::endpoints::tools::get)
+    /// [`tools::get`](crate::daemon::endpoints::tools::get)
     /// does.
     Get,
     /// List them, as
-    /// [`dependencies::list`](crate::daemon::endpoints::tools::list)
+    /// [`tools::list`](crate::daemon::endpoints::tools::list)
     /// does; the list sends what the grant reaches.
     List,
     /// See the arguments of one's template: have a
@@ -28,19 +29,19 @@ pub enum Over {
     /// alone it answers nothing.
     Arguments,
     /// Send the client files out of one, running, as
-    /// [`dependencies::download`](crate::daemon::endpoints::tools::download)
+    /// [`tools::download`](crate::daemon::endpoints::tools::download)
     /// does.
     Download,
     /// Put files into one, running, as
-    /// [`dependencies::upload`](crate::daemon::endpoints::tools::upload)
+    /// [`tools::upload`](crate::daemon::endpoints::tools::upload)
     /// does, and as a transfer landing in one does.
     Upload,
     /// Copy files out of one, running, as
-    /// [`dependencies::transfer`](crate::daemon::endpoints::tools::transfer)
+    /// [`tools::transfer`](crate::daemon::endpoints::tools::transfer)
     /// does; where they land is judged by its own grant.
     Transfer,
     /// Watch one's container whole, as
-    /// [`dependencies::filetree`](crate::daemon::endpoints::tools::filetree)
+    /// [`tools::filetree`](crate::daemon::endpoints::tools::filetree)
     /// does.
     Filetree,
     /// Run a command in one's container — any program it holds, as

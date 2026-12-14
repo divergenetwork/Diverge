@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 /// The actions over agent templates that exist, which a grant reaches
 /// as far as its `within` says. Snake case on the wire: `"get"`,
-/// `"arguments"`, `"attach"`, `"delete"`, `"list"`.
+/// `"arguments"`, `"delete"`, `"list"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]

@@ -1,6 +1,5 @@
-//! Every tool template, the templates of the standalone
-//! tools attached to the agent that asks, the templates listed, or
-//! only these.
+//! Every tool template, the templates of the tools the agent that
+//! asks has, the templates listed, or only these.
 
 use std::borrow::Cow;
 
@@ -13,39 +12,39 @@ use super::Listed;
 use crate::shared::permission::Tags;
 
 /// How far a grant over tool templates reaches: every
-/// tool template there is, the templates of the standalone
-/// tools attached to the agent holding the grant, the templates
+/// tool template there is, the templates of the
+/// tools the agent holding the grant has, the templates
 /// listed, or only those the [`Tags`] let through. Flat on the wire:
 /// the string `"any"`, the string `"attached"`, the object
 /// `{"ids":[…]}`, or the tags object as it is. No word is an object,
 /// and neither object decodes as the other, so the four shapes never
 /// collide; a string that is neither word does not decode.
 ///
-/// # `attached` is the templates of the tools attached to the agent
+/// # `attached` is the templates of the tools the agent has
 ///
 /// A word no grant of the daemon's own has: it names nothing and
-/// reaches the tool templates on the other side of an
-/// attachment from the container that holds the grant. The rules:
+/// reaches the tool templates on the other side from the container
+/// that holds the grant. The rules:
 ///
-/// 1. **The template of every attached tool.** Held by an
+/// 1. **The template of every tool the agent has.** Held by an
 ///    agent's container, it reaches the template each tool
-///    attached to the agent was made from, whether or not that tool
+///    the agent has is made from, whether or not that tool
 ///    is running, judged at every request. The tools
-///    attached to an agent are those
+///    an agent has are those
 ///    [`tools::Within`](crate::shared::permission::tools::Within)
-///    states: those attached to it directly, and those attached to
-///    the template it was made from.
-/// 2. **Tools only.** A connected tool's template is
-///    another daemon's, and a tool's template is no record
-///    of this kind: neither is reached.
-/// 3. **Held by a tool's container**, it reaches nothing: a tool is
-///    attached to agents, and no tool template is attached to a tool.
+///    states: those whose templates its latest registration declared,
+///    and those its record lists.
+/// 2. **This daemon's tools only.** A tool another daemon runs has no
+///    template here, and the word reaches none for it.
+/// 3. **Held by a tool's container**, it reaches nothing: agents have
+///    tools, and no tool has one.
 ///    The agent templates have the same word the other way: see
 ///    [`agents_templates::Within`](crate::shared::permission::agents_templates::Within).
 /// 4. **Every action, and tagging.** It is a reach as any is: of an
-///    [`Over`](super::Over) grant and of a tagging grant alike.
+///    [`Over`](super::Over) grant, of an [`Attach`](super::Attach)
+///    grant and of a tagging grant alike.
 /// 5. **No template of its own.** A container's own template is not
-///    attached to it, and there is no `self` over templates.
+///    reached by the word, and there is no `self` over templates.
 ///
 /// # `{"ids":[…]}` is exactly the templates listed
 ///
@@ -57,7 +56,7 @@ use crate::shared::permission::Tags;
 pub enum Within {
     /// Every tool template: the string `"any"`.
     Any,
-    /// The templates of the tools attached to the agent:
+    /// The templates of the tools the agent has:
     /// the string `"attached"`.
     Attached,
     /// Exactly the templates listed: the object `{"ids":[…]}`.

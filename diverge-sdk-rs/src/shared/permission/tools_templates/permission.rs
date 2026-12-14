@@ -14,7 +14,8 @@ use crate::shared::permission::agents;
 /// and the agents they reach; or an object of tagging actions, how far they
 /// reach, and which tags. An object that is none of these — an action
 /// of one shape among another's, a member missing, a `within` that is
-/// not `"any"` or a [`Tags`](crate::shared::permission::Tags) — does not decode.
+/// not `"any"`, `"attached"`, `{"ids":[…]}` or a
+/// [`Tags`](crate::shared::permission::Tags) — does not decode.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[serde(untagged, deny_unknown_fields)]
@@ -23,7 +24,9 @@ pub enum Permission {
     /// judged but that the action is held.
     Make(Vec<Make>),
     /// Over tool templates that exist: the [`Over`] actions held, reaching
-    /// every one of them, or only those the [`Tags`](crate::shared::permission::Tags) let through,
+    /// every one of them, the templates of the tools the agent has, the
+    /// ones listed, or only those the
+    /// [`Tags`](crate::shared::permission::Tags) let through,
     /// read as a test.
     Over {
         /// The actions.
@@ -55,7 +58,7 @@ pub enum Permission {
         agents: agents::Within,
     },
     /// Tagging tool templates: putting tags on, taking them off, or both,
-    /// reaching every one or only those the [`Tags`](crate::shared::permission::Tags) let through, and
+    /// reaching as far as an [`Over`](Self::Over) grant may, and
     /// touching any tag or only the ones listed.
     Tags {
         /// `tag`, `untag`, or both.

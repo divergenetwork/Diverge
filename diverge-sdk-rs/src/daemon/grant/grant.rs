@@ -9,9 +9,8 @@ use super::{agents, agents_templates, tools, tools_templates, providers, provide
 /// `{"agents":…}`, `{"providers":…}` — whose value is that
 /// kind's [`Permission`](agents::Permission), in one of the shapes
 /// [`grant`](crate::daemon::grant) states. Snake case on the wire:
-/// `"agents"`, `"agents_templates"`, `"standalone_tools"`,
-/// `"standalone_tools_templates"`, `"connected_standalone_tools"`,
-/// `"dependency_tools"`,
+/// `"agents"`, `"agents_templates"`, `"tools"`,
+/// `"tools_templates"`,
 /// `"providers"`, `"providers_daemons"`, `"daemons"`, `"accounts"`,
 /// `"roles"`, `"volumes"`,
 /// `"postgres"`, `"postgres_compartments"`, `"events"`, `"images"`,
