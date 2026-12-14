@@ -9,7 +9,6 @@ use diverge_sdk::wire::decode::Decode as _;
 use diverge_sdk::wire::frame::client::ClientFrame;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 use diverge_sdk::daemon::endpoints::postgres::compartments::Kind;
-use diverge_sdk::shared::containers::request::Which;
 use diverge_sdk::shared::error::Error;
 use tokio::task::JoinSet;
 
@@ -50,12 +49,7 @@ pub async fn tools(proxy: Arc<Proxy>, scope: ScopeHandle, frame: request::Frame)
         refuse(&scope, super::agents::begun()).await;
         return;
     }
-    // An index is a standalone tool's record; an owner, a dependency's.
-    let kind = match frame.which {
-        Which::Index(_) => Kind::StandaloneTool,
-        Which::Owner(_) => Kind::DependencyTool,
-    };
-    let registered = match program::register(&proxy.upstream, frame.arguments, frame.template, frame.which, frame.image, kind).await {
+    let registered = match program::register(&proxy.upstream, frame.arguments, frame.template, frame.which, frame.image, Kind::Tool).await {
         Ok(registered) => registered,
         Err(error) => {
             proxy.release_begin().await;
