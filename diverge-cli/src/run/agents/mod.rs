@@ -65,7 +65,7 @@ pub enum Agents {
     #[command(subcommand)]
     Templates(templates::Templates),
     /// Copying a file or a directory out of an agent's container into
-    /// an agent, a tool, a dependency tool or a volume, without the
+    /// an agent, a tool or a volume, without the
     /// client in between.
     Transfer(transfer::Arguments),
     /// Taking tags off an agent.

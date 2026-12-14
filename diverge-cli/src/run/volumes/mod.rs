@@ -48,7 +48,7 @@ pub enum Volumes {
     /// Putting tags on a volume.
     Tag(tag::Arguments),
     /// Copying a file or a directory out of a volume into an agent, a
-    /// tool, a dependency tool or another volume, without the client in
+    /// tool or another volume, without the client in
     /// between.
     Transfer(transfer::Arguments),
     /// Taking tags off a volume.
