@@ -13,7 +13,9 @@ import * as read_resource from "../../../../../../shared/mcp/read_resource/reque
  * of its own: the disconnect, tag `0`, carrying nothing — the scope's
  * cancel, which needs no room, is acted on where it arrives, is
  * answered by its channel's bare finish and then the scope's, and lets
- * go of the tool — the cancel of one notifications channel, tag `6`,
+ * go of the tool: the scope holds it no more, a tool held by nothing
+ * else stops, and one that no agent has is deleted — the cancel of
+ * one notifications channel, tag `6`,
  * the channel's number after it, a `u32` big-endian, answered by a
  * bare finish and ending that channel alone — or one of the five MCP
  * exchanges, tag `1` to `5`, carrying the exchange's request as
