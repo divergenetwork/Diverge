@@ -10,7 +10,7 @@ use crate::daemon::endpoints::agents::templates::Shown;
 /// One template of the caller's: its id, when it was made, who made it,
 /// its tags, and the template, with its
 /// arguments where the request asked for them. The
-/// tags and the attachments are the caller's and not the template's:
+/// tags are the caller's and not the template's:
 /// not in it, and not in its hash.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
