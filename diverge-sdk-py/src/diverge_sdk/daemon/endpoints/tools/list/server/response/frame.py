@@ -1,4 +1,4 @@
-"""What a server's response frame carries for a dependency tools list."""
+"""What a server's response frame carries for a tools list."""
 
 from __future__ import annotations
 
@@ -69,7 +69,8 @@ first, the first `count` of them, each as `added`; then exactly one
 `listed` (a client that wants the list once cancels here; one that
 watches reads on); then, for the scope's life, one come to match as
 `added`, one that matches still and differs from what was last sent as
-`changed` (as registrations make it and reset what agents depend on, as it is tagged, and as its container starts and stops), one that matches no more as `removed`, the
+`changed` (its tags, its agents or its run), one that matches no more
+as `removed`, the
 listing kept as the first `count` that match. The finish follows the
 client's cancel, the client's connection ending, or exactly one
 `error`; or the scope is exactly one `forbidden`, then the finish. A

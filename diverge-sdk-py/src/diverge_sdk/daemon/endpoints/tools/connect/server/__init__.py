@@ -1,4 +1,4 @@
-"""The server side of a standalone tools connect: what the daemon sends.
+"""The server side of a tools connect: what the daemon sends.
 `response` is the one answer on the scope's main stream;
 `channel_response` is what answers each channel the client opens. The
 daemon opens no channel of its own on a connect."""

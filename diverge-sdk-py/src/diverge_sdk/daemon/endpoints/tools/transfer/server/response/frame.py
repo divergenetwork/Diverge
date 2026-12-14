@@ -34,9 +34,9 @@ class ErrorVariant(Strict):
 
 
 Frame = Literal["transferred", "not_found", "no_destination", "held", "forbidden"] | ErrorVariant
-"""A transfer's answer: it landed (`transferred`), no dependency tool is the one named or
+"""A transfer's answer: it landed (`transferred`), no tool is the one named or
 nothing is at the path (`not_found`), the destination names an agent, a
-tool, a dependency tool or a volume that is none (`no_destination`), a
+tool, a tool or a volume that is none (`no_destination`), a
 volume at either end is held (`held`: a running container has it, or
 another download, upload or transfer is on it), forbidden, or a failure.
 

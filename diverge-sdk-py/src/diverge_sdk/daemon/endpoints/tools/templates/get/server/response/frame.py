@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import TypeAdapter
 
 from diverge_sdk._model import Strict
-from diverge_sdk.daemon.endpoints.standalone_tools.templates.list.server.response.listed import Listed
+from diverge_sdk.daemon.endpoints.tools.templates.list.server.response.listed import Listed
 from diverge_sdk.shared import error as shared_error
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged

@@ -1,4 +1,4 @@
-"""What a client's request frame carries for a dependency tools get."""
+"""What a client's request frame carries for a tools get."""
 
 from __future__ import annotations
 
@@ -14,11 +14,11 @@ __all__ = ["Frame", "TAG", "encode", "decode"]
 
 
 class Frame(Model):
-    """Ask the daemon for one dependency tool: see `reference.Dependency`,
+    """Ask the daemon for one tool: see `reference.Tool`,
     the template by id and whose it is. The request states whether the
     template's arguments are to be shown."""
 
-    dependency: reference.Dependency
+    tool: reference.Tool
     """The tool: its template and its owner."""
     arguments: bool
     """Whether the answer carries the template's arguments. Required,

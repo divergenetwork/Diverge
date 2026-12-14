@@ -22,12 +22,12 @@ ExecuteErrorKind = Literal[
 
 _SAYS: dict[ExecuteErrorKind, str] = {
     "send": "the request never went out",
-    "request": "standalone tools connect request did not serialize",
+    "request": "tools connect request did not serialize",
     "closed": "connection ended before the connect answered",
-    "frame": "standalone tools connect answer did not decode",
+    "frame": "tools connect answer did not decode",
     "unanswered": "the connect finished without an answer",
     "misrouted": "a frame arrived that does not belong on the main stream",
-    "response": "standalone tools connect answer did not parse",
+    "response": "tools connect answer did not parse",
     "not_found": "no tool is the one named",
     "forbidden": "the account is not allowed to connect to the tool",
     "daemon": "the daemon could not serve the tool",
@@ -64,7 +64,7 @@ class ExecuteError(Exception):
 async def execute(handle: Handle, frame: request.Frame) -> ExecuteHandle:
     """Open a connect on `handle` and read the daemon's one answer: the
     `ExecuteHandle` when the tool is connected, holding what the daemon
-    told of the tool, its image and its template, else the
+    told of the tool, its image, its template and its server's name, else the
     `ExecuteError` saying why it is not. The scope's request receiver is
     let go of unread: the daemon opens no channel of its own on a
     connect."""
@@ -96,7 +96,7 @@ async def execute(handle: Handle, frame: request.Frame) -> ExecuteHandle:
         scope.response_receiver.close()
         raise ExecuteError("response") from cause
     if isinstance(answer, response.Connected):
-        return ExecuteHandle(handle, scope, answer.connected.image, answer.connected.template)
+        return ExecuteHandle(handle, scope, answer.connected.image, answer.connected.template, answer.connected.name)
     # Any other answer is the scope's only one: its finish follows, and
     # nothing is left to stop.
     scope.response_receiver.disarm()

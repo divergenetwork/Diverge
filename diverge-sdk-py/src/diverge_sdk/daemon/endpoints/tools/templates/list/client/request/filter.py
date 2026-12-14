@@ -31,7 +31,7 @@ class Filter(Model):
     """Made by any one of these, directly: see `daemon.creator.Creator`.
     Absent when empty, and then made by anybody."""
     in_use: bool | None = Field(default=None, exclude_if=is_none)
-    """Whether some tool of the caller's was made from it (what a
+    """Whether some tool is made from it (what a
     `delete` answers `in_use` for), `True`, or none, `False`; absent,
     either."""
     all_tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)

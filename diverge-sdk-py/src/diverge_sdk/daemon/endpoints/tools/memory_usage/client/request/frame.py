@@ -1,4 +1,4 @@
-"""What a client's request frame carries for a dependency tool's memory usage."""
+"""What a client's request frame carries for a tool's memory usage."""
 
 from __future__ import annotations
 
@@ -14,10 +14,10 @@ __all__ = ["Frame", "TAG", "encode", "decode"]
 
 
 class Frame(Model):
-    """Ask the daemon how much memory a dependency tool's container is using now. See
+    """Ask the daemon how much memory a tool's container is using now. See
     `daemon.usage`."""
 
-    dependency: reference.Dependency
+    tool: reference.Tool
     """The tool: its template and its owner."""
     relay: Relay | None = Field(default=None, exclude_if=is_none)
     """Served by another daemon: see `Relay`. Absent, served here."""

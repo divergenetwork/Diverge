@@ -14,13 +14,13 @@ __all__ = ["Frame", "TAG", "encode", "decode"]
 
 
 class Frame(Model):
-    """Ask the daemon to watch a dependency tool's container's filesystem, whole.
+    """Ask the daemon to watch a tool's container's filesystem, whole.
     The tree is the container's root; there is no path to narrow it,
     since a watch is of the whole container."""
 
-    dependency: reference.Dependency
-    """The dependency tool: by its template and whose it is. See
-    `reference.Dependency`."""
+    tool: reference.Tool
+    """The tool: by its template and whose it is. See
+    `reference.Tool`."""
     relay: Relay | None = Field(default=None, exclude_if=is_none)
     """Served by another daemon: see `Relay`. Absent, served here."""
 

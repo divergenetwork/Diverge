@@ -1,12 +1,12 @@
-"""An interactive shell in a dependency tool's container, on a terminal.
+"""An interactive shell in a tool's container, on a terminal.
 
-A client names a dependency tool and the terminal's size; the daemon
+A client names a tool and the terminal's size; the daemon
 starts a shell on a terminal in the container and sends what it prints,
 as `terminal` states it, until the shell ends, then how it ended, and
 the finish; or answers that nothing is the one named, forbidden, or that
 it failed, and finishes. The terminal is the scope: while it is open the
 client writes the shell's stdin and sets its size on channels, at any
-time, and its close, or the client gone, kills the shell. A dependency
+time, and its close, or the client gone, kills the shell. A
 tool whose container is not running is deployed for the terminal, and
 held up while it is open; a tool that mounts its agent's files brings
 its agent's container up with it, and such a tool its agent then no

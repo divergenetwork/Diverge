@@ -16,12 +16,11 @@ __all__ = ["Frame", "TAG", "encode", "decode"]
 class Frame(Model):
     """Ask the daemon to serve a tool: start its container if it does not
     run, hold it, and answer the tool's MCP exchanges on this scope. The
-    tool is named by its name, or by its template and its index, as
-    `daemon.reference` states."""
+    tool is named by its template and its owner, as `daemon.reference`
+    states."""
 
     tool: reference.Tool
-    """The tool: by its name, as its create gave it, or by its template
-    and its index, which name it once and for all. See
+    """The tool: its template, by id, and whose it is. See
     `reference.Tool`."""
     relay: Relay | None = Field(default=None, exclude_if=is_none)
     """Served by another daemon: see `Relay`. Absent, served here."""

@@ -52,7 +52,7 @@ JSON for the last.
 
 A directory with no file in it is a scope that finishes with no response
 before it: that answer, not a failure. A zero-byte file is one chunk,
-never nothing. `not_found` is an ANSWER: no dependency tool is the one named, or nothing
+never nothing. `not_found` is an ANSWER: no tool is the one named, or nothing
 is at the path, and nothing was sent. An `error` is a failure: the
 daemon could not read, or could not go on reading; chunks sent before it
 precede it, none follow it, and what was sent is not whole.

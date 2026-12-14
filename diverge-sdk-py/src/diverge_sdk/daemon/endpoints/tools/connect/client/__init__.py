@@ -1,7 +1,7 @@
-"""The client side of a standalone tools connect: what a client sends. `request`
+"""The client side of a tools connect: what a client sends. `request`
 opens the scope, and `channel_request` is every channel a client may
 open on it: the disconnect, and the five MCP exchanges. `execute`
-performs the exchange and hands back a handle on the connected tool."""
+performs the exchange and hands back a handle on the tool."""
 
 from typing import TYPE_CHECKING
 

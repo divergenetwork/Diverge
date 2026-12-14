@@ -1,8 +1,6 @@
-"""One dependency tool, as the daemon holds it."""
+"""One tool, as the daemon holds it."""
 
 from __future__ import annotations
-
-from typing import Annotated
 
 from pydantic import Field
 
@@ -15,59 +13,67 @@ from diverge_sdk.shared.containers.info.mode import Mode
 from diverge_sdk.shared.containers.info.scope import Scope
 from diverge_sdk.shared.permission.grant import Grant
 
+from diverge_sdk.daemon.endpoints.tools.templates.shown import Shown
+
 from .attached import Attached
 from .run import Run
-from .shown import Shown
 
 __all__ = ["Listed", "key"]
 
 
 class Listed(Model):
-    """One dependency tool of the caller's: its template and its owner,
-    which together name it, when it was made, who made it, its tags, the
-    template, with its arguments where the request asked for them, the
-    agents that depend on it, and its run, if its container is up. The
-    tags are the tool's and not the template's: not in it, and not in its
-    hash."""
+    """One tool: its template and its owner, which together name it, when
+    it was made, who made it, its tags, the template, with its arguments
+    where the request asked for them, the agents that have it, and its
+    run, if its container is up. The tags are the tool's and not the
+    template's: not in it, and not in its hash.
+
+    # Another daemon's tool
+
+    A tool an agent's record lists from another daemon is listed here as
+    well, its owner that daemon. This daemon knows what its agents'
+    records say of it and what it routed into it, and nothing of what it
+    is made from: its `mode`, its `scope`, its `template`, its `run`, its
+    `permissions` and its `exposures` are absent, and it carries no tags.
+    It is `deployed` while this daemon's connect to it is open."""
 
     id: str
     """The template, by id: the lowercase hexadecimal SHA-256 of its
-    canonical bytes, as `dependency_tools` states it. An agent calls the
-    tool's MCP tools by the id's first eight characters, as a prefix."""
+    canonical bytes, as `tools` states it."""
     owner: daemon_key.Owner
-    """Whose the tool is, as its image's scope decides: the one agent, or
-    nobody. See `daemon.key.Owner`."""
-    mode: Mode
+    """Whose the tool is: the one agent, or nobody in particular, as its
+    image's scope decides; or another daemon. See `daemon.key.Owner`."""
+    mode: Mode | None = Field(default=None, exclude_if=is_none)
     """How the tool is kept running, as its image's `mode` says: lazy, run
-    while anything holds it, or eager, held as well by any agent attached
-    to it. See `Mode`."""
-    scope: Scope
+    while anything holds it, or eager, held as well by any agent that has
+    it. See `Mode`. Absent for another daemon's tool."""
+    scope: Scope | None = Field(default=None, exclude_if=is_none)
     """How far the tool is shared, as its image's `scope` says: one per
-    agent, or one for all. See `Scope`."""
-    index: Annotated[int, Field(ge=0, le=0xFFFF_FFFF_FFFF_FFFF)]
-    """Its number among all dependency tools ever made from the template,
-    whatever their owners: the first is `1`, and no number is given twice.
-    The template and the index name the tool once and for all, as an
-    `events` party does."""
+    agent, or one for all. See `Scope`. Absent for another daemon's
+    tool."""
     created: UtcDateTime
-    """When the first registration that declared the template under this
-    owner made the tool. On the wire an RFC 3339 timestamp in UTC."""
+    """When the tool was made: by the first registration that declared
+    the template under this owner, or the first edit that listed it. On
+    the wire an RFC 3339 timestamp in UTC."""
     creator: Creator
     """Who made it: the agent whose registration first declared the
-    template under this owner. One `Creator`, the direct maker."""
+    template under this owner, or whoever's edit first listed it. One
+    `Creator`, the direct maker; the maker's own maker is on the maker's
+    list item."""
     tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Its tags, sorted bytewise: what `tag` put on it and `untag` has not
     taken off. Absent when empty."""
-    template: Shown
-    """The template: every member of it, as the program declared it, and
-    its `arguments` only where the request said `"arguments": true`. See
+    template: Shown | None = Field(default=None, exclude_if=is_none)
+    """The template: every member of it, as it was made, and its
+    `arguments` only where the request said `"arguments": true`. See
     `Shown`. With the arguments it is the bytes the id is the hash of;
-    without them it is not."""
+    without them it is not. Absent for another daemon's tool."""
     agents: list[Attached] = Field(default_factory=list[Attached], exclude_if=is_empty)
-    """The agents that depend on it now: every agent whose LAST
-    registration declared the template under this owner, in the order
-    they first did, each with when it last did: see `Attached`. At most
-    one for an instance tool. Absent when empty."""
+    """The agents that have it now: every agent whose LAST registration
+    declared the template under this owner, and every agent whose record
+    lists it, in the order they first had it, each with how: see
+    `Attached`. At most one for a tool an agent owns. Absent when empty:
+    a tool nothing but a connect keeps."""
     active: bool
     """Whether it is active now: working, a call or a read the daemon
     routed into it in flight, what its log marks `active`."""
@@ -83,18 +89,18 @@ class Listed(Model):
     deployed."""
     run: Run | None = Field(default=None, exclude_if=is_none)
     """Its run, while it is deployed: see `Run`. Absent while it does not
-    run."""
+    run, and for another daemon's tool, which runs there."""
     permissions: list[Grant] = Field(default_factory=list[Grant], exclude_if=is_empty)
     """What its container declared it may ask of the daemon, at its
     registration when it last started: see `Grant`. Declared anew at every
-    start. Absent when empty."""
+    start, so it changes as the image does. Absent when empty: a tool
+    whose container declared none, or has never started."""
     exposures: list[Exposure] = Field(default_factory=list[Exposure], exclude_if=is_empty)
     """What of it is reached at a public URL, as each of its template's
-    exposures came to. See `Exposure`. Absent when empty, and empty while
-    no agent's latest registration declares the tool."""
+    exposures came to. See `Exposure`. Absent when empty."""
 
 
 def key(listed: Listed) -> tuple[str, daemon_key.Owner]:
     """Keyed by the template's id and the owner, which together name the
-    dependency tool."""
+    tool."""
     return (listed.id, listed.owner)

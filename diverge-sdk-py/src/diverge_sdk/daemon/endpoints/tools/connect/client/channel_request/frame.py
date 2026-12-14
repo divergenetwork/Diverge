@@ -107,8 +107,9 @@ as JSON for the MCP exchanges, the channel's number for the cancel.
 scope's cancel, as `wire.cancel` states one: it needs no room, the
 daemon acts on it where it arrives, and this channel is answered with a
 bare finish. What follows is the scope's finish: the scope holds the
-tool no more, and a tool held by nothing else stops. A disconnect of a scope that has
-finished, or a second disconnect, changes nothing.
+tool no more, a tool held by nothing else stops, and one that no agent
+has is deleted. A disconnect of a scope that has finished, or a second
+disconnect, changes nothing.
 `"mcp_notifications"` is everything the server says on its own account:
 see `shared.mcp.notifications`. All but the disconnect and the cancel
 reach INTO the tool's container, which is the thing the client cannot

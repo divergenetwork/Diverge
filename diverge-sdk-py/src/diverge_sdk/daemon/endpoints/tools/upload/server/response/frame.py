@@ -23,7 +23,7 @@ class ErrorVariant(Strict):
 
 Frame = Literal["uploaded", "not_found", "forbidden"] | ErrorVariant
 """An upload's answer: every file is in place (`uploaded`),
-no dependency tool is the one named and nothing landed (`not_found`), forbidden, or a
+no tool is the one named and nothing landed (`not_found`), forbidden, or a
 failure.
 
 One question and one reply, sent once every content channel has

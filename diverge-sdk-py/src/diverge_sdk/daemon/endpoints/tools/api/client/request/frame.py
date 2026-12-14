@@ -15,13 +15,13 @@ __all__ = ["Frame", "TAG", "encode", "decode"]
 
 
 class Frame(Model):
-    """One HTTP request to a dependency tool's API. One JSON object: the
-    dependency, then the head's own members (`method`, `path`, `headers`)
+    """One HTTP request to a tool's API. One JSON object: the
+    tool, then the head's own members (`method`, `path`, `headers`)
     as `shared.containers.api.request.Head` states them, flattened
     in."""
 
-    dependency: reference.Dependency
-    """Whose API: see `reference.Dependency`."""
+    tool: reference.Tool
+    """Whose API: see `reference.Tool`."""
     method: str
     """The method, as HTTP writes it: `GET`, `POST`, ...."""
     path: str

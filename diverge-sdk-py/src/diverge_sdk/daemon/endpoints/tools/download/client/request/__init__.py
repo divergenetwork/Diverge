@@ -1,3 +1,3 @@
-"""Download request data: the dependency tool and the path."""
+"""Download request data: the tool and the path."""
 
 from .frame import *  # noqa: F403

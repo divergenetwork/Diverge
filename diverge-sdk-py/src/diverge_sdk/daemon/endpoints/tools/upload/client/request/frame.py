@@ -20,9 +20,9 @@ class File(Model):
 
     kind: Literal["file"] = "file"
     """The tag: `"file"`."""
-    dependency: reference.Dependency
-    """The dependency tool: by its template and whose it is. See
-    `reference.Dependency`."""
+    tool: reference.Tool
+    """The tool: by its template and whose it is. See
+    `reference.Tool`."""
     path: list[str]
     """The file's destination, as components from the container's root;
     at least one, each a name: not empty, not `.` or `..`, holding no
@@ -39,9 +39,9 @@ class Directory(Model):
 
     kind: Literal["directory"] = "directory"
     """The tag: `"directory"`."""
-    dependency: reference.Dependency
-    """The dependency tool: by its template and whose it is. See
-    `reference.Dependency`."""
+    tool: reference.Tool
+    """The tool: by its template and whose it is. See
+    `reference.Tool`."""
     path: list[str]
     """The directory's destination, as components from the container's
     root; empty, the root itself. Each a name, as a file's."""
@@ -54,7 +54,7 @@ class Directory(Model):
 
 
 Frame = Annotated[File | Directory, Field(discriminator="kind")]
-"""Ask the daemon to put files into a dependency tool's container: one file at a
+"""Ask the daemon to put files into a tool's container: one file at a
 path, or a directory of files at a path. JSON-tagged by `kind`, snake
 case: `"file"` or `"directory"`."""
 

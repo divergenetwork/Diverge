@@ -1,5 +1,5 @@
-"""A dependency template as a get or a list answers it: with its
-arguments, or without them."""
+"""A tool template as a get or a list answers it: with its arguments,
+or without them."""
 
 from __future__ import annotations
 
@@ -20,18 +20,19 @@ __all__ = ["Shown"]
 
 
 class Shown(Model):
-    """A dependency `Template` as an answer carries it: every member of it,
+    """A tool `Template` as an answer carries it: every member of it,
     the `arguments` only where the request asked for them.
 
     A template's arguments are what its image is told, and an image may be
     told a credential: so whether an answer carries them is the request's
     to say (its `arguments` member, required) and the caller's to be
-    allowed, by the `arguments` action over the tool. Asked for and
-    allowed, `arguments` is the template's own, verbatim; not asked for,
-    the member is absent, and what is left is not the bytes the id is the
-    hash of. Every other member is the template's, as the program declared
-    it. This is an answer's shape alone: what a program declares is a
-    `Template`, whose arguments are required."""
+    allowed, by the `arguments` action over the tool or the template the
+    answer is of. Asked for and allowed, `arguments` is the template's
+    own, verbatim; not asked for, the member is absent, and what is left
+    is not the bytes the id is the hash of. Every other member is the
+    template's, as it was made. This is an answer's shape alone: what a
+    create is given and a program declares is a `Template`, whose
+    arguments are required."""
 
     image: Image
     """The image: a digest and its references. See `Image`."""

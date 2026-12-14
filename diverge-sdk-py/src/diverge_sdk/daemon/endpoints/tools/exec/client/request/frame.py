@@ -15,12 +15,12 @@ __all__ = ["Frame", "TAG", "encode", "decode"]
 
 
 class Frame(Model):
-    """Run one command in a dependency tool's container. One JSON object: the
-    dependency, then the command's own members (`argv`, `cwd`, `env`) as
+    """Run one command in a tool's container. One JSON object: the
+    tool, then the command's own members (`argv`, `cwd`, `env`) as
     `shared.containers.exec.request.Request` states them, flattened in."""
 
-    dependency: reference.Dependency
-    """Whose container: see `reference.Dependency`."""
+    tool: reference.Tool
+    """Whose container: see `reference.Tool`."""
     argv: list[str]
     """The command and its arguments, run as they are, no shell between:
     the first item a path, or a name looked up on the container's

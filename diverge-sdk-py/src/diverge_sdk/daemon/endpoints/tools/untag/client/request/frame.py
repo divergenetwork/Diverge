@@ -1,4 +1,4 @@
-"""What a client's request frame carries for a dependency tools untag."""
+"""What a client's request frame carries for a tools untag."""
 
 from __future__ import annotations
 
@@ -14,11 +14,11 @@ __all__ = ["Frame", "TAG", "encode", "decode"]
 
 
 class Frame(Model):
-    """Ask the daemon to take tags off a dependency tool: see
-    `reference.Dependency`, the template by id and whose it is. A tag the
+    """Ask the daemon to take tags off a tool: see
+    `reference.Tool`, the template by id and whose it is. A tag the
     tool did not hold is not held still, and is not a failure."""
 
-    dependency: reference.Dependency
+    tool: reference.Tool
     """The tool: its template and its owner."""
     tags: list[str]
     """The tags to take off, one by one. Empty changes nothing and is not

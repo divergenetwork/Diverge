@@ -33,7 +33,7 @@ class ErrorVariant(Strict):
 
 Frame = Filetree | Literal["not_found", "forbidden"] | ErrorVariant
 """A filetree's answer: one change on the container's tree,
-no dependency tool is the one named, forbidden, or a failure.
+no tool is the one named, forbidden, or a failure.
 
 A filetree is a stream: a snapshot of the whole container, then one
 frame per change, for as long as the scope lives (until the client cancels or the tool's run ends),
@@ -52,7 +52,7 @@ change under a FUSE mount is reported as any other change is, and every
 directory under one has `changes` `True`. Every path is from the
 container's root.
 
-`not_found` is an ANSWER: no dependency tool is the one named, and nothing was sent. An
+`not_found` is an ANSWER: no tool is the one named, and nothing was sent. An
 `error` is a failure: the daemon could not watch the container, or could
 no longer. Frames sent before the failure precede the error; none follow
 it.

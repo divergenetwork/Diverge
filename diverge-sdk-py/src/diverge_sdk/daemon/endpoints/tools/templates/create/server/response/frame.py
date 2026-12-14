@@ -47,9 +47,10 @@ JSON string for the first two, the error for the third.
 
 # Exists is not a failure
 
-`exists` is an ANSWER: the caller holds a template of exactly this hash
-already, and the daemon made nothing — the id answered is the one the
-caller has, and nothing is retried. An `error` is the absence of an
+`exists` is an ANSWER: the daemon holds a template of exactly this hash
+already, made by a create or declared by an agent's program, and it made
+nothing — the id answered is the one that template has, and nothing is
+retried. An `error` is the absence of an
 answer: the template could not be made, for whatever reason the daemon
 knows, and nothing is held.
 

@@ -18,20 +18,28 @@ __all__ = ["Frame", "FRAME", "Told", "Connected", "ErrorVariant", "encode", "dec
 class Told(Model):
     """What follows the `connected` tag, as JSON: what the connecting
     daemon cannot see of the tool, since the daemon that answers ran its
-    container and the connecting daemon did not. The connecting daemon
-    attests both on everything the tool answers its agents, as its own
-    `connected` stamp (see `shared.mcp.attestation`), in place of
-    whatever the answering daemon stamped."""
+    container and the connecting daemon did not: the image the container
+    was made from, the template the tool was made from, and the name the
+    tool's MCP server gives itself. The connecting daemon attests the
+    first two on everything the tool answers its agents, as its own
+    stamp of the tool (see `shared.mcp.attestation`), in place of
+    whatever the answering daemon stamped, and merges the tool's list
+    into its agents' under the third, folded: see
+    `shared.mcp.prefix.fold`."""
 
     image: Image
     """The image the tool's container was made from."""
     template: str
     """The template the tool was made from, by id."""
+    name: str
+    """The name the tool's MCP server gives itself: its
+    `serverInfo.name`, as the tool's run told it."""
 
 
 class Connected(Strict):
     """The tool is connected: its container runs, and its channels
-    answer. Tag `0`, once, first, then `{"image":...,"template":...}`."""
+    answer. Tag `0`, once, first, then
+    `{"image":...,"template":...,"name":...}`."""
 
     connected: Told
 
@@ -56,7 +64,8 @@ payload leads with one byte saying which (`0` connected, `1` not_found,
 `2` forbidden, `3` error) and `connected` and the error carry JSON after
 it. `not_found` is an ANSWER: the daemon looked, and no tool of the
 caller's is the one named. `forbidden` is an answer every endpoint has:
-see `daemon.grant`. As JSON: `{"connected":{"image":...,"template":...}}`,
+see `daemon.grant`. As JSON:
+`{"connected":{"image":...,"template":...,"name":...}}`,
 `"not_found"`, `{"error":...}`; the wire is the tag byte and the
 payload, never this."""
 

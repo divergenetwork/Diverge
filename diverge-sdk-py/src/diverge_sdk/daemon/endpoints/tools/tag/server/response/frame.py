@@ -1,4 +1,4 @@
-"""What a server's response frame carries for a dependency tools tag."""
+"""What a server's response frame carries for a tools tag."""
 
 from __future__ import annotations
 
@@ -46,8 +46,8 @@ byte saying which (`0` tagged, `1` not_found, `2` forbidden, `3`
 error) and only the error carries anything after it.
 
 `not_found` is an ANSWER: the daemon looked, and none of the
-caller's is the one named, and nothing is retried: the caller has
-the wrong id. An `error` is the absence of an answer: the
+caller's is the one named, and nothing is retried: the caller names
+the wrong tool. An `error` is the absence of an answer: the
 daemon could not change the tags, for whatever reason it knows, and
 the tags are as they were.
 

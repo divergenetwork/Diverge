@@ -1,4 +1,4 @@
-"""A connected tool, and everything a client can do with it."""
+"""A tool a connect is open on, and everything a client can do with it."""
 
 from __future__ import annotations
 
@@ -65,7 +65,7 @@ def _unary_payload(frame: channel_request.Frame) -> bytes:
 class ExecuteHandle:
     """The scope a connect opened, held for the connection's life.
 
-    Every channel a client may open on a connected tool is a method
+    Every channel a client may open on the tool is a method
     here: the five MCP exchanges, and the disconnect. Each opens its own
     channel, so several may be in flight at once. The readers are the
     provider protocol's: the same shared frames answer the same five
@@ -79,11 +79,12 @@ class ExecuteHandle:
     sends that channel's own cancel, and the connect goes on. The daemon
     finishes the scope on the tool's run ending, too."""
 
-    __slots__ = ("_handle", "_scope", "_lock", "_end", "_image", "_template")
+    __slots__ = ("_handle", "_scope", "_lock", "_end", "_image", "_template", "_name")
 
-    def __init__(self, handle: Handle, scope: Scope, image: Image, template: str) -> None:
+    def __init__(self, handle: Handle, scope: Scope, image: Image, template: str, name: str) -> None:
         self._image = image
         self._template = template
+        self._name = name
         self._handle = handle
         self._scope = scope
         self._lock = asyncio.Lock()
@@ -106,6 +107,13 @@ class ExecuteHandle:
         """The template the tool was made from, by id, as the daemon told
         it on the connect: likewise attested."""
         return self._template
+
+    @property
+    def name(self) -> str:
+        """The name the tool's MCP server gives itself, as the daemon told
+        it on the connect: what a connecting daemon merges the tool's
+        list under, folded."""
+        return self._name
 
     async def list_tools(self, params: PaginatedRequestParams | None = None) -> ListToolsResult:
         """`tools/list` against the tool."""

@@ -19,12 +19,12 @@ _U16 = Annotated[int, Field(ge=0, le=0xFFFF)]
 
 
 class Frame(Model):
-    """Open a terminal in a dependency tool's container. One JSON object: the
-    dependency, then the size's own members (`cols`, `rows`) as
+    """Open a terminal in a tool's container. One JSON object: the
+    tool, then the size's own members (`cols`, `rows`) as
     `shared.containers.terminal.open.Open` states them, flattened in."""
 
-    dependency: reference.Dependency
-    """Whose container: see `reference.Dependency`."""
+    tool: reference.Tool
+    """Whose container: see `reference.Tool`."""
     cols: _U16
     """Characters across a line."""
     rows: _U16

@@ -14,14 +14,14 @@ __all__ = ["Frame", "TAG", "encode", "decode"]
 
 
 class Frame(Model):
-    """Ask the daemon to send a file or a directory out of a dependency tool's
+    """Ask the daemon to send a file or a directory out of a tool's
     container. What comes back is addressed relative to the path named:
     a file's chunks carry the empty path, a directory's each file's path
     within it; see `daemon.download.Chunk`."""
 
-    dependency: reference.Dependency
-    """The dependency tool: by its template and whose it is. See
-    `reference.Dependency`."""
+    tool: reference.Tool
+    """The tool: by its template and whose it is. See
+    `reference.Tool`."""
     path: list[str]
     """The file or directory to send, as components from the container's
     root: empty, the whole root. Each component a name: not empty, not

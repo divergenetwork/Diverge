@@ -1,4 +1,4 @@
-"""What a server's response frame carries for a dependency tool's disk usage:
+"""What a server's response frame carries for a tool's disk usage:
 the answer every usage has, `daemon.usage.Frame`, with its adapter and
 its codec, named here as the Rust names its alias."""
 

@@ -66,7 +66,7 @@ Frame = Stdout | Exited | Signaled | Literal["not_found", "forbidden"] | ErrorVa
 """One answer: a frame of the terminal's output, as
 `shared.containers.terminal` states it (any number of `stdout`, then
 exactly one `exited` or `signaled`) or exactly one `not_found` (tag `3`:
-nothing is a dependency tool by that reference), `forbidden` (tag `4`: the
+nothing is a tool by that reference), `forbidden` (tag `4`: the
 account holds no `exec` grant reaching it) or `error`, and the finish.
 As JSON, the bytes of stdout are standard base64."""
 

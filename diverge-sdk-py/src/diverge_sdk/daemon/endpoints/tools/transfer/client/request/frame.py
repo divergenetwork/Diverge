@@ -15,13 +15,13 @@ __all__ = ["Frame", "TAG", "encode", "decode"]
 
 
 class Frame(Model):
-    """Ask the daemon to copy a file or a directory out of a dependency tool's
+    """Ask the daemon to copy a file or a directory out of a tool's
     container to a destination: see `Destination` for what lands
     where."""
 
-    dependency: reference.Dependency
-    """The dependency tool: by its template and whose it is. See
-    `reference.Dependency`."""
+    tool: reference.Tool
+    """The tool: by its template and whose it is. See
+    `reference.Tool`."""
     path: list[str]
     """The file or directory to copy, as components from the container's
     root: empty, the whole root. Each component a name: not empty, not

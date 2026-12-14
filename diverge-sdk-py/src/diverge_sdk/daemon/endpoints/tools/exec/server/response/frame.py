@@ -74,7 +74,7 @@ Frame = Stdout | Stderr | Exited | Signaled | Literal["not_found", "forbidden"] 
 """One answer: a frame of the command's stream, as
 `shared.containers.exec` states it (any number of `stdout` and `stderr`,
 then exactly one `exited` or `signaled`) or exactly one `not_found`
-(tag `4`: nothing is a dependency tool by that reference), `forbidden` (tag `5`:
+(tag `4`: nothing is a tool by that reference), `forbidden` (tag `5`:
 the account holds no `exec` grant reaching it) or `error`, and the
 finish. A payload is one byte of tag, then the bytes as they are for
 stdout and stderr, JSON for an exit, a signal or an error, nothing for a

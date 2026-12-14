@@ -25,7 +25,7 @@ class ErrorVariant(Strict):
 
 Frame = Literal["deleted", "not_found", "in_use", "forbidden"] | ErrorVariant
 """A delete's answer: the template is deleted, no template has the id, a
-tool was made from it, or a failure.
+tool is made from it, or a failure.
 
 A delete is one question and one reply, so there is exactly one of these
 per scope, before the finish that ends it. A payload leads with one byte
@@ -36,10 +36,10 @@ anything after it.
 # Three answers, one failure
 
 `not_found` and `in_use` are ANSWERS: the daemon looked, and either no
-template of the caller's has the id, or one does and a tool of the
-caller's was made from it, and in either case nothing was deleted and
-nothing is retried — the caller has the wrong id, or deletes the tools
-and asks again. An `error` is the absence of an answer: the daemon could
+template of the caller's has the id, or one does and a tool is made
+from it, and in either case nothing was deleted and nothing is retried —
+the caller has the wrong id, or asks again once nothing has a tool of
+the template. An `error` is the absence of an answer: the daemon could
 not delete the template, for whatever reason it knows, and the template
 is as it was.
 
@@ -64,8 +64,8 @@ The bare answers:
 - `"deleted"`: The template is deleted. Tag `0`.
 - `"not_found"`: No template of the caller's has the id; nothing was
   deleted. Tag `1`.
-- `"in_use"`: A tool of the caller's was made from the template, and it
-  was left as it is; nothing was deleted. Tag `2`.
+- `"in_use"`: A tool is made from the template, and it was left as it
+  is; nothing was deleted. Tag `2`.
 - `"forbidden"`: The account the request is served for holds no grant
   allowing it; nothing changed. Tag `3`."""
 

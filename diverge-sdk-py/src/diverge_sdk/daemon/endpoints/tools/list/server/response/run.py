@@ -1,4 +1,4 @@
-"""A dependency tool's run."""
+"""A tool's run."""
 
 from __future__ import annotations
 

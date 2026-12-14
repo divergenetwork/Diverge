@@ -17,13 +17,15 @@ __all__ = ["Frame", "TAG", "encode", "decode"]
 
 
 class Frame(Filter):
-    """Ask the daemon for the caller's dependency tools, narrowed. Everything
+    """Ask the daemon for the caller's tools, narrowed. Everything
     but `arguments` is optional, and a request with nothing else,
     `{"arguments":false}` on the wire, is every tool of the caller's, each
     template without its arguments. The members but `arguments`, `count`
     and `relay` are the `Filter`, flattened in. The daemon applies the
     filter, oldest made first, sends each tool it lets through as a
-    `Listed`, and keeps sending as the tools change."""
+    `Listed`, and keeps sending as the tools, the agents that have them
+    and what runs change. The count keeps the list to the first that many
+    that match."""
 
     arguments: bool
     """Whether the list carries each template's arguments. Required, `True`

@@ -54,7 +54,7 @@ class ErrorVariant(Strict):
 Frame = HeadVariant | Body | Literal["not_found", "forbidden", "no_api"] | ErrorVariant
 """One answer: a frame of the program's answer, as
 `shared.containers.api` states it (exactly one `head`, then any number
-of `body`) or exactly one `not_found` (tag `2`: nothing is a dependency tool by
+of `body`) or exactly one `not_found` (tag `2`: nothing is a tool by
 that reference), `forbidden` (tag `3`: the requester holds no `api`
 grant reaching it), `no_api` (tag `4`: the tool's image declares no
 API) or `error`, and the finish; an `error` also ends a body broken
