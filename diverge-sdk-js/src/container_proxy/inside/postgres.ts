@@ -227,14 +227,13 @@ export class RoleNameError extends Error {
  * `"instance"`, `"template"`, `"image"`. The rules, which are the
  * caller's to keep:
  *
- * 1. **`instance` is the container's own.** An agent's, a standalone
- *    tool's, or a dependency tool's for the one agent it runs for.
- *    Nothing else reaches it.
+ * 1. **`instance` is the container's own.** An agent's, or a tool's
+ *    that one agent owns. Nothing else reaches it.
  * 2. **`template` is every container's made from the same template.**
- *    An agent template's, a tool template's, or a dependency
- *    template's across every agent that declares it.
+ *    An agent template's, or a tool template's across every tool made
+ *    from it.
  * 3. **`image` is every container's of the same image**, by digest.
- * 4. **A dependency tool whose image's `scope` is `template` has no
+ * 4. **A tool whose image's `scope` is `template` has no
  *    `instance`.** It runs for no one agent, and a connection that
  *    names `instance` is refused, as a database that does not exist
  *    is.
