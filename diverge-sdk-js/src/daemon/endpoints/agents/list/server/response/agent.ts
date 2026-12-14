@@ -34,7 +34,7 @@ export const Agent = z.object({
   active: z.boolean(),
   /** When that last changed: the time its loop began, if one runs; the time its last loop ended, if not; absent for an agent that has never run a loop. */
   last_active: UtcDateTime.optional(),
-  /** Whether its container is up now (a connected tool: the daemon holds a connect to it). */
+  /** Whether its container is up now. */
   deployed: z.boolean(),
   /** When that last changed; absent for one never deployed. */
   last_deployed: UtcDateTime.optional(),

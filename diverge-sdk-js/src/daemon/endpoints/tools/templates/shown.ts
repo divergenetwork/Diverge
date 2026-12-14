@@ -17,8 +17,8 @@ import { Provider } from "../../agents/create/client/request/provider.js";
  * may be told a credential: so whether an answer carries them is the
  * request's to say — its `arguments` member, `true` or `false`,
  * required — and the caller's to be allowed, by the `arguments`
- * action over the tool. Asked for and allowed, `arguments` is the
- * template's own, verbatim; not asked for, the member is absent, and
+ * action over the tool or the template the answer is of. Asked for
+ * and allowed, `arguments` is the template's own, verbatim; not asked for, the member is absent, and
  * what is left is not the bytes the id is the hash of. Every other
  * member is the template's, as it was made.
  *

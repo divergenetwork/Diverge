@@ -10,8 +10,8 @@ import { skipEmpty } from "../../../../../../../wire/encode.js";
 /**
  * One template of the caller's: its id, when it was made, who made it,
  * its tags, and the template, with its arguments where the request
- * asked for them. The tags and the attachments are the caller's and
- * not the template's: not in it, and not in its hash.
+ * asked for them. The tags are the caller's and not the template's:
+ * not in it, and not in its hash.
  */
 export const Listed = z.object({
   /** The id: the template's hash, as `templates` states it. */

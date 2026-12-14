@@ -22,15 +22,16 @@ import { Volume } from "../reference/volume.js";
  * file there that the source has no file for stays. A volume is
  * written at rest, as the provider's `volumes.write` writes it: one a
  * running container has, or another download, upload or transfer is
- * on, is the transfer's `Held`. A tool is written only while it
- * runs: one that does not is the transfer's `NoDestination`, and
- * nothing is started for it. Another daemon's tool is no
- * destination: its container is that daemon's.
+ * on, is the transfer's `Held`. An agent or a tool that is not
+ * running is started for the transfer, and held up until it
+ * finishes. Another daemon's tool is no destination: its container
+ * is that daemon's, and naming one is the transfer's
+ * `NoDestination`.
  */
 export const Destination = z.union([
   /** A path in an agent's container. */
   z.strictObject({ agent: Agent, path: z.array(z.string()) }),
-  /** A path in a tool's container, while it runs. */
+  /** A path in a tool's container. */
   z.strictObject({ tool: Tool, path: z.array(z.string()) }),
   /** A path in a volume. */
   z.strictObject({ volume: Volume, path: z.array(z.string()) }),

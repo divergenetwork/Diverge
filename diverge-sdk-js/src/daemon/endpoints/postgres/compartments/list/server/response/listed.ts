@@ -19,7 +19,7 @@ export const Listed = z.object({
   kind: Kind,
   /** Its tags, sorted bytewise. Absent when empty. */
   tags: skipEmpty(z.array(z.string())),
-  /** Since when it is on record: an RFC 3339 timestamp in UTC. */
+  /** Since when it is on record: when the first connection that named it, or a create, made it. On the wire an RFC 3339 timestamp in UTC. */
   created: UtcDateTime,
   /** Whether a delete would be allowed now, connections apart. */
   deletable: z.boolean(),
