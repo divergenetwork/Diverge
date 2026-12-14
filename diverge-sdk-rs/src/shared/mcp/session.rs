@@ -17,8 +17,8 @@
 //!    notifications request and the close.
 //! 2. Two callers are one session when their [`key`]s are one: an
 //!    agent by its template and its index, a client by its issuer, its
-//!    subject and its scope, a tool by its kind, its template, its
-//!    index or its owner, and its scope — one connect scope, one
+//!    subject and its scope, a tool by its template, its
+//!    owner and its scope — one connect scope, one
 //!    session. The image
 //!    and the name are not the session's, so an agent renamed keeps its
 //!    session.
