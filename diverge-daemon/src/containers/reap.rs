@@ -73,7 +73,7 @@ pub async fn reap(daemon: &Daemon, conn: &mut PgConnection, templates: &[String]
 
 /// Rule 1 of [`reap`]: whether anything has the tool.
 async fn had(daemon: &Daemon, conn: &mut PgConnection, tool: ToolKey) -> Result<bool, store::Error> {
-    Ok(tools::holds::held(conn, tool).await? || daemon.live.is_connected(tool).await)
+    Ok(tools::holds::held(conn, tool).await? || daemon.live.tool_connected(tool).await)
 }
 
 /// What follows a [`reap`] whose transaction committed, `removed`

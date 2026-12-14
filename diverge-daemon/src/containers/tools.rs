@@ -90,7 +90,7 @@ pub async fn use_tool(daemon: &Arc<Daemon>, id: ToolKey, cause: Cause) -> Result
     let Some(agent) = agent else {
         return Err(StartError::Gone);
     };
-    let agent = start::agent_for(Arc::clone(daemon), agent, Cause::Tool).await?;
+    let agent = start::agent_for(Arc::clone(daemon), agent, Cause::DependencyTool).await?;
     if let Some(run) = daemon.live.tool_run(id).await {
         run.touch();
         return Ok(run);

@@ -1008,7 +1008,7 @@ impl Live {
 
     /// Whether a connect scope is open on the tool now. No entry is
     /// made for the asking.
-    pub async fn is_connected(&self, key: ToolKey) -> bool {
+    pub async fn tool_connected(&self, key: ToolKey) -> bool {
         self.holds.lock().await.get(&key).is_some_and(|entry| entry.connected.is_busy())
     }
 

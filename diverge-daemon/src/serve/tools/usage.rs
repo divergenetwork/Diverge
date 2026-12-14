@@ -17,7 +17,7 @@ use crate::store;
 
 /// Answer, and finish the scope.
 pub async fn handle(scope: ScopeHandle, tool: reference::Tool, which: Which, who: Who, daemon: &Arc<Daemon>) {
-    let answer = match serve(&scope, &dependency, which, who, daemon).await {
+    let answer = match serve(&scope, &tool, which, who, daemon).await {
         Ok(answer) => answer,
         Err(error) => Frame::Error(reply::failure(&error)),
     };

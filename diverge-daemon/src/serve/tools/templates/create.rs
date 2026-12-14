@@ -66,7 +66,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
         Mounted::Error(error) => return Ok(Frame::Error(reply::failure(&error))),
         Mounted::Unsupported(what) => return Ok(Frame::Error(reply::unsupported(&what))),
     }
-    if let Some(why) = crate::exposures::check(&mut tx, &named.r#type.expose).await? {
+    if let Some(why) = crate::exposures::check(&mut tx, &named.expose).await? {
         return Ok(Frame::Error(reply::failure(&why)));
     }
     let id = hash::template_id(&frame.template.hashed()).map_err(store::Error::Json)?;

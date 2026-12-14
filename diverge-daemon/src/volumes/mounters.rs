@@ -6,7 +6,7 @@ use sqlx::PgConnection;
 
 use crate::containers::effective::Effective;
 use crate::store::agents::Agent;
-use crate::store::{self, agents, agents_templates, tools};
+use crate::store::{self, agents, agents_templates, tools, tools_templates};
 
 /// Whether a live template of either family names the volume in its
 /// own provider's volume mounts or in a FUSE mount of its own. Such a
@@ -20,7 +20,7 @@ pub async fn templated(conn: &mut PgConnection, volume: &reference::Volume) -> R
         }
     }
     for record in tools_templates::all(conn).await? {
-        if named(Effective::of(&record.template, None, &[], &[], &[])) {
+        if named(Effective::of_dependency(&record.template)) {
             return Ok(true);
         }
     }

@@ -76,11 +76,6 @@ impl Effective {
         Effective::of(template, agent.provider.as_ref(), &agent.volume_mounts, &agent.fuse_file_mounts, &agent.fuse_directory_mounts)
     }
 
-    /// What is in effect for a standalone tool, given its template.
-    pub fn of_tool<Type>(template: &Template<Type>, tool: &Tool) -> Effective {
-        Effective::of(template, tool.provider.as_ref(), &tool.volume_mounts, &tool.fuse_file_mounts, &tool.fuse_directory_mounts)
-    }
-
     /// Every volume of this daemon's these mounts name: the provider
     /// in effect's volume mounts, and the volume of each FUSE mount,
     /// each once. A FUSE mount of a volume on another daemon names

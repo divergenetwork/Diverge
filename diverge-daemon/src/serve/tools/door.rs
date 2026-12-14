@@ -29,7 +29,7 @@ fn action(door: Door) -> Over {
 /// an [`api`](super::api) request alike, each answered in its own
 /// frame `A`.
 pub async fn handle<A: files::Answer>(scope: ScopeHandle, tool: reference::Tool, head: Head, who: Who, daemon: &Arc<Daemon>, door: Door) {
-    if let Err(error) = serve::<A>(&scope, dependency, head, who, daemon, door).await {
+    if let Err(error) = serve::<A>(&scope, tool, head, who, daemon, door).await {
         reply::reply(&scope, &A::error(reply::failure(&error))).await;
     }
     scope.send_response_finish().await;
@@ -63,7 +63,7 @@ async fn serve<A: files::Answer>(scope: &ScopeHandle, tool: reference::Tool, hea
         return Ok(());
     }
     // Rule 2.
-    let Some((tool, _)) = resolve(&mut conn, daemon, &dependency, false).await? else {
+    let Some((tool, _)) = resolve(&mut conn, daemon, &tool, false).await? else {
         reply::reply(scope, &A::not_found()).await;
         return Ok(());
     };

@@ -37,6 +37,9 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     if !judge::tools_templates::holds(&standing, Over::Delete) {
         return Ok(Frame::Forbidden);
     }
+    // The template's lock first: what makes a tool of it holds the
+    // same, so none is made while this looks for one.
+    store::tools::lock(&mut tx, &frame.id).await?;
     let Some(record) = tools_templates::by_id(&mut tx, &frame.id, true).await? else {
         return Ok(Frame::NotFound);
     };
@@ -48,7 +51,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     if used {
         return Ok(Frame::InUse);
     }
-    database::remove(daemon, &mut tx, &database::template_of(Of::StandaloneTool, &record.id)).await?;
+    database::remove(daemon, &mut tx, &database::template_of(Of::Tool, &record.id)).await?;
     tools_templates::delete(&mut tx, &record.id).await?;
     tx.commit().await?;
     // The compartments' databases and roles go once their records

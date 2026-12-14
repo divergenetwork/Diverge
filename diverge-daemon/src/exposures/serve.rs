@@ -185,32 +185,15 @@ async fn request(daemon: Arc<Daemon>, tool: ToolKey, door: Exposed, incoming: In
 /// frontend request or an API request of a client's opens it. `None`
 /// where the request cannot be served: the tool, or its template, is
 /// on record no more; its image's document does not state the door,
-/// or could not be read; or the tool could not be started. A connected
-/// tool is another daemon's, and is never exposed here.
-async fn open(daemon: &Arc<Daemon>, tool: ToolKey, door: Door) -> Option<Opened> {
-    match tool {
-        id => {
-            let (tool, image) = {
-                let mut conn = daemon.store.acquire().await.ok()?;
-                let tool = tools::by_id(&mut conn, id, false).await.ok()??;
-                let template = tools_templates::by_id(&mut conn, &tool.template, false).await.ok()??;
-                (tool, containers::image(&template.template.image))
-            };
-            if !matches!(files::declares(daemon, &image, door).await, Ok(Ok(true))) {
-                return None;
-            }
-            files::open_tool(daemon, &tool, door.cause()).await.ok()
-        }
-        id => {
-            let tool = {
-                let mut conn = daemon.store.acquire().await.ok()?;
-                tools::by_id(&mut conn, id, false).await.ok()??
-            };
-            if !matches!(files::declares(daemon, &tool.declared.image, door).await, Ok(Ok(true))) {
-                return None;
-            }
-            files::open_tool(daemon, id, door.cause()).await.ok()
-        }
-        _ => None,
+/// or could not be read; or the tool could not be started. Another
+/// daemon's tool is no row this reads, and is never exposed here.
+async fn open(daemon: &Arc<Daemon>, id: ToolKey, door: Door) -> Option<Opened> {
+    let tool = {
+        let mut conn = daemon.store.acquire().await.ok()?;
+        tools::by_id(&mut conn, id, false).await.ok()??
+    };
+    if !matches!(files::declares(daemon, &tool.declared.image, door).await, Ok(Ok(true))) {
+        return None;
     }
+    files::open_tool(daemon, id, door.cause()).await.ok()
 }

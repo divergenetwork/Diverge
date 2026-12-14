@@ -69,8 +69,6 @@ macro_rules! answer {
 
 answer!(diverge_sdk::daemon::endpoints::tools::frontend::server::response::Frame, NoFrontend);
 answer!(diverge_sdk::daemon::endpoints::tools::api::server::response::Frame, NoApi);
-answer!(diverge_sdk::daemon::endpoints::tools::frontend::server::response::Frame, NoFrontend);
-answer!(diverge_sdk::daemon::endpoints::tools::api::server::response::Frame, NoApi);
 
 /// Who is calling, as the request through a door is stamped with it
 /// and a connect's exchanges are: the daemon's own word for whoever
@@ -102,7 +100,7 @@ pub async fn caller(daemon: &Daemon, who: &Who, standing: &Standing) -> Result<C
                 None => Err("the calling agent's container is not running".to_string()),
             },
             // Rule 3.
-            Container::Tool(tool) => match daemon.live.tool_run(tool.key()).await {
+            Container::Tool(tool) => match daemon.live.tool_run(tool).await {
                 Some(run) => Ok(Caller::Tool { tool: run.attestation.clone(), scope: uuid::Uuid::new_v4().to_string() }),
                 // Rule 4.
                 None => Err("the calling tool's container is not running".to_string()),

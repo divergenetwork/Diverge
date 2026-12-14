@@ -89,7 +89,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Da
                 let again = match word {
                     Ok(kind) => matches!(
                         kind,
-                        Kind::Events | Kind::Accounts | Kind::Agents | Kind::AgentsTemplates | Kind::Tools | Kind::Tools
+                        Kind::Events | Kind::Accounts | Kind::Agents | Kind::AgentsTemplates | Kind::Tools
                     ),
                     Err(broadcast::error::RecvError::Lagged(_)) => true,
                     Err(broadcast::error::RecvError::Closed) => return Ok(()),
