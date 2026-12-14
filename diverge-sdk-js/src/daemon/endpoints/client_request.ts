@@ -247,7 +247,7 @@ export type ClientRequest =
   | { readonly kind: "postgres_get"; readonly frame: postgres_get.Frame }
   /** Tag `80`. List the container connections open through the database. */
   | { readonly kind: "postgres_list"; readonly frame: postgres_list.Frame }
-  /** Tag `81`. Serve a tool to another daemon. */
+  /** Tag `81`. Connect to a tool, as a client or as another daemon. */
   | { readonly kind: "tools_connect"; readonly frame: tools_connect.Frame }
   /** Tag `83`. Get one daemon. */
   | { readonly kind: "daemons_get"; readonly frame: daemons_get.Frame }
