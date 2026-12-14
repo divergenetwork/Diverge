@@ -33,8 +33,11 @@ class Listed(Model):
     A tool an agent's record lists from another daemon is listed here as
     well, its owner that daemon. This daemon knows what its agents'
     records say of it and what it routed into it, and nothing of what it
-    is made from: its `mode`, its `scope`, its `template`, its `run`, its
+    is made from: its `mode`, its `template`, its `run`, its
     `permissions` and its `exposures` are absent, and it carries no tags.
+    Its `scope` is what the listing says: `instance` where the listing
+    names the agent that owns the tool there, `template` where it names
+    none.
     It is `deployed` while this daemon's connect to it is open."""
 
     id: str
@@ -49,8 +52,9 @@ class Listed(Model):
     it. See `Mode`. Absent for another daemon's tool."""
     scope: Scope | None = Field(default=None, exclude_if=is_none)
     """How far the tool is shared, as its image's `scope` says: one per
-    agent, or one for all. See `Scope`. Absent for another daemon's
-    tool."""
+    agent, or one for all. See `Scope`. Another daemon's tool has the
+    scope its listing says: `instance` where the listing names its owning
+    agent there, `template` where it names none."""
     created: UtcDateTime
     """When the tool was made: by the first registration that declared
     the template under this owner, or the first edit that listed it. On
