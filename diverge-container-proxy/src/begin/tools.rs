@@ -23,8 +23,10 @@ use crate::{inside, program, tool};
 /// A second begin on the connection is `Error`, then the finish, and
 /// the first goes on. Otherwise the arguments, the template and the
 /// image are registered with the program's server — its refusal is the `Error`,
-/// in its own words, and the connection has not begun — and then
-/// `Begun` goes out carrying the permissions it holds, the dependencies it
+/// in its own words, and the connection has not begun — the server is
+/// asked its name, once — see [`tool::name`], whose refusal is the
+/// `Error` likewise — and then
+/// `Begun` goes out carrying that name and the permissions it holds, the dependencies it
 /// answered with dropped, since a tool container declares none.
 /// The scope is published to every surface inside the container, and
 /// every channel the server opens on the scope is served on a task
@@ -61,8 +63,17 @@ pub async fn tools(proxy: Arc<Proxy>, scope: ScopeHandle, frame: request::Frame)
             return;
         }
     };
+    let name = match tool::name().await {
+        Ok(name) => name,
+        Err(error) => {
+            proxy.release_begin().await;
+            refuse(&scope, error).await;
+            return;
+        }
+    };
     let scope = Arc::new(scope);
     let begun = response::Registered {
+        name,
         permissions: registered.permissions,
     };
     if let Some(payload) = encoded(&response::Frame::Begun(begun)) {
