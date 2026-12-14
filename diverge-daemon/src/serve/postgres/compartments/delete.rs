@@ -14,9 +14,9 @@ use crate::daemon::{Daemon, Kind};
 use crate::database;
 use crate::judge::filter::postgres_compartments::Facts;
 use crate::judge::{self, Standing, Who};
-use crate::serve::dependency_tools::load;
+use crate::serve::tools::load;
 use crate::serve::reply;
-use crate::store::{self, agents, dependencies, dependency_tools};
+use crate::store::{self, agents, dependencies, tools};
 
 /// Answer the delete and finish the scope.
 pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon: &Arc<Daemon>) {
@@ -72,11 +72,11 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
         return Ok(Frame::InUse);
     }
     let tools = match (&entry.compartment, entry.kind) {
-        (Compartment::Template { template, .. }, Of::DependencyTool) => {
+        (Compartment::Template { template, .. }, Of::Tool) => {
             // The body first: what a registration declaring the
             // template holds, so the two are never interleaved.
             dependencies::lock(&mut tx, template).await?;
-            dependency_tools::of_template(&mut tx, template, true).await?
+            tools::of_template(&mut tx, template, true).await?
         }
         _ => Vec::new(),
     };
@@ -87,7 +87,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
     }
     // Rule 6.
     let mut removed = Vec::new();
-    if let (Compartment::Template { template, .. }, Of::DependencyTool) = (&entry.compartment, entry.kind) {
+    if let (Compartment::Template { template, .. }, Of::Tool) = (&entry.compartment, entry.kind) {
         for tool in &tools {
             let owner = match tool.owner_agent {
                 Some(id) => agents::by_id(&mut tx, id, false).await?,
@@ -97,7 +97,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
                 database::remove(daemon, &mut tx, &instance).await?;
             }
         }
-        removed = dependency_tools::delete_of_template(&mut tx, template).await?;
+        removed = tools::delete_of_template(&mut tx, template).await?;
         dependencies::delete(&mut tx, template).await?;
     }
     database::remove(daemon, &mut tx, &entry.compartment).await?;
@@ -106,14 +106,13 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
     // have. A drop that fails stays to be dropped, and the next one,
     // or the next start, finishes it: the delete is done either way.
     let _ = database::drop_pending(&daemon.store, &daemon.database).await;
-    let gone: Vec<ToolKey> = removed.iter().map(|tool| ToolKey::Dependency(tool.id)).collect();
+    let gone: Vec<ToolKey> = removed.iter().map(|tool| tool.id).collect();
     eager::template_deleted(daemon, removed).await;
     for key in gone {
         tool_log::forget(daemon, key).await;
     }
     daemon.live.changed(Kind::PostgresCompartments);
-    daemon.live.changed(Kind::DependencyTools);
-    daemon.live.changed(Kind::StandaloneTools);
+    daemon.live.changed(Kind::Tools);
     // A dependency template's tools gone with it expose nothing.
     crate::exposures::sync(daemon).await;
     Ok(Frame::Deleted)

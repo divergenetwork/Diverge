@@ -58,7 +58,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Ar
     let holds = judge::accounts::holds(&standing, grant::accounts::Over::Request)
         || judge::agents::holds(&standing, grant::agents::Over::Request)
         || judge::standalone_tools::holds(&standing, grant::standalone_tools::Over::Request)
-        || judge::dependency_tools::holds(&standing, grant::dependency_tools::Over::Request);
+        || judge::tools::holds(&standing, grant::tools::Over::Request);
     if !holds {
         reply::reply(scope, &Frame::Forbidden).await;
         return Ok(());

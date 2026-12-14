@@ -12,7 +12,7 @@ use super::table::Pick;
 use crate::containers::ToolKey;
 use crate::containers::effective::Effective;
 use crate::daemon::Daemon;
-use crate::store::{self, agents, dependency_tools, hash, tools, tools_templates};
+use crate::store::{self, agents, tools, hash, tools, tools_templates};
 
 /// One exposure the records name: whose it is, through which door, at
 /// which path, and what it says of a provider. Nothing of it depends
@@ -73,13 +73,13 @@ pub(super) async fn entries(conn: &mut PgConnection) -> Result<Vec<Entry>, store
         let own = Effective::of_tool(&template.template, &tool).provider;
         let named = json!({ "template": tool.template, "index": tool.index });
         for entry in template.template.r#type.expose.iter().chain(&tool.expose) {
-            all.push(entry_of(ToolKey::Record(tool.id), entry, own.clone(), &named)?);
+            all.push(entry_of(tool.id, entry, own.clone(), &named)?);
         }
     }
     // Rule 1: the dependency tools some agent declares.
-    let attachments = dependency_tools::attachments::all(conn).await?;
+    let attachments = tools::attachments::all(conn).await?;
     let records = agents::all(conn).await?;
-    for tool in dependency_tools::all(conn).await? {
+    for tool in tools::all(conn).await? {
         if tool.declared.expose.is_empty() || !attachments.iter().any(|attachment| attachment.tool == tool.id) {
             continue;
         }
@@ -94,7 +94,7 @@ pub(super) async fn entries(conn: &mut PgConnection) -> Result<Vec<Entry>, store
         let own = tool.declared.provider.as_ref().map(|provider| provider.identity.clone());
         let named = json!({ "template": tool.template, "owner": owner });
         for entry in &tool.declared.expose {
-            all.push(entry_of(ToolKey::Dependency(tool.id), entry, own.clone(), &named)?);
+            all.push(entry_of(tool.id, entry, own.clone(), &named)?);
         }
     }
     Ok(all)

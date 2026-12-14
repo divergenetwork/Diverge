@@ -3,7 +3,7 @@
 use diverge_sdk::shared::Identity;
 
 use crate::judge::{Container, ToolRef, Who};
-use crate::store::{AccountId, AgentId, DependencyToolId, ToolId};
+use crate::store::{AccountId, AgentId, ToolId};
 
 /// A party that may listen for requests, as the daemon tells one from
 /// another: what the one listen a party may have open is counted by,
@@ -20,7 +20,7 @@ pub enum Party {
     /// A standalone tool, by its row.
     Standalone(ToolId),
     /// A dependency tool, by its row.
-    Dependency(DependencyToolId),
+    Dependency(ToolId),
 }
 
 impl Party {

@@ -68,7 +68,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Da
         reply::reply(scope, &Frame::Forbidden).await;
         return Ok(());
     }
-    stream::listing(scope, daemon, &[Kind::AgentsTemplates, Kind::Agents, Kind::StandaloneTools, Kind::ConnectedStandaloneTools], frame.count, &source, Frame::from)
+    stream::listing(scope, daemon, &[Kind::AgentsTemplates, Kind::Agents, Kind::Tools, Kind::Tools], frame.count, &source, Frame::from)
     .await
 }
 

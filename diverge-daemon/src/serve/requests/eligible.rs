@@ -11,7 +11,7 @@ use sqlx::PgConnection;
 use crate::daemon::Daemon;
 use crate::judge::{self, Standing};
 use crate::requests::Party;
-use crate::serve::{self, dependency_tools, standalone_tools};
+use crate::serve::{self, tools, standalone_tools};
 use crate::store::{self, accounts, agents, dependency_tools as dependencies, tools};
 
 /// Whether any of `named` is among `carried`: a party is addressed by
@@ -105,18 +105,18 @@ pub async fn eligible(conn: &mut PgConnection, daemon: &Arc<Daemon>, party: &Par
                 To::All => true,
                 To::Only(only) => {
                     let owner = owner(conn, &tool).await?;
-                    only.dependency_tools.iter().any(|reference| reference.template == tool.template && owner.as_ref().is_some_and(|owner| judge::filter::dependency_tools::owned_by(owner, &reference.owner)))
+                    only.dependency_tools.iter().any(|reference| reference.template == tool.template && owner.as_ref().is_some_and(|owner| judge::filter::tools::owned_by(owner, &reference.owner)))
                         || tagged(&only.dependency_tool_tags, &tool.tags)
                 }
             };
-            addressed && dependency_tools::reaches(conn, daemon, standing, grant::dependency_tools::Over::Request, &tool).await?
+            addressed && tools::reaches(conn, daemon, standing, grant::tools::Over::Request, &tool).await?
         }
     })
 }
 
 /// A dependency tool's owner, as a reference names one: `None` for a
 /// per-agent tool whose agent is gone.
-async fn owner(conn: &mut PgConnection, tool: &dependencies::DependencyTool) -> Result<Option<diverge_sdk::daemon::key::Owner>, store::Error> {
+async fn owner(conn: &mut PgConnection, tool: &dependencies::Tool) -> Result<Option<diverge_sdk::daemon::key::Owner>, store::Error> {
     let agent = match tool.owner_agent {
         Some(id) => agents::by_id(conn, id, false).await?,
         None => None,

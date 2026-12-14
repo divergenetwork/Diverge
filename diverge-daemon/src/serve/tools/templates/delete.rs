@@ -1,8 +1,8 @@
 //! Deleting a tool template.
 
 use diverge_sdk::daemon::grant::standalone_tools_templates::Over;
-use diverge_sdk::daemon::endpoints::standalone_tools::templates::delete::client::request;
-use diverge_sdk::daemon::endpoints::standalone_tools::templates::delete::server::response::Frame;
+use diverge_sdk::daemon::endpoints::tools::templates::delete::client::request;
+use diverge_sdk::daemon::endpoints::tools::templates::delete::server::response::Frame;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use crate::daemon::{Daemon, Kind};
@@ -34,7 +34,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     let Some(standing) = Standing::of(&mut tx, who).await? else {
         return Ok(Frame::Forbidden);
     };
-    if !judge::standalone_tools_templates::holds(&standing, Over::Delete) {
+    if !judge::tools_templates::holds(&standing, Over::Delete) {
         return Ok(Frame::Forbidden);
     }
     let Some(record) = tools_templates::by_id(&mut tx, &frame.id, true).await? else {
@@ -42,7 +42,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     };
     let held = store::in_use::tools_templates(&mut tx).await?;
     let used = in_use(&held, &record);
-    if !judge::standalone_tools_templates::over(&standing, Over::Delete, &record, used) {
+    if !judge::tools_templates::over(&standing, Over::Delete, &record, used) {
         return Ok(Frame::Forbidden);
     }
     if used {
@@ -55,7 +55,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     // have. A drop that fails stays to be dropped, and the next one,
     // or the next start, finishes it: the delete is done either way.
     let _ = database::drop_pending(&daemon.store, &daemon.database).await;
-    daemon.live.changed(Kind::StandaloneToolsTemplates);
+    daemon.live.changed(Kind::ToolsTemplates);
     daemon.live.changed(Kind::PostgresCompartments);
     Ok(Frame::Deleted)
 }

@@ -1,8 +1,8 @@
 //! Getting one dependency tool.
 
-use diverge_sdk::daemon::endpoints::dependency_tools::get::client::request;
-use diverge_sdk::daemon::endpoints::dependency_tools::get::server::response::Frame;
-use diverge_sdk::daemon::grant::dependency_tools::Over;
+use diverge_sdk::daemon::endpoints::tools::get::client::request;
+use diverge_sdk::daemon::endpoints::tools::get::server::response::Frame;
+use diverge_sdk::daemon::grant::tools::Over;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use super::{load, resolve};
@@ -31,7 +31,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     let Some(standing) = Standing::of(&mut conn, who).await? else {
         return Ok(Frame::Forbidden);
     };
-    if !judge::dependency_tools::holds(&standing, Over::Get) {
+    if !judge::tools::holds(&standing, Over::Get) {
         return Ok(Frame::Forbidden);
     }
     let Some((tool, _)) = resolve(&mut conn, daemon, &frame.dependency, false).await? else {
@@ -40,13 +40,13 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     let Some(loaded) = load(&mut conn, daemon, &tool).await? else {
         return Ok(Frame::NotFound);
     };
-    if !judge::dependency_tools::over(&standing, Over::Get, &loaded.facts(&tool)) {
+    if !judge::tools::over(&standing, Over::Get, &loaded.facts(&tool)) {
         return Ok(Frame::Forbidden);
     }
-    if frame.arguments && !judge::dependency_tools::over(&standing, Over::Arguments, &loaded.facts(&tool)) {
+    if frame.arguments && !judge::tools::over(&standing, Over::Arguments, &loaded.facts(&tool)) {
         return Ok(Frame::Forbidden);
     }
     let mut reported = loaded.report(&tool, frame.arguments);
-    reported.exposures = daemon.exposures.shown(crate::containers::ToolKey::Dependency(tool.id)).await;
+    reported.exposures = daemon.exposures.shown(crate::containers::tool.id).await;
     Ok(Frame::Found(reported))
 }

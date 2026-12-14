@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use diverge_sdk::daemon::creator::Creator;
-use diverge_sdk::daemon::endpoints::standalone_tools::connect::client::execute::{End as ConnectEnd, ExecuteHandle as ConnectHandle};
+use diverge_sdk::daemon::endpoints::tools::connect::client::execute::{End as ConnectEnd, ExecuteHandle as ConnectHandle};
 use diverge_sdk::daemon::agent_log::Identity;
 use diverge_sdk::daemon::reference;
 use diverge_sdk::provider::endpoints::containers::agents::run::client::execute::ExecuteHandle as AgentHandle;
@@ -30,7 +30,7 @@ use super::mcp::{Context, Served};
 use super::{ConnectionId, Frames, Guard, Holding, Holds, Inflight, Key, ToolKey, Use};
 use crate::content::Pieces;
 use crate::daemon::Daemon;
-use crate::store::dependency_tools::DependencyTool;
+use crate::store::tools::Tool;
 use crate::store::AgentId;
 
 /// A running agent: the scope held on its provider, whether a loop
@@ -804,7 +804,7 @@ pub struct ToolRun {
     pub tasks: Mutex<Vec<AbortHandle>>,
     /// What it is as a dependency tool, when it is one: the row, as
     /// it was when this run started.
-    pub dependency: Option<DependencyTool>,
+    pub dependency: Option<Tool>,
     /// The callers' MCP sessions the tool has been asked on, by
     /// [`key`](diverge_sdk::shared::mcp::session::key), each with the
     /// reader that keeps its notifications on the tool's log from its

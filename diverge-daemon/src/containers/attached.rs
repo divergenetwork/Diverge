@@ -20,7 +20,7 @@ use crate::store::AgentId;
 /// deployed at the agent's next use of it, or before the next message
 /// is delivered to it, not here.
 pub async fn attached(daemon: &Arc<Daemon>, tool: &Tool, agents: &[AgentId]) {
-    let key = ToolKey::Record(tool.id);
+    let key = tool.id;
     for agent in agents {
         if let Some(run) = daemon.live.agent_run(*agent).await {
             let mut holding = run.holding.held.lock().await;
@@ -92,7 +92,7 @@ pub async fn attached_connected(daemon: &Arc<Daemon>, tool: &ConnectedTool, agen
                 served.insert_connected(tool.clone());
                 served.announce();
             }
-            held(daemon, &mut holding, ToolKey::Connected(tool.id)).await;
+            held(daemon, &mut holding, tool.id).await;
         }
     }
 }

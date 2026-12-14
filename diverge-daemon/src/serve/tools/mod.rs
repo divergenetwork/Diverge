@@ -9,7 +9,7 @@
 //! reference names is [`resolve`]d to the row and its run, if it has
 //! one; a request into a container deploys a tool that is down. What a tool
 //! is attached to and whether it runs — the
-//! [`Facts`](crate::judge::filter::dependency_tools::Facts) a grant
+//! [`Facts`](crate::judge::filter::tools::Facts) a grant
 //! and a filter judge by — are [`load`]ed as a [`Loaded`], and whether
 //! the caller's grants [`reaches`] a tool is one test.
 

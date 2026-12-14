@@ -1,7 +1,7 @@
 //! Untagged: the tags off a dependency tool.
 
-use diverge_sdk::daemon::endpoints::dependency_tools::untag::client::request;
-use diverge_sdk::daemon::endpoints::dependency_tools::untag::server::response::Frame;
+use diverge_sdk::daemon::endpoints::tools::untag::client::request;
+use diverge_sdk::daemon::endpoints::tools::untag::server::response::Frame;
 use diverge_sdk::daemon::grant::Tagging;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
@@ -9,7 +9,7 @@ use super::{load, resolve};
 use crate::daemon::{Daemon, Kind};
 use crate::judge::{self, Standing, Who};
 use crate::serve::reply;
-use crate::store::{self, dependency_tools, tags};
+use crate::store::{self, tools, tags};
 
 /// Answer the untag and finish the scope.
 pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon: &Daemon) {
@@ -30,7 +30,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     let Some(standing) = Standing::of(&mut tx, who).await? else {
         return Ok(Frame::Forbidden);
     };
-    if !judge::dependency_tools::holds_tagging(&standing, Tagging::Untag) {
+    if !judge::tools::holds_tagging(&standing, Tagging::Untag) {
         return Ok(Frame::Forbidden);
     }
     let Some((tool, _)) = resolve(&mut tx, daemon, &frame.dependency, true).await? else {
@@ -39,11 +39,11 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     let Some(loaded) = load(&mut tx, daemon, &tool).await? else {
         return Ok(Frame::NotFound);
     };
-    if !judge::dependency_tools::tagging(&standing, Tagging::Untag, &loaded.facts(&tool), &frame.tags) {
+    if !judge::tools::tagging(&standing, Tagging::Untag, &loaded.facts(&tool), &frame.tags) {
         return Ok(Frame::Forbidden);
     }
-    dependency_tools::set_tags(&mut tx, tool.id, &tags::without(&tool.tags, &frame.tags)).await?;
+    tools::set_tags(&mut tx, tool.id, &tags::without(&tool.tags, &frame.tags)).await?;
     tx.commit().await?;
-    daemon.live.changed(Kind::DependencyTools);
+    daemon.live.changed(Kind::Tools);
     Ok(Frame::Untagged)
 }

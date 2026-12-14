@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-use diverge_sdk::daemon::endpoints::dependency_tools::filetree::client::request;
-use diverge_sdk::daemon::endpoints::dependency_tools::filetree::server::response::Frame;
-use diverge_sdk::daemon::grant::dependency_tools::Over;
+use diverge_sdk::daemon::endpoints::tools::filetree::client::request;
+use diverge_sdk::daemon::endpoints::tools::filetree::server::response::Frame;
+use diverge_sdk::daemon::grant::tools::Over;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use super::{reaches, resolve};
@@ -37,7 +37,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Ar
         reply::reply(scope, &Frame::Forbidden).await;
         return Ok(());
     };
-    if !judge::dependency_tools::holds(&standing, Over::Filetree) {
+    if !judge::tools::holds(&standing, Over::Filetree) {
         reply::reply(scope, &Frame::Forbidden).await;
         return Ok(());
     }

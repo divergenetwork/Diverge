@@ -14,7 +14,7 @@ use crate::judge::{self, Standing, Who};
 use crate::logs;
 use crate::serve::reply;
 use crate::database;
-use crate::store::{agents, dependency_tools, tools};
+use crate::store::{agents, tools};
 
 /// Answer the delete and finish the scope.
 pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon: &Arc<Daemon>) {
@@ -30,7 +30,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 /// for an agent the grants do not reach; `Active` while it is active,
 /// or while any dependency tool that would go with it is — one it
 /// owns, or one it is the last attached to that nothing else keeps,
-/// see [`delete_unkept`](dependency_tools::delete_unkept) — a call or
+/// see [`delete_unkept`](tools::delete_unkept) — a call or
 /// a read that tool was asked still unanswered; else the agent gone — its container stopped if it was up,
 /// its attachments with it, its own compartment of the database
 /// dropped with its every table, the dependency tools it owns gone
@@ -62,24 +62,24 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
     }
     // The tools it owns go with it, and one that is working is not
     // taken out from under its ask.
-    for tool in dependency_tools::of_owner_agent(&mut tx, agent.id).await? {
-        if daemon.live.is_busy(containers::ToolKey::Dependency(tool.id)).await {
+    for tool in tools::of_owner_agent(&mut tx, agent.id).await? {
+        if daemon.live.is_busy(containers::tool.id).await {
             return Ok(Frame::Active);
         }
     }
-    let attached = dependency_tools::of_agent(&mut tx, agent.id).await?;
+    let attached = tools::of_agent(&mut tx, agent.id).await?;
     let detached = tools::attachments::of_agent(&mut tx, agent.id).await?;
-    let owned = dependency_tools::of_owner_agent(&mut tx, agent.id).await?;
+    let owned = tools::of_owner_agent(&mut tx, agent.id).await?;
     // The rows first, and nothing live touched: detached from every
     // tool, its own gone, and then whatever of the templates it was
     // attached to nothing keeps any more. One of those that is
     // working refuses the delete, which undoes all of it.
-    dependency_tools::attachments::detach_except(&mut tx, agent.id, &[]).await?;
-    let mut removed = dependency_tools::delete_of_owner_agent(&mut tx, agent.id).await?;
+    tools::attachments::detach_except(&mut tx, agent.id, &[]).await?;
+    let mut removed = tools::delete_of_owner_agent(&mut tx, agent.id).await?;
     let templates: Vec<String> = attached.iter().map(|tool| tool.template.clone()).collect();
-    let unkept = dependency_tools::delete_unkept(&mut tx, &templates).await?;
+    let unkept = tools::delete_unkept(&mut tx, &templates).await?;
     for tool in &unkept {
-        if daemon.live.is_busy(containers::ToolKey::Dependency(tool.id)).await {
+        if daemon.live.is_busy(containers::tool.id).await {
             return Ok(Frame::Active);
         }
     }
@@ -105,7 +105,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
         .filter(|tool| !removed.iter().any(|gone| gone.id == tool.id))
         .map(|tool| tool.id)
         .collect();
-    let gone: Vec<containers::ToolKey> = removed.iter().map(|tool| containers::ToolKey::Dependency(tool.id)).collect();
+    let gone: Vec<containers::ToolKey> = removed.iter().map(|tool| containers::tool.id).collect();
     containers::eager::agent_deleted(daemon, removed, left, detached).await;
     for key in gone {
         containers::tool_log::forget(daemon, key).await;
@@ -114,9 +114,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
     daemon.live.end_log(agent.id).await;
     logs::remove(&daemon.logs, agent.id).await?;
     daemon.live.changed(Kind::Agents);
-    daemon.live.changed(Kind::StandaloneTools);
-    daemon.live.changed(Kind::ConnectedStandaloneTools);
-    daemon.live.changed(Kind::DependencyTools);
+    daemon.live.changed(Kind::Tools);
     daemon.live.changed(Kind::Volumes);
     daemon.live.changed(Kind::PostgresCompartments);
     // A dependency tool the agent alone declared is declared no more,

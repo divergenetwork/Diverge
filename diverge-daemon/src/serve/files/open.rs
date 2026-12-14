@@ -6,7 +6,7 @@ use diverge_sdk::daemon::lifecycle::Cause;
 
 use crate::containers::{self, Opened, StartError};
 use crate::daemon::Daemon;
-use crate::store::DependencyToolId;
+use crate::store::ToolId;
 use crate::store::agents::Agent;
 use crate::store::tools::Tool;
 
@@ -44,7 +44,7 @@ pub async fn open_tool(daemon: &Arc<Daemon>, tool: &Tool, cause: Cause) -> Resul
 /// long as the [`Opened`] lives: a hold on the tool's own run, as a
 /// standalone tool's is. A tool that is on record no more is
 /// [`StartError::Gone`], which a request answers as not found.
-pub async fn open_dependency(daemon: &Arc<Daemon>, id: DependencyToolId, cause: Cause) -> Result<Opened, StartError> {
+pub async fn open_dependency(daemon: &Arc<Daemon>, id: ToolId, cause: Cause) -> Result<Opened, StartError> {
     let run = containers::use_dependency(daemon, id, cause).await?;
     let using = run.file_use();
     Ok(Opened::Tool(run, Some(using)))

@@ -6,7 +6,7 @@ use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use std::sync::Arc;
 
-use super::{Turn, accounts, agents, connected_standalone_tools, daemons, dependency_tools, events, identities, images, info, logs, postgres, providers, relay, requests, roles, standalone_tools, usage, volumes};
+use super::{Turn, accounts, agents, connected_standalone_tools, daemons, tools, events, identities, images, info, logs, postgres, providers, relay, requests, roles, standalone_tools, usage, volumes};
 use crate::daemon::Daemon;
 use crate::judge::Who;
 
@@ -126,8 +126,8 @@ pub async fn dispatch(scope: ScopeHandle, payload: &[u8], mut turn: Turn, who: W
         ClientRequest::AgentsDiskUsage(frame) => agents::usage::handle(scope, frame.agent, usage::Which::Disk, who, daemon).await,
         ClientRequest::StandaloneToolsMemoryUsage(frame) => standalone_tools::usage::handle(scope, frame.tool, usage::Which::Memory, who, daemon).await,
         ClientRequest::StandaloneToolsDiskUsage(frame) => standalone_tools::usage::handle(scope, frame.tool, usage::Which::Disk, who, daemon).await,
-        ClientRequest::DependencyToolsMemoryUsage(frame) => dependency_tools::usage::handle(scope, frame.dependency, usage::Which::Memory, who, daemon).await,
-        ClientRequest::DependencyToolsDiskUsage(frame) => dependency_tools::usage::handle(scope, frame.dependency, usage::Which::Disk, who, daemon).await,
+        ClientRequest::ToolsMemoryUsage(frame) => tools::usage::handle(scope, frame.dependency, usage::Which::Memory, who, daemon).await,
+        ClientRequest::ToolsDiskUsage(frame) => tools::usage::handle(scope, frame.dependency, usage::Which::Disk, who, daemon).await,
         ClientRequest::ConnectedStandaloneToolsMemoryUsage(frame) => connected_standalone_tools::usage::handle(scope, frame.tool, usage::Which::Memory, who, daemon).await,
         ClientRequest::ConnectedStandaloneToolsDiskUsage(frame) => connected_standalone_tools::usage::handle(scope, frame.tool, usage::Which::Disk, who, daemon).await,
         ClientRequest::AgentsTerminal(frame) => agents::terminal::handle(scope, frame, who, daemon).await,
@@ -169,18 +169,18 @@ pub async fn dispatch(scope: ScopeHandle, payload: &[u8], mut turn: Turn, who: W
         ClientRequest::StandaloneToolsConnect(frame) => standalone_tools::connect::handle(scope, frame, who, daemon).await,
         ClientRequest::DaemonsGet(frame) => daemons::get::handle(scope, frame, who, daemon).await,
         ClientRequest::DaemonsList(frame) => daemons::list::handle(scope, frame, who, daemon).await,
-        ClientRequest::DependencyToolsList(frame) => dependency_tools::list::handle(scope, frame, who, daemon).await,
-        ClientRequest::DependencyToolsGet(frame) => dependency_tools::get::handle(scope, frame, who, daemon).await,
-        ClientRequest::DependencyToolsTag(frame) => dependency_tools::tag::handle(scope, frame, who, daemon).await,
-        ClientRequest::DependencyToolsUntag(frame) => dependency_tools::untag::handle(scope, frame, who, daemon).await,
-        ClientRequest::DependencyToolsFiletree(frame) => dependency_tools::filetree::handle(scope, frame, who, daemon).await,
-        ClientRequest::DependencyToolsExec(frame) => dependency_tools::exec::handle(scope, frame, who, daemon).await,
-        ClientRequest::DependencyToolsTerminal(frame) => dependency_tools::terminal::handle(scope, frame, who, daemon).await,
-        ClientRequest::DependencyToolsFrontend(frame) => dependency_tools::frontend::handle(scope, frame, who, daemon).await,
-        ClientRequest::DependencyToolsApi(frame) => dependency_tools::api::handle(scope, frame, who, daemon).await,
-        ClientRequest::DependencyToolsDownload(frame) => dependency_tools::download::handle(scope, frame, who, daemon).await,
-        ClientRequest::DependencyToolsUpload(frame) => dependency_tools::upload::handle(scope, frame, who, daemon).await,
-        ClientRequest::DependencyToolsTransfer(frame) => dependency_tools::transfer::handle(scope, frame, who, daemon).await,
+        ClientRequest::ToolsList(frame) => tools::list::handle(scope, frame, who, daemon).await,
+        ClientRequest::ToolsGet(frame) => tools::get::handle(scope, frame, who, daemon).await,
+        ClientRequest::ToolsTag(frame) => tools::tag::handle(scope, frame, who, daemon).await,
+        ClientRequest::ToolsUntag(frame) => tools::untag::handle(scope, frame, who, daemon).await,
+        ClientRequest::ToolsFiletree(frame) => tools::filetree::handle(scope, frame, who, daemon).await,
+        ClientRequest::ToolsExec(frame) => tools::exec::handle(scope, frame, who, daemon).await,
+        ClientRequest::ToolsTerminal(frame) => tools::terminal::handle(scope, frame, who, daemon).await,
+        ClientRequest::ToolsFrontend(frame) => tools::frontend::handle(scope, frame, who, daemon).await,
+        ClientRequest::ToolsApi(frame) => tools::api::handle(scope, frame, who, daemon).await,
+        ClientRequest::ToolsDownload(frame) => tools::download::handle(scope, frame, who, daemon).await,
+        ClientRequest::ToolsUpload(frame) => tools::upload::handle(scope, frame, who, daemon).await,
+        ClientRequest::ToolsTransfer(frame) => tools::transfer::handle(scope, frame, who, daemon).await,
         ClientRequest::EventsList(frame) => events::list::handle(scope, frame, who, daemon).await,
         ClientRequest::ImagesRead(frame) => images::read::handle(scope, frame, who, daemon).await,
         ClientRequest::ImagesBuild(frame) => images::build::handle(scope, frame, who, daemon).await,

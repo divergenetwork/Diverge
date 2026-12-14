@@ -104,9 +104,9 @@ impl Book for ToolKey {
 
     fn dir(self, root: &Path) -> PathBuf {
         match self {
-            ToolKey::Record(id) => root.join("tools").join(id.0.to_string()),
-            ToolKey::Connected(id) => root.join("connected_standalone_tools").join(id.0.to_string()),
-            ToolKey::Dependency(id) => root.join("dependency_tools").join(id.0.to_string()),
+            id => root.join("tools").join(id.0.to_string()),
+            id => root.join("connected_standalone_tools").join(id.0.to_string()),
+            id => root.join("dependency_tools").join(id.0.to_string()),
         }
     }
 }

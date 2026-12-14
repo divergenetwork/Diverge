@@ -7,7 +7,7 @@ use sqlx::PgConnection;
 use crate::containers::effective::Effective;
 use crate::store::agents::Agent;
 use crate::store::tools::Tool;
-use crate::store::{self, agents, agents_templates, dependency_tools, tools, tools_templates};
+use crate::store::{self, agents, agents_templates, tools, tools_templates};
 
 /// Whether a live template of either family names the volume in its
 /// own provider's volume mounts or in a FUSE mount of its own. Such a
@@ -71,8 +71,8 @@ pub async fn mounters(conn: &mut PgConnection, volume: &reference::Volume) -> Re
         .map(Tool::key)
         .collect();
     // Rule 2.
-    let attachments = dependency_tools::attachments::all(conn).await?;
-    for tool in dependency_tools::all(conn).await? {
+    let attachments = tools::attachments::all(conn).await?;
+    for tool in tools::all(conn).await? {
         if !attachments.iter().any(|attachment| attachment.tool == tool.id) {
             continue;
         }

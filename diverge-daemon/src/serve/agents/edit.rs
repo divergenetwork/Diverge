@@ -152,7 +152,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
         }
         tx.commit().await?;
         daemon.live.changed(Kind::Agents);
-        daemon.live.changed(Kind::StandaloneTools);
+        daemon.live.changed(Kind::Tools);
         daemon.live.changed(Kind::Volumes);
         return Ok(Frame::Edited);
     };
@@ -200,7 +200,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
         }
         tx.commit().await?;
         daemon.live.changed(Kind::Agents);
-        daemon.live.changed(Kind::StandaloneTools);
+        daemon.live.changed(Kind::Tools);
         daemon.live.changed(Kind::Volumes);
     }
     Ok(failure.unwrap_or(Frame::Edited))

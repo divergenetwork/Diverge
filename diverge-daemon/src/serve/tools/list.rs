@@ -3,9 +3,9 @@
 use std::collections::HashMap;
 use std::future::Future;
 
-use diverge_sdk::daemon::endpoints::dependency_tools::list::client::request::{self, Filter};
-use diverge_sdk::daemon::endpoints::dependency_tools::list::server::response::{Attached, Frame, Listed};
-use diverge_sdk::daemon::grant::dependency_tools::Over;
+use diverge_sdk::daemon::endpoints::tools::list::client::request::{self, Filter};
+use diverge_sdk::daemon::endpoints::tools::list::server::response::{Attached, Frame, Listed};
+use diverge_sdk::daemon::grant::tools::Over;
 use diverge_sdk::daemon::key;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
@@ -15,7 +15,7 @@ use crate::daemon::{Daemon, Kind};
 use crate::judge::{self, Standing, Who, filter};
 use crate::serve::stream::{self, Source};
 use crate::serve::reply;
-use crate::store::{self, DependencyToolId, agents, dependency_tools};
+use crate::store::{self, ToolId, agents, tools};
 
 /// Send the list and its changes, then finish the scope.
 pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon: &Daemon) {
@@ -57,7 +57,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Da
         reply::reply(scope, &Frame::Forbidden).await;
         return Ok(());
     };
-    if !judge::dependency_tools::holds(&standing, Over::List) {
+    if !judge::tools::holds(&standing, Over::List) {
         reply::reply(scope, &Frame::Forbidden).await;
         return Ok(());
     }
@@ -72,7 +72,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Da
         reply::reply(scope, &Frame::Forbidden).await;
         return Ok(());
     }
-    stream::listing(scope, daemon, &[Kind::DependencyTools, Kind::StandaloneTools], frame.count, &source, Frame::from)
+    stream::listing(scope, daemon, &[Kind::Tools, Kind::Tools], frame.count, &source, Frame::from)
     .await
 }
 
@@ -93,10 +93,10 @@ impl Tools<'_> {
     async fn rows(&self, strict: bool) -> Result<Option<Vec<((String, key::Owner), Listed)>>, store::Error> {
         let (all, rows, attached) = {
             let mut conn = self.daemon.store.acquire().await?;
-            let all = dependency_tools::all(&mut conn).await?;
+            let all = tools::all(&mut conn).await?;
             let rows: HashMap<_, _> = agents::all(&mut conn).await?.into_iter().map(|agent| (agent.id, agent)).collect();
-            let mut attached: HashMap<DependencyToolId, Vec<Attached>> = HashMap::new();
-            for attachment in dependency_tools::attachments::all(&mut conn).await? {
+            let mut attached: HashMap<ToolId, Vec<Attached>> = HashMap::new();
+            for attachment in tools::attachments::all(&mut conn).await? {
                 if let Some(agent) = rows.get(&attachment.agent) {
                     attached.entry(attachment.tool).or_default().push(Attached {
                         agent: agent.key(),
@@ -113,8 +113,8 @@ impl Tools<'_> {
             .await
             .into_iter()
             .filter_map(|run| match run.id {
-                ToolKey::Dependency(id) => Some((id, run_of(&run))),
-                ToolKey::Record(_) | ToolKey::Connected(_) => None,
+                id => Some((id, run_of(&run))),
+                _ | _ => None,
             })
             .collect();
         let busy = self.daemon.live.busy_tools().await;
@@ -128,13 +128,13 @@ impl Tools<'_> {
                 owner,
                 attached: attached.get(&tool.id).cloned().unwrap_or_default(),
                 run: runs.get(&tool.id).cloned(),
-                active: busy.contains(&ToolKey::Dependency(tool.id)),
+                active: busy.contains(&tool.id),
             };
             let facts = loaded.facts(tool);
-            if !judge::dependency_tools::over(self.standing, Over::List, &facts) || !filter::dependency_tools::test(self.filter, &facts) {
+            if !judge::tools::over(self.standing, Over::List, &facts) || !filter::tools::test(self.filter, &facts) {
                 continue;
             }
-            if self.arguments && !judge::dependency_tools::over(self.standing, Over::Arguments, &facts) {
+            if self.arguments && !judge::tools::over(self.standing, Over::Arguments, &facts) {
                 if strict {
                     return Ok(None);
                 }
@@ -142,7 +142,7 @@ impl Tools<'_> {
             }
             let key = (tool.template.clone(), loaded.owner.clone());
             let mut reported = loaded.report(tool, self.arguments);
-            reported.exposures = exposures.get(&ToolKey::Dependency(tool.id)).cloned().unwrap_or_default();
+            reported.exposures = exposures.get(&tool.id).cloned().unwrap_or_default();
             listed.push((key, reported));
         }
         Ok(Some(listed))

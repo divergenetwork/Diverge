@@ -64,11 +64,10 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
     // or the next start, finishes it: the delete is done either way.
     let _ = database::drop_pending(&daemon.store, &daemon.database).await;
     for tool in detached {
-        eager::detached(daemon, ToolKey::Record(tool)).await;
+        eager::detached(daemon, tool).await;
     }
     daemon.live.changed(Kind::AgentsTemplates);
     daemon.live.changed(Kind::PostgresCompartments);
-    daemon.live.changed(Kind::StandaloneTools);
-    daemon.live.changed(Kind::ConnectedStandaloneTools);
+    daemon.live.changed(Kind::Tools);
     Ok(Frame::Deleted)
 }

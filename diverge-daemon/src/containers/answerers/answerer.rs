@@ -16,7 +16,7 @@ use diverge_sdk::shared::mcp::attestation;
 use crate::containers::{Holding, Inflight, Key};
 use crate::daemon::Daemon;
 use crate::judge::Container;
-use crate::store::DependencyToolId;
+use crate::store::ToolId;
 use diverge_sdk::shared::permission::Grant;
 
 /// Where a run's registration is: what the program's own asks of the
@@ -95,7 +95,7 @@ pub struct Answerer {
     /// `None` for a program that declared nothing, which is never
     /// asked about. What the start settles the agent's attachments
     /// by.
-    pub kept: Mutex<Option<Vec<DependencyToolId>>>,
+    pub kept: Mutex<Option<Vec<ToolId>>>,
     /// Where the run's registration is: `Pending` from the run's
     /// first moment, and `Settled` or `Failed` once and for the rest
     /// of the run. What [`settled`](Self::settled) waits on.

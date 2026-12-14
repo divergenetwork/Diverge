@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use diverge_sdk::daemon::endpoints::dependency_tools::api::client::request;
-use diverge_sdk::daemon::endpoints::dependency_tools::api::server::response::Frame;
+use diverge_sdk::daemon::endpoints::tools::api::client::request;
+use diverge_sdk::daemon::endpoints::tools::api::server::response::Frame;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use super::door;

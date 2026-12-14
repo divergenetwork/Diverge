@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use diverge_sdk::daemon::grant::dependency_tools::Over;
+use diverge_sdk::daemon::grant::tools::Over;
 use diverge_sdk::daemon::reference;
 use diverge_sdk::shared::containers::frontend::request::Head;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
@@ -58,7 +58,7 @@ async fn serve<A: files::Answer>(scope: &ScopeHandle, dependency: reference::Dep
         return Ok(());
     };
     // Rule 1.
-    if !judge::dependency_tools::holds(&standing, action(door)) {
+    if !judge::tools::holds(&standing, action(door)) {
         reply::reply(scope, &A::forbidden()).await;
         return Ok(());
     }

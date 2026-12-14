@@ -8,7 +8,7 @@ use std::convert::Infallible;
 use std::sync::Arc;
 
 use bytes::Bytes;
-use diverge_sdk::daemon::endpoints::standalone_tools::frontend::client::channel_request;
+use diverge_sdk::daemon::endpoints::tools::frontend::client::channel_request;
 use diverge_sdk::shared::containers::frontend;
 use diverge_sdk::shared::containers::request::Image;
 use diverge_sdk::shared::error::Error;
@@ -67,10 +67,10 @@ macro_rules! answer {
     };
 }
 
-answer!(diverge_sdk::daemon::endpoints::standalone_tools::frontend::server::response::Frame, NoFrontend);
-answer!(diverge_sdk::daemon::endpoints::standalone_tools::api::server::response::Frame, NoApi);
-answer!(diverge_sdk::daemon::endpoints::dependency_tools::frontend::server::response::Frame, NoFrontend);
-answer!(diverge_sdk::daemon::endpoints::dependency_tools::api::server::response::Frame, NoApi);
+answer!(diverge_sdk::daemon::endpoints::tools::frontend::server::response::Frame, NoFrontend);
+answer!(diverge_sdk::daemon::endpoints::tools::api::server::response::Frame, NoApi);
+answer!(diverge_sdk::daemon::endpoints::tools::frontend::server::response::Frame, NoFrontend);
+answer!(diverge_sdk::daemon::endpoints::tools::api::server::response::Frame, NoApi);
 
 /// Who is calling, as the request through a door is stamped with it
 /// and a connect's exchanges are: the daemon's own word for whoever

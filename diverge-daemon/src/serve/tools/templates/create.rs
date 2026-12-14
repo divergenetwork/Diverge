@@ -1,7 +1,7 @@
 //! Creating a tool template.
 
-use diverge_sdk::daemon::endpoints::standalone_tools::templates::create::client::request;
-use diverge_sdk::daemon::endpoints::standalone_tools::templates::create::server::response::Frame;
+use diverge_sdk::daemon::endpoints::tools::templates::create::client::request;
+use diverge_sdk::daemon::endpoints::tools::templates::create::server::response::Frame;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use crate::daemon::{Daemon, Kind};
@@ -49,7 +49,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     let Some(standing) = Standing::of(&mut tx, who).await? else {
         return Ok(Frame::Forbidden);
     };
-    if !judge::standalone_tools_templates::create(&standing) {
+    if !judge::tools_templates::create(&standing) {
         return Ok(Frame::Forbidden);
     }
     let named = &frame.template;
@@ -77,7 +77,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     };
     let made = tools_templates::create(&mut tx, &new).await?;
     tx.commit().await?;
-    daemon.live.changed(Kind::StandaloneToolsTemplates);
+    daemon.live.changed(Kind::ToolsTemplates);
     Ok(match made {
         tools_templates::Created::Created => Frame::Created(id),
         tools_templates::Created::Exists => Frame::Exists(id),

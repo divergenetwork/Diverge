@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-use diverge_sdk::daemon::endpoints::dependency_tools::exec::client::request;
-use diverge_sdk::daemon::endpoints::dependency_tools::exec::server::response::Frame;
-use diverge_sdk::daemon::grant::dependency_tools::Over;
+use diverge_sdk::daemon::endpoints::tools::exec::client::request;
+use diverge_sdk::daemon::endpoints::tools::exec::server::response::Frame;
+use diverge_sdk::daemon::grant::tools::Over;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use super::facts::reaches;
@@ -35,7 +35,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Ar
         reply::reply(scope, &Frame::Forbidden).await;
         return Ok(());
     };
-    if !judge::dependency_tools::holds(&standing, Over::Exec) {
+    if !judge::tools::holds(&standing, Over::Exec) {
         reply::reply(scope, &Frame::Forbidden).await;
         return Ok(());
     }

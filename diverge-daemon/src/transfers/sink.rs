@@ -79,7 +79,7 @@ impl Sink {
             Destination::Dependency { dependency, path } => {
                 let record = {
                     let mut conn = daemon.store.acquire().await.map_err(|error| Fail::Error(error.to_string()))?;
-                    crate::store::dependency_tools::by_reference(&mut conn, &dependency, false)
+                    crate::store::tools::by_reference(&mut conn, &dependency, false)
                         .await
                         .map_err(|error| Fail::Error(error.to_string()))?
                 };

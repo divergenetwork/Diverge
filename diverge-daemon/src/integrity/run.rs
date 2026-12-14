@@ -9,7 +9,7 @@ use futures_util::stream;
 use super::{BOOKS, Closed, Error, admins, close, mark_upgraded, owned, upgrade, upgraded};
 use crate::containers::ToolKey;
 use crate::logs;
-use crate::store::{self, AgentId, ConnectedToolId, DependencyToolId, Store, ToolId, agents, connected_standalone_tools, dependency_tools, tools};
+use crate::store::{self, AgentId, ConnectedToolId, ToolId, Store, ToolId, agents, connected_standalone_tools, tools};
 
 /// How many log folders are mended at once: each holds two files
 /// open, and a daemon may keep many thousands of logs.
@@ -39,9 +39,9 @@ pub async fn run(store: &Store, logs: &Path) -> Result<(), Error> {
             for id in owned(&mut conn, logs, folder, table).await? {
                 folders.push(match folder {
                     "agents" => Folder::Agent(AgentId(id)),
-                    "tools" => Folder::Tool(ToolKey::Record(ToolId(id))),
-                    "dependency_tools" => Folder::Tool(ToolKey::Dependency(DependencyToolId(id))),
-                    "connected_standalone_tools" => Folder::Tool(ToolKey::Connected(ConnectedToolId(id))),
+                    "tools" => Folder::Tool(ToolId(id)),
+                    "dependency_tools" => Folder::Tool(ToolId(id)),
+                    "connected_standalone_tools" => Folder::Tool(ConnectedToolId(id)),
                     _ => Folder::Commands(logs.join(folder).join(id.to_string())),
                 });
             }
@@ -114,19 +114,19 @@ async fn told(
     active: bool,
 ) -> Result<(), store::Error> {
     match key {
-        ToolKey::Record(id) => {
+        id => {
             tools::set_deployed(conn, id, provider, now).await?;
             if active {
                 tools::set_active(conn, id, now).await?;
             }
         }
-        ToolKey::Dependency(id) => {
-            dependency_tools::set_deployed(conn, id, now).await?;
+        id => {
+            tools::set_deployed(conn, id, now).await?;
             if active {
-                dependency_tools::set_active(conn, id, now).await?;
+                tools::set_active(conn, id, now).await?;
             }
         }
-        ToolKey::Connected(id) => {
+        id => {
             connected_standalone_tools::set_deployed(conn, id, now).await?;
             if active {
                 connected_standalone_tools::set_active(conn, id, now).await?;

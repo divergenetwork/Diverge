@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use diverge_sdk::daemon::endpoints::dependency_tools::upload::client::request;
-use diverge_sdk::daemon::endpoints::dependency_tools::upload::server::response::Frame;
-use diverge_sdk::daemon::grant::dependency_tools::Over;
+use diverge_sdk::daemon::endpoints::tools::upload::client::request;
+use diverge_sdk::daemon::endpoints::tools::upload::server::response::Frame;
+use diverge_sdk::daemon::grant::tools::Over;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use super::{reaches, resolve};
@@ -45,7 +45,7 @@ async fn serve(scope: Arc<ScopeHandle>, frame: request::Frame, who: Who, daemon:
     let Some(standing) = Standing::of(&mut conn, who).await? else {
         return Ok(Frame::Forbidden);
     };
-    if !judge::dependency_tools::holds(&standing, Over::Upload) {
+    if !judge::tools::holds(&standing, Over::Upload) {
         return Ok(Frame::Forbidden);
     }
     let Some((tool, _)) = resolve(&mut conn, daemon, reference, false).await? else {

@@ -110,8 +110,7 @@ async fn settle(daemon: &Arc<Daemon>) {
     }
     daemon.exposures.state.lock().await.shown = shown;
     // Rule 7.
-    daemon.live.changed(Kind::StandaloneTools);
-    daemon.live.changed(Kind::DependencyTools);
+    daemon.live.changed(Kind::Tools);
 }
 
 /// [`sync`], on a task of its own: for where what is wanted changed

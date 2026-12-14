@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use diverge_sdk::daemon::grant::dependency_tools::Over;
+use diverge_sdk::daemon::grant::tools::Over;
 use diverge_sdk::daemon::reference;
 use diverge_sdk::daemon::usage::Frame;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
@@ -35,7 +35,7 @@ async fn serve(scope: &ScopeHandle, reference: &reference::Dependency, which: Wh
     let Some(standing) = Standing::of(&mut conn, who).await? else {
         return Ok(Frame::Forbidden);
     };
-    if !judge::dependency_tools::holds(&standing, Over::Usage) {
+    if !judge::tools::holds(&standing, Over::Usage) {
         return Ok(Frame::Forbidden);
     }
     let Some((tool, run)) = resolve(&mut conn, daemon, reference, false).await? else {

@@ -4,9 +4,9 @@
 use std::sync::Arc;
 
 use diverge_sdk::daemon::download::Chunk;
-use diverge_sdk::daemon::endpoints::dependency_tools::download::client::request;
-use diverge_sdk::daemon::endpoints::dependency_tools::download::server::response::Frame;
-use diverge_sdk::daemon::grant::dependency_tools::Over;
+use diverge_sdk::daemon::endpoints::tools::download::client::request;
+use diverge_sdk::daemon::endpoints::tools::download::server::response::Frame;
+use diverge_sdk::daemon::grant::tools::Over;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use super::{reaches, resolve};
@@ -39,7 +39,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Ar
         reply::reply(scope, &Frame::Forbidden).await;
         return Ok(());
     };
-    if !judge::dependency_tools::holds(&standing, Over::Download) {
+    if !judge::tools::holds(&standing, Over::Download) {
         reply::reply(scope, &Frame::Forbidden).await;
         return Ok(());
     }

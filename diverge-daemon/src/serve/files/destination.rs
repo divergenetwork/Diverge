@@ -1,6 +1,6 @@
 //! A transfer's destination, judged by its own grant.
 
-use diverge_sdk::daemon::grant::{agents, dependency_tools, standalone_tools, volumes};
+use diverge_sdk::daemon::grant::{agents, tools, standalone_tools, volumes};
 use diverge_sdk::daemon::transfer::Destination;
 use sqlx::PgConnection;
 
@@ -47,10 +47,10 @@ pub async fn judged(conn: &mut PgConnection, daemon: &Daemon, standing: &Standin
             }
         }
         Destination::Dependency { dependency, .. } => {
-            let Some((tool, _)) = serve::dependency_tools::resolve(conn, daemon, dependency, false).await? else {
+            let Some((tool, _)) = serve::tools::resolve(conn, daemon, dependency, false).await? else {
                 return Ok(Judged::NoDestination);
             };
-            if serve::dependency_tools::reaches(conn, daemon, standing, dependency_tools::Over::Upload, &tool).await? {
+            if serve::tools::reaches(conn, daemon, standing, tools::Over::Upload, &tool).await? {
                 Judged::Allowed
             } else {
                 Judged::Forbidden

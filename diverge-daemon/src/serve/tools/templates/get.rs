@@ -1,8 +1,8 @@
 //! Getting one tool template.
 
 use diverge_sdk::daemon::grant::standalone_tools_templates::Over;
-use diverge_sdk::daemon::endpoints::standalone_tools::templates::get::client::request;
-use diverge_sdk::daemon::endpoints::standalone_tools::templates::get::server::response::Frame;
+use diverge_sdk::daemon::endpoints::tools::templates::get::client::request;
+use diverge_sdk::daemon::endpoints::tools::templates::get::server::response::Frame;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use crate::daemon::Daemon;
@@ -31,17 +31,17 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     let Some(standing) = Standing::of(&mut conn, who).await? else {
         return Ok(Frame::Forbidden);
     };
-    if !judge::standalone_tools_templates::holds(&standing, Over::Get) {
+    if !judge::tools_templates::holds(&standing, Over::Get) {
         return Ok(Frame::Forbidden);
     }
     let Some(record) = tools_templates::by_id(&mut conn, &frame.id, false).await? else {
         return Ok(Frame::NotFound);
     };
     let held = store::in_use::tools_templates(&mut conn).await?;
-    if !judge::standalone_tools_templates::over(&standing, Over::Get, &record, in_use(&held, &record)) {
+    if !judge::tools_templates::over(&standing, Over::Get, &record, in_use(&held, &record)) {
         return Ok(Frame::Forbidden);
     }
-    if frame.arguments && !judge::standalone_tools_templates::over(&standing, Over::Arguments, &record, in_use(&held, &record)) {
+    if frame.arguments && !judge::tools_templates::over(&standing, Over::Arguments, &record, in_use(&held, &record)) {
         return Ok(Frame::Forbidden);
     }
     Ok(Frame::Found(record.report(frame.arguments)))

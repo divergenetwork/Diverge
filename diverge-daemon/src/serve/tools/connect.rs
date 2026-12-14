@@ -4,9 +4,9 @@
 use std::sync::Arc;
 
 use diverge_sdk::daemon::creator::Creator;
-use diverge_sdk::daemon::endpoints::standalone_tools::connect::client::channel_request;
-use diverge_sdk::daemon::endpoints::standalone_tools::connect::client::request;
-use diverge_sdk::daemon::endpoints::standalone_tools::connect::server::response::Frame;
+use diverge_sdk::daemon::endpoints::tools::connect::client::channel_request;
+use diverge_sdk::daemon::endpoints::tools::connect::client::request;
+use diverge_sdk::daemon::endpoints::tools::connect::server::response::Frame;
 use diverge_sdk::daemon::grant::standalone_tools::Over;
 use diverge_sdk::daemon::tool_log::{self as log, Item};
 use diverge_sdk::shared::mcp::attestation::Caller;

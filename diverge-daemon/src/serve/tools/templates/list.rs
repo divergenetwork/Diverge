@@ -3,8 +3,8 @@
 use std::future::Future;
 
 use diverge_sdk::daemon::grant::standalone_tools_templates::Over;
-use diverge_sdk::daemon::endpoints::standalone_tools::templates::list::client::request::{self, Filter};
-use diverge_sdk::daemon::endpoints::standalone_tools::templates::list::server::response::{Frame, Listed};
+use diverge_sdk::daemon::endpoints::tools::templates::list::client::request::{self, Filter};
+use diverge_sdk::daemon::endpoints::tools::templates::list::server::response::{Frame, Listed};
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use crate::daemon::{Daemon, Kind};
@@ -51,7 +51,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Da
         reply::reply(scope, &Frame::Forbidden).await;
         return Ok(());
     };
-    if !judge::standalone_tools_templates::holds(&standing, Over::List) {
+    if !judge::tools_templates::holds(&standing, Over::List) {
         reply::reply(scope, &Frame::Forbidden).await;
         return Ok(());
     }
@@ -66,7 +66,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Da
         reply::reply(scope, &Frame::Forbidden).await;
         return Ok(());
     }
-    stream::listing(scope, daemon, &[Kind::StandaloneToolsTemplates, Kind::StandaloneTools], frame.count, &source, Frame::from)
+    stream::listing(scope, daemon, &[Kind::ToolsTemplates, Kind::Tools], frame.count, &source, Frame::from)
     .await
 }
 
@@ -92,10 +92,10 @@ impl Templates<'_> {
         let mut listed = Vec::new();
         for record in &all {
             let in_use = in_use(&held, record);
-            if !judge::standalone_tools_templates::over(self.standing, Over::List, record, in_use) || !filter::standalone_tools_templates::test(self.filter, record, in_use) {
+            if !judge::tools_templates::over(self.standing, Over::List, record, in_use) || !filter::standalone_tools_templates::test(self.filter, record, in_use) {
                 continue;
             }
-            if self.arguments && !judge::standalone_tools_templates::over(self.standing, Over::Arguments, record, in_use) {
+            if self.arguments && !judge::tools_templates::over(self.standing, Over::Arguments, record, in_use) {
                 if strict {
                     return Ok(None);
                 }

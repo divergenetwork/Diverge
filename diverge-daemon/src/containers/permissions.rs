@@ -5,7 +5,7 @@ use diverge_sdk::shared::permission::Grant;
 
 use crate::daemon::{Daemon, Kind};
 use crate::judge::{Container, ToolRef};
-use crate::store::{self, agents, dependency_tools, tools};
+use crate::store::{self, agents, tools};
 
 /// Keep `permissions` — what the run's registration declared, empty
 /// for a program that declared none — on the container's row, as what
@@ -20,11 +20,11 @@ pub async fn record(daemon: &Daemon, container: Container, permissions: &[Grant]
         }
         Container::Tool(ToolRef::Standalone(id)) => {
             tools::set_permissions(&mut conn, id, permissions).await?;
-            daemon.live.changed(Kind::StandaloneTools);
+            daemon.live.changed(Kind::Tools);
         }
         Container::Tool(ToolRef::Dependency(id)) => {
-            dependency_tools::set_permissions(&mut conn, id, permissions).await?;
-            daemon.live.changed(Kind::DependencyTools);
+            tools::set_permissions(&mut conn, id, permissions).await?;
+            daemon.live.changed(Kind::Tools);
         }
     }
     Ok(())
