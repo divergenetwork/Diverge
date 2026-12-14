@@ -90,7 +90,7 @@ What the program may ask in return is on the proxy, at `http://127.0.0.1:80`: th
 the tools an agent is served, Postgres, and an agent's own run. The SDKs speak both sides, so use one
 rather than writing the wire by hand: [`diverge-sdk`](https://crates.io/crates/diverge-sdk) for Rust
 (`diverge_sdk::container_proxy::inside`) and [`@diverge/sdk`](https://www.npmjs.com/package/@diverge/sdk)
-for TypeScript. **Depend on one exact version of the SDK** (`diverge-sdk = "1.0.3"`): it is the version of
+for TypeScript. **Depend on one exact version of the SDK** (`diverge-sdk = "1.0.4"`): it is the version of
 Diverge the image is built for (step 9).
 
 ## 3. The `.diverge` folder and the Containerfile
@@ -486,7 +486,7 @@ from wherever that language states them. Everything after those two steps is the
 ## 9. The version of Diverge an image is built for
 
 At the registry, each image may state which release of Diverge it is built for: `diverge_version`, a
-version such as `1.0.3`. It is how anyone choosing an image for their installation finds the newest one
+version such as `1.0.4`. It is how anyone choosing an image for their installation finds the newest one
 that is not newer than what they run. The image does not carry it, and a push does not set it: it is stated
 of a manifest, by its digest, by whoever may push to the repository.
 
