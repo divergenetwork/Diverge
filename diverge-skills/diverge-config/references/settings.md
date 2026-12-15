@@ -41,7 +41,8 @@ Read once, when the provider starts. Commands: `diverge provider <setting> …`.
 ### podman
 
 Used only by a provider with containers or images enabled. A provider with neither runs no podman and needs
-none installed.
+none installed. A provider that uses podman needs podman 6.0.0 or later, and does not start with an earlier
+one or with one whose version it cannot read.
 
 | Setting | Default | Meaning |
 |---|---|---|

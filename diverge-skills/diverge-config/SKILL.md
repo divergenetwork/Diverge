@@ -130,6 +130,10 @@ diverge provider outgoing delete 0
 Read only by a provider that has containers or images enabled; one with neither runs no podman and needs none
 installed.
 
+A provider that uses podman needs podman 6.0.0 or later. It checks at every start, before anything else, and
+does not start with an earlier podman or with one whose version it cannot read; the error names the version
+it found. On macOS and Windows it checks the podman on the host and the podman inside its machine.
+
 ```bash
 diverge provider podman registries get                      # {"index":0,"host":"docker.io"}   one line per registry
 diverge provider podman registries add registry.example.com:5000
