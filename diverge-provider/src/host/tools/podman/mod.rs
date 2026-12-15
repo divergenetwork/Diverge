@@ -15,7 +15,9 @@
 //! are a tool run inside it as root, a host path as it sees it, and
 //! the machine as podman describes it; [`described`] is what the
 //! machine mounts, read from the description podman keeps of it,
-//! since its inspection leaves that out.
+//! since its inspection leaves that out. [`Version`] is which podman
+//! one is, as [`host_version`] and [`machine_version`] ask it, and
+//! [`REQUIRED`] the oldest the provider runs with.
 //!
 //! Its own files are flattened into it, so everything is named
 //! through this module and not through the file it lives in.
@@ -24,8 +26,10 @@ mod command;
 mod inspect;
 #[cfg(not(target_os = "linux"))]
 mod machine;
+mod version;
 
 pub use command::*;
 pub use inspect::*;
 #[cfg(not(target_os = "linux"))]
 pub use machine::*;
+pub use version::*;

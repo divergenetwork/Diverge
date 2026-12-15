@@ -30,6 +30,15 @@
 //! container's life, so its end is seen. The proxy reads no
 //! environment and takes no argument.
 //!
+//! # The version
+//!
+//! Podman must be [`REQUIRED`](crate::host::tools::podman::REQUIRED)
+//! or later, and a deployer refuses to be made with an earlier one,
+//! or with one whose version cannot be read. It is the first thing
+//! asked of podman; on macOS and Windows it is asked twice, of the
+//! podman on the host and, once the machine runs, of the one inside
+//! it.
+//!
 //! # Root, or the machine
 //!
 //! Podman is rootful on every host. On Linux it is the provider's
@@ -125,6 +134,7 @@ mod shared;
 mod source;
 #[cfg(not(target_os = "linux"))]
 mod tunnel;
+mod version;
 
 pub use container::*;
 pub use container_deployer::*;

@@ -87,9 +87,12 @@ impl ContainerDeployer {
     /// volumes live in, which a podman machine must see beside `dir`
     /// and the executable's directory, and `disk` the
     /// `container_overlay_disk` cap, and
-    /// `store` the Store the registry serves. Made ready here: on Linux the
+    /// `store` the Store the registry serves. Made ready here: podman
+    /// found to be a version the provider runs with, before anything
+    /// else is asked of it; on Linux the
     /// provider found to be root, and on the hosts with a machine the
-    /// machine brought to what the configuration says, first, since
+    /// machine brought to what the configuration says, and the podman
+    /// inside it found to be such a version too, next, since
     /// everything after asks podman; the proxy
     /// binary found beside the executable, where the provider runs
     /// containers; `run/` and `run/mounts/`
@@ -107,6 +110,7 @@ impl ContainerDeployer {
         disk: Arc<Limit>,
         store: Arc<Store>,
     ) -> Result<Self, Error> {
+        super::version::ensure().await?;
         let proxy = proxy_beside_executable()?;
         #[cfg(target_os = "linux")]
         {
@@ -121,6 +125,7 @@ impl ContainerDeployer {
                 shares.push(beside.to_path_buf());
             }
             super::machine::ensure(containers.as_ref().map(|containers| containers.memory), &podman.storage_path, &shares).await?;
+            super::version::ensure_machine().await?;
         }
         let label = format!("diverge.provider={}", dir.display());
         let run_dir = dir.join("run");

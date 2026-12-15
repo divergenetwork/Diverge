@@ -55,7 +55,7 @@ pub enum Error {
     FixedName(String),
     /// The image registry could not start.
     Registry(image_registry::Error),
-    /// The deployer could not be made: podman, its machine, the proxy
+    /// The deployer could not be made: podman, its version, its machine, the proxy
     /// binary, or a file under `run/`.
     Deployer(container_deployer::Error),
     /// The port could not be bound.

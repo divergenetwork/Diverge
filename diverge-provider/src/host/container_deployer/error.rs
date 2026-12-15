@@ -11,6 +11,7 @@ use serde_json::json;
 use crate::host::image_manager;
 use crate::host::image_registry;
 use crate::host::tools;
+use crate::host::tools::podman;
 use crate::host::volume_manager;
 
 /// What [`ContainerDeployer`](super::ContainerDeployer) fails with:
@@ -87,6 +88,24 @@ pub enum Error {
     /// the storage path every invocation told it, and this is where
     /// it keeps the machine's SSH key.
     Machine(PathBuf),
+    /// Podman is a version earlier than the provider requires: which
+    /// one it is, and whether it is the podman inside the machine or
+    /// the one on the host.
+    Old {
+        /// Whether it is the one inside the machine.
+        machine: bool,
+        /// The version it is.
+        found: podman::Version,
+    },
+    /// No version could be read from what podman answered when asked
+    /// which it is: what it answered, and whether it is the podman
+    /// inside the machine or the one on the host.
+    Unversioned {
+        /// Whether it is the one inside the machine.
+        machine: bool,
+        /// What it answered.
+        answer: String,
+    },
     /// On Linux, the provider is not running as root, and podman run
     /// from its account would not be rootful.
     Root,
@@ -128,10 +147,28 @@ impl fmt::Display for Error {
                 "podman keeps the machine's SSH key at `{}`, not under the storage path it was given",
                 path.display()
             ),
+            Error::Old { machine, found } => write!(
+                f,
+                "{} is version {found}, and the provider requires {} or later",
+                which(*machine),
+                podman::REQUIRED
+            ),
+            Error::Unversioned { machine, answer } => write!(
+                f,
+                "the version of {} could not be read from `{answer}`, and the provider requires {} or later",
+                which(*machine),
+                podman::REQUIRED
+            ),
             Error::Root => write!(f, "the provider is not root, and podman on this host is run as the provider"),
             Error::NoPodman => write!(f, "the provider runs no containers"),
         }
     }
+}
+
+/// The podman a refusal is about, named: the one inside the machine,
+/// or the one on the host.
+fn which(machine: bool) -> &'static str {
+    if machine { "podman inside the machine" } else { "podman" }
 }
 
 impl std::error::Error for Error {
@@ -160,6 +197,8 @@ impl std::error::Error for Error {
             Error::Io(error) => Some(error),
             Error::Missing(_) => None,
             Error::Machine(_) => None,
+            Error::Old { .. } => None,
+            Error::Unversioned { .. } => None,
             Error::Root => None,
             Error::NoPodman => None,
         }
@@ -209,6 +248,8 @@ impl From<Error> for error::Error {
             Error::Io(_) => "io",
             Error::Missing(_) => "missing",
             Error::Machine(_) => "machine",
+            Error::Old { .. } => "podman_version",
+            Error::Unversioned { .. } => "podman_version",
             Error::Root => "root",
             Error::NoPodman => "no_podman",
         };

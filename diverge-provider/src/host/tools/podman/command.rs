@@ -58,6 +58,16 @@ pub(super) fn unused(program: &str) -> crate::host::tools::Error {
     }
 }
 
+/// `podman` alone, as a command not yet run: the program, named bare
+/// and found on `PATH`, with no storage, no connection and no
+/// argument. What [`command`] grows from, and what the one question
+/// asked of the program itself, which version it is, is asked with.
+pub(super) fn program() -> Command {
+    let mut command = Command::new("podman");
+    process::no_window(&mut command);
+    command
+}
+
 /// `podman` with `args`, as a command not yet run: the root every
 /// podman invocation grows from, so what podman is called and how is
 /// decided here once. Podman is named bare and found on `PATH`. The
@@ -82,7 +92,7 @@ where
     I: IntoIterator<Item = S>,
     S: AsRef<OsStr>,
 {
-    let mut command = Command::new("podman");
+    let mut command = program();
     if let Some(storage) = STORAGE.get() {
         #[cfg(target_os = "linux")]
         command.arg("--root").arg(storage);
@@ -92,7 +102,6 @@ where
     #[cfg(not(target_os = "linux"))]
     command.arg("--connection").arg(CONNECTION);
     command.args(args);
-    process::no_window(&mut command);
     command
 }
 
