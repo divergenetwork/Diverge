@@ -65,12 +65,19 @@
 //! own port from this host, waited for until the lock is free; see
 //! [`lifecycle`].
 
+#[cfg(feature = "host")]
 pub mod arguments;
+#[cfg(feature = "host")]
 pub mod cli;
+#[cfg(feature = "host")]
 pub mod config;
+#[cfg(feature = "host")]
 pub mod detach;
+#[cfg(feature = "host")]
 pub mod document;
 pub mod jq;
+#[cfg(feature = "host")]
 pub mod lifecycle;
+#[cfg(feature = "host")]
 pub mod ours;
 pub mod run;
