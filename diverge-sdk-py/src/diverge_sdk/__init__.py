@@ -15,7 +15,7 @@ from diverge_sdk._lazy import submodules
 
 __all__ = ["CHUNK_SIZE", "__version__"]
 
-__version__ = "1.0.4"
+__version__ = "1.0.5"
 
 CHUNK_SIZE = 2 * 1024 * 1024
 """The most bytes one frame of content carries, anywhere in this
