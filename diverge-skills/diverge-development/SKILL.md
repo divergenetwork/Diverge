@@ -90,7 +90,7 @@ What the program may ask in return is on the proxy, at `http://127.0.0.1:80`: th
 the tools an agent is served, Postgres, and an agent's own run. The SDKs speak both sides, so use one
 rather than writing the wire by hand: [`diverge-sdk`](https://crates.io/crates/diverge-sdk) for Rust
 (`diverge_sdk::container_proxy::inside`) and [`@diverge/sdk`](https://www.npmjs.com/package/@diverge/sdk)
-for TypeScript. **Depend on one exact version of the SDK** (`diverge-sdk = "1.0.4"`): it is the version of
+for TypeScript. **Depend on one exact version of the SDK** (`diverge-sdk = "1.0.5"`): it is the version of
 Diverge the image is built for (step 9).
 
 ## 3. The `.diverge` folder and the Containerfile
@@ -486,7 +486,7 @@ from wherever that language states them. Everything after those two steps is the
 ## 9. The version of Diverge an image is built for
 
 At the registry, each image may state which release of Diverge it is built for: `diverge_version`, a
-version such as `1.0.4`. It is how anyone choosing an image for their installation finds the newest one
+version such as `1.0.5`. It is how anyone choosing an image for their installation finds the newest one
 that is not newer than what they run. The image does not carry it, and a push does not set it: it is stated
 of a manifest, by its digest, by whoever may push to the repository.
 
@@ -499,7 +499,7 @@ the program speaks.
 
 ```toml
 # Cargo.toml (the workspace's, or the image's)
-diverge-sdk = "1.0.4"
+diverge-sdk = "1.0.5"
 ```
 
 ```bash
@@ -507,7 +507,7 @@ cargo check            # Cargo.lock follows
 # raise the image's own version too, commit both, and release
 ```
 
-- **The requirement names exactly one version**: `1.0.4`, `=1.0.4` or `^1.0.4`. A range, or less than three
+- **The requirement names exactly one version**: `1.0.5`, `=1.0.5` or `^1.0.5`. A range, or less than three
   numbers (`1.0`, `>=1.0.0`), stops the run before the build.
 - **The version must be one Diverge has released**, from `1.0.0` to the newest the registry knows. Any
   other is refused, and the run fails at its last step **with the image published and no version stated**.
@@ -523,8 +523,8 @@ cargo check            # Cargo.lock follows
 curl -sS -X PATCH https://registry.diverge.network/namespaces/ronald/repositories/my-tool/manifests/sha256:… \
   -H "Authorization: Bearer github:$(diverge identity.diverge.network accounts token github 12345)" \
   -H 'Content-Type: application/json' \
-  -d '{"diverge_version":"1.0.4"}'
-# 200: the manifest, with "diverge_version":"1.0.4"; {"diverge_version":null} clears it
+  -d '{"diverge_version":"1.0.5"}'
+# 200: the manifest, with "diverge_version":"1.0.5"; {"diverge_version":null} clears it
 ```
 
 The digest is the multi-platform image's, the one a template names. A platform's own digest is `404`.
@@ -533,9 +533,9 @@ The digest is the multi-platform image's, the one a template names. A platform's
 
 ```bash
 curl -sS https://registry.diverge.network/namespaces/ronald/repositories/my-tool/tags/latest
-# {"name":"latest","digest":"sha256:…","diverge_version":"1.0.4",…}
-curl -sS 'https://registry.diverge.network/namespaces/ronald/repositories/my-tool/manifests?diverge_version=1.0.4'
-# the images built for 1.0.4 or lower, the highest version first: the first is the one to run on 1.0.4
+# {"name":"latest","digest":"sha256:…","diverge_version":"1.0.5",…}
+curl -sS 'https://registry.diverge.network/namespaces/ronald/repositories/my-tool/manifests?diverge_version=1.0.5'
+# the images built for 1.0.5 or lower, the highest version first: the first is the one to run on 1.0.5
 ```
 
 An answer may be fifteen minutes old. A repository's own answer carries `latest_diverge_version`, the
