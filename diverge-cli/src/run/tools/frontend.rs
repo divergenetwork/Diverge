@@ -49,7 +49,7 @@ pub async fn run(arguments: Arguments, target: &Target<'_>, emitter: &mut Emitte
     let end = move || async move {
         let _ = frontend.end().await;
     };
-    shape::frontend::frontend(answers, feed, end, said).await
+    shape::frontend::frontend(answers, feed, end, emitter, said).await
 }
 
 /// What an answer says.

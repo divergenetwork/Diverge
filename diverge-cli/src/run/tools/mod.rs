@@ -9,6 +9,7 @@ use crate::run::{Emitter, Error, Target};
 
 pub mod api;
 pub mod connect;
+#[cfg(feature = "host")]
 pub mod download;
 pub mod exec;
 pub mod filetree;
@@ -19,9 +20,11 @@ pub mod disk_usage;
 pub mod list;
 pub mod tag;
 pub mod templates;
+#[cfg(feature = "host")]
 pub mod terminal;
 pub mod transfer;
 pub mod untag;
+#[cfg(feature = "host")]
 pub mod upload;
 
 /// The requests over tools.
@@ -32,6 +35,7 @@ pub enum Tools {
     #[command(subcommand)]
     Connect(connect::Connect),
     /// Downloading a file or a directory out of a tool.
+    #[cfg(feature = "host")]
     Download(download::Arguments),
     /// Watching a tool's container's filesystem, whole.
     Filetree(filetree::Arguments),
@@ -42,6 +46,7 @@ pub enum Tools {
     /// One HTTP request to a tool's API.
     Api(api::Arguments),
     /// An interactive shell in a tool's container, on a terminal.
+    #[cfg(feature = "host")]
     Terminal(terminal::Arguments),
     /// Getting one tool.
     Get(get::Arguments),
@@ -63,6 +68,7 @@ pub enum Tools {
     /// Taking tags off a tool.
     Untag(untag::Arguments),
     /// Uploading files into a tool's container.
+    #[cfg(feature = "host")]
     Upload(upload::Arguments),
 }
 
@@ -74,10 +80,12 @@ pub async fn run(
 ) -> Result<(), Error> {
     match command {
         Tools::Connect(command) => connect::run(command, target, emitter).await,
+        #[cfg(feature = "host")]
         Tools::Download(arguments) => download::run(arguments, target, emitter).await,
         Tools::Exec(arguments) => exec::run(arguments, target, emitter).await,
         Tools::Frontend(arguments) => frontend::run(arguments, target, emitter).await,
         Tools::Api(arguments) => api::run(arguments, target, emitter).await,
+        #[cfg(feature = "host")]
         Tools::Terminal(arguments) => terminal::run(arguments, target, emitter).await,
         Tools::Filetree(arguments) => filetree::run(arguments, target, emitter).await,
         Tools::Get(arguments) => get::run(arguments, target, emitter).await,
@@ -88,6 +96,7 @@ pub async fn run(
         Tools::Transfer(arguments) => transfer::run(arguments, target, emitter).await,
         Tools::Templates(command) => templates::run(command, target, emitter).await,
         Tools::Untag(arguments) => untag::run(arguments, target, emitter).await,
+        #[cfg(feature = "host")]
         Tools::Upload(arguments) => upload::run(arguments, target, emitter).await,
     }
 }
