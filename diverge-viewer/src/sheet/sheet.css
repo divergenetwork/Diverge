@@ -451,11 +451,34 @@
 .sheet .db-pager button:disabled { opacity: 0.5; }
 .sheet .db-bar button[hidden] { display: none; }
 .sheet .db-body {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
+  grid-template-columns: var(--db-tree, 220px) minmax(0, 1fr);
 }
+/* The two dividers, each a grip a few pixels wide over its line, lit with the accent under the mouse and while dragged. */
+.sheet .db-vsplit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  width: 7px;
+  margin-left: -4px;
+  cursor: col-resize;
+}
+.sheet .db-hsplit {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  height: 7px;
+  margin: -4px 0 -3px;
+  cursor: row-resize;
+}
+:root:not([data-input="keys"]) .sheet .db-vsplit:hover,
+.sheet .db-vsplit.dragging { background: linear-gradient(to right, transparent 3px, var(--accent) 3px, var(--accent) 4px, transparent 4px); }
+:root:not([data-input="keys"]) .sheet .db-hsplit:hover,
+.sheet .db-hsplit.dragging { background: linear-gradient(to bottom, transparent 3px, var(--accent) 3px, var(--accent) 4px, transparent 4px); }
 .sheet .db-tree {
   overflow: auto;
   scrollbar-width: thin;
