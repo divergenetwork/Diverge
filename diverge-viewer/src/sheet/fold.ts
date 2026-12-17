@@ -76,14 +76,17 @@ type Open = { role: string; blocks: HTMLElement };
  *    2's text rules, and the texts of two different messages are
  *    kept a blank line apart. A part a tool sent is a notification
  *    (rule 8), not a user message.
- * 5. A run's `deployed` and an `undeployed` with no reason close the
- *    open message and draw nothing; an `undeployed` with a reason —
- *    the run ended unexpectedly — is an error (rule 8) saying why and
- *    whether it was interrupted. `active` and `inactive` draw nothing
- *    and close nothing: they only light and dim the sheet's live dot.
+ * 5. A run's `deployed` and an `undeployed` with no reason draw
+ *    nothing, and close the open message, though not an open section
+ *    (rule 8); an `undeployed` with a reason — the run ended
+ *    unexpectedly — is an error (rule 8) saying why and whether it was
+ *    interrupted. `active` and `inactive` draw nothing and close
+ *    nothing: they only light and dim the sheet's live dot.
  * 8. Commands, errors and notifications are sections (`Section`):
- *    consecutive items of one kind are one framed run, counted at its
- *    head, and anything else closes it.
+ *    consecutive items of one kind within one stretch of time — none
+ *    more than `SECTION_GAP` after the last — are one framed run, with
+ *    when it began at its head. Anything drawn of another kind, or an
+ *    item later than that, starts another.
  *    - A command — a request the agent put to the daemon — is a card
  *      titled by its path over its request, ✓ when the daemon let it
  *      through, ✕ and red when it refused.
@@ -159,14 +162,14 @@ export class Fold {
         break;
       }
       case "deployed":
-        // Rule 5.
-        this.close();
+        // Rule 5: drawing nothing, it leaves a section open.
+        if (this.section === null) this.close();
         break;
       case "undeployed":
         // Rules 5 and 8.
         this.active(false);
-        if (item.reason !== undefined) this.inSection("errors", item.created).add(errorCard("stopped", { reason: item.reason, interrupted: item.interrupted }));
-        else this.close();
+        if (item.reason !== undefined) this.inSection("errors", item.created).add(errorCard("stopped", { reason: item.reason, interrupted: item.interrupted }), item.created);
+        else if (this.section === null) this.close();
         break;
       case "active":
       case "inactive":
@@ -175,17 +178,17 @@ export class Fold {
         break;
       case "error":
         // Rule 8.
-        this.inSection("errors", item.created).add(errorCard("error", item.error));
+        this.inSection("errors", item.created).add(errorCard("error", item.error), item.created);
         break;
       case "command":
         // Rule 8.
-        this.inSection("commands", item.created).add(commandCard(item));
+        this.inSection("commands", item.created).add(commandCard(item), item.created);
         break;
       case "notification": {
         // Rule 8: the agent loop's own.
         const { row, body } = notificationRow("agent loop", item.is_fatal);
         body.append(typeof item.message === "string" ? textElement(item.message) : jsonBlock(item.message));
-        this.inSection("notifications", item.created).add(row);
+        this.inSection("notifications", item.created).add(row, item.created);
         this.notice = null;
         break;
       }
@@ -222,7 +225,7 @@ export class Fold {
     const part = item as unknown as Part;
     if (this.notice?.key !== part.key) {
       const { row, body } = notificationRow(sender(creator, this.images).label);
-      section.add(row);
+      section.add(row, item.created);
       this.notice = { key: part.key, body, text: null };
     }
     const notice = this.notice;
@@ -240,10 +243,10 @@ export class Fold {
     }
   }
 
-  /** Rule 8: the open section if it is of `kind`, else a new one, closing whatever was open. */
+  /** Rule 8: the open section if it takes an item of `kind` made at `created`, else a new one, closing whatever was open. */
   private inSection(kind: SectionKind, created: string): Section {
     const role = `section:${kind}`;
-    if (this.open?.role === role && this.section) return this.section;
+    if (this.open?.role === role && this.section?.takes(kind, created)) return this.section;
     this.close();
     const section = new Section(this.body, kind, created);
     this.open = { role, blocks: section.blocks };
