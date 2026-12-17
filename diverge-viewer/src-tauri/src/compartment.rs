@@ -15,8 +15,9 @@
 //!    several), then `ROLLBACK` — and so nothing it does is ever kept,
 //!    whatever it says. One batch is one round trip.
 //! 3. **The answer** is the statement's columns, each with its type's
-//!    name, and its rows as text, `null` for NULL; at most
-//!    [`MOST_ROWS`], `truncated` when there were more; its command tag;
+//!    name, and its rows as text, `null` for NULL, each value cut to
+//!    [`MOST_CHARS`]; at most [`MOST_ROWS`], `truncated` when there
+//!    were more; its command tag;
 //!    or the database's error, with where in the text it points.
 //! 4. **One query at a time** on a connection; a second waits.
 //! 5. **A connection the daemon or the database ended** — the
@@ -35,6 +36,7 @@ use diverge_sdk::daemon::endpoints::postgres::compartments::connect::client::{ex
 use diverge_sdk::daemon::endpoints::postgres::compartments::connect::server::response::Frame;
 use diverge_sdk::shared::relay::Relay;
 use diverge_sdk::tauri_proxy::TauriProxy;
+use diverge_sdk::wire::client::handle::Handle;
 use fallible_iterator::FallibleIterator as _;
 use futures_util::StreamExt as _;
 use postgres_protocol::IsNull;
@@ -49,6 +51,19 @@ pub const MOST_ROWS: i32 = 1000;
 
 /// The longest a statement runs: rule 1.
 pub const TIMEOUT: &str = "60s";
+
+/// The most characters of one value an answer carries, the rest cut and
+/// marked: rule 3. What is read is still read whole; the page is spared.
+pub const MOST_CHARS: usize = 100_000;
+
+/// A value as the answer carries it: cut to [`MOST_CHARS`].
+fn cut(bytes: &[u8]) -> String {
+    let text = String::from_utf8_lossy(bytes);
+    match text.char_indices().nth(MOST_CHARS) {
+        Some((at, _)) => format!("{}… (cut at {MOST_CHARS} characters)", &text[..at]),
+        None => text.into_owned(),
+    }
+}
 
 /// Every open connection, by number: the session a query takes in turn,
 /// and the way to it, kept beside it so that closing never waits on a
@@ -284,7 +299,7 @@ impl Reading {
                 let mut ranges = body.ranges();
                 let mut row = Vec::new();
                 while let Ok(Some(range)) = ranges.next() {
-                    row.push(range.map(|range| String::from_utf8_lossy(&buffer[range]).into_owned()));
+                    row.push(range.map(|range| cut(&buffer[range])));
                 }
                 self.answer.rows.push(row);
             }
@@ -309,11 +324,9 @@ pub struct Opened {
     id: u32,
 }
 
-/// Rule 1.
-#[tauri::command]
-pub async fn compartment_open(app: AppHandle, sessions: Managed<'_, Sessions>, compartment: Compartment, relay: Option<Relay>) -> Result<Opened, String> {
-    let handle = app.state::<TauriProxy>().link().handle().await.map_err(|refusal| format!("{refusal:?}"))?;
-    let (answers, connection) = execute::execute(&handle, &request::Frame { compartment, relay }).await.map_err(|error| error.to_string())?;
+/// Rule 1: a connection, logged in and held to the timeout.
+async fn open(handle: &Handle, compartment: Compartment, relay: Option<Relay>) -> Result<Session, String> {
+    let (answers, connection) = execute::execute(handle, &request::Frame { compartment, relay }).await.map_err(|error| error.to_string())?;
     let mut session = Session { answers, connection, buffer: BytesMut::new(), gone: None };
     let mut buffer = BytesMut::new();
     frontend::startup_message([("client_encoding", "UTF8"), ("application_name", "diverge-viewer")], &mut buffer).map_err(|error| error.to_string())?;
@@ -323,19 +336,13 @@ pub async fn compartment_open(app: AppHandle, sessions: Managed<'_, Sessions>, c
     frontend::query(&format!("SET statement_timeout = '{TIMEOUT}'"), &mut buffer).map_err(|error| error.to_string())?;
     session.send(&buffer).await?;
     session.ready().await?;
-    let id = sessions.next.fetch_add(1, Ordering::Relaxed);
-    let connection = session.connection.clone();
-    sessions.open.lock().await.insert(id, (Arc::new(Mutex::new(session)), connection));
-    Ok(Opened { id })
+    Ok(session)
 }
 
-/// Rules 2 to 5.
-#[tauri::command]
-pub async fn compartment_query(sessions: Managed<'_, Sessions>, id: u32, sql: String) -> Result<Answer, String> {
-    let session = sessions.open.lock().await.get(&id).map(|(session, _)| Arc::clone(session)).ok_or("no such connection")?;
-    let mut session = session.lock().await;
+/// Rules 2, 3 and 5: one query on a connection, and its answer.
+async fn query(session: &mut Session, sql: &str) -> Result<Answer, String> {
     let gone = |why: String| Answer { error: Some(Failure { message: why, ..Failure::default() }), gone: true, ..Answer::default() };
-    if let Err(why) = session.send(&batch(&sql)?).await {
+    if let Err(why) = session.send(&batch(sql)?).await {
         return Ok(gone(why));
     }
     let mut reading = Reading::default();
@@ -349,6 +356,25 @@ pub async fn compartment_query(sessions: Managed<'_, Sessions>, id: u32, sql: St
             Err(why) => return Ok(gone(why)),
         }
     }
+}
+
+/// Rule 1.
+#[tauri::command]
+pub async fn compartment_open(app: AppHandle, sessions: Managed<'_, Sessions>, compartment: Compartment, relay: Option<Relay>) -> Result<Opened, String> {
+    let handle = app.state::<TauriProxy>().link().handle().await.map_err(|refusal| format!("{refusal:?}"))?;
+    let session = open(&handle, compartment, relay).await?;
+    let id = sessions.next.fetch_add(1, Ordering::Relaxed);
+    let connection = session.connection.clone();
+    sessions.open.lock().await.insert(id, (Arc::new(Mutex::new(session)), connection));
+    Ok(Opened { id })
+}
+
+/// Rules 2 to 5.
+#[tauri::command]
+pub async fn compartment_query(sessions: Managed<'_, Sessions>, id: u32, sql: String) -> Result<Answer, String> {
+    let session = sessions.open.lock().await.get(&id).map(|(session, _)| Arc::clone(session)).ok_or("no such connection")?;
+    let mut session = session.lock().await;
+    query(&mut session, &sql).await
 }
 
 /// Rule 6.
@@ -371,6 +397,35 @@ mod tests {
     use bytes::BufMut as _;
 
     use super::*;
+
+    /// Against the daemon the root's viewer settings name, as their
+    /// default account: `COMPARTMENT` (JSON) and `SQL` from the
+    /// environment, the query run twice on one connection and each
+    /// timed. `cargo test -p diverge-viewer live -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn live() {
+        tauri::async_runtime::block_on(async {
+            let root = crate::config::root(None).await.expect("the root");
+            let config = crate::config::load(&root).await.expect("the settings");
+            let selected = crate::config::select(&config, None, None).expect("the daemon");
+            let identities = diverge_sdk::identities::Identities::open(&root).await.expect("the identities");
+            let name = diverge_sdk::identities::Name { issuer: selected.account.issuer, subject: selected.account.subject };
+            let presenter = Arc::new(diverge_sdk::identities::Presenter::new(identities, name).expecting(selected.daemon.identity));
+            let proxy = TauriProxy::new(selected.daemon.address, presenter, config.redial);
+            let handle = proxy.link().handle().await.expect("the daemon");
+            let compartment: Compartment = serde_json::from_str(&std::env::var("COMPARTMENT").expect("COMPARTMENT")).expect("a compartment");
+            let sql = std::env::var("SQL").expect("SQL");
+            let began = std::time::Instant::now();
+            let mut session = open(&handle, compartment, None).await.expect("open");
+            eprintln!("open: {:?}", began.elapsed());
+            for run in 1..=3 {
+                let began = std::time::Instant::now();
+                let answer = query(&mut session, &sql).await.expect("a query");
+                eprintln!("run {run}: {:?} — {} rows, {:?}, error {:?}, gone {}", began.elapsed(), answer.rows.len(), answer.command, answer.error.map(|e| e.message), answer.gone);
+            }
+        });
+    }
 
     /// One backend message: its tag, its length, its body.
     fn message(tag: u8, body: &[u8]) -> Message {
@@ -459,6 +514,15 @@ mod tests {
         assert_eq!(answer.rows, vec![vec![Some("1".into()), None], vec![Some("2".into()), Some("Fred".into())]]);
         assert_eq!(answer.command.as_deref(), Some("SELECT 2"));
         assert!(!answer.truncated && answer.error.is_none() && !answer.gone);
+    }
+
+    #[test]
+    fn a_long_value_is_cut_and_marked() {
+        let long = "x".repeat(MOST_CHARS + 5);
+        let answer = read(vec![command("BEGIN"), ready(), row_description(&[("v", 25)]), data_row(&[Some(&long)]), command("SELECT 1"), ready(), command("ROLLBACK"), ready()]).expect("an answer");
+        let value = answer.rows[0][0].as_deref().expect("a value");
+        assert!(value.starts_with(&"x".repeat(MOST_CHARS)) && value.ends_with("(cut at 100000 characters)"));
+        assert_eq!(cut(b"short"), "short");
     }
 
     #[test]
