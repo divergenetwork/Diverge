@@ -571,6 +571,7 @@
 .sheet .db-pager {
   display: flex;
   justify-content: flex-end;
+  border-top: 1px solid var(--line-strong);
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-1) var(--space-2);
