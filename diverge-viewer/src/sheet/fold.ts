@@ -74,8 +74,8 @@ type Open = { role: string; blocks: HTMLElement };
  *    user message from the same sender; its label is the sender
  *    (`sender`), never "user". Within it, text and media follow rule
  *    2's text rules, and the texts of two different messages are
- *    kept a blank line apart. A part a tool sent is a notification
- *    (rule 8), not a user message.
+ *    kept a blank line apart. A part a tool sent is a user message
+ *    like any other, labelled by the tool.
  * 5. A run's `deployed` and an `undeployed` with no reason draw
  *    nothing, and close the open message, though not an open section
  *    (rule 8); an `undeployed` with a reason — the run ended
@@ -91,10 +91,9 @@ type Open = { role: string; blocks: HTMLElement };
  *      titled by its path over its request, ✓ when the daemon let it
  *      through, ✕ and red when it refused.
  *    - An error is a card saying it in words, closed; opened, its JSON.
- *    - A notification is a card naming who it is from and its first
- *      line, closed; opened, all of it: a message a tool sent the
- *      agent, one card a message, its parts drawn as rule 4 draws a
- *      user's; or the agent loop's own, red when fatal.
+ *    - A notification — the agent loop's own word on its run — is a
+ *      card naming the agent loop and its first line, closed; opened,
+ *      all of it; red when fatal.
  * 6. A chunk made inside a tool call is drawn as if it were not.
  * 7. Growing blocks are drawn again at most once an animation frame,
  *    only those that grew.
@@ -102,9 +101,8 @@ type Open = { role: string; blocks: HTMLElement };
 export class Fold {
   private open: Open | null = null;
   private text: { kind: TextKind; block: Growing; key: string | null } | null = null;
-  /** Rule 8: the open section, and the notification row its next part from the same message joins. */
+  /** Rule 8: the open section. */
   private section: Section | null = null;
-  private notice: { key: string; body: HTMLElement; summarize: (said: string) => void; text: { buffer: string; el: HTMLElement } | null } | null = null;
   private readonly calls = new Map<string, Call>();
   private readonly names = new Map<string, string>();
   private readonly dirty = new Set<Growing>();
@@ -119,11 +117,7 @@ export class Fold {
   /** One item of the log, in order. */
   push(item: Item): void {
     // A user part is the one item with a sender and an inbox key; a tool response's loose members are never one.
-    if ("sender" in item && "key" in item && item.type.startsWith("user_")) {
-      const creator = item.sender as Creator;
-      // Rule 8: what a tool sends the agent is a notification.
-      return creator.type === "tool" ? this.notification(item, creator) : this.user(item, creator);
-    }
+    if ("sender" in item && "key" in item && item.type.startsWith("user_")) return this.user(item, item.sender as Creator);
     switch (item.type) {
       case "assistant_text_content":
       case "assistant_reasoning":
@@ -192,7 +186,6 @@ export class Fold {
         body.append(typeof item.message === "string" ? textElement(item.message) : jsonBlock(item.message));
         summarize(said);
         this.inSection("notifications", item.created).add(card, item.created);
-        this.notice = null;
         break;
       }
       default:
@@ -220,31 +213,6 @@ export class Fold {
     const part = item as unknown as Part;
     if (part.type === "user_text_content") this.appendText("text", typeof part.text === "string" ? part.text : "", part.key);
     else this.place(partElement(part));
-  }
-
-  /** Rule 8: a tool's message to the agent, one row a message, in the notifications' section. */
-  private notification(item: Item, creator: Creator): void {
-    const section = this.inSection("notifications", item.created);
-    const part = item as unknown as Part;
-    if (this.notice?.key !== part.key) {
-      const { card, body, summarize } = notificationCard(sender(creator, this.images).label);
-      section.add(card, item.created);
-      this.notice = { key: part.key, body, summarize, text: null };
-    }
-    const notice = this.notice;
-    if (part.type === "user_text_content" && typeof part.text === "string") {
-      // The text of one message, its parts added together, drawn as one, its first line on the closed card.
-      if (notice.text === null) {
-        notice.text = { buffer: "", el: document.createElement("div") };
-        notice.body.append(notice.text.el);
-      }
-      notice.text.buffer += part.text;
-      notice.text.el.replaceChildren(textElement(notice.text.buffer));
-      notice.summarize(notice.text.buffer);
-    } else {
-      notice.text = null;
-      notice.body.append(partElement(part));
-    }
   }
 
   /** Rule 8: the open section if it takes an item of `kind` made at `created`, else a new one, closing whatever was open. */
@@ -281,7 +249,6 @@ export class Fold {
     this.open = null;
     this.text = null;
     this.section = null;
-    this.notice = null;
   }
 
   /** Put a finished block in the open message, ending its text block (rule 2). */
