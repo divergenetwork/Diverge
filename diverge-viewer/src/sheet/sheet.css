@@ -562,14 +562,16 @@
   font-family: var(--font-mono);
   font-size: var(--text-mono);
 }
-.sheet .db-results .db-fill { width: 100%; cursor: default; }
+.sheet .db-results .db-fill { cursor: default; }
 .sheet .db-results th {
   position: sticky;
   top: 0;
+  overflow: hidden;
   padding: var(--space-1) var(--space-2);
   border-bottom: 1px solid var(--line-strong);
   background: var(--surface);
   text-align: left;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .sheet .db-results th .db-type { display: block; margin: 0; }
@@ -580,6 +582,7 @@
   display: flex;
   justify-content: flex-end;
   border-top: 1px solid var(--line-strong);
+  background: var(--surface);
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-1) var(--space-2);
@@ -587,7 +590,6 @@
   font-size: var(--text-sm);
 }
 .sheet .db-results td {
-  max-width: 40ch;
   overflow: hidden;
   padding: 2px var(--space-2);
   border-bottom: 1px solid var(--line);
