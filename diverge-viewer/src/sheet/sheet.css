@@ -549,6 +549,7 @@
   min-height: 0;
   overflow: auto;
   scrollbar-width: thin;
+  background: var(--bg);
 }
 /* Separate borders, none apart, so the head's line stays with it as it sticks; at least the whole width, the last column taking what is
    left, so the head and its line run all the way across. */
@@ -592,7 +593,12 @@
   white-space: nowrap;
 }
 .sheet .db-results td.number { text-align: right; }
-.sheet .db-results td.null { color: var(--text-3); font-style: italic; }
+/* A value in its column's type's colour, as the editor colours SQL: numbers and booleans as its numbers, text as its strings; NULL grey,
+   in capitals. */
+.sheet .db-results td.number,
+.sheet .db-results td.bool { color: var(--tool); }
+.sheet .db-results td.text { color: var(--notice); }
+.sheet .db-results td.null { color: var(--text-3); font-style: italic; text-transform: uppercase; }
 .sheet .db-error { padding: var(--space-3); color: var(--bad); }
 .sheet .db-error p { margin: 0 0 var(--space-1); }
 /* While the history comes in, held at the bottom. */
