@@ -633,7 +633,12 @@
 .sheet .response[hidden] { display: none; }
 .sheet .args:empty { display: none; }
 
-/* A tool call: a wrench marks it out from the plain cards of commands and reads. The wrench is dim and breathes while the call runs, grey once answered, bad when it failed. Closed, the line says what was asked and what came back; opened, the arguments and the result. */
+/* A tool call: a wrench and the tool's teal mark it out from the plain cards of commands and reads. The wrench is dim and breathes while the call runs, teal once answered, bad when it failed. Closed, the line says what was asked and what came back; opened, the arguments and the result. */
+.sheet .call.tool {
+  border-color: var(--line-tool);
+  background: var(--tool-soft);
+}
+.sheet .call.tool.failed { border-color: var(--line-bad); }
 .sheet .call.tool .status {
   display: inline-flex;
   width: auto;
@@ -658,7 +663,7 @@
 @media (prefers-reduced-motion: reduce) {
   .sheet .call.tool:not(.done):not(.failed) .status { animation: none; }
 }
-.sheet .call.tool.done .status { color: var(--text-2); }
+.sheet .call.tool.done .status { color: var(--tool); }
 .sheet .call.tool.failed .status { color: var(--bad); }
 .sheet .call.tool .call-name {
   flex: none;
