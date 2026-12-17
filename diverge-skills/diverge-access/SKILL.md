@@ -289,13 +289,13 @@ not data. The daemon reads neither.
 
 ```bash
 # Ask. Prints `created`, a `delivered` for each listener sent it, then `responded`, and ends.
-diverge run requests create '{"request":[{"type":"text","text":"Deploy to production?"}],"to":"all"}'
+diverge run requests create '{"request":[{"type":"text","text":"Deploy to production?"}],"respondable":true,"to":"all"}'
 #   {"created":{"id":"7c0e…"}}
 #   {"delivered":{"to":{"type":"client","identity":{"issuer":"…","subject":"ronald.alice"}}}}
 #   {"responded":{"response":[{"type":"text","text":"yes"}],"from":{"type":"client","identity":{"issuer":"…","subject":"ronald.alice"}}}}
 
 # Ask only some. Every member is optional.
-diverge run requests create '{"request":[{"type":"text","text":"ready?"}],"to":{"only":{
+diverge run requests create '{"request":[{"type":"text","text":"ready?"}],"respondable":true,"to":{"only":{
   "accounts":[{"issuer":"…","subject":"ronald.alice"}],
   "account_tags":["oncall"],
   "agents":[{"name":"helper"}],
@@ -305,7 +305,7 @@ diverge run requests create '{"request":[{"type":"text","text":"ready?"}],"to":{
 
 # Listen. Prints each request made of this account; answers are read from standard input, one JSON object a line.
 diverge run requests listen
-#   {"request":{"id":"7c0e…","request":[{"type":"text","text":"Deploy to production?"}],
+#   {"request":{"id":"7c0e…","request":[{"type":"text","text":"Deploy to production?"}],"respondable":true,
 #               "from":{"type":"client","identity":{"issuer":"…","subject":"ronald.bob"}}}}
 # type on standard input:   {"id":"7c0e…","response":[{"type":"text","text":"yes"}]}
 #   {"delivered":{"id":"7c0e…"}}
@@ -315,6 +315,11 @@ diverge run requests listen
   `{"delivered":{"id":…}}`; the creator's `responded` names it. Every other listener that was sent the
   request gets `{"withdrawn":{"id":…}}`, and an answer from one of them is `{"not_delivered":{"id":…}}`.
   The listener that answered gets no `withdrawn` for its own answer.
+- **`respondable` is required on every `create`**: whether the request takes an answer. With `true`, the
+  rules here apply. With `false`, the request is a notice: it is sent to the same listeners, each of
+  which sees `"respondable":false`; an answer from any of them is `{"not_delivered":{"id":…}}` and
+  changes nothing; no `responded` is ever printed; and it ends only when its `create` command is ended,
+  which sends each listener its `withdrawn`.
 - **A request lives exactly as long as the `create` command.** Ending the command (or its connection
   dropping) withdraws the request from everyone it was sent to. The daemon stores no request and sets no
   time limit: `create` waits until somebody answers. Use `--timeout` to bound the wait.
