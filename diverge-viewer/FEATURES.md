@@ -491,10 +491,11 @@ Older entries are loaded 25 at a time as you scroll up.
   - **Errors:** on the theme's danger colours, a card each, saying the
     error in a line; opened, the whole of it. A run that ended
     unexpectedly is one too.
-  - **Notifications:** on the theme's note colour, a row each: a
-    message a tool sent the agent, such as a chat tool's "you have
-    unread messages", labelled with the tool; or the agent loop's own,
-    red when fatal.
+  - **Notifications:** on the theme's note colour, a card each, closed
+    until opened, showing who it is from and its first line: a message
+    a tool sent the agent, such as a chat tool's "you have unread
+    messages", labelled with the tool; or the agent loop's own, red
+    when fatal.
 - **Refusals:** the model's refusals are shown in red.
 - **Structured decisions:** a decision put to the agent and the
   agent's answers each show as a plain card of their contents, with
