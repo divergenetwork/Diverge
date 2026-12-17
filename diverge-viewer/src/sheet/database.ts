@@ -128,8 +128,9 @@ const colours = HighlightStyle.define([
  *    stands.
  * 2. The tree, read at once and again on "refresh", is every schema but
  *    Postgres's own, each opening to its tables and views with their
- *    estimated rows, each opening to its columns with their types.
- *    Pressing a relation's name runs its first 100 rows, every long
+ *    estimated rows; their columns are read with them, for the editor
+ *    to complete and the pages to cut, and not shown.
+ *    Pressing a relation's row runs its first 100 rows, every long
  *    value cut in the database to `PREVIEW_CHARS` (`preview`): a value
  *    can be megabytes, and the connection carries a few a second.
  * 3. The editor is CodeMirror's, SQL in Postgres's dialect, completing
@@ -384,38 +385,29 @@ export class DatabasePane {
     this.tree.replaceChildren(...nodes);
   }
 
-  /** Rule 2: one relation, opening to its columns; its name runs its first rows. */
+  /** Rule 2: one relation's row; pressing it browses the relation. */
   private relationNode(schema: string, relation: Relation): HTMLElement {
-    const node = document.createElement("details");
-    node.className = "db-relation";
-    const summary = document.createElement("summary");
-    const name = document.createElement("button");
-    name.type = "button";
+    const row = document.createElement("div");
+    row.className = "db-relation";
+    row.tabIndex = 0;
+    row.setAttribute("role", "button");
+    row.title = `${relation.kind}: run its first 100 rows`;
+    const name = document.createElement("span");
     name.className = "db-relname";
     name.textContent = relation.name;
-    name.title = `${relation.kind}: run its first 100 rows`;
-    name.addEventListener("click", (event) => {
-      event.preventDefault();
-      this.browse({ schema, relation, page: 0, sort: null });
-    });
     const about = document.createElement("span");
     about.className = "db-about";
     about.textContent = relation.kind === "table" ? (relation.rows >= 0 ? `~${relation.rows}` : "") : relation.kind;
-    summary.append(name, about);
-    const columns = document.createElement("ul");
-    columns.className = "db-columns";
-    for (const [column, type] of relation.columns) {
-      const item = document.createElement("li");
-      const label = document.createElement("span");
-      label.textContent = column;
-      const kind = document.createElement("span");
-      kind.className = "db-type";
-      kind.textContent = type;
-      item.append(label, kind);
-      columns.append(item);
-    }
-    node.append(summary, columns);
-    return node;
+    row.append(name, about);
+    const browse = () => this.browse({ schema, relation, page: 0, sort: null });
+    row.addEventListener("click", browse);
+    row.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        browse();
+      }
+    });
+    return row;
   }
 
   /** Rule 3: what is selected, or all of it. */
