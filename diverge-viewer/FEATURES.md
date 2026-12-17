@@ -490,9 +490,16 @@ image's (**db · image**). A tab shows for each that exists.
 - **The editor** is CodeMirror, SQL in Postgres's dialect, completing
   the tree's schemas, tables and columns. **Ctrl+Enter** or **Run** runs
   what is selected, or else all of it, as one statement.
-- **The answer** is a table: each column's name over its type, NULL a dim
-  `null`, numbers to the right; the command, how many rows and how long it
-  took above it; at most the first 1000 rows. An error is the database's
+- **The answer** is a table of its own, on a raised panel with a heading
+  row, rows striped, lit under the mouse and numbered: each column's name
+  over its type, NULL a dim `null`, numbers to the right. Above it, the
+  command and how long it took, and a pager: 100 rows a page.
+- **Browsing a table** (pressing it in the tree) pages and sorts in the
+  database, each page and each sort a query of its own, so a table of any
+  size pages through, and every page is in order. **Any other answer**,
+  at most its first 1000 rows, is paged and sorted in the viewer.
+- **Sorting:** pressing a column's head sorts by it, rising, then
+  falling, then not; numbers as numbers, NULL last. An error is the database's
   own words, and puts the cursor where it points. A value over 100,000
   characters is cut, and says so. A query asked for while one runs runs
   next.
