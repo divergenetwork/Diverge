@@ -33,9 +33,10 @@ type Open = { key: string; blocks: HTMLElement; section?: Section };
  * 4. An answer whose ask the log has not shown is a message of its own.
  * 5. A notification is a block of its recipient's run (rule 1),
  *    showing its JSON. An error is a card in the errors' section
- *    (`Section`): consecutive errors are one framed run, counted at
- *    its head, each saying the error in words, closed; opened, its
- *    JSON. It closes the open message.
+ *    (`Section`): consecutive errors within one stretch of time are
+ *    one framed run, with when it began at its head, each saying the
+ *    error in words, closed; opened, its JSON. It closes the open
+ *    message.
  * 6. `active` and `inactive` draw nothing and close nothing: they only
  *    light and dim the sheet's live dot. `deployed` draws nothing; an
  *    `undeployed` with a reason — the run ended unexpectedly — is an
@@ -46,9 +47,10 @@ type Open = { key: string; blocks: HTMLElement; section?: Section };
  * 8. A command — a request the tool, or the account whose log this
  *    is, put to the daemon — is a card titled by its path, over its
  *    request as JSON, marked at once: ✓ when the daemon let it through,
- *    ✕ and red when it refused. Consecutive commands are one run,
- *    labelled "commands"; a command closes a caller's run and a call
- *    closes the commands' run, as rule 1 says of callers.
+ *    ✕ and red when it refused. Consecutive commands within one stretch
+ *    of time (`SECTION_GAP`) are one run, labelled "commands", with
+ *    when it began; a command closes a caller's run and a call closes
+ *    the commands' run, as rule 1 says of callers.
  */
 export class ToolFold {
   private open: Open | null = null;
@@ -106,11 +108,11 @@ export class ToolFold {
       }
       case "error":
         // Rule 5.
-        this.section("errors", item.created).add(errorCard("error", item.error));
+        this.section("errors", item.created).add(errorCard("error", item.error), item.created);
         break;
       case "command":
         // Rule 8.
-        this.section("commands", item.created).add(commandCard(item));
+        this.section("commands", item.created).add(commandCard(item), item.created);
         break;
       case "active":
       case "inactive":
@@ -122,7 +124,7 @@ export class ToolFold {
       case "undeployed":
         // Rule 6.
         this.active(false);
-        if (item.reason !== undefined) this.section("errors", item.created).add(errorCard("stopped", { reason: item.reason, interrupted: item.interrupted }));
+        if (item.reason !== undefined) this.section("errors", item.created).add(errorCard("stopped", { reason: item.reason, interrupted: item.interrupted }), item.created);
         break;
     }
   }
@@ -149,7 +151,7 @@ export class ToolFold {
 
   /** Rule 8: the open section if it is of `kind`, else a new one. */
   private section(kind: SectionKind, created: string): Section {
-    if (this.open?.section?.kind === kind) return this.open.section;
+    if (this.open?.section?.takes(kind, created)) return this.open.section;
     const section = new Section(this.body, kind, created);
     this.open = { key: `section:${kind}`, blocks: section.blocks, section };
     return section;
