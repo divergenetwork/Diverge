@@ -453,10 +453,9 @@
   border-left: 1px solid var(--line);
 }
 
-/* A section: a run of commands, errors or notifications within one stretch of time, with when it began, each a card closed until opened. Sections stand where every message stands, no further in: their colour is on the label, the edge and the cards. Errors take the danger roles; notifications the notice, the theme's heads-up yellow. */
+/* A section: a run of commands, errors or notifications within one stretch of time, with when it began, each a card closed until opened. Sections stand where every message stands, no further in: their colour is on the label and the cards; their edge is every message's. Errors take the danger roles; notifications the notice, the theme's heads-up yellow. */
 .sheet .message.section.commands .label { color: var(--accent); }
 .sheet .message.section.errors .label { color: var(--bad); }
-.sheet .message.section.errors .blocks { border-left-color: var(--line-bad); }
 .sheet .call.error {
   border-color: var(--line-bad);
   background: var(--bad-soft);
@@ -472,7 +471,6 @@
 .sheet .call.error[open] .call-name,
 .sheet .call.notification[open] .call-name { white-space: normal; }
 .sheet .message.section.notifications .label { color: var(--notice); }
-.sheet .message.section.notifications .blocks { border-left-color: var(--line-notice); }
 .sheet .call.notification {
   border-color: var(--line-notice);
   background: var(--notice-soft);
