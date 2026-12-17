@@ -5,13 +5,16 @@ import { agoElement } from "./ago";
 import { type Card, Section, type SectionKind, answer, argumentsLine, commandCard, errorCard, notificationCard, serverPrefix, toolCallCard } from "./card";
 import { jsonBlock } from "./json";
 import { audioElement, contentElement, imageElement, resourceElement, textElement } from "./media";
-import { sender } from "./sender";
+import { anonymous, sender } from "./sender";
 
 type Item = daemon.agent_log.ItemWrapper;
 type Creator = daemon.creator.Creator;
 
-/** A user part, loosely: its type, its inbox key, and its members. */
-type Part = { type: string; key: string } & Record<string, unknown>;
+/** A user part, loosely: its type, its inbox key — absent where it has no sender — and its members. */
+type Part = { type: string; key?: string } & Record<string, unknown>;
+
+/** The five kinds of user part, by `type`. */
+const PARTS = new Set(["user_text_content", "user_image_content", "user_audio_content", "user_resource", "user_resource_link"]);
 
 /** A user part other than its text, drawn: an image, a sound, a resource, or else its JSON. */
 function partElement(part: Part): HTMLElement {
@@ -75,7 +78,11 @@ type Open = { role: string; blocks: HTMLElement };
  *    (`sender`), never "user". Within it, text and media follow rule
  *    2's text rules, and the texts of two different messages are
  *    kept a blank line apart. A part a tool sent is a user message
- *    like any other, labelled by the tool.
+ *    like any other, labelled by the tool. A part with no sender —
+ *    one the run streamed that is of no message sent through the
+ *    daemon, which the log keeps with no `sender` and no `key` — is
+ *    a user message like any other too, drawn by the same code,
+ *    its sender the one `anonymous`, labelled so in italics.
  * 5. A run's `deployed` and an `undeployed` with no reason draw
  *    nothing, and close the open message, though not an open section
  *    (rule 8); an `undeployed` with a reason — the run ended
@@ -118,6 +125,8 @@ export class Fold {
   push(item: Item): void {
     // A user part is the one item with a sender and an inbox key; a tool response's loose members are never one.
     if ("sender" in item && "key" in item && item.type.startsWith("user_")) return this.user(item, item.sender as Creator);
+    // Rule 4: a user part with no sender is anonymous's.
+    if (!("sender" in item) && PARTS.has(item.type)) return this.user(item, null);
     switch (item.type) {
       case "assistant_text_content":
       case "assistant_reasoning":
@@ -189,7 +198,7 @@ export class Fold {
         break;
       }
       default:
-        // Rule 4's parts never come without a sender; anything else is shown as it is.
+        // Anything the sheet has no drawing for is shown as it is.
         this.close();
         this.ensure("other", item.type, "tool", item.created);
         this.place(jsonBlock(item));
@@ -207,11 +216,11 @@ export class Fold {
   }
 
   /** Rule 4. */
-  private user(item: Item, creator: Creator): void {
-    const from = sender(creator, this.images);
-    this.ensure(`user:${from.key}`, from.label, from.tone, item.created);
+  private user(item: Item, creator: Creator | null): void {
+    const from = creator === null ? anonymous : sender(creator, this.images);
+    this.ensure(`user:${from.key}`, from.label, from.anonymous ? `${from.tone} anonymous` : from.tone, item.created);
     const part = item as unknown as Part;
-    if (part.type === "user_text_content") this.appendText("text", typeof part.text === "string" ? part.text : "", part.key);
+    if (part.type === "user_text_content") this.appendText("text", typeof part.text === "string" ? part.text : "", part.key ?? null);
     else this.place(partElement(part));
   }
 

@@ -13,8 +13,17 @@ const short = (template: string, index: number) => `${template.slice(0, 8)} #${i
 /** A tool's key as a sender: its template and whose it is (`ownerId`), which together name it. */
 const toolKey = (tool: { template: string; owner: daemon.key.Owner }) => `tool:${tool.template}:${ownerId(tool.owner)}`;
 
-/** What a sender is called, and the colour class its label wears. */
-export type Sender = { key: string; label: string; tone: "account" | "agent" | "tool" };
+/** What a sender is called, and the colour class its label wears; `anonymous` where it is nobody the daemon knows, and its label is set in italics. */
+export type Sender = { key: string; label: string; tone: "account" | "agent" | "tool"; anonymous?: true };
+
+/**
+ * The sender of a user part the log gives none for: a part the run
+ * streamed that is of no message sent through the daemon, so nobody
+ * is on record as having sent it. Every such part is the one sender,
+ * drawn as an account's message is and labelled `anonymous`, in
+ * italics: the word is the sheet's, and no sender's name.
+ */
+export const anonymous: Sender = { key: "anonymous", label: "anonymous", tone: "account", anonymous: true };
 
 /**
  * The sender of a user part.

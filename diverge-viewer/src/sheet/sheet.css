@@ -657,6 +657,8 @@
 .sheet .message.agent .label,
 .sheet .message.account .label { color: var(--accent); }
 .sheet .message.tool .label { color: var(--text-2); }
+/* A user message nobody is on record as having sent: the label is the sheet's own word, so it is set in italics. */
+.sheet .message.anonymous .label { font-style: italic; }
 .sheet .message.error .label,
 .sheet .message.failed .label { color: var(--bad); }
 .sheet .message.failed .blocks {

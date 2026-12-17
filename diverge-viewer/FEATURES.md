@@ -524,7 +524,9 @@ Older entries are loaded 25 at a time as you scroll up.
   line of what was asked and, once answered, what came back. Opened, its
   arguments and its result.
 - **Senders:** user parts are grouped per sender and labelled with who
-  sent them (an account, another agent or a tool).
+  sent them (an account, another agent or a tool). A user part with no
+  sender on record is drawn the same way, labelled *anonymous* in
+  italics.
 - **Sections:** commands, errors and notifications each come as a
   section: a run of one kind within one stretch of time, with when it
   began at its head. Anything else drawn, or a quiet of more than five

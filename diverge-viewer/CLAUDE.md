@@ -20,7 +20,7 @@ Diverge Viewer: the one Tauri desktop app, empty up-front. It was `diverge-world
   each time it is scrolled to its top (`last` with `logs_index_to`), one load at a time, the whole held log drawn again
   by a fresh fold when a batch arrives — and folded
   into messages (`sheet/fold.ts`): assistant chunks join into one message (text contiguous, an image breaking it), each
-  tool call a card holding its response, user parts join per sender and are labelled by the sender. Under an agent's
+  tool call a card holding its response, user parts join per sender and are labelled by the sender (one with no sender on record is `anonymous`, in italics). Under an agent's
   log, its composer (`sheet/composer.ts`) writes to it (`agents message`): text, then files attached by its Attach button or a paste,
   each known by its bytes (`file-type`, `sheet/attach.ts`) and sent as an MCP image, audio or resource block in base64;
   a message sent waits greyed at the log's bottom, one request and one answer with no cancel, in the page's outbox
