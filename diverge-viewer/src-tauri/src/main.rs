@@ -32,6 +32,7 @@ use tauri::Manager;
 
 mod browser;
 mod clipboard;
+mod compartment;
 mod config;
 mod frontend;
 mod stop;
@@ -42,6 +43,7 @@ fn main() {
     tauri::Builder::default()
         .manage(transfer::Transfers::default())
         .manage(frontend::Frontends::default())
+        .manage(compartment::Sessions::default())
         .setup(|app| {
             // The root, as the daemon and the provider find theirs;
             // its lock, taken before anything else and kept for the
@@ -126,6 +128,7 @@ fn main() {
                 tauri::async_runtime::spawn(async move {
                     frontend::page_loading(&app).await;
                     transfer::page_loading(&app).await;
+                    compartment::page_loading(&app).await;
                     app.state::<diverge_sdk::tauri_proxy::TauriProxy>().page_loading().await;
                 });
             }
@@ -144,6 +147,9 @@ fn main() {
             transfer::files_cancel,
             frontend::frontend_open,
             frontend::frontend_close,
+            compartment::compartment_open,
+            compartment::compartment_query,
+            compartment::compartment_close,
             clipboard::clipboard_text,
             browser::browser_open,
         ])

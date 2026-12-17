@@ -28,6 +28,10 @@ rfd = "0.18.0"
 tokio = { version = "1.54.1", features = ["fs", "io-util", "macros", "net", "sync", "time"] }
 futures-util = { version = "0.3.34", default-features = false, features = ["std"] }
 bytes = "1.12.2"
+# A compartment explored: the Postgres messages its connection carries, and
+# the iterator their lists come as.
+postgres-protocol = "0.6.12"
+fallible-iterator = "0.2.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 # A tool's frontend, served to the page's frame from a server of the
