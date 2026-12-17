@@ -31,6 +31,9 @@ type Browse = { schema: string; relation: Relation; page: number; sort: Sort | n
 /** How many rows a page shows. */
 const PAGE = 100;
 
+/** The least a column is given, in pixels, however many there are: past that, the table scrolls sideways. */
+const NARROWEST = 120;
+
 /** A sort pressed again: rising, then falling, then none. */
 function nextSort(sort: Sort | null, column: string): Sort | null {
   if (sort?.column !== column) return { column, desc: false };
@@ -179,6 +182,8 @@ export class DatabasePane {
   private browsing: Browse | null = null;
   private page = 0;
   private sort: { index: number; desc: boolean } | null = null;
+  /** Rule 4: what fits the columns again as the area changes width. */
+  private fitting: ResizeObserver | null = null;
   private readonly state: HTMLElement;
   private readonly tree: HTMLElement;
   private readonly editor: EditorView;
@@ -281,6 +286,7 @@ export class DatabasePane {
   /** Rule 8. */
   dispose(): void {
     this.disposed = true;
+    this.fitting?.disconnect();
     this.editor.destroy();
     void this.end();
     this.pane.replaceChildren();
@@ -596,6 +602,59 @@ export class DatabasePane {
     rowsArea.className = "db-rows";
     rowsArea.append(table);
     this.results.replaceChildren(rowsArea, pager);
+    this.fit(table, rowsArea);
+  }
+
+  /**
+   * Rule 4: the columns' widths, shared fairly: each column is measured
+   * at its whole width, then the narrowest take what they need and the
+   * width left is shared evenly by the rest, none under `NARROWEST`;
+   * what no column needs is the last's, so the head runs the whole width.
+   * Done again whenever the area changes width.
+   */
+  private fit(table: HTMLTableElement, area: HTMLElement): void {
+    this.fitting?.disconnect();
+    const measure = () => {
+      const head = table.tHead?.rows[0];
+      if (!head || !area.isConnected) return;
+      // Each column at its whole width: the table laid out freely, no width set.
+      table.querySelector("colgroup")?.remove();
+      table.style.tableLayout = "auto";
+      table.style.width = "";
+      table.style.minWidth = "0";
+      const cells = [...head.cells].slice(0, -1);
+      const natural = cells.map((cell) => Math.ceil(cell.getBoundingClientRect().width));
+      const room = area.clientWidth;
+      const widths: number[] = new Array(natural.length).fill(0);
+      let left = room;
+      let count = natural.length;
+      for (const index of natural.map((_, index) => index).sort((a, b) => (natural[a] ?? 0) - (natural[b] ?? 0))) {
+        const share = Math.max(NARROWEST, left / count);
+        const width = Math.min(natural[index] ?? 0, share);
+        widths[index] = width;
+        left -= width;
+        count -= 1;
+      }
+      const columns = document.createElement("colgroup");
+      for (const width of widths) {
+        const column = document.createElement("col");
+        column.style.width = `${width}px`;
+        columns.append(column);
+      }
+      columns.append(document.createElement("col"));
+      table.prepend(columns);
+      table.style.tableLayout = "fixed";
+      table.style.width = `${Math.max(room, widths.reduce((sum, width) => sum + width, 0))}px`;
+      table.style.minWidth = "";
+    };
+    measure();
+    let at = area.clientWidth;
+    this.fitting = new ResizeObserver(() => {
+      if (area.clientWidth === at) return;
+      at = area.clientWidth;
+      requestAnimationFrame(measure);
+    });
+    this.fitting.observe(area);
   }
 
   /** Rule 4: the answer's rows, sorted here as the sort says; numbers as numbers, NULL last. */
