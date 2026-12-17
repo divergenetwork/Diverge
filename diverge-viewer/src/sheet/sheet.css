@@ -633,18 +633,14 @@
 .sheet .response[hidden] { display: none; }
 .sheet .args:empty { display: none; }
 
-/* A tool call: a wrench and the tool's teal mark it out from the plain cards of commands and reads. The wrench is dim and breathes while the call runs, teal once answered, bad when it failed. Closed, the line says what was asked and what came back; opened, the arguments and the result. */
-.sheet .call.tool {
-  border-color: var(--line-tool);
-  background: var(--tool-soft);
-}
-.sheet .call.tool.failed { border-color: var(--line-bad); }
-.sheet .call.tool .status {
+/* A card's mark drawn as an icon, in its status's colour: a tool call's wrench, a command's prompt. */
+.sheet .call.tool .status,
+.sheet .call.command .status {
   display: inline-flex;
   width: auto;
   color: var(--text-2);
 }
-.sheet .call.tool .wrench {
+.sheet .call .icon {
   width: 14px;
   height: 14px;
   fill: none;
@@ -653,6 +649,16 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* A command: a prompt, grey when the daemon let it through, bad when it refused. */
+.sheet .call.command.done .status { color: var(--text-2); }
+.sheet .call.command.failed .status { color: var(--bad); }
+
+/* A tool call: a wrench and the tool's slate mark it out from the plain cards of commands and reads. The wrench is dim and breathes while the call runs, slate once answered, bad when it failed. Closed, the line says what was asked and what came back; opened, the arguments and the result. */
+.sheet .call.tool {
+  border-color: var(--line-tool);
+  background: var(--tool-soft);
+}
+.sheet .call.tool.failed { border-color: var(--line-bad); }
 .sheet .call.tool:not(.done):not(.failed) .status {
   color: var(--text-3);
   animation: working 1.2s ease-in-out infinite;
