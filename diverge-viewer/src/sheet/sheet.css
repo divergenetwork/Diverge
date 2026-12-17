@@ -453,6 +453,49 @@
   border-left: 1px solid var(--line);
 }
 
+/* A section: a run of commands, errors or notifications, framed once and counted at its head. Errors sit on the danger roles; notifications on the note, the theme's heads-up. */
+.sheet .message.section > header .count {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.sheet .message.section.commands .label { color: var(--accent); }
+.sheet .message.section.errors,
+.sheet .message.section.notifications {
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+}
+.sheet .message.section.errors {
+  background: var(--bad-soft);
+  border-color: var(--line-bad);
+}
+.sheet .message.section.errors .label { color: var(--bad); }
+.sheet .message.section.errors .blocks { border-left-color: var(--line-bad); }
+.sheet .call.error { border-color: var(--line-bad); }
+.sheet .call.error > summary { color: var(--text); }
+.sheet .call.error .status { color: var(--bad); font-weight: 700; }
+.sheet .call.error .call-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sheet .call.error[open] .call-name { white-space: normal; }
+.sheet .message.section.notifications { background: var(--note); }
+.sheet .message.section.notifications .label { color: var(--accent); }
+.sheet .notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.sheet .notice .from {
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.sheet .notice .said { overflow-wrap: anywhere; }
+.sheet .notice.bad .from,
+.sheet .notice.bad .said { color: var(--bad); }
+
 /* Text, rendered: headings from the type scale, code in wells on the ground, links the accent. */
 .sheet .text {
   white-space: pre-line;
