@@ -635,8 +635,7 @@
 .sheet .response[hidden] { display: none; }
 .sheet .args:empty { display: none; }
 
-/* A tool call: a wrench and a grey bar mark it out from the plain cards of commands and reads. The wrench is dim and breathes while the call runs, grey once answered, bad when it failed. Closed, the line says what was asked and what came back; opened, the arguments and the result. */
-.sheet .call.tool { border-left: var(--mark) solid var(--line-strong); }
+/* A tool call: a wrench marks it out from the plain cards of commands and reads. The wrench is dim and breathes while the call runs, grey once answered, bad when it failed. Closed, the line says what was asked and what came back; opened, the arguments and the result. */
 .sheet .call.tool .status {
   display: inline-flex;
   width: auto;
