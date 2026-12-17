@@ -1578,6 +1578,7 @@ dependencies = [
  "hyper",
  "hyper-util",
  "indexmap 2.14.2",
+ "libc",
  "notify",
  "reqwest 0.13.5",
  "rmcp",

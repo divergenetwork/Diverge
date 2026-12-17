@@ -17,7 +17,9 @@
 //! machine mounts, read from the description podman keeps of it,
 //! since its inspection leaves that out. [`Version`] is which podman
 //! one is, as [`host_version`] and [`machine_version`] ask it, and
-//! [`REQUIRED`] the oldest the provider runs with.
+//! [`REQUIRED`] the oldest the provider runs with. [`lift_caps`] and
+//! [`sweep_caps`] take off the disk caps the containers leave on
+//! podman's storage, where it has project quotas.
 //!
 //! Its own files are flattened into it, so everything is named
 //! through this module and not through the file it lives in.
@@ -26,10 +28,12 @@ mod command;
 mod inspect;
 #[cfg(not(target_os = "linux"))]
 mod machine;
+mod quota;
 mod version;
 
 pub use command::*;
 pub use inspect::*;
 #[cfg(not(target_os = "linux"))]
 pub use machine::*;
+pub use quota::*;
 pub use version::*;

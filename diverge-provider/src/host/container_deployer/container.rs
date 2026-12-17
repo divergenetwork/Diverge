@@ -52,6 +52,7 @@ impl container::Container for Container {
         if self.stopped.set(()).is_err() {
             return;
         }
+        podman::lift_caps(&[&self.name]).await;
         let _ = podman::podman(["rm", "--force", "--time", "0", &self.name]).await;
         drop(self.proxy.lock().await.take());
         future::join(release(&self.bound), async {

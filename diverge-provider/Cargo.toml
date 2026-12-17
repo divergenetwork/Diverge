@@ -113,6 +113,12 @@ getrandom = "0.4.3"
 # TLS with no system library, `stream` for a blob read piece by piece.
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "query", "stream"] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+# The disk caps podman's storage leaves on XFS project ids, lifted:
+# the `FS_IOC_FSGETXATTR` ioctl and `quotactl`, which nothing on the
+# host need provide. The version the workspace already locks.
+libc = "0.2.191"
+
 [target.'cfg(windows)'.dependencies]
 # The image file is sparse, so a volume reserves its size without
 # taking it: on Unix `set_len` alone does that, on NTFS the file must

@@ -141,6 +141,10 @@ impl ContainerDeployer {
             sweep_all(&label, &mounts_dir),
         )
         .await?;
+        // After the sweep, which removed every container an earlier
+        // life left: the disk caps no layer holds any more lifted,
+        // before anything makes a layer.
+        podman::sweep_caps().await;
         // After the sweep, which unmounted every layer an earlier life
         // left mounted: the layers' own files, and the directory they
         // are kept in, on a provider that runs containers.
@@ -338,6 +342,7 @@ async fn sweep_layers(scratch_dir: &Path) -> Result<(), Error> {
 async fn sweep_all(label: &str, mounts_dir: &Path) -> Result<(), Error> {
     let orphans = podman::containers(label).await.map_err(Error::Podman)?;
     if !orphans.is_empty() {
+        podman::lift_caps(&orphans.iter().map(String::as_str).collect::<Vec<_>>()).await;
         let mut args = vec!["rm", "--force", "--time", "0"];
         args.extend(orphans.iter().map(String::as_str));
         podman::podman(args)

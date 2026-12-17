@@ -161,6 +161,7 @@ async fn after_image(
     match after_run(&name).await {
         Ok((address, proxy)) => Ok((name, address, proxy)),
         Err(error) => {
+            podman::lift_caps(&[&name]).await;
             let _ = podman::podman(["rm", "--force", "--time", "0", &name]).await;
             Err(error)
         }
