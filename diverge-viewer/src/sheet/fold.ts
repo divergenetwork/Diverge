@@ -2,7 +2,7 @@
 
 import type { daemon } from "@diverge/sdk";
 import { agoElement } from "./ago";
-import { type Card, Section, type SectionKind, answer, callCard, commandCard, errorCard, notificationCard } from "./card";
+import { type Card, Section, type SectionKind, answer, argumentsLine, commandCard, errorCard, notificationCard, serverPrefix, toolCallCard } from "./card";
 import { jsonBlock } from "./json";
 import { audioElement, contentElement, imageElement, resourceElement, textElement } from "./media";
 import { sender } from "./sender";
@@ -299,7 +299,7 @@ export class Fold {
       this.mark(known.args);
       return;
     }
-    const card = callCard(name);
+    const card = toolCallCard(name, serverPrefix(name));
     const body = card.args;
     const block: Growing = {
       buffer: args,
@@ -312,6 +312,7 @@ export class Fold {
         }
         if (parsed === undefined) body.textContent = block.buffer;
         else body.replaceChildren(jsonBlock(parsed));
+        if (card.asked) card.asked.textContent = parsed === undefined ? "" : argumentsLine(parsed);
       },
     };
     this.calls.set(id, { args: block, card });
