@@ -32,7 +32,10 @@ export type Files =
  * tool's `owner` is whose it is, which decides the shape it is drawn
  * in (`formOf`).
  */
-export type Entity = { key: string; kind: Kind; label: string; detail: string; agent?: { template: string; index: number }; owner?: daemon.key.Owner; subject?: Subject; files?: Files; frontend?: Frontend; live?: Live; line?: string; daemon?: { id: string }; capacity?: Capacity };
+export type Entity = { key: string; kind: Kind; label: string; detail: string; agent?: { template: string; index: number }; owner?: daemon.key.Owner; subject?: Subject; files?: Files; frontend?: Frontend; compartments?: Compartment[]; live?: Live; line?: string; daemon?: { id: string }; capacity?: Capacity };
+
+/** One of the Postgres compartments a container reaches: its own (`instance`), its template's, or its image's. */
+export type Compartment = daemon.endpoints.postgres.compartments.Compartment;
 
 /**
  * The shape an entity is drawn in: its kind, for everything but a
@@ -221,6 +224,9 @@ function partyEntity(party: Party): Entity {
  *    its image declares one, a frontend. Another daemon's has neither:
  *    its image, its files and its container are that daemon's.
  * 4. It carries its owner, which its shape goes by (`formOf`).
+ * 5. A tool of this daemon names the Postgres compartments it reaches:
+ *    its own where an agent owns it (a tool nobody in particular owns
+ *    has none), its template's, and its image's.
  */
 function toolEntity(snapshot: Snapshot, tool: Tool): Entity {
   const reference = { template: tool.id, owner: ownerRef(tool.owner) };
@@ -233,7 +239,12 @@ function toolEntity(snapshot: Snapshot, tool: Tool): Entity {
   if (away(tool.owner)) return { key: toolKey(tool), kind: "tool", label, detail, owner: tool.owner, subject };
   // Rule 3.
   const frontend = image !== undefined && snapshot.frontends.has(image.digest) ? { tool: reference } : undefined;
-  return { key: toolKey(tool), kind: "tool", label, detail, owner: tool.owner, subject, files: { tool: reference }, frontend };
+  // Rule 5.
+  const compartments: Compartment[] = [];
+  if (reference.owner !== "template" && "agent" in reference.owner) compartments.push({ instance: { tool: { template: tool.id, owner: { agent: reference.owner.agent } } } });
+  compartments.push({ template: { kind: "tool", template: tool.id } });
+  if (image !== undefined) compartments.push({ image: { digest: image.digest } });
+  return { key: toolKey(tool), kind: "tool", label, detail, owner: tool.owner, subject, files: { tool: reference }, frontend, compartments };
 }
 
 /** Where the daemon stands with a provider, in a word or two. */
@@ -315,10 +326,14 @@ export function model(snapshot: Snapshot): Model {
     const of: Subject = { type: a.admin ? "admin" : "account", issuer, subject };
     put({ key: accountKey(a), kind: "account", label: subject, detail: `${subject} at ${issuer}${a.admin ? " — admin" : ""}`, subject: of, live: accountLive(a) });
   }
+  const agentImages = new Map(snapshot.agentTemplates.map((listed) => [listed.id, listed.template.image.digest]));
   for (const a of snapshot.agents) {
     const label = a.name ?? short(a.template, a.index);
     const agent = { template: a.template, index: a.index };
-    put({ key: agentKey(a), kind: "agent", label, detail: `${label} — ${a.template} #${a.index}`, agent, subject: { type: "agent", ...agent }, files: { agent }, live: activeLive(a) });
+    // The Postgres compartments it reaches: its own, its template's, and its image's.
+    const digest = agentImages.get(a.template);
+    const compartments: Compartment[] = [{ instance: { agent } }, { template: { kind: "agent", template: a.template } }, ...(digest === undefined ? [] : [{ image: { digest } }])];
+    put({ key: agentKey(a), kind: "agent", label, detail: `${label} — ${a.template} #${a.index}`, agent, subject: { type: "agent", ...agent }, files: { agent }, compartments, live: activeLive(a) });
   }
   for (const tool of snapshot.tools) put({ ...toolEntity(snapshot, tool), live: activeLive(tool) });
   for (const v of snapshot.volumes) {
