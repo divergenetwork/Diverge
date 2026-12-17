@@ -568,6 +568,7 @@
 .sheet .db-results th .db-type { display: block; margin: 0; }
 /* A column's head sorts by it; the pager turns the pages. */
 .sheet .db-results th { cursor: pointer; }
+:root:not([data-input="keys"]) .sheet .db-results th:hover { background: var(--surface-3); color: var(--text); }
 .sheet .db-pager {
   display: flex;
   align-items: center;
