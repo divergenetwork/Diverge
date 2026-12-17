@@ -12,16 +12,26 @@ import { jsonBlock } from "./json";
  */
 export type Card = { card: HTMLElement; status: HTMLElement; args: HTMLElement; response: HTMLElement; asked?: HTMLElement; answered?: HTMLElement };
 
-/** A wrench, in the words' colour: a tool call's mark. */
-function wrench(): SVGSVGElement {
+/** The marks a card may wear, each a stroked path on a 24-unit square. */
+const ICONS = {
+  /** A tool call's. */
+  wrench: ["M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"],
+  /** A command's: a prompt, `>_`. */
+  prompt: ["M4 17l6-6-6-6", "M12 19h8"],
+};
+
+/** A mark, in the words' colour. */
+function icon(name: keyof typeof ICONS): SVGSVGElement {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("aria-hidden", "true");
-  svg.classList.add("wrench");
-  const path = document.createElementNS(ns, "path");
-  path.setAttribute("d", "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z");
-  svg.append(path);
+  svg.classList.add("icon", name);
+  for (const d of ICONS[name]) {
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
   return svg;
 }
 
@@ -52,7 +62,7 @@ export function toolCallCard(name: string, prefix: string | null): Card {
   const head = document.createElement("summary");
   const status = document.createElement("span");
   status.className = "status";
-  status.append(wrench());
+  status.append(icon("wrench"));
   const title = document.createElement("span");
   title.className = "call-name";
   if (prefix !== null && name.startsWith(prefix)) {
@@ -170,12 +180,12 @@ export class Section {
 /** A command a log holds: a request put to the daemon, and whether it let it through. */
 export type Command = { path: string; request: unknown; allowed: boolean };
 
-/** A command's card: its path over its request, marked ✓ when let through, ✕ and red when refused. */
+/** A command's card: a prompt, its path over its request; grey when let through, red when refused. */
 export function commandCard(command: Command): HTMLElement {
   const card = callCard(command.path);
   card.card.classList.add("command");
   card.args.replaceChildren(jsonBlock(command.request));
-  card.status.textContent = command.allowed ? "✓" : "✕";
+  card.status.replaceChildren(icon("prompt"));
   card.card.classList.toggle("failed", !command.allowed);
   card.card.classList.toggle("done", command.allowed);
   return card.card;
