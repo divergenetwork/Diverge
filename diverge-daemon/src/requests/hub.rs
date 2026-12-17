@@ -16,7 +16,7 @@ use crate::judge::Standing;
 #[derive(Debug, Clone)]
 pub enum Told {
     /// A request made of it.
-    Request { id: RequestId, request: Arc<Vec<ContentBlock>>, from: Creator },
+    Request { id: RequestId, request: Arc<Vec<ContentBlock>>, respondable: bool, from: Creator },
     /// A request it was sent is wanted no more.
     Withdrawn(RequestId),
 }
@@ -46,6 +46,8 @@ pub struct Candidate {
 struct Pending {
     /// Its content, as every listener is sent it.
     request: Arc<Vec<ContentBlock>>,
+    /// Whether it takes an answer, as its creator said: rule 7.
+    respondable: bool,
     /// Whom it is made of.
     to: Arc<To>,
     /// Its creator's grants at its create.
@@ -115,6 +117,11 @@ struct State {
 ///    listens it is told no withdrawal, since a queue that is gone
 ///    takes no word; a request withdrawn or answered then is not
 ///    pending when it listens again, and is not sent.
+/// 7. **A request that takes no answer is ended by its creator
+///    alone.** [`respond`](Self::respond) takes no answer to it:
+///    it is left in the map, its creator is told nothing, and
+///    nobody is told it is withdrawn. Only
+///    [`withdraw`](Self::withdraw) takes it out.
 #[derive(Default)]
 pub struct Requests {
     state: Mutex<State>,
@@ -172,13 +179,14 @@ impl Requests {
     /// read, in the one critical section, so a listener that opens a
     /// moment after is one that finds it among its
     /// [`candidates`](Self::candidates).
-    pub async fn create(&self, id: RequestId, request: Vec<ContentBlock>, to: To, standing: Standing) -> (mpsc::UnboundedReceiver<Became>, Vec<Party>) {
+    pub async fn create(&self, id: RequestId, request: Vec<ContentBlock>, respondable: bool, to: To, standing: Standing) -> (mpsc::UnboundedReceiver<Became>, Vec<Party>) {
         let (creator, receiver) = mpsc::unbounded_channel();
         let mut state = self.state.lock().await;
         state.pending.insert(
             id,
             Pending {
                 request: Arc::new(request),
+                respondable,
                 to: Arc::new(to),
                 standing: Arc::new(standing),
                 delivered: HashSet::new(),
@@ -205,6 +213,7 @@ impl Requests {
         let _ = listener.told.send(Told::Request {
             id: id.clone(),
             request: Arc::clone(&pending.request),
+            respondable: pending.respondable,
             from: pending.standing.creator.clone(),
         });
         if pending.named.insert(party.clone()) {
@@ -213,14 +222,16 @@ impl Requests {
     }
 
     /// Rule 2: `party`'s answer to the request `id`: whether it was
-    /// taken. It is taken where the request is pending and was sent to
+    /// taken. It is taken where the request is pending, takes an
+    /// answer — rule 7 — and was sent to
     /// this party, and taking it ends the request: the creator is told
     /// the answer and who gave it, and every OTHER party it was sent
     /// to is told it is withdrawn. The party that answered is told
     /// nothing here: its `true` is that word.
     pub async fn respond(&self, id: &RequestId, party: &Party, response: Vec<ContentBlock>) -> bool {
         let mut state = self.state.lock().await;
-        let sent = state.pending.get(id).is_some_and(|pending| pending.delivered.contains(party));
+        // Rule 7 beside rule 2: one that takes no answer is never taken out here.
+        let sent = state.pending.get(id).is_some_and(|pending| pending.respondable && pending.delivered.contains(party));
         let Some(named) = state.listeners.get(party).map(|listener| listener.named.clone()) else {
             return false;
         };

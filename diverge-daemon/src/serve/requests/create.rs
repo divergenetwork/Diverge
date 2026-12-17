@@ -44,7 +44,9 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 ///    its own look. Either way a party is sent it once, and each
 ///    delivery is one `Delivered`.
 /// 5. **Answered.** `Responded`, as the hub says it: the request is
-///    over, and out of the hub already.
+///    over, and out of the hub already. A request whose
+///    `respondable` is `false` is never answered: the hub takes no
+///    answer to it, and it ends by rule 6 alone.
 /// 6. **Taken back.** The caller's `Cancel`, the caller gone, or the
 ///    caller reading no more withdraws the request from everyone it
 ///    was sent to. The scope finishes with no `Responded`.
@@ -71,7 +73,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Ar
     scope.allowed().await;
     // Rule 3.
     let id = RequestId(uuid::Uuid::new_v4().to_string());
-    let (mut became, listening) = daemon.live.requests.create(id.clone(), frame.request, frame.to.clone(), standing.clone()).await;
+    let (mut became, listening) = daemon.live.requests.create(id.clone(), frame.request, frame.respondable, frame.to.clone(), standing.clone()).await;
     reply::reply(scope, &Frame::Created(Created { id: id.clone() })).await;
     // Rule 4.
     let sending = tokio::spawn(send(Arc::clone(daemon), id.clone(), frame.to, standing, listening));
