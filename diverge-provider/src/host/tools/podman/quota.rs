@@ -15,8 +15,11 @@
 //! The rules:
 //!
 //! 1. **A cap is lifted before its container is removed**, by
-//!    [`lift_caps`]: while the container's directory is there, podman gives
-//!    its id to nothing else, so no other layer's cap is ever touched.
+//!    [`lift_caps`]: while the container's directory is there, podman
+//!    gives its id to nothing new. Two podmans started at the same
+//!    moment can give one id to two layers, and then share its cap: it
+//!    is lifted only once no other layer holds the id, by whichever of
+//!    them is removed last.
 //!    [`lift_caps`] does it.
 //! 2. **At the provider's start, every cap left on an id of this
 //!    store's that no layer holds is lifted**, by [`sweep_caps`]: what an
@@ -196,6 +199,16 @@ mod linux {
         Some((quota.id, limited))
     }
 
+    /// Whether a layer other than `layer` holds the id: rule 1's
+    /// shared id. Where the store cannot be read, it is taken to.
+    fn held_elsewhere(home: &Path, layer: &Path, id: u32) -> bool {
+        let Ok(entries) = std::fs::read_dir(home) else { return true };
+        entries
+            .filter_map(Result::ok)
+            .filter(|entry| entry.path() != layer && entry.file_type().is_ok_and(|kind| kind.is_dir()))
+            .any(|entry| project(&entry.path()) == Some(id))
+    }
+
     /// Rule 1.
     pub async fn lift(names: &[&str]) {
         let Some(home) = home() else { return };
@@ -211,6 +224,7 @@ mod linux {
             }
             if let Some(id) = project(&layer)
                 && ours(first, id)
+                && !held_elsewhere(&home, &layer, id)
             {
                 unlimit(&device, id);
             }
