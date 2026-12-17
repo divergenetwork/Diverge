@@ -2,7 +2,7 @@
 
 import type { daemon, shared } from "@diverge/sdk";
 import { agoElement } from "./ago";
-import { type Card, Section, type SectionKind, answer, callCard, commandCard } from "./card";
+import { type Card, Section, type SectionKind, answer, callCard, commandCard, errorCard } from "./card";
 import { jsonBlock } from "./json";
 import { contentElement } from "./media";
 import { caller } from "./sender";
@@ -32,14 +32,16 @@ type Open = { key: string; blocks: HTMLElement; section?: Section };
  *    its error the same way.
  * 4. An answer whose ask the log has not shown is a message of its own.
  * 5. A notification is a block of its recipient's run (rule 1),
- *    showing its JSON. An error is a red message of its own, and
- *    closes the open message.
+ *    showing its JSON. An error is a card in the errors' section
+ *    (`Section`): consecutive errors are one framed run, counted at
+ *    its head, each saying the error in words, closed; opened, its
+ *    JSON. It closes the open message.
  * 6. `active` and `inactive` draw nothing and close nothing: they only
  *    light and dim the sheet's live dot. `deployed` draws nothing; an
- *    `undeployed` with a reason — the run ended unexpectedly — is a red
- *    message of its own showing why and whether it was interrupted,
- *    and any other draws nothing. An ask the run went down under is
- *    filled red as interrupted.
+ *    `undeployed` with a reason — the run ended unexpectedly — is an
+ *    error (rule 5) saying why and whether it was interrupted, and any
+ *    other draws nothing. An ask the run went down under is filled red
+ *    as interrupted.
  * 7. Every item comes whole and is drawn as it comes.
  * 8. A command — a request the tool, or the account whose log this
  *    is, put to the daemon — is a card titled by its path, over its
@@ -103,7 +105,8 @@ export class ToolFold {
         break;
       }
       case "error":
-        this.alone(item, "error", "error", jsonBlock(item.error), true);
+        // Rule 5.
+        this.section("errors", item.created).add(errorCard("error", item.error));
         break;
       case "command":
         // Rule 8.
@@ -119,7 +122,7 @@ export class ToolFold {
       case "undeployed":
         // Rule 6.
         this.active(false);
-        if (item.reason !== undefined) this.alone(item, "error", "stopped", jsonBlock({ reason: item.reason, interrupted: item.interrupted }), true);
+        if (item.reason !== undefined) this.section("errors", item.created).add(errorCard("stopped", { reason: item.reason, interrupted: item.interrupted }));
         break;
     }
   }
@@ -169,12 +172,6 @@ export class ToolFold {
     const blocks = this.message("answer", "tool", item.created, failed);
     blocks.append(...drawn);
     this.open = null;
-  }
-
-  /** Rule 5: one block, a message of its own. */
-  private alone(item: Item, label: string, tone: string, el: HTMLElement, failed: boolean): void {
-    this.open = null;
-    this.message(label, tone, item.created, failed).append(el);
   }
 
   /** A message with its label and when it began; where its blocks go. */
