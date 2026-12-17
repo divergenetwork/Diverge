@@ -138,7 +138,7 @@ pub async fn run(
     // Rule 5.
     let mut retried = false;
     let (server, established) = loop {
-        let failure = match connect_as(&daemon, &scope, parameters.clone()).await {
+        let failure = match connect_as(&daemon, &scope, &owner.role, parameters.clone()).await {
             Ok(connected) => break connected,
             Err(failure) => failure,
         };
@@ -182,11 +182,11 @@ pub async fn run(
     }
 }
 
-/// Rule 5's dial and handshake, as the scope's role into its
-/// compartment's database.
-async fn connect_as(daemon: &Daemon, scope: &Scope, parameters: Vec<(String, String)>) -> Result<(dial::Server, auth::Established), auth::Failure> {
+/// Rule 5's dial and handshake, as the scope's role into the
+/// compartment's database, which is named as its owner's role.
+async fn connect_as(daemon: &Daemon, scope: &Scope, database: &str, parameters: Vec<(String, String)>) -> Result<(dial::Server, auth::Established), auth::Failure> {
     let (mut server, encrypted) = dial::dial(&daemon.database).await.map_err(auth::Failure::new)?;
-    let established = auth::handshake(&mut server, encrypted, scope, parameters).await?;
+    let established = auth::handshake(&mut server, encrypted, scope, database, parameters).await?;
     Ok((server, established))
 }
 

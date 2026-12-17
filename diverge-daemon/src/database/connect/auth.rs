@@ -56,8 +56,9 @@ impl Failure {
     }
 }
 
-/// Send the daemon's startup message — the scope's role, its database
-/// of the same name, and the container's parameters passed through — and
+/// Send the daemon's startup message — the scope's role, the
+/// compartment's database (named as its owner's role, whichever role
+/// connects), and the container's parameters passed through — and
 /// answer what the server asks: SCRAM-SHA-256, md5, or cleartext over
 /// TLS alone; read on to `ReadyForQuery`, keeping what the server said
 /// for the container.
@@ -65,10 +66,11 @@ pub async fn handshake(
     server: &mut Server,
     encrypted: bool,
     scope: &Scope,
+    database: &str,
     parameters: Vec<(String, String)>,
 ) -> Result<Established, Failure> {
     let mut startup = BytesMut::new();
-    let named = [("user".to_string(), scope.role.clone()), ("database".to_string(), scope.role.clone())];
+    let named = [("user".to_string(), scope.role.clone()), ("database".to_string(), database.to_string())];
     frontend::startup_message(
         named.iter().chain(parameters.iter()).map(|(name, value)| (name.as_str(), value.as_str())),
         &mut startup,

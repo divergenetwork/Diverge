@@ -27,7 +27,8 @@ use crate::store::{self, Store, ToolId, postgres_compartments, tools};
 /// away.
 #[derive(Debug)]
 pub struct Scope {
-    /// The role, and, for a compartment's own, its database.
+    /// The role. A compartment's owner's is also the name of its
+    /// database, which every role of the compartment connects to.
     pub role: String,
     /// The password, hex of thirty-two random bytes; in memory only.
     pub password: String,
