@@ -4,8 +4,9 @@
 //! A party [`create`]s a request — content, as a chat message's is:
 //! conversation, not data — and says whom it
 //! is made of: accounts, agents and tools, each by itself or by tag, or
-//! all the party may ask. Every one of them that [`listen`]s is sent it, and
-//! any of them may answer. The rules of the whole:
+//! all the party may ask; and says whether it takes an answer. Every one
+//! of them that [`listen`]s is sent it, and any of them may answer one
+//! that takes an answer. The rules of the whole:
 //!
 //! 1. **One answer.** The first listener whose answer the daemon
 //!    takes has answered the request, and the creator is sent that
@@ -34,6 +35,14 @@
 //!    is nobody. See
 //!    [`grant`](crate::daemon::grant). Listening takes no grant: a
 //!    listener hears only what was made of it.
+//!
+//! 6. **A request takes an answer, or takes none**, as its creator
+//!    says at its create: `respondable`, which every create states.
+//!    One that takes an answer is as rule 1 says. One that takes none
+//!    is sent to its listeners as any other, each told that it takes
+//!    none; no listener's answer to it is taken, and an answer given
+//!    changes nothing. It stands until its creator takes it back, or
+//!    its creator's scope ends, by rule 2, and it ends no other way.
 //!
 //! An account, an agent and a tool each listen and each create. A tool
 //! another daemon runs has no connection of its own to this one, and

@@ -16,6 +16,10 @@ pub struct Asked {
     /// The request: its content, in order, as its creator wrote it.
     /// The daemon reads none of it.
     pub request: Vec<ContentBlock>,
+    /// Whether the request takes an answer, as its creator said at
+    /// its create. `false`: an answer the listener gives is not
+    /// delivered, and the request stands until it is withdrawn.
+    pub respondable: bool,
     /// Who made the request: an account, by its identity, or an agent
     /// or a tool, as the daemon names a party — see [`Creator`]. Whom an answer
     /// goes to.

@@ -19,6 +19,13 @@ pub struct Frame {
     /// The daemon reads none of it, and every listener is sent it as
     /// it is.
     pub request: Vec<ContentBlock>,
+    /// Whether the request takes an answer. `true`: any listener it
+    /// is sent to may answer it, and the first answer the daemon
+    /// takes ends it. `false`: no listener's answer to it is taken,
+    /// and it stands until the caller takes it back or the caller's
+    /// scope ends. Every create states it: there is no default, and a
+    /// request without it is not read.
+    pub respondable: bool,
     /// Whom it is made of: see [`To`].
     pub to: To,
     /// Served by another daemon: see [`Relay`]. Absent, served here.

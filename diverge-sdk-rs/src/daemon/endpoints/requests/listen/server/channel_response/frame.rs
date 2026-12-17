@@ -22,7 +22,7 @@ pub enum Frame {
     Delivered,
     /// The answer was not taken, and changes nothing: the request was
     /// answered by another listener, was withdrawn, was never sent to
-    /// this listener, or is none there is. Tag `1`.
+    /// this listener, takes no answer, or is none there is. Tag `1`.
     NotDelivered,
 }
 
