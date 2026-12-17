@@ -481,8 +481,7 @@ Older entries are loaded 25 at a time as you scroll up.
   opened: a wrench, dim while the call runs, grey once answered, red
   when it failed; the tool's name, its server's prefix dimmed; and a
   line of what was asked and, once answered, what came back. Opened, its
-  arguments and its result. A grey bar down its side sets it apart from
-  commands' cards.
+  arguments and its result.
 - **Senders:** user parts are grouped per sender and labelled with who
   sent them (an account, another agent or a tool).
 - **Sections:** commands, errors and notifications each come as a
