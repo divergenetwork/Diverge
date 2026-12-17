@@ -44,40 +44,46 @@ export function answer(card: Card, drawn: HTMLElement[], failed: boolean): void 
 /** What a section holds. */
 export type SectionKind = "commands" | "errors" | "notifications";
 
+/** The longest quiet, in milliseconds, inside one section: an item later than this after the last starts a new one. */
+export const SECTION_GAP = 5 * 60 * 1000;
+
 /**
- * A run of one kind of item in a log, framed once: the kind and how
- * many it holds, with when it began, over one card or row each.
+ * A run of one kind of item in a log, framed once: the kind, with when
+ * it began, over one card or row each. A section holds one stretch of
+ * time: an item more than `SECTION_GAP` after its last is not its.
  */
 export class Section {
   readonly blocks: HTMLElement;
-  private readonly count: HTMLElement;
-  private held = 0;
+  private last: number;
 
   constructor(
     body: HTMLElement,
     readonly kind: SectionKind,
     created: string,
   ) {
+    this.last = Date.parse(created);
     const message = document.createElement("article");
     message.className = `message section ${kind}`;
     const head = document.createElement("header");
     const name = document.createElement("span");
     name.className = "label";
     name.textContent = kind;
-    this.count = document.createElement("span");
-    this.count.className = "count";
-    head.append(name, this.count, agoElement(created));
+    head.append(name, agoElement(created));
     this.blocks = document.createElement("div");
     this.blocks.className = "blocks";
     message.append(head, this.blocks);
     body.append(message);
   }
 
-  /** One more card or row. */
-  add(el: HTMLElement): void {
+  /** Whether an item of `kind`, made at `created`, belongs here. */
+  takes(kind: SectionKind, created: string): boolean {
+    return kind === this.kind && Date.parse(created) - this.last <= SECTION_GAP;
+  }
+
+  /** One more card or row, made at `created`. */
+  add(el: HTMLElement, created: string): void {
     this.blocks.append(el);
-    this.held += 1;
-    this.count.textContent = this.held > 1 ? `· ${this.held}` : "";
+    this.last = Math.max(this.last, Date.parse(created));
   }
 }
 
@@ -116,7 +122,8 @@ export function errorCard(label: string, error: unknown): HTMLElement {
 /** A notification's row: who it is from, and a place for what it says. */
 export function notificationRow(from: string, bad = false): { row: HTMLElement; body: HTMLElement } {
   const row = document.createElement("div");
-  row.className = bad ? "notice bad" : "notice";
+  // Not `notice`: that is the window's own line (`lib/notice.ts`), drawn over everything.
+  row.className = bad ? "log-notice bad" : "log-notice";
   const who = document.createElement("span");
   who.className = "from";
   who.textContent = from;
