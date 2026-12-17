@@ -535,6 +535,7 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
+/* The answer's whole area on the editor's ground, before any answer too. */
 .sheet .db-results {
   flex: 1;
   min-height: 0;
@@ -542,6 +543,7 @@
   flex-direction: column;
   overflow: auto;
   scrollbar-width: thin;
+  background: var(--bg);
 }
 /* The rows scroll; the pager under them stays. */
 .sheet .db-rows {
