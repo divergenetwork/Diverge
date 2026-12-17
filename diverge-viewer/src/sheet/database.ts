@@ -31,6 +31,39 @@ type Browse = { schema: string; relation: Relation; page: number; sort: Sort | n
 /** How many rows a page shows. */
 const PAGE = 100;
 
+/** Rule 9: the tree's width and the editor's height, as last dragged, for every compartment's pane. */
+const sizes: { tree: number; editor: number | null } = { tree: 220, editor: null };
+
+/** Rule 9: the least the tree, the editor and the answer are dragged to, and the least left beside the tree, in pixels. */
+const NARROWEST_TREE = 120;
+const WIDEST_LEFT = 320;
+const LOWEST_EDITOR = 60;
+const LOWEST_ANSWER = 120;
+
+/** `value`, kept between `least` and `most` (`least` winning). */
+const clamp = (value: number, least: number, most: number) => Math.max(least, Math.min(value, most));
+
+/** Rule 9: a divider dragged by the pointer, `moved` told where it is; nothing beneath it is. */
+function drag(handle: HTMLElement, moved: (event: PointerEvent) => void): void {
+  handle.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    handle.setPointerCapture(event.pointerId);
+    handle.classList.add("dragging");
+    const move = (event: PointerEvent) => moved(event);
+    const up = () => {
+      handle.classList.remove("dragging");
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", up);
+      handle.removeEventListener("pointercancel", up);
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", up);
+    handle.addEventListener("pointercancel", up);
+  });
+}
+
 /** The least a column is given, in pixels, however many there are: past that, the table scrolls sideways. */
 const NARROWEST = 120;
 
@@ -168,6 +201,9 @@ const colours = HighlightStyle.define([
  * 7. A connection that ended is said so, with "reconnect"; a
  *    compartment deleted (`lose`) is said so, and nothing more is done.
  * 8. `dispose` ends the connection.
+ * 9. The divider beside the tree and the one under the editor are
+ *    dragged to resize them, within reason; every compartment's pane
+ *    keeps the sizes last dragged.
  */
 export class DatabasePane {
   private id: number | null = null;
@@ -261,11 +297,39 @@ export class DatabasePane {
     this.results.className = "db-results";
     const main = document.createElement("div");
     main.className = "db-main";
-    main.append(edit, bar, this.results);
+    // The divider under the editor, dragged up and down.
+    const across = document.createElement("div");
+    across.className = "db-hsplit";
+    across.title = "Drag to resize";
+    main.append(edit, across, bar, this.results);
     const body = document.createElement("div");
     body.className = "db-body";
-    body.append(this.tree, main);
+    // The divider beside the tree, dragged left and right.
+    const down = document.createElement("div");
+    down.className = "db-vsplit";
+    down.title = "Drag to resize";
+    body.append(this.tree, main, down);
     pane.replaceChildren(head, body);
+    // Rule 9.
+    const treeWidth = (width: number) => {
+      sizes.tree = width;
+      body.style.setProperty("--db-tree", `${width}px`);
+      down.style.left = `${width}px`;
+    };
+    const editorHeight = (height: number) => {
+      sizes.editor = height;
+      edit.style.flexBasis = `${height}px`;
+    };
+    treeWidth(sizes.tree);
+    if (sizes.editor !== null) editorHeight(sizes.editor);
+    drag(down, (event) => {
+      const box = body.getBoundingClientRect();
+      treeWidth(Math.round(clamp(event.clientX - box.left, NARROWEST_TREE, box.width - WIDEST_LEFT)));
+    });
+    drag(across, (event) => {
+      const box = main.getBoundingClientRect();
+      editorHeight(Math.round(clamp(event.clientY - box.top, LOWEST_EDITOR, box.height - LOWEST_ANSWER)));
+    });
     void this.connect();
   }
 
