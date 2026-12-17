@@ -453,7 +453,7 @@
   border-left: 1px solid var(--line);
 }
 
-/* A section: a run of commands, errors or notifications within one stretch of time, with when it began, each a card closed until opened. Sections stand where every message stands, no further in: their colour is on the label, the edge and the cards. Errors take the danger roles; notifications the note, the theme's heads-up. */
+/* A section: a run of commands, errors or notifications within one stretch of time, with when it began, each a card closed until opened. Sections stand where every message stands, no further in: their colour is on the label, the edge and the cards. Errors take the danger roles; notifications the notice, the theme's heads-up yellow. */
 .sheet .message.section.commands .label { color: var(--accent); }
 .sheet .message.section.errors .label { color: var(--bad); }
 .sheet .message.section.errors .blocks { border-left-color: var(--line-bad); }
@@ -471,10 +471,18 @@
 }
 .sheet .call.error[open] .call-name,
 .sheet .call.notification[open] .call-name { white-space: normal; }
-.sheet .message.section.notifications .label { color: var(--accent); }
-.sheet .call.notification { background: var(--note); }
+.sheet .message.section.notifications .label { color: var(--notice); }
+.sheet .message.section.notifications .blocks { border-left-color: var(--line-notice); }
+.sheet .call.notification {
+  border-color: var(--line-notice);
+  background: var(--notice-soft);
+}
 .sheet .call.notification > summary { color: var(--text); }
-.sheet .call.notification .status { color: var(--accent); }
+.sheet .call.notification .status { color: var(--notice); font-weight: 700; }
+.sheet .call.notification.failed {
+  border-color: var(--line-bad);
+  background: var(--bad-soft);
+}
 .sheet .call.notification.failed .status { color: var(--bad); font-weight: 700; }
 /* What a notification says, beneath its line, as a call's answer is beneath it. */
 .sheet .call.notification .said {
