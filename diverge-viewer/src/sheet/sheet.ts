@@ -3,8 +3,10 @@
 import type { Route } from "../lib/wire";
 import { away, type Capacity, type Entity, type Subject } from "../world/model";
 import { CapacityPane } from "./capacity";
+import { CompartmentWatch, type Listed, type Scope, SCOPES } from "./compartments";
 import { Composer } from "./composer";
 import { type Container, Console } from "./console";
+import { DatabasePane } from "./database";
 import { FrontendPane } from "./frontend";
 import { Files } from "./files";
 import { Fold } from "./fold";
@@ -21,11 +23,14 @@ const MOST = 90;
 /** What the sheet is opened on: the entity, the tools' image names by template id — what a tool that sent a message is called — and the route to the daemon it is on. */
 export type Opened = { entity: Entity; images: Map<string, string>; route: Route };
 
-/** The sheet's six tabs. */
-export type Tab = "logs" | "files" | "console" | "frontend" | "daemon" | "capacity";
+/** The sheet's tabs: six an entity has or not, and one for each of its container's compartments that exists. */
+export type Tab = "logs" | "files" | "console" | "frontend" | "daemon" | "capacity" | "db-instance" | "db-template" | "db-image";
 
 /** Every tab, in the order the header shows them. */
-const TABS = ["logs", "files", "console", "frontend", "daemon", "capacity"] as const;
+const TABS = ["logs", "files", "console", "frontend", "daemon", "capacity", "db-instance", "db-template", "db-image"] as const;
+
+/** A compartment's tab, by its scope. */
+const DB: Record<Scope, Tab> = { instance: "db-instance", template: "db-template", image: "db-image" };
 
 /**
  * The tabs an entity has, in order: logs with a log, a filesystem with
@@ -156,6 +161,15 @@ function subline(subject: Subject): string {
  *    use on the provider, as its list last had it. The board hands
  *    the sheet each later one the list brings (`capacity`), which the
  *    open provider's pane follows; one for any other node is dropped.
+ * 14. An agent's or a tool's sheet follows the Postgres compartments its
+ *    container reaches (`CompartmentWatch`, over the entity's
+ *    `compartments`) for as long as it is open, and has a tab for each
+ *    that exists — `db · instance`, `db · template`, `db · image` —
+ *    shown and hidden as they are made and deleted, the sheet staying
+ *    on the tab it is on. Each is a `DatabasePane`, made the first time
+ *    its tab is shown, connected only while the list has it. One
+ *    deleted while on screen says so, and its tab goes once left; one
+ *    deleted while not, goes. These tabs are no link's.
  */
 export class Sheet {
   private readonly root: HTMLElement;
@@ -181,6 +195,12 @@ export class Sheet {
   private frontend: FrontendPane | null = null;
   private meter: CapacityPane | null = null;
   private composer: Composer | null = null;
+  /** Rule 14: each compartment's pane, the list followed, what it lists now, and the tab shown. */
+  private readonly vault: Record<Scope, HTMLElement>;
+  private readonly databases = new Map<Scope, DatabasePane>();
+  private watch: CompartmentWatch | null = null;
+  private present = new Map<Scope, Listed>();
+  private current: Tab | null = null;
   private readonly fill: HTMLButtonElement;
   private height = HEIGHT;
   private full = false;
@@ -218,7 +238,17 @@ export class Sheet {
       });
       return button;
     };
-    this.tab = { logs: tab("logs", "logs"), files: tab("files", "filesystem"), console: tab("console", "console"), frontend: tab("frontend", "frontend"), daemon: tab("daemon", "daemon"), capacity: tab("capacity", "capacity") };
+    this.tab = {
+      logs: tab("logs", "logs"),
+      files: tab("files", "filesystem"),
+      console: tab("console", "console"),
+      frontend: tab("frontend", "frontend"),
+      daemon: tab("daemon", "daemon"),
+      capacity: tab("capacity", "capacity"),
+      "db-instance": tab("db-instance", "db · instance"),
+      "db-template": tab("db-template", "db · template"),
+      "db-image": tab("db-image", "db · image"),
+    };
     this.tabs.append(...TABS.map((which) => this.tab[which]));
     // Rule 9.
     this.fill = document.createElement("button");
@@ -271,7 +301,15 @@ export class Sheet {
     // Rule 13.
     this.room = document.createElement("div");
     this.room.className = "capacity";
-    this.root.append(handle, head, this.thread, this.pane, this.shell, this.site, this.door, this.room);
+    // Rule 14.
+    const vault = (scope: Scope) => {
+      const el = document.createElement("div");
+      el.className = "database";
+      el.dataset.scope = scope;
+      return el;
+    };
+    this.vault = { instance: vault("instance"), template: vault("template"), image: vault("image") };
+    this.root.append(handle, head, this.thread, this.pane, this.shell, this.site, this.door, this.room, ...SCOPES.map((scope) => this.vault[scope]));
     this.drag(handle);
     this.filled(false);
     document.body.append(this.root);
@@ -305,9 +343,53 @@ export class Sheet {
       this.body.prepend(this.composer.strip);
       this.thread.append(this.composer.root);
     }
+    // Rule 14.
+    if (entity.compartments && entity.compartments.length > 0) this.watch = new CompartmentWatch(entity.compartments, opened.route, (listed) => this.compartments(listed));
     this.filled(false);
     this.root.hidden = false;
     this.show(tabs.includes(chosen) ? chosen : (tabs[0] ?? "logs"));
+  }
+
+  /**
+   * Rule 14: the compartments the list has now. A tab is shown for each
+   * one listed, and for the one on screen whatever happens to it; one
+   * deleted while on screen says so, and its tab goes once left.
+   */
+  private compartments(listed: Map<Scope, Listed>): void {
+    this.present = listed;
+    for (const scope of SCOPES) {
+      const pane = this.databases.get(scope);
+      const shown = this.current === DB[scope];
+      if (pane && !listed.has(scope) && !pane.gone) {
+        if (shown) pane.lose();
+        else this.forget(scope);
+      }
+      // Made again while its deletion was on screen: a fresh pane over it.
+      if (pane?.gone && listed.has(scope) && shown) {
+        this.forget(scope);
+        this.openDatabase(scope);
+      }
+    }
+    this.buttons();
+  }
+
+  /** Rule 14: each compartment's button, shown while it is listed or on screen. */
+  private buttons(): void {
+    for (const scope of SCOPES) this.tab[DB[scope]].hidden = !(this.present.has(scope) || this.current === DB[scope]);
+  }
+
+  /** Rule 14: a compartment's pane, made over what the list has of it. */
+  private openDatabase(scope: Scope): void {
+    const listed = this.present.get(scope);
+    const opened = this.opened;
+    if (!listed || !opened || this.databases.has(scope)) return;
+    this.databases.set(scope, new DatabasePane(this.vault[scope], listed, opened.route));
+  }
+
+  /** Rule 14: a compartment's pane, ended. */
+  private forget(scope: Scope): void {
+    this.databases.get(scope)?.dispose();
+    this.databases.delete(scope);
   }
 
   /** Rule 2: a node's brightness changed; the open one's dot follows it. */
@@ -342,6 +424,12 @@ export class Sheet {
     this.meter = null;
     this.composer?.dispose();
     this.composer = null;
+    // Rule 14.
+    this.watch?.stop();
+    this.watch = null;
+    for (const scope of SCOPES) this.forget(scope);
+    this.present = new Map();
+    this.current = null;
     this.opened = null;
     this.root.hidden = true;
     this.filled(false);
@@ -366,6 +454,15 @@ export class Sheet {
   private show(which: Tab): void {
     const opened = this.opened;
     if (!opened) return;
+    // Rule 14: a deleted compartment's pane, left, is ended, and its tab goes.
+    const left = this.current;
+    this.current = which;
+    for (const scope of SCOPES) {
+      if (left === DB[scope] && which !== left && this.databases.get(scope)?.gone) this.forget(scope);
+      this.vault[scope].hidden = which !== DB[scope];
+      if (which === DB[scope]) this.openDatabase(scope);
+    }
+    this.buttons();
     for (const tab of TABS) this.tab[tab].classList.toggle("on", which === tab);
     this.thread.hidden = which !== "logs";
     this.pane.hidden = which !== "files";
