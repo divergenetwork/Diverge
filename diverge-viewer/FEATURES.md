@@ -333,6 +333,9 @@ The keys are not printed.
 - **Click a request** to open it along the bottom: what it says, and a
   box to answer in. Enter sends. The sheet says whether your answer was
   taken, or that someone else answered first.
+- **A request that takes no answer** opens the same way, with a line
+  saying so in place of the answer box. It stays in the list until
+  whoever made it takes it back, or you put it aside with ✕.
 - **A `diverge://` link in a request** closes the request's sheet as it
   opens what it points to, so that is not left behind the sheet. The
   request stays in the list, to open again and answer.

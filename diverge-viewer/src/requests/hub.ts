@@ -20,6 +20,8 @@ export type Asked = {
   label: string;
   from: From;
   request: Block[];
+  /** Whether it takes an answer. A daemon made before requests said so says nothing of it, and every request of such a daemon takes one: said by none, it is `true`. */
+  respondable: boolean;
   at: Date;
   /** An answer is on its way. */
   answering: boolean;
@@ -116,7 +118,7 @@ export function listen(tab: string, label: string, route: Route): void {
           } else if ("request" in frame) {
             // Rule 2.
             const key = `${tab} ${frame.request.id}`;
-            const request: Asked = { key, id: frame.request.id, tab, label, from: frame.request.from, request: frame.request.request as Block[], at: new Date(), answering: false };
+            const request: Asked = { key, id: frame.request.id, tab, label, from: frame.request.from, request: frame.request.request as Block[], respondable: frame.request.respondable ?? true, at: new Date(), answering: false };
             asked.set(key, request);
             say();
             for (const arrived of came) arrived(request);
@@ -162,12 +164,14 @@ export function dismiss(key: string): void {
  * Taken, the request is ours and is dropped. Not taken — another
  * answered first, or it was withdrawn — it is dropped all the same:
  * there is nothing left to answer. An answer that could not be put
- * leaves the request standing, and says why.
+ * leaves the request standing, and says why. A request that takes no
+ * answer is given none: nothing is put, and it stands.
  */
 export async function answer(key: string, text: string): Promise<{ taken: boolean } | { failed: string }> {
   const request = asked.get(key);
   const responder = request ? listeners.get(request.tab)?.responder : null;
   if (!request || !responder) return { failed: "the request is no longer standing" };
+  if (!request.respondable) return { failed: "the request takes no answer" };
   request.answering = true;
   say();
   try {

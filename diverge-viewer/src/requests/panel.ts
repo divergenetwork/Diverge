@@ -44,6 +44,10 @@ const NO_IMAGES = new Map<string, string>();
  *    says so. A link in what it says is relative to the daemon the
  *    request came from: its body says which board that is
  *    (`data-board`, the request's tab).
+ * 6. A request that takes no answer (`respondable`) opens the same
+ *    way, with no box to answer in: in its place, a line saying that
+ *    it takes none and stays until whoever made it takes it back.
+ *    It can be read, and put aside with ✕, and nothing else.
  * 5. A `diverge://` link pressed in what a request says closes the
  *    sheet, so that what the link opened is not behind it. The link
  *    is followed as any other is; the request stands, in the list,
@@ -141,7 +145,12 @@ export function requests(): void {
   send.className = "send";
   send.textContent = "Send";
   row.append(text, send);
-  composer.append(row);
+  // Rule 6: what stands where the box would, for a request that takes no answer.
+  const unanswered = document.createElement("p");
+  unanswered.className = "note";
+  unanswered.textContent = "This request takes no answer. It stays until whoever made it takes it back.";
+  unanswered.hidden = true;
+  composer.append(row, unanswered);
   thread.append(body, note, composer);
   sheet.append(sheetHead, thread);
   document.body.append(sheet);
@@ -159,7 +168,7 @@ export function requests(): void {
   });
   const ready = () => {
     const request = standing().find((r) => r.key === shown);
-    send.disabled = !request || request.answering || text.value.trim() === "";
+    send.disabled = !request || !request.respondable || request.answering || text.value.trim() === "";
   };
   const sent = async () => {
     const key = shown;
@@ -200,9 +209,12 @@ export function requests(): void {
     body.replaceChildren(...request.request.map((block) => contentElement(block)));
     note.textContent = "";
     text.value = "";
+    // Rule 6.
+    row.hidden = !request.respondable;
+    unanswered.hidden = request.respondable;
     sheet.hidden = false;
     ready();
-    text.focus();
+    if (request.respondable) text.focus();
     draw();
   };
 

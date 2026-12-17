@@ -118,3 +118,5 @@
   font-size: var(--text-xs);
   min-height: 1.3em;
 }
+/* A request that takes no answer has no box: the row is put away by rule, since its own `display` would show it through `hidden`. */
+.sheet.request-sheet .composer .row[hidden] { display: none; }
