@@ -4,7 +4,7 @@
 
 import { daemon, shared } from "@diverge/sdk";
 import { handle, type Route, relayed } from "../lib/wire";
-import { imageInfo } from "./names";
+import { askImages } from "./names";
 import type { Snapshot } from "./snapshot";
 import type { Watching } from "./watch";
 
@@ -13,6 +13,8 @@ type Image = shared.containers.request.Image;
 
 /** How long, in milliseconds, before a list that ended is opened again. */
 const AGAIN = 5000;
+/** The longest wait, in milliseconds, before an image whose ask failed is asked again. */
+const AGAIN_MOST = 300000;
 
 /** How one list is opened, told apart and read. */
 type Spec<T, F> = {
@@ -46,8 +48,11 @@ const e = daemon.endpoints;
  *    tool's template's, which its list item carries — never another
  *    daemon's tool's, whose image is that daemon's — is asked its name once,
  *    and whether it serves a frontend, the first time it is seen
- *    (`imageInfo`); an answer is one more
- *    change.
+ *    (`askImages`); an answer is one more
+ *    change. An ask that failed — the image's provider restarting,
+ *    no source connected yet — is asked again, first `AGAIN`
+ *    milliseconds later and then twice as long each time, to at most
+ *    `AGAIN_MOST`, until it is answered or `stop`.
  * 5. `changed` is first told once every list has been whole once, and
  *    then after every change, no more than once a frame, so a burst is
  *    one rebuild.
@@ -79,6 +84,8 @@ export function follow(route: Route, changed: (world: Snapshot) => void, event: 
   const names = new Map<string, string>();
   const frontends = new Set<string>();
   const asked = new Set<string>();
+  // Rule 4: how long a digest whose ask failed waits before it is asked again.
+  const waits = new Map<string, number>();
   const waiting: shared.listing.Change<Event>[] = [];
   let frame = 0;
 
@@ -125,13 +132,24 @@ export function follow(route: Route, changed: (world: Snapshot) => void, event: 
     ].filter((image) => !asked.has(image.digest));
     if (images.length === 0) return;
     for (const image of images) asked.add(image.digest);
-    void imageInfo(images, route).then((found) => {
-      if (stopped || found.size === 0) return;
+    void askImages(images, route).then(({ found, failed }) => {
+      if (stopped) return;
       for (const [digest, image] of found) {
         names.set(digest, image.name);
         if (image.frontend) frontends.add(digest);
+        waits.delete(digest);
       }
-      soon();
+      // Rule 4: a failed ask, forgotten after its wait, is asked again by the next rebuild.
+      for (const digest of failed) {
+        const wait = waits.get(digest) ?? AGAIN;
+        waits.set(digest, Math.min(wait * 2, AGAIN_MOST));
+        setTimeout(() => {
+          if (stopped) return;
+          asked.delete(digest);
+          soon();
+        }, wait);
+      }
+      if (found.size > 0) soon();
     });
   };
 
