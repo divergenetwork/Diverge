@@ -50,20 +50,34 @@ pub const MOST_ROWS: i32 = 1000;
 /// The longest a statement runs: rule 1.
 pub const TIMEOUT: &str = "60s";
 
-/// Every open connection, by number.
+/// Every open connection, by number: the session a query takes in turn,
+/// and the way to it, kept beside it so that closing never waits on a
+/// query under way (rule 6).
 #[derive(Default)]
 pub struct Sessions {
     next: AtomicU32,
-    open: Mutex<HashMap<u32, Arc<Mutex<Session>>>>,
+    open: Mutex<HashMap<u32, Open>>,
 }
+
+/// One open connection: its session, and the way to it.
+type Open = (Arc<Mutex<Session>>, execute::Connection);
 
 impl Sessions {
     async fn close_all(&self) {
-        let open: Vec<_> = self.open.lock().await.drain().map(|(_, session)| session).collect();
-        for session in open {
-            session.lock().await.end().await;
+        let open: Vec<_> = self.open.lock().await.drain().map(|(_, (_, connection))| connection).collect();
+        for connection in open {
+            end(&connection).await;
         }
     }
+}
+
+/// Rule 6: `Terminate`, then the session ended. A query under way sees
+/// its connection end, and is answered so (rule 5).
+async fn end(connection: &execute::Connection) {
+    let mut buffer = BytesMut::new();
+    frontend::terminate(&mut buffer);
+    let _ = connection.send(&buffer).await;
+    let _ = connection.close().await;
 }
 
 /// A column of an answer: its name, and its type's.
@@ -165,17 +179,6 @@ impl Session {
                 Message::ErrorResponse(body) => failed = Some(failure(&body).message),
                 _ => {}
             }
-        }
-    }
-
-    /// Rule 6.
-    async fn end(&mut self) {
-        if self.gone.is_none() {
-            let mut buffer = BytesMut::new();
-            frontend::terminate(&mut buffer);
-            let _ = self.connection.send(&buffer).await;
-            let _ = self.connection.close().await;
-            self.gone = Some("the connection was closed".to_string());
         }
     }
 }
@@ -321,14 +324,15 @@ pub async fn compartment_open(app: AppHandle, sessions: Managed<'_, Sessions>, c
     session.send(&buffer).await?;
     session.ready().await?;
     let id = sessions.next.fetch_add(1, Ordering::Relaxed);
-    sessions.open.lock().await.insert(id, Arc::new(Mutex::new(session)));
+    let connection = session.connection.clone();
+    sessions.open.lock().await.insert(id, (Arc::new(Mutex::new(session)), connection));
     Ok(Opened { id })
 }
 
 /// Rules 2 to 5.
 #[tauri::command]
 pub async fn compartment_query(sessions: Managed<'_, Sessions>, id: u32, sql: String) -> Result<Answer, String> {
-    let session = sessions.open.lock().await.get(&id).cloned().ok_or("no such connection")?;
+    let session = sessions.open.lock().await.get(&id).map(|(session, _)| Arc::clone(session)).ok_or("no such connection")?;
     let mut session = session.lock().await;
     let gone = |why: String| Answer { error: Some(Failure { message: why, ..Failure::default() }), gone: true, ..Answer::default() };
     if let Err(why) = session.send(&batch(&sql)?).await {
@@ -350,9 +354,9 @@ pub async fn compartment_query(sessions: Managed<'_, Sessions>, id: u32, sql: St
 /// Rule 6.
 #[tauri::command]
 pub async fn compartment_close(sessions: Managed<'_, Sessions>, id: u32) -> Result<(), String> {
-    let session = sessions.open.lock().await.remove(&id);
-    if let Some(session) = session {
-        session.lock().await.end().await;
+    let open = sessions.open.lock().await.remove(&id);
+    if let Some((_, connection)) = open {
+        end(&connection).await;
     }
     Ok(())
 }
