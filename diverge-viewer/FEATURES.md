@@ -477,8 +477,12 @@ Older entries are loaded 25 at a time as you scroll up.
   joins into one message per turn, and an image breaks it.
 - **Text:** rendered as Markdown. Reasoning is folded away under its
   own heading.
-- **Tool calls:** each is a card, closed until opened, holding its
-  arguments and, once answered, its response.
+- **Tool calls:** each is a card of its own kind, closed until
+  opened: a wrench, dim while the call runs, grey once answered, red
+  when it failed; the tool's name, its server's prefix dimmed; and a
+  line of what was asked and, once answered, what came back. Opened, its
+  arguments and its result. A grey bar down its side sets it apart from
+  commands' cards.
 - **Senders:** user parts are grouped per sender and labelled with who
   sent them (an account, another agent or a tool).
 - **Sections:** commands, errors and notifications each come as a
