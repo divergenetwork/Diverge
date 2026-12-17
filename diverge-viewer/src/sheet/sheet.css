@@ -635,6 +635,60 @@
 .sheet .response[hidden] { display: none; }
 .sheet .args:empty { display: none; }
 
+/* A tool call: a wrench and a grey bar mark it out from the plain cards of commands and reads. The wrench is dim and breathes while the call runs, grey once answered, bad when it failed. Closed, the line says what was asked and what came back; opened, the arguments and the result. */
+.sheet .call.tool { border-left: var(--mark) solid var(--line-strong); }
+.sheet .call.tool .status {
+  display: inline-flex;
+  width: auto;
+  color: var(--text-2);
+}
+.sheet .call.tool .wrench {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sheet .call.tool:not(.done):not(.failed) .status {
+  color: var(--text-3);
+  animation: working 1.2s ease-in-out infinite;
+}
+@keyframes working {
+  50% { opacity: 0.35; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet .call.tool:not(.done):not(.failed) .status { animation: none; }
+}
+.sheet .call.tool.done .status { color: var(--text-2); }
+.sheet .call.tool.failed .status { color: var(--bad); }
+.sheet .call.tool .call-name {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+}
+.sheet .call.tool .server { color: var(--text-3); }
+.sheet .call.tool .asked,
+.sheet .call.tool .answered {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+.sheet .call.tool .asked { flex: 1 1 auto; }
+.sheet .call.tool .answered {
+  flex: 0 1 auto;
+  max-width: 40%;
+}
+.sheet .call.tool[open] .asked,
+.sheet .call.tool[open] .answered { display: none; }
+.sheet .call.tool .args::before { content: "arguments"; }
+.sheet .call.tool .response::before { content: "result"; }
+.sheet .call.command .args::before { content: "request"; }
+
 .sheet .json {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
