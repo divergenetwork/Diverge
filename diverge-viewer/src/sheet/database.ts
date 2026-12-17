@@ -52,6 +52,17 @@ const KINDS: Record<string, string> = { r: "table", p: "table", v: "view", m: "m
 /** Types whose values are numbers, drawn to the right. */
 const NUMBERS = new Set(["int2", "int4", "int8", "float4", "float8", "numeric", "oid"]);
 
+/** Types whose values are text. */
+const TEXTS = new Set(["text", "varchar", "bpchar", "char", "name"]);
+
+/** What kind of value a column's type holds, for its colour: the editor's own for numbers, booleans and strings; else plain. */
+function valueKind(type: string): string {
+  if (NUMBERS.has(type)) return "number";
+  if (type === "bool") return "bool";
+  if (TEXTS.has(type)) return "text";
+  return "other";
+}
+
 /** A name as SQL writes it: quoted, every quote doubled. */
 const quoted = (name: string) => `"${name.replaceAll('"', '""')}"`;
 
@@ -573,7 +584,8 @@ export class DatabasePane {
           cell.textContent = "null";
           return;
         }
-        if (NUMBERS.has(answer.columns[index]?.type ?? "")) cell.className = "number";
+        const kind = valueKind(answer.columns[index]?.type ?? "");
+        cell.className = kind;
         cell.textContent = value;
         if (value.length > 60) cell.title = value.slice(0, 4000);
       });
