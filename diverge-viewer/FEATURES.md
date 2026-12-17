@@ -482,8 +482,10 @@ Older entries are loaded 25 at a time as you scroll up.
 - **Senders:** user parts are grouped per sender and labelled with who
   sent them (an account or another agent).
 - **Sections:** commands, errors and notifications each come as a
-  section: a framed run of one kind, counted at its head, which ends
-  when anything else comes.
+  section: a run of one kind within one stretch of time, with when it
+  began at its head. Anything else drawn, or a quiet of more than five
+  minutes, starts another; a run of the agent starting and stopping
+  does not.
   - **Commands:** every request the agent's container put to the
     daemon, a card each, marked allowed (✓) or refused (✕).
   - **Errors:** on the theme's danger colours, a card each, saying the
@@ -540,7 +542,8 @@ Older entries are loaded 25 at a time as you scroll up.
 ### An account's log
 
 Every request the account put to the daemon, marked allowed or
-refused. An administrator's log is the daemon's own admin log.
+refused, in sections by stretch of time, each with when it began. An
+administrator's log is the daemon's own admin log.
 
 ### Scrolling
 
