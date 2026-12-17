@@ -2,7 +2,7 @@
 
 import type { daemon, shared } from "@diverge/sdk";
 import { agoElement } from "./ago";
-import { type Card, Section, type SectionKind, answer, callCard, commandCard, errorCard } from "./card";
+import { type Card, Section, type SectionKind, answer, argumentsLine, callCard, commandCard, errorCard, toolCallCard } from "./card";
 import { jsonBlock } from "./json";
 import { contentElement } from "./media";
 import { caller } from "./sender";
@@ -66,13 +66,14 @@ export class ToolFold {
     switch (item.type) {
       case "call": {
         // Rules 1 and 2.
-        const card = this.ask(item, item.caller, item.name);
+        const card = this.ask(item, item.caller, toolCallCard(item.name, null));
         card.args.replaceChildren(jsonBlock(item.arguments ?? {}));
+        if (card.asked) card.asked.textContent = argumentsLine(item.arguments ?? {});
         break;
       }
       case "read":
         // Rules 1 and 3.
-        this.ask(item, item.caller, `read · ${item.uri}`);
+        this.ask(item, item.caller, callCard(`read · ${item.uri}`));
         break;
       case "call_result": {
         const content = (item.result.content ?? []) as ({ type: string } & Record<string, unknown>)[];
@@ -142,8 +143,7 @@ export class ToolFold {
   dispose(): void {}
 
   /** Rule 1: an ask's card, in its caller's message. */
-  private ask(item: Item, who: Caller, title: string): Card {
-    const card = callCard(title);
+  private ask(item: Item, who: Caller, card: Card): Card {
     this.cards.set(item.logs_index, card);
     this.join(item, who).append(card.card);
     return card;
