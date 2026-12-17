@@ -556,6 +556,13 @@ export class DatabasePane {
       cell.addEventListener("click", () => this.sortBy(index, column.name));
       head.append(cell);
     });
+    // A last column that takes the width left, so the head and its line run the whole width.
+    const fill = () => {
+      const cell = document.createElement("th");
+      cell.className = "db-fill";
+      return cell;
+    };
+    head.append(fill());
     const body = table.createTBody();
     for (const row of rows) {
       const line = body.insertRow();
@@ -570,6 +577,7 @@ export class DatabasePane {
         cell.textContent = value;
         if (value.length > 60) cell.title = value.slice(0, 4000);
       });
+      line.insertCell().className = "db-fill";
     }
     // The rows scroll; the pager stays under them.
     const rowsArea = document.createElement("div");
