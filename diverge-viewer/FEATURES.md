@@ -484,14 +484,18 @@ image's (**db · image**). A tab shows for each that exists.
 - **The tree** shows every schema but Postgres's own, each opening to its
   tables and views with their estimated rows, each opening to its columns
   with their types. **refresh** reads it again. Pressing a table's name
-  runs its first 100 rows.
+  runs its first 100 rows, each long value cut to 2000 characters in the
+  database, before it is sent (the query says so; `SELECT *` has them
+  whole): a value can be megabytes.
 - **The editor** is CodeMirror, SQL in Postgres's dialect, completing
   the tree's schemas, tables and columns. **Ctrl+Enter** or **Run** runs
   what is selected, or else all of it, as one statement.
 - **The answer** is a table: each column's name over its type, NULL a dim
   `null`, numbers to the right; the command, how many rows and how long it
   took above it; at most the first 1000 rows. An error is the database's
-  own words, and puts the cursor where it points.
+  own words, and puts the cursor where it points. A value over 100,000
+  characters is cut, and says so. A query asked for while one runs runs
+  next.
 - **Read-only:** every statement runs in a read-only transaction that is
   then rolled back, so nothing is ever changed. A statement runs for at
   most 60 seconds; **Stop** ends one sooner.
