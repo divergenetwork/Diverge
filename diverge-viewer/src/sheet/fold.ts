@@ -2,13 +2,37 @@
 
 import type { daemon } from "@diverge/sdk";
 import { agoElement } from "./ago";
-import { type Card, answer, callCard } from "./card";
+import { type Card, Section, type SectionKind, answer, callCard, commandCard, errorCard, notificationRow } from "./card";
 import { jsonBlock } from "./json";
 import { audioElement, contentElement, imageElement, resourceElement, textElement } from "./media";
 import { sender } from "./sender";
 
 type Item = daemon.agent_log.ItemWrapper;
 type Creator = daemon.creator.Creator;
+
+/** A user part, loosely: its type, its inbox key, and its members. */
+type Part = { type: string; key: string } & Record<string, unknown>;
+
+/** A user part other than its text, drawn: an image, a sound, a resource, or else its JSON. */
+function partElement(part: Part): HTMLElement {
+  const str = (key: string) => (typeof part[key] === "string" ? (part[key] as string) : "");
+  switch (part.type) {
+    case "user_text_content":
+      return textElement(str("text"));
+    case "user_image_content":
+      return imageElement(str("data"), str("mimeType"));
+    case "user_audio_content":
+      return audioElement(str("data"), str("mimeType"));
+    case "user_resource": {
+      const r = (part.resource ?? {}) as Record<string, unknown>;
+      return typeof r.text === "string" ? textElement(r.text) : resourceElement(String(r.uri ?? "resource"));
+    }
+    case "user_resource_link":
+      return resourceElement(`${str("name")} — ${str("uri")}`);
+    default:
+      return jsonBlock(part);
+  }
+}
 
 /** What a run of text is: the agent's words, its reasoning, or its refusal. */
 type TextKind = "text" | "reasoning" | "refusal";
@@ -50,14 +74,23 @@ type Open = { role: string; blocks: HTMLElement };
  *    user message from the same sender; its label is the sender
  *    (`sender`), never "user". Within it, text and media follow rule
  *    2's text rules, and the texts of two different messages are
- *    kept a blank line apart.
- * 5. A run's `deployed` and `undeployed` close the open message; an
- *    `undeployed` with a reason — the run ended unexpectedly — is a red
- *    message of its own showing why and whether it was interrupted,
- *    and any other draws nothing. `active` and `inactive` draw nothing
+ *    kept a blank line apart. A part a tool sent is a notification
+ *    (rule 8), not a user message.
+ * 5. A run's `deployed` and an `undeployed` with no reason close the
+ *    open message and draw nothing; an `undeployed` with a reason —
+ *    the run ended unexpectedly — is an error (rule 8) saying why and
+ *    whether it was interrupted. `active` and `inactive` draw nothing
  *    and close nothing: they only light and dim the sheet's live dot.
- *    An error is a red message of its own showing its JSON; a
- *    notification a message of its own.
+ * 8. Commands, errors and notifications are sections (`Section`):
+ *    consecutive items of one kind are one framed run, counted at its
+ *    head, and anything else closes it.
+ *    - A command — a request the agent put to the daemon — is a card
+ *      titled by its path over its request, ✓ when the daemon let it
+ *      through, ✕ and red when it refused.
+ *    - An error is a card saying it in words, closed; opened, its JSON.
+ *    - A notification is a row naming who it is from: a message a tool
+ *      sent the agent, one row a message, its parts drawn as rule 4
+ *      draws a user's; or the agent loop's own, red when fatal.
  * 6. A chunk made inside a tool call is drawn as if it were not.
  * 7. Growing blocks are drawn again at most once an animation frame,
  *    only those that grew.
@@ -65,6 +98,9 @@ type Open = { role: string; blocks: HTMLElement };
 export class Fold {
   private open: Open | null = null;
   private text: { kind: TextKind; block: Growing; key: string | null } | null = null;
+  /** Rule 8: the open section, and the notification row its next part from the same message joins. */
+  private section: Section | null = null;
+  private notice: { key: string; body: HTMLElement; text: { buffer: string; el: HTMLElement } | null } | null = null;
   private readonly calls = new Map<string, Call>();
   private readonly names = new Map<string, string>();
   private readonly dirty = new Set<Growing>();
@@ -79,7 +115,11 @@ export class Fold {
   /** One item of the log, in order. */
   push(item: Item): void {
     // A user part is the one item with a sender and an inbox key; a tool response's loose members are never one.
-    if ("sender" in item && "key" in item && item.type.startsWith("user_")) return this.user(item, item.sender as Creator);
+    if ("sender" in item && "key" in item && item.type.startsWith("user_")) {
+      const creator = item.sender as Creator;
+      // Rule 8: what a tool sends the agent is a notification.
+      return creator.type === "tool" ? this.notification(item, creator) : this.user(item, creator);
+    }
     switch (item.type) {
       case "assistant_text_content":
       case "assistant_reasoning":
@@ -123,15 +163,10 @@ export class Fold {
         this.close();
         break;
       case "undeployed":
-        // Rule 5.
-        this.close();
+        // Rules 5 and 8.
         this.active(false);
-        if (item.reason !== undefined) {
-          this.ensure("error", "stopped", "error", item.created);
-          this.place(jsonBlock({ reason: item.reason, interrupted: item.interrupted }));
-          this.open?.blocks.parentElement?.classList.add("failed");
-          this.close();
-        }
+        if (item.reason !== undefined) this.inSection("errors", item.created).add(errorCard("stopped", { reason: item.reason, interrupted: item.interrupted }));
+        else this.close();
         break;
       case "active":
       case "inactive":
@@ -139,18 +174,21 @@ export class Fold {
         this.active(item.type === "active");
         break;
       case "error":
-        this.close();
-        this.ensure("error", "error", "error", item.created);
-        this.place(jsonBlock(item.error));
-        this.open?.blocks.parentElement?.classList.add("failed");
-        this.close();
+        // Rule 8.
+        this.inSection("errors", item.created).add(errorCard("error", item.error));
         break;
-      case "notification":
-        this.close();
-        this.ensure("notification", item.is_fatal ? "fatal notification" : "notification", "tool", item.created);
-        this.place(jsonBlock(item.message));
-        this.close();
+      case "command":
+        // Rule 8.
+        this.inSection("commands", item.created).add(commandCard(item));
         break;
+      case "notification": {
+        // Rule 8: the agent loop's own.
+        const { row, body } = notificationRow("agent loop", item.is_fatal);
+        body.append(typeof item.message === "string" ? textElement(item.message) : jsonBlock(item.message));
+        this.inSection("notifications", item.created).add(row);
+        this.notice = null;
+        break;
+      }
       default:
         // Rule 4's parts never come without a sender; anything else is shown as it is.
         this.close();
@@ -173,29 +211,44 @@ export class Fold {
   private user(item: Item, creator: Creator): void {
     const from = sender(creator, this.images);
     this.ensure(`user:${from.key}`, from.label, from.tone, item.created);
-    const part = item as unknown as { type: string; key: string } & Record<string, unknown>;
-    const str = (key: string) => (typeof part[key] === "string" ? (part[key] as string) : "");
-    switch (part.type) {
-      case "user_text_content":
-        this.appendText("text", str("text"), part.key);
-        break;
-      case "user_image_content":
-        this.place(imageElement(str("data"), str("mimeType")));
-        break;
-      case "user_audio_content":
-        this.place(audioElement(str("data"), str("mimeType")));
-        break;
-      case "user_resource": {
-        const r = (part.resource ?? {}) as Record<string, unknown>;
-        this.place(typeof r.text === "string" ? textElement(r.text) : resourceElement(String(r.uri ?? "resource")));
-        break;
-      }
-      case "user_resource_link":
-        this.place(resourceElement(`${str("name")} — ${str("uri")}`));
-        break;
-      default:
-        this.place(jsonBlock(part));
+    const part = item as unknown as Part;
+    if (part.type === "user_text_content") this.appendText("text", typeof part.text === "string" ? part.text : "", part.key);
+    else this.place(partElement(part));
+  }
+
+  /** Rule 8: a tool's message to the agent, one row a message, in the notifications' section. */
+  private notification(item: Item, creator: Creator): void {
+    const section = this.inSection("notifications", item.created);
+    const part = item as unknown as Part;
+    if (this.notice?.key !== part.key) {
+      const { row, body } = notificationRow(sender(creator, this.images).label);
+      section.add(row);
+      this.notice = { key: part.key, body, text: null };
     }
+    const notice = this.notice;
+    if (part.type === "user_text_content" && typeof part.text === "string") {
+      // The text of one message, its parts added together, drawn as one.
+      if (notice.text === null) {
+        notice.text = { buffer: "", el: document.createElement("div") };
+        notice.body.append(notice.text.el);
+      }
+      notice.text.buffer += part.text;
+      notice.text.el.replaceChildren(textElement(notice.text.buffer));
+    } else {
+      notice.text = null;
+      notice.body.append(partElement(part));
+    }
+  }
+
+  /** Rule 8: the open section if it is of `kind`, else a new one, closing whatever was open. */
+  private inSection(kind: SectionKind, created: string): Section {
+    const role = `section:${kind}`;
+    if (this.open?.role === role && this.section) return this.section;
+    this.close();
+    const section = new Section(this.body, kind, created);
+    this.open = { role, blocks: section.blocks };
+    this.section = section;
+    return section;
   }
 
   /** Rule 1: the open message if its role is `role`, else a new one with its label. */
@@ -220,6 +273,8 @@ export class Fold {
   private close(): void {
     this.open = null;
     this.text = null;
+    this.section = null;
+    this.notice = null;
   }
 
   /** Put a finished block in the open message, ending its text block (rule 2). */
