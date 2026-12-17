@@ -538,6 +538,15 @@
 .sheet .db-results {
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+/* The rows scroll; the pager under them stays. */
+.sheet .db-rows {
+  flex: 1;
+  min-height: 0;
   overflow: auto;
   scrollbar-width: thin;
 }
@@ -561,6 +570,7 @@
 :root:not([data-input="keys"]) .sheet .db-results th:hover { background: var(--surface-3); color: var(--text); }
 .sheet .db-pager {
   display: flex;
+  justify-content: flex-end;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-1) var(--space-2);
