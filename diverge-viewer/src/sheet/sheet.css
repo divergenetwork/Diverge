@@ -550,11 +550,16 @@
   overflow: auto;
   scrollbar-width: thin;
 }
+/* Separate borders, none apart, so the head's line stays with it as it sticks; at least the whole width, the last column taking what is
+   left, so the head and its line run all the way across. */
 .sheet .db-results table {
-  border-collapse: collapse;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
   font-family: var(--font-mono);
   font-size: var(--text-mono);
 }
+.sheet .db-results .db-fill { width: 100%; cursor: default; }
 .sheet .db-results th {
   position: sticky;
   top: 0;
@@ -567,7 +572,7 @@
 .sheet .db-results th .db-type { display: block; margin: 0; }
 /* A column's head sorts by it; the pager turns the pages. */
 .sheet .db-results th { cursor: pointer; }
-:root:not([data-input="keys"]) .sheet .db-results th:hover { background: var(--surface-3); color: var(--text); }
+:root:not([data-input="keys"]) .sheet .db-results th:not(.db-fill):hover { background: var(--surface-3); color: var(--text); }
 .sheet .db-pager {
   display: flex;
   justify-content: flex-end;
