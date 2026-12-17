@@ -480,8 +480,20 @@ Older entries are loaded 25 at a time as you scroll up.
 - **Tool calls:** each is a card, closed until opened, holding its
   arguments and, once answered, its response.
 - **Senders:** user parts are grouped per sender and labelled with who
-  sent them (an account, another agent or a tool).
-- **Errors:** errors and refusals are shown in red.
+  sent them (an account or another agent).
+- **Sections:** commands, errors and notifications each come as a
+  section: a framed run of one kind, counted at its head, which ends
+  when anything else comes.
+  - **Commands:** every request the agent's container put to the
+    daemon, a card each, marked allowed (✓) or refused (✕).
+  - **Errors:** on the theme's danger colours, a card each, saying the
+    error in a line; opened, the whole of it. A run that ended
+    unexpectedly is one too.
+  - **Notifications:** on the theme's note colour, a row each: a
+    message a tool sent the agent, such as a chat tool's "you have
+    unread messages", labelled with the tool; or the agent loop's own,
+    red when fatal.
+- **Refusals:** the model's refusals are shown in red.
 - **Structured decisions:** a decision put to the agent and the
   agent's answers each show as a plain card of their contents, with
   the id the log gave them. The world sends chat only; it has no way
@@ -522,7 +534,8 @@ Older entries are loaded 25 at a time as you scroll up.
 - **Notifications:** shown under the caller whose session they arrived
   on.
 - **Commands:** every request the tool's own container put to the
-  daemon, marked allowed or refused.
+  daemon, marked allowed or refused, as a section.
+- **Errors:** as a section on the danger colours, as an agent's are.
 
 ### An account's log
 
