@@ -119,16 +119,27 @@ export function errorCard(label: string, error: unknown): HTMLElement {
   return card.card;
 }
 
-/** A notification's row: who it is from, and a place for what it says. */
-export function notificationRow(from: string, bad = false): { row: HTMLElement; body: HTMLElement } {
-  const row = document.createElement("div");
-  // Not `notice`: that is the window's own line (`lib/notice.ts`), drawn over everything.
-  row.className = bad ? "log-notice bad" : "log-notice";
-  const who = document.createElement("span");
-  who.className = "from";
-  who.textContent = from;
+/** A notification's card: who it is from and its first line, closed; opened, the whole of it. */
+export type NotificationCard = { card: HTMLElement; body: HTMLElement; summarize: (said: string) => void };
+
+/** A notification's card, closed until opened: `from` and the first line of what it says, over all of it. */
+export function notificationCard(from: string, bad = false): NotificationCard {
+  const card = document.createElement("details");
+  card.className = bad ? "call notification failed" : "call notification";
+  const head = document.createElement("summary");
+  const status = document.createElement("span");
+  status.className = "status";
+  status.textContent = bad ? "!" : "•";
+  const name = document.createElement("span");
+  name.className = "call-name";
+  name.textContent = from;
+  head.append(status, name);
   const body = document.createElement("div");
   body.className = "said";
-  row.append(who, body);
-  return { row, body };
+  card.append(head, body);
+  const summarize = (said: string) => {
+    const first = said.split("\n").find((line) => line.trim() !== "" && !/^<[^>]+>$/.test(line.trim()));
+    name.textContent = first === undefined ? from : `${from} · ${first.trim()}`;
+  };
+  return { card, body, summarize };
 }
