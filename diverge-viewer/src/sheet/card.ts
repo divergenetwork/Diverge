@@ -5,8 +5,83 @@
 import { agoElement } from "./ago";
 import { jsonBlock } from "./json";
 
-/** A card's parts: the card, its mark, what was asked, and where the answer goes. */
-export type Card = { card: HTMLElement; status: HTMLElement; args: HTMLElement; response: HTMLElement };
+/**
+ * A card's parts: the card, its mark, what was asked, and where the
+ * answer goes; a tool call's also its closed line's previews of what
+ * was asked and what came back.
+ */
+export type Card = { card: HTMLElement; status: HTMLElement; args: HTMLElement; response: HTMLElement; asked?: HTMLElement; answered?: HTMLElement };
+
+/** A wrench, in the words' colour: a tool call's mark. */
+function wrench(): SVGSVGElement {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add("wrench");
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z");
+  svg.append(path);
+  return svg;
+}
+
+/** One line of what something says, cut to `most` characters. */
+function line(text: string, most = 120): string {
+  const one = text.replace(/\s+/g, " ").trim();
+  return one.length > most ? `${one.slice(0, most - 1)}…` : one;
+}
+
+/** What was asked, in a line: each member and its value, or the value itself. */
+export function argumentsLine(parsed: unknown): string {
+  if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
+    return line(Object.entries(parsed as Record<string, unknown>).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join(" · "));
+  }
+  return line(JSON.stringify(parsed) ?? "");
+}
+
+/**
+ * A tool call's card, closed until opened: a wrench — dim while it
+ * runs, then done or failed — the tool's name, its prefix (the server's
+ * own name) dimmed where it has one, and a line of what was asked and,
+ * once answered, of what came back; opened, the arguments and the
+ * result.
+ */
+export function toolCallCard(name: string, prefix: string | null): Card {
+  const card = document.createElement("details");
+  card.className = "call tool";
+  const head = document.createElement("summary");
+  const status = document.createElement("span");
+  status.className = "status";
+  status.append(wrench());
+  const title = document.createElement("span");
+  title.className = "call-name";
+  if (prefix !== null && name.startsWith(prefix)) {
+    const server = document.createElement("span");
+    server.className = "server";
+    server.textContent = prefix;
+    title.append(server, name.slice(prefix.length));
+  } else {
+    title.textContent = name;
+  }
+  const asked = document.createElement("span");
+  asked.className = "asked";
+  const answered = document.createElement("span");
+  answered.className = "answered";
+  head.append(status, title, asked, answered);
+  const args = document.createElement("div");
+  args.className = "args";
+  const response = document.createElement("div");
+  response.className = "response";
+  response.hidden = true;
+  card.append(head, args, response);
+  return { card, status, args, response, asked, answered };
+}
+
+/** The prefix of a tool name an agent sees, `<server>_`: up to its first `_`, or none. */
+export function serverPrefix(name: string): string | null {
+  const at = name.indexOf("_");
+  return at > 0 && at < name.length - 1 ? name.slice(0, at + 1) : null;
+}
 
 /**
  * A card, closed until opened: its mark — pending until answered — and
@@ -32,11 +107,16 @@ export function callCard(title: string): Card {
   return { card, status, args, response };
 }
 
-/** The answer drawn into its card, marked done, or failed and red. */
+/** The answer drawn into its card, marked done, or failed and red; a tool call keeps its wrench, and says the answer's first line closed. */
 export function answer(card: Card, drawn: HTMLElement[], failed: boolean): void {
   card.response.replaceChildren(...drawn);
   card.response.hidden = false;
-  card.status.textContent = failed ? "✕" : "✓";
+  if (card.answered) {
+    const said = drawn.map((el) => el.textContent ?? "").join(" ");
+    card.answered.textContent = said.trim() === "" ? "" : `→ ${line(said, 80)}`;
+  } else {
+    card.status.textContent = failed ? "✕" : "✓";
+  }
   card.card.classList.toggle("failed", failed);
   card.card.classList.toggle("done", !failed);
 }
@@ -93,6 +173,7 @@ export type Command = { path: string; request: unknown; allowed: boolean };
 /** A command's card: its path over its request, marked ✓ when let through, ✕ and red when refused. */
 export function commandCard(command: Command): HTMLElement {
   const card = callCard(command.path);
+  card.card.classList.add("command");
   card.args.replaceChildren(jsonBlock(command.request));
   card.status.textContent = command.allowed ? "✓" : "✕";
   card.card.classList.toggle("failed", !command.allowed);
