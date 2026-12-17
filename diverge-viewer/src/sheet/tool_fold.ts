@@ -2,7 +2,7 @@
 
 import type { daemon, shared } from "@diverge/sdk";
 import { agoElement } from "./ago";
-import { type Card, answer, callCard } from "./card";
+import { type Card, Section, type SectionKind, answer, callCard, commandCard } from "./card";
 import { jsonBlock } from "./json";
 import { contentElement } from "./media";
 import { caller } from "./sender";
@@ -10,8 +10,8 @@ import { caller } from "./sender";
 type Item = daemon.tool_log.ItemWrapper | daemon.command_log.ItemWrapper;
 type Caller = shared.mcp.attestation.Caller;
 
-/** The message being added to: whose asks it holds, as a key, and where its blocks go. */
-type Open = { key: string; blocks: HTMLElement };
+/** The message being added to: whose asks it holds, as a key, and where its blocks go; a section's, its section. */
+type Open = { key: string; blocks: HTMLElement; section?: Section };
 
 /**
  * The log of one tool, drawn into `body` as messages.
@@ -48,9 +48,6 @@ type Open = { key: string; blocks: HTMLElement };
  *    labelled "commands"; a command closes a caller's run and a call
  *    closes the commands' run, as rule 1 says of callers.
  */
-/** The key of the commands' run (rule 8): no caller's key is it. */
-const COMMANDS = "commands";
-
 export class ToolFold {
   private open: Open | null = null;
   private readonly cards = new Map<number, Card>();
@@ -108,17 +105,10 @@ export class ToolFold {
       case "error":
         this.alone(item, "error", "error", jsonBlock(item.error), true);
         break;
-      case "command": {
+      case "command":
         // Rule 8.
-        if (this.open?.key !== COMMANDS) this.open = { key: COMMANDS, blocks: this.message("commands", "account", item.created) };
-        const card = callCard(item.path);
-        card.args.replaceChildren(jsonBlock(item.request));
-        card.status.textContent = item.allowed ? "✓" : "✕";
-        card.card.classList.toggle("failed", !item.allowed);
-        card.card.classList.toggle("done", item.allowed);
-        this.open.blocks.append(card.card);
+        this.section("commands", item.created).add(commandCard(item));
         break;
-      }
       case "active":
       case "inactive":
         // Rule 6.
@@ -152,6 +142,14 @@ export class ToolFold {
     this.cards.set(item.logs_index, card);
     this.join(item, who).append(card.card);
     return card;
+  }
+
+  /** Rule 8: the open section if it is of `kind`, else a new one. */
+  private section(kind: SectionKind, created: string): Section {
+    if (this.open?.section?.kind === kind) return this.open.section;
+    const section = new Section(this.body, kind, created);
+    this.open = { key: `section:${kind}`, blocks: section.blocks, section };
+    return section;
   }
 
   /** Rule 1: the open message if it is `who`'s, else a new one; where its blocks go. */
