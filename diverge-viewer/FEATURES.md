@@ -490,7 +490,8 @@ Older entries are loaded 25 at a time as you scroll up.
   minutes, starts another; a run of the agent starting and stopping
   does not.
   - **Commands:** every request the agent's container put to the
-    daemon, a card each, marked allowed (✓) or refused (✕).
+    daemon, a card each with a prompt (`>_`): grey when the daemon let
+    it through, red when it refused.
   - **Errors:** on the theme's danger colours, a card each, saying the
     error in a line; opened, the whole of it. A run that ended
     unexpectedly is one too.
