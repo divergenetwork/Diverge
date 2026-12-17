@@ -491,8 +491,8 @@ Older entries are loaded 25 at a time as you scroll up.
   - **Errors:** on the theme's danger colours, a card each, saying the
     error in a line; opened, the whole of it. A run that ended
     unexpectedly is one too.
-  - **Notifications:** the agent loop's own word on its run, on the
-    theme's note colour, a card each, closed until opened, showing its
+  - **Notifications:** the agent loop's own word on its run, in the
+    theme's yellow, a card each, closed until opened, showing its
     first line; red when fatal.
 - **Refusals:** the model's refusals are shown in red.
 - **Structured decisions:** a decision put to the agent and the
