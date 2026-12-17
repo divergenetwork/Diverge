@@ -20,8 +20,8 @@ export type Sender = { key: string; label: string; tone: "account" | "agent" | "
  * The sender of a user part the log gives none for: a part the run
  * streamed that is of no message sent through the daemon, so nobody
  * is on record as having sent it. Every such part is the one sender,
- * drawn as an account's message is and labelled `anonymous`, in
- * italics: the word is the sheet's, and no sender's name.
+ * drawn as an account's message is and labelled `anonymous`, quiet
+ * and in italics: the word is the sheet's, and no sender's name.
  */
 export const anonymous: Sender = { key: "anonymous", label: "anonymous", tone: "account", anonymous: true };
 
