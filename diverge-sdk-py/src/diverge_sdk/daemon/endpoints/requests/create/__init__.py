@@ -28,7 +28,8 @@ The rules:
    and no listener is named twice. A listener is judged as it is sent
    the request, by the caller's grants as they were at the create: one
    it is not made of, or the grants do not reach, is sent nothing.
-6. **Answered.** The first listener whose answer the daemon takes ends
+6. **Answered**, where it takes an answer: the request's `respondable`
+   is `True`. The first listener whose answer the daemon takes ends
    the request: `Responded`, the answer and who gave it, then the
    finish. Every other listener it was sent to is told it is
    withdrawn.
@@ -36,6 +37,11 @@ The rules:
    withdraws the request from every listener it was sent to, and the
    scope finishes with no answer. A request nobody answers is waited
    on for as long as its scope is open: the daemon sets no time on it.
+8. **One that takes no answer ends only by rule 7.** A request whose
+   `respondable` is `False` is created and delivered as any other, by
+   rules 1 to 5. No listener's answer to it is taken, so there is
+   never a `Responded`: its stream is `Created`, its `Delivered`s, and
+   the finish that follows the caller taking it back.
 
 Split by who SENDS, as everywhere else: the request, the channel and
 the executor are in `client`; the answers in `server`."""

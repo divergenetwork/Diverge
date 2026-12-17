@@ -6,7 +6,8 @@ The rules:
 
 1. **What is heard.** Every request whose creator addressed the caller
    and may ask it: each is one `Request` on the main stream, with its
-   id, its content as the creator wrote it, and who the creator is.
+   id, its content as the creator wrote it, whether it takes an
+   answer, and who the creator is.
    The ones pending when the scope opens come first, in no order of
    their own; each later one as it is created, or as the caller comes
    to be addressed by it.
@@ -21,7 +22,9 @@ The rules:
    that channel with exactly one `Delivery`: `Delivered`, the answer
    was taken and is the request's; or `NotDelivered`, it was not — the
    request was answered or withdrawn first, was never sent to this
-   listener, or is none there is. Then the finish.
+   listener, takes no answer, or is none there is. Then the finish. An
+   answer to a request that takes none is always `NotDelivered`, and
+   the request stands as it did.
 4. **One listen for each party.** An account, an agent and a tool has
    at most one listen open on the daemon, on whatever connection. A
    second is answered `AlreadyOpen`, alone, and the first is not
