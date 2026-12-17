@@ -11,6 +11,8 @@ export const Asked = z.object({
   id: RequestId,
   /** The request: content blocks, as its creator wrote them. The daemon reads none of it. */
   request: z.array(ContentBlockSchema),
+  /** Whether the request takes an answer, as its creator said at its create. `false`: an answer the listener gives is not delivered, and the request stands until it is withdrawn. The daemon always says it. It is read as absent here, and not refused, from a daemon made before requests said it: every request of such a daemon takes an answer, so absent is read as `true`. */
+  respondable: z.boolean().optional(),
   /** Who made the request: an account, by its identity, or an agent or a tool, as the daemon names a party. Whom an answer goes to. */
   from: Creator,
 });

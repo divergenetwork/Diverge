@@ -13,7 +13,7 @@ import { DecodeError, splitTag } from "../../../../../../wire/decode.js";
  *   was sent to is told it is withdrawn, and this one is not.
  * - `not_delivered`: the answer was not taken, and changes nothing:
  *   the request was answered by another listener, was withdrawn, was
- *   never sent to this listener, or is none there is.
+ *   never sent to this listener, takes no answer, or is none there is.
  */
 export const Frame = z.enum(["delivered", "not_delivered"]);
 export type Frame = z.infer<typeof Frame>;

@@ -4,7 +4,9 @@
 // `listen`s is sent it; the first answer the daemon takes is the
 // request's, and every other listener it was sent to is told it is
 // withdrawn. A request lives with its creator's scope and is kept
-// nowhere else.
+// nowhere else. Its creator says whether it takes an answer
+// (`respondable`): one that takes none is sent as any other, answered
+// by nobody, and ended only by its creator taking it back.
 
 export * from "./id.js";
 export * as create from "./create/index.js";
