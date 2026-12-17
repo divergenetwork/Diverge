@@ -40,6 +40,27 @@ const NUMBERS = new Set(["int2", "int4", "int8", "float4", "float8", "numeric", 
 /** A name as SQL writes it: quoted, every quote doubled. */
 const quoted = (name: string) => `"${name.replaceAll('"', '""')}"`;
 
+/** The most characters of a value a table's preview asks for: a value can be megabytes, and every byte crosses the daemon. */
+const PREVIEW_CHARS = 2000;
+
+/** Types short by nature, previewed whole. */
+const SHORT = new Set(["boolean", "smallint", "integer", "bigint", "real", "double precision", "numeric", "oid", "date", "uuid", "interval"]);
+
+/**
+ * A relation's first 100 rows, each long value cut to `PREVIEW_CHARS`
+ * in the database, before it is sent: what pressing its name runs. The
+ * comment says how to have them whole.
+ */
+function preview(schema: string, relation: Relation): string {
+  const short = (type: string) => SHORT.has(type) || type.startsWith("timestamp") || type.startsWith("time ") || type.startsWith("character(") || type.startsWith("numeric(");
+  const cut = relation.columns.filter(([, type]) => !short(type));
+  if (cut.length === 0) return `SELECT * FROM ${quoted(schema)}.${quoted(relation.name)} LIMIT 100`;
+  const columns = relation.columns.map(([name, type]) => (short(type) ? quoted(name) : `left(${quoted(name)}::text, ${PREVIEW_CHARS}) AS ${quoted(name)}`));
+  return `-- Long values are cut to ${PREVIEW_CHARS} characters; SELECT * has them whole.
+SELECT ${columns.join(", ")}
+FROM ${quoted(schema)}.${quoted(relation.name)} LIMIT 100`;
+}
+
 /** What a compartment is shared by, said once at the head. */
 function sharedBy(listed: Listed): string {
   switch (scopeOf(listed.compartment)) {
@@ -91,7 +112,9 @@ const colours = HighlightStyle.define([
  * 2. The tree, read at once and again on "refresh", is every schema but
  *    Postgres's own, each opening to its tables and views with their
  *    estimated rows, each opening to its columns with their types.
- *    Pressing a relation's name runs its first 100 rows.
+ *    Pressing a relation's name runs its first 100 rows, every long
+ *    value cut in the database to `PREVIEW_CHARS` (`preview`): a value
+ *    can be megabytes, and the connection carries a few a second.
  * 3. The editor is CodeMirror's, SQL in Postgres's dialect, completing
  *    the tree's schemas, relations and columns. Ctrl+Enter, or Run,
  *    runs what is selected, or else all of it, as one statement.
@@ -113,6 +136,8 @@ export class DatabasePane {
   private disposed = false;
   private deleted = false;
   private running = false;
+  /** Rule 4: what was asked for while a query ran, to run next. */
+  private queued: { text: string; offset: number } | null = null;
   private readonly state: HTMLElement;
   private readonly tree: HTMLElement;
   private readonly editor: EditorView;
@@ -343,7 +368,7 @@ export class DatabasePane {
     name.title = `${relation.kind}: run its first 100 rows`;
     name.addEventListener("click", (event) => {
       event.preventDefault();
-      const text = `SELECT * FROM ${quoted(schema)}.${quoted(relation.name)} LIMIT 100`;
+      const text = preview(schema, relation);
       this.editor.dispatch({ changes: { from: 0, to: this.editor.state.doc.length, insert: text } });
       void this.runText(text, 0);
     });
@@ -378,9 +403,12 @@ export class DatabasePane {
 
   /** Rules 4 and 5: `text`, which begins at `offset` in the editor. */
   private async runText(text: string, offset: number): Promise<void> {
-    if (this.running || text.trim() === "") return;
-    if (this.id === null) await this.connect();
-    if (this.id === null) return;
+    if (text.trim() === "") return;
+    // One at a time: one asked for meanwhile runs next, the last asked for alone.
+    if (this.running) {
+      this.queued = { text, offset };
+      return;
+    }
     this.running = true;
     this.run.disabled = true;
     this.stop.hidden = false;
@@ -388,8 +416,13 @@ export class DatabasePane {
     this.status.classList.remove("bad");
     const began = performance.now();
     try {
+      if (this.id === null) await this.connect();
       const answer = await this.query(text);
-      if (!answer) return;
+      if (!answer) {
+        this.status.textContent = "Not connected: reconnect, then run it again.";
+        this.status.classList.add("bad");
+        return;
+      }
       const took = Math.round(performance.now() - began);
       if (answer.error) {
         this.fail(answer.error, offset, answer.gone);
@@ -406,6 +439,9 @@ export class DatabasePane {
       this.running = false;
       this.run.disabled = this.id === null;
       this.stop.hidden = true;
+      const next = this.queued;
+      this.queued = null;
+      if (next) void this.runText(next.text, next.offset);
     }
   }
 
