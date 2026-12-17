@@ -138,8 +138,9 @@ const colours = HighlightStyle.define([
  *    runs what is selected, or else all of it, as one statement.
  * 4. The answer is a table: each column's name over its type, rows as
  *    the database writes them, NULL a dim `null`,
- *    numbers to the right; above it, the command and how long it took,
- *    and the rows the page shows. It shows `PAGE` rows a page. A
+ *    numbers to the right; above it, the command and how long it took;
+ *    under it, at its right, the rows the page shows and the pager,
+ *    which stays put while the rows scroll. It shows `PAGE` rows a page. A
  *    relation browsed (pressed in the tree) is paged and sorted in the
  *    database — each page, and each sort, a query of its own — so every
  *    page is in order; any other answer, its rows all read (at most
@@ -570,7 +571,11 @@ export class DatabasePane {
         if (value.length > 60) cell.title = value.slice(0, 4000);
       });
     }
-    this.results.replaceChildren(pager, table);
+    // The rows scroll; the pager stays under them.
+    const rowsArea = document.createElement("div");
+    rowsArea.className = "db-rows";
+    rowsArea.append(table);
+    this.results.replaceChildren(rowsArea, pager);
   }
 
   /** Rule 4: the answer's rows, sorted here as the sort says; numbers as numbers, NULL last. */
