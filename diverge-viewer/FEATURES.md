@@ -333,6 +333,9 @@ The keys are not printed.
 - **Click a request** to open it along the bottom: what it says, and a
   box to answer in. Enter sends. The sheet says whether your answer was
   taken, or that someone else answered first.
+- **A `diverge://` link in a request** closes the request's sheet as it
+  opens what it points to, so that is not left behind the sheet. The
+  request stays in the list, to open again and answer.
 - **✕ on a row** puts it aside without answering. A request answered
   elsewhere or cancelled leaves the list by itself.
 - Drag the card by its header; fold it with the button. Where it

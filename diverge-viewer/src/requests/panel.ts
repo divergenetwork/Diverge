@@ -44,6 +44,11 @@ const NO_IMAGES = new Map<string, string>();
  *    says so. A link in what it says is relative to the daemon the
  *    request came from: its body says which board that is
  *    (`data-board`, the request's tab).
+ * 5. A `diverge://` link pressed in what a request says closes the
+ *    sheet, so that what the link opened is not behind it. The link
+ *    is followed as any other is; the request stands, in the list,
+ *    to be opened again and answered. A web address, which the
+ *    person's own browser opens, closes nothing.
  */
 export function requests(): void {
   const was = kept<Partial<Stood>>("requests");
@@ -148,6 +153,10 @@ export function requests(): void {
     draw();
   };
   exit.addEventListener("click", close);
+  // Rule 5. The link itself is followed by the page's own listener (`lib/links`), which this click reaches after.
+  body.addEventListener("click", (event) => {
+    if (event.target instanceof Element && event.target.closest("[data-diverge]") !== null) close();
+  });
   const ready = () => {
     const request = standing().find((r) => r.key === shown);
     send.disabled = !request || request.answering || text.value.trim() === "";
