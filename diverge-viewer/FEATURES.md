@@ -423,15 +423,15 @@ The keys are not printed.
 
 ### Tabs by kind
 
-| Kind | Logs | Filesystem | Console | Frontend | Daemon |
-|---|---|---|---|---|---|
-| Agent | yes | yes | yes | — | — |
-| Tool | yes | yes | yes | when its image declares one | — |
-| Another daemon's tool | yes | — | — | — | — |
-| Account (and admin) | yes | — | — | — | — |
-| Volume | — | yes | — | — | — |
-| Provider | — | — | — | — | — |
-| daemon | — | — | — | — | yes |
+| Kind | Logs | Filesystem | Console | Frontend | Database | Daemon |
+|---|---|---|---|---|---|---|
+| Agent | yes | yes | yes | — | each compartment that exists | — |
+| Tool | yes | yes | yes | when its image declares one | each compartment that exists | — |
+| Another daemon's tool | yes | — | — | — | — | — |
+| Account (and admin) | yes | — | — | — | — | — |
+| Volume | — | yes | — | — | — | — |
+| Provider | — | — | — | — | — | — |
+| daemon | — | — | — | — | — | yes |
 
 - The tab bar always shows, even for a node with one tab (an account's
   or another daemon's tool's logs, a volume's filesystem).
@@ -461,6 +461,43 @@ The keys are not printed.
   until the sheet closes, so switching back finds it current.
 - The tab you last chose is remembered, and the next node opens on it
   if it has it.
+
+---
+
+## The database tabs
+
+`sheet/compartments.ts`, `sheet/database.ts`, `src-tauri/src/compartment.rs`
+
+An agent or a tool reaches up to three Postgres compartments, each a
+database of its own: its own (**db · instance**; a tool nobody in
+particular owns has none), its template's (**db · template**), and its
+image's (**db · image**). A tab shows for each that exists.
+
+- **Live:** the sheet follows the daemon's list of them while it is
+  open. A compartment made (its program first used its database) gets
+  its tab at once; one deleted loses it. The sheet stays on the tab you
+  are on: a compartment deleted while its tab is on screen says so, and
+  its tab goes once you leave it.
+- **The head** names the compartment, its database, what shares it (a
+  template's is shared by every container of that template, an image's
+  by every container of that image), and how the connection stands.
+- **The tree** shows every schema but Postgres's own, each opening to its
+  tables and views with their estimated rows, each opening to its columns
+  with their types. **refresh** reads it again. Pressing a table's name
+  runs its first 100 rows.
+- **The editor** is CodeMirror, SQL in Postgres's dialect, completing
+  the tree's schemas, tables and columns. **Ctrl+Enter** or **Run** runs
+  what is selected, or else all of it, as one statement.
+- **The answer** is a table: each column's name over its type, NULL a dim
+  `null`, numbers to the right; the command, how many rows and how long it
+  took above it; at most the first 1000 rows. An error is the database's
+  own words, and puts the cursor where it points.
+- **Read-only:** every statement runs in a read-only transaction that is
+  then rolled back, so nothing is ever changed. A statement runs for at
+  most 60 seconds; **Stop** ends one sooner.
+- **Permission:** listing a container's compartments, and connecting to
+  one, each need their grant; an account without them sees no database
+  tabs, or is told it may not connect.
 
 ---
 
