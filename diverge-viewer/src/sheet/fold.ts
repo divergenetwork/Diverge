@@ -2,7 +2,7 @@
 
 import type { daemon } from "@diverge/sdk";
 import { agoElement } from "./ago";
-import { type Card, Section, type SectionKind, answer, callCard, commandCard, errorCard, notificationRow } from "./card";
+import { type Card, Section, type SectionKind, answer, callCard, commandCard, errorCard, notificationCard } from "./card";
 import { jsonBlock } from "./json";
 import { audioElement, contentElement, imageElement, resourceElement, textElement } from "./media";
 import { sender } from "./sender";
@@ -91,9 +91,10 @@ type Open = { role: string; blocks: HTMLElement };
  *      titled by its path over its request, ✓ when the daemon let it
  *      through, ✕ and red when it refused.
  *    - An error is a card saying it in words, closed; opened, its JSON.
- *    - A notification is a row naming who it is from: a message a tool
- *      sent the agent, one row a message, its parts drawn as rule 4
- *      draws a user's; or the agent loop's own, red when fatal.
+ *    - A notification is a card naming who it is from and its first
+ *      line, closed; opened, all of it: a message a tool sent the
+ *      agent, one card a message, its parts drawn as rule 4 draws a
+ *      user's; or the agent loop's own, red when fatal.
  * 6. A chunk made inside a tool call is drawn as if it were not.
  * 7. Growing blocks are drawn again at most once an animation frame,
  *    only those that grew.
@@ -103,7 +104,7 @@ export class Fold {
   private text: { kind: TextKind; block: Growing; key: string | null } | null = null;
   /** Rule 8: the open section, and the notification row its next part from the same message joins. */
   private section: Section | null = null;
-  private notice: { key: string; body: HTMLElement; text: { buffer: string; el: HTMLElement } | null } | null = null;
+  private notice: { key: string; body: HTMLElement; summarize: (said: string) => void; text: { buffer: string; el: HTMLElement } | null } | null = null;
   private readonly calls = new Map<string, Call>();
   private readonly names = new Map<string, string>();
   private readonly dirty = new Set<Growing>();
@@ -186,9 +187,11 @@ export class Fold {
         break;
       case "notification": {
         // Rule 8: the agent loop's own.
-        const { row, body } = notificationRow("agent loop", item.is_fatal);
+        const { card, body, summarize } = notificationCard("agent loop", item.is_fatal);
+        const said = typeof item.message === "string" ? item.message : JSON.stringify(item.message);
         body.append(typeof item.message === "string" ? textElement(item.message) : jsonBlock(item.message));
-        this.inSection("notifications", item.created).add(row, item.created);
+        summarize(said);
+        this.inSection("notifications", item.created).add(card, item.created);
         this.notice = null;
         break;
       }
@@ -224,19 +227,20 @@ export class Fold {
     const section = this.inSection("notifications", item.created);
     const part = item as unknown as Part;
     if (this.notice?.key !== part.key) {
-      const { row, body } = notificationRow(sender(creator, this.images).label);
-      section.add(row, item.created);
-      this.notice = { key: part.key, body, text: null };
+      const { card, body, summarize } = notificationCard(sender(creator, this.images).label);
+      section.add(card, item.created);
+      this.notice = { key: part.key, body, summarize, text: null };
     }
     const notice = this.notice;
     if (part.type === "user_text_content" && typeof part.text === "string") {
-      // The text of one message, its parts added together, drawn as one.
+      // The text of one message, its parts added together, drawn as one, its first line on the closed card.
       if (notice.text === null) {
         notice.text = { buffer: "", el: document.createElement("div") };
         notice.body.append(notice.text.el);
       }
       notice.text.buffer += part.text;
       notice.text.el.replaceChildren(textElement(notice.text.buffer));
+      notice.summarize(notice.text.buffer);
     } else {
       notice.text = null;
       notice.body.append(partElement(part));
