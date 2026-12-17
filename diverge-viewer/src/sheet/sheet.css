@@ -460,18 +460,17 @@
   font-variant-numeric: tabular-nums;
 }
 .sheet .message.section.commands .label { color: var(--accent); }
-.sheet .message.section.errors,
 .sheet .message.section.notifications {
   padding: var(--space-2);
   border: 1px solid var(--line);
 }
-.sheet .message.section.errors {
-  background: var(--bad-soft);
-  border-color: var(--line-bad);
-}
+/* Errors stand where every message stands, no further in: the colour is on the label, the edge and the cards. */
 .sheet .message.section.errors .label { color: var(--bad); }
 .sheet .message.section.errors .blocks { border-left-color: var(--line-bad); }
-.sheet .call.error { border-color: var(--line-bad); }
+.sheet .call.error {
+  border-color: var(--line-bad);
+  background: var(--bad-soft);
+}
 .sheet .call.error > summary { color: var(--text); }
 .sheet .call.error .status { color: var(--bad); font-weight: 700; }
 .sheet .call.error .call-name {
