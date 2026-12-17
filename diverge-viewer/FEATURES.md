@@ -480,7 +480,7 @@ Older entries are loaded 25 at a time as you scroll up.
 - **Tool calls:** each is a card, closed until opened, holding its
   arguments and, once answered, its response.
 - **Senders:** user parts are grouped per sender and labelled with who
-  sent them (an account or another agent).
+  sent them (an account, another agent or a tool).
 - **Sections:** commands, errors and notifications each come as a
   section: a run of one kind within one stretch of time, with when it
   began at its head. Anything else drawn, or a quiet of more than five
@@ -491,11 +491,9 @@ Older entries are loaded 25 at a time as you scroll up.
   - **Errors:** on the theme's danger colours, a card each, saying the
     error in a line; opened, the whole of it. A run that ended
     unexpectedly is one too.
-  - **Notifications:** on the theme's note colour, a card each, closed
-    until opened, showing who it is from and its first line: a message
-    a tool sent the agent, such as a chat tool's "you have unread
-    messages", labelled with the tool; or the agent loop's own, red
-    when fatal.
+  - **Notifications:** the agent loop's own word on its run, on the
+    theme's note colour, a card each, closed until opened, showing its
+    first line; red when fatal.
 - **Refusals:** the model's refusals are shown in red.
 - **Structured decisions:** a decision put to the agent and the
   agent's answers each show as a plain card of their contents, with
