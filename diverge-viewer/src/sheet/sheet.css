@@ -406,86 +406,170 @@
 .sheet .db-name,
 .sheet .db-editor,
 .sheet .db-columns,
-/* The answer: a pager over a table that stands on its own, a raised panel with a heading row of its own, rows striped and lit under the
-   mouse, each numbered; a column's head sorts it, its arrow saying how. */
-.sheet .db-results {
+.sheet .db-results { user-select: text; }
+.sheet .files button { user-select: none; }
+
+/* A compartment's tab: its head, then its tree beside the editor, the bar under it and the answer under that. Everything in the viewer's roles. */
+.sheet .database {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
 }
-.sheet .db-pager {
+.sheet .database[hidden] { display: none; }
+.sheet .db-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+.sheet .db-scope { color: var(--accent); font-weight: 600; }
+.sheet .db-name { color: var(--text-2); font-family: var(--font-mono); font-size: var(--text-mono); }
+.sheet .db-shared { color: var(--text-3); }
+.sheet .db-state { margin-left: auto; color: var(--text-3); }
+.sheet .db-state.bad { color: var(--bad); }
+.sheet .db-head button,
+.sheet .db-bar button {
+  height: var(--hit-min);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  background: none;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+:root:not([data-input="keys"]) .sheet .db-head button:hover,
+:root:not([data-input="keys"]) .sheet .db-bar button:hover,
+.sheet .db-head button:focus-visible,
+.sheet .db-bar button:focus-visible { border-color: var(--line-hover); color: var(--text); }
+.sheet .db-bar button.go { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.sheet .db-bar button.go:hover { background: var(--accent-hover); }
+.sheet .db-bar button:disabled { opacity: 0.5; }
+.sheet .db-bar button[hidden] { display: none; }
+.sheet .db-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
+}
+.sheet .db-tree {
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: var(--space-2);
+  border-right: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+.sheet .db-schema > summary,
+.sheet .db-relation > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--hit-min);
+  cursor: pointer;
+}
+.sheet .db-schema > summary { font-weight: 600; }
+.sheet .db-relation { padding-left: var(--space-3); }
+.sheet .db-count,
+.sheet .db-about,
+.sheet .db-type {
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+.sheet .db-relname {
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+:root:not([data-input="keys"]) .sheet .db-relname:hover,
+.sheet .db-relname:focus-visible { color: var(--accent); text-decoration: underline; }
+.sheet .db-columns {
+  margin: 0;
+  padding: 0 0 var(--space-1) var(--space-4);
+  list-style: none;
+}
+.sheet .db-columns li {
+  display: flex;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+}
+.sheet .db-empty { margin: 0; padding-left: var(--space-3); color: var(--text-3); font-style: italic; }
+.sheet .db-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.sheet .db-editor {
+  flex: 0 0 38%;
+  min-height: 80px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+}
+.sheet .db-bar {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+.sheet .db-status {
+  min-width: 0;
+  overflow: hidden;
   color: var(--text-2);
   font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.sheet .db-pager button {
-  width: var(--hit-min);
-  height: var(--hit-min);
-  border: 1px solid var(--line-strong);
-  background: var(--surface);
-  color: var(--text);
+.sheet .db-status.bad { color: var(--bad); }
+.sheet .db-readonly {
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
-:root:not([data-input="keys"]) .sheet .db-pager button:hover:not(:disabled),
-.sheet .db-pager button:focus-visible { border-color: var(--line-hover); }
-.sheet .db-pager button:disabled { opacity: 0.4; }
-.sheet .db-scroll {
+.sheet .db-results {
   flex: 1;
   min-height: 0;
   overflow: auto;
   scrollbar-width: thin;
-  padding: 0 var(--space-3) var(--space-3);
 }
 .sheet .db-results table {
-  border-collapse: separate;
-  border-spacing: 0;
-  border: 1px solid var(--line-strong);
-  background: var(--surface);
+  border-collapse: collapse;
   font-family: var(--font-mono);
   font-size: var(--text-mono);
 }
 .sheet .db-results th {
   position: sticky;
   top: 0;
-  z-index: 1;
-  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-2);
   border-bottom: 1px solid var(--line-strong);
-  background: var(--surface-3);
-  color: var(--text);
+  background: var(--surface);
   text-align: left;
   white-space: nowrap;
-  cursor: pointer;
 }
-:root:not([data-input="keys"]) .sheet .db-results th:hover { background: color-mix(in srgb, var(--surface-3) 70%, var(--accent-soft)); }
-.sheet .db-results th.sorted .db-col { color: var(--accent); }
-.sheet .db-results th .db-col { display: flex; align-items: center; gap: var(--space-1); font-weight: 600; }
-.sheet .db-results th .db-arrow { font-size: var(--text-xs); }
 .sheet .db-results th .db-type { display: block; margin: 0; }
 .sheet .db-results td {
   max-width: 40ch;
   overflow: hidden;
-  padding: 3px var(--space-3) 3px var(--space-2);
+  padding: 2px var(--space-2);
   border-bottom: 1px solid var(--line);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.sheet .db-results tbody tr:nth-child(even) td { background: var(--surface-2); }
-:root:not([data-input="keys"]) .sheet .db-results tbody tr:hover td { background: var(--accent-soft); }
-.sheet .db-results .db-row {
-  position: sticky;
-  left: 0;
-  min-width: 3ch;
-  border-right: 1px solid var(--line);
-  background: var(--surface-3);
-  color: var(--text-3);
-  text-align: right;
-  cursor: default;
-}
-.sheet .db-results thead .db-row { z-index: 2; }
 .sheet .db-results td.number { text-align: right; }
 .sheet .db-results td.null { color: var(--text-3); font-style: italic; }
 .sheet .db-error { padding: var(--space-3); color: var(--bad); }

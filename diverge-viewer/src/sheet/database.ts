@@ -22,21 +22,6 @@ type Answer = { columns: Column[]; rows: (string | null)[][]; truncated: boolean
 /** What the tree shows of a relation: its kind, its estimated rows, and its columns with their types. */
 type Relation = { name: string; kind: string; rows: number; columns: [string, string][] };
 
-/** A column sorted, by its name, rising or falling. */
-type Sort = { column: string; desc: boolean };
-
-/** A relation browsed: one page of it, perhaps sorted, each a query of its own (rule 4). */
-type Browse = { schema: string; relation: Relation; page: number; sort: Sort | null };
-
-/** How many rows a page shows. */
-const PAGE = 100;
-
-/** A sort pressed again: rising, then falling, then none. */
-function nextSort(sort: Sort | null, column: string): Sort | null {
-  if (sort?.column !== column) return { column, desc: false };
-  return sort.desc ? null : { column, desc: true };
-}
-
 /** Every schema the person's SQL would want, but Postgres's own, with its relations and their columns: one query. */
 const TREE = `SELECT n.nspname, c.relname, c.relkind, c.reltuples::bigint,
   (SELECT json_agg(json_build_array(a.attname, format_type(a.atttypid, a.atttypmod)) ORDER BY a.attnum)
@@ -62,20 +47,18 @@ const PREVIEW_CHARS = 2000;
 const SHORT = new Set(["boolean", "smallint", "integer", "bigint", "real", "double precision", "numeric", "oid", "date", "uuid", "interval"]);
 
 /**
- * One page of a relation, perhaps sorted, each long value cut to
- * `PREVIEW_CHARS` in the database, before it is sent: what browsing it
- * runs. A row past the page says whether there is another. The comment
- * says how to have values whole. A cut value sorts as its text, so every
- * column sorts, `json` too.
+ * A relation's first 100 rows, each long value cut to `PREVIEW_CHARS`
+ * in the database, before it is sent: what pressing its name runs. The
+ * comment says how to have them whole.
  */
-function preview(browse: Browse): string {
-  const { schema, relation, page, sort } = browse;
+function preview(schema: string, relation: Relation): string {
   const short = (type: string) => SHORT.has(type) || type.startsWith("timestamp") || type.startsWith("time ") || type.startsWith("character(") || type.startsWith("numeric(");
-  const cut = relation.columns.some(([, type]) => !short(type));
-  const columns = cut ? relation.columns.map(([name, type]) => (short(type) ? quoted(name) : `left(${quoted(name)}::text, ${PREVIEW_CHARS}) AS ${quoted(name)}`)).join(", ") : "*";
-  const order = sort ? `\nORDER BY ${quoted(sort.column)} ${sort.desc ? "DESC" : "ASC"} NULLS LAST` : "";
-  const note = cut ? `-- Long values are cut to ${PREVIEW_CHARS} characters; SELECT * has them whole.\n` : "";
-  return `${note}SELECT ${columns}\nFROM ${quoted(schema)}.${quoted(relation.name)}${order}\nLIMIT ${PAGE + 1} OFFSET ${page * PAGE}`;
+  const cut = relation.columns.filter(([, type]) => !short(type));
+  if (cut.length === 0) return `SELECT * FROM ${quoted(schema)}.${quoted(relation.name)} LIMIT 100`;
+  const columns = relation.columns.map(([name, type]) => (short(type) ? quoted(name) : `left(${quoted(name)}::text, ${PREVIEW_CHARS}) AS ${quoted(name)}`));
+  return `-- Long values are cut to ${PREVIEW_CHARS} characters; SELECT * has them whole.
+SELECT ${columns.join(", ")}
+FROM ${quoted(schema)}.${quoted(relation.name)} LIMIT 100`;
 }
 
 /** What a compartment is shared by, said once at the head. */
@@ -135,17 +118,11 @@ const colours = HighlightStyle.define([
  * 3. The editor is CodeMirror's, SQL in Postgres's dialect, completing
  *    the tree's schemas, relations and columns. Ctrl+Enter, or Run,
  *    runs what is selected, or else all of it, as one statement.
- * 4. The answer is a table: each column's name over its type, each row
- *    numbered, rows as the database writes them, NULL a dim `null`,
- *    numbers to the right; above it, the command and how long it took,
- *    and the rows the page shows. It shows `PAGE` rows a page. A
- *    relation browsed (pressed in the tree) is paged and sorted in the
- *    database — each page, and each sort, a query of its own — so every
- *    page is in order; any other answer, its rows all read (at most
- *    1000), is paged and sorted here. Pressing a column's head sorts by
- *    it, rising, then falling, then not; numbers as numbers, NULL last.
- *    An error is the database's own words, and puts the cursor where it
- *    points.
+ * 4. The answer is a table: each column's name over its type, rows as
+ *    the database writes them, NULL a dim `null`, numbers to the right;
+ *    above it, the command, how many rows, and how long it took; "the
+ *    first 1000" when there were more. An error is the database's own
+ *    words, and puts the cursor where it points.
  * 5. Every query is read-only: the viewer's side runs it in a read-only
  *    transaction it then rolls back.
  * 6. Stop ends the connection under a running query, and opens another.
@@ -160,12 +137,7 @@ export class DatabasePane {
   private deleted = false;
   private running = false;
   /** Rule 4: what was asked for while a query ran, to run next. */
-  private queued: { text: string; offset: number; browse: Browse | null } | null = null;
-  /** Rule 4: the answer shown; the relation browsed, if it is one; else the page and the sort of the answer's rows here. */
-  private answer: Answer | null = null;
-  private browsing: Browse | null = null;
-  private page = 0;
-  private sort: { index: number; desc: boolean } | null = null;
+  private queued: { text: string; offset: number } | null = null;
   private readonly state: HTMLElement;
   private readonly tree: HTMLElement;
   private readonly editor: EditorView;
@@ -396,7 +368,9 @@ export class DatabasePane {
     name.title = `${relation.kind}: run its first 100 rows`;
     name.addEventListener("click", (event) => {
       event.preventDefault();
-      this.browse({ schema, relation, page: 0, sort: null });
+      const text = preview(schema, relation);
+      this.editor.dispatch({ changes: { from: 0, to: this.editor.state.doc.length, insert: text } });
+      void this.runText(text, 0);
     });
     const about = document.createElement("span");
     about.className = "db-about";
@@ -427,19 +401,12 @@ export class DatabasePane {
     await this.runText(text, selected ? range.from : 0);
   }
 
-  /** Rule 4: one page of a relation, perhaps sorted, put in the editor and run. */
-  private browse(browse: Browse): void {
-    const text = preview(browse);
-    this.editor.dispatch({ changes: { from: 0, to: this.editor.state.doc.length, insert: text } });
-    void this.runText(text, 0, browse);
-  }
-
-  /** Rules 4 and 5: `text`, which begins at `offset` in the editor; a relation's page when `browse` says so. */
-  private async runText(text: string, offset: number, browse: Browse | null = null): Promise<void> {
+  /** Rules 4 and 5: `text`, which begins at `offset` in the editor. */
+  private async runText(text: string, offset: number): Promise<void> {
     if (text.trim() === "") return;
     // One at a time: one asked for meanwhile runs next, the last asked for alone.
     if (this.running) {
-      this.queued = { text, offset, browse };
+      this.queued = { text, offset };
       return;
     }
     this.running = true;
@@ -461,12 +428,10 @@ export class DatabasePane {
         this.fail(answer.error, offset, answer.gone);
         return;
       }
-      this.status.textContent = [answer.command, `${took} ms`].filter(Boolean).join(" · ");
-      this.answer = answer;
-      this.browsing = browse;
-      this.page = 0;
-      this.sort = null;
-      this.render();
+      const shown = answer.rows.length;
+      const counted = `${shown} row${shown === 1 ? "" : "s"}${answer.truncated ? `, the first ${shown}` : ""}`;
+      this.status.textContent = [answer.command, counted, `${took} ms`].filter(Boolean).join(" · ");
+      this.results.replaceChildren(this.table(answer));
     } catch (error) {
       this.status.textContent = String(error);
       this.status.classList.add("bad");
@@ -476,7 +441,7 @@ export class DatabasePane {
       this.stop.hidden = true;
       const next = this.queued;
       this.queued = null;
-      if (next) void this.runText(next.text, next.offset, next.browse);
+      if (next) void this.runText(next.text, next.offset);
     }
   }
 
@@ -500,87 +465,29 @@ export class DatabasePane {
     }
   }
 
-  /** Rule 4: the answer shown, as a page of a table, with its pager above it. */
-  private render(): void {
-    const answer = this.answer;
-    if (!answer) return;
+  /** Rule 4: an answer, as a table. */
+  private table(answer: Answer): HTMLElement {
     if (answer.columns.length === 0) {
       const note = document.createElement("p");
       note.className = "note";
       note.textContent = answer.command ?? "No rows.";
-      this.results.replaceChildren(note);
-      return;
+      return note;
     }
-    const browsing = this.browsing;
-    let rows: (string | null)[][];
-    let first: number;
-    let more: boolean;
-    let total: number | null;
-    if (browsing) {
-      // Paged in the database: a row past the page says there is another.
-      more = answer.rows.length > PAGE;
-      rows = answer.rows.slice(0, PAGE);
-      first = browsing.page * PAGE;
-      total = null;
-    } else {
-      // Paged here, over every row read, sorted first.
-      const sorted = this.sorted(answer);
-      total = sorted.length;
-      first = this.page * PAGE;
-      rows = sorted.slice(first, first + PAGE);
-      more = first + PAGE < total;
-    }
-    const pager = document.createElement("div");
-    pager.className = "db-pager";
-    const back = document.createElement("button");
-    back.type = "button";
-    back.textContent = "‹";
-    back.title = "The page before";
-    back.disabled = first === 0;
-    back.addEventListener("click", () => this.turn(-1));
-    const on = document.createElement("button");
-    on.type = "button";
-    on.textContent = "›";
-    on.title = "The page after";
-    on.disabled = !more;
-    on.addEventListener("click", () => this.turn(1));
-    const where = document.createElement("span");
-    const last = first + rows.length;
-    where.textContent = rows.length === 0 ? "no rows" : `rows ${first + 1}–${last}${total !== null ? ` of ${total}${answer.truncated ? " (the first read)" : ""}` : ""}`;
-    pager.append(back, where, on);
     const table = document.createElement("table");
     const head = table.createTHead().insertRow();
-    const number = document.createElement("th");
-    number.className = "db-row";
-    number.textContent = "#";
-    head.append(number);
-    answer.columns.forEach((column, index) => {
+    for (const column of answer.columns) {
       const cell = document.createElement("th");
-      cell.title = `Sort by ${column.name}`;
       const name = document.createElement("span");
-      name.className = "db-col";
       name.textContent = column.name;
-      const sorted = browsing ? (browsing.sort?.column === column.name ? browsing.sort : null) : this.sort?.index === index ? this.sort : null;
-      if (sorted) {
-        cell.classList.add("sorted");
-        const arrow = document.createElement("span");
-        arrow.className = "db-arrow";
-        arrow.textContent = sorted.desc ? "▼" : "▲";
-        name.append(arrow);
-      }
       const type = document.createElement("span");
       type.className = "db-type";
       type.textContent = column.type;
       cell.append(name, type);
-      cell.addEventListener("click", () => this.sortBy(index, column.name));
       head.append(cell);
-    });
+    }
     const body = table.createTBody();
-    rows.forEach((row, at) => {
+    for (const row of answer.rows) {
       const line = body.insertRow();
-      const counted = line.insertCell();
-      counted.className = "db-row";
-      counted.textContent = String(first + at + 1);
       row.forEach((value, index) => {
         const cell = line.insertCell();
         if (value === null) {
@@ -592,50 +499,8 @@ export class DatabasePane {
         cell.textContent = value;
         if (value.length > 60) cell.title = value.slice(0, 4000);
       });
-    });
-    const scroll = document.createElement("div");
-    scroll.className = "db-scroll";
-    scroll.append(table);
-    this.results.replaceChildren(pager, scroll);
-  }
-
-  /** Rule 4: the answer's rows, sorted here as the sort says; numbers as numbers, NULL last. */
-  private sorted(answer: Answer): (string | null)[][] {
-    const sort = this.sort;
-    if (!sort) return answer.rows;
-    const numeric = NUMBERS.has(answer.columns[sort.index]?.type ?? "");
-    const words = new Intl.Collator(undefined, { numeric: true });
-    const sign = sort.desc ? -1 : 1;
-    return [...answer.rows].sort((a, b) => {
-      const x = a[sort.index] ?? null;
-      const y = b[sort.index] ?? null;
-      if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
-      return sign * (numeric ? Number(x) - Number(y) : words.compare(x, y));
-    });
-  }
-
-  /** Rule 4: a column's head pressed. */
-  private sortBy(index: number, column: string): void {
-    const browsing = this.browsing;
-    if (browsing) {
-      this.browse({ ...browsing, page: 0, sort: nextSort(browsing.sort, column) });
-      return;
     }
-    const sort = nextSort(this.sort ? { column: String(this.sort.index), desc: this.sort.desc } : null, String(index));
-    this.sort = sort ? { index, desc: sort.desc } : null;
-    this.page = 0;
-    this.render();
-  }
-
-  /** Rule 4: the page before, or after. */
-  private turn(by: number): void {
-    const browsing = this.browsing;
-    if (browsing) {
-      this.browse({ ...browsing, page: Math.max(0, browsing.page + by) });
-      return;
-    }
-    this.page = Math.max(0, this.page + by);
-    this.render();
+    return table;
   }
 
   /** Rule 6. */
