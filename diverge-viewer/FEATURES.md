@@ -633,6 +633,10 @@ administrator's log is the daemon's own admin log.
 An agent's or a tool's sheet has it, after **logs** and before
 **filesystem** (`sheet/template.ts`).
 
+- **Its head** says whether it is an agent's template or a tool's, and
+  the template's id in full. The head stays put while the template
+  under it scrolls. The id is not inside the JSON: it is the hash of
+  the template, and no member of it.
 - It shows the template the agent or the tool was made from, as JSON:
   its image, its arguments and every other member it was made with.
   One member a line, indented, and a long line wraps under its own

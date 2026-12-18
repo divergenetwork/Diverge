@@ -41,15 +41,37 @@ function get(template: Template, withArguments: boolean, route: Route): Promise<
  *    else.
  * 5. `dispose` — the sheet closed, or swapped to another node —
  *    empties the pane; an answer that comes after is dropped.
+ * 6. Above the template, a head: whose family's template it is, and
+ *    its id, whole. The id is not a member of the template — it is
+ *    the hash of it — so it stands outside the JSON. The head does
+ *    not scroll: only what is under it does, so the id is in sight
+ *    however far down the template is read. It is there from the
+ *    first, before the template is, and whatever becomes of the
+ *    asking.
  */
 export class TemplatePane {
   private gone = false;
+  /** What scrolls, under the head: the template, or the line in its place. */
+  private readonly body: HTMLElement;
 
   constructor(
     private readonly pane: HTMLElement,
     template: Template,
     route: Route,
   ) {
+    // Rule 6.
+    const head = document.createElement("div");
+    head.className = "template-head";
+    const kind = document.createElement("span");
+    kind.className = "template-kind";
+    kind.textContent = template.kind === "agent" ? "agent template" : "tool template";
+    const id = document.createElement("span");
+    id.className = "template-id";
+    id.textContent = template.id;
+    head.append(kind, id);
+    this.body = document.createElement("div");
+    this.body.className = "template-body";
+    this.pane.append(head, this.body);
     this.say("Reading the template…");
     void this.read(template, route);
   }
@@ -66,7 +88,7 @@ export class TemplatePane {
       if (answer === "forbidden") return this.say("This account may not read the template.");
       if ("error" in answer) return this.say("The daemon could not read the template.");
       // Rule 3.
-      this.pane.replaceChildren(...(without ? [this.line("Shown without its arguments: this account may not read them.")] : []), jsonBlock(answer.found.template));
+      this.body.replaceChildren(...(without ? [this.line("Shown without its arguments: this account may not read them.")] : []), jsonBlock(answer.found.template));
     } catch (error) {
       if (!this.gone) this.say(`The template could not be asked for: ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -82,7 +104,7 @@ export class TemplatePane {
 
   /** Rule 4: a line, and nothing else. */
   private say(words: string): void {
-    this.pane.replaceChildren(this.line(words));
+    this.body.replaceChildren(this.line(words));
   }
 
   /** Rule 5. */

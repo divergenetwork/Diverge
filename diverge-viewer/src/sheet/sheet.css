@@ -222,13 +222,30 @@
 .sheet .capacity[hidden] {
   display: none;
 }
-/* Rule 15: the template, as JSON, scrolled from its top; a line of the pane's own above it, or in its place. */
+/* Rule 15: a head that does not scroll — whose template, and its id — over the template as JSON, scrolled from its top; a line of the pane's own above the JSON, or in its place. */
 .sheet .template {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  user-select: text;
+}
+.sheet .template-head {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+.sheet .template-kind { flex: none; color: var(--accent); font-weight: 600; }
+.sheet .template-id { min-width: 0; overflow-wrap: anywhere; color: var(--text-2); font-family: var(--font-mono); font-size: var(--text-mono); }
+.sheet .template-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   padding: var(--space-4);
-  user-select: text;
 }
 .sheet .template[hidden] {
   display: none;
