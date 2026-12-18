@@ -152,18 +152,12 @@ set_package_json_version() {
 # ---------------------------------------------------------------------------
 
 CARGO_TOMLS=(
-  diverge-agents/cc/Cargo.toml
-  diverge-agents/codex/Cargo.toml
-  diverge-agents/hermes/Cargo.toml
-  diverge-agents/lone/Cargo.toml
   diverge-container-proxy/Cargo.toml
-  diverge-agents/openrouter/Cargo.toml
   diverge-sdk-rs/Cargo.toml
   diverge-provider/Cargo.toml
   diverge-postgres/Cargo.toml
   diverge-daemon/Cargo.toml
   diverge-cli/Cargo.toml
-  diverge-tools/identity-diverge-network/Cargo.toml
   diverge-examples/agents/human/Cargo.toml
   diverge-examples/tools/human-desk/Cargo.toml
   diverge-examples/tools/alarm/Cargo.toml
