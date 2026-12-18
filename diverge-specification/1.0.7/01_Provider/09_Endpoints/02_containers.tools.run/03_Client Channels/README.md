@@ -8,11 +8,14 @@ The client opens each of these channels on the scope, as [Channels](../../../03_
 
 Each of the five MCP channels names the caller whose MCP session it
 belongs to. The proxy holds one MCP session to the container's server
-per caller, opened by an `initialize` that carries the caller under
-`_meta`; it sends each exchange on its caller's session, and a
-notifications channel carries what the server sends on its own session
-alone. The mcp-close-session channel names a caller, and the proxy
-removes and closes that caller's MCP session.
+per caller, opened on the protocol version that the
+[tools.begin channels](../../../08_Container%20Proxy%20Endpoints/02_tools.begin/03_Client%20Channels/)
+state: `2026-07-28` first, on which every exchange carries the caller
+under `_meta`, or else `2025-11-25`, by an `initialize` that carries
+the caller under `_meta`. It sends each exchange on its caller's
+session, and a notifications channel carries what the server sends to
+its own session alone. The mcp-close-session channel names a caller,
+and the proxy removes and closes that caller's MCP session.
 
 | Tag | Channel |
 |-----|---------|

@@ -16,9 +16,9 @@ files:
   agent or a client. Two callers are one session when their agents
   have one template and one index, or their clients one issuer, one
   subject and one `scope`. A client's `scope` is a string. The proxy opens one MCP session to the container's server
-  per session named, on the first channel request that names it, by
-  an `initialize` that carries the caller under `_meta`, and sends the
-  exchange on that session.
+  per session named, on the first channel request that names it, on
+  the protocol version that [Client Channels](../../) states, and
+  sends the exchange on that session.
 - **The params.** The member `params` holds the params of the MCP method `resources/read`, as JSON.
 - **Malformed.** A channel request whose payload does not decode as
   stated is answered by a channel response finish that no channel

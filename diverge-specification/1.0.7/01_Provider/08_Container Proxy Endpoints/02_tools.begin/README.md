@@ -1,5 +1,5 @@
 ---
-summary: 'Tag 1: the client begins its work on a tool container, once, first, and hands over the arguments, the template id and the image the container runs; the server asks the container’s MCP server its name with exactly one initialize of no caller, and answers Begun, carrying that name and the permissions the container declared, once the container holds them and, for the life of the connection, Active whenever an MCP exchange is in flight where none was and Inactive whenever the last in flight is answered; every channel of the container’s life rides this scope.'
+summary: 'Tag 1: the client begins its work on a tool container, once, first, and hands over the arguments, the template id and the image the container runs; the server asks the container’s MCP server its name with exactly one server/discover on 2026-07-28, or else exactly one initialize on 2025-11-25, each of no caller, and answers Begun, carrying that name and the permissions the container declared, once the container holds them and, for the life of the connection, Active whenever an MCP exchange is in flight where none was and Inactive whenever the last in flight is answered; every channel of the container’s life rides this scope.'
 ---
 
 The client opens the scope with a request whose payload is the tag
@@ -38,13 +38,18 @@ beyond the order [Connection](../../07_Container%20Proxy/01_Connection/) provide
    connection has not begun.
 3. **The server asks the container's MCP server its name.** When the
    container's program has answered its registration, the server
-   sends the container's MCP server exactly one `initialize`, which
-   states no caller, reads the `name` of the `serverInfo` of the
-   answer, and closes that session, as [Response](02_Response/)
-   states. A server that does not answer, and an answer with no name
-   or with a name that holds no ASCII letter and no ASCII digit, are
-   each answered by exactly one response, the error, and the finish;
-   the connection has not begun.
+   sends the container's MCP server exactly one `server/discover` on
+   the protocol version `2026-07-28`, which states no caller, and
+   reads the `name` of the server information of the answer. A server
+   that does not answer that `server/discover`, or whose answer
+   carries no name, is sent exactly one `initialize` on the protocol
+   version `2025-11-25`, which states no caller, and the server reads
+   the `name` of the `serverInfo` of its answer. The server closes
+   each session it opened to ask, as [Response](02_Response/) states.
+   A server that answers neither, and an answer with no name or with
+   a name that holds no ASCII letter and no ASCII digit, are each
+   answered by exactly one response, the error, and the finish; the
+   connection has not begun.
 4. **The server answers `Begun`.** Exactly once, and before any
    channel is served, carrying the name of step 3 and the permissions
    the container's program answered its registration with, in the

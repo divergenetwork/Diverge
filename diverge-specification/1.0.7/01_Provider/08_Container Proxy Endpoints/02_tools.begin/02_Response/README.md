@@ -46,16 +46,21 @@ files:
   permissions exactly as the program produced
   them and reads none of them.
 - **The name.** `name` is the name the container's MCP server gives
-  itself: the member `name` of the `serverInfo` of that server's
-  answer to `initialize`. When the container's program has answered
-  its registration, and before the server sends the byte `0`, the
-  server opens exactly one MCP session to the container's MCP server.
-  The `initialize` of that session carries nothing under `_meta` and
-  states no caller. The server reads the name from the answer, closes
-  the session, and sends no exchange on it. That session is no
-  caller's: the session of each caller is opened on that caller's
-  first channel request, as the
-  [MCP channels](../03_Client%20Channels/) state.
+  itself: the member `name` of the server information of that
+  server's answer to `server/discover`, or else the member `name` of
+  the `serverInfo` of its answer to `initialize`. When the
+  container's program has answered its registration, and before the
+  server sends the byte `0`, the server opens exactly one MCP session
+  to the container's MCP server on the protocol version `2026-07-28`
+  and sends `server/discover` on it. A server that does not answer
+  that `server/discover`, or whose answer carries no name, is sent
+  exactly one `initialize` on the protocol version `2025-11-25`, on
+  exactly one further MCP session. Neither request carries anything
+  under `_meta`, and neither states a caller. The server reads the
+  name from the answer, closes each session it opened, and sends no
+  exchange on either. Neither session is a caller's: the session of
+  each caller is opened on that caller's first channel request, as
+  the [MCP channels](../03_Client%20Channels/) state.
 - **The name, as the server said it.** The server carries the name
   exactly as the container's MCP server gave it, and does not fold
   it. A client that merges the container's tools into the list of an
@@ -65,12 +70,13 @@ files:
   at the end removed.
 - **A name is required.** A connection to the container's MCP server
   that fails, an `initialize` that is not answered or is answered
-  with an error, an answer that carries no `serverInfo`, and a name
-  that folds to the empty string, are each answered by exactly one
-  response whose first byte is `1`, and the finish. The connection
-  has not begun. The server sends the `initialize` exactly once, and
-  no name stands in for the one the container's MCP server did not
-  give.
+  with an error, an answer to `initialize` that carries no
+  `serverInfo`, and a name that folds to the empty string, are each
+  answered by exactly one response whose first byte is `1`, and the
+  finish. The connection has not begun. The server sends the
+  `server/discover` exactly once and the `initialize` at most once,
+  and no name stands in for the one the container's MCP server did
+  not give.
 - **Asked once.** The server reads the name once for a container. A
   container's MCP server that names itself otherwise later is not
   asked again, and no later response carries another name.

@@ -17,9 +17,9 @@ files:
   have one template and one index, or their clients one issuer, one
   subject and one `scope`. A client's `scope` is a string. The server passes the session on to the container's proxy,
   which opens one MCP session to the container's server per session
-  named, on the first channel request that names it, by
-  an `initialize` that carries the caller under `_meta`, and sends the
-  exchange on that session.
+  named, on the first channel request that names it, on
+  the protocol version that [Client Channels](../../) states, and
+  sends the exchange on that session.
 - **The params.** The member `params` holds the params of the MCP method `resources/read`, as JSON,
   read as [Notation](../../../../#notation) provides, relayed to the
   proxy verbatim.

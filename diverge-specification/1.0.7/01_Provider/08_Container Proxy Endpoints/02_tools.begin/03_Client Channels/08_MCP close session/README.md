@@ -21,7 +21,7 @@ The server removes the session, closes it, and answers.
   session open is answered closed.
 - **The next exchange.** A channel request on any of the five MCP
   channels that names the same caller after the close opens a new MCP
-  session, by an `initialize` that carries the caller under `_meta`,
+  session, on the protocol version that [Client Channels](../) states,
   as a first channel request does.
 - **Not activity.** The channel is no exchange with the container's
   MCP server. The server holds it behind no gate, and sends neither

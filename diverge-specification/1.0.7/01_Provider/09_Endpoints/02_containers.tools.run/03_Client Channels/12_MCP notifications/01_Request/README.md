@@ -17,12 +17,14 @@ files:
   have one template and one index, or their clients one issuer, one
   subject and one `scope`. A client's `scope` is a string. The server passes the session on to the container's proxy,
   which opens one MCP session to the container's server per session
-  named, on the first channel request that names it, by
-  an `initialize` that carries the caller under `_meta`, and sends the
-  exchange on that session.
+  named, on the first channel request that names it, on
+  the protocol version that [Client Channels](../../) states, and
+  sends the exchange on that session.
 - **Payload.** The remainder is one JSON object with exactly one
   member, `session`. The channel carries what the container's server
-  sends on that session, and nothing it sends on another.
+  sends to that session, on the session's listen stream or on the
+  session itself, as [Client Channels](../../) states, and nothing it
+  sends to another.
 - **Malformed.** A channel request whose payload does not decode as
   stated is answered by a channel response finish that no channel
   response precedes, and the server does nothing else for it.
