@@ -14,6 +14,11 @@ macOS (Apple Silicon, podman 6.1.2). Not run there at this revision: diverge-vie
 what step 10 shows in it; and nothing was run on Linux. Section 9 lists everything that is uncertain. When this
 guide and the code disagree, the code wins.
 
+Since this guide was written, `diverge-examples` was removed from this repository, and `diverge-agents` and
+`diverge-tools` were deprecated: they are no longer built with the workspace. The memory tool that steps 7 and 10
+build came from `diverge-examples` and is gone. Agents and tools for Diverge are published as images at the
+[registry](https://diverge.network/registry), served from `registry.diverge.network`.
+
 Read sections 1 and 2 before running anything.
 
 ---
@@ -28,7 +33,7 @@ Read sections 1 and 2 before running anything.
 | **Daemon** (`diverge-daemon`) | The hub clients talk to, over a WebSocket on its `port` (default 14980). It keeps all records in its own Postgres: accounts, roles, providers, remote daemons, templates, agents, tools, events, logs, vault. `diverge-postgres` is a supervisor with Postgres embedded at build time; the daemon starts it on a free loopback port. |
 | **Provider** (`diverge-provider`) | Runs containers with podman for the daemons in its `incoming` list, and also serves volumes and an image store. Default port 14979. On Windows and macOS it drives a podman machine named **`diverge-provider`** through the rootful connection **`diverge-provider-root`**. On Linux it runs podman directly and must run as root. |
 | **Container proxy** (`diverge-container-proxy`) | A static Linux musl binary. The provider bind-mounts it into every container (`/.diverge/diverge-container-proxy`) and runs it there. It bridges the provider and the program inside the container: MCP, Postgres, secrets, the message queue. It is **never part of an image**, but the inside-container contract it speaks has to match the image's program. |
-| **Agent program / image** | An OCI image whose program speaks the inside-container contract. Four agent loops are `diverge-agents/{openrouter,codex,hermes,cc}`; the fifth, python, is the [Python-Agent](https://github.com/divergenetwork/Python-Agent) repository. Each image carries `/.diverge/DIVERGE.md`: JSON frontmatter `{type, name, description, schema[, frontend]}` (the schema of the `arguments` the image accepts), followed by prose. |
+| **Agent program / image** | An OCI image whose program speaks the inside-container contract. Agent and tool images are published at the [registry](https://diverge.network/registry); `diverge-agents` here is deprecated. The python agent this guide uses is the [Python-Agent](https://github.com/divergenetwork/Python-Agent) repository. Each image carries `/.diverge/DIVERGE.md`: JSON frontmatter `{type, name, description, schema[, frontend]}` (the schema of the `arguments` the image accepts), followed by prose. |
 | **Template** | `agents templates create` / `standalone-tools templates create`: an image (`{digest, references}`) plus `memory` and `disk` (both in bytes), `arguments`, and the names of the `secrets` it needs. Its id is a hash, so creating the same template twice gives back the same id. |
 | **Agent** | `agents create {template, name}`: one container made from a template. It runs when it is messaged (`agents message`) and is stopped after `idle_seconds` of disuse. Its record and conversation persist. |
 | **Tools** | MCP-server containers. **Standalone tools** are created by hand and attached to agents. **Dependency tools** are declared by an agent image's `dependencies` argument and deployed by the daemon. **Connected standalone tools** are another daemon's standalone tools, held under a name on this daemon. |
@@ -390,7 +395,7 @@ build() {  # build <dir with Containerfile> <short name>
 # The python agent is a repository of its own, and its build context is that repository's root.
 git clone https://github.com/divergenetwork/Python-Agent "$WORK/Python-Agent"
 ( cd "$WORK/Python-Agent" && pp build --label diverge.network/keep=true -t localhost/diverge-local/python:dev \n    -f Containerfile . > "$WORK/build-python.log" 2>&1 )   # ~10 min; run in the background
-build diverge-examples/tools/memory memory                  # used for the daemon-to-daemon test
+# The memory tool for the daemon-to-daemon test was built from diverge-examples, which is removed (see the top).
 pp image ls --no-trunc --format '{{.Repository}}:{{.Tag}} {{.Digest}}'
 DIGEST_PY="$(pp image inspect --format '{{.Digest}}' localhost/diverge-local/python:dev)"
 DIGEST_MEM="$(pp image inspect --format '{{.Digest}}' localhost/diverge-local/memory:dev)"
@@ -405,7 +410,7 @@ How the build works:
   did not record itself are evicted first once the cache passes `image_cache_disk`.
 - Never tag an image under `127.0.0.1:`. The lookup skips those names on purpose.
 
-The images:
+The images, as they were (`diverge-agents` is deprecated and `diverge-examples` removed since; see the top):
 
 | Image dir | `name` | Kind | Required `arguments` | Secrets (vault-bound at create) |
 |---|---|---|---|---|
