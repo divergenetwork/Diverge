@@ -46,7 +46,7 @@ struct Listed {
 /// run. Attached first, then never-run, each oldest first, each agent
 /// once.
 pub async fn call(call: Call<'_>, _parameters: Parameters) -> Result<Value, Failure> {
-    let attached_filter = Filter { dependency_tool_templates: vec![call.template.to_string()], ..Default::default() };
+    let attached_filter = Filter { tool_templates: vec![call.template.to_string()], ..Default::default() };
     let never_filter = Filter { active: Some(Active::History(History::Never)), ..Default::default() };
     let (attached, never) = tokio::join!(
         call.state.daemon.list(&call.state.client, &attached_filter),
