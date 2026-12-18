@@ -25,7 +25,7 @@ diverge-sdk = { path = "../../../diverge-sdk-rs" }
 axum = { version = "0.8.9", features = ["ws"] }
 # The MCP server, over Streamable HTTP; the same version the SDK's
 # content blocks and attestation are written against.
-rmcp = { version = "3.11.0", default-features = false, features = ["server", "transport-streamable-http-server"] }
+rmcp = { version = "3.16.0", default-features = false, features = ["server", "transport-streamable-http-server"] }
 # Each tool's parameters state their own JSON Schema; `--schema`
 # states the arguments'.
 schemars = { version = "1.2.3" }

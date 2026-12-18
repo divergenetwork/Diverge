@@ -27,7 +27,7 @@ path = "src/main.rs"
 diverge-sdk = { path = "../diverge-sdk-rs", version = "=1.0.6", features = ["identities"] }
 # The MCP types a container's tool calls carry: what the served
 # tools answer, merged.
-rmcp = { version = "3.11.0", default-features = false }
+rmcp = { version = "3.16.0", default-features = false }
 # The pgwire client side of a container's database connection: the
 # startup message the daemon sends as the container's role, the
 # SCRAM-SHA-256 and md5 answers, the backend messages parsed, and the

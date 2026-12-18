@@ -29,7 +29,7 @@ hyper = { version = "1.12.0", default-features = false, features = ["http1", "se
 hyper-util = { version = "0.1.21", default-features = false, features = ["tokio"] }
 # The MCP server, which serves no tool, and the tools and results the
 # two halves name; the same version the tool images use.
-rmcp = { version = "3.11.0", default-features = false, features = ["server", "transport-streamable-http-server"] }
+rmcp = { version = "3.16.0", default-features = false, features = ["server", "transport-streamable-http-server"] }
 # `--schema` states the arguments'.
 schemars = { version = "1.2.3" }
 serde = { version = "1.0.229", features = ["derive"] }

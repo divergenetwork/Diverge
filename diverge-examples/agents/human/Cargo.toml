@@ -26,7 +26,7 @@ async-stream = { version = "0.3.6" }
 axum = { version = "0.8.9" }
 # The tools the person calls, over the proxy's MCP; the same version
 # and features the agent images use.
-rmcp = { version = "3.11.0", default-features = false, features = ["client", "transport-streamable-http-client-reqwest"] }
+rmcp = { version = "3.16.0", default-features = false, features = ["client", "transport-streamable-http-client-reqwest"] }
 # `--schema` states the arguments'.
 schemars = { version = "1.2.3" }
 serde = { version = "1.0.229", features = ["derive"] }

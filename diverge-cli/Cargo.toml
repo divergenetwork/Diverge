@@ -95,6 +95,6 @@ tar = { version = "0.4.46", optional = true }
 zip = { version = "9.7.0", default-features = false, features = ["deflate"], optional = true }
 # The MCP request and result types of the one exchange a connect
 # run puts; `schemars`: the result's schema, for `response-schema`.
-rmcp = { version = "3.11.0", default-features = false, features = ["schemars"] }
+rmcp = { version = "3.16.0", default-features = false, features = ["schemars"] }
 # The JSON Schema of a request's body, as `request-schema` prints it.
 schemars = "1.2.3"

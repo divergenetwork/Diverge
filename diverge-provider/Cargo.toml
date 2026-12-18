@@ -79,7 +79,7 @@ tokio-tungstenite = { version = "0.30.0", default-features = false, features = [
 # The MCP types a tool container's exchanges carry, named by the run
 # machinery where it relays them: the SDK's version exactly, with the
 # same features.
-rmcp = { version = "3.11.0", default-features = false, features = ["client", "transport-streamable-http-client-reqwest"] }
+rmcp = { version = "3.16.0", default-features = false, features = ["client", "transport-streamable-http-client-reqwest"] }
 # A blob's pieces as the SDK hands them, passed through to the
 # runtime's response untouched.
 bytes = { version = "1.12.2", default-features = false }
