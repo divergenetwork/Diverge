@@ -748,9 +748,8 @@ An agent's or a tool's sheet has it, after **logs** and before
 - **Which ones.** A tool of this daemon
   whose image's `DIVERGE.md` says `"frontend": true`. Others have no
   frontend tab, and neither an agent nor another daemon's tool ever
-  has one. The example agent
-  `diverge-examples/agents/human` declares a tool,
-  `human-desk`, whose frontend is where you play the agent yourself.
+  has one. At the registry, `diverge/messenger` is one: its frontend
+  is where a person reads and writes its conversations.
 - **How it reaches the program.** The app's Rust serves the frame from
   an address of its own on this machine (`127.0.0.1`, a new port for
   every tab), and sends every request the page makes to the program
@@ -770,8 +769,7 @@ An agent's or a tool's sheet has it, after **logs** and before
   `/diverge/theme.js` (which asks the app which theme you have on, and
   follows it when it changes). A page that loads them takes the theme's
   colours, sizes and square edges; one that doesn't keeps its own look.
-  The frame round a page is the app's; the page is its maker's. The
-  example chat, human-desk and identity pages take it.
+  The frame round a page is the app's; the page is its maker's.
 - **Copying.** A frontend may put text on your clipboard, so its copy
   buttons work.
 - **Pasting.** A frontend cannot read your clipboard itself, but one
