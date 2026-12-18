@@ -22,8 +22,11 @@ diverge run agents create request-schema
 
 ## Order of operations
 
-1. An image is in the provider's store and you know its digest (`diverge-images`).
-2. `agents templates create` → the template id. Any credential the image needs goes in its `arguments`.
+1. You know the image's digest: for an image at the registry, its latest
+   (`curl -s https://registry.diverge.network/namespaces/<namespace>/repositories/<image>/tags/latest`), or
+   for one built into the provider's store, the digest the build printed (`diverge-images`).
+2. `agents templates create` → the template id. Any credential the image takes as an argument goes in its
+   `arguments`; its `DIVERGE.md` says.
 3. `agents create` → the agent (nothing runs yet, unless its image is eager: then its container starts now
    and stays up; see "Lazy and eager agents").
 4. Give it tools if wanted: `agents edit` on `/tools/<tool template id>` (below, and `diverge-tools`).
@@ -52,7 +55,7 @@ and hashes the same anywhere; one that names a provider belongs to the daemon th
 ```bash
 diverge run agents templates create '{
   "type": "agent",
-  "image": {"digest": "sha256:b031dd…", "references": [{"registry": "docker.io", "name": "diverge-local/python"}]},
+  "image": {"digest": "sha256:…", "references": [{"registry": "registry.diverge.network", "name": "diverge/python-agent"}]},
   "extra_memory": 0,
   "extra_disk": 0,
   "arguments": {"python": "…script source…"}
@@ -95,8 +98,8 @@ TPL="$(diverge run agents templates create --jq '.created // .exists' "$(cat tem
 A template cannot be edited: a changed body is a new template with a new id.
 
 **Dependencies are not a template member.** The tools an agent depends on are declared by the agent's
-*program* when its container registers. For the agent-loop images in this repository that declaration is
-copied from `arguments.dependencies`, a list of tool templates (image, extra_memory, extra_disk,
+*program* when its container registers. Which tools those are is the image's own, written into its program
+or taken from its arguments, as its `DIVERGE.md` says: a list of tool templates (image, extra_memory, extra_disk,
 arguments; the tool image's own `DIVERGE.md` states its `mode` of `lazy` or `eager` and its `scope` of `instance` or `template`; a tool
 whose image says lazy and `instance` may also mount the agent's own paths, and any tool may name a provider and volumes). Each image must be a `tool` image. A declared template is the same tool template `tools templates create` makes, with the same id. The daemon deploys them when the agent's container starts; each is then held and undeployed by its own idle time, and the agent's next loop deploys again any that went down.
 See `diverge-tools` for the full shape and what each mode and scope means.
