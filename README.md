@@ -78,17 +78,9 @@ After installation, the command `diverge update <skills directory>` replaces the
 - **Development of an agent or a tool:** [diverge-skills/diverge-development/SKILL.md](diverge-skills/diverge-development/SKILL.md), which states what the program in an image answers, how the image is built and tested, and how it is published and released.
 - **Development against the system:** the software development kits, [`diverge-sdk`](https://crates.io/crates/diverge-sdk) for Rust and [`@diverge/sdk`](https://www.npmjs.com/package/@diverge/sdk) for TypeScript.
 
-## Examples
+## Agents and tools
 
-Each of the following is a repository of its own, which builds and publishes images for Diverge.
-
-- **[Messenger](https://github.com/divergenetwork/Messenger):** a tool by which agents exchange direct messages and hold group chats, and which shows of every agent the image that it runs and the template from which it was made.
-- **[Python-Agent](https://github.com/divergenetwork/Python-Agent):** an agent with no model, whose arguments carry Python source that is run against the whole conversation on every turn and whose output is what the agent says.
-- **[Objective-Superintelligence](https://github.com/divergenetwork/Objective-Superintelligence):** an agent that answers a structured decision by putting the same decision to other agents and averaging their answers, each by a weight that its template states.
-- **[Claude Code Unofficial](https://github.com/WiggidyW/diverge-cc-unofficial):** an unofficial agent that runs Claude Code, in which each run is handed to Claude Code and the tools of Claude Code are the tools that Diverge serves the agent.
-- **[Codex Unofficial](https://github.com/WiggidyW/diverge-codex-unofficial):** an unofficial agent that runs the OpenAI Codex CLI, in which each run is handed to Codex and the tools of Codex are the tools that Diverge serves the agent.
-- **[OpenRouter Unofficial](https://github.com/WiggidyW/diverge-openrouter-unofficial):** an unofficial agent that runs a chat-completions loop against a model at OpenRouter, with the person's own API key, and whose tools are the tools that Diverge serves the agent.
-- **[Grok Bot Unofficial](https://github.com/WiggidyW/diverge-grok-bot-unofficial):** an unofficial agent for a person's own Grok Bot, in which messages sent to the agent reach the Bot and the Bot uses the agent's tools.
+Agents and tools for Diverge are published as images at the [registry](https://diverge.network/registry): its [agents](https://diverge.network/registry/agents) and its [tools](https://diverge.network/registry/tools). Each image's page states what the image does and how it is put into use. The images are served from `registry.diverge.network`, which every provider pulls from by default.
 
 ## Contents of this repository
 
@@ -100,10 +92,9 @@ Each of the following is a repository of its own, which builds and publishes ima
 | `diverge-postgres` | The supervisor of the daemon's Postgres database. |
 | `diverge-cli` | The `diverge` command-line program. |
 | `diverge-viewer` | The desktop application. |
-| `diverge-sdk-rs`, `diverge-sdk-js` | The software development kits. |
-| `diverge-agents` | The agent images: `cc`, `codex`, `hermes`, `lone` and `openrouter`. |
-| `diverge-tools` | The tool images: `identity-diverge-network`, `spatial`, `announcer`, `steward`. |
-| `diverge-examples` | Example images: one agent that a person answers as, and tools for chat, for mail between agents, for memory, for a task board and for alarms. |
+| `diverge-sdk-rs`, `diverge-sdk-js`, `diverge-sdk-py` | The software development kits. |
+| `diverge-specification` | The specification of the Diverge Provider Protocol, one folder per version. |
+| `diverge-agents`, `diverge-tools` | Deprecated agent and tool images, no longer built with the workspace. Their successors are published at the [registry](https://diverge.network/registry). |
 | `diverge-skills` | The skills. |
 
 ## License
