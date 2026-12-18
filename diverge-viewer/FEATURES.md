@@ -18,7 +18,8 @@ is named, so the two can be checked against each other.
   it and opens its sheet — shows and hides each kind and each type of
   line, with counts. It floats where you drag
   it, folds small, and docks down the window's left.
-- Clicking a node opens a sheet along the bottom: its **logs**, its
+- Clicking a node opens a sheet along the bottom: its **logs**, the
+  **template** it was made from, its
   **filesystem**, a **console** into its container, and — for a tool
   that serves one — its **frontend**, its own web page.
 - Files can be downloaded (right-click) and uploaded (drag and drop),
@@ -429,15 +430,15 @@ The keys are not printed.
 
 ### Tabs by kind
 
-| Kind | Logs | Filesystem | Console | Frontend | Database | Daemon |
-|---|---|---|---|---|---|---|
-| Agent | yes | yes | yes | — | each compartment that exists | — |
-| Tool | yes | yes | yes | when its image declares one | each compartment that exists | — |
-| Another daemon's tool | yes | — | — | — | — | — |
-| Account (and admin) | yes | — | — | — | — | — |
-| Volume | — | yes | — | — | — | — |
-| Provider | — | — | — | — | — | — |
-| daemon | — | — | — | — | — | yes |
+| Kind | Logs | Template | Filesystem | Console | Frontend | Database | Daemon |
+|---|---|---|---|---|---|---|---|
+| Agent | yes | yes | yes | yes | — | each compartment that exists | — |
+| Tool | yes | yes | yes | yes | when its image declares one | each compartment that exists | — |
+| Another daemon's tool | yes | — | — | — | — | — | — |
+| Account (and admin) | yes | — | — | — | — | — | — |
+| Volume | — | — | yes | — | — | — | — |
+| Provider | — | — | — | — | — | — | — |
+| daemon | — | — | — | — | — | — | yes |
 
 - The tab bar always shows, even for a node with one tab (an account's
   or another daemon's tool's logs, a volume's filesystem).
@@ -619,6 +620,27 @@ administrator's log is the daemon's own admin log.
   or inactive) are never loaded, so each 25 is 25 there is
   something to see of.
 - Loading older entries closes any tool-call card you had opened.
+
+---
+
+## The template tab
+
+An agent's or a tool's sheet has it, after **logs** and before
+**filesystem** (`sheet/template.ts`).
+
+- It shows the template the agent or the tool was made from, as JSON:
+  its image, its arguments and every other member it was made with.
+  One member a line, indented, and a long line wraps under its own
+  indent.
+- It is read once, when the tab is first shown. A template never
+  changes: its id is the hash of what it holds.
+- **The arguments are shown, whatever they hold**, a credential among
+  them where the template carries one.
+- An account that may read the template and not its arguments is
+  shown it without them, and a line says so.
+- The text can be selected and copied.
+- Another daemon's tool has no template tab: this daemon knows
+  nothing of what it is made from.
 
 ---
 

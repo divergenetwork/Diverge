@@ -9,6 +9,7 @@ import { type Container, Console } from "./console";
 import { DatabasePane } from "./database";
 import { FrontendPane } from "./frontend";
 import { Files } from "./files";
+import { TemplatePane } from "./template";
 import { Fold } from "./fold";
 import { History } from "./history";
 import type { Entry } from "./log";
@@ -23,17 +24,18 @@ const MOST = 90;
 /** What the sheet is opened on: the entity, the tools' image names by template id — what a tool that sent a message is called — and the route to the daemon it is on. */
 export type Opened = { entity: Entity; images: Map<string, string>; route: Route };
 
-/** The sheet's tabs: six an entity has or not, and one for each of its container's compartments that exists. */
-export type Tab = "logs" | "files" | "console" | "frontend" | "daemon" | "capacity" | "db-instance" | "db-template" | "db-image";
+/** The sheet's tabs: seven an entity has or not, and one for each of its container's compartments that exists. */
+export type Tab = "logs" | "template" | "files" | "console" | "frontend" | "daemon" | "capacity" | "db-instance" | "db-template" | "db-image";
 
 /** Every tab, in the order the header shows them. */
-const TABS = ["logs", "files", "console", "frontend", "daemon", "capacity", "db-instance", "db-template", "db-image"] as const;
+const TABS = ["logs", "template", "files", "console", "frontend", "daemon", "capacity", "db-instance", "db-template", "db-image"] as const;
 
 /** A compartment's tab, by its scope. */
 const DB: Record<Scope, Tab> = { instance: "db-instance", template: "db-template", image: "db-image" };
 
 /**
- * The tabs an entity has, in order: logs with a log, a filesystem with
+ * The tabs an entity has, in order: logs with a log, a template for
+ * an agent or a tool of this daemon, a filesystem with
  * files, a console with a container, a frontend with one, a daemon
  * tab for a daemon, and a capacity tab for a provider. Another
  * daemon's tool has its log alone: its files and its container are
@@ -43,6 +45,7 @@ const DB: Record<Scope, Tab> = { instance: "db-instance", template: "db-template
 export function tabsOf(entity: Entity): Tab[] {
   const tabs: Tab[] = [];
   if (entity.subject) tabs.push("logs");
+  if (entity.template) tabs.push("template");
   if (entity.files) tabs.push("files");
   if (container(entity)) tabs.push("console");
   if (entity.frontend) tabs.push("frontend");
@@ -99,10 +102,11 @@ function subline(subject: Subject): string {
  *    (`bright`, then `told`): an agent or a tool deployed, an account,
  *    a provider or a daemon connected, a volume mounted into a
  *    deployed container;
- *    its tabs, `logs`, `filesystem`, `console`, `frontend`, `daemon` and `capacity`, those it has, shown
+ *    its tabs, `logs`, `template`, `filesystem`, `console`, `frontend`, `daemon` and `capacity`, those it has, shown
  *    however many it has, one among them; the fill button; and ✕, which
  *    closes it and tells `closed`.
- * 3. An entity with a log (`subject`) has the logs tab, one with files
+ * 3. An entity with a log (`subject`) has the logs tab, an agent or a
+ *    tool of this daemon (`template`) the template tab, one with files
  *    (`files`) the filesystem tab, one with a container (an agent or a
  *    tool of this daemon — never another daemon's tool, whose
  *    container is that daemon's) the console tab, a tool whose
@@ -170,6 +174,11 @@ function subline(subject: Subject): string {
  *    its tab is shown, connected only while the list has it. One
  *    deleted while on screen says so, and its tab goes once left; one
  *    deleted while not, goes. These tabs are no link's.
+ * 15. The template tab is `TemplatePane`: the template the agent or
+ *    the tool was made from, as JSON, asked for the first time the
+ *    tab is shown and emptied with the sheet, or when it swaps to
+ *    another entity. It comes after the logs and before the
+ *    filesystem, and is no link's.
  */
 export class Sheet {
   private readonly root: HTMLElement;
@@ -182,6 +191,7 @@ export class Sheet {
   private readonly body: HTMLElement;
   private readonly log: HTMLElement;
   private readonly pane: HTMLElement;
+  private readonly made: HTMLElement;
   private readonly shell: HTMLElement;
   private readonly site: HTMLElement;
   private readonly door: HTMLElement;
@@ -191,6 +201,7 @@ export class Sheet {
   private readonly earlier: HTMLElement;
   private history: { stop(): void } | null = null;
   private files: Files | null = null;
+  private template: TemplatePane | null = null;
   private console: Console | null = null;
   private frontend: FrontendPane | null = null;
   private meter: CapacityPane | null = null;
@@ -240,6 +251,7 @@ export class Sheet {
     };
     this.tab = {
       logs: tab("logs", "logs"),
+      template: tab("template", "template"),
       files: tab("files", "filesystem"),
       console: tab("console", "console"),
       frontend: tab("frontend", "frontend"),
@@ -282,6 +294,9 @@ export class Sheet {
     // Rule 5.
     this.pane = document.createElement("div");
     this.pane.className = "files";
+    // Rule 15.
+    this.made = document.createElement("div");
+    this.made.className = "template";
     // Rule 6.
     this.shell = document.createElement("div");
     this.shell.className = "console";
@@ -309,7 +324,7 @@ export class Sheet {
       return el;
     };
     this.vault = { instance: vault("instance"), template: vault("template"), image: vault("image") };
-    this.root.append(handle, head, this.thread, this.pane, this.shell, this.site, this.door, this.room, ...SCOPES.map((scope) => this.vault[scope]));
+    this.root.append(handle, head, this.thread, this.made, this.pane, this.shell, this.site, this.door, this.room, ...SCOPES.map((scope) => this.vault[scope]));
     this.drag(handle);
     this.filled(false);
     document.body.append(this.root);
@@ -416,6 +431,8 @@ export class Sheet {
     this.log.replaceChildren();
     this.files?.dispose();
     this.files = null;
+    this.template?.dispose();
+    this.template = null;
     this.console?.dispose();
     this.console = null;
     this.frontend?.dispose();
@@ -465,6 +482,7 @@ export class Sheet {
     this.buttons();
     for (const tab of TABS) this.tab[tab].classList.toggle("on", which === tab);
     this.thread.hidden = which !== "logs";
+    this.made.hidden = which !== "template";
     this.pane.hidden = which !== "files";
     this.shell.hidden = which !== "console";
     this.site.hidden = which !== "frontend";
@@ -473,6 +491,9 @@ export class Sheet {
     const { subject, files } = opened.entity;
     const { route } = opened;
     if (which === "logs" && subject && !this.history) this.logs(subject, route, opened.images);
+    // Rule 15.
+    const template = opened.entity.template;
+    if (which === "template" && template && !this.template) this.template = new TemplatePane(this.made, template, route);
     if (which === "files" && files && !this.files) this.files = new Files(this.pane, files, route);
     if (which === "console") {
       const shell = container(opened.entity);

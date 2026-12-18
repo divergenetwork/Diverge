@@ -222,6 +222,22 @@
 .sheet .capacity[hidden] {
   display: none;
 }
+/* Rule 15: the template, as JSON, scrolled from its top; a line of the pane's own above it, or in its place. */
+.sheet .template {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4);
+  user-select: text;
+}
+.sheet .template[hidden] {
+  display: none;
+}
+.sheet .template .note {
+  margin: 0 0 var(--space-3);
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
 .sheet .capacity .note,
 .sheet .capacity .none {
   margin: 0;

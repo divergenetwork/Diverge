@@ -33,7 +33,7 @@ Diverge Viewer: the one Tauri desktop app, empty up-front. It was `diverge-world
   administrator the daemon's `admins` names is listed as an account too, its log the `admin` subject — the world's own):
   every call and read the daemon routed into it, a card each with its answer, joined per caller, and each
   notification under the caller whose MCP session it came on (the proxy opens one session per caller). Clicking another
-  agent or tool swaps the sheet to it; clicking it again, or ✕, closes it. The sheet has tabs, `logs` and
+  agent or tool swaps the sheet to it; clicking it again, or ✕, closes it. The sheet has tabs, `logs`, `template` (an agent's or a tool's, as JSON: `sheet/template.ts`) and
   `filesystem` (`sheet/files.ts`, `sheet/filetree.ts`): an agent's or tool's container tree watched
   live (`<family> filetree`), a volume's asked once (`volumes filetree`, ↻ asks again) — columns of name, size, created
   and modified, directories first, sortable headers, changed rows glowing. Right-clicking a row opens a menu that downloads it — a file, or a folder whole — where the

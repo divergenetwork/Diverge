@@ -32,7 +32,10 @@ export type Files =
  * tool's `owner` is whose it is, which decides the shape it is drawn
  * in (`formOf`).
  */
-export type Entity = { key: string; kind: Kind; label: string; detail: string; agent?: { template: string; index: number }; owner?: daemon.key.Owner; subject?: Subject; files?: Files; frontend?: Frontend; compartments?: Compartment[]; live?: Live; line?: string; daemon?: { id: string }; capacity?: Capacity };
+export type Entity = { key: string; kind: Kind; label: string; detail: string; agent?: { template: string; index: number }; owner?: daemon.key.Owner; subject?: Subject; template?: Template; files?: Files; frontend?: Frontend; compartments?: Compartment[]; live?: Live; line?: string; daemon?: { id: string }; capacity?: Capacity };
+
+/** The template a listed agent, or a tool of this daemon, was made from: whose family's it is, and its id. Another daemon's tool has none here: this daemon knows nothing of what it is made from. */
+export type Template = { kind: "agent" | "tool"; id: string };
 
 /** One of the Postgres compartments a container reaches: its own (`instance`), its template's, or its image's. */
 export type Compartment = daemon.endpoints.postgres.compartments.Compartment;
@@ -244,7 +247,7 @@ function toolEntity(snapshot: Snapshot, tool: Tool): Entity {
   if (reference.owner !== "template" && "agent" in reference.owner) compartments.push({ instance: { tool: { template: tool.id, owner: { agent: reference.owner.agent } } } });
   compartments.push({ template: { kind: "tool", template: tool.id } });
   if (image !== undefined) compartments.push({ image: { digest: image.digest } });
-  return { key: toolKey(tool), kind: "tool", label, detail, owner: tool.owner, subject, files: { tool: reference }, frontend, compartments };
+  return { key: toolKey(tool), kind: "tool", label, detail, owner: tool.owner, subject, template: { kind: "tool", id: tool.id }, files: { tool: reference }, frontend, compartments };
 }
 
 /** Where the daemon stands with a provider, in a word or two. */
@@ -333,7 +336,7 @@ export function model(snapshot: Snapshot): Model {
     // The Postgres compartments it reaches: its own, its template's, and its image's.
     const digest = agentImages.get(a.template);
     const compartments: Compartment[] = [{ instance: { agent } }, { template: { kind: "agent", template: a.template } }, ...(digest === undefined ? [] : [{ image: { digest } }])];
-    put({ key: agentKey(a), kind: "agent", label, detail: `${label} — ${a.template} #${a.index}`, agent, subject: { type: "agent", ...agent }, files: { agent }, compartments, live: activeLive(a) });
+    put({ key: agentKey(a), kind: "agent", label, detail: `${label} — ${a.template} #${a.index}`, agent, subject: { type: "agent", ...agent }, template: { kind: "agent", id: a.template }, files: { agent }, compartments, live: activeLive(a) });
   }
   for (const tool of snapshot.tools) put({ ...toolEntity(snapshot, tool), live: activeLive(tool) });
   for (const v of snapshot.volumes) {
