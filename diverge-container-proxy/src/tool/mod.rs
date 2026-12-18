@@ -51,6 +51,7 @@ mod notifications;
 mod read_resource;
 mod session;
 mod sessions;
+mod version;
 
 pub use activity::*;
 pub use call_tool::*;

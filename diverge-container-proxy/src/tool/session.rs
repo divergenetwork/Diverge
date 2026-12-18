@@ -1,16 +1,16 @@
 //! One caller's MCP session to the tool container's server.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use diverge_sdk::shared::mcp::attest_request;
 use diverge_sdk::shared::mcp::attestation::Caller;
-use rmcp::model::{ClientConfig, ClientResult, ServerNotification, ServerRequest};
-use rmcp::service::{NotificationContext, RequestContext, RunningService, ServiceExt as _};
-use rmcp::transport::StreamableHttpClientTransport;
+use rmcp::model::{ClientConfig, ClientResult, ServerNotification, ServerRequest, SubscriptionFilter};
+use rmcp::service::{NotificationContext, RequestContext, RunningService, Subscription};
 use rmcp::{ErrorData, RoleClient, Service};
 use tokio::sync::{Mutex, broadcast};
 
-use super::{refused, url};
+use super::{refused, url, version};
 
 /// How many notifications a slow notifications channel may fall
 /// behind before it loses the oldest. A subscriber that lags goes on;
@@ -47,9 +47,10 @@ impl Session {
         }
     }
 
-    /// The live client: the one held, or a fresh dial — initialized
-    /// with the caller under `_meta`, and ready — when none is held or
-    /// the held one's transport is gone. A dial that fails is the
+    /// The live client: the one held, or a fresh dial — on the
+    /// protocol version [`version`] chooses, its listen stream pumped
+    /// into the session's notifications where it has one — when none is
+    /// held or the held one's transport is gone. A dial that fails is the
     /// exchange's error, and nothing is held. A closed session dials
     /// nothing: every exchange on it is refused.
     pub async fn client(&self) -> Result<Arc<RunningService<RoleClient, Handler>>, ErrorData> {
@@ -66,11 +67,11 @@ impl Session {
             caller: self.caller.clone(),
             notifications: self.notifications.clone(),
         };
-        let client = handler
-            .serve(StreamableHttpClientTransport::from_uri(url()))
-            .await
-            .map_err(|error| refused(error.to_string()))?;
-        let client = Arc::new(client);
+        let dialled = version::dial(&url(), handler, Some(&self.caller)).await.map_err(refused)?;
+        let client = Arc::new(dialled.client);
+        if let Some((subscription, filter)) = dialled.listening {
+            tokio::spawn(pump(Arc::clone(&client), subscription, filter, self.notifications.clone()));
+        }
         running.client = Some(Arc::clone(&client));
         Ok(client)
     }
@@ -101,9 +102,43 @@ impl Session {
     }
 }
 
+/// The first wait before a listen stream that ended is opened again,
+/// and the longest.
+const RELISTEN: (Duration, Duration) = (Duration::from_secs(1), Duration::from_secs(30));
+
+/// A 2026-07-28 session's listen stream, into the session's
+/// notifications, for as long as the client lives: one that ends while
+/// the client is alive is opened again, backing off.
+async fn pump(
+    client: Arc<RunningService<RoleClient, Handler>>,
+    mut subscription: Subscription,
+    filter: SubscriptionFilter,
+    notifications: broadcast::Sender<ServerNotification>,
+) {
+    let mut wait = RELISTEN.0;
+    loop {
+        while let Ok(Some(notification)) = subscription.next().await {
+            let _ = notifications.send(notification);
+            wait = RELISTEN.0;
+        }
+        loop {
+            if client.is_transport_closed() {
+                return;
+            }
+            tokio::time::sleep(wait).await;
+            wait = (wait * 2).min(RELISTEN.1);
+            if let Ok(again) = client.listen(filter.clone()).await {
+                subscription = again;
+                break;
+            }
+        }
+    }
+}
+
 /// The client's own side: it introduces the caller, answers the
 /// server's ping and nothing else, and hands every notification to
 /// whoever subscribed to this session.
+#[derive(Clone)]
 pub struct Handler {
     caller: Caller,
     notifications: broadcast::Sender<ServerNotification>,
@@ -135,10 +170,12 @@ impl Service<RoleClient> for Handler {
         Ok(())
     }
 
-    /// The `initialize` the session opens with: the caller under
-    /// `_meta`, as the daemon attested it.
+    /// The `initialize` a legacy session opens with: 2025-11-25 (rule 4
+    /// of [`version`]), the caller under `_meta`, as the daemon attested
+    /// it. On 2026-07-28 there is no `initialize`: the daemon attests the
+    /// caller on every request.
     fn get_info(&self) -> ClientConfig {
-        let mut info = ClientConfig::default();
+        let mut info = ClientConfig::default().with_protocol_version(version::LEGACY);
         attest_request(&mut info, &self.caller);
         info
     }
