@@ -8,7 +8,7 @@ use diverge_sdk::shared::Identity;
 use diverge_sdk::wire::handshake::{Authenticator, Judged, Peer, Presented};
 use futures_util::future::BoxFuture;
 
-use super::Peers;
+use super::{Holding, Peers};
 
 /// The provider's own identity, the identities that may dial it, and
 /// which identities a connection holds now — see the [rules](super).
@@ -51,9 +51,18 @@ impl ProviderAuthenticator {
         Judging { authenticator: self, dialled: Some(identity) }
     }
 
-    /// The connection holding `identity` ended: it is let go — rule 4.
-    pub async fn release(&self, identity: &Identity) {
-        self.peers.release(identity).await;
+    /// A connection whose handshake is done, under `identity`: the
+    /// identity held for it, any connection holding it replaced — rule
+    /// 4. Only a handshake that is whole takes it, so that a token
+    /// without the key it names replaces nothing.
+    pub async fn hold(&self, identity: &Identity) -> Holding {
+        self.peers.take(identity).await
+    }
+
+    /// The connection of `holding` ended: its identity is let go, where
+    /// no newer connection holds it — rule 4.
+    pub async fn release(&self, holding: &Holding) {
+        self.peers.release(holding).await;
     }
 }
 
@@ -90,14 +99,13 @@ impl Authenticator for Judging<'_> {
             if *peer != claimed {
                 return Err(format!("{peer} is not {claimed}, whom the token claimed"));
             }
-            if !this.peers.take(peer).await {
-                return Err(format!("{peer} is held by another connection"));
-            }
             Ok(judged)
         })
     }
 
-    fn abandon<'a>(&'a self, peer: &'a Peer) -> BoxFuture<'a, ()> {
-        Box::pin(self.authenticator.peers.release(peer))
+    /// Nothing to give back: the identity is held only once the
+    /// handshake is done ([`hold`](ProviderAuthenticator::hold)).
+    fn abandon<'a>(&'a self, _peer: &'a Peer) -> BoxFuture<'a, ()> {
+        Box::pin(async {})
     }
 }

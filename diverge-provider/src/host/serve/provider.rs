@@ -35,7 +35,7 @@ use crate::host::image_manager::{ImageManager, Store};
 use crate::host::image_registry::ImageRegistry;
 use crate::host::registry_client::RegistryClient;
 use crate::host::tools::podman;
-use crate::host::authenticator::ProviderAuthenticator;
+use crate::host::authenticator::{Holding, ProviderAuthenticator};
 use crate::host::volume_manager::{self, Scratch, VolumeManager};
 use crate::host::Limit;
 use crate::log::Log;
@@ -234,36 +234,40 @@ impl Provider {
     /// A connection a peer dialled: its handshake as the connectee —
     /// see [`authenticator`](crate::host::authenticator) — and then the
     /// connection served under the peer's identity, which it holds for
-    /// as long as it lasts. A handshake that fails — an identity
-    /// another connection holds among the ways — closes the connection
-    /// with nothing sent.
+    /// as long as it lasts, replacing any connection that held it. A
+    /// handshake that fails closes the connection with nothing sent.
     pub async fn accept(&self, connection: Connection, address: IpAddr) {
         // Said before the handshake, so that one that never ends is a
         // line with nothing after it, and not no line at all.
         self.log.say(format!("{address} dialled in"));
         match handshake::accept(connection, &self.authenticator.admitting(), address).await {
-            Ok(Handshook { connection, peer }) => self.held(connection, peer, address, None).await,
+            Ok(Handshook { connection, peer }) => {
+                let holding = self.authenticator.hold(&peer).await;
+                self.held(connection, peer, holding, address, None).await
+            }
             Err(error) => self.log.say(format!("{address} dialled in, and its handshake was not taken: {error}")),
         }
     }
 
     /// A connection past its handshake, under `peer`, whose identity
-    /// the handshake took: the connection served, and the identity let
-    /// go. `address` is the socket's other end, and `dialled` the
+    /// `holding` holds: the connection served until it ends or a newer
+    /// connection replaces it, and the identity let go. `address` is the socket's other end, and `dialled` the
     /// address this provider dialled it at, when it did: neither lists
     /// the peer, and both are kept for the connection's life, as what a
     /// `daemons::announce` the peer opens on it — whichever end dialled
     /// — is listed with, for as long as that scope is open.
-    pub async fn held(&self, connection: Connection, peer: Identity, address: IpAddr, dialled: Option<String>) {
+    pub async fn held(&self, connection: Connection, peer: Identity, holding: Holding, address: IpAddr, dialled: Option<String>) {
         let how = match &dialled {
             Some(target) => format!("dialled at {target}"),
             None => "dialled in".to_string(),
         };
         self.log.say(format!("{address} {how}, and its handshake was taken as {} {}", peer.issuer, peer.subject));
         let began = tokio::time::Instant::now();
-        self.connection(connection, Arc::new(peer.clone()), address, dialled).await;
+        if self.connection(connection, Arc::new(peer.clone()), &holding, address, dialled).await {
+            self.log.say(format!("{address} {} {} was replaced by a newer connection", peer.issuer, peer.subject));
+        }
         self.mailboxes.left(&peer).await;
-        self.authenticator.release(&peer).await;
+        self.authenticator.release(&holding).await;
         self.log.say(format!("{address} {} {} disconnected after {}s", peer.issuer, peer.subject, began.elapsed().as_secs()));
     }
 
@@ -288,7 +292,13 @@ impl Provider {
     /// stop removes every container of this provider by force, and the
     /// provider is dropped after it, so nothing a scope would have
     /// torn down outlives the stop.
-    async fn connection(&self, connection: Connection, client_identity: Arc<Identity>, address: IpAddr, dialled: Option<String>) {
+    ///
+    /// # A newer connection replaces it
+    ///
+    /// `holding` turning replaced ends it as the stop does: the
+    /// `handle` in flight is dropped. Whether that is how it ended is
+    /// the answer.
+    async fn connection(&self, connection: Connection, client_identity: Arc<Identity>, holding: &Holding, address: IpAddr, dialled: Option<String>) -> bool {
         let session = Session::new(connection, diverge_sdk::provider::endpoints::cancels);
         let mut stop = self.stop.subscribe();
         let serving = pin!(handle(
@@ -314,9 +324,12 @@ impl Provider {
         let stopping = pin!(async move {
             let _ = stop.wait_for(|stopped| *stopped).await;
         });
-        match future::select(serving, stopping).await {
-            Either::Left((_, _)) => {}
-            Either::Right(((), serving)) => drop(serving),
+        let replaced = pin!(holding.replaced());
+        // The `handle` in flight is dropped as this returns, when the
+        // stop or a newer connection won the race.
+        match future::select(serving, future::select(stopping, replaced)).await {
+            Either::Left(_) | Either::Right((Either::Left(_), _)) => false,
+            Either::Right((Either::Right(_), _)) => true,
         }
     }
 }

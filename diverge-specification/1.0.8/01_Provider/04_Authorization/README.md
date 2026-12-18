@@ -72,6 +72,12 @@ connection is sealed, as [Sealing](../05_Sealing/) states.
   which the other party's identity key is not the other party's
   token's key, and none in which the other party's signature does not
   verify against that identity key.
+- **One connection per identity.** A provider holds at most one
+  connection under one identity at a time, whichever party connected.
+  A handshake that completes at the provider under an identity that
+  another connection holds ends that other connection, and the new
+  connection holds the identity. A handshake that does not complete
+  ends no connection.
 
 ## The token
 

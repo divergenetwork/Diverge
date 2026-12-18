@@ -32,7 +32,10 @@ pub async fn dial(provider: Arc<Provider>, client: Outgoing) {
             Ok(socket) => {
                 let address = peer_ip(&socket);
                 match handshake::connect(Connection::Outgoing(socket), &provider.authenticator.dialling(&client.identity), address).await {
-                    Ok(Handshook { connection, peer }) => provider.held(connection, peer, address, Some(client.address.clone())).await,
+                    Ok(Handshook { connection, peer }) => {
+                        let holding = provider.authenticator.hold(&peer).await;
+                        provider.held(connection, peer, holding, address, Some(client.address.clone())).await
+                    }
                     Err(error) => provider.log.say(format!("{address} dialled at {}, and its handshake was not taken: {error}", client.address)),
                 }
             }

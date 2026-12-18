@@ -21,14 +21,18 @@
 //!    A peer
 //!    the provider dialled, exactly when it is the identity that
 //!    `outgoing` entry names. Neither list has a say over the other's
-//!    connections. Either way, no connection may hold the identity
-//!    now.
-//! 4. **Holding.** Accepting a peer takes its identity, [`Peers`], for
-//!    the connection: a held identity is not a valid authentication,
-//!    so a second connection under it is closed in the handshake. A
-//!    handshake that fails after accepting gives it back, and so does
-//!    the connection's end, through
-//!    [`release`](ProviderAuthenticator::release). The provider's own
+//!    connections.
+//! 4. **Holding.** A connection whose handshake is done holds its
+//!    peer's identity, [`Peers`], through
+//!    [`hold`](ProviderAuthenticator::hold): one connection holds an
+//!    identity at a time. A connection already holding it is replaced:
+//!    it is told so, and ends, and the newer one is served. A peer
+//!    whose connection vanished without a close, which this end cannot
+//!    tell from one that is quiet, is so served again on its next
+//!    handshake. Only a whole handshake holds, so a token without the
+//!    key it names replaces nothing. The connection's end gives the
+//!    identity back, through [`release`](ProviderAuthenticator::release),
+//!    unless a newer connection holds it by then. The provider's own
 //!    identity is never held.
 //!
 //! Its own files are flattened into it, so everything is named
