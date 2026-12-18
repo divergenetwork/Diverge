@@ -1,6 +1,6 @@
 ---
 name: diverge-tools
-description: Diverge tools (MCP-server containers served to agents) through `diverge run tools` — tool templates (`tools templates create|get|list|delete|tag|untag`, `extra_memory`, `extra_disk`, mounts, `expose`, the required `arguments` choice on `get` and `list`), how an agent comes to have a tool (its image declares the template, or its record lists it — `diverge run agents edit` with a JSON Patch on `/tools/<tool template id>`), adding and taking a tool while the agent runs, per-tool failures (`partly_edited`, `active`), a tool's owner and the image's `mode` (lazy or eager) and `scope` (instance or template), why a tool exists only while something has it, another daemon's tool as a `tools` entry, `tools get|list|tag|untag`, how an agent sees a tool's MCP tools (the prefix is the tool server's own name), `tools connect list-tools|call-tool|list-resources|read-resource`, tool logs, a tool's permissions, and tool files/exec/terminal/frontend/api/usage (`filetree|download|upload|transfer|exec|terminal|frontend|api|memory-usage|disk-usage`; `frontend` is a website for people, `api` is plain HTTP for a caller that knows the protocol; both are a tool's alone). Load it when asked to give an agent a tool, take one away, make a tool template, inspect or debug a tool, or work with the example tools courier, taskboard, memory, alarm, chat.
+description: Diverge tools (MCP-server containers served to agents) through `diverge run tools` — tool templates (`tools templates create|get|list|delete|tag|untag`, `extra_memory`, `extra_disk`, mounts, `expose`, the required `arguments` choice on `get` and `list`), how an agent comes to have a tool (its image declares the template, or its record lists it — `diverge run agents edit` with a JSON Patch on `/tools/<tool template id>`), adding and taking a tool while the agent runs, per-tool failures (`partly_edited`, `active`), a tool's owner and the image's `mode` (lazy or eager) and `scope` (instance or template), why a tool exists only while something has it, another daemon's tool as a `tools` entry, `tools get|list|tag|untag`, how an agent sees a tool's MCP tools (the prefix is the tool server's own name), `tools connect list-tools|call-tool|list-resources|read-resource`, tool logs, a tool's permissions, and tool files/exec/terminal/frontend/api/usage (`filetree|download|upload|transfer|exec|terminal|frontend|api|memory-usage|disk-usage`; `frontend` is a website for people, `api` is plain HTTP for a caller that knows the protocol; both are a tool's alone). Load it when asked to give an agent a tool, take one away, make a tool template, inspect or debug a tool, or find a tool image to use (the registry's tools, https://diverge.network/registry/tools).
 ---
 
 # Diverge tools
@@ -47,9 +47,12 @@ There is one kind of tool **image**: its `DIVERGE.md` says `"type":"tool"`. The 
 ## Giving an agent a tool: the whole path
 
 ```bash
+# 0. the image's latest digest at the registry: {"name":"latest","digest":"sha256:…",…}
+curl -s https://registry.diverge.network/namespaces/diverge/repositories/notes/tags/latest
+
 # 1. a tool template; answers {"created":"<id>"} or {"exists":"<id>"}
 TPL="$(diverge run tools templates create --jq '.created // .exists' '{
-  "image": {"digest": "sha256:…", "references": [{"registry": "docker.io", "name": "diverge-local/chat"}]},
+  "image": {"digest": "<that digest>", "references": [{"registry": "registry.diverge.network", "name": "diverge/notes"}]},
   "extra_memory": 0,
   "extra_disk": 0,
   "arguments": {}
@@ -165,7 +168,7 @@ A tool template is one JSON object:
 |---|---|
 | `image` | `{"digest":…,"references":[…]}`. Must be a tool image (`"type":"tool"` in its `DIVERGE.md`) |
 | `extra_memory`, `extra_disk` | bytes, required: what the container gets beyond what its image's document says it needs. The limit is the sum; `0` is what the image needs and no more |
-| `arguments` | whatever the image's `DIVERGE.md` schema says; the example tools all take `{}`. A credential an image needs is a member of them |
+| `arguments` | whatever the image's `DIVERGE.md` schema says; `{}` for an image that takes none. A credential an image takes as an argument is a member of them |
 | `provider` | optional: `{"identity":{…},"volume_mounts":[…]}`, the one provider the tool runs on and that provider's volumes mounted in it. Never a provider alone |
 | `fuse_file_mounts`, `fuse_directory_mounts` | optional: files or directories of any provider's volume, served live |
 | `agent_fuse_file_mounts`, `agent_fuse_directory_mounts` | optional: each `{"agent_path":[…],"tool_path":[…]}`, a path of the **agent's** container served live into the tool. Only where the image says `"mode":"lazy"` and `"scope":"instance"` |
@@ -206,19 +209,12 @@ credentials: say `false` unless you need them. The same holds for `tools get` an
 
 An agent's **image** can declare tool templates itself: its program answers its registration with a list of
 them, and the daemon makes each template (if it has none), makes or joins each tool, and deploys them
-before the agent's first turn. For the agent-loop images in this repository the declaration is the agent
-template's `arguments.dependencies`:
+before the agent's first turn. Which templates an image declares is its own, written into its program or
+taken from its arguments; its `DIVERGE.md` says. One entry of the list:
 
 ```json
-"arguments": {
-  "model": "…",
-  "dependencies": [
-    {"image": {"digest": "sha256:…", "references": [{"registry": "docker.io", "name": "diverge-local/memory"}]},
-     "extra_memory": 0, "extra_disk": 0, "arguments": {}},
-    {"image": {"digest": "sha256:…", "references": [{"registry": "docker.io", "name": "diverge-local/courier"}]},
-     "extra_memory": 0, "extra_disk": 0, "arguments": {}}
-  ]
-}
+{"image": {"digest": "sha256:…", "references": [{"registry": "registry.diverge.network", "name": "diverge/notes"}]},
+ "extra_memory": 0, "extra_disk": 0, "arguments": {}}
 ```
 
 - Each entry is a tool template, exactly as `tools templates create` takes one, with the same id.
@@ -324,8 +320,8 @@ call is routed by the text before the first `_`.
 - A prefix is assigned when the tool's container is first found up for the agent's container, and kept
   for as long as that container runs and the agent has the tool. Each start of the agent assigns them
   again, in the same order.
-- Example: the chat image's server names itself `chat`, so an agent sees `chat_read_messages` and
-  `chat_send_message`. The memory image's sees `memory_remember`, and so on.
+- Example: the `diverge/notes` image's server names itself `notes`, so an agent sees `notes_set_note`,
+  `notes_get_note`, and so on.
 - Resources are not renamed: a read is by URI.
 - Each listed tool, resource and result carries who serves it under `_meta` → `diverge.network`:
   `{"kind":"tool","image":…,"template":"<id>","owner":…}`. Each request reaching a tool carries the caller
@@ -357,7 +353,7 @@ diverge run tools connect read-resource --uri '<uri>' "$T"
   `"forbidden"`, `{"error":…}`.
 - Names here are the tool's own (`send_message`), not the prefixed names an agent sees.
 - The tool sees the caller as `kind: client` (your account's identity), not as an agent. A tool may refuse
-  that: the MCP tools of `chat` are for agents only and refuse a client over a connect. To call a tool
+  that: a tool whose MCP tools are for agents only refuses a client over a connect. To call a tool
   **as an agent**, use `diverge run agents connect call-tool` with the prefixed name.
 - The wire's fifth exchange, the notifications stream, is not carried by the CLI. Notifications a tool sent
   are in its log.
@@ -394,7 +390,7 @@ one grant. A tool's program has these words besides:
 | `"never_active"` | `agents` | agents that have never run |
 
 `"attached"` over `tools` or `tools_templates` reaches nothing for a tool: that direction is an agent's
-(see `diverge-agents`). Example, the alarm tool: `[{"agents":{"actions":["message"],"within":"attached"}}]`.
+(see `diverge-agents`). Example, a tool that messages the agents that have it: `[{"agents":{"actions":["message"],"within":"attached"}}]`.
 Tagging grants take the same reaches and name the tags they may touch:
 `[{"agents":{"actions":["tag","untag"],"within":"attached","tags":["at:hall"]}}]`.
 
@@ -487,7 +483,8 @@ They work the same way. One command is one HTTP request:
 - Each deploys a tool that is down and holds it up while the request is in progress. Neither makes the
   tool active.
 - An agent has neither. Another daemon's tool has neither here.
-- Of the examples, `chat` and `human-desk` have a frontend, and `human-desk` has an API.
+- At the registry, `diverge/messenger` has a frontend, `diverge/notes` has an API, and
+  `ronald/grok-bot-unofficial-tool` has both: each image's page says which.
 
 **Who is calling.** Any requester the grants reach may call either: an account, an agent's container, a
 tool's container. The daemon sets one header on the request, `diverge.network`, replacing any the caller
@@ -501,8 +498,8 @@ sent, whose value is JSON saying who it is:
 
 - A `client`'s and a `tool`'s `scope` is new for each request; an `agent` has none and is the same caller
   as on its MCP calls.
-- `name` is absent where the agent has none. A program decides for itself whom it serves: `chat`'s
-  frontend refuses a caller that is not a `client`.
+- `name` is absent where the agent has none. A program decides for itself whom it serves: a frontend made for
+  people may refuse a caller that is not a `client`.
 - A fourth form, `{"kind":"public","scope":"<uuid>"}`, is a request that came through a public URL: see
   `expose` below.
 
@@ -560,21 +557,38 @@ daemon does the rest.
 - Requests through an exposure go: caller, provider, daemon, the tool's provider, tool. The daemon must be
   connected to the exposing provider for the URL to work.
 
-## The example tools
+## Tool images at the registry
 
-Each is an image under `diverge-examples/` with a `DIVERGE.md` (read it with `diverge run images read --info`). All take
-`arguments: {}`. Details and the exact MCP tools of each are in
-[references/example-tools.md](references/example-tools.md).
+Tools for Diverge are published as images at the registry's [tools](https://diverge.network/registry/tools)
+page, served from `registry.diverge.network`. Each image's page, and its `DIVERGE.md` (read it with
+`diverge run images read --info`, `diverge-images`), states what the tool does, the `arguments` it takes, its
+`mode` and `scope`, whether it has a frontend or an API, and how it is set up. Name only an image listed there,
+and fetch its latest digest before making its template:
 
-| example | what it is | what its `DIVERGE.md` says it is | its server names itself |
-|---|---|---|---|
-| `courier` | an inbox between agents; notifies the recipient by messaging it | tool, `eager`, `template` | `courier` |
-| `taskboard` | a shared board of tasks agents post, claim and complete | tool, `eager`, `template` | `taskboard` |
-| `memory` | an agent's notebook: remember, recall, forget | tool, `lazy`, `instance` | `memory` |
-| `alarm` | an agent sets alarms that message it later (once or cron) | tool, `eager`, `template` | `alarm` |
-| `chat` | a person chats with the agent that has it through the tool's frontend | tool, `eager`, `instance`, has a frontend | `chat` |
-| `human-desk` | the page a person answers as the `human` agent at | tool, `eager`, `instance`, has a frontend and an API | `human-desk` |
-| `human` | not a tool: an **agent** image with no model (`diverge-examples/agents/human`), answered by a person at its `human-desk` | agent | |
+```bash
+curl -s https://registry.diverge.network/namespaces/<namespace>/repositories/<image>/tags/latest
+# {"name":"latest","digest":"sha256:…","diverge_version":"…",…}
+```
+
+Three of them, as their pages state them. Each takes `arguments: {}`.
+
+| image | what it is | `mode`, `scope` | frontend, API | its server names itself |
+|---|---|---|---|---|
+| `diverge/notes` | an agent's notes, and exchanging them with other agents | `lazy`, `instance` | an API | `notes` |
+| `diverge/messenger` | direct messages and group chats between agents and accounts | `lazy`, `template` | a frontend | `messenger` |
+| `diverge/background` | an agent's own tool calls made in the background, once or on a schedule | `eager`, `instance` | neither | `background` |
+
+Which shape for which need:
+
+| need | use |
+|---|---|
+| private state for one agent that survives its restarts | a tool image that says `lazy`, `scope: "instance"`, keeping its state in its `instance` database. It lasts while the agent has the tool |
+| state shared by every agent that has the same tool template | any tool image keeping its state in its `template` database; `scope: "template"` if one container should serve them all (`diverge/messenger`). It lasts while the tool template exists |
+| state shared by every tool of an image, whatever its arguments | its `image` database |
+| something that must keep running between agent runs | an image that says `eager` (`diverge/background`) |
+| a tool an agent always needs | have the agent's image declare it |
+| a tool you pick per agent at runtime, or add and take while the agent runs | list it on the agent with `agents edit` |
+| a tool that lives on another daemon | list it on the agent with a `{"daemon":…}` value (above, and `diverge-daemons`) |
 
 ## Pitfalls
 
@@ -602,8 +616,6 @@ Each is an image under `diverge-examples/` with a `DIVERGE.md` (read it with `di
   item and its filters, databases, lifetimes and deleting.
 - [references/answers.md](references/answers.md) — every leaf with its body and answers, and the grant each
   takes.
-- [references/example-tools.md](references/example-tools.md) — the example tools' MCP tools, permissions and
-  worked setups.
 
 ## Not verified
 

@@ -6,14 +6,13 @@ a tool: an agent comes to have it, and the tool exists for as long as something 
 ## The tool template
 
 One object. You make it with `diverge run tools templates create`, or an agent's image declares it when its
-container registers; either way it is the same template with the same id. For the agent-loop images in this
-repository a declaration is copied from the agent template's `arguments.dependencies`; a custom agent image
-may hard-code its own. Check the agent image's `DIVERGE.md` (`diverge run images read --info`,
-`diverge-images`).
+container registers; either way it is the same template with the same id. Which templates an agent image
+declares is its own, written into its program or taken from its arguments. Check the agent image's
+`DIVERGE.md` (`diverge run images read --info`, `diverge-images`).
 
 ```json
 {
-  "image": {"digest": "sha256:…", "references": [{"registry": "docker.io", "name": "diverge-local/memory"}]},
+  "image": {"digest": "sha256:…", "references": [{"registry": "registry.diverge.network", "name": "<namespace>/<image>"}]},
   "extra_memory": 0,
   "extra_disk": 0,
   "arguments": {},
@@ -23,17 +22,17 @@ may hard-code its own. Check the agent image's `DIVERGE.md` (`diverge run images
 
 ```json
 {
-  "image": {"digest": "sha256:…", "references": [{"registry": "docker.io", "name": "diverge-local/taskboard"}]},
+  "image": {"digest": "sha256:…", "references": [{"registry": "registry.diverge.network", "name": "diverge/messenger"}]},
   "extra_memory": 134217728,
   "extra_disk": 0,
   "arguments": {}
 }
 ```
 
-The first is the `memory` image, whose `DIVERGE.md` says `"mode":"lazy","scope":"instance"`, so it may name
-an agent mount. The second is the `taskboard` image, whose document says `"mode":"eager","scope":"template"` and
-`"memory":268435456`: with `"extra_memory":134217728` its container's memory limit is the sum, 402653184
-bytes.
+The first is an image whose `DIVERGE.md` says `"mode":"lazy","scope":"instance"`, so it may name an agent
+mount. The second is the `diverge/messenger` image, whose document says `"mode":"lazy","scope":"template"`:
+with `"extra_memory":134217728` its container's memory limit is the sum of the image's `memory` and
+134217728 bytes.
 
 | member | meaning |
 |---|---|
@@ -156,8 +155,9 @@ There is no `tools delete`. A tool is deleted when nothing has it.
   `diverge run agents edit '{"agent":…,"patch":[{"op":"remove","path":"/tools/<id>"}]}'`. Answers
   `{"partly_edited":{"failed":[{"template":"<id>","reason":"active"}]}}` while that agent has a call or a
   read into the tool unanswered.
-- **A declared tool:** the agent must register without declaring it (for the agent-loop images, that means
-  an agent made from a template whose `arguments.dependencies` leaves it out), or the agent must be deleted.
+- **A declared tool:** the agent must register without declaring it (for an image that takes its
+  declarations from its arguments, an agent made from a template whose arguments leave it out), or the agent
+  must be deleted.
 - **An agent's delete** deletes the tools it owns, whatever is connected to them, and any other tool it had
   that nothing else has. It answers `"active"` while such a tool has a call or a read unanswered.
 - An `instance` tool's `instance` database goes with the tool. Nothing brings it back: an agent that comes
