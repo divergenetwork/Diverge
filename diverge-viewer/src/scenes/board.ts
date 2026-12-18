@@ -16,6 +16,7 @@ import { place, placeOne } from "../grid/place";
 import { type Pulses, pulses } from "../grid/pulses";
 import type { Route } from "../lib/wire";
 import { notice } from "../lib/notice";
+import { naming } from "../requests/hub";
 import { Sheet, type Tab, tabsOf } from "../sheet/sheet";
 import { names } from "../world/link";
 import { follow } from "../world/live";
@@ -284,6 +285,8 @@ export class Board extends Phaser.Scene {
   private draw(read: Snapshot) {
     const made = model(read);
     this.images = made.images;
+    // What a tool that makes a request of us is called, in the requests panel.
+    naming(this.scene.key, made.images);
     const placed = place(made.entities);
     // Rule 6: a node with a place kept stands there.
     this.places = new Map(Object.entries(kept<Record<string, [number, number]>>(this.placesName()) ?? {}));
@@ -334,6 +337,8 @@ export class Board extends Phaser.Scene {
     if (!nodes || !links) return;
     const made = model(read);
     this.images = made.images;
+    // What a tool that makes a request of us is called, in the requests panel.
+    naming(this.scene.key, made.images);
     const now = new Map(made.entities.map((entity) => [entity.key, entity]));
     // Gone: its sheet closed, its focus let go, its light forgotten, the node removed.
     for (const key of [...nodes.byKey.keys()]) {

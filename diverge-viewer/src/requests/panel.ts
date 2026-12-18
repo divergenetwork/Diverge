@@ -8,7 +8,7 @@ import { ago } from "../sheet/ago";
 import { contentElement } from "../sheet/media";
 import { sender } from "../sheet/sender";
 import { TABS } from "../tabs/tabs";
-import { answer, arriving, type Asked, dismiss, heard, standing, watch } from "./hub";
+import { answer, arriving, type Asked, dismiss, heard, namesOf, standing, watch } from "./hub";
 import "./panel.css";
 
 /** How the panel stands, as it is kept from one run to the next. */
@@ -16,9 +16,6 @@ type Stood = { open: boolean; left: number; top: number };
 
 /** How long the panel flashes for a request that came in, in milliseconds. */
 const FLASH = 1600;
-
-/** No images are known here: a tool that asked is named by its template alone. */
-const NO_IMAGES = new Map<string, string>();
 
 /**
  * Start the requests panel.
@@ -31,7 +28,11 @@ const NO_IMAGES = new Map<string, string>();
  *    it is open are kept (`keep`).
  * 2. The list is every request standing on every tab, newest first,
  *    scrolled when it is long: who made it, the tab it came in on,
- *    how long ago, and how it begins. ✕ puts one aside without
+ *    how long ago, and how it begins. Who made it is named as a
+ *    log names a sender (`sender`): a tool by its image's name, as
+ *    the board of the tab it came in on knows it (`namesOf`), and by
+ *    the start of its template's id only where that board knows no
+ *    name for it. ✕ puts one aside without
  *    answering it. Under the list, each tab whose listening does not
  *    stand says why, once.
  * 3. A request that comes in flashes the panel, and asks for the
@@ -202,7 +203,7 @@ export function requests(): void {
 
   const show = (request: Asked) => {
     shown = request.key;
-    const from = sender(request.from, NO_IMAGES);
+    const from = sender(request.from, namesOf(request.tab));
     sheetTitle.textContent = from.label;
     sheetSub.textContent = `request · ${request.label}`;
     body.dataset.board = request.tab;
@@ -228,7 +229,7 @@ export function requests(): void {
         const made = document.createElement("div");
         made.className = "row";
         made.classList.toggle("on", request.key === shown);
-        const from = sender(request.from, NO_IMAGES);
+        const from = sender(request.from, namesOf(request.tab));
         const who = document.createElement("span");
         who.className = `who ${from.tone}`;
         who.textContent = from.label;

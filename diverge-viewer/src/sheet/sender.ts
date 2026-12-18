@@ -39,7 +39,7 @@ export const anonymous: Sender = { key: "anonymous", label: "anonymous", tone: "
  * 4. The key is the sender's identity, never its label: two senders
  *    with one label are still two.
  */
-export function sender(creator: Creator, images: Map<string, string>): Sender {
+export function sender(creator: Creator, images: ReadonlyMap<string, string>): Sender {
   switch (creator.type) {
     case "client":
       return { key: `client:${creator.identity.issuer}:${creator.identity.subject}`, label: creator.identity.subject, tone: "account" };

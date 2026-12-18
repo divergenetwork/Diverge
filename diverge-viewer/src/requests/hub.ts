@@ -41,6 +41,10 @@ const hearing = new Map<string, Hearing>();
 const told = new Set<() => void>();
 const came = new Set<(request: Asked) => void>();
 
+/** The tools' image names each open board knows, by the board's key and then by the tool's template id: what a tool that made a request is called. */
+const named = new Map<string, Map<string, string>>();
+const NO_NAMES: ReadonlyMap<string, string> = new Map();
+
 const say = () => {
   for (const heard of told) heard();
 };
@@ -62,6 +66,24 @@ export function arriving(arrived: (request: Asked) => void): () => void {
   came.add(arrived);
   return () => came.delete(arrived);
 }
+
+/**
+ * A board says the tools' image names it knows now (`Model.images`),
+ * for the requests that came in on its tab to name their makers by.
+ * Whoever watches is told only where a name was added, changed or
+ * taken: a board says them at every change of its lists, and most
+ * change no name.
+ */
+export function naming(tab: string, images: ReadonlyMap<string, string>): void {
+  const had = named.get(tab);
+  const same = had !== undefined && had.size === images.size && [...images].every(([template, name]) => had.get(template) === name);
+  if (same) return;
+  named.set(tab, new Map(images));
+  say();
+}
+
+/** The tools' image names the board `tab` knows, by template id: none where the board has said none yet. */
+export const namesOf = (tab: string): ReadonlyMap<string, string> => named.get(tab) ?? NO_NAMES;
 
 /** Every request of `tab` gone from the list. */
 const drop = (tab: string) => {
@@ -149,6 +171,7 @@ export function unlisten(tab: string): void {
   void listener.responder?.cancel().catch(() => undefined);
   listeners.delete(tab);
   hearing.delete(tab);
+  named.delete(tab);
   drop(tab);
   say();
 }

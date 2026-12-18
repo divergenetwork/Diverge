@@ -96,6 +96,8 @@
   z-index: 11;
   height: 40vh;
 }
+/* Its head has no fill button, which is what stands a node's sheet's ✕ at the far right: here the ✕ takes the room itself. */
+.sheet.request-sheet .exit { margin-left: auto; }
 .sheet.request-sheet .thread {
   flex: 1;
   min-height: 0;

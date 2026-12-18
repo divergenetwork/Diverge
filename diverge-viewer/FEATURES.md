@@ -323,6 +323,10 @@ The keys are not printed.
   the account you are signed in as, on every tab you have open, newest
   first. Each row shows who asked, which tab it came in on, how long
   ago, and how it begins.
+- **Who asked** is named as a log names a sender: an account by its
+  subject, an agent by its name, and a tool by its image's name, as
+  the board of the tab it came in on knows it. A tool that board has no
+  name for is shown by the start of its template's id.
 - Each open tab listens on the daemon it shows: Home on your own, a
   daemon's tab on that daemon. Closing a tab stops its listening.
 - A daemon lets an account listen once. If two tabs reach the same
