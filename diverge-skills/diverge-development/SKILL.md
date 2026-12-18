@@ -1,6 +1,6 @@
 ---
 name: diverge-development
-description: Making an agent or a tool of your own for Diverge and releasing it, from the program to a published image — the working examples to read first (the repositories the Diverge README links under Examples), what the program inside the image must answer (`POST /register`, a tool's `/mcp`, an agent's `/run` and `/enqueue`, on `$PORT` or 8080), the image's `.diverge/DIVERGE.md` and Containerfile, testing the program on your own machine, building the image with `diverge run images build` and testing it with the CLI (a tool by listing it on a test agent with `agents edit` and calling it with `agents connect` or `tools connect`, an agent by `agents message` with `watch`), and publishing at `registry.diverge.network`: getting the token for the registry's API from the CLI (`diverge identity.diverge.network accounts token`), creating the registry repository, adding a GitHub repository as its trusted publisher, the GitHub Actions release workflow (ready to copy, in this skill's `assets/`), recommendations for releases, and stating the version of Diverge an image is built for (`diverge_version`). Load it when asked to write, scaffold, build, test, publish or release a Diverge agent image or tool image, to set up its registry repository, its trusted publisher or its release workflow, or to say or change which version of Diverge an image supports.
+description: Making an agent or a tool of your own for Diverge and releasing it, from the program to a published image — the working examples to read first (the images at the registry, https://diverge.network/registry, and the repositories they are built from), what the program inside the image must answer (`POST /register`, a tool's `/mcp`, an agent's `/run` and `/enqueue`, on `$PORT` or 8080), the image's `.diverge/DIVERGE.md` and Containerfile, testing the program on your own machine, building the image with `diverge run images build` and testing it with the CLI (a tool by listing it on a test agent with `agents edit` and calling it with `agents connect` or `tools connect`, an agent by `agents message` with `watch`), and publishing at `registry.diverge.network`: getting the token for the registry's API from the CLI (`diverge identity.diverge.network accounts token`), creating the registry repository, adding a GitHub repository as its trusted publisher, the GitHub Actions release workflow (ready to copy, in this skill's `assets/`), recommendations for releases, and stating the version of Diverge an image is built for (`diverge_version`). Load it when asked to write, scaffold, build, test, publish or release a Diverge agent image or tool image, to set up its registry repository, its trusted publisher or its release workflow, or to say or change which version of Diverge an image supports.
 ---
 
 # Developing an agent or a tool for Diverge
@@ -27,23 +27,20 @@ tokens in `diverge-config`.
 
 ## 1. Read a working example first
 
-Do not start from nothing. **Open the Diverge README
-([github.com/divergenetwork/Diverge](https://github.com/divergenetwork/Diverge)) and read its Examples
-section.** Each entry there is a repository of its own that builds an image and releases it to
-`registry.diverge.network` from GitHub Actions, through a trusted publisher, as this skill describes. Pick
-the one nearest to what you are making and read its program, its `.diverge/DIVERGE.md`, its Containerfile and its `.github` folder
-before you write yours.
+Do not start from nothing. **Open the registry's [agents](https://diverge.network/registry/agents) and
+[tools](https://diverge.network/registry/tools).** Each image's page states what the image does and names the
+repository it is built from. Pick the one nearest to what you are making and read its program, its
+`.diverge/DIVERGE.md`, its Containerfile and its `.github` folder before you write yours.
 
 | you are making | read |
 |---|---|
-| a tool | Messenger, in the README's Examples |
-| an agent with no model | Python-Agent |
-| an agent that runs a model or a coding harness | the unofficial OpenRouter, Codex and Claude Code agents |
-| an agent that asks other agents | Objective-Superintelligence |
+| a tool | Messenger: `diverge/messenger`, from [divergenetwork/Messenger](https://github.com/divergenetwork/Messenger) |
+| an agent with no model | Python-Agent: `diverge/python-agent`, from [divergenetwork/Python-Agent](https://github.com/divergenetwork/Python-Agent) |
+| an agent that runs a model or a coding harness | the unofficial OpenRouter, Codex and Claude Code agents: `ronald/openrouter-unofficial-agent`, `ronald/codex-unofficial-agent` and `ronald/cc-unofficial-agent`, from [WiggidyW/diverge-openrouter-unofficial](https://github.com/WiggidyW/diverge-openrouter-unofficial), [WiggidyW/diverge-codex-unofficial](https://github.com/WiggidyW/diverge-codex-unofficial) and [WiggidyW/diverge-cc-unofficial](https://github.com/WiggidyW/diverge-cc-unofficial) |
+| an agent that asks other agents | Objective-Superintelligence: `diverge/objective-superintelligence`, from [divergenetwork/Objective-Superintelligence](https://github.com/divergenetwork/Objective-Superintelligence) |
 
-The Diverge repository itself also holds images, built from its own workspace and not released one by one:
-`diverge-examples/tools/*` (small tools: `memory` is the smallest), `diverge-tools/*`, `diverge-agents/*`.
-They show the contract; the linked repositories also show a release.
+The Diverge repository itself holds no image to read: its `diverge-agents` and `diverge-tools` are deprecated,
+no longer built or maintained.
 
 ## 2. What the program must answer
 
@@ -248,7 +245,7 @@ An image in the daemon's Store is named by its digest alone. It needs no `refere
 ### A tool
 
 A tool exists only while an agent has it, so testing a tool takes an agent. Any agent does for `tester`:
-Python-Agent, in the README's Examples, needs no model and no credential.
+`diverge/python-agent`, from the registry, needs no model and no credential (`diverge-images`).
 
 ```bash
 # a template of the image; nothing runs yet, and no tool exists yet
@@ -404,7 +401,7 @@ curl -sS -X POST https://registry.diverge.network/namespaces/ronald/repositories
 
 ## 8. Releases with GitHub Actions
 
-The workflow is in this skill's folder, ready to copy. It is Messenger's, from the README's Examples, with
+The workflow is in this skill's folder, ready to copy. It is Messenger's, from [divergenetwork/Messenger](https://github.com/divergenetwork/Messenger), with
 the namespace made an input.
 
 | copy from `assets/github/` | to the repository's `.github/` | what it is |
