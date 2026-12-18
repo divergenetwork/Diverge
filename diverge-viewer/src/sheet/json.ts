@@ -70,15 +70,16 @@ function pieces(line: string): Node[] {
  * 3. A line that wraps hangs two characters under its own indent.
  * 4. An escaped newline or tab inside a string is shown as one: the
  *    line breaks there, and the rest keeps the line's indent.
- * 5. With `coloured`, each line is drawn in its pieces (`PIECES`), each
- *    in a colour of the theme by its kind: a key, a string, a number,
- *    one of `true`, `false` and `null`, and a mark. Without it a line
- *    is one run of text in the colour of where it stands, which is
- *    what a block inside a card or a message is.
+ * 5. Each line is drawn in its pieces (`PIECES`), each in a colour of
+ *    the theme by its kind: a key, a string, a number, one of `true`,
+ *    `false` and `null`, and a mark. Wherever it stands — the template
+ *    tab, a card's arguments, a response, a message — it is coloured
+ *    the same, but for where what holds it is red for having failed:
+ *    there the whole block is that red, as the words beside it are.
  */
-export function jsonBlock(value: unknown, coloured = false): HTMLElement {
+export function jsonBlock(value: unknown): HTMLElement {
   const block = document.createElement("div");
-  block.className = coloured ? "json coloured" : "json";
+  block.className = "json";
   // Rules 1 and 2.
   const text = JSON.stringify(opened(value, DEPTH), null, 2) ?? String(value);
   for (const line of text.split("\n")) {
@@ -88,8 +89,7 @@ export function jsonBlock(value: unknown, coloured = false): HTMLElement {
     row.style.paddingLeft = `${indent + 2}ch`;
     row.style.textIndent = "-2ch";
     // Rules 4 and 5.
-    if (coloured) row.append(...pieces(line.trimStart()));
-    else row.textContent = shown(line.trimStart());
+    row.append(...pieces(line.trimStart()));
     block.append(row);
   }
   return block;

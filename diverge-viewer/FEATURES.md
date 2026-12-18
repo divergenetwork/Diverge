@@ -530,6 +530,11 @@ Older entries are loaded 25 at a time as you scroll up.
   when it failed; the tool's name, its server's prefix dimmed; and a
   line of what was asked and, once answered, what came back. Opened, its
   arguments and its result.
+- **JSON** — a call's arguments, a structured result, a command's
+  request, an error — is coloured wherever a log shows it: keys,
+  strings, numbers, `true`/`false`/`null` and the punctuation each in
+  a colour of their own. Inside a failed call's response or a failed
+  message it is all red, as the words beside it are.
 - **Senders:** user parts are grouped per sender and labelled with who
   sent them (an account, another agent or a tool). A user part with no
   sender on record is drawn the same way, labelled *anonymous* in
@@ -632,7 +637,8 @@ An agent's or a tool's sheet has it, after **logs** and before
   its image, its arguments and every other member it was made with.
   One member a line, indented, and a long line wraps under its own
   indent. Keys, strings, numbers, `true`/`false`/`null` and the
-  punctuation are each in a colour of their own.
+  punctuation are each in a colour of their own, as JSON is
+  everywhere a sheet shows it.
 - It is read once, when the tab is first shown. A template never
   changes: its id is the hash of what it holds.
 - **The arguments are shown, whatever they hold**, a credential among

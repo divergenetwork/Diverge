@@ -949,12 +949,15 @@
   font-family: var(--font-mono);
   font-size: var(--text-mono);
 }
-/* A coloured block's pieces, each in a colour of the theme: a key the accent, a string green, a number yellow, `true`, `false` and `null` the theme's own mark, and the brackets, commas and colons quiet. */
-.sheet .json.coloured .key { color: var(--accent); }
-.sheet .json.coloured .string { color: var(--ok); }
-.sheet .json.coloured .number { color: var(--notice); }
-.sheet .json.coloured .word { color: var(--here); }
-.sheet .json.coloured .mark { color: var(--text-3); }
+/* A block's pieces, each in a colour of the theme: a key the accent, a string green, a number yellow, `true`, `false` and `null` the theme's own mark, and the brackets, commas and colons quiet. */
+.sheet .json .key { color: var(--accent); }
+.sheet .json .string { color: var(--ok); }
+.sheet .json .number { color: var(--notice); }
+.sheet .json .word { color: var(--here); }
+.sheet .json .mark { color: var(--text-3); }
+/* Where what holds a block is red for having failed — a failed call's response, a failed message — the block is that red whole: the failure is what it says first. */
+.sheet .call.failed .response .json span,
+.sheet .message.failed .blocks .json span { color: inherit; }
 /* Inside the arguments the size is set already; set again it would shrink twice. */
 .sheet .args .json { font-size: inherit; }
 .sheet .media {
