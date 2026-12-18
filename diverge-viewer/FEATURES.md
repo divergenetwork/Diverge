@@ -631,7 +631,8 @@ An agent's or a tool's sheet has it, after **logs** and before
 - It shows the template the agent or the tool was made from, as JSON:
   its image, its arguments and every other member it was made with.
   One member a line, indented, and a long line wraps under its own
-  indent.
+  indent. Keys, strings, numbers, `true`/`false`/`null` and the
+  punctuation are each in a colour of their own.
 - It is read once, when the tab is first shown. A template never
   changes: its id is the hash of what it holds.
 - **The arguments are shown, whatever they hold**, a credential among

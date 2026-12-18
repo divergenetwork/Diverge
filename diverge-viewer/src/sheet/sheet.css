@@ -949,6 +949,12 @@
   font-family: var(--font-mono);
   font-size: var(--text-mono);
 }
+/* A coloured block's pieces, each in a colour of the theme: a key the accent, a string green, a number yellow, `true`, `false` and `null` the theme's own mark, and the brackets, commas and colons quiet. */
+.sheet .json.coloured .key { color: var(--accent); }
+.sheet .json.coloured .string { color: var(--ok); }
+.sheet .json.coloured .number { color: var(--notice); }
+.sheet .json.coloured .word { color: var(--here); }
+.sheet .json.coloured .mark { color: var(--text-3); }
 /* Inside the arguments the size is set already; set again it would shrink twice. */
 .sheet .args .json { font-size: inherit; }
 .sheet .media {

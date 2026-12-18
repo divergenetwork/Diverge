@@ -33,8 +33,9 @@ function get(template: Template, withArguments: boolean, route: Route): Promise<
  * 3. What is shown is the template alone — its image, its arguments,
  *    and every other member it was made with — and not when it was
  *    made, who made it or its tags, which are its record's. It is
- *    drawn by `jsonBlock`: pretty, one member a line, each line
- *    hanging under its own indent.
+ *    drawn by `jsonBlock`, coloured: pretty, one member a line, each
+ *    line hanging under its own indent, and its keys, strings,
+ *    numbers and marks each in a colour of their own.
  * 4. A template that is not there, that the account may not read, or
  *    that could not be asked for is a line saying so, and nothing
  *    else.
@@ -65,7 +66,7 @@ export class TemplatePane {
       if (answer === "forbidden") return this.say("This account may not read the template.");
       if ("error" in answer) return this.say("The daemon could not read the template.");
       // Rule 3.
-      this.pane.replaceChildren(...(without ? [this.line("Shown without its arguments: this account may not read them.")] : []), jsonBlock(answer.found.template));
+      this.pane.replaceChildren(...(without ? [this.line("Shown without its arguments: this account may not read them.")] : []), jsonBlock(answer.found.template, true));
     } catch (error) {
       if (!this.gone) this.say(`The template could not be asked for: ${error instanceof Error ? error.message : String(error)}`);
     }
