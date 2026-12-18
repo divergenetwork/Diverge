@@ -158,13 +158,6 @@ CARGO_TOMLS=(
   diverge-postgres/Cargo.toml
   diverge-daemon/Cargo.toml
   diverge-cli/Cargo.toml
-  diverge-examples/agents/human/Cargo.toml
-  diverge-examples/tools/human-desk/Cargo.toml
-  diverge-examples/tools/alarm/Cargo.toml
-  diverge-examples/tools/chat/Cargo.toml
-  diverge-examples/tools/courier/Cargo.toml
-  diverge-examples/tools/memory/Cargo.toml
-  diverge-examples/tools/taskboard/Cargo.toml
   diverge-viewer/src-tauri/Cargo.toml
 )
 
