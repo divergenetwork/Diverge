@@ -1,5 +1,5 @@
 ---
-summary: 'Every tool’s program is an MCP server over Streamable HTTP at /mcp on its own port; the proxy is its only client, asks the server its name with exactly one initialize of no caller when the program has registered, and opens one session for each caller, whose initialize states that caller under the _meta member diverge.network; four exchanges reach the server, and what the server sends on a session reaches that session’s caller alone.'
+summary: 'Every tool’s program is an MCP server over Streamable HTTP at /mcp on its own port; the proxy is its only client, asks the server its name with exactly one server/discover on 2026-07-28, or else exactly one initialize on 2025-11-25, of no caller, when the program has registered, and opens one session for each caller, on 2026-07-28 where the server supports it and else on 2025-11-25, on which each of the four exchanges, and on 2025-11-25 the initialize, states that caller under the _meta member diverge.network; four exchanges reach the server, and what the server sends on a session reaches that session’s caller alone.'
 files:
   tool: diverge-sdk-rs/src/container_proxy/inside/tool/mod.rs
   session: diverge-sdk-rs/src/shared/mcp/session.rs
@@ -29,9 +29,13 @@ server may send.
   program has accepted its [registration](../../04_Program/01_Registration/).
 - **Serving by the registration's answer.** The program serves the
   Model Context Protocol at `/mcp` by the time it answers its
-  registration. The proxy sends the server its first `initialize` as
-  soon as the registration is answered, as [The name](#the-name)
-  states, and does not wait for the server.
+  registration. The proxy sends the server its first request,
+  `server/discover`, as soon as the registration is answered, as
+  [The name](#the-name) states, and does not wait for the server.
+- **Two versions.** The proxy speaks to the server on the protocol
+  version `2026-07-28` where the server supports it, and on the
+  protocol version `2025-11-25` otherwise, as
+  [The sessions](#the-sessions) states.
 - **The server is the program's.** Which tools and which resources
   the server has, what each does, and what the program makes of its
   arguments, are the program's own. This part prescribes none of
@@ -41,30 +45,39 @@ server may send.
 
 ## The name
 
-The server names itself. The name is the member `name` of the
-`serverInfo` of the server's answer to `initialize`.
+The server names itself. The name is the member `name` of the server
+information of the server's answer to `server/discover` on the
+protocol version `2026-07-28`, or else the member `name` of the
+`serverInfo` of its answer to `initialize` on the protocol version
+`2025-11-25`.
 
 - **Asked once, of no caller.** When the program has answered its
   registration, and before the proxy tells the provider's server that
-  the container has begun, the proxy opens exactly one session to the
-  server. The `initialize` of that session carries nothing under
-  `_meta`, and states no caller. The proxy reads the `name` of the
-  `serverInfo` of the answer and closes the session. The proxy sends
-  no exchange on that session.
-- **No caller's session.** That session is the session of no caller.
-  The session of each caller is opened at that caller's first
+  the container has begun, the proxy sends the server exactly one
+  `server/discover` on the protocol version `2026-07-28` and reads the
+  `name` of the server information of the answer. A server that does
+  not answer that `server/discover`, or whose answer carries no name,
+  is sent exactly one `initialize` on the protocol version
+  `2025-11-25`, and the proxy reads the `name` of the `serverInfo` of
+  its answer. Neither request carries anything under `_meta`, and
+  neither states a caller. The proxy closes each session it opened to
+  ask, and sends no exchange on either.
+- **No caller's session.** Neither session is the session of a
+  caller. The session of each caller is opened at that caller's first
   exchange, as [The sessions](#the-sessions) states.
 - **The server is serving at that moment.** A connection to the server that
   fails, and an `initialize` that the server does not answer or
   answers with an error, are each the refusal of the container: the
   container does not begin, and the provider's server is answered
-  with the error, in the words of the failure. The proxy sends that
-  `initialize` exactly once, and does not send it again.
-- **The name is required.** An answer that carries no `serverInfo`,
-  and a `name` that folds to the empty string, are each the refusal
-  of the container, and the container does not begin. No other name
-  stands in for the server's own: not the name of the image, not the
-  id of the template, and not a name the caller chooses.
+  with the error, in the words of the failure. The proxy sends the
+  `server/discover` exactly once and the `initialize` at most once,
+  and sends neither again.
+- **The name is required.** An answer to `initialize` that carries
+  no `serverInfo`, and a `name` that folds to the empty string, are
+  each the refusal of the container, and the container does not
+  begin. No other name stands in for the server's own: not the name
+  of the image, not the id of the template, and not a name the caller
+  chooses.
 - **The fold.** A name is folded in exactly four steps. Every ASCII
   letter is made lowercase. Every character that is not one of the
   characters `a` to `z` and `0` to `9` is replaced by the character
@@ -88,11 +101,49 @@ The server names itself. The name is the member `name` of the
   session to the server for each caller, at that caller's first
   exchange of any kind, a request for notifications among them.
   Every later exchange of that caller is sent on that session.
-- **`initialize` states the caller.** The `initialize` request that
-  opens a session carries, under the `_meta` member `diverge.network`
-  of its parameters, the caller the session is for, as
-  [The caller](#the-caller) states one. The server knows who is on
-  the session from the session's first message.
+- **`2026-07-28` first.** The proxy dials each caller's session first
+  on the protocol version `2026-07-28`, by `server/discover`, and
+  sends no `initialize` on it. A server that does not answer that
+  `server/discover` on `2026-07-28` is dialled by an `initialize` that
+  asks for the protocol version `2025-11-25`.
+- **The caller on `2026-07-28`.** A session on `2026-07-28` has no
+  `initialize`. Each of the four exchanges on it carries the caller
+  under the `_meta` member `diverge.network` of its parameters, as
+  [The exchanges](#the-exchanges) states.
+- **`initialize` states the caller on `2025-11-25`.** The `initialize`
+  request that opens a session on `2025-11-25` carries, under the
+  `_meta` member `diverge.network` of its parameters, the caller the
+  session is for, as [The caller](#the-caller) states one. The server
+  knows who is on such a session from the session's first message.
+- **The list changes the server advertises.** Where the capabilities
+  of the server's answer to `server/discover` advertise
+  `tools.listChanged`, `resources.listChanged` or
+  `prompts.listChanged`, the proxy opens exactly one
+  `subscriptions/listen` stream on the session for exactly the list
+  changes advertised. A server that advertises none of the three stays
+  on `2026-07-28`, and the proxy opens no listen stream to it.
+- **A listen stream refused.** A server that answers
+  `subscriptions/listen` with the error method not found is probed.
+  The proxy opens a session on `2025-11-25` by an `initialize` that
+  states the caller, asks for that session's standing stream by a
+  `GET`, and ends that session. Where the standing stream opened, the
+  proxy ends the `2026-07-28` session and dials the caller's session
+  instead by an `initialize` on `2025-11-25` that states the caller.
+  Where it did not open, the session stays on `2026-07-28`, and the
+  proxy opens no listen stream to it. A `subscriptions/listen` that
+  the server refuses with any other error leaves the session on
+  `2026-07-28`, and the proxy opens no listen stream to it.
+- **A listen stream that ends.** A listen stream that ends while the
+  proxy's client of the session lives is opened again. The proxy
+  waits at least one second and at most thirty seconds before each
+  attempt, and attempts until the stream opens or the client ends.
+- **How a server is heard.** On `2026-07-28` the proxy hears the list
+  changes of a server only on a listen stream, and only when the
+  server accepts `subscriptions/listen`; a server built on rmcp
+  accepts it by the methods `accepted_subscription_filter` and
+  `listen` of its `ServerHandler`. A server that answers
+  `subscriptions/listen` with method not found is heard on
+  `2025-11-25` where its standing stream opens.
 - **What makes two callers one.** Two callers are the same caller,
   and share one session, when they are the same in what this table
   states, and in nothing else.
@@ -107,7 +158,7 @@ The server names itself. The name is the member `name` of the
   given another name keeps its session.
 - **A session is opened again.** Where the transport of a session
   has ended and its caller has another exchange, the proxy opens
-  another session for that caller, with the same `initialize`. The
+  another session for that caller, by the same rules. The
   server treats it as it treats any session: it is not required to
   keep anything of the one before.
 - **A session is closed by its caller's side.** The proxy ends a

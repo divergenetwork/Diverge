@@ -158,12 +158,13 @@ range `200` to `299` and a body that is exactly one JSON object.
   container.
 - **A tool's server is asked its name.** When a tool's program has
   answered its registration, the proxy sends the program's MCP server
-  exactly one `initialize`, as
+  exactly one `server/discover` on the protocol version `2026-07-28`,
+  and exactly one `initialize` on the protocol version `2025-11-25`
+  where the `server/discover` is not answered with a name, as
   [MCP Server](../../07_Tool/01_MCP%20Server/#the-name) states. A
   tool's program serves the Model Context Protocol at `/mcp` by the
-  time it answers its registration. A server that does not answer
-  that `initialize`, or that answers it with no name, is a container
-  that does not begin.
+  time it answers its registration. A server that answers neither
+  with a name is a container that does not begin.
 - **The program may ask at once.** From the moment it has answered,
   the program may open connections to the [proxy](../../05_Proxy/).
 - **What the program asks early waits.** A connection the program

@@ -29,8 +29,10 @@ across everything its program serves.
 
 - **The MCP server is required.** Every tool's program is an MCP
   server at `/mcp`. No member of the document makes it optional.
-- **The server names itself.** The server answers `initialize` with a
-  `serverInfo` whose `name` holds at least one ASCII letter or digit,
+- **The server names itself.** The server answers `server/discover`
+  on the protocol version `2026-07-28` with server information, or
+  `initialize` on the protocol version `2025-11-25` with a
+  `serverInfo`, whose `name` holds at least one ASCII letter or digit,
   and it answers by the time its program answers the registration,
   as [MCP Server](01_MCP%20Server/#the-name) states. A container of a
   server that does not is a container that does not begin.
@@ -71,8 +73,9 @@ across everything its program serves.
   has come to have the tool, or has it no more.
 - **Who is calling is stated on every request.** Every request that
   reaches the program states its caller, as the page of each states:
-  on the `initialize` and on each request of an MCP session, and in a
-  header of each request through a door.
+  on each request of an MCP session, on the `initialize` of a session
+  on the protocol version `2025-11-25`, and in a header of each
+  request through a door.
 - **The caller is attested, and not claimed.** What states the caller
   is set by the party that established who the caller is. A program
   is entitled to rely on it, and relies on nothing a caller says of

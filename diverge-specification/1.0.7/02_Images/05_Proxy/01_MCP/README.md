@@ -29,6 +29,9 @@ a failure is, and what the answers carry.
 - **Any MCP client.** The program may use any client of the Model
   Context Protocol, its own or another's, and may hand the URL to a
   process it starts.
+- **Two versions.** The server serves the protocol version
+  `2026-07-28` and the protocol versions that open a session by
+  `initialize`, `2025-11-25` and those before it.
 
 ## The exchanges
 
@@ -58,9 +61,10 @@ notifications that [The notifications](#the-notifications) states.
 - **Pages.** The cursor of a `tools/list` and of a `resources/list`
   is relayed as the program sent it, and the cursor of the answer is
   the caller's.
-- **The capabilities.** In its answer to `initialize`, the server
-  states the capability `tools` and the capability `resources`, each
-  with `listChanged`. It does not state `resources.subscribe`.
+- **The capabilities.** In its answer to `initialize`, and on
+  `2026-07-28` in its answer to `server/discover`, the server states
+  the capability `tools` and the capability `resources`, each with
+  `listChanged`. It does not state `resources.subscribe`.
 - **Nothing else of the protocol.** The server serves no prompt, no
   completion, no sampling, no elicitation and no subscription to a
   resource.
@@ -73,10 +77,10 @@ the character `_`, and the name the tool server gave that tool:
 `<prefix>_<name>`.
 
 - **The prefix is the tool server's own name.** The prefix is the
-  `name` of the `serverInfo` with which the tool server answered
-  `initialize`, folded as
+  name the tool server gave itself in its answer to `server/discover`
+  or to `initialize`, folded, as
   [MCP Server](../../07_Tool/01_MCP%20Server/#the-name) states the
-  fold. No other value is a prefix: not the id of the tool's
+  name and the fold. No other value is a prefix: not the id of the tool's
   template, not the name of its image, and not a name the caller
   chooses.
 - **What a prefix holds.** A prefix holds only the characters `a` to
@@ -115,9 +119,27 @@ the character `_`, and the name the tool server gave that tool:
   the caller sends for the agent: that the list of tools changed,
   that the list of resources changed, and what else a tool the agent
   is served notifies.
-- **To every session.** A notification is sent on every session the
-  program has initialized. The proxy keeps one stream of
+- **To every session.** A session of a protocol version that opens
+  by `initialize` is registered when it initializes. A notification
+  is sent on every session the program has initialized, except a
+  progress notification that goes to one request alone, as the
+  bullet **Progress** states. The proxy keeps one stream of
   notifications for the container, and not one for each session.
+- **A listen stream.** A client of `2026-07-28` hears the
+  notifications by opening a `subscriptions/listen` stream. The server
+  accepts a stream for what it advertises: the change of the list of
+  tools and the change of the list of resources. A listen stream
+  carries only those list changes, from the moment it opens until the
+  client ends it. The proxy opens its one stream of notifications for
+  the container at the program's first exchange or at its first
+  listen stream, whichever comes first.
+- **Progress.** A progress notification whose `progressToken` belongs
+  to a `tools/call` or a `resources/read` still in flight is sent to
+  that request alone, on that request's own response, whatever the
+  protocol version of its client. A progress notification with no
+  such token, a logging notification and every other notification
+  are sent on every session the program has initialized, and on no
+  listen stream.
 - **The program need not listen.** A program that opens no stream for
   notifications receives none, and nothing else of the server depends
   on it.
