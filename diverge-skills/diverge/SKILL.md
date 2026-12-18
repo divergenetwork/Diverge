@@ -206,7 +206,6 @@ Choosing when a task seems to fit two:
   `diverge-config`.
 - Building an image that exists, and reading any image's document, is `diverge-images`. Writing an image
   of your own, testing it, publishing it at the registry and releasing it is `diverge-development`.
-- Installing Diverge from source is not a skill: it is `reports/SETUP_INSTRUCTIONS_1.md` in the repository.
 
 ## A first look at an installation
 

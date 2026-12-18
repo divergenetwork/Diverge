@@ -72,7 +72,6 @@ After installation, the command `diverge update <skills directory>` replaces the
 
 ## Documentation
 
-- **Installation from this repository:** [reports/SETUP_INSTRUCTIONS_1.md](reports/SETUP_INSTRUCTIONS_1.md).
 - **Operation of an installed system:** the skills in [diverge-skills](diverge-skills), beginning with [diverge-skills/diverge/SKILL.md](diverge-skills/diverge/SKILL.md). The skills are written to be read by an agent and constitute the operating manual.
 - **Implementation of a provider:** [protocol.diverge.network](https://protocol.diverge.network), which is the specification of the protocol by which a daemon communicates with a provider.
 - **Development of an agent or a tool:** [diverge-skills/diverge-development/SKILL.md](diverge-skills/diverge-development/SKILL.md), which states what the program in an image answers, how the image is built and tested, and how it is published and released.
