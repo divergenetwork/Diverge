@@ -327,7 +327,10 @@ diverge run requests listen
   and the creator gets its `delivered` then. A request is sent once on a listen. A party whose `listen`
   ends and that listens again is sent every still-pending request again, including ones it was sent
   before. The creator is told of each listener once, not once per redelivery.
-- **One `listen` per account, agent or tool**, across all its connections. A second answers `"already_open"`.
+- **As many `listen`s as you open.** An account, an agent and a tool may each have any number open, on one
+  connection or several, and none is refused for another. Each is sent every request made of that party.
+  An answer taken on one of them is a `withdrawn` on the party's others, as on everyone else's. The creator
+  still gets one `delivered` for the party, however many listens it has.
 - **`listen` never ends by itself.** Do not run it in the foreground of a task that must return: run it in
   the background and write lines to its standard input. Standard input ending does not end the listen. A
   line that is not `{"id":…,"response":[…]}` ends the command with an error.

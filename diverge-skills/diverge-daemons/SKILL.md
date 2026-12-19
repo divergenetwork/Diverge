@@ -346,9 +346,8 @@ Rules:
 4. The identity A presents (the record's `identity`) is an **account on B**: a stored account, with roles
    for exactly what A should be able to do on B, or one of B's administrators (an identity in B's `admins`
    with no stored account), which is allowed everything on B.
-5. That account is not already in use by another daemon connection: an account has at most one daemon
-   connecting as it at a time, and a second is refused.
-6. A's host holds the `identity` signed in. B keeps no list of trusted issuers: its account (item 4) is what
+   Any number of daemons may be connected as the same account at once: none is refused for another.
+5. A's host holds the `identity` signed in. B keeps no list of trusted issuers: its account (item 4) is what
    admits that identity.
 
 ## 4. `relay`: serving a request on another daemon
@@ -566,7 +565,7 @@ Template and tool bodies are covered in `diverge-tools`; image digests in `diver
 | Containers died after a provider edit | The edit set `ips` that no longer admit the incoming provider's source address: the connection was closed (`undeployed` with `provider_edited`). No other edit closes it. They start again on next use, once the provider is connected again. |
 | `providers edit` answers a parse error | The body names a member `edit` does not take: `direction`, `address`, `listable`, `enabled`, `tags`. Only `identity`, `announcement`, `ips`, `accept_daemons`, `messageable`, `description`. |
 | `providers daemons list` is empty on A | B's record of the shared provider has `announcement` `false`; A and B share no connected provider; A's grant reaches no provider. A never lists itself. |
-| Relayed request answers `{"error":…}` | No record of that ID; B not announced on a provider A is connected to by a route the record allows; B has no **account** for the identity presented (admins do not count); B's record of that provider has `accept_daemons: false`; the account is already held by another daemon connection; the identity is not signed in on A's host. |
+| Relayed request answers `{"error":…}` | No record of that ID; B not announced on a provider A is connected to by a route the record allows; B has no **account** for the identity presented (admins do not count); B's record of that provider has `accept_daemons: false`; the identity is not signed in on A's host. |
 | Relayed request answers `"forbidden"` | Caller lacks `relay` over the record on A, or the account on B lacks the grant for the request itself. |
 | An agent's start fails naming a tool on another daemon; or adding it answers `partly_edited` with `{"error":…}` | No agent on B has a tool of that template under that owner (a connect makes none); wrong `agent` in the entry for a tool that an agent owns there; B's account lacks `connect` over that tool; B unreachable. Check with a relayed `tools get`. |
 | `daemons delete` answers `in_use` | An agent's `tools` lists a tool on that daemon, or an agent's or a tool template's FUSE mount names the record. |
