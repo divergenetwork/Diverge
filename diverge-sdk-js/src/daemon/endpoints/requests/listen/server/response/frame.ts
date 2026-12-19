@@ -10,16 +10,15 @@ import { Withdrawn } from "./withdrawn.js";
  * A request, a withdrawal, or the one refusal that ends the listen.
  * Zero or more `request`s and `withdrawn`s, in the order they happen,
  * until the caller ends it. A listen that is not opened is exactly one
- * of `already_open`, `forbidden` and `error`, with nothing before it,
- * then the finish.
+ * of `forbidden` and `error`, with nothing before it, then the finish.
+ * No listen is refused for another the caller has open: the tag `2`
+ * once said so, and is not used.
  */
 export const Frame = z.union([
   /** A request made of the caller. Tag `0`. */
   z.strictObject({ request: Asked }),
   /** A request is wanted no more. Tag `1`. */
   z.strictObject({ withdrawn: Withdrawn }),
-  /** The caller has a listen open already, on this connection or another, and this one is not opened. Tag `2`. */
-  z.literal("already_open"),
   /** The account the request is served for is none there is. Tag `3`. */
   z.literal("forbidden"),
   /** A failure. Tag `4`. */
@@ -39,8 +38,6 @@ export function decode(bytes: Uint8Array): Frame {
       return { request: Asked.parse(jsonOf(rest)) };
     case 1:
       return { withdrawn: Withdrawn.parse(jsonOf(rest)) };
-    case 2:
-      return "already_open";
     case 3:
       return "forbidden";
     case 4:

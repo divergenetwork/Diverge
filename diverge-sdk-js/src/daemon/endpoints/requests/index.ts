@@ -6,7 +6,9 @@
 // withdrawn. A request lives with its creator's scope and is kept
 // nowhere else. Its creator says whether it takes an answer
 // (`respondable`): one that takes none is sent as any other, answered
-// by nobody, and ended only by its creator taking it back.
+// by nobody, and ended only by its creator taking it back. A party has
+// as many listens open as it opens, each sent what is made of the
+// party, and none refused for another.
 
 export * from "./id.js";
 export * as create from "./create/index.js";
