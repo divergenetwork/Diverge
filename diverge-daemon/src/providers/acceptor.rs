@@ -13,7 +13,7 @@ use futures_util::{Stream, stream};
 use tokio::sync::mpsc::{self, UnboundedReceiver};
 
 use crate::daemon::Daemon;
-use crate::judge::{Admitted, Expected, Hold};
+use crate::judge::{Admitted, Expected};
 use crate::serve;
 
 /// The daemon's half of one relayed connection: its server frames,
@@ -79,16 +79,13 @@ impl Acceptor for DaemonAcceptor {
                 return;
             };
             // Rule 3.
-            let hold = Hold::new(&daemon.authenticator, Expected::Relayed, peer.clone());
             let Ok(Some(Admitted::Client(who))) = daemon.authenticator.account(&peer).await else {
                 // The account went between the handshake and here. An
                 // administrator is one, as `account` reads it.
-                hold.release().await;
                 return;
             };
             // Rule 4.
             serve::client(wire, who, Arc::clone(&daemon), None).await;
-            hold.release().await;
         });
         // Rule 1.
         Some(Box::pin(stream::unfold(from_session, |mut from_session| async move {

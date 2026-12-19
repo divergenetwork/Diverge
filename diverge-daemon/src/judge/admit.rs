@@ -67,19 +67,22 @@ pub enum Expected {
 ///    one that reaches this daemon is on no list: it must be an account
 ///    of this daemon's. A socket the daemon accepted may also be an
 ///    account, a client, which is on no list.
-/// 4. **The lock.** An identity on a list is held for as long as its
-///    connection is open, in either direction, and so is the account a
-///    daemon reaches this one as: while it is held, it is not a valid
-///    authentication, and a second connection under it is refused — an
-///    account has at most one daemon connecting as it at a time. A
-///    client socket's account is never held, and does not count, and
-///    neither is the daemon's own identity. A handshake that fails
-///    after taking an identity gives it back; the connection gives it
-///    back when it ends, with [`release`](Self::release).
+/// 4. **The lock.** An identity on a list — a provider's — is held
+///    for as long as its connection is open, in either direction:
+///    while it is held, it is not a valid authentication, and a
+///    second connection under it is refused. **An account is never
+///    held**: not a client socket's, and not the account a daemon
+///    reaches this one as. Any number of connections are open as one
+///    account at once — clients, daemons that dialled this one, and
+///    daemons that came through a provider — and none is refused for
+///    another. Neither is the daemon's own identity held. A handshake
+///    that fails after taking an identity gives it back; the
+///    connection gives it back when it ends, with
+///    [`release`](Self::release).
 /// 5. **Administrators.** An identity `admins` names that no account
 ///    is, is an account that is not stored: it is admitted wherever an
 ///    account is — on an accepted socket as a client, and as the
-///    account a daemon reaches this one as, held as one then — and
+///    account a daemon reaches this one as — and
 ///    holds every grant there is. What makes a fresh daemon, with no
 ///    account, reachable: its administrators make the first accounts.
 ///    **A stored account wins**: an identity that is an account's is
@@ -99,7 +102,6 @@ pub struct DaemonAuthenticator {
     admins: HashSet<Identity>,
     store: Store,
     held_providers: Mutex<HashSet<Identity>>,
-    held_accounts: Mutex<HashSet<Identity>>,
 }
 
 impl DaemonAuthenticator {
@@ -113,7 +115,6 @@ impl DaemonAuthenticator {
             admins: admins.into_iter().collect(),
             store,
             held_providers: Mutex::new(HashSet::new()),
-            held_accounts: Mutex::new(HashSet::new()),
         }
     }
 
@@ -194,8 +195,8 @@ impl DaemonAuthenticator {
     }
 
     /// The connection holding `identity`, of the kind `expected` names,
-    /// ended: the identity is let go — rule 4. A client socket's
-    /// account was never held, and is nothing to let go.
+    /// ended: the identity is let go — rule 4. An account was never
+    /// held, a client socket's or a daemon's, and is nothing to let go.
     pub async fn release(&self, expected: Expected, identity: &Identity) {
         match expected {
             // A provider's record may be gone by now: its hold goes
@@ -203,21 +204,18 @@ impl DaemonAuthenticator {
             Expected::Admitted | Expected::Provider => {
                 self.held_providers.lock().await.remove(identity);
             }
-            Expected::Relayed => {
-                self.held_accounts.lock().await.remove(identity);
-            }
+            Expected::Relayed => {}
         }
     }
 
     /// The lock `identity` is held under for a connection for
     /// `expected`, if it is held at all: on an accepted socket, or a
-    /// dialled provider, the providers', for one with a record; for a
-    /// daemon reaching this one, the accounts'.
+    /// dialled provider, the providers', for one with a record. An
+    /// account is held under none, whoever connects as it.
     fn list(&self, expected: Expected, identity: &Identity) -> Option<&Mutex<HashSet<Identity>>> {
         match expected {
             Expected::Admitted | Expected::Provider if self.providers.accepts(identity) => Some(&self.held_providers),
-            Expected::Relayed => Some(&self.held_accounts),
-            Expected::Admitted | Expected::Provider => None,
+            Expected::Admitted | Expected::Provider | Expected::Relayed => None,
         }
     }
 
