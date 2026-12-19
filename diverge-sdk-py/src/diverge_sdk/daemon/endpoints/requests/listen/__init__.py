@@ -25,13 +25,16 @@ The rules:
    listener, takes no answer, or is none there is. Then the finish. An
    answer to a request that takes none is always `NotDelivered`, and
    the request stands as it did.
-4. **One listen for each party.** An account, an agent and a tool has
-   at most one listen open on the daemon, on whatever connection. A
-   second is answered `AlreadyOpen`, alone, and the first is not
-   disturbed.
+4. **As many listens as the caller opens.** An account, an agent and a
+   tool may each have any number of listens open on the daemon, on one
+   connection or on several, and none is refused for another. Each is
+   sent every request made of the caller, once. An answer given on one
+   of them and taken is a `Withdrawn` on the caller's others, as it is
+   to every other listener.
 5. **It ends when the caller ends it**: by `Cancel`, or by its
    connection ending. What it was sent and did not answer stays
-   pending for whoever else was sent it, and for the caller: when it
+   pending for whoever else was sent it, the caller's other listens
+   among them, and for the caller: when it
    listens again it is sent again every request still pending that is
    made of it, those it was sent before among them. A request
    withdrawn or answered between its two listens is not sent, and no

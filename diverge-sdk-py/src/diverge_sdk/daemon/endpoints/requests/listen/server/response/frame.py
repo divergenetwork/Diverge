@@ -35,13 +35,15 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Request | WithdrawnVariant | Literal["already_open"] | Literal["forbidden"] | ErrorVariant
+Frame = Request | WithdrawnVariant | Literal["forbidden"] | ErrorVariant
 """A request, a withdrawal, or the one refusal that ends the listen.
 
 A listen is a stream with no end of its own: zero or more `Request`
 and `Withdrawn`, in the order they happen, until the caller ends it. A
-listen that is not opened is exactly one of `AlreadyOpen`, `Forbidden`
-and `Error`, with nothing before it, then the finish.
+listen that is not opened is exactly one of `Forbidden` and `Error`,
+with nothing before it, then the finish. No listen is refused for
+another the caller has open: the tag `2` once said so, and is not
+used.
 
 A payload leads with one byte saying which, and the rest is that
 variant's own JSON; a bare answer carries nothing after its tag.
@@ -56,7 +58,6 @@ FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 
 REQUEST = 0
 WITHDRAWN = 1
-ALREADY_OPEN = 2
 FORBIDDEN = 3
 ERROR = 4
 
@@ -69,8 +70,6 @@ def encode(frame: Frame) -> bytes:
         return tagged(WITHDRAWN, json(frame.withdrawn))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
-    if frame == "already_open":
-        return tagged(ALREADY_OPEN)
     return tagged(FORBIDDEN)
 
 
@@ -82,8 +81,6 @@ def decode(data: bytes) -> Frame:
         return Request(request=parse(Asked, rest))
     if tag == WITHDRAWN:
         return WithdrawnVariant(withdrawn=parse(Withdrawn, rest))
-    if tag == ALREADY_OPEN:
-        return "already_open"
     if tag == FORBIDDEN:
         return "forbidden"
     if tag == ERROR:
