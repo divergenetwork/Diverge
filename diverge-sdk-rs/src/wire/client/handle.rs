@@ -177,6 +177,13 @@ impl Handle {
     /// 4. Where the channel opened has a cancel of its own, the
     ///    [`Channel`]'s receiver is armed with it: dropped before the
     ///    channel's finish, it sends that cancel.
+    /// 5. Room spent is a frame owed: from the moment the room is
+    ///    taken, the request is written whether or not its caller
+    ///    still waits. A caller let go of in between would
+    ///    otherwise take the room with it, and every later channel
+    ///    request in the scope would wait for room that never comes
+    ///    back. A request written for a caller that is gone has its
+    ///    [`Channel`] dropped, which sends its cancel by rule 4.
     pub async fn send_channel_request(
         &self,
         scope: u32,
@@ -189,7 +196,9 @@ impl Handle {
         if !cancel && let Err(ended) = asked.take().await {
             return Err(SendError::ended(ended));
         }
-        self.0.lock().await.send_channel_request(scope, payload).await
+        // Rule 5.
+        let (inner, payload) = (Arc::clone(&self.0), payload.to_vec());
+        owed(tokio::spawn(async move { inner.lock().await.send_channel_request(scope, &payload).await })).await
     }
 
     /// Answer, on a channel the server opened.
@@ -240,11 +249,9 @@ impl Handle {
         if let Err(ended) = window.take().await {
             return Err(SendError::ended(ended));
         }
-        self.0
-            .lock()
-            .await
-            .send_channel_response(scope, channel, payload)
-            .await
+        // Room spent is a frame owed, as for a channel request.
+        let (inner, payload) = (Arc::clone(&self.0), payload.to_vec());
+        owed(tokio::spawn(async move { inner.lock().await.send_channel_response(scope, channel, &payload).await })).await
     }
 
     /// Resolves once this end's answer on the server's channel
@@ -291,6 +298,15 @@ impl Handle {
 
 /// What a [`Handle`] is a handle to.
 ///
+/// What a stream's room was spent on, written on a task of its own,
+/// the connection's lock and the write included: whether or not the
+/// caller still waits, so that letting go of the caller cannot leave
+/// the room spent and the frame unwritten. A task that did not finish
+/// is the runtime ending, and the connection with it.
+async fn owed<T>(write: tokio::task::JoinHandle<Result<T, SendError>>) -> Result<T, SendError> {
+    write.await.unwrap_or(Err(SendError::Router))
+}
+
 /// A [`Router`](super::router::Router) is a task that runs; this is
 /// what the callers share. Between them they own one socket, split down
 /// the middle: the router reads and this writes, and the two channels
@@ -921,5 +937,61 @@ impl std::error::Error for SendError {
             SendError::Connection(error) => Some(error),
             SendError::Router | SendError::Scope => None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use super::*;
+    use crate::wire::credit::Kind;
+    use crate::wire::frame::server::ServerFrame;
+
+    /// A credit for the scope's channel requests, as the server sends it.
+    fn credit(scope: u32) -> Bytes {
+        let mut payload = Vec::new();
+        let _ = ServerFrame::Credit { scope, channel: 0, kind: Kind::Requests as u8 }.encode(&mut Writer::new(&mut payload));
+        Bytes::from(payload)
+    }
+
+    /// A channel request let go of after it took its scope's room, and
+    /// before its frame was written, is written all the same, so the
+    /// scope's room comes back when the server takes it: the next
+    /// channel request in the scope is sent.
+    #[tokio::test]
+    async fn a_channel_request_let_go_of_gives_its_room_back() {
+        let (peer, incoming) = mpsc::unbounded_channel::<Bytes>();
+        let (outgoing, mut sent) = mpsc::unbounded_channel::<Bytes>();
+        let (handle, router) = Handle::open(Connection::Local { incoming, outgoing }, crate::wire::cancel::none);
+        tokio::spawn(router.run());
+        let scope = handle.send_request(b"open").await.expect("a scope").scope;
+        assert!(sent.recv().await.is_some(), "the scope's request");
+        // The scope's one room spent, by a request the server has not
+        // taken yet.
+        handle.send_channel_request(scope, b"zero").await.expect("the first channel request");
+        assert!(sent.recv().await.is_some(), "the first channel request");
+        // The next waits for room.
+        let first = tokio::spawn({
+            let handle = handle.clone();
+            async move { handle.send_channel_request(scope, b"first").await.map(|_| ()) }
+        });
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        // Another writer holds the connection, and the server takes the
+        // first: the waiting request takes the room, and waits for its
+        // turn to write.
+        let writing = handle.0.lock().await;
+        peer.send(credit(scope)).expect("the router");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        first.abort();
+        let _ = first.await;
+        drop(writing);
+        // The request let go of is written all the same: the room it
+        // spent is the server's to give back, once it takes it.
+        let written = tokio::time::timeout(Duration::from_secs(2), sent.recv()).await;
+        assert!(matches!(written, Ok(Some(_))), "the request let go of was never written, and the room it spent is lost: no channel request is sent in the scope again");
+        peer.send(credit(scope)).expect("the router");
+        let second = tokio::time::timeout(Duration::from_secs(2), handle.send_channel_request(scope, b"second")).await;
+        assert!(second.is_ok(), "the next channel request in the scope is sent");
     }
 }
