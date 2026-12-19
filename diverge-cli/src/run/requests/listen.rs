@@ -50,7 +50,7 @@ pub struct Arguments {
 ///    read, the ones put are still waited on, and the listen stays
 ///    open.
 /// 5. **It ends with the daemon's finish** — a listen refused, as
-///    `already_open` or `forbidden` — or with the command. It never
+///    `forbidden` — or with the command. It never
 ///    ends by itself.
 pub async fn run(arguments: Arguments, target: &Target<'_>, emitter: &mut Emitter) -> Result<(), Error> {
     match arguments.below {
