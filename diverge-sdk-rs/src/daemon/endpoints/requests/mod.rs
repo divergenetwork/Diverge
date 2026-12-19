@@ -22,12 +22,16 @@
 //!    request made before a listener's scope opened is sent to it when
 //!    it opens, where the request is still unanswered; its withdrawal
 //!    follows where it comes.
-//! 4. **Once on each listen.** A party has at most one listen open,
-//!    and a request reaches a party once on it. A party whose listen
+//! 4. **Once on each listen.** A party has as many listens open as it
+//!    opens, on one connection or on several, and none is refused
+//!    for another. A request made of the party is sent on every one
+//!    of them, once on each. Any of them may answer it; the answer
+//!    the daemon takes is a withdrawal to the party's others, as to
+//!    every other listener. A party whose listen
 //!    ends and that listens again is sent again every request still
 //!    pending that is made of it. The creator is told of a party once,
-//!    the first time the party is sent the request, and never again
-//!    for it.
+//!    the first time a listen of the party's is sent the request, and
+//!    never again for it, however many listens the party has.
 //! 5. **Who may be asked** is the creator's grants': the `request`
 //!    action over accounts, over agents and over tools, each with its
 //!    own reach. A request is made of those it

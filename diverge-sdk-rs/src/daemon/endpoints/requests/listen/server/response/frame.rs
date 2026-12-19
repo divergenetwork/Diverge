@@ -13,9 +13,11 @@ use crate::shared::error::Error;
 /// A listen is a stream with no end of its own: zero or more
 /// [`Request`](Self::Request) and [`Withdrawn`](Self::Withdrawn), in
 /// the order they happen, until the caller ends it. A listen that is
-/// not opened is exactly one of [`AlreadyOpen`](Self::AlreadyOpen),
+/// not opened is exactly one of
 /// [`Forbidden`](Self::Forbidden) and [`Error`](Self::Error), with
-/// nothing before it, then the finish.
+/// nothing before it, then the finish. No listen is refused for
+/// another the caller has open: the tag `2` once said so, and is not
+/// used.
 ///
 /// A payload leads with one byte saying which, and the rest is that
 /// variant's own JSON; a bare answer carries nothing after its tag.
@@ -33,9 +35,6 @@ pub enum Frame {
     Request(Asked),
     /// A request is wanted no more. Tag `1`.
     Withdrawn(Withdrawn),
-    /// The caller has a listen open already, on this connection or
-    /// another, and this one is not opened. Tag `2`.
-    AlreadyOpen,
     /// The account the request is served for is none there is. Tag
     /// `3`.
     Forbidden,
@@ -48,9 +47,6 @@ const REQUEST: u8 = 0;
 
 /// Tag for [`Frame::Withdrawn`].
 const WITHDRAWN: u8 = 1;
-
-/// Tag for [`Frame::AlreadyOpen`].
-const ALREADY_OPEN: u8 = 2;
 
 /// Tag for [`Frame::Forbidden`].
 const FORBIDDEN: u8 = 3;
@@ -80,7 +76,6 @@ impl Encode for Frame {
                 out.extend_from_slice(&[WITHDRAWN]);
                 serde_json::to_writer(out, value)
             }
-            Frame::AlreadyOpen => bare(out, ALREADY_OPEN),
             Frame::Forbidden => bare(out, FORBIDDEN),
             Frame::Error(error) => {
                 out.extend_from_slice(&[ERROR]);
@@ -100,7 +95,6 @@ impl Decode<'_> for Frame {
         match *tag {
             REQUEST => serde_json::from_slice(rest).map(Frame::Request).map_err(FrameError::Body),
             WITHDRAWN => serde_json::from_slice(rest).map(Frame::Withdrawn).map_err(FrameError::Body),
-            ALREADY_OPEN => Ok(Frame::AlreadyOpen),
             FORBIDDEN => Ok(Frame::Forbidden),
             ERROR => Error::decode(rest).map(Frame::Error).map_err(FrameError::Error),
             tag => Err(FrameError::UnknownTag(tag)),
@@ -113,7 +107,7 @@ impl Decode<'_> for Frame {
 pub enum FrameError {
     /// No bytes at all, so not even a tag.
     Empty,
-    /// A tag that is none of this frame's five.
+    /// A tag that is none of this frame's four.
     UnknownTag(u8),
     /// What the tag promised did not parse.
     Body(serde_json::Error),
