@@ -39,15 +39,15 @@ pub type AcceptedFrames = Pin<Box<dyn Stream<Item = server::Owned> + Send>>;
 ///    sends.
 /// 3. **Admission.** The connector must be an account of this
 ///    daemon's — another daemon reaches this one through the accounts
-///    system, and through no list — that no other daemon connector
-///    holds; the connection then holds the account until it ends — see
-///    [`DaemonAuthenticator`](crate::judge::DaemonAuthenticator) —
-///    as a [`Hold`], so that it is given back however the task ends.
-///    A client socket connected as the same account neither counts
-///    nor blocks.
+///    system, and through no list — and that is all: the account is
+///    not held, and whoever else is connected as it — another daemon
+///    through a provider, one that dialled, a client — neither
+///    counts nor blocks. See
+///    [`DaemonAuthenticator`](crate::judge::DaemonAuthenticator),
+///    rule 4.
 /// 4. **The session.** An admitted connector is served, in-process, by
-///    the same session a socket gets, as that account, and the
-///    account is let go when the session ends.
+///    the same session a socket gets, as that account, for as long
+///    as its connection lasts.
 /// 5. **A refusal is the stream ending.** A connector whose handshake
 ///    fails is one the stream ends on with nothing sent; one whose
 ///    account went between the handshake and its admission, one it
