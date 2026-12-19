@@ -6,9 +6,9 @@ use crate::judge::{Container, Who};
 use crate::store::{AccountId, AgentId, ToolId};
 
 /// A party that may listen for requests, as the daemon tells one from
-/// another: what the one listen a party may have open is counted by,
-/// and what a request's deliveries are counted by. It is the caller,
-/// whatever connection it is on.
+/// another: what a request is made of, and what its creator is told
+/// of once. It is the caller, whatever connection it is on, and
+/// however many listens it has open: each of those is a [`Listen`].
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Party {
     /// An account, by its row.
@@ -19,6 +19,19 @@ pub enum Party {
     Agent(AgentId),
     /// A tool, by its row.
     Tool(ToolId),
+}
+
+/// One listen a party has open: the party, and the number the hub
+/// drew for it, which no other listen has while the daemon runs. A
+/// party has as many as it opens, on one connection or on several;
+/// each is sent what is made of the party, answers for itself, and
+/// ends by itself. See [`Requests`](super::Requests), rule 8.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Listen {
+    /// Whose it is.
+    pub party: Party,
+    /// Which of the party's it is.
+    pub id: u64,
 }
 
 impl Party {

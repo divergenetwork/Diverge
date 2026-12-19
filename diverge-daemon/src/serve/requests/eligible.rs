@@ -10,7 +10,7 @@ use sqlx::PgConnection;
 
 use crate::daemon::Daemon;
 use crate::judge::{self, Standing};
-use crate::requests::Party;
+use crate::requests::{Listen, Party};
 use crate::serve::{self, tools};
 use crate::store::{self, accounts, agents, tools as records};
 
@@ -127,26 +127,27 @@ pub async fn named(conn: &mut PgConnection, party: &Party, standing: &Standing) 
     })
 }
 
-/// Every pending request `party` has not been sent, judged, and each
-/// that is made of it delivered: what a listener does when it opens,
+/// Every pending request not sent on `listen`, judged for the
+/// listen's party, and each that is made of it delivered on the
+/// listen: what a listen does when it opens,
 /// and again when its own kind's records change. A request delivered
 /// by its creator's own look in the same moment is delivered once:
 /// see [`Requests`](crate::requests::Requests).
-pub async fn catch_up(daemon: &Arc<Daemon>, party: &Party) -> Result<(), store::Error> {
-    let candidates = daemon.live.requests.candidates(party).await;
+pub async fn catch_up(daemon: &Arc<Daemon>, listen: &Listen) -> Result<(), store::Error> {
+    let candidates = daemon.live.requests.candidates(listen).await;
     if candidates.is_empty() {
         return Ok(());
     }
     let mut conn = daemon.store.acquire().await?;
     let mut made_of = Vec::new();
     for candidate in &candidates {
-        if eligible(&mut conn, daemon, party, &candidate.to, &candidate.standing).await? {
+        if eligible(&mut conn, daemon, &listen.party, &candidate.to, &candidate.standing).await? {
             made_of.push(&candidate.id);
         }
     }
     drop(conn);
     for id in made_of {
-        daemon.live.requests.deliver(id, party).await;
+        daemon.live.requests.deliver(id, listen).await;
     }
     Ok(())
 }

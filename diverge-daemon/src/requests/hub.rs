@@ -9,7 +9,7 @@ use diverge_sdk::daemon::endpoints::requests::create::client::request::To;
 use rmcp::model::ContentBlock;
 use tokio::sync::{Mutex, mpsc};
 
-use super::Party;
+use super::{Listen, Party};
 use crate::judge::Standing;
 
 /// What a listener is told, in the order it is to be sent.
@@ -52,10 +52,10 @@ struct Pending {
     to: Arc<To>,
     /// Its creator's grants at its create.
     standing: Arc<Standing>,
-    /// Every party it has been sent to on the listen that party has
-    /// open now: not sent twice on one listen, and the ones its end
-    /// is told. A party is taken out when its listen ends: rule 6.
-    delivered: HashSet<Party>,
+    /// Every listen it has been sent on: not sent twice on one listen,
+    /// and the ones its end is told. A listen is taken out when it
+    /// ends: rule 6.
+    delivered: HashSet<Listen>,
     /// Every party its creator has been told of: told once for each,
     /// however many listens the party is sent the request on.
     named: HashSet<Party>,
@@ -75,7 +75,10 @@ struct Listener {
 #[derive(Default)]
 struct State {
     pending: HashMap<RequestId, Pending>,
-    listeners: HashMap<Party, Listener>,
+    /// Every open listen: a party has as many as it opened.
+    listeners: HashMap<Listen, Listener>,
+    /// The number the last listen opened was given: rule 8.
+    listens: u64,
 }
 
 /// Every pending request and every open listen: all the state requests
@@ -93,13 +96,14 @@ struct State {
 ///    one after the other: the first finds the request and takes it,
 ///    the second finds none.
 /// 3. **Sent once on a listen.** [`deliver`](Self::deliver) puts a
-///    party in the request's `delivered` set and sends only where it
-///    was not there: however many times a party is found eligible —
-///    by the create, by its own listen opening, by a later look — it
-///    is sent the request once on the listen it has open. The creator
-///    is told of a party once, the first time it is sent the request,
-///    and never again for it: the request's `named` set.
-/// 4. **A party's words are in order.** A listener's request is
+///    listen in the request's `delivered` set and sends only where it
+///    was not there: however many times its party is found eligible —
+///    by the create, by the listen opening, by a later look — the
+///    request is sent once on that listen. The creator
+///    is told of a party once, the first time any listen of the
+///    party's is sent the request, and never again for it, however
+///    many listens the party has: the request's `named` set.
+/// 4. **A listen's words are in order.** A listener's request is
 ///    queued by `deliver` and its withdrawal by `respond` or
 ///    `withdraw`, each under the lock, so a withdrawal never precedes
 ///    the request it withdraws.
@@ -108,20 +112,29 @@ struct State {
 ///    the [`Candidate`]s or the parties under the lock, judges them
 ///    with the lock let go, and calls `deliver` for those that pass.
 ///    Rule 3 is what makes that safe to do from two sides at once.
-/// 6. **A listener gone keeps nothing and loses nothing.** Its slot is
-///    released, and it is taken out of the `delivered` set of every
-///    pending request: what it was sent stays pending, and a party
-///    that listens again is sent again every request still pending
-///    that is made of it, since a listen that ended may have ended
-///    with the program that was holding the request. Between its two
-///    listens it is told no withdrawal, since a queue that is gone
-///    takes no word; a request withdrawn or answered then is not
-///    pending when it listens again, and is not sent.
+/// 6. **A listen gone keeps nothing and loses nothing.** It is
+///    forgotten, and it is taken out of the `delivered` set of every
+///    pending request: what it was sent stays pending, for the
+///    party's other listens and for everyone else, and a party
+///    that listens again is sent, on the new listen, every request
+///    still pending that is made of it, since a listen that ended
+///    may have ended with the program that was holding the request.
+///    A listen that is gone is told no withdrawal, since a queue
+///    that is gone takes no word; a request withdrawn or answered
+///    then is not pending for a later listen, and is not sent.
 /// 7. **A request that takes no answer is ended by its creator
 ///    alone.** [`respond`](Self::respond) takes no answer to it:
 ///    it is left in the map, its creator is told nothing, and
 ///    nobody is told it is withdrawn. Only
 ///    [`withdraw`](Self::withdraw) takes it out.
+/// 8. **A party has as many listens as it opens.** Each is a
+///    [`Listen`]: the party, and a number drawn here, under the
+///    lock, that no other listen has while the daemon runs. Every
+///    listen of a party is sent what is made of the party, each by
+///    rule 3; any of them may answer, by rule 2; and an answer one
+///    of them gave is a withdrawal to the party's others, as it is
+///    to every other listen the request was sent on. No listen is
+///    refused for another being open.
 #[derive(Default)]
 pub struct Requests {
     state: Mutex<State>,
@@ -133,38 +146,37 @@ impl Requests {
         Requests::default()
     }
 
-    /// `party` begins to listen, named `named` to creators: the queue
-    /// its scope is told through, or `None` where it has a listen open
-    /// already and nothing changed.
-    pub async fn listen(&self, party: Party, named: Creator) -> Option<mpsc::UnboundedReceiver<Told>> {
+    /// Rule 8: `party` begins a listen, named `named` to creators: the
+    /// listen, which is what it is known by from here to its end, and
+    /// the queue its scope is told through. Whatever other listens
+    /// the party has open, this one is opened.
+    pub async fn listen(&self, party: Party, named: Creator) -> (Listen, mpsc::UnboundedReceiver<Told>) {
         let mut state = self.state.lock().await;
-        if state.listeners.contains_key(&party) {
-            return None;
-        }
+        state.listens += 1;
+        let listen = Listen { party, id: state.listens };
         let (told, receiver) = mpsc::unbounded_channel();
-        state.listeners.insert(party, Listener { named, told });
-        Some(receiver)
+        state.listeners.insert(listen.clone(), Listener { named, told });
+        (listen, receiver)
     }
 
-    /// `party` listens no more: rule 6.
-    pub async fn unlisten(&self, party: &Party) {
+    /// `listen` is over: rule 6.
+    pub async fn unlisten(&self, listen: &Listen) {
         let mut state = self.state.lock().await;
-        state.listeners.remove(party);
+        state.listeners.remove(listen);
         for pending in state.pending.values_mut() {
-            pending.delivered.remove(party);
+            pending.delivered.remove(listen);
         }
     }
 
-    /// Every pending request `party` has not been sent on the listen
-    /// it has open: what a
-    /// listener is judged against, when it opens and when its record
-    /// changes.
-    pub async fn candidates(&self, party: &Party) -> Vec<Candidate> {
+    /// Every pending request not sent on `listen`: what a listen's
+    /// party is judged against, when the listen opens and when the
+    /// party's record changes.
+    pub async fn candidates(&self, listen: &Listen) -> Vec<Candidate> {
         let state = self.state.lock().await;
         state
             .pending
             .iter()
-            .filter(|(_, pending)| !pending.delivered.contains(party))
+            .filter(|(_, pending)| !pending.delivered.contains(listen))
             .map(|(id, pending)| Candidate {
                 id: id.clone(),
                 to: Arc::clone(&pending.to),
@@ -174,12 +186,12 @@ impl Requests {
     }
 
     /// A request begins to be pending: the queue its creator's scope
-    /// is told through, and every party listening now, for the creator
-    /// to judge. The request is in the map before the parties are
-    /// read, in the one critical section, so a listener that opens a
-    /// moment after is one that finds it among its
+    /// is told through, and every listen open now, for the creator
+    /// to judge the parties of. The request is in the map before the
+    /// listens are read, in the one critical section, so a listen
+    /// that opens a moment after is one that finds it among its
     /// [`candidates`](Self::candidates).
-    pub async fn create(&self, id: RequestId, request: Vec<ContentBlock>, respondable: bool, to: To, standing: Standing) -> (mpsc::UnboundedReceiver<Became>, Vec<Party>) {
+    pub async fn create(&self, id: RequestId, request: Vec<ContentBlock>, respondable: bool, to: To, standing: Standing) -> (mpsc::UnboundedReceiver<Became>, Vec<Listen>) {
         let (creator, receiver) = mpsc::unbounded_channel();
         let mut state = self.state.lock().await;
         state.pending.insert(
@@ -197,17 +209,17 @@ impl Requests {
         (receiver, state.listeners.keys().cloned().collect())
     }
 
-    /// Rule 3: `party` sent the request `id`, where the request is
-    /// pending, the party is listening, and it was not sent it on
-    /// this listen. The listener is told the request, and the creator
-    /// the delivery where it was not told of this party before.
-    pub async fn deliver(&self, id: &RequestId, party: &Party) {
+    /// Rule 3: the request `id` sent on `listen`, where the request is
+    /// pending, the listen is open, and it was not sent on it
+    /// before. The listener is told the request, and the creator
+    /// the delivery where it was not told of the listen's party before.
+    pub async fn deliver(&self, id: &RequestId, listen: &Listen) {
         let mut state = self.state.lock().await;
-        let State { pending, listeners } = &mut *state;
-        let (Some(pending), Some(listener)) = (pending.get_mut(id), listeners.get(party)) else {
+        let State { pending, listeners, .. } = &mut *state;
+        let (Some(pending), Some(listener)) = (pending.get_mut(id), listeners.get(listen)) else {
             return;
         };
-        if !pending.delivered.insert(party.clone()) {
+        if !pending.delivered.insert(listen.clone()) {
             return;
         }
         let _ = listener.told.send(Told::Request {
@@ -216,23 +228,24 @@ impl Requests {
             respondable: pending.respondable,
             from: pending.standing.creator.clone(),
         });
-        if pending.named.insert(party.clone()) {
+        if pending.named.insert(listen.party.clone()) {
             let _ = pending.creator.send(Became::Delivered(listener.named.clone()));
         }
     }
 
-    /// Rule 2: `party`'s answer to the request `id`: whether it was
-    /// taken. It is taken where the request is pending, takes an
-    /// answer — rule 7 — and was sent to
-    /// this party, and taking it ends the request: the creator is told
-    /// the answer and who gave it, and every OTHER party it was sent
-    /// to is told it is withdrawn. The party that answered is told
+    /// Rule 2: the answer to the request `id` given on `listen`:
+    /// whether it was taken. It is taken where the request is
+    /// pending, takes an answer — rule 7 — and was sent on this
+    /// listen, and taking it ends the request: the creator is told
+    /// the answer and who gave it, and every OTHER listen it was sent
+    /// on — the answering party's own others among them, rule 8 —
+    /// is told it is withdrawn. The listen that answered is told
     /// nothing here: its `true` is that word.
-    pub async fn respond(&self, id: &RequestId, party: &Party, response: Vec<ContentBlock>) -> bool {
+    pub async fn respond(&self, id: &RequestId, listen: &Listen, response: Vec<ContentBlock>) -> bool {
         let mut state = self.state.lock().await;
         // Rule 7 beside rule 2: one that takes no answer is never taken out here.
-        let sent = state.pending.get(id).is_some_and(|pending| pending.respondable && pending.delivered.contains(party));
-        let Some(named) = state.listeners.get(party).map(|listener| listener.named.clone()) else {
+        let sent = state.pending.get(id).is_some_and(|pending| pending.respondable && pending.delivered.contains(listen));
+        let Some(named) = state.listeners.get(listen).map(|listener| listener.named.clone()) else {
             return false;
         };
         if !sent {
@@ -242,7 +255,7 @@ impl Requests {
             return false;
         };
         let _ = pending.creator.send(Became::Responded { response, from: named });
-        for other in pending.delivered.iter().filter(|other| *other != party) {
+        for other in pending.delivered.iter().filter(|other| *other != listen) {
             if let Some(listener) = state.listeners.get(other) {
                 let _ = listener.told.send(Told::Withdrawn(id.clone()));
             }
@@ -251,7 +264,7 @@ impl Requests {
     }
 
     /// Rule 2: the request `id` taken back by its creator, or with its
-    /// creator's scope: every party it was sent to is told it is
+    /// creator's scope: every listen it was sent on is told it is
     /// withdrawn. One already answered, or taken back, is not there,
     /// and nothing is told.
     pub async fn withdraw(&self, id: &RequestId) {
@@ -259,8 +272,8 @@ impl Requests {
         let Some(pending) = state.pending.remove(id) else {
             return;
         };
-        for party in &pending.delivered {
-            if let Some(listener) = state.listeners.get(party) {
+        for listen in &pending.delivered {
+            if let Some(listener) = state.listeners.get(listen) {
                 let _ = listener.told.send(Told::Withdrawn(id.clone()));
             }
         }

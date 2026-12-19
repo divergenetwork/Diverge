@@ -1,5 +1,6 @@
 //! Making a request of others, and waiting for its answer.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use diverge_sdk::daemon::endpoints::requests::RequestId;
@@ -15,7 +16,7 @@ use sqlx::PgConnection;
 use super::eligible;
 use crate::daemon::Daemon;
 use crate::judge::{self, Standing, Who};
-use crate::requests::{Became, Party};
+use crate::requests::{Became, Listen, Party};
 use crate::serve::reply;
 use crate::store::{self, accounts, agents, tools};
 
@@ -40,9 +41,10 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 /// 4. **Sent to who is listening now**, on a task of its own, so that
 ///    the scope hears its cancel while the listeners are judged: each
 ///    party listening at the create is judged by [`eligible`] and
-///    delivered. Every listener that opens after finds the request by
-///    its own look. Either way a party is sent it once, and each
-///    delivery is one `Delivered`.
+///    the request delivered on every listen it has open. Every listen
+///    that opens after finds the request by
+///    its own look. Either way a listen is sent it once, and a
+///    party, however many listens it has, is one `Delivered`.
 /// 5. **Answered.** `Responded`, as the hub says it: the request is
 ///    over, and out of the hub already. A request whose
 ///    `respondable` is `false` is never answered: the hub takes no
@@ -110,18 +112,29 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Ar
     Ok(())
 }
 
-/// Rule 4 of [`serve`]: every party of `listening` judged and, where
-/// the request is made of it, delivered. A store that fails ends the
-/// sending; a party not reached now is reached by its own next look.
-async fn send(daemon: Arc<Daemon>, id: RequestId, to: To, standing: Standing, listening: Vec<Party>) {
+/// Rule 4 of [`serve`]: the party of every listen of `listening`
+/// judged, once for a party with several, and, where the request is
+/// made of it, delivered on each of its listens. A store that fails
+/// ends the sending; a listen not reached now is reached by its own
+/// next look.
+async fn send(daemon: Arc<Daemon>, id: RequestId, to: To, standing: Standing, listening: Vec<Listen>) {
     let Ok(mut conn) = daemon.store.acquire().await else {
         return;
     };
-    for party in &listening {
-        match eligible(&mut conn, &daemon, party, &to, &standing).await {
-            Ok(true) => daemon.live.requests.deliver(&id, party).await,
-            Ok(false) => {}
-            Err(_) => return,
+    let mut judged: HashMap<&Party, bool> = HashMap::new();
+    for listen in &listening {
+        let made_of = match judged.get(&listen.party) {
+            Some(made_of) => *made_of,
+            None => {
+                let Ok(made_of) = eligible(&mut conn, &daemon, &listen.party, &to, &standing).await else {
+                    return;
+                };
+                judged.insert(&listen.party, made_of);
+                made_of
+            }
+        };
+        if made_of {
+            daemon.live.requests.deliver(&id, listen).await;
         }
     }
 }
