@@ -329,10 +329,12 @@ The keys are not printed.
   name for is shown by the start of its template's id.
 - Each open tab listens on the daemon it shows: Home on your own, a
   daemon's tab on that daemon. Closing a tab stops its listening.
-- A daemon lets an account listen once. If two tabs reach the same
-  daemon as the same account, one of them has the listen and the other
-  stays quiet; if the account is listening somewhere else, the card
-  says so for that tab.
+- A daemon gives an account as many listens as it opens, so every
+  tab hears, whoever else is listening as you: another tab, another
+  viewer, the command line. Each of them is shown the same requests.
+  If two tabs reach the same daemon as the same account, a request
+  made of you is listed once for each; answer it on one and it
+  leaves the other.
 - **A new request** flashes the card, and flashes the window's taskbar
   button when the window is not the one in use.
 - **Click a request** to open it along the bottom: what it says, and a

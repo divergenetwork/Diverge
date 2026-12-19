@@ -27,8 +27,8 @@ export type Asked = {
   answering: boolean;
 };
 
-/** How a tab's listening stands: listening; another listener has it; or why it is not. */
-export type Hearing = { kind: "listening" } | { kind: "elsewhere" } | { kind: "failed"; why: string };
+/** How a tab's listening stands: listening, or why it is not. */
+export type Hearing = { kind: "listening" } | { kind: "failed"; why: string };
 
 /** How long after a listen ends the next is opened, in milliseconds: the pause the daemon's own dials take. */
 const AGAIN = 5000;
@@ -97,19 +97,20 @@ const drop = (tab: string) => {
  * The rules:
  *
  * 1. One listen for each tab open, on the daemon it shows: Home on our
- *    own, a daemon's tab through its route.
+ *    own, a daemon's tab through its route. A daemon gives an account
+ *    as many listens as it opens, so a tab's listen is its own
+ *    whoever else listens as us there — another tab that reaches
+ *    the same daemon, another viewer, the command line — and each of
+ *    them is sent the same requests. Two tabs that reach one daemon
+ *    as one account each show a request made of it; answered on
+ *    one, it is withdrawn on the other.
  * 2. Each request heard is kept and told (`arriving`); each withdrawn
  *    is dropped, whether or not it was kept.
- * 3. A daemon lets one party listen once. A listen answered
- *    `already_open` is another listener's — a tab that reaches the same
- *    daemon as the same account, another viewer, the command line —
- *    and is said so (`elsewhere`) and not an error: its requests are
- *    shown by whoever has it, where that is another tab of ours.
- * 4. A listen that ends — refused, or its connection gone — is opened
+ * 3. A listen that ends — refused, or its connection gone — is opened
  *    again `AGAIN` later, for as long as the tab is open. What it had
  *    heard is dropped when it ends: the daemon tells it again what
  *    still stands.
- * 5. `unlisten` cancels the listen and drops what it heard.
+ * 4. `unlisten` cancels the listen and drops what it heard.
  */
 export function listen(tab: string, label: string, route: Route): void {
   if (listeners.has(tab)) return;
@@ -129,11 +130,7 @@ export function listen(tab: string, label: string, route: Route): void {
         say();
         for await (const frame of stream) {
           if (listener.stopped) return;
-          if (frame === "already_open") {
-            // Rule 3.
-            hearing.set(tab, { kind: "elsewhere" });
-            why = "";
-          } else if (frame === "forbidden") {
+          if (frame === "forbidden") {
             why = "this account may not listen here";
           } else if ("error" in frame) {
             why = "the daemon could not open the listen";
@@ -153,17 +150,17 @@ export function listen(tab: string, label: string, route: Route): void {
         why = error instanceof Error ? error.message : String(error);
       }
       if (listener.stopped) return;
-      // Rule 4.
+      // Rule 3.
       listener.responder = null;
       drop(tab);
-      if (why !== "") hearing.set(tab, { kind: "failed", why });
+      hearing.set(tab, { kind: "failed", why });
       say();
       await new Promise((resolve) => setTimeout(resolve, AGAIN));
     }
   })();
 }
 
-/** Rule 5 of `listen`. */
+/** Rule 4 of `listen`. */
 export function unlisten(tab: string): void {
   const listener = listeners.get(tab);
   if (!listener) return;
