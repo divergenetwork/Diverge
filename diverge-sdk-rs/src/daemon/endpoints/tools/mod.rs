@@ -34,7 +34,7 @@
 //!    `instance` compartment of the database. A template is never
 //!    deleted this way: see [`templates::delete`].
 //! 5. **An agent's delete takes its tools.** A tool the agent owns goes
-//!    with it, a connect on it closed; a tool it shared is left to
+//!    with it; a tool it shared is left to
 //!    whatever else has it. The delete is refused while a call or a
 //!    read such a tool was asked is unanswered.
 //!
@@ -54,23 +54,34 @@
 //!    tool is listed, whether or not the agent runs: a tool that
 //!    cannot be reached, is not there, or is not allowed is not
 //!    listed, and the edit says why.
-//! 3. **Held as a tool here is.** A lazy tool's connect is up while
-//!    its agent would hold a lazy tool of this daemon's — starting,
-//!    with a request on its way, or active, or with an exchange in
-//!    flight — and is let go the daemon's idle time after. An eager
-//!    tool's is held for as long as the agent lists it, and opened
-//!    again when it is lost.
+//! 3. **Open while it is listed.** The agent's connect stays open
+//!    for as long as the agent lists the tool, whether or not the
+//!    agent runs, and is opened again when it is lost. An open
+//!    connect keeps no lazy tool running.
+//! 3a. **Held as a tool here is.** The tool is held through the
+//!    connect exactly while the agent would hold a tool of this
+//!    daemon's — being started, with a request on its way, or
+//!    active — by a hold this daemon asks for on the connect and
+//!    lets go when that is over: see [`connect`]. Whether the tool
+//!    is lazy or eager is the other daemon's to know: this one
+//!    holds either the same way, and is not told which.
+//! 3b. **Held, or the agent does not start.** An agent's start, and
+//!    a message for an agent that is up, wait for that hold to be
+//!    answered, as they wait for a tool of this daemon's to be
+//!    deployed: a tool the other daemon cannot start fails them.
 //! 4. **It may ask the agent something.** Over the connect held for
 //!    an agent, the tool may put that agent an
-//!    [`agents::message`](super::agents::message), and watch it.
-//!    Listing the tool is what allows it.
+//!    [`agents::message`](super::agents::message), and watch it —
+//!    at any time it runs, whether or not the agent does, since
+//!    the connect is open all the while. Listing the tool is what
+//!    allows it.
 //!
 //! It is a tool here for as long as an
 //! agent lists it, its owner the other daemon: [`get`] and [`list`]
 //! answer it, and [`logs`](super::logs) reads what was routed into it.
 //! Its container is the other daemon's, so no request here reaches its
 //! files, its commands, its terminal, its frontend, its API or its
-//! usage, and it carries no tags.
+//! usage, it carries no tags, and no mode is said of it.
 //!
 //! # The run
 //!

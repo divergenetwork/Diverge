@@ -27,9 +27,12 @@ use crate::daemon::endpoints::tools::templates::Shown;
 /// it is made from but what that daemon told on the connect: its
 /// `template`, its `run`, its
 /// `permissions` and its `exposures` are absent, and it carries no
-/// tags. Its `mode` is the one that daemon told, and its `scope` is
+/// tags. Its `mode` is absent as well: how that daemon keeps the tool
+/// running is that daemon's to know, and this one holds it the same
+/// way whichever it is. Its `scope` is
 /// `template`. It is `deployed` while a connect this daemon holds to
-/// it, for any agent, is open.
+/// it, for any agent, is open — which one is for as long as an agent
+/// lists the tool and the other daemon is reached.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Listed {
@@ -45,8 +48,7 @@ pub struct Listed {
     /// How the tool is kept running, as its image's `mode` says: lazy,
     /// run while anything holds it, or eager, held as well by any
     /// agent that has it. See
-    /// [`Mode`]. Another daemon's tool has the mode that daemon
-    /// told when this one connected to it.
+    /// [`Mode`]. Absent for another daemon's tool.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mode: Option<Mode>,
     /// How far the tool is shared, as its image's `scope` says: one

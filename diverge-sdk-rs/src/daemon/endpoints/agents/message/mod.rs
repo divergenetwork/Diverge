@@ -103,7 +103,9 @@
 //!    the same answers, frame for frame, watched or not. Where two
 //!    connects are held for the one agent, the one opened last takes
 //!    it. No grant is judged: the connect held for the agent is what
-//!    allows it.
+//!    allows it. That daemon holds the connect for as long as the
+//!    agent lists the tool, so the request reaches an agent that is
+//!    not running, and starts it.
 //! 4. **No such connect** is [`NotConnected`](server::response::Frame::NotConnected):
 //!    none is open on the asking tool for that account's agent. A
 //!    connect that states no agent — one made by hand — takes no
