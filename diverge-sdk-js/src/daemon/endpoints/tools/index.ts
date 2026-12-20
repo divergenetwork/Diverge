@@ -86,7 +86,10 @@
 // keeps it up — as its image's `mode` says. Every tool an agent has is
 // deployed when the agent's container starts, one that cannot be
 // failing the agent's start, and is held while that agent is being
-// started, has a message on its way or is active. A tool an agent is
+// started, has a message on its way or is active. A tool whose
+// container ends unasked while it is so held is started again at
+// once, and a start that fails is tried again after a pause, until
+// it is up or nothing holds it. A tool an agent is
 // given while it runs is deployed before the agent is served it. A
 // tool's MCP tools are merged into an agent's list under the name the
 // tool's own server gives itself: see `shared.mcp.prefix`.

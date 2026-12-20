@@ -40,7 +40,7 @@ export const Listed = z.object({
   id: z.string(),
   /** Whose the tool is: the one agent, or nobody in particular, as its image's scope decides; or another daemon. See `key.Owner`. */
   owner: Owner,
-  /** How the tool is kept running, as its image's `mode` says: lazy, run while anything holds it, or eager, held as well by any agent that has it. See `Mode`. Absent for another daemon's tool. */
+  /** How the tool is kept running, as its image's `mode` says: lazy, run while anything holds it, or eager, held as well by any agent that has it and any connect scope open on it. See `Mode`. Absent for another daemon's tool. */
   mode: Mode.optional(),
   /** How far the tool is shared, as its image's `scope` says: one per agent, or one for all. See `Scope`. Another daemon's tool is always `template`: a tool that is one agent's own is reached from no other daemon. */
   scope: Scope.optional(),
