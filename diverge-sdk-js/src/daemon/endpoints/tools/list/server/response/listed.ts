@@ -28,16 +28,19 @@ import { skipEmpty } from "../../../../../../wire/encode.js";
  * records say of it and what it routed into it, and nothing of what
  * it is made from but what that daemon told on the connect: its
  * `template`, its `run`, its `permissions` and its `exposures` are
- * absent, and it carries no tags. Its `mode` is the one that daemon
- * told, and its `scope` is `template`. It is `deployed` while a
- * connect this daemon holds to it, for any agent, is open.
+ * absent, and it carries no tags. Its `mode` is absent as well: how
+ * that daemon keeps the tool running is that daemon's to know, and
+ * this one holds it the same way whichever it is. Its `scope` is
+ * `template`. It is `deployed` while a connect this daemon holds to
+ * it, for any agent, is open — which one is for as long as an agent
+ * lists the tool and the other daemon is reached.
  */
 export const Listed = z.object({
   /** The template, by id: the lowercase hexadecimal SHA-256 of its canonical bytes, as `tools` states it. */
   id: z.string(),
   /** Whose the tool is: the one agent, or nobody in particular, as its image's scope decides; or another daemon. See `key.Owner`. */
   owner: Owner,
-  /** How the tool is kept running, as its image's `mode` says: lazy, run while anything holds it, or eager, held as well by any agent that has it. See `Mode`. Another daemon's tool has the mode that daemon told when this one connected to it. */
+  /** How the tool is kept running, as its image's `mode` says: lazy, run while anything holds it, or eager, held as well by any agent that has it. See `Mode`. Absent for another daemon's tool. */
   mode: Mode.optional(),
   /** How far the tool is shared, as its image's `scope` says: one per agent, or one for all. See `Scope`. Another daemon's tool is always `template`: a tool that is one agent's own is reached from no other daemon. */
   scope: Scope.optional(),

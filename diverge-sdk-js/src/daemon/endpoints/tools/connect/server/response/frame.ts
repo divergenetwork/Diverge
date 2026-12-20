@@ -9,11 +9,12 @@ import { Connected } from "./connected.js";
  * A connect's answer: the tool is connected, no tool is the one
  * named, forbidden, or a failure. Exactly one, first, and nothing
  * follows it on the scope for its life: what follows comes on the
- * channels the client opens. The finish is the disconnect's answer,
- * or the tool's run ending.
+ * channels the client opens. The finish is the client's disconnect,
+ * or the client's connection ending. The tool's run ending does not
+ * end the scope.
  */
 export const Frame = z.union([
-  /** The tool is connected: its container runs, and its channels answer. Tag `0`, once, first, then `{"image":…,"template":…,"name":…,"mode":…}`. */
+  /** The tool is connected: its container ran to tell this, and its channels answer. Tag `0`, once, first, then `{"image":…,"template":…,"name":…}`. */
   z.strictObject({ connected: Connected }),
   /** No tool of the caller's is the one named; nothing changed. Tag `1`. */
   z.literal("not_found"),

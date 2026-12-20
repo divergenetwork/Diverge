@@ -5,17 +5,18 @@
 // A client — another daemon, which dialled this one as an account of
 // this one's, or any other requester the grants reach: an account, an
 // agent's container or a tool's — names a tool of this daemon, by its
-// template; the daemon starts its container if it does not run, holds
-// it while the scope is open, and answers exactly one response, that
-// it is connected; then the scope stays open, and the client opens
-// channels on it: one per MCP exchange — the five of `shared.mcp`,
-// each answered by the tool's server inside the container, the four
-// that answer once with one channel response and the finish, the
-// notifications with one per notification until the scope ends — and
-// the disconnect, which ends the scope. The finish follows the
-// disconnect, the tool's run ending, however it ends, or the client's
-// connection ending. Or the daemon answers that no tool is the one
-// named, forbidden, or that it failed, and finishes.
+// template; the daemon starts its container if it does not run and
+// answers exactly one response, that it is connected; then the scope
+// stays open, and the client opens channels on it: one per MCP
+// exchange — the five of `shared.mcp`, each answered by the tool's
+// server inside the container, the four that answer once with one
+// channel response and the finish, the notifications with one per
+// notification until the tool's run ends — a hold, which keeps the
+// tool running while it is open, and the disconnect, which ends the
+// scope. The finish follows the disconnect, or the client's
+// connection ending: the tool's run ending does not end the scope. Or
+// the daemon answers that no tool is the one named, forbidden, or
+// that it failed, and finishes.
 //
 // # Which tools
 //
@@ -59,20 +60,42 @@
 //    tool's are callers this daemon attests itself, and a connect of
 //    theirs that states an agent is the connect's error.
 //
-// # The scope holds the tool
+// # The scope, the tool's run, and a hold
 //
-// While the scope is open the tool is held by it, with or without an
-// exchange in flight, as it is by an active agent that has it: it does
-// not stop while the scope is open unless its container ends, and a
-// scope opened on a tool already running is a use of it. An eager tool
-// is held by a scope exactly as a lazy one is. The rules:
+// The scope is on the tool, and outlives its runs. The rules:
 //
-// 1. **The scope keeps the tool there.** A tool that the last agent
+// 1. **The scope does not keep a lazy tool running.** A tool whose
+//    image's mode is `lazy` is stopped once nothing holds it and it
+//    has been idle, with the scope still open. Opening the scope
+//    starts the tool, as a use: nothing is held after.
+// 2. **An exchange starts the tool it is put to.** A list, a call or
+//    a read on a scope whose tool is down starts it, and is in flight
+//    into it, which holds it, until it is answered.
+// 3. **A hold keeps it running.** A `hold` — see
+//    `client.channel_request.Frame` — is answered once the tool runs,
+//    and from then to its end the tool is held as it is by an agent
+//    of this daemon's that holds its tools: one that is being
+//    started, has a message on its way, or is active. A daemon that
+//    holds the connect for an agent asks for a hold at exactly those
+//    moments of its agent, and lets it go — the hold's cancel — when
+//    they are over. So a tool is held for another daemon's agent as
+//    it is for one of its own.
+// 4. **The daemon may end a hold.** A tool's run that ends under a
+//    hold ends the hold. Whoever still wants the tool held asks
+//    again, which starts it.
+// 5. **Notifications hold nothing.** A stream of notifications is the
+//    running tool's: it starts no tool, ends with the tool's run, and
+//    does not keep the tool up — as an agent's own stream from its
+//    tools does not. It is opened again once the tool is up.
+// 6. **An eager tool is held by the scope itself.** A tool whose
+//    image's mode is `eager` is kept running while any agent has it,
+//    and an open scope has it as an agent does: it is kept running
+//    for as long as any scope is open on it. A hold on it is answered
+//    and kept as any is, and changes nothing. A client holds a tool
+//    the same way whichever it is, and is not told which.
+// 7. **The scope keeps the tool there.** A tool that the last agent
 //    stops declaring and listing while a scope is open on it is not
 //    deleted until the last such scope ends, and is deleted then.
-// 2. **Its owner's delete ends the scope.** A tool an agent owns goes
-//    with that agent's delete, whatever is connected to it: the scope
-//    finishes.
 //
 // What the client sends in a request's `_meta` reaches the tool as
 // sent; what the tool answers is attested by this daemon under
@@ -84,9 +107,10 @@
 // Every exchange is stamped with the `Caller` as this daemon attests
 // whoever opened the scope: an account as a `client`, an agent's
 // container as the `agent` it is, a tool's container as a `tool`. A
-// client's and a tool's scope is one MCP session in the tool, closed
-// when the scope ends. An agent's is the session its own calls into
-// the tool ride, which the scope's end does not close.
+// client's and a tool's scope is one MCP session in each run of the
+// tool it is served by, closed when the scope ends, or gone with that
+// run. An agent's is the session its own calls into the tool ride,
+// which the scope's end does not close.
 //
 // Split by who SENDS, as everywhere else. A client asks — so the
 // question, the channels it opens and what it answers the daemon's

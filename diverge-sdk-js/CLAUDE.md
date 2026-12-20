@@ -222,14 +222,24 @@ tag table is stated once, in the module, as the Rust states it.
   with, re-exported from the provider's `volumes.write`, since the
   exchange is the same.
 - A connect is a scope THIS side opens channels on: its
-  `client/channel_request/frame.ts` is the six-way union with the
-  exchange's own `encode` after the tag, its
-  `server/channel_response/` re-exports the `shared.mcp` frames, and
-  its `client/execute/` is a directory — `execute` reading the one
-  answer into an `ExecuteHandle`, whose methods open the channels
-  over the provider protocol's readers,
+  `client/channel_request/frame.ts` is the union of what it asks —
+  seven tags, the disconnect, the five MCP exchanges and the cancel
+  of a notifications stream — with the exchange's own `encode` after
+  the tag, its `server/channel_response/` re-exports the `shared.mcp`
+  frames, and its `client/execute/` is a directory — `execute`
+  reading the one answer into an `ExecuteHandle`, whose methods open
+  the channels over the provider protocol's readers,
   `provider.endpoints.containers.client.{unary, ChannelStream}`, as
   the Rust borrows them.
+- `tools.connect` asks for a hold as well: its channel request frame
+  is the nine-way union, with `hold` and `hold_cancel` after the
+  seven; `server/channel_response/hold/` is the hold's one answer,
+  `held` or the error; and `client/execute/hold.ts` is the `Hold`
+  that `ExecuteHandle.hold` hands back once it is `held`. The connect
+  by itself keeps no lazy tool running: the `Hold` does, until its
+  `close`, which sends the hold's cancel, or until the daemon ends
+  it, which `ended` tells. One not closed keeps the tool held until
+  the connect ends.
 - On `tools.connect` the daemon opens channels too: its
   `server/channel_request/frame.ts` is the two-way union (`message`,
   `message_cancel`), its `client/channel_response/` re-exports the

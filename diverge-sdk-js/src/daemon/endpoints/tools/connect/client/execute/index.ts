@@ -13,3 +13,4 @@
 export { Answers, Asks, type Ask } from "./asks.js";
 export * from "./execute.js";
 export * from "./execute_handle.js";
+export { Hold, HoldError, type HoldErrorKind } from "./hold.js";

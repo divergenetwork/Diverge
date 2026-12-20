@@ -1,7 +1,8 @@
 // The client side of a connect: what a client sends.
 //
 // `request` opens the scope, and `channel_request` is every channel a
-// client may open on it: the disconnect, and the five MCP exchanges.
+// client may open on it: the disconnect, the five MCP exchanges, and
+// a hold.
 // `channel_response` is what the holder of a connect answers a
 // message the daemon sends over it. A client sends nothing else;
 // there is no `response` here the way there is on the other side.

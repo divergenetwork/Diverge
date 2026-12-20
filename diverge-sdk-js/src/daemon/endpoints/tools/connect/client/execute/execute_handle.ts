@@ -13,7 +13,6 @@ import type { Image } from "../../../../../../daemon/endpoints/agents/create/cli
 import { ChannelStream } from "../../../../../../provider/endpoints/containers/client/channel_stream.js";
 import { OpenError } from "../../../../../../provider/endpoints/containers/client/error.js";
 import { unary } from "../../../../../../provider/endpoints/containers/client/unary.js";
-import type { Mode } from "../../../../../../shared/containers/info/mode.js";
 import type { ErrorData } from "../../../../../../shared/mcp/error_data.js";
 import type { Notification } from "../../../../../../shared/mcp/notifications/response/notification.js";
 import * as call_tool from "../../../../../../shared/mcp/call_tool/request/request.js";
@@ -23,8 +22,13 @@ import * as read_resource from "../../../../../../shared/mcp/read_resource/reque
 import * as channel_request from "../channel_request/index.js";
 import * as channel_response from "../../server/channel_response/index.js";
 import type { Connected } from "../../server/response/connected.js";
+import { HoldError, answered, type Hold } from "./hold.js";
 
-/** How a connect ended. */
+/**
+ * How a connect ended: `finished`, the finish came — the disconnect
+ * was answered, or a daemon that relays the connect lost the way —
+ * or `closed`, the connection ended before the finish.
+ */
 export type End = "finished" | "closed";
 
 /** The tool's notifications, for as long as the channel lives. */
@@ -33,9 +37,21 @@ export type McpNotificationsStream = ChannelStream<Notification, ErrorData>;
 /**
  * A tool a connect is open on: what the daemon told of it, and the
  * channels this side opens on the scope — one per MCP exchange,
- * several in flight at once if wanted, and the disconnect. Nothing
- * happens on its own: dropping it sends nothing; `disconnect` asks
- * the daemon to finish the scope, and `wait` reads the end.
+ * several in flight at once if wanted, a hold, and the disconnect.
+ * Nothing happens on its own: dropping it sends nothing; `disconnect`
+ * asks the daemon to finish the scope, and `wait` reads the end. A
+ * stream of notifications closed before its finish sends that
+ * channel's own cancel, as a `Hold` closed sends its own, and the
+ * connect goes on.
+ *
+ * # The connect holds nothing
+ *
+ * An open connect does not keep a tool running, unless the tool's
+ * mode is `eager`: a lazy tool stops when it is idle with the connect
+ * still open, and the connect goes on. An exchange starts the tool
+ * again; a stream of notifications ends with the tool's run and is
+ * opened again once the tool is up. What keeps the tool running is
+ * `hold`.
  */
 export class ExecuteHandle {
   readonly #handle: Handle;
@@ -47,8 +63,6 @@ export class ExecuteHandle {
   readonly template: string;
   /** The name the tool's MCP server gives itself, as the daemon told it on the connect: what a connecting daemon merges the tool's list under, folded. */
   readonly name: string;
-  /** The tool's mode, as the daemon told it on the connect: what a connecting daemon holds the connect by. */
-  readonly mode: Mode;
 
   constructor(handle: Handle, scope: Scope, connected: Connected) {
     this.#handle = handle;
@@ -56,7 +70,6 @@ export class ExecuteHandle {
     this.image = connected.image;
     this.template = connected.template;
     this.name = connected.name;
-    this.mode = connected.mode;
   }
 
   /** The scope's number. */
@@ -110,6 +123,27 @@ export class ExecuteHandle {
     });
   }
 
+  /**
+   * Hold the tool up: the channel opened, and its one answer read.
+   * The `Hold` where the daemon holds the tool — for as long as that
+   * is kept, which is until its `close` — else the `HoldError` saying
+   * why it does not. `signal` is the caller letting go of this while
+   * it waits, which lets go of the hold it asked for: the hold's
+   * cancel is sent, and this rejects with the signal's reason.
+   */
+  async hold(signal?: AbortSignal): Promise<Hold> {
+    if (signal?.aborted === true) {
+      throw signal.reason;
+    }
+    let channel;
+    try {
+      channel = await this.#handle.sendChannelRequest(this.scope, channel_request.encode("hold"));
+    } catch (cause) {
+      throw new HoldError("send", cause);
+    }
+    return answered(channel.responseReceiver, signal);
+  }
+
   /** Leave the tool. Nothing answers on the channel this opens; what answers is the scope's own finish, on `wait`. */
   async disconnect(): Promise<void> {
     try {
@@ -120,10 +154,10 @@ export class ExecuteHandle {
   }
 
   /**
-   * The connection's end: `finished` at the scope's finish — the
-   * disconnect answered, or the tool's run ended — or `closed` where
-   * the connection ended first. Resolves once, and answers the same
-   * way again after.
+   * The connect's end: `finished` at the scope's finish — the
+   * disconnect answered, or a daemon that relays the connect having
+   * lost the way — or `closed` where the connection ended first.
+   * Resolves once, and answers the same way again after.
    */
   wait(): Promise<End> {
     this.#end ??= this.#read();

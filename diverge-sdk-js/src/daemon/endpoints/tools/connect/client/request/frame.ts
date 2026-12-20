@@ -7,20 +7,23 @@ import { Relay } from "../../../../../../shared/relay.js";
 
 /**
  * Ask the daemon to serve a tool: start its container if it does not
- * run, hold it, and answer the tool's MCP exchanges on this scope.
- * The tool is named by its template alone: the one of that template
- * that is nobody's in particular. A tool that is one agent's own is
- * served to no connect, another daemon's tool is not served on, and a
- * connect makes no tool: each is `not_found`. While the scope is open
- * the tool is held by it exactly as by an active agent that has it.
+ * run, and answer the tool's MCP exchanges on this scope. The scope
+ * keeps no lazy tool running: a hold asked for on it does. The tool is
+ * named by its template alone: the one of that template that is
+ * nobody's in particular. A tool that is one agent's own is served to
+ * no connect, another daemon's tool is not served on, and a connect
+ * makes no tool: each is `not_found`. The open scope does not keep a
+ * lazy tool running: a hold on it does, and an eager tool is held by
+ * the scope itself.
  * Any requester the grants reach may open one: an account, an agent's
  * container or a tool's.
  * Every exchange is stamped with the `Caller` as the daemon attests
  * whoever opened the scope: an account as a `client`, an agent's
  * container as the `agent` it is, a tool's container as a `tool`. A
- * client's and a tool's scope is one MCP session in the tool, closed
- * when the scope ends; an agent's is the session its own calls into
- * the tool ride, which the scope's end does not close.
+ * client's and a tool's scope is one MCP session in each run of the
+ * tool it is served by, closed when the scope ends, or gone with
+ * that run; an agent's is the session its own calls into the tool
+ * ride, which the scope's end does not close.
  */
 export const Frame = z.object({
   /** The tool template the tool was made from, by id. */

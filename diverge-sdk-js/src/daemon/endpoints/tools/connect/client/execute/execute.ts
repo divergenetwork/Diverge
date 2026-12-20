@@ -31,8 +31,8 @@ export class ConnectError extends Error {
 /**
  * Open a connect on `handle` and read the daemon's one answer: the
  * `ExecuteHandle` when the tool is connected — holding what the
- * daemon told of the tool, its image, its template, its server's
- * name and its mode — else the `ConnectError` saying why not.
+ * daemon told of the tool, its image, its template and its server's
+ * name — else the `ConnectError` saying why not.
  *
  * What the daemon asks on the connect is answered here, on a task of
  * its own, as a connect held for no agent answers it: every message
