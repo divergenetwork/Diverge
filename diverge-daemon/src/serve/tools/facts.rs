@@ -47,8 +47,8 @@ impl Loaded {
     }
 }
 
-/// The run as the list reports it: where it runs — for another
-/// daemon's tool, that daemon — and under what id.
+/// The run as the list reports it: where it runs, and under what id.
+/// Another daemon's tool is listed with no run, whatever is made here.
 pub fn run_of(run: &ToolRun) -> Run {
     Run {
         provider: Provider {

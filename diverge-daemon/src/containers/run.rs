@@ -379,8 +379,10 @@ impl AgentRun {
 ///    is reached through no provider at all: nothing of any
 ///    provider's is taken, freed or ended for it.
 /// 3. **Either names one identity** as where the run is: what its
-///    log's `deployed` and `undeployed` name and a list reports — the
-///    provider's, or the identity of the daemon that runs it.
+///    log's `deployed` and `undeployed` name — the provider's, or
+///    the identity of the daemon that runs it. A list reports a
+///    run for a tool of this daemon's alone: another daemon's tool
+///    is listed with none.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Site {
     /// Rule 1: the provider, by its identity.

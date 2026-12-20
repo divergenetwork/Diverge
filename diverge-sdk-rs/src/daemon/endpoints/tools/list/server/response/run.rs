@@ -12,11 +12,8 @@ use crate::daemon::agent_log::Provider;
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Run {
-    /// The provider the container runs on. See [`Provider`]. For
-    /// another daemon's tool, which runs on no provider of this
-    /// daemon's, the identity is that daemon's.
+    /// The provider the container runs on. See [`Provider`].
     pub provider: Provider,
-    /// The container's id, as the provider's run answered it: empty
-    /// for another daemon's tool, whose container is that daemon's.
+    /// The container's id, as the provider's run answered it.
     pub id: String,
 }
