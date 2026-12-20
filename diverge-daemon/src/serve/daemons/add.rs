@@ -22,11 +22,11 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 
 /// `Forbidden` with no `add` grant; `Exists`, with the ID, for a record of the ID what the
 /// request reaches and as whom hash to — see
-/// [`DaemonId::of`](diverge_sdk::daemon::endpoints::daemons::DaemonId::of);
-/// nothing of it changed, its address neither;
+/// [`DaemonId::of`](diverge_sdk::daemon::endpoints::daemons::DaemonId::of)
+/// — and nothing of that record changed, its address neither;
 /// else the record kept under that ID, with the address as it was
-/// given — it is dialled only when the record is used, and judged
-/// then — its tags sorted, the lists told,
+/// given — it is dialled only when the record is used, and is
+/// found wrong only then — its tags sorted, the lists told,
 /// and `Added` with the ID.
 async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame, store::Error> {
     let mut conn = daemon.store.acquire().await?;
