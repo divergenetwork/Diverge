@@ -8,23 +8,22 @@ use std::time::Instant;
 
 use chrono::Utc;
 use diverge_sdk::daemon::creator::{self, Creator};
-use diverge_sdk::daemon::endpoints::tools::connect::client::execute::{End as ConnectEnd, ExecuteHandle as ConnectHandle};
+use diverge_sdk::daemon::endpoints::tools::connect::client::execute::ExecuteHandle as ConnectHandle;
 use diverge_sdk::daemon::endpoints::tools::connect::client::{execute as tools_connect, request as connect_request};
 use diverge_sdk::daemon::key;
 use diverge_sdk::daemon::lifecycle::Cause;
-use diverge_sdk::shared::containers::info::Mode;
 use diverge_sdk::shared::containers::request::Image;
 use diverge_sdk::shared::mcp::attestation::{self, ConnectedAgent};
 use diverge_sdk::shared::mcp::prefix::fold;
 use diverge_sdk::shared::relay::Relay;
-use tokio::sync::{Mutex, watch};
+use tokio::sync::{Mutex, Notify, watch};
 use tokio::task::AbortHandle;
 
 use super::eager::RETRY;
 use super::fuse::Mounts;
 use super::lifecycle::{self, End};
 use super::start::{Starting, connect_failed, unnamed};
-use super::{Ended, Guard, Inflight, Key, Site, StartError, ToolHandle, ToolKey, ToolRun, stop};
+use super::{Ended, Inflight, Key, Site, StartError, ToolHandle, ToolKey, ToolRun, stop};
 use crate::daemon::{Daemon, Kind};
 use crate::daemons::{self, Dialled};
 use crate::store::tools::{self as tool_records, RemoteTool};
@@ -33,6 +32,32 @@ use crate::store::{self, AgentId, agents};
 /// What an exchange for an agent is answered where the agent has no
 /// connect to the tool open.
 pub const NO_CONNECT: &str = "the agent has no connect open to the other daemon's tool";
+
+/// How an agent's hold on another daemon's tool stands: what its
+/// connect's [`holder`] says, and what a start waits on — see
+/// [`held`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum HoldState {
+    /// Nothing wants the tool held, and no hold is open.
+    Idle,
+    /// A hold was asked for and is not answered yet.
+    Asking,
+    /// The other daemon answered: the tool runs there, and is held.
+    Held,
+    /// The last ask failed, or the other daemon ended the hold, in
+    /// these words. It is asked again while it is wanted.
+    Failed(String),
+}
+
+/// A [`HoldState`], with the number of the ask it is of: what tells a
+/// failure that stood before a wait began from one that answers it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HoldNow {
+    /// The asks made on this connect so far.
+    pub attempt: u64,
+    /// How the hold stands.
+    pub state: HoldState,
+}
 
 /// One agent's connect to one tool another daemon runs: a `tools
 /// connect` scope on that daemon, opened for this agent and for
@@ -44,15 +69,23 @@ pub const NO_CONNECT: &str = "the agent has no connect open to the other daemon'
 ///    that agent's connect.
 /// 2. **It says whose.** The connect's request states the agent, by
 ///    its template and index, which is how the tool names it back.
-/// 3. **Held as a tool of this daemon's is.** What holds it is one
-///    count, `held`: its agent holding its tools — in setup, with a
-///    message on its way, or active — an exchange in flight on it, a
-///    message the tool sent it being answered, and, for an eager tool,
-///    its supervisor. A lazy tool's is closed the daemon's idle time
-///    after the last of them left, as a lazy tool's run here is
-///    stopped: see [`idle`]. An eager tool's supervisor never leaves
-///    while the agent lists the tool: see [`keep`].
-/// 4. **Its end is its own.** A connect that is lost, or closed, takes
+/// 3. **Open for as long as the agent lists the tool.** Every connect
+///    has its supervisor — see [`keep`] — which opens it again when it
+///    is lost. Nothing closes one for want of use: an open connect
+///    holds no lazy tool on the other daemon, and it is what the
+///    tool's messages to the agent come on, whether or not the agent
+///    runs.
+/// 4. **The tool is held through it as a tool of this daemon's is
+///    held.** `wanted` counts what wants the tool held for this agent
+///    — the agent holding its tools: in setup, with a message on its
+///    way, or active, as [`Holding`](super::Holding) states — and the
+///    connect's [`holder`] keeps one hold open on the other daemon
+///    while that count is above zero, and none while it is zero. An
+///    exchange in flight on the connect holds the tool there by
+///    itself, as an exchange into any tool does, and counts nothing
+///    here. This daemon neither knows nor asks whether the tool is
+///    lazy or eager.
+/// 5. **Its end is its own.** A connect that is lost, or closed, takes
 ///    down nothing of another agent's. The tool is present here while
 ///    any agent's connect is open: see [`ConnectedTool`].
 pub struct AgentConnect {
@@ -65,13 +98,17 @@ pub struct AgentConnect {
     pub connect: ConnectHandle,
     /// The connection the scope is on, until it is let go.
     dialled: Mutex<Option<Dialled>>,
-    /// Rule 3: what holds it, shared with whoever counts into it —
-    /// see [`Live::connect_hold`](crate::daemon::Live::connect_hold).
-    pub held: Arc<Inflight>,
-    /// When it was last used: what the idle clock counts from.
-    pub touched: watch::Sender<Instant>,
+    /// Rule 4: what wants the tool held for this agent, shared with
+    /// whoever counts into it — see
+    /// [`Live::connect_hold`](crate::daemon::Live::connect_hold).
+    pub wanted: Arc<Inflight>,
+    /// Rule 4: the hold on the other daemon, as it stands.
+    pub hold: watch::Sender<HoldNow>,
+    /// The holder told to ask again at once: by whoever waits on a
+    /// hold that failed.
+    again: Notify,
     /// Its tasks, aborted at its end: the waiter, the reader of what
-    /// the tool asks, each answer to that, and the idle clock.
+    /// the tool asks, each answer to that, and the holder.
     pub tasks: Mutex<Vec<AbortHandle>>,
     /// The watched messages the tool sent that are being answered, by
     /// the id each carried: told `true` when the tool wants no more of
@@ -82,11 +119,6 @@ pub struct AgentConnect {
 }
 
 impl AgentConnect {
-    /// The connect was used.
-    pub fn touch(&self) {
-        self.touched.send_replace(Instant::now());
-    }
-
     /// Whether the connect is over.
     pub fn is_over(&self) -> bool {
         *self.over.borrow()
@@ -103,8 +135,9 @@ impl AgentConnect {
     }
 
     /// Everything of the connect let go, once: the other daemon told
-    /// the connect is over, the connection let go, and every task of
-    /// its ended. Never called from one of those tasks, since it
+    /// the connect is over — which ends every hold open on it there —
+    /// the connection let go, and every task of its ended, the holder
+    /// among them. Never called from one of those tasks, since it
     /// aborts them: one of them that ends the connect hands the end to
     /// a task of its own.
     async fn finish(&self) {
@@ -287,15 +320,15 @@ pub async fn open_now(daemon: &Daemon, tool: ToolKey, agent: AgentId) -> Option<
 ///    read again under the template's lock: one that is gone — the
 ///    tool unlisted, the agent deleted, meanwhile — is the connect let
 ///    go and the open's failure. So no connect is kept for nobody.
-/// 4. **The tool's mode is kept** on its row the first time it is
-///    told, and an eager tool's connects are kept open from then on,
-///    for every agent that lists it: [`keep`].
+/// 4. **Supervised from then on.** A connect that is kept is kept
+///    open: its supervisor is started where it has none — [`keep`] —
+///    so no connect is open that nothing will open again, or close.
 /// 5. **The tool is present with its first connect**: its run is made
 ///    — one log, one `deployed` — where it has none, as rule 1 of
 ///    [`ConnectedTool`] states.
 /// 6. **Then its tasks**: the waiter, which takes the connect down
 ///    when the other daemon ends it or the connection is lost; the
-///    reader of what the tool asks the agent; and the idle clock.
+///    reader of what the tool asks the agent; and the holder.
 /// 7. **The agent hears.** An agent that is running is told its
 ///    served set started something, which is what brings back its
 ///    relay of the tool's notifications.
@@ -320,14 +353,12 @@ struct Told {
     image: Image,
     template: String,
     name: String,
-    mode: Mode,
 }
 
 async fn opening(daemon: &Arc<Daemon>, tool: &RemoteTool, agent: AgentId, cause: Cause) -> Opened {
     // Rule 1.
     let _opening = Opening::hold(daemon, tool.id, agent).await;
     if let Some(open) = open_now(daemon, tool.id, agent).await {
-        open.1.touch();
         return Ok(open);
     }
     let (named, record) = {
@@ -352,20 +383,20 @@ async fn opening(daemon: &Arc<Daemon>, tool: &RemoteTool, agent: AgentId, cause:
         image: connected.image().clone(),
         template: connected.template().to_string(),
         name: connected.name().to_string(),
-        mode: connected.mode(),
     };
     let connect = Arc::new(AgentConnect {
         agent,
         named,
         connect: connected,
         dialled: Mutex::new(Some(dialled)),
-        held: daemon.live.connect_hold(tool.id, agent).await,
-        touched: watch::channel(Instant::now()).0,
+        wanted: daemon.live.connect_hold(tool.id, agent).await,
+        hold: watch::channel(HoldNow { attempt: 0, state: HoldState::Idle }).0,
+        again: Notify::new(),
         tasks: Mutex::new(Vec::new()),
         messages: Mutex::new(HashMap::new()),
         over: watch::channel(false).0,
     });
-    // Rules 3 to 5.
+    // Rules 3 and 5.
     let run = match kept(daemon, tool, &record.daemon, &connect, &told, cause).await {
         Ok(run) => run,
         Err(error) => {
@@ -380,29 +411,22 @@ async fn opening(daemon: &Arc<Daemon>, tool: &RemoteTool, agent: AgentId, cause:
         let waiter = {
             let (daemon, run, connect) = (Arc::clone(daemon), Arc::clone(&run), Arc::clone(&connect));
             tokio::spawn(async move {
-                let ended = match connect.connect.wait().await {
-                    ConnectEnd::Finished => Ended::Finished,
-                    ConnectEnd::Closed => Ended::Closed,
-                };
+                // The other daemon ends no connect for its tool's run
+                // ending: one that ends unasked was lost, by its
+                // finish — a relay that lost the way — or by the
+                // connection going.
+                let _ = connect.connect.wait().await;
                 // The end is never taken in one of the connect's own
                 // tasks, since it aborts every one of them.
-                tokio::spawn(async move { close(&daemon, &run, &connect, End::Unexpected(ended.reason())).await });
+                tokio::spawn(async move { close(&daemon, &run, &connect, End::Unexpected(Ended::Closed.reason())).await });
             })
         };
         tasks.push(waiter.abort_handle());
         tasks.push(tokio::spawn(crate::serve::agents::message::connected::attend(Arc::clone(daemon), Arc::clone(&run), Arc::clone(&connect), asks)).abort_handle());
-        tasks.push(tokio::spawn(idle(Arc::clone(daemon), Arc::clone(&run), Arc::clone(&connect))).abort_handle());
+        tasks.push(tokio::spawn(holder(Arc::clone(daemon), Arc::clone(&connect))).abort_handle());
     }
     // Rule 4.
-    if told.mode == Mode::Eager {
-        let listers = {
-            let mut conn = daemon.store.acquire().await?;
-            tool_records::holds::of_tool(&mut conn, tool.id).await?
-        };
-        for hold in listers.into_iter().filter(|hold| hold.listed) {
-            keep(daemon, tool.id, hold.agent, cause).await;
-        }
-    }
+    keep(daemon, tool.id, agent, cause).await;
     // Rule 7.
     if let Some(agent_run) = daemon.live.agent_run(agent).await {
         agent_run.served.lock().await.started();
@@ -411,20 +435,17 @@ async fn opening(daemon: &Arc<Daemon>, tool: &RemoteTool, agent: AgentId, cause:
     Ok((run, connect))
 }
 
-/// Rules 3 to 5 of [`open`]: the connect kept in the tool's run, the
+/// Rules 3 and 5 of [`open`]: the connect kept in the tool's run, the
 /// run made where the tool has none, under the tool's start lock.
 async fn kept(daemon: &Arc<Daemon>, tool: &RemoteTool, on: &diverge_sdk::shared::Identity, connect: &Arc<AgentConnect>, told: &Told, cause: Cause) -> Result<Arc<ToolRun>, StartError> {
     let _starting = Starting::hold(daemon, Key::Tool(tool.id)).await;
-    // Rules 3 and 4.
+    // Rule 3.
     {
         let mut tx = daemon.store.begin().await?;
         tool_records::lock(&mut tx, &tool.template).await?;
         let listed = tool_records::holds::of(&mut tx, tool.id, connect.agent).await?.is_some_and(|hold| hold.listed);
         if !listed {
             return Err(StartError::Gone);
-        }
-        if tool.mode != Some(told.mode) {
-            tool_records::remote_set_mode(&mut tx, tool.id, told.mode).await?;
         }
         tx.commit().await.map_err(store::Error::from)?;
     }
@@ -516,8 +537,8 @@ async fn present(daemon: &Arc<Daemon>, tool: &RemoteTool, on: &diverge_sdk::shar
 
 /// The connect is over: everything of it let go, and it leaves its
 /// tool's run — which ends, as `end` says, when this was its last
-/// connect. Asked by whoever ends it: its waiter, its idle clock, an
-/// unlisting, an agent's delete. Never from one of the connect's own
+/// connect. Asked by whoever ends it: its waiter, an unlisting, a
+/// listing that failed, an agent's delete. Never from one of the connect's own
 /// tasks: see [`AgentConnect::finish`].
 pub async fn close(daemon: &Arc<Daemon>, run: &Arc<ToolRun>, connect: &Arc<AgentConnect>, end: End) {
     connect.finish().await;
@@ -533,64 +554,182 @@ pub async fn close(daemon: &Arc<Daemon>, run: &Arc<ToolRun>, connect: &Arc<Agent
     }
 }
 
-/// One connect's idle clock: rule 3 of [`AgentConnect`]. It is closed
-/// only when nothing holds it and the daemon's idle time has passed
-/// since the last hold left and since its last use — the rule a lazy
-/// tool's run here is stopped by, see
-/// [`idle_tool`](super::idle_tool), with this agent in place of every
-/// agent the tool is served to. An eager tool's is held by its
-/// supervisor, so this never closes one while it is kept.
-async fn idle(daemon: Arc<Daemon>, run: Arc<ToolRun>, connect: Arc<AgentConnect>) {
-    let mut held = connect.held.subscribe();
-    let mut touched = connect.touched.subscribe();
-    // When the last hold left: the open, until one has.
-    let mut released = Instant::now();
+/// One connect's holder: rule 4 of [`AgentConnect`]. It keeps one
+/// hold open on the other daemon while anything wants the tool held
+/// for the connect's agent, and none while nothing does. The rules:
+///
+/// 1. **Asked when it is wanted.** The count going above zero is the
+///    ask: a [`Hold`](tools_connect::Hold) opened on the connect,
+///    which the other daemon answers once the tool runs there,
+///    starting it where it is down. What it answers is said on
+///    `hold`: [`HoldState::Held`], or the failure.
+/// 2. **Let go when it is wanted no more.** The count back at zero is
+///    the hold dropped, which sends its cancel: the other daemon holds
+///    the tool for this agent no more from there, and its own idle
+///    clock counts. An ask still unanswered is let go of the same way.
+/// 3. **Asked again while it is wanted.** A hold the other daemon
+///    ended — the tool's run ended under it — and an ask that failed
+///    are each tried again after the pause every supervisor here
+///    takes, or at once when something waits on the hold: see
+///    [`held`]. Nothing is asked once nothing wants it.
+/// 4. **The agent hears that the tool is up.** At each `Held` a
+///    running agent's served set is told a tool started, which is what
+///    brings back its relay of the tool's notifications: the other
+///    daemon ends that stream with each run of the tool.
+/// 5. **Over with the connect.** It is one of the connect's tasks: a
+///    connect that ends ends it, which lets go of whatever hold it
+///    had open, and the other daemon ends every hold of a scope that
+///    ended besides. The connect opened anew has a holder of its own,
+///    which finds the count as it stands.
+async fn holder(daemon: Arc<Daemon>, connect: Arc<AgentConnect>) {
+    let mut wanted = connect.wanted.subscribe();
+    let mut attempt = 0;
     loop {
-        if *held.borrow_and_update() > 0 {
-            if held.changed().await.is_err() {
+        // Rule 2.
+        if *wanted.borrow_and_update() == 0 {
+            connect.hold.send_replace(HoldNow { attempt, state: HoldState::Idle });
+            if wanted.changed().await.is_err() {
                 return;
             }
-            released = Instant::now();
             continue;
         }
-        let last = *touched.borrow_and_update();
-        let deadline = last.max(released) + daemon.idle;
+        // Rule 1.
+        attempt += 1;
+        connect.hold.send_replace(HoldNow { attempt, state: HoldState::Asking });
+        let asked = tokio::select! {
+            asked = connect.connect.hold() => asked,
+            // Rule 2: the ask let go of.
+            () = unwanted(&mut wanted) => continue,
+        };
+        let why = match asked {
+            Ok(mut hold) => {
+                connect.hold.send_replace(HoldNow { attempt, state: HoldState::Held });
+                // Rule 4.
+                if let Some(agent) = daemon.live.agent_run(connect.agent).await {
+                    agent.served.lock().await.started();
+                }
+                tokio::select! {
+                    () = hold.ended() => "the other daemon holds the tool no more".to_string(),
+                    // Rule 2: the hold dropped here.
+                    () = unwanted(&mut wanted) => continue,
+                }
+            }
+            Err(error) => error.to_string(),
+        };
+        // Rule 3.
+        connect.hold.send_replace(HoldNow { attempt, state: HoldState::Failed(why) });
         tokio::select! {
-            () = tokio::time::sleep_until(tokio::time::Instant::from_std(deadline)) => {
-                if *held.borrow() == 0 && *touched.borrow() == last {
-                    // Not in this task, which the close aborts.
-                    tokio::spawn(async move { close(&daemon, &run, &connect, End::Expected).await });
-                    return;
-                }
-            }
-            changed = touched.changed() => {
-                if changed.is_err() {
-                    return;
-                }
-            }
-            changed = held.changed() => {
-                if changed.is_err() {
-                    return;
-                }
-            }
+            () = tokio::time::sleep(RETRY) => {}
+            () = connect.again.notified() => {}
+            () = unwanted(&mut wanted) => {}
         }
     }
 }
 
-/// One agent's connect to an eager tool, kept open: its supervisor,
-/// and the hold that keeps the idle clock from closing it.
-pub struct Kept {
-    supervisor: AbortHandle,
-    _hold: Guard,
+/// Resolves once nothing wants the hold.
+async fn unwanted(wanted: &mut watch::Receiver<usize>) {
+    while *wanted.borrow_and_update() > 0 {
+        if wanted.changed().await.is_err() {
+            return;
+        }
+    }
 }
 
-/// Keep `agent`'s connect to the eager tool `tool` open from now on:
-/// what an eager tool of this daemon's is to every agent attached to
-/// it, running or not. Nothing where it is kept already. The rules:
+/// Whether the tool is held for the agent now: its connect open, and
+/// the hold on it answered.
+pub async fn is_held(daemon: &Daemon, tool: ToolKey, agent: AgentId) -> bool {
+    match open_now(daemon, tool, agent).await {
+        Some((_, connect)) => connect.hold.borrow().state == HoldState::Held,
+        None => false,
+    }
+}
+
+/// The tool held for the agent, waited for: what an agent's start and
+/// a message's delivery do for another daemon's tool where they
+/// deploy a tool of this daemon's — see
+/// [`deploy::served`](super::deploy::served). The rules:
 ///
-/// 1. **Held, so never idle.** The supervisor's hold is one of the
-///    connect's holds for as long as it is kept: its idle clock does
-///    not close it.
+/// 1. **Its connect, found open or opened**, once: one that cannot be
+///    opened is the failure.
+/// 2. **Counted in for the wait.** The waiter wants the tool held for
+///    as long as it waits, whatever else does, so it never waits on a
+///    hold nobody asks for: an agent that is up and holds nothing — a
+///    tool listed on it while it is idle — has its tool held for the
+///    length of this, and then left to the other daemon's idle clock,
+///    as a tool of this daemon's deployed for it would be.
+/// 3. **`Held` is the answer.** A hold that stands answers at once.
+/// 4. **A failure answers only if it is this wait's.** One that stood
+///    when the wait began says nothing of now: the holder is told to
+///    ask again at once, and the wait is for that ask. An ask in
+///    progress when the wait began is this wait's.
+/// 5. **A connect that ends meanwhile is the failure.**
+pub async fn held(daemon: &Arc<Daemon>, tool: ToolKey, agent: AgentId, cause: Cause) -> Result<(), StartError> {
+    // Rule 2.
+    let wanted = daemon.live.connect_hold(tool, agent).await;
+    let wanting = wanted.enter();
+    let outcome = waited(daemon, tool, agent, cause).await;
+    drop(wanting);
+    drop(wanted);
+    daemon.live.release_connect_hold(tool, agent).await;
+    outcome
+}
+
+/// Rules 1 and 3 to 5 of [`held`].
+async fn waited(daemon: &Arc<Daemon>, tool: ToolKey, agent: AgentId, cause: Cause) -> Result<(), StartError> {
+    // Rule 1.
+    let remote = {
+        let mut conn = daemon.store.acquire().await?;
+        tool_records::remote_by_id(&mut conn, tool).await?
+    };
+    let Some(remote) = remote else {
+        return Err(StartError::Gone);
+    };
+    let (_, connect) = open(daemon, &remote, agent, cause).await?;
+    let mut now = connect.hold.subscribe();
+    // Rules 3 and 4: the last ask whose failure is not this wait's.
+    let since = {
+        let stood = now.borrow_and_update();
+        match stood.state {
+            HoldState::Held => return Ok(()),
+            HoldState::Asking => stood.attempt.saturating_sub(1),
+            HoldState::Failed(_) => {
+                connect.again.notify_one();
+                stood.attempt
+            }
+            HoldState::Idle => stood.attempt,
+        }
+    };
+    loop {
+        tokio::select! {
+            changed = now.changed() => {
+                if changed.is_err() {
+                    return Err(StartError::Run(NO_CONNECT.to_string()));
+                }
+            }
+            // Rule 5.
+            () = connect.over() => return Err(StartError::Run("the connect to the other daemon's tool ended before the tool was held".to_string())),
+        }
+        let stood = now.borrow_and_update();
+        match &stood.state {
+            HoldState::Held => return Ok(()),
+            HoldState::Failed(why) if stood.attempt > since => return Err(StartError::Run(why.clone())),
+            _ => {}
+        }
+    }
+}
+
+/// One agent's connect to another daemon's tool, kept open: its
+/// supervisor.
+pub struct Kept {
+    supervisor: AbortHandle,
+}
+
+/// Keep `agent`'s connect to the tool `tool` open from now on: rule 3
+/// of [`AgentConnect`]. Nothing where it is kept already. The rules:
+///
+/// 1. **Every agent that lists a tool of another daemon's**, whatever
+///    the tool is: from the listing — whose open keeps it, rule 4 of
+///    [`open`] — and from every start of the daemon: [`boot`].
 /// 2. **Opened again when it is lost.** The supervisor opens the
 ///    connect, waits for its end, and opens it again; an open that
 ///    fails is tried again after the pause every supervisor here
@@ -612,24 +751,21 @@ pub async fn keep(daemon: &Arc<Daemon>, tool: ToolKey, agent: AgentId, first: Ca
     if kept.contains_key(&(tool, agent)) {
         return;
     }
-    let hold = daemon.live.connect_hold(tool, agent).await.enter();
     let supervisor = tokio::spawn(supervise(Arc::clone(daemon), tool, agent, first)).abort_handle();
-    kept.insert((tool, agent), Kept { supervisor, _hold: hold });
+    kept.insert((tool, agent), Kept { supervisor });
 }
 
 /// The agent's connect to the tool is kept no more: its supervisor
-/// ended and its hold let go. The connect, if open, is left to its
-/// idle clock, or to whoever closes it.
+/// ended. The connect, if open, is whoever asked's to close: see
+/// [`forsake`].
 pub async fn unkeep(daemon: &Daemon, tool: ToolKey, agent: AgentId) {
     let kept = daemon.live.kept_connects.lock().await.remove(&(tool, agent));
     if let Some(kept) = kept {
         kept.supervisor.abort();
-        drop(kept);
-        daemon.live.release_connect_hold(tool, agent).await;
     }
 }
 
-/// Rules 2 and 3 of [`keep`]. Boxed, since an open keeps and a keep
+/// Rules 2 to 4 of [`keep`]. Boxed, since an open keeps and a keep
 /// opens.
 fn supervise(daemon: Arc<Daemon>, tool: ToolKey, agent: AgentId, first: Cause) -> Pin<Box<dyn Future<Output = ()> + Send>> {
     Box::pin(async move {
@@ -685,7 +821,9 @@ fn supervise(daemon: Arc<Daemon>, tool: ToolKey, agent: AgentId, first: Cause) -
 ///    waited for: one that read the listing before it went has kept
 ///    a connect, which is closed here; one that reads it after keeps
 ///    none — rule 3 of [`open`]. So no connect is left open for an
-///    agent that lists the tool no more.
+///    agent that lists the tool no more. An open that kept one put
+///    its supervisor back — rule 4 of [`open`] — which is ended again
+///    here, under the same lock.
 /// 3. **Nothing for a tool of this daemon's**, which has no connect.
 pub async fn forsake(daemon: &Arc<Daemon>, tool: ToolKey, agent: AgentId) {
     // Rule 1.
@@ -693,6 +831,7 @@ pub async fn forsake(daemon: &Arc<Daemon>, tool: ToolKey, agent: AgentId) {
     // Rule 2.
     {
         let _opening = Opening::hold(daemon, tool, agent).await;
+        unkeep(daemon, tool, agent).await;
         if let Some((run, connect)) = open_now(daemon, tool, agent).await {
             close(daemon, &run, &connect, End::Expected).await;
         }
@@ -727,18 +866,15 @@ pub async fn unkeep_all(daemon: &Daemon) {
     }
 }
 
-/// At the daemon's start: every agent's connect to an eager tool of
-/// another daemon's is kept again, as the rows say — each tool whose
-/// mode on record is eager, for each agent that lists it. Only the
-/// supervisors are started here: nothing is waited for.
+/// At the daemon's start: every agent's connect to a tool of another
+/// daemon's is kept again, as the rows say — each such tool, for each
+/// agent that lists it. Only the supervisors are started here:
+/// nothing is waited for.
 pub async fn boot(daemon: &Arc<Daemon>) -> Result<(), store::Error> {
     let kept = {
         let mut conn = daemon.store.acquire().await?;
         let mut kept = Vec::new();
         for tool in tool_records::remote_all(&mut conn).await? {
-            if tool.mode != Some(Mode::Eager) {
-                continue;
-            }
             for hold in tool_records::holds::of_tool(&mut conn, tool.id).await? {
                 if hold.listed {
                     kept.push((tool.id, hold.agent));

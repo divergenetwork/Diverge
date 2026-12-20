@@ -11,7 +11,7 @@ use tokio::sync::watch;
 
 use super::sink::Sink;
 use crate::containers::connects::AgentConnect;
-use crate::containers::{Arrival, Target, ToolRun, Use};
+use crate::containers::{Arrival, Target, ToolRun};
 use crate::daemon::Daemon;
 use crate::serve::reply;
 use crate::store::{self, agents, agents_templates, image_info, tools};
@@ -31,8 +31,10 @@ use crate::store::{self, agents, agents_templates, image_info, tools};
 ///    read off a socket is — rule 1 of
 ///    [`Arrivals`](crate::containers::Arrivals). So what the tool sent
 ///    in an order is taken in that order.
-/// 4. **A message in flight holds the connect**, from here to its
-///    last answer: its idle clock does not close it under one.
+/// 4. **A message counts nothing here.** What holds the tool while
+///    it waits is its own request on its daemon; what holds it once
+///    the message is on its way into the agent is the agent, which
+///    holds its tools from there.
 /// 5. **A cancel is of the watch.** It tells the message's task, by
 ///    the message's id, and is answered with a bare finish. A message
 ///    not yet admitted is admitted all the same: nothing takes one
@@ -55,9 +57,7 @@ pub async fn attend(daemon: Arc<Daemon>, run: Arc<ToolRun>, connect: Arc<AgentCo
                 let arrival = daemon.live.arrivals.known(Target::Agent(connect.agent)).await;
                 let (cancel, cancelled) = watch::channel(false);
                 connect.messages.lock().await.insert(message.id.clone(), cancel);
-                // Rule 4.
-                let flying = connect.held.enter_use(connect.touched.clone());
-                let task = tokio::spawn(answer(Arc::clone(&daemon), Arc::clone(&run), Arc::clone(&connect), answers.clone(), channel, message, arrival, cancelled, flying));
+                let task = tokio::spawn(answer(Arc::clone(&daemon), Arc::clone(&run), Arc::clone(&connect), answers.clone(), channel, message, arrival, cancelled));
                 let mut tasks = connect.tasks.lock().await;
                 tasks.retain(|task| !task.is_finished());
                 tasks.push(task.abort_handle());
@@ -90,9 +90,7 @@ async fn answer(
     message: channel_request::Message,
     arrival: Arrival,
     cancelled: watch::Receiver<bool>,
-    flying: Use,
 ) {
-    let _flying = flying;
     let id = message.id.clone();
     let sink = Sink::Channel { answers: &answers, channel, cancelled };
     serve(&daemon, &run, &connect, &sink, message, arrival).await;

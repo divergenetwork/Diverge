@@ -12,7 +12,6 @@ use diverge_sdk::daemon::grant::tools::Over;
 use diverge_sdk::daemon::lifecycle::Cause;
 use diverge_sdk::daemon::reference;
 use diverge_sdk::daemon::tool_log::{self as log, Item};
-use diverge_sdk::shared::containers::info::Mode;
 use diverge_sdk::shared::error::Error;
 use diverge_sdk::shared::mcp::attestation::Caller;
 use diverge_sdk::shared::mcp::{self, attest_request};
@@ -194,7 +193,6 @@ async fn serve(scope: &Arc<ScopeHandle>, frame: request::Frame, who: Who, daemon
             image: run.attestation.image().clone(),
             template,
             name: run.name.clone(),
-            mode: if tool.is_eager() { Mode::Eager } else { Mode::Lazy },
         },
     )
     .await;

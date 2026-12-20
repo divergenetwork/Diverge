@@ -98,9 +98,10 @@ pub async fn served(daemon: &Arc<Daemon>, served: &Mutex<Served>, mounted: &Moun
     let mut starting = Vec::new();
     for (key, name, kind, cause) in down {
         // Another daemon's tool is up for this agent only where the
-        // agent's own connect to it is open.
+        // agent's own connect to it is open and the hold asked for
+        // on it is answered: that daemon's word that the tool runs.
         let up = match kind {
-            Kind::Remote => connects::open_now(daemon, key, mounted.agent).await.is_some(),
+            Kind::Remote => connects::is_held(daemon, key, mounted.agent).await,
             _ => daemon.live.tool_run(key).await.is_some(),
         };
         if !up {
@@ -135,7 +136,14 @@ pub async fn served(daemon: &Arc<Daemon>, served: &Mutex<Served>, mounted: &Moun
 /// Rule 5 of [`served`]: one tool deployed — against the
 /// agent's container where it is the agent's own and mounts the
 /// agent's files, and as any other use of it deploys it otherwise.
+/// Another daemon's tool is deployed by that daemon, for the hold
+/// this one asks for on the agent's connect, and is up once that is
+/// answered: see [`connects::held`]. One that is not held is the
+/// failure a tool that cannot be deployed is.
 pub async fn one(daemon: &Arc<Daemon>, key: ToolKey, kind: Kind, mounted: &Mounted, cause: Cause) -> Result<(), StartError> {
+    if kind == Kind::Remote {
+        return connects::held(daemon, key, mounted.agent, cause).await;
+    }
     if kind == Kind::Own {
         let row = {
             let mut conn = daemon.store.acquire().await?;

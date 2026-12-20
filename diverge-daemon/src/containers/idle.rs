@@ -165,9 +165,9 @@ pub async fn idle(daemon: Arc<Daemon>, run: Arc<AgentRun>) {
 /// Run a tool's idle clock until the run ends. Every run of a tool
 /// of this daemon's has this one clock — lazy or eager, of either
 /// scope — and nothing else undeploys such a tool for want of use.
-/// Another daemon's tool has no run of its own to stop: each agent's
-/// connect to it has a clock of its own, by these same rules with
-/// that agent in place of every agent — see
+/// Another daemon's tool has no run of its own to stop: its container
+/// is that daemon's, on that daemon's clock, held there by the holds
+/// this daemon asks for — see
 /// [`AgentConnect`](super::connects::AgentConnect).
 ///
 /// A HOLD stops the clock. The tool is undeployed only when nothing

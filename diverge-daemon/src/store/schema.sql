@@ -469,8 +469,6 @@ CREATE TABLE IF NOT EXISTS diverge.tools (
     owner_agent    BIGINT REFERENCES diverge.agents(id) ON DELETE CASCADE,
     daemon         BIGINT REFERENCES diverge.daemons (id) ON DELETE RESTRICT,
     route          BIGINT[] NOT NULL DEFAULT '{}',
-    -- A remote tool's mode, once it is known.
-    mode           TEXT,
     tags           TEXT[] NOT NULL DEFAULT '{}',
     -- What its container declared it may ask of the daemon at its
     -- registration when it last started; empty for none.
@@ -518,7 +516,6 @@ BEGIN
     );
 END
 $owned$;
-ALTER TABLE diverge.tools ADD COLUMN IF NOT EXISTS mode TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS tools_per_agent
     ON diverge.tools (template, owner_agent) WHERE scope = 'instance';
 CREATE UNIQUE INDEX IF NOT EXISTS tools_per_template

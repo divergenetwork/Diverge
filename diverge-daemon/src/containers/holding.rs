@@ -174,9 +174,13 @@ async fn kinds(served: &Mutex<Served>) -> Vec<(ToolKey, bool)> {
 
 /// One agent's hold on one tool it is served: a count on the tool,
 /// as every agent that holds it has — and, for another daemon's tool,
-/// a count on the agent's own connect to it, which is what that
-/// connect's idle clock reads. The second is taken whether or not
-/// the connect is open yet: what holds a connect is kept for the
+/// a count of what wants that tool held for this agent, which is
+/// what the agent's own connect to it keeps a hold open for on the
+/// other daemon: see
+/// [`AgentConnect`](super::connects::AgentConnect). So a connected
+/// tool is held and let go at the moments a tool of this daemon's
+/// is, by the same hold. The second is taken whether or not
+/// the connect is open yet: the count is kept for the
 /// tool and the agent, and the connect finds it when it opens — see
 /// [`connect_hold`](crate::daemon::Live::connect_hold).
 pub async fn guards(daemon: &Daemon, key: ToolKey, remote: bool, agent: Option<AgentId>) -> Vec<Guard> {

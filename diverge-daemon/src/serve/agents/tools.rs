@@ -174,10 +174,10 @@ pub async fn take(change: &Change<'_>, template: &str, listing: &Listing) -> Res
 ///    deploys what it lists. Another daemon's tool is connected to
 ///    all the same, whether or not the agent runs — the agent's own
 ///    connect, opened now — since only that daemon can say that the
-///    tool is there, that it may be used, and whether it is eager:
-///    one that cannot be connected to is not listed. A lazy tool's
-///    connect is then left to its idle clock, and an eager one's is
-///    kept: see
+///    tool is there and that it may be used:
+///    one that cannot be connected to is not listed. The connect
+///    is kept open from then on, for as long as the agent lists
+///    the tool: see
 ///    [`AgentConnect`](crate::containers::connects::AgentConnect).
 /// 6. **All of it, or none.** A change that fails after the tool was
 ///    listed is undone: listed no more, and the tool removed where

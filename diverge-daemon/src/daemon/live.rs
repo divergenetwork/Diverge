@@ -159,20 +159,21 @@ pub struct Live {
     /// Every pending request and every open listen for them: see
     /// [`Requests`](crate::requests::Requests).
     pub requests: crate::requests::Requests,
-    /// What holds each agent's connect to another daemon's tool, by
-    /// tool and agent: its agent holding its tools, an exchange or a
-    /// message in flight on it, and — an eager tool's — its
-    /// supervisor. Made by whoever counts into it first, which may be
-    /// before the connect is open, and forgotten once nothing has it:
-    /// see [`connect_hold`](Self::connect_hold).
+    /// What wants another daemon's tool held for an agent, by tool
+    /// and agent: the agent holding its tools, and whoever waits for
+    /// the hold. What the agent's connect keeps a hold open for on
+    /// that daemon while it is above zero. Made by whoever counts
+    /// into it first, which may be before the connect is open, and
+    /// forgotten once nothing has it: see
+    /// [`connect_hold`](Self::connect_hold).
     connect_holds: Mutex<HashMap<(ToolKey, AgentId), Arc<Inflight>>>,
     /// One lock per agent's connect being opened now, taken for the
     /// length of the open: two opens of one agent's connect to one
     /// tool are made one after the other, so an agent has one. An
     /// entry leaves once nobody holds its lock.
     opening: Mutex<HashMap<(ToolKey, AgentId), Arc<Mutex<()>>>>,
-    /// Every agent's connect to an eager tool of another daemon's
-    /// that is kept open: see [`keep`](crate::containers::connects::keep).
+    /// Every agent's connect to a tool of another daemon's, kept
+    /// open: see [`keep`](crate::containers::connects::keep).
     pub kept_connects: Mutex<HashMap<(ToolKey, AgentId), crate::containers::connects::Kept>>,
     /// Every request for an agent that has been read and is not yet
     /// admitted, and the order they are admitted in: see
@@ -990,15 +991,15 @@ impl Live {
         self.holds.lock().await.get(&key).is_some_and(|entry| entry.connected.is_busy())
     }
 
-    /// What holds `agent`'s connect to the tool `key`: the one count
+    /// What wants the tool `key` held for `agent`: the one count
     /// kept for the two, made now if there was none.
     pub async fn connect_hold(&self, key: ToolKey, agent: AgentId) -> Arc<Inflight> {
         Arc::clone(self.connect_holds.lock().await.entry((key, agent)).or_default())
     }
 
-    /// Forget what holds `agent`'s connect to the tool `key` once
-    /// nothing has it: no guard counted in it, and no connect or
-    /// supervisor keeping it — each of which holds the count itself,
+    /// Forget what wants the tool `key` held for `agent` once
+    /// nothing has it: no guard counted in it, and no connect
+    /// reading it — each of which holds the count itself,
     /// so one found unshared here is had by nobody. Every clone is
     /// made under the map's lock, so it stays unshared.
     pub async fn release_connect_hold(&self, key: ToolKey, agent: AgentId) {

@@ -6,7 +6,7 @@ use diverge_sdk::daemon::endpoints::daemons::DaemonId;
 use diverge_sdk::daemon::endpoints::tools::list::server::response::{Attached, Listed};
 use diverge_sdk::daemon::key;
 use diverge_sdk::daemon::reference::Remote;
-use diverge_sdk::shared::containers::info::{Mode, Scope};
+use diverge_sdk::shared::containers::info::Scope;
 use sqlx::postgres::PgRow;
 use sqlx::types::Json;
 use sqlx::{PgConnection, Row as _};
@@ -26,10 +26,6 @@ pub struct RemoteTool {
     pub template: String,
     /// Where it is.
     pub remote: Remote,
-    /// Its mode, as the daemon that runs it told when this one first
-    /// connected to it: `None` until then. The template's id is the
-    /// hash of what it says, so its image's mode never changes.
-    pub mode: Option<Mode>,
     /// When the first agent's connect to it opened or the last closed.
     pub last_deployed: Option<DateTime<Utc>>,
     /// When its calls and reads in flight last began or ceased.
@@ -57,14 +53,14 @@ impl RemoteTool {
     }
 
     /// The tool as a list reports it: what this daemon knows of it —
-    /// its scope, by [`scope`](Self::scope), and its mode once the
-    /// daemon that runs it told one — and nothing else of what it is
-    /// made from.
+    /// its scope, by [`scope`](Self::scope) — and nothing else of what
+    /// it is made from. Its mode is the other daemon's to know: this
+    /// one holds a lazy tool and an eager one the same way.
     pub fn report(&self, agents: Vec<Attached>, active: bool, deployed: bool) -> Listed {
         Listed {
             id: self.template.clone(),
             owner: key::Owner::Daemon(self.remote.clone()),
-            mode: self.mode,
+            mode: None,
             scope: Some(self.scope()),
             created: self.created,
             creator: self.creator.clone(),
@@ -83,7 +79,7 @@ impl RemoteTool {
 }
 
 /// The columns of a [`RemoteTool`].
-const SELECT: &str = "SELECT id, template, daemon, route, mode, last_deployed, last_active, created, creator FROM diverge.tools WHERE scope = 'remote'";
+const SELECT: &str = "SELECT id, template, daemon, route, last_deployed, last_active, created, creator FROM diverge.tools WHERE scope = 'remote'";
 
 /// Every remote tool, in the order they were made.
 pub async fn remote_all(conn: &mut PgConnection) -> Result<Vec<RemoteTool>, Error> {
@@ -155,24 +151,6 @@ pub async fn remote_find_or_create(conn: &mut PgConnection, template: &str, remo
         .ok_or_else(|| Error::Json(serde::de::Error::custom("the remote tool made is not there")))
 }
 
-/// Keep the remote tool's mode, as the daemon that runs it told it.
-pub async fn remote_set_mode(conn: &mut PgConnection, id: ToolId, mode: Mode) -> Result<(), Error> {
-    sqlx::query("UPDATE diverge.tools SET mode = $2 WHERE id = $1 AND scope = 'remote'")
-        .bind(id.0)
-        .bind(mode_column(mode))
-        .execute(&mut *conn)
-        .await?;
-    Ok(())
-}
-
-/// A mode as its column holds it.
-fn mode_column(mode: Mode) -> &'static str {
-    match mode {
-        Mode::Lazy => "lazy",
-        Mode::Eager => "eager",
-    }
-}
-
 /// A daemon record's ID as its column holds it: as the record's own
 /// table holds it, which this column refers to — see
 /// [`to_column`](crate::store::daemons::to_column). One rule for
@@ -191,13 +169,6 @@ fn route(remote: &Remote) -> Vec<i64> {
 fn tool(row: &PgRow) -> Result<RemoteTool, Error> {
     let daemon: i64 = row.try_get("daemon")?;
     let route: Vec<i64> = row.try_get("route")?;
-    let mode: Option<String> = row.try_get("mode")?;
-    let mode = match mode.as_deref() {
-        None => None,
-        Some("lazy") => Some(Mode::Lazy),
-        Some("eager") => Some(Mode::Eager),
-        Some(other) => return Err(Error::Json(serde::de::Error::custom(format!("`{other}` is no mode of a tool")))),
-    };
     let Json(creator): Json<Creator> = row.try_get("creator")?;
     Ok(RemoteTool {
         id: ToolId(row.try_get("id")?),
@@ -206,7 +177,6 @@ fn tool(row: &PgRow) -> Result<RemoteTool, Error> {
             daemon: crate::store::daemons::from_column(daemon),
             route: route.into_iter().map(crate::store::daemons::from_column).collect(),
         },
-        mode,
         last_deployed: row.try_get("last_deployed")?,
         last_active: row.try_get("last_active")?,
         created: row.try_get("created")?,

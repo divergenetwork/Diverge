@@ -13,7 +13,7 @@ use crate::store::{self, agents, tools};
 /// container, as a restart. One no agent has is left as it is:
 /// nothing holds it, and the reaping that follows removes it. Every eager agent
 /// on record is kept as well, its supervisor starting its container,
-/// as a restart. And every agent's connect to an eager tool of
+/// as a restart. And every agent's connect to a tool of
 /// another daemon's is kept again:
 /// [`connects::boot`](crate::containers::connects::boot).
 pub async fn boot(daemon: &Arc<Daemon>) -> Result<(), store::Error> {

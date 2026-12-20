@@ -435,11 +435,7 @@ impl ToolHandle {
         match self {
             ToolHandle::Run(handle) => handle.list_tools(session, params).await.map_err(AskError::of),
             ToolHandle::Connected(remote) => match remote.for_caller(session).await {
-                Some(connect) => {
-                    connect.touch();
-                    let _flying = connect.held.enter();
-                    connect.connect.list_tools(params).await.map_err(AskError::of)
-                }
+                Some(connect) => connect.connect.list_tools(params).await.map_err(AskError::of),
                 None => Err(AskError::Other(super::connects::NO_CONNECT.to_string())),
             },
         }
@@ -450,11 +446,7 @@ impl ToolHandle {
         match self {
             ToolHandle::Run(handle) => handle.list_resources(session, params).await.map_err(AskError::of),
             ToolHandle::Connected(remote) => match remote.for_caller(session).await {
-                Some(connect) => {
-                    connect.touch();
-                    let _flying = connect.held.enter();
-                    connect.connect.list_resources(params).await.map_err(AskError::of)
-                }
+                Some(connect) => connect.connect.list_resources(params).await.map_err(AskError::of),
                 None => Err(AskError::Other(super::connects::NO_CONNECT.to_string())),
             },
         }
@@ -466,11 +458,7 @@ impl ToolHandle {
         match self {
             ToolHandle::Run(handle) => handle.call_tool(session, params).await.map_err(AskError::of),
             ToolHandle::Connected(remote) => match remote.for_caller(session).await {
-                Some(connect) => {
-                    connect.touch();
-                    let _flying = connect.held.enter();
-                    connect.connect.call_tool(params).await.map_err(AskError::of)
-                }
+                Some(connect) => connect.connect.call_tool(params).await.map_err(AskError::of),
                 None => Err(AskError::Other(super::connects::NO_CONNECT.to_string())),
             },
         }
@@ -481,11 +469,7 @@ impl ToolHandle {
         match self {
             ToolHandle::Run(handle) => handle.read_resource(session, params).await.map_err(AskError::of),
             ToolHandle::Connected(remote) => match remote.for_caller(session).await {
-                Some(connect) => {
-                    connect.touch();
-                    let _flying = connect.held.enter();
-                    connect.connect.read_resource(params).await.map_err(AskError::of)
-                }
+                Some(connect) => connect.connect.read_resource(params).await.map_err(AskError::of),
                 None => Err(AskError::Other(super::connects::NO_CONNECT.to_string())),
             },
         }
