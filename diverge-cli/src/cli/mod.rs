@@ -3,7 +3,7 @@
 //!
 //! [`run`] is the whole of it — [`own`] the CLI's own daemons,
 //! [`viewer`] the viewer's `daemon`, [`setting`] the daemon's `port`, `idle_seconds`, `admins`,
-//! `identity` and `postgres`, [`provider`] the provider's `port`,
+//! `identity`, `postgres` and `connections`, [`provider`] the provider's `port`,
 //! `identity`, `incoming`, `outgoing` and `podman registries`,
 //! [`identities`] the `identities` command,
 //! [`lifecycle`](crate::lifecycle) the `daemon` and `provider`

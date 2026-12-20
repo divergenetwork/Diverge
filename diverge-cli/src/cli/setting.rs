@@ -1,6 +1,7 @@
 //! One setting of a program's document, read or written by itself:
 //! what every such command shares, and the daemon's own — its port,
-//! its idle seconds, its administrators, its identity, its Postgres.
+//! its idle seconds, its administrators, its identity, its Postgres,
+//! its connections.
 //! The provider's are [`provider`](super::provider)'s.
 //!
 //! # The rules every setting keeps
@@ -19,6 +20,7 @@
 //!   the list already has; a `delete` takes the index, and refuses one
 //!   the list does not reach.
 
+use std::num::{NonZeroU32, NonZeroU64};
 use std::path::Path;
 
 use serde::Serialize;
@@ -31,7 +33,7 @@ use diverge_sdk::file_lock;
 use diverge_sdk::shared;
 
 use super::Error;
-use crate::arguments::{Admins, Identity, IdleSeconds, Port, Postgres, PostgresKind};
+use crate::arguments::{Admins, Connections, Count, Identity, IdleSeconds, PerSecond, Port, Postgres, PostgresKind};
 use crate::document::{self, Which};
 use crate::lifecycle::{self, Program};
 
@@ -139,6 +141,79 @@ pub async fn postgres(root: &Path, action: Postgres) -> Result<(), Error> {
                     PostgresKind::Local { max_connections: None } => config::Postgres::default(),
                     PostgresKind::Remote { url, password } => config::Postgres::Remote { url, password },
                 };
+                Ok(())
+            })
+            .await
+        }
+    }
+}
+
+/// `diverge daemon connections <member> get|set`, by these rules:
+///
+/// - Each of the section's six members — `min`, `max`, `frames_in`,
+///   `frames_out`, `bytes_in`, `bytes_out` — is its own command, read
+///   and written by itself: a `set` writes that member and leaves the
+///   other five as they are.
+/// - A `get` prints the number the daemon would run with: the default
+///   where the document leaves the member out. `max get` prints the
+///   most connections a pool opens, which is `min` where `max` is
+///   written less.
+/// - A `set` takes `1` or more: `0` is no value of any member, and
+///   the command line refuses it before anything is read.
+/// - `max set` takes a number less than `min`, and writes it as
+///   given: it is no error, and means `min`.
+pub async fn connections(root: &Path, action: Connections) -> Result<(), Error> {
+    match action {
+        Connections::Min(action) => count(root, action, |connections| connections.min, |connections, value| connections.min = value).await,
+        Connections::Max(action) => count(root, action, config::Connections::most, |connections, value| connections.max = value).await,
+        Connections::FramesIn(action) => {
+            per_second(root, action, |connections| connections.frames_in, |connections, value| connections.frames_in = value).await
+        }
+        Connections::FramesOut(action) => {
+            per_second(root, action, |connections| connections.frames_out, |connections, value| connections.frames_out = value).await
+        }
+        Connections::BytesIn(action) => {
+            per_second(root, action, |connections| connections.bytes_in, |connections, value| connections.bytes_in = value).await
+        }
+        Connections::BytesOut(action) => {
+            per_second(root, action, |connections| connections.bytes_out, |connections, value| connections.bytes_out = value).await
+        }
+    }
+}
+
+/// One number of connections of the daemon's `connections`, read by
+/// `get` or written by `set`: see [`connections`].
+async fn count(
+    root: &Path,
+    action: Count,
+    get: impl FnOnce(&config::Connections) -> NonZeroU32,
+    set: impl FnOnce(&mut config::Connections, NonZeroU32),
+) -> Result<(), Error> {
+    match action {
+        Count::Get => number(get(&read::<Config>(root, Which::Daemon).await?.connections).get().into()).await,
+        Count::Set { value } => {
+            daemon(root, |config| {
+                set(&mut config.connections, value);
+                Ok(())
+            })
+            .await
+        }
+    }
+}
+
+/// One target of the daemon's `connections`, a number for a second,
+/// read by `get` or written by `set`: see [`connections`].
+async fn per_second(
+    root: &Path,
+    action: PerSecond,
+    get: impl FnOnce(&config::Connections) -> NonZeroU64,
+    set: impl FnOnce(&mut config::Connections, NonZeroU64),
+) -> Result<(), Error> {
+    match action {
+        PerSecond::Get => number(get(&read::<Config>(root, Which::Daemon).await?.connections).get()).await,
+        PerSecond::Set { value } => {
+            daemon(root, |config| {
+                set(&mut config.connections, value);
                 Ok(())
             })
             .await

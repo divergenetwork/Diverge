@@ -11,8 +11,9 @@ use crate::lifecycle::{self, Program};
 /// signed in, listed or removed — see [`identities`](super::identities);
 /// for `daemon` and `provider`, the program started on the root or
 /// stopped — see [`lifecycle`]; for `daemon port`,
-/// `daemon idle_seconds`, `daemon admins`, `daemon identity` and
-/// `daemon postgres`, the one setting read or written — see
+/// `daemon idle_seconds`, `daemon admins`, `daemon identity`,
+/// `daemon postgres` and `daemon connections`, the one setting read
+/// or written — see
 /// [`setting`](super::setting); for `provider port`,
 /// `provider identity`, `provider incoming`, `provider outgoing` and
 /// `provider podman registries`, likewise — see [`provider`](super::provider);
@@ -46,6 +47,9 @@ pub async fn run(arguments: Arguments) -> Result<(), Error> {
         }
         Some(Command::Daemon(Daemon::Postgres(action))) => {
             super::setting::postgres(&root, action).await
+        }
+        Some(Command::Daemon(Daemon::Connections(action))) => {
+            super::setting::connections(&root, action).await
         }
         Some(Command::Provider(Server::Lifecycle(action))) => {
             Ok(lifecycle::run(&root, Program::Provider, action).await?)

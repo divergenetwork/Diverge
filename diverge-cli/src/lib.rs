@@ -25,11 +25,12 @@
 //! `request-schema` beneath the request prints, and whose every answer
 //! `response-schema` states; see [`run`]. No program's document in
 //! the root is worked on whole: each is read and written one setting
-//! at a time, as its program's own type; see [`document`]. Five settings of the daemon's
+//! at a time, as its program's own type; see [`document`]. Six settings of the daemon's
 //! are each read and written by themselves, with no JSON given —
 //! `daemon port get|set`, `daemon idle_seconds get|set`,
 //! `daemon admins get|add|delete`, `daemon identity get|set`,
-//! `daemon postgres get|set` — and each one that writes is
+//! `daemon postgres get|set`, and `daemon connections`, each of
+//! whose six members is `get|set` by itself — and each one that writes is
 //! refused while the daemon runs on the root; see
 //! [`cli::setting`]. Every setting of the provider's is too —
 //! `provider port get|set`, `provider identity get|set`,

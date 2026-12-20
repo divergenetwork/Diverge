@@ -1,12 +1,15 @@
 //! What `diverge daemon` takes.
 
+use std::num::{NonZeroU32, NonZeroU64};
+
 use clap::Subcommand;
 
 use super::Lifecycle;
 
 /// The daemon on this host: started, stopped, or one setting of it
 /// — its port, its idle seconds,
-/// its administrators, its identity, its Postgres — read or written
+/// its administrators, its identity, its Postgres, its connections
+/// — read or written
 /// by itself. The settings are not worked on whole: there is no
 /// `daemon config`.
 #[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
@@ -30,6 +33,79 @@ pub enum Daemon {
     /// Read or write which database the daemon runs on.
     #[command(subcommand)]
     Postgres(Postgres),
+    /// Read or write how many connections the daemon keeps to one
+    /// peer — a provider, or another daemon — and how much one of
+    /// them carries before it counts as full. The daemon reads
+    /// these at its start and acts on none of them yet.
+    #[command(subcommand)]
+    Connections(Connections),
+}
+
+/// The settings of the daemon's `connections`, each a command beneath
+/// `diverge daemon connections`, named as the section names it: see
+/// [`setting`](crate::cli::setting).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Subcommand)]
+pub enum Connections {
+    /// Read or write the fewest connections the daemon keeps open to
+    /// one peer, `connections.min`.
+    #[command(subcommand)]
+    Min(Count),
+    /// Read or write the most connections the daemon opens to one
+    /// peer, `connections.max`. One written less than `min` means
+    /// `min`: that many connections, and never another number.
+    #[command(subcommand)]
+    Max(Count),
+    /// Read or write how many frames one connection takes in, in a
+    /// second, before it counts as full, `connections.frames_in`.
+    #[command(name = "frames_in", subcommand)]
+    FramesIn(PerSecond),
+    /// Read or write how many frames one connection sends out, in a
+    /// second, before it counts as full, `connections.frames_out`.
+    #[command(name = "frames_out", subcommand)]
+    FramesOut(PerSecond),
+    /// Read or write how many bytes one connection takes in, in a
+    /// second, before it counts as full, `connections.bytes_in`.
+    #[command(name = "bytes_in", subcommand)]
+    BytesIn(PerSecond),
+    /// Read or write how many bytes one connection sends out, in a
+    /// second, before it counts as full, `connections.bytes_out`.
+    #[command(name = "bytes_out", subcommand)]
+    BytesOut(PerSecond),
+}
+
+/// What is done to a number of connections, the daemon's
+/// `connections.min` or `connections.max`: see
+/// [`setting`](crate::cli::setting).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Subcommand)]
+pub enum Count {
+    /// Print the number, as the daemon reads it: the default where
+    /// none was set, and for `max` never less than `min`.
+    Get,
+    /// Write the number. Refused while the daemon is running on the
+    /// root: stop the daemon first.
+    Set {
+        /// The number of connections: `1` or more.
+        #[arg(value_name = "COUNT")]
+        value: NonZeroU32,
+    },
+}
+
+/// What is done to one of the daemon's four targets for a
+/// connection, each a number for one second: see
+/// [`setting`](crate::cli::setting).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Subcommand)]
+pub enum PerSecond {
+    /// Print the number, as the daemon reads it: the default where
+    /// none was set.
+    Get,
+    /// Write the number. Refused while the daemon is running on the
+    /// root: stop the daemon first.
+    Set {
+        /// How many in one second: a plain integer, `1` or more.
+        /// `125000` bytes is one megabit a second.
+        #[arg(value_name = "PER_SECOND")]
+        value: NonZeroU64,
+    },
 }
 
 /// What is done to the daemon's `postgres`: see
