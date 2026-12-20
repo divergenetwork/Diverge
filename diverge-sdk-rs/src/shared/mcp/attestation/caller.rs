@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{Agent, Tool};
+use super::{Agent, ConnectedAgent, Tool};
 use crate::shared::Identity;
 
 /// The caller, as the daemon attests it on the `_meta` of the four
@@ -21,8 +21,10 @@ use crate::shared::Identity;
 /// 2. **A client.** An account of that daemon's reaching the tool over
 ///    a connect, a frontend request or an API request: `kind`
 ///    `client`, the identity the daemon established at the handshake
-///    and the scope's id, and nothing more — not the agent the client
-///    may say is calling, not its image.
+///    and the scope's id — and, over a connect that stated one, the
+///    agent of the account's the connect is held for, as the account
+///    named it: see [`ConnectedAgent`]. Nothing more: not that
+///    agent's image, and not its name.
 /// 3. **A tool.** A tool container of that daemon's reaching the tool
 ///    over its own daemon connection, by a connect, a frontend request
 ///    or an API request: `kind` `tool`, the tool as the daemon attests
@@ -35,7 +37,10 @@ use crate::shared::Identity;
 ///    It comes by a frontend request or an API request only, never by
 ///    an MCP call.
 /// 4. **Nothing a caller says of itself is trusted.** Every member is
-///    the daemon's own word, set in place of whatever the caller sent.
+///    the daemon's own word, set in place of whatever the caller sent
+///    — but for a client's `agent`, which is the account's word and
+///    is there as such: the daemon vouches that the account said it
+///    when it opened the connect, and for nothing it says.
 /// 5. **A scope is one scope's.** A client's and a tool's `scope` is
 ///    minted for the one connect, frontend or API scope the call came
 ///    on, so two scopes of one caller are two callers to a tool, and
@@ -50,7 +55,9 @@ pub enum Caller {
     Agent(Agent),
     /// A client of this daemon's, calling over a connect, a frontend
     /// request or an API request:
-    /// `{"kind":"client","identity":{"issuer":…,"subject":…},"scope":…}`.
+    /// `{"kind":"client","identity":{"issuer":…,"subject":…},"scope":…}`,
+    /// with `"agent":{"template":…,"index":…}` beside them over a
+    /// connect that stated one.
     Client {
         /// The account the connection is: the identity its token
         /// established — as every `Creator::Client` names the same
@@ -62,6 +69,15 @@ pub enum Caller {
         /// carries the same; nothing is kept to make two scopes'
         /// differ but the randomness.
         scope: String,
+        /// The agent of the account's the connect is held for, where
+        /// the connect's request stated one: the account's word —
+        /// rule 4 — and the same on every call of the scope. Absent
+        /// over a connect that stated none, on a frontend request
+        /// and on an API request. With `identity` it is what a tool
+        /// names that agent by to message it: see
+        /// [`agents::message`](crate::daemon::endpoints::agents::message).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        agent: Option<ConnectedAgent>,
     },
     /// A tool container of this daemon's, calling over its own daemon
     /// connection by a connect, a frontend request or an API request:

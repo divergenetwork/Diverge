@@ -43,8 +43,29 @@
 //! An agent's record may list a tool another daemon runs: the template,
 //! by id, and where — a
 //! [`reference::Remote`](crate::daemon::reference::Remote). This daemon
-//! runs nothing for it: it opens that daemon's [`connect`] on the tool,
-//! and serves the agent over it. It is a tool here for as long as an
+//! runs nothing for it: for each agent that lists it, it opens that
+//! daemon's [`connect`] on the tool, a connect of that agent's own,
+//! and serves the agent over it. The rules:
+//!
+//! 1. **Nobody's in particular there.** Only a tool whose image's
+//!    `scope` is `template` is another daemon's to list: one that is
+//!    one agent's own runs on that agent's daemon.
+//! 2. **Listing connects.** The agent's connect is opened as the
+//!    tool is listed, whether or not the agent runs: a tool that
+//!    cannot be reached, is not there, or is not allowed is not
+//!    listed, and the edit says why.
+//! 3. **Held as a tool here is.** A lazy tool's connect is up while
+//!    its agent would hold a lazy tool of this daemon's — starting,
+//!    with a request on its way, or active, or with an exchange in
+//!    flight — and is let go the daemon's idle time after. An eager
+//!    tool's is held for as long as the agent lists it, and opened
+//!    again when it is lost.
+//! 4. **It may ask the agent something.** Over the connect held for
+//!    an agent, the tool may put that agent an
+//!    [`agents::message`](super::agents::message), and watch it.
+//!    Listing the tool is what allows it.
+//!
+//! It is a tool here for as long as an
 //! agent lists it, its owner the other daemon: [`get`] and [`list`]
 //! answer it, and [`logs`](super::logs) reads what was routed into it.
 //! Its container is the other daemon's, so no request here reaches its

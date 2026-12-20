@@ -40,9 +40,11 @@ pub enum Party {
     Tool {
         /// The tool template it was made from, by id.
         template: String,
-        /// Whose it is: the agent, or nobody in particular — never
-        /// another daemon. The agent's name is not carried: a party is
-        /// told apart by what never changes.
+        /// Whose it is: the agent, nobody in particular, or another
+        /// daemon — a tool an agent here lists from it, which is
+        /// called by that agent and may ask it something. The
+        /// agent's name is not carried: a party is told apart by
+        /// what never changes.
         owner: key::Owner,
     },
 }

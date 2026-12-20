@@ -11,6 +11,7 @@ use tokio::sync::Mutex;
 use super::super::channel_request;
 use crate::provider::endpoints::containers::client::answered::{McpCallTool, McpListResources, McpListTools, McpNotifications, McpReadResource};
 use crate::provider::endpoints::containers::client::{ChannelStream, OpenError, UnaryError, unary};
+use crate::shared::containers::info::Mode;
 use crate::shared::containers::request::Image;
 use crate::shared::mcp;
 use crate::wire::client::handle::Handle;
@@ -46,6 +47,7 @@ pub struct ExecuteHandle {
     image: Image,
     template: String,
     name: String,
+    mode: Mode,
 }
 
 /// One channel request of this scope, as its bytes.
@@ -56,7 +58,7 @@ fn payload(frame: &channel_request::Frame) -> Result<Vec<u8>, serde_json::Error>
 }
 
 impl ExecuteHandle {
-    pub(super) fn new(handle: Handle, scope: u32, main: crate::wire::credit::Receiver, image: Image, template: String, name: String) -> Self {
+    pub(super) fn new(handle: Handle, scope: u32, main: crate::wire::credit::Receiver, image: Image, template: String, name: String, mode: Mode) -> Self {
         ExecuteHandle {
             handle,
             scope,
@@ -64,6 +66,7 @@ impl ExecuteHandle {
             image,
             template,
             name,
+            mode,
         }
     }
 
@@ -85,6 +88,12 @@ impl ExecuteHandle {
     /// list under, folded.
     pub fn name(&self) -> &str {
         &self.name
+    }
+
+    /// The tool's mode, as the daemon told it on the connect: what a
+    /// connecting daemon holds the connect by.
+    pub fn mode(&self) -> Mode {
+        self.mode
     }
 
     /// The scope's number, as this end minted it.

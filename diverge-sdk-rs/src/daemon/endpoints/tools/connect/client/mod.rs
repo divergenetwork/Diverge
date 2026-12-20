@@ -2,8 +2,10 @@
 //!
 //! [`request`] opens the scope, and [`channel_request`] is every
 //! channel a client may open on it: the disconnect, and the five MCP
-//! exchanges. A client sends nothing else; there is no `response` here
-//! the way there is on the other side.
+//! exchanges. [`channel_response`] is what the holder of a connect
+//! answers a message the daemon sends over it. A client sends nothing
+//! else; there is no `response` here the way there is on the other
+//! side.
 //!
 //! # And a way to use it
 //!
@@ -12,6 +14,7 @@
 //! and get a handle on the tool.
 
 pub mod channel_request;
+pub mod channel_response;
 pub mod request;
 
 pub mod execute;

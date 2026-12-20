@@ -28,8 +28,6 @@
 //!    | `diverge://tools/<template>/<tab>` | a tool that is nobody's in particular, its image's scope `template` |
 //!    | `diverge://tools/<template>/<agent template>/<agent index>/<tab>` | a tool whose image's scope is `instance`, by the agent it is for |
 //!    | `diverge://remote-tools/<template>/<way>/<tab>` | another daemon's tool, nobody's in particular there: `<way>` is the daemon, by the ID of this daemon's record of it, and after it each daemon the connect is relayed along, each led by a `.` |
-//!    | `diverge://remote-tools/<template>/<way>/<agent name>/<tab>` | another daemon's tool, by the agent it is for there, named by name |
-//!    | `diverge://remote-tools/<template>/<way>/<agent template>/<agent index>/<tab>` | another daemon's tool, by the agent it is for there, named by template and index |
 //! 4. **The tab is one of four**, a [`Tab`]: `logs`, `filesystem`,
 //!    `console`, `frontend`. Which a thing has is its kind's: an
 //!    account `logs` alone; an agent `logs`, `filesystem` and

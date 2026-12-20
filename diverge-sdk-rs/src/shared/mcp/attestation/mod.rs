@@ -39,6 +39,7 @@
 mod agent;
 mod attested;
 mod caller;
+mod connected;
 mod error;
 mod request;
 mod response;
@@ -47,6 +48,7 @@ mod tool;
 pub use agent::*;
 pub use attested::*;
 pub use caller::*;
+pub use connected::*;
 pub use error::*;
 pub use request::*;
 pub use response::*;

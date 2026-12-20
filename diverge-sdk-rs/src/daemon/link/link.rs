@@ -55,18 +55,6 @@ impl fmt::Display for Link {
                 for hop in &remote.route {
                     write!(f, ".{hop}")?;
                 }
-                match &remote.agent {
-                    None => {}
-                    Some(reference::Agent::Name { name }) => {
-                        f.write_str("/")?;
-                        part::write(f, name)?;
-                    }
-                    Some(reference::Agent::TemplateIndex { template, index }) => {
-                        f.write_str("/")?;
-                        part::write(f, template)?;
-                        write!(f, "/{index}")?;
-                    }
-                }
             }
         }
         write!(f, "/{}", self.tab.name())
@@ -123,25 +111,15 @@ impl FromStr for Link {
                 ("tools", target)
             }
             "remote-tools" => {
-                let (template, way, agent) = match named {
-                    [template, way] => (template, way, None),
-                    [template, way, name] => (template, way, Some(reference::Agent::Name { name: part::read(name)? })),
-                    [template, way, agent, index] => (
-                        template,
-                        way,
-                        Some(reference::Agent::TemplateIndex {
-                            template: part::read(agent)?,
-                            index: part::index(index)?,
-                        }),
-                    ),
-                    _ => return Err(LinkError::Parts("remote-tools")),
+                let [template, way] = named else {
+                    return Err(LinkError::Parts("remote-tools"));
                 };
                 let mut hops = way.split('.').map(|hop| hop.parse::<DaemonId>().map_err(|_| LinkError::Daemon(way.to_string())));
                 let daemon = hops.next().ok_or_else(|| LinkError::Daemon(way.to_string()))??;
                 let route = hops.collect::<Result<Vec<_>, _>>()?;
                 let target = Target::RemoteTool {
                     template: part::read(template)?,
-                    remote: reference::Remote { daemon, route, agent },
+                    remote: reference::Remote { daemon, route },
                 };
                 ("remote-tools", target)
             }

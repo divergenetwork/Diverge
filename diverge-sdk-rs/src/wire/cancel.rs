@@ -37,9 +37,15 @@
 //!    [`Receiver::arm`](super::credit::Receiver::arm). A request that
 //!    answers once has none: nothing is left to stop.
 //! 7. **One way.** A client cancels what it asked for. No server sends
-//!    its client a cancel: where a server has no use for more of what
-//!    its client streams to it, it goes on taking it, and the client
-//!    stops at the outcome it is given.
+//!    its client a cancel of the wire's: where a server has no use for
+//!    more of what its client streams to it, it goes on taking it, and
+//!    the client stops at the outcome it is given. An endpoint whose
+//!    server needs to stop an answer its client streams defines a
+//!    request of its own for it, which is an ordinary channel request:
+//!    it needs room, it is read by whoever serves the scope's asks,
+//!    and none of these rules is about it. A connect's
+//!    [`MessageCancel`](crate::daemon::endpoints::tools::connect::server::channel_request::MessageCancel)
+//!    is the one there is.
 
 use bytes::Bytes;
 

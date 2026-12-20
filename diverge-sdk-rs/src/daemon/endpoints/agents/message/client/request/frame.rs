@@ -3,6 +3,7 @@
 use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 use serde::{Deserialize, Serialize};
+use crate::shared::Identity;
 use crate::shared::relay::Relay;
 
 use crate::daemon::reference;
@@ -21,8 +22,17 @@ use super::Message;
 pub struct Frame {
     /// The agent: by its name, as its create gave it, or by its
     /// template and its index, which name it once and for all. See
-    /// [`reference::Agent`].
+    /// [`reference::Agent`]. With `account`, an agent of that
+    /// account's, by its template and its index there: a name is
+    /// refused.
     pub agent: reference::Agent,
+    /// The account whose agent `agent` is: another daemon's agent,
+    /// which that daemon holds a connect to the asking tool for. Only
+    /// a tool's own container names one — see
+    /// [an agent of another daemon's](crate::daemon::endpoints::agents::message#an-agent-of-another-daemons).
+    /// Absent, the agent is this daemon's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account: Option<Identity>,
     /// What is asked: its `type`, and that kind's members.
     #[serde(flatten)]
     pub message: Message,
@@ -49,7 +59,7 @@ pub struct Frame {
 /// allocation. The values are chosen across modules that do not know
 /// about each other, so the table is the only place they can be seen
 /// at once.
-const TAG: u8 = 3;
+pub(super) const TAG: u8 = 3;
 
 /// JSON, as the enqueue is on the provider's wire: the content is
 /// MCP's, and MCP is JSON.

@@ -53,7 +53,7 @@ pub struct Sessioned<R> {
 pub fn key(caller: &Caller) -> String {
     match caller {
         Caller::Agent(agent) => format!("agent:{}:{}", agent.key.template, agent.key.index),
-        Caller::Client { identity, scope } => format!("client:{}:{}:{}", identity.issuer, identity.subject, scope),
+        Caller::Client { identity, scope, .. } => format!("client:{}:{}:{}", identity.issuer, identity.subject, scope),
         Caller::Public { scope } => format!("public:{scope}"),
         Caller::Tool { tool: Tool { template, owner, .. }, scope } => match owner {
             Owner::Agent(agent) => format!("tool:{template}:agent:{}:{}:{scope}", agent.template, agent.index),

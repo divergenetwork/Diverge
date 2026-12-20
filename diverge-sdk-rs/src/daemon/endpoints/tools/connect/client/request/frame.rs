@@ -3,20 +3,27 @@
 use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 use serde::{Deserialize, Serialize};
+use crate::shared::mcp::attestation::ConnectedAgent;
 use crate::shared::relay::Relay;
-
-use crate::daemon::reference;
 
 /// Ask the daemon to serve a tool: start its container if it does not
 /// run, hold it, and answer the tool's MCP exchanges on this scope.
-/// The tool is named by its template and its owner, as
-/// [`reference`](crate::daemon::reference) states.
+/// The tool is named by its template alone: the one of that template
+/// that is nobody's in particular.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Frame {
-    /// The tool: its template, by id, and whose it is. See
-    /// [`reference::Tool`].
-    pub tool: reference::Tool,
+    /// The tool template the tool was made from, by id.
+    pub template: String,
+    /// The agent of the caller's this connect is held for, by its
+    /// template and its index on the caller's own daemon: what a
+    /// daemon states when it opens a connect for one of its agents.
+    /// The tool is told it, as the account's word, on every call —
+    /// see [`ConnectedAgent`] — and may ask that agent something
+    /// over this connect. Absent for a connect made for no agent,
+    /// which is asked nothing. Only an account's connect states one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agent: Option<ConnectedAgent>,
     /// Served by another daemon: see [`Relay`]. Absent, served here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub relay: Option<Relay>,

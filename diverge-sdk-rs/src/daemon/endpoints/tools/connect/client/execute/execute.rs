@@ -4,6 +4,7 @@ use std::fmt;
 
 use super::super::request;
 use super::super::super::server::response;
+use super::asks::{Asks, refuse};
 use super::ExecuteHandle;
 use crate::shared::error::Error;
 use crate::wire::client::handle::{Handle, SendError};
@@ -13,12 +14,28 @@ use crate::wire::frame;
 
 /// Open a connect on `handle` and read the daemon's one answer: the
 /// [`ExecuteHandle`] when the tool is connected — holding what the
-/// daemon told of the tool, its image, its template and its server's
-/// name — else why it
+/// daemon told of the tool, its image, its template, its server's
+/// name and its mode — else why it
 /// is not.
-/// The scope's request stream is dropped unread: the daemon opens no
-/// channel of its own on a connect.
+///
+/// What the daemon asks on the connect is answered here, on a task
+/// of its own, as a connect held for no agent answers it: every
+/// message `NotConnected`, every cancel nothing. So a connect made
+/// by hand takes no message, and the daemon's asks never go
+/// untaken. A caller that holds the connect for an agent uses
+/// [`execute_attended`].
 pub async fn execute(handle: &Handle, request: &request::Frame) -> Result<ExecuteHandle, ExecuteError> {
+    let (tool, asks) = execute_attended(handle, request).await?;
+    tokio::spawn(refuse(asks));
+    Ok(tool)
+}
+
+/// Open a connect as [`execute`] does, and hand back beside the tool
+/// everything the daemon asks on it — [`Asks`] — for the caller to
+/// serve: the messages the tool sends the agent the connect is held
+/// for, and their cancels. The caller takes each ask as it comes, as
+/// the rules of [`Asks`] state.
+pub async fn execute_attended(handle: &Handle, request: &request::Frame) -> Result<(ExecuteHandle, Asks), ExecuteError> {
     let mut payload = Vec::new();
     request.encode(&mut Writer::new(&mut payload)).map_err(ExecuteError::Request)?;
     let mut scope = handle.send_request(&payload).await.map_err(ExecuteError::Send)?;
@@ -29,13 +46,14 @@ pub async fn execute(handle: &Handle, request: &request::Frame) -> Result<Execut
         frame::server::ServerFrame::ResponseFinish { .. } => return Err(ExecuteError::Unanswered),
         _ => return Err(ExecuteError::Misrouted),
     };
-    let (image, template, name) = match response::Frame::decode(payload).map_err(ExecuteError::Response)? {
-        response::Frame::Connected { image, template, name } => (image, template, name),
+    let (image, template, name, mode) = match response::Frame::decode(payload).map_err(ExecuteError::Response)? {
+        response::Frame::Connected { image, template, name, mode } => (image, template, name, mode),
         response::Frame::NotFound => return Err(ExecuteError::NotFound),
         response::Frame::Forbidden => return Err(ExecuteError::Forbidden),
         response::Frame::Error(error) => return Err(ExecuteError::Daemon(error)),
     };
-    Ok(ExecuteHandle::new(handle.clone(), scope.scope, scope.response_receiver, image, template, name))
+    let asks = Asks::new(scope.request_receiver, handle.clone(), scope.scope);
+    Ok((ExecuteHandle::new(handle.clone(), scope.scope, scope.response_receiver, image, template, name, mode), asks))
 }
 
 /// A connect that did not connect.

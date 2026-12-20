@@ -45,13 +45,14 @@ pub struct Listed {
     /// How the tool is kept running, as its image's `mode` says: lazy,
     /// run while anything holds it, or eager, held as well by any
     /// agent that has it. See
-    /// [`Mode`]. Absent for another daemon's tool.
+    /// [`Mode`]. Another daemon's tool has the mode that daemon
+    /// told when this one connected to it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mode: Option<Mode>,
     /// How far the tool is shared, as its image's `scope` says: one
     /// per agent, or one for all. See [`Scope`]. Another daemon's tool
-    /// has the scope its listing says: `instance` where the listing
-    /// names its owning agent there, `template` where it names none.
+    /// is always `template`: a tool that is one agent's own is reached
+    /// from no other daemon.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scope: Option<Scope>,
     /// When the tool was made: by the first registration that declared

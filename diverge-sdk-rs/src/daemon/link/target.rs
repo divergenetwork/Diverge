@@ -37,8 +37,8 @@ pub enum Target {
         /// The tool template, by id.
         template: String,
         /// Where the tool is: the daemon, by the ID of the record the
-        /// daemon the link is read against keeps of it, the way beyond
-        /// it, and the agent it is for there, as the listing names it.
+        /// daemon the link is read against keeps of it, and the way
+        /// beyond it.
         remote: Remote,
     },
 }

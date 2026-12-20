@@ -18,7 +18,8 @@ use crate::shared::error::Error;
 /// for [`NoChat`](Self::NoChat), `4` for
 /// [`UnsupportedModalities`](Self::UnsupportedModalities), `5` for
 /// [`NoStructuredDecisions`](Self::NoStructuredDecisions), `6` for
-/// [`Item`](Self::Item), `7` for [`Dropped`](Self::Dropped) — and only
+/// [`Item`](Self::Item), `7` for [`Dropped`](Self::Dropped), `8` for
+/// [`NotConnected`](Self::NotConnected) — and only
 /// the error, the modalities and the item carry anything after it.
 ///
 /// # Unwatched
@@ -166,6 +167,12 @@ pub enum Frame {
     /// The agent's program accepted the request and its run kept
     /// nothing of it: sent to a request that watches, alone. Tag `7`.
     Dropped,
+    /// The request names an account's agent, and no daemon holds a
+    /// connect to the asking tool for that account's agent: none is
+    /// open, the one open is held for no agent, or it is held for
+    /// another. Nothing was sent to anyone. Alone, then the finish.
+    /// Tag `8`.
+    NotConnected,
 }
 
 /// Tag for [`Frame::Delivered`].
@@ -191,6 +198,9 @@ const ITEM: u8 = 6;
 
 /// Tag for [`Frame::Dropped`].
 const DROPPED: u8 = 7;
+
+/// Tag for [`Frame::NotConnected`].
+const NOT_CONNECTED: u8 = 8;
 
 /// A tag, and — for the error, the modalities and the item — that
 /// variant's own JSON.
@@ -234,6 +244,10 @@ impl Encode for Frame {
                 out.extend_from_slice(&[DROPPED]);
                 Ok(())
             }
+            Frame::NotConnected => {
+                out.extend_from_slice(&[NOT_CONNECTED]);
+                Ok(())
+            }
         }
     }
 }
@@ -254,6 +268,7 @@ impl Decode<'_> for Frame {
             NO_STRUCTURED_DECISIONS => Ok(Frame::NoStructuredDecisions),
             ITEM => serde_json::from_slice(rest).map(Frame::Item).map_err(FrameError::Item),
             DROPPED => Ok(Frame::Dropped),
+            NOT_CONNECTED => Ok(Frame::NotConnected),
             tag => Err(FrameError::UnknownTag(tag)),
         }
     }
@@ -264,7 +279,7 @@ impl Decode<'_> for Frame {
 pub enum FrameError {
     /// No bytes at all, so not even a tag.
     Empty,
-    /// A tag that is none of this frame's eight.
+    /// A tag that is none of this frame's nine.
     UnknownTag(u8),
     /// The error did not parse.
     Error(serde_json::Error),
