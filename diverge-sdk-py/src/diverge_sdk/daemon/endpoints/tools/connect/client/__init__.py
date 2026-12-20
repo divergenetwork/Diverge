@@ -1,6 +1,6 @@
 """The client side of a tools connect: what a client sends. `request`
 opens the scope, and `channel_request` is every channel a client may
-open on it: the disconnect, and the five MCP exchanges.
+open on it: the disconnect, the five MCP exchanges, and a hold.
 `channel_response` is what the holder of a connect answers a message
 the daemon sends over it. `execute` performs the exchange and hands
 back a handle on the tool."""

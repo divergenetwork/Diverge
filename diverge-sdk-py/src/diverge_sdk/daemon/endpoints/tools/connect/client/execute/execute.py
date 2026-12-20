@@ -72,8 +72,8 @@ is collected while it runs."""
 async def execute(handle: Handle, frame: request.Frame) -> ExecuteHandle:
     """Open a connect on `handle` and read the daemon's one answer: the
     `ExecuteHandle` when the tool is connected, holding what the daemon
-    told of the tool, its image, its template, its server's name and its
-    mode, else the `ExecuteError` saying why it is not.
+    told of the tool, its image, its template and its server's name,
+    else the `ExecuteError` saying why it is not.
 
     What the daemon asks on the connect is answered here, on a task of
     its own, as a connect held for no agent answers it: every message
@@ -111,7 +111,7 @@ async def execute_attended(handle: Handle, frame: request.Frame) -> tuple[Execut
         scope.response_receiver.close()
         raise
     asks = Asks(scope.request_receiver, handle, scope.scope)
-    return ExecuteHandle(handle, scope, told.image, told.template, told.name, told.mode), asks
+    return ExecuteHandle(handle, scope, told.image, told.template, told.name), asks
 
 
 async def _connected(scope: Scope) -> response.Told:

@@ -25,7 +25,6 @@ from diverge_sdk.provider.endpoints.containers.client.answered.mcp_read_resource
 from diverge_sdk.provider.endpoints.containers.client.open_error import OpenError
 from diverge_sdk.provider.endpoints.containers.client.streams.channel_stream import ChannelStream
 from diverge_sdk.provider.endpoints.containers.client.unary import UnaryError, unary
-from diverge_sdk.shared.containers.info.mode import Mode
 from diverge_sdk.shared.containers.request.image import Image
 from diverge_sdk.shared.mcp.notifications.response.notification import Notification
 from diverge_sdk.wire.client.handle import Handle
@@ -34,6 +33,7 @@ from diverge_sdk.wire.frame import server as server_frame
 from diverge_sdk.wire.frame.error import FrameError
 
 from .. import channel_request
+from .hold import Hold, HoldError, answered
 
 __all__ = ["ExecuteHandle", "End", "McpNotificationsStream"]
 
@@ -42,8 +42,8 @@ McpNotificationsStream = ChannelStream[Notification, ErrorData]
 
 End = Literal["finished", "closed"]
 """How a connect ended: `"finished"`, the finish came, the disconnect
-answered or the tool's run ended; `"closed"`, the connection
-ended before the finish."""
+answered or a daemon that relays the connect having lost the way;
+`"closed"`, the connection ended before the finish."""
 
 
 def _payload(frame: channel_request.Frame) -> bytes:
@@ -67,26 +67,34 @@ class ExecuteHandle:
     """The scope a connect opened, held for the connection's life.
 
     Every channel a client may open on the tool is a method
-    here: the five MCP exchanges, and the disconnect. Each opens its own
-    channel, so several may be in flight at once. The readers are the
-    provider protocol's: the same shared frames answer the same five
-    exchanges there, and the machinery that reads them is written once.
+    here: the five MCP exchanges, a hold, and the disconnect. Each opens
+    its own channel, so several may be in flight at once. The readers
+    are the provider protocol's: the same shared frames answer the same
+    five exchanges there, and the machinery that reads them is written
+    once.
 
     Letting go disconnects. The Rust's drop is `close`, or leaving an
     `async with`: before the scope's finish it lets go of the scope's
     answer, which sends the disconnect by itself, as `disconnect` does,
     and the daemon finishes the scope where it arrives (see
     `wire.cancel`). A stream of notifications closed before its finish
-    sends that channel's own cancel, and the connect goes on. The daemon
-    finishes the scope on the tool's run ending, too."""
+    sends that channel's own cancel, as a `Hold` closed sends its own,
+    and the connect goes on.
 
-    __slots__ = ("_handle", "_scope", "_lock", "_end", "_image", "_template", "_name", "_mode")
+    # The connect holds nothing
 
-    def __init__(self, handle: Handle, scope: Scope, image: Image, template: str, name: str, mode: Mode) -> None:
+    An open connect does not keep a tool running, unless the tool's mode
+    is `eager`: a lazy tool stops when it is idle with the connect still
+    open, and the connect goes on. An exchange starts the tool again; a
+    stream of notifications ends with the tool's run and is opened again
+    once the tool is up. What keeps the tool running is `hold`."""
+
+    __slots__ = ("_handle", "_scope", "_lock", "_end", "_image", "_template", "_name")
+
+    def __init__(self, handle: Handle, scope: Scope, image: Image, template: str, name: str) -> None:
         self._image = image
         self._template = template
         self._name = name
-        self._mode: Mode = mode
         self._handle = handle
         self._scope = scope
         self._lock = asyncio.Lock()
@@ -116,12 +124,6 @@ class ExecuteHandle:
         it on the connect: what a connecting daemon merges the tool's
         list under, folded."""
         return self._name
-
-    @property
-    def mode(self) -> Mode:
-        """The tool's mode, as the daemon told it on the connect: what a
-        connecting daemon holds the connect by."""
-        return self._mode
 
     async def list_tools(self, params: PaginatedRequestParams | None = None) -> ListToolsResult:
         """`tools/list` against the tool."""
@@ -153,6 +155,20 @@ class ExecuteHandle:
             raise OpenError("send") from cause
         return ChannelStream(channel.response_receiver, McpNotifications)
 
+    async def hold(self) -> Hold:
+        """Hold the tool up: the channel opened, and its one answer read.
+        The `Hold` where the daemon holds the tool, for as long as that
+        is kept, else the `HoldError` saying why it does not. The task
+        awaiting this cancelled while it waits lets go of the hold it
+        asked for."""
+        # A hold carries nothing, and cannot fail to be written.
+        payload = channel_request.encode("hold")
+        try:
+            channel = await self._handle.send_channel_request(self.scope, payload)
+        except Exception as cause:
+            raise HoldError("send") from cause
+        return await answered(channel.response_receiver)
+
     async def disconnect(self) -> None:
         """Leave the tool. The channel this opens is answered with a bare
         finish, read by nobody; what follows is the scope's own finish,
@@ -165,10 +181,9 @@ class ExecuteHandle:
         channel.response_receiver.close()
 
     async def wait(self) -> End:
-        """The connection's end: `"finished"` at the finish, after the
-        disconnect or at the tool's run ending, or `"closed"` where
-        the connection went first. Resolves once, and answers the same
-        way again after."""
+        """The connect's end: `"finished"` at the finish, after the
+        disconnect, or `"closed"` where the connection went first.
+        Resolves once, and answers the same way again after."""
         async with self._lock:
             if self._end is None:
                 self._end = await self._read()

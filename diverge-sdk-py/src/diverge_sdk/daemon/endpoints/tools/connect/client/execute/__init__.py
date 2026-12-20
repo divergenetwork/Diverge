@@ -8,6 +8,7 @@ daemon that holds the connect for an agent serves."""
 from .asks import *  # noqa: F403
 from .execute import *  # noqa: F403
 from .execute_handle import *  # noqa: F403
+from .hold import *  # noqa: F403
 
 __all__ = [
     "execute",
@@ -22,4 +23,7 @@ __all__ = [
     "AskMessageCancel",
     "Asks",
     "Answers",
+    "Hold",
+    "HoldError",
+    "HoldErrorKind",
 ]

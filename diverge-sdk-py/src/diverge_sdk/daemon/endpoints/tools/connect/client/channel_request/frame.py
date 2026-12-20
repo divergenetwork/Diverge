@@ -24,6 +24,7 @@ __all__ = [
     "McpCallTool",
     "McpReadResource",
     "McpNotificationsCancel",
+    "HoldCancel",
     "CANCELS",
     "encode",
     "decode",
@@ -78,6 +79,20 @@ class McpNotificationsCancel(Strict):
     mcp_notifications_cancel: U32
 
 
+class HoldCancel(Strict):
+    """Let a hold go. Tag `8`.
+
+    Carries the number of the channel it stops, as this end chose it when
+    it opened that channel with `"hold"`: a `u32`, big-endian. It is that
+    channel's cancel, as `wire.cancel` states one, by the four rules of
+    `McpNotificationsCancel`: it needs no room, the daemon acts on it
+    where it arrives, one that names no hold still open changes nothing,
+    and a client that lets go of a hold's answer before its finish sends
+    it by itself."""
+
+    hold_cancel: U32
+
+
 Frame = (
     Literal["disconnect"]
     | McpListTools
@@ -86,12 +101,15 @@ Frame = (
     | McpReadResource
     | Literal["mcp_notifications"]
     | McpNotificationsCancel
+    | Literal["hold"]
+    | HoldCancel
 )
 """What a client asks the daemon for while a connect is open.
 
 A payload leads with one byte saying which, and the rest is that
-variant's own bytes: nothing for the disconnect, the exchange's request
-as JSON for the MCP exchanges, the channel's number for the cancel.
+variant's own bytes: nothing for the disconnect and for a hold, the
+exchange's request as JSON for the five MCP exchanges, the number of
+the channel it stops for a cancel.
 
 | tag | asks for |
 |-----|----------|
@@ -102,19 +120,48 @@ as JSON for the MCP exchanges, the channel's number for the cancel.
 | `4` | `McpReadResource` |
 | `5` | `"mcp_notifications"` |
 | `6` | `McpNotificationsCancel` |
+| `7` | `"hold"` |
+| `8` | `HoldCancel` |
+
+The five MCP exchanges reach INTO the tool's container, which is the
+thing the client cannot reach: it runs on a provider of the serving
+daemon's, and the serving daemon has its run. A hold is what keeps that
+container up: the scope by itself does not.
 
 `"disconnect"` leaves the tool: it carries nothing, and it is the
 scope's cancel, as `wire.cancel` states one: it needs no room, the
 daemon acts on it where it arrives, and this channel is answered with a
-bare finish. What follows is the scope's finish: the scope holds the
-tool no more, a tool held by nothing else stops, and one that no agent
-has is deleted. A disconnect of a scope that has finished, or a second
-disconnect, changes nothing.
+bare finish. What follows is the scope's finish: every hold open on the
+scope is over, the scope has the tool no more, a tool held by nothing
+else stops when it is idle, and one that no agent has is deleted. A
+disconnect of a scope that has finished already, or is finishing,
+changes nothing; a second disconnect changes nothing either.
+
 `"mcp_notifications"` is everything the server says on its own account:
-see `shared.mcp.notifications`. All but the disconnect and the cancel
-reach INTO the tool's container, which is the thing the client cannot
-reach: it runs on a provider of the serving daemon's, and the serving
-daemon holds its run."""
+see `shared.mcp.notifications`.
+
+`"hold"` holds the tool up: it carries nothing. The channel it opens is
+the hold: the tool is held for as long as the channel is open, as a tool
+is held by an agent of its own daemon's that holds its tools. The rules:
+
+1. **Answered once the tool runs.** The daemon starts the tool if it is
+   down and answers exactly one `"held"` (see
+   `server.channel_response.hold.Frame`), or exactly one `error`, then
+   the finish: the tool could not be started, and nothing is held.
+2. **Held while the channel is open.** From its `"held"` to its finish
+   the tool is not stopped for want of use. Nothing more is sent on the
+   channel until the finish.
+3. **Let go by its cancel** (`HoldCancel`) or with the scope. The tool's
+   idle time counts from there.
+4. **The daemon may end it.** A finish that no cancel asked for is the
+   hold over by the daemon's word: the tool's run ended under it.
+   Whoever still wants the tool held asks again.
+5. **Each is its own.** Two holds open on one scope are two holds, and
+   the tool is held until both are over.
+6. **A tool that is always up is held all the same.** A hold on a tool
+   whose image's mode is `eager` is answered and kept as any is, and
+   changes nothing: the scope itself holds such a tool. A client does
+   not need to know which it holds."""
 
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 
@@ -125,10 +172,15 @@ MCP_CALL_TOOL = 3
 MCP_READ_RESOURCE = 4
 MCP_NOTIFICATIONS = 5
 MCP_NOTIFICATIONS_CANCEL = 6
+HOLD = 7
+HOLD_CANCEL = 8
 
-CANCELS = wire_cancel.scope(DISCONNECT).with_channels(((MCP_NOTIFICATIONS, MCP_NOTIFICATIONS_CANCEL),))
+CANCELS = wire_cancel.scope(DISCONNECT).with_channels(
+    ((MCP_NOTIFICATIONS, MCP_NOTIFICATIONS_CANCEL), (HOLD, HOLD_CANCEL))
+)
 """What the request says of cancels: `"disconnect"` ends its scope, and
-each stream of notifications is stopped by a cancel of its own."""
+each of these channels is stopped by a cancel of its own: a stream of
+notifications, and a hold."""
 
 
 def encode(frame: Frame) -> bytes:
@@ -144,8 +196,12 @@ def encode(frame: Frame) -> bytes:
         return tagged(MCP_READ_RESOURCE, read_resource.encode(frame.mcp_read_resource))
     if isinstance(frame, McpNotificationsCancel):
         return wire_cancel.channel_cancel(MCP_NOTIFICATIONS_CANCEL, frame.mcp_notifications_cancel)
+    if isinstance(frame, HoldCancel):
+        return wire_cancel.channel_cancel(HOLD_CANCEL, frame.hold_cancel)
     if frame == "mcp_notifications":
         return tagged(MCP_NOTIFICATIONS, notifications.encode(None))
+    if frame == "hold":
+        return tagged(HOLD)
     return tagged(DISCONNECT)
 
 
@@ -171,4 +227,11 @@ def decode(data: bytes) -> Frame:
         if channel is None:
             raise DecodeError("body")
         return McpNotificationsCancel(mcp_notifications_cancel=channel)
+    if tag == HOLD:
+        return "hold"
+    if tag == HOLD_CANCEL:
+        channel = wire_cancel.channel_of(data)
+        if channel is None:
+            raise DecodeError("body")
+        return HoldCancel(hold_cancel=channel)
     raise DecodeError("unexpected_tag", tag)
