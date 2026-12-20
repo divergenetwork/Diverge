@@ -70,6 +70,7 @@ mod provider;
 mod pump;
 mod pump_tool;
 mod reap;
+mod revive;
 mod run;
 mod start;
 mod stop;

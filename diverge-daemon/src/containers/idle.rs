@@ -208,6 +208,11 @@ pub async fn idle(daemon: Arc<Daemon>, run: Arc<AgentRun>) {
 ///    attachment deploys the tool, and while it holds, a run that
 ///    ends is started again by the tool's supervisor.
 ///
+/// A tool that goes down unasked while rule 1 or rule 3 holds it is
+/// started again, and again after a start that failed, until it is up
+/// or neither holds it: see [`revive`](super::revive). An eager tool
+/// held by rule 8 is started again by its supervisor.
+///
 /// None of these makes a tool active: a tool is active only while a
 /// tool call or a resource read it was asked is unanswered. A hold
 /// that ends starts the countdown from that moment, however long ago

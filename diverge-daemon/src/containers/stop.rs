@@ -28,9 +28,15 @@ pub fn end_agent(daemon: Arc<Daemon>, run: Arc<AgentRun>) {
     tokio::spawn(async move { ended_agent(&daemon, run).await });
 }
 
-/// [`ended_tool`] in a task of its own, as [`end_agent`].
+/// [`ended_tool`] in a task of its own, as [`end_agent`]: what a
+/// tool's pump hands its run's end to. A tool that went down unasked
+/// while something still holds it is then started again — see
+/// [`revive::after`](super::revive::after).
 pub fn end_tool(daemon: Arc<Daemon>, run: Arc<ToolRun>) {
-    tokio::spawn(async move { ended_tool(&daemon, run).await });
+    tokio::spawn(async move {
+        ended_tool(&daemon, Arc::clone(&run)).await;
+        super::revive::after(daemon, &run).await;
+    });
 }
 
 /// The agent's run has ended, however it did: forgotten as live, its

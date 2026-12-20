@@ -398,7 +398,10 @@ impl Drop for Held {
 /// 4. **Held until its cancel, the scope's end, or that run's end.**
 ///    A run that ends under the hold ends the hold, by this daemon's
 ///    own word: the hold said the tool runs, and it runs no more.
-///    Whoever still wants it held asks again, which starts it.
+///    Whoever still wants it held asks again, at once, which starts
+///    it — so a tool held from another daemon comes back as one held
+///    by an agent of this daemon's does, and a start that fails is
+///    told to whoever asked.
 /// 5. **The finish is sent however it ends.** One sent for a channel
 ///    the client cancelled sends nothing, and is what lets the
 ///    channel's room go.

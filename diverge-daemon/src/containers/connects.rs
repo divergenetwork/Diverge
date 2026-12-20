@@ -568,10 +568,13 @@ pub async fn close(daemon: &Arc<Daemon>, run: &Arc<ToolRun>, connect: &Arc<Agent
 ///    the tool for this agent no more from there, and its own idle
 ///    clock counts. An ask still unanswered is let go of the same way.
 /// 3. **Asked again while it is wanted.** A hold the other daemon
-///    ended — the tool's run ended under it — and an ask that failed
-///    are each tried again after the pause every supervisor here
-///    takes, or at once when something waits on the hold: see
-///    [`held`]. Nothing is asked once nothing wants it.
+///    ended — the tool's run ended under it — is asked for again at
+///    once, which starts the tool there again: what this daemon
+///    does itself for a tool of its own that went down under a hold
+///    — see [`revive`](super::revive). An ask that failed is tried
+///    again after the pause every supervisor here takes, or at once
+///    when something waits on the hold: see [`held`]. Nothing is
+///    asked once nothing wants it.
 /// 4. **The agent hears that the tool is up.** At each `Held` a
 ///    running agent's served set is told a tool started, which is what
 ///    brings back its relay of the tool's notifications: the other
@@ -609,14 +612,18 @@ async fn holder(daemon: Arc<Daemon>, connect: Arc<AgentConnect>) {
                     agent.served.lock().await.started();
                 }
                 tokio::select! {
-                    () = hold.ended() => "the other daemon holds the tool no more".to_string(),
+                    // Rule 3: asked again at once.
+                    () = hold.ended() => {
+                        connect.hold.send_replace(HoldNow { attempt, state: HoldState::Failed("the other daemon holds the tool no more".to_string()) });
+                        continue;
+                    }
                     // Rule 2: the hold dropped here.
                     () = unwanted(&mut wanted) => continue,
                 }
             }
             Err(error) => error.to_string(),
         };
-        // Rule 3.
+        // Rule 3: an ask that failed, after the pause.
         connect.hold.send_replace(HoldNow { attempt, state: HoldState::Failed(why) });
         tokio::select! {
             () = tokio::time::sleep(RETRY) => {}
