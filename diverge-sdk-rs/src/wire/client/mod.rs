@@ -32,6 +32,11 @@
 //! handshake as its connector, the split, and the router's run handed
 //! back for the caller to spawn.
 //!
+//! [`traffic`] is what a connection has carried, as its handle counts
+//! it: the frames and the bytes each way, and the scopes open on it —
+//! what whoever keeps several connections to one peer chooses among
+//! them by, and knows an unused one by.
+//!
 //! [`scope`] and [`channel`] are what a [`handle`] hands back — the
 //! two things a caller opens, each with the receivers its frames
 //! arrive on. Those three are data and nothing else, which is why
@@ -83,3 +88,4 @@ pub mod handle;
 pub mod registration;
 pub mod router;
 pub mod scope;
+pub mod traffic;

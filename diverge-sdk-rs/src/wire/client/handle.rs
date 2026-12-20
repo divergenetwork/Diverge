@@ -2,19 +2,22 @@
 
 use std::collections::HashMap;
 use std::fmt;
+use std::pin::pin;
 use std::sync::{Arc, Weak};
 
 use bytes::Bytes;
 use futures_util::SinkExt as _;
 use futures_util::StreamExt as _;
+use futures_util::future::{self, Either};
 use futures_util::stream::SplitSink;
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, MutexGuard, watch};
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 
 use super::channel::Channel;
 use super::registration::Registration;
 use super::router::Router;
 use super::scope::Scope;
+use super::traffic::{Meter, Traffic};
 use crate::wire::connection::{self, Connection};
 use crate::wire::cancel::{Cancelled, Cancels, Protocol};
 use crate::wire::credit::{Cancel, Credit, Ended, Post, Receiver, Window};
@@ -52,8 +55,38 @@ use crate::wire::frame::client::ClientFrame;
 /// frame is the wire's unit of exclusion, and a caller holding the lock
 /// for a stream of chunks is a caller who has taken the connection away
 /// from everybody else until it finishes.
+///
+/// # What is beside the lock
+///
+/// What the connection has carried, how many scopes are open on it,
+/// and the word that it is being closed. None of the three waits on
+/// the lock: a writer stuck on a socket that takes no more holds the
+/// lock for as long as it is stuck, and that is exactly when a
+/// connection is asked what it carries, and told to close. See
+/// [`traffic`](Self::traffic), [`open_scopes`](Self::open_scopes) and
+/// [`close`](Self::close).
 #[derive(Clone, Debug)]
-pub struct Handle(Arc<Mutex<HandleInner>>);
+pub struct Handle(Arc<Shared>);
+
+/// What every clone of a [`Handle`] shares.
+#[derive(Debug)]
+struct Shared {
+    /// The write half and its bookkeeping, behind the connection's
+    /// one lock.
+    inner: Mutex<HandleInner>,
+    /// The connection's counters: see [`Meter`].
+    meter: Arc<Meter>,
+    /// `true` once the connection is being closed: what the router
+    /// and every write in progress stop at.
+    closing: watch::Sender<bool>,
+}
+
+impl Shared {
+    /// The connection's lock.
+    async fn lock(&self) -> MutexGuard<'_, HandleInner> {
+        self.inner.lock().await
+    }
+}
 
 impl Handle {
     /// Split a connection that has done its handshake into the handle
@@ -74,9 +107,51 @@ impl Handle {
         let (closed_sender, closed_receiver) = mpsc::unbounded_channel();
         let (windows_sender, windows_receiver) = mpsc::unbounded_channel();
         let (outbox, outbox_receiver) = mpsc::unbounded_channel();
-        let handle = Handle(Arc::new(Mutex::new(HandleInner::new(sink, registration_sender, closed_receiver, windows_receiver, outbox, protocol))));
-        let router = Router::new(stream, registration_receiver, closed_sender, windows_sender, outbox_receiver, handle.downgrade());
+        let meter = Arc::new(Meter::default());
+        let (closing, closed) = watch::channel(false);
+        let inner = HandleInner::new(sink, registration_sender, closed_receiver, windows_receiver, outbox, protocol, Arc::clone(&meter), closed.clone());
+        let handle = Handle(Arc::new(Shared { inner: Mutex::new(inner), meter: Arc::clone(&meter), closing }));
+        let router = Router::new(stream, registration_receiver, closed_sender, windows_sender, outbox_receiver, handle.downgrade(), meter, closed);
         (handle, router)
+    }
+
+    /// What the connection has carried since it was opened: see
+    /// [`Traffic`]. Read without the connection's lock, so a write
+    /// that is stuck does not hold this up.
+    pub fn traffic(&self) -> Traffic {
+        self.0.meter.traffic()
+    }
+
+    /// How many scopes this end has open on the connection: each
+    /// counted from the request that opens it until its finish is
+    /// read. None is a connection nothing is being answered on: one
+    /// that may be closed and lose nothing. Read without the
+    /// connection's lock.
+    pub fn open_scopes(&self) -> usize {
+        self.0.meter.scopes()
+    }
+
+    /// Close the connection, whoever else holds a clone of this
+    /// handle. The rules:
+    ///
+    /// 1. **It waits on nothing.** The word is said at once: the
+    ///    router stops reading and returns, a write in progress
+    ///    stops where it is, and every send from then on is refused
+    ///    as a connection that ended refuses one.
+    /// 2. **The socket goes when the write half does**, which is as
+    ///    soon as the connection's lock is free: taken out and
+    ///    dropped on a task of its own, so a clone held somewhere
+    ///    keeps no socket open.
+    /// 3. **Whatever was open on it ends as on a connection lost.**
+    ///    Nothing is finished or cancelled first: a caller that
+    ///    means to end what it opened does so before it closes.
+    /// 4. **Once.** A second close changes nothing.
+    pub fn close(&self) {
+        if self.0.closing.send_replace(true) {
+            return;
+        }
+        let shared = Arc::clone(&self.0);
+        tokio::spawn(async move { drop(shared.lock().await.sink.take()) });
     }
 
     /// A handle that does not keep the connection: what the router's
@@ -353,7 +428,14 @@ struct HandleInner {
     /// this: exclusive for one frame, never for a stream of them. A
     /// caller holding it across a stream of chunks would be the
     /// connection's only user until it finished.
-    sink: SplitSink<Connection, Bytes>,
+    ///
+    /// `None` once the connection was closed: see
+    /// [`Handle::close`].
+    sink: Option<SplitSink<Connection, Bytes>>,
+    /// The connection's counters: see [`Meter`].
+    meter: Arc<Meter>,
+    /// `true` once the connection is being closed.
+    closing: watch::Receiver<bool>,
     /// Where to say that frames are coming, before sending the request
     /// that causes them.
     ///
@@ -456,9 +538,13 @@ impl HandleInner {
         windows_receiver: UnboundedReceiver<(u32, u32, Window)>,
         outbox: UnboundedSender<Post>,
         protocol: Protocol,
+        meter: Arc<Meter>,
+        closing: watch::Receiver<bool>,
     ) -> Self {
         HandleInner {
-            sink,
+            sink: Some(sink),
+            meter,
+            closing,
             registration_sender,
             closed_receiver,
             windows_receiver,
@@ -521,6 +607,7 @@ impl HandleInner {
             .map_err(|_| SendError::Router)?;
         if let Err(error) = self.send_frame(ClientFrame::Request { scope, payload }).await {
             self.scopes.remove(&scope);
+            self.meter.closed();
             let _ = self.registration_sender.send(Registration::Forget { scope, channel: None });
             return Err(error);
         }
@@ -731,7 +818,25 @@ impl HandleInner {
             .encode(&mut Writer::new(&mut self.buffer))
             .unwrap_or_else(|error| match error {});
         let bytes = Bytes::copy_from_slice(&self.buffer);
-        self.sink.send(bytes).await.map_err(SendError::Connection)
+        let written = bytes.len();
+        // A connection that was closed takes nothing: refused as one
+        // whose router is gone, which it is.
+        let (Some(sink), false) = (self.sink.as_mut(), *self.closing.borrow()) else {
+            return Err(SendError::Router);
+        };
+        let mut closing = self.closing.clone();
+        let told = pin!(async move {
+            let _ = closing.wait_for(|closed| *closed).await;
+        });
+        match future::select(pin!(sink.send(bytes)), told).await {
+            Either::Left((sent, _)) => {
+                sent.map_err(SendError::Connection)?;
+                self.meter.wrote(written);
+                Ok(())
+            }
+            // The close does not wait for a write that is stuck.
+            Either::Right(_) => Err(SendError::Router),
+        }
     }
 
     /// Drop every scope and channel the router says is finished.
@@ -785,6 +890,7 @@ impl HandleInner {
             let scope = self.scope_counter;
             if !self.scopes.contains_key(&scope) {
                 self.scopes.insert(scope, Open { counter: 0, channels: HashMap::new(), asked: Window::new(), answers: HashMap::new(), cancels, epoch, cancelled: false });
+                self.meter.opened();
                 return (scope, epoch);
             }
         }
@@ -840,7 +946,7 @@ impl Open {
 
 /// A [`Handle`] that does not keep its connection open.
 #[derive(Debug, Clone)]
-pub struct WeakHandle(Weak<Mutex<HandleInner>>);
+pub struct WeakHandle(Weak<Shared>);
 
 impl WeakHandle {
     /// The handle, while any other is held.
