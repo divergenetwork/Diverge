@@ -16,7 +16,8 @@ _U64 = Annotated[int, Field(ge=0, le=0xFFFF_FFFF_FFFF_FFFF)]
 
 class Account(Model):
     """An account, or an administrator, over an endpoint: its identity,
-    see `accounts`."""
+    see `accounts`. A receiver where a tool of this daemon's asked an
+    agent of the account's over a connect the account holds to it."""
 
     kind: Literal["account"] = "account"
     issuer: str

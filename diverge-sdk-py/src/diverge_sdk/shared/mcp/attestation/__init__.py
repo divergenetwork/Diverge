@@ -8,8 +8,10 @@ saying which, so there is no union to read and no ambiguity.
 The caller is who the daemon established, never who the request says:
 from inside the harness, the `Agent` whose container sent the call,
 with its image and its key (`agent`); from outside, a client reaching
-the tool over a connect, by nothing but the identity the daemon
-established at its handshake (`client`). The tool is this daemon's
+the tool over a connect, by the identity the daemon established at
+its handshake and, where its connect stated one, the agent of the
+account's the connect is held for, which is the account's word and
+is carried as such (`client`). The tool is this daemon's
 own word on everything the tool answers: its `kind` `tool`, with the
 image its container was made from, the template it was made from and
 whose it is; a tool this daemon runs and a tool another daemon runs one

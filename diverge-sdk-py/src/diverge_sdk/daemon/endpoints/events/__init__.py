@@ -1,11 +1,14 @@
 """Events: the graph of who sent to whom through the daemon.
 
 An EVENT is one edge of that graph: a sender and a receiver - who
-sent, and who received. The daemon records an occurrence at three
+sent, and who received. The daemon records an occurrence at four
 seams: a message enqueued to an agent, an MCP tool call into a
-tool, and an MCP resource read into a tool. The event does not say
-which seam it passed: the receiver's kind implies it, a message
-for an agent and a call or a read for a tool. Either end is a
+tool, an MCP resource read into a tool, and a message a tool of
+this daemon's sent over a connect an account holds to it, for the
+agent of that account's the connect is held for. The event does
+not say which seam it passed: the receiver's kind implies it, a
+message for an agent, a call or a read for a tool, and a message
+for an agent of its own for an account. Either end is a
 `Party` - an account over an endpoint, an agent or a tool -
 named by what never changes and never
 by its name; a tool another daemon runs, which an agent lists, is
