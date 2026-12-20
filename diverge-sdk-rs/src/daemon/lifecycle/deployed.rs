@@ -11,7 +11,9 @@ use super::{Cause, Provider};
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Deployed {
-    /// The provider the run is deployed on.
+    /// The provider the run is deployed on. For another daemon's
+    /// tool, which runs on no provider of this daemon's, the
+    /// identity is that daemon's.
     #[serde(flatten)]
     pub provider: Provider,
     /// What deployed the run: the one thing that found its container
