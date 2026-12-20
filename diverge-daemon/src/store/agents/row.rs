@@ -26,7 +26,7 @@ pub(super) const SELECT: &str = "SELECT id, template, index, name, provider, vol
      last_provider, last_deployed, last_active, tags, created, creator, \
      ARRAY(SELECT t.template FROM diverge.tools_holds a JOIN diverge.tools t ON t.id = a.tool \
            WHERE a.agent = diverge.agents.id AND a.declared IS NOT NULL GROUP BY t.template ORDER BY min(a.seq)) AS dependencies, \
-     COALESCE((SELECT jsonb_agg(jsonb_build_object('template', t.template, 'daemon', t.daemon, 'route', to_jsonb(t.route), 'agent', t.remote_agent) ORDER BY a.seq) \
+     COALESCE((SELECT jsonb_agg(jsonb_build_object('template', t.template, 'daemon', t.daemon, 'route', to_jsonb(t.route)) ORDER BY a.seq) \
            FROM diverge.tools_holds a JOIN diverge.tools t ON t.id = a.tool \
            WHERE a.agent = diverge.agents.id AND a.listed), '[]'::jsonb) AS listed \
      FROM diverge.agents";
@@ -39,7 +39,6 @@ struct Listed {
     template: String,
     daemon: Option<i64>,
     route: Vec<i64>,
-    agent: Option<reference::Agent>,
 }
 
 /// The order: oldest first.
@@ -65,7 +64,6 @@ pub(super) fn agent(row: &PgRow) -> Result<Agent, Error> {
                 Some(daemon) => Listing::Remote(reference::Remote {
                     daemon: DaemonId(u64::try_from(daemon).unwrap_or(0)),
                     route: listed.route.into_iter().map(|hop| DaemonId(u64::try_from(hop).unwrap_or(0))).collect(),
-                    agent: listed.agent,
                 }),
             };
             (listed.template, listing)

@@ -449,11 +449,13 @@ CREATE TABLE IF NOT EXISTS diverge.daemons (
 -- - `template`: nobody's in particular, as the image's scope says; one
 --   per template, lazy or eager alike.
 -- - `remote`: another daemon's, which runs it: `daemon` the record of
---   it, `route` the records the connect is relayed along beyond it,
---   and `remote_agent` the agent the tool is for there, as the listing
---   named it, or null for one that is nobody's in particular there.
---   One per template and place. Its template is no row of
---   `tools_templates`: this daemon knows only its id.
+--   it, and `route` the records the connect is relayed along beyond
+--   it. It is nobody's in particular there: a tool that is one
+--   agent's own is reached from no other daemon. One per template
+--   and place. Its template is no row of `tools_templates`: this
+--   daemon knows its id, and its `mode` — `lazy` or `eager` — as the
+--   daemon that runs it told when this one first connected to it,
+--   null until then.
 --
 -- No request makes a row or removes one. A row is made by the first
 -- agent that has the tool — see `tools_holds` — and removed once
@@ -467,8 +469,8 @@ CREATE TABLE IF NOT EXISTS diverge.tools (
     owner_agent    BIGINT REFERENCES diverge.agents(id) ON DELETE CASCADE,
     daemon         BIGINT REFERENCES diverge.daemons (id) ON DELETE RESTRICT,
     route          BIGINT[] NOT NULL DEFAULT '{}',
-    -- The wire's agent reference, as JSON.
-    remote_agent   JSONB,
+    -- A remote tool's mode, once it is known.
+    mode           TEXT,
     tags           TEXT[] NOT NULL DEFAULT '{}',
     -- What its container declared it may ask of the daemon at its
     -- registration when it last started; empty for none.
@@ -481,17 +483,48 @@ CREATE TABLE IF NOT EXISTS diverge.tools (
     created        TIMESTAMPTZ NOT NULL DEFAULT now(),
     creator        JSONB NOT NULL,
     CONSTRAINT tools_scope CHECK (
-        (scope = 'instance' AND owner_agent IS NOT NULL AND daemon IS NULL AND remote_agent IS NULL)
-        OR (scope = 'template' AND owner_agent IS NULL AND daemon IS NULL AND remote_agent IS NULL)
+        (scope = 'instance' AND owner_agent IS NOT NULL AND daemon IS NULL)
+        OR (scope = 'template' AND owner_agent IS NULL AND daemon IS NULL)
         OR (scope = 'remote' AND owner_agent IS NULL AND daemon IS NOT NULL)
     )
 );
+-- A table an earlier shape of this schema made, brought forward: it
+-- kept, for a remote tool, the agent the tool was for on the daemon
+-- that runs it. The rules:
+--
+-- 1. **Asked by one name.** `remote_agent` is a column this schema
+--    never makes: where it is not there, nothing below is run.
+-- 2. **A tool one agent owned there is deleted**, with every agent's
+--    listing of it: such a tool is reached from no other daemon.
+-- 3. **The column goes**, and with it the check and the index that
+--    read it, which the database drops with a column they name. The
+--    check is made again here; the index by the statement below,
+--    which makes it where it is not there.
+DO $owned$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+         WHERE table_schema = 'diverge' AND table_name = 'tools' AND column_name = 'remote_agent'
+    ) THEN
+        RETURN;
+    END IF;
+    DELETE FROM diverge.tools WHERE scope = 'remote' AND remote_agent IS NOT NULL;
+    ALTER TABLE diverge.tools DROP COLUMN remote_agent;
+    ALTER TABLE diverge.tools DROP CONSTRAINT IF EXISTS tools_scope;
+    ALTER TABLE diverge.tools ADD CONSTRAINT tools_scope CHECK (
+        (scope = 'instance' AND owner_agent IS NOT NULL AND daemon IS NULL)
+        OR (scope = 'template' AND owner_agent IS NULL AND daemon IS NULL)
+        OR (scope = 'remote' AND owner_agent IS NULL AND daemon IS NOT NULL)
+    );
+END
+$owned$;
+ALTER TABLE diverge.tools ADD COLUMN IF NOT EXISTS mode TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS tools_per_agent
     ON diverge.tools (template, owner_agent) WHERE scope = 'instance';
 CREATE UNIQUE INDEX IF NOT EXISTS tools_per_template
     ON diverge.tools (template) WHERE scope = 'template';
 CREATE UNIQUE INDEX IF NOT EXISTS tools_per_place
-    ON diverge.tools (template, daemon, route, remote_agent) NULLS NOT DISTINCT WHERE scope = 'remote';
+    ON diverge.tools (template, daemon, route) WHERE scope = 'remote';
 CREATE INDEX IF NOT EXISTS tools_template ON diverge.tools (template);
 CREATE INDEX IF NOT EXISTS tools_owner_agent ON diverge.tools (owner_agent);
 CREATE INDEX IF NOT EXISTS tools_daemon ON diverge.tools (daemon);

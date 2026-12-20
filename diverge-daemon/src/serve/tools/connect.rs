@@ -8,7 +8,9 @@ use diverge_sdk::daemon::endpoints::tools::connect::client::channel_request;
 use diverge_sdk::daemon::endpoints::tools::connect::client::request;
 use diverge_sdk::daemon::endpoints::tools::connect::server::response::Frame;
 use diverge_sdk::daemon::grant::tools::Over;
+use diverge_sdk::daemon::reference;
 use diverge_sdk::daemon::tool_log::{self as log, Item};
+use diverge_sdk::shared::containers::info::Mode;
 use diverge_sdk::shared::mcp::attestation::Caller;
 use diverge_sdk::shared::mcp::{self, attest_request};
 use diverge_sdk::wire::decode::Decode as _;
@@ -63,9 +65,20 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 ///
 /// The rules of the scope's count on the tool:
 ///
-/// 1. **A connect makes no tool.** The tool is one an agent declares
-///    or lists, or one another connect keeps: a template with no tool
-///    under the owner named is `NotFound`.
+/// 1. **A connect makes no tool, and reaches only one that is
+///    nobody's.** The tool is the one of the template named that is
+///    nobody's in particular, which an agent declares or lists, or
+///    another connect keeps: a template with no such tool is
+///    `NotFound`, one whose tools are each one agent's own among
+///    them.
+/// 1a. **The agent it is held for.** A connect whose request states
+///    an `agent` is an account's, held for that agent of the
+///    account's: the caller every exchange is stamped with carries
+///    it, as the account's word, and from its `Connected` to its end
+///    the scope is the one the tool's messages to that account's
+///    agent are put on — see [`Attended`](containers::Attended). A
+///    container's connect that states one is the `Error`: its
+///    caller is this daemon's own word, whole.
 /// 2. **Counted before it is started.** The scope is counted on the
 ///    tool under its template's lock, with the tool's row read again
 ///    there: from then the tool is had, by this scope, and a removal
@@ -90,7 +103,8 @@ async fn serve(scope: &Arc<ScopeHandle>, frame: request::Frame, who: Who, daemon
     }
     let sender = Arc::new(standing.creator.clone());
     // Rule 1.
-    let Some((tool, _)) = resolve(&mut conn, daemon, &frame.tool, false).await? else {
+    let named = reference::Tool { template: frame.template.clone(), owner: reference::Owner::Template };
+    let Some((tool, _)) = resolve(&mut conn, daemon, &named, false).await? else {
         reply::reply(scope, &Frame::NotFound).await;
         return Ok(());
     };
@@ -107,12 +121,21 @@ async fn serve(scope: &Arc<ScopeHandle>, frame: request::Frame, who: Who, daemon
     // one MCP session in the tool; an agent's is the agent's own
     // caller, and so its own session with the tool.
     let caller = match files::caller(daemon, &who, &standing).await {
-        Ok(caller) => Arc::new(caller),
+        Ok(caller) => caller,
         Err(error) => {
             reply::reply(scope, &Frame::Error(reply::failure(&error))).await;
             return Ok(());
         }
     };
+    // Rule 1a.
+    let caller = Arc::new(match (caller, frame.agent) {
+        (caller, None) => caller,
+        (Caller::Client { identity, scope, .. }, Some(agent)) => Caller::Client { identity, scope, agent: Some(agent) },
+        (_, Some(_)) => {
+            reply::reply(scope, &Frame::Error(reply::failure(&"only an account's connect states the agent it is held for"))).await;
+            return Ok(());
+        }
+    });
     let template = tool.template.clone();
     // Rule 2.
     let counted = {
@@ -155,9 +178,14 @@ async fn serve(scope: &Arc<ScopeHandle>, frame: request::Frame, who: Who, daemon
             image: run.attestation.image().clone(),
             template,
             name: run.name.clone(),
+            mode: if tool.is_eager() { Mode::Eager } else { Mode::Lazy },
         },
     )
     .await;
+    // Rule 1a: from its `Connected` on.
+    if let Caller::Client { identity, scope: id, agent: Some(agent) } = &*caller {
+        run.attended.attend(identity.clone(), agent.clone(), id.clone(), scope).await;
+    }
     let mut tasks = JoinSet::new();
     let mut ended = run.ended.subscribe();
     loop {
@@ -247,6 +275,9 @@ impl Drop for Scoped {
 /// a scope an agent's container opened closes no session and lets
 /// only its hold and its count go.
 async fn closed(daemon: Arc<Daemon>, run: Arc<ToolRun>, caller: Arc<Caller>, template: String, hold: containers::Hold, counted: containers::Guard) {
+    if let Caller::Client { identity, scope: id, agent: Some(agent) } = &*caller {
+        run.attended.leave(identity, agent, id).await;
+    }
     if !matches!(*caller, Caller::Agent(_)) {
         tool_log::close_session(&run, &caller);
         tool_log::end_session(&run, &caller).await;

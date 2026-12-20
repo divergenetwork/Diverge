@@ -13,7 +13,7 @@ use diverge_sdk::shared::relay::Relay;
 use diverge_sdk::daemon::agent_log::{self as log, Item};
 use diverge_sdk::daemon::lifecycle::Cause;
 use diverge_sdk::daemon::endpoints::tools::connect::client::{execute as tools_connect, request as connect_request};
-use diverge_sdk::daemon::{key, reference};
+use diverge_sdk::daemon::key;
 use diverge_sdk::provider::endpoints::containers::agents::run::client::{execute as agents_run, request as agents_request};
 use tokio::sync::{Mutex, watch};
 
@@ -408,13 +408,8 @@ async fn start_remote(daemon: &Arc<Daemon>, tool: &RemoteTool, cause: Cause) -> 
     // The tool as the daemon that runs it names it: by its template,
     // and the agent it is for there, or nobody in particular.
     let request = connect_request::Frame {
-        tool: reference::Tool {
-            template: tool.template.clone(),
-            owner: match &tool.remote.agent {
-                Some(agent) => reference::Owner::Agent(agent.clone()),
-                None => reference::Owner::Template,
-            },
-        },
+        template: tool.template.clone(),
+        agent: None,
         relay: (!tool.remote.route.is_empty()).then(|| Relay(tool.remote.route.clone())),
     };
     let connected = tools_connect::execute(&dialled.handle, &request)
@@ -443,6 +438,7 @@ async fn start_remote(daemon: &Arc<Daemon>, tool: &RemoteTool, cause: Cause) -> 
         handle: ToolHandle::Connected(ConnectedTool::new(connected, dialled)),
         eager: false,
         connections: Mutex::new(HashSet::new()),
+        attended: super::Attended::new(),
         held: watch::channel(false).0,
         holds: daemon.live.holds(key).await,
         // A remote tool's program is another daemon's, and opens

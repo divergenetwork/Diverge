@@ -54,6 +54,7 @@
 
 mod activity;
 mod attached;
+mod attended;
 mod build;
 mod error;
 pub mod capable;
@@ -90,6 +91,7 @@ pub mod tool_log;
 
 pub use activity::*;
 pub use attached::*;
+pub use attended::*;
 pub use build::*;
 pub use error::*;
 pub use holding::*;

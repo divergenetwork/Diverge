@@ -207,6 +207,7 @@ async fn start(daemon: &Arc<Daemon>, tool: &Tool, mounted: Option<Mounted>, caus
             handle: ToolHandle::Run(handle),
             eager: tool.is_eager(),
             connections: Mutex::new(HashSet::new()),
+            attended: crate::containers::Attended::new(),
             held: watch::channel(false).0,
             holds: daemon.live.holds(key).await,
             scopes: Arc::clone(&answerer.scopes),

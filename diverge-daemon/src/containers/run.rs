@@ -844,6 +844,9 @@ pub struct ToolRun {
     /// `connections` is not empty, kept in step under their lock. One
     /// of the holds the idle clock waits on.
     pub held: watch::Sender<bool>,
+    /// Which of those connect scopes are held for other daemons'
+    /// agents, by account and agent: see [`Attended`](super::Attended).
+    pub attended: super::Attended,
     /// What holds it from outside the run: the agents it is served to
     /// that hold their tools now, and an eager tool's attachments — the tool's one
     /// [`Holds`], which outlives the run.

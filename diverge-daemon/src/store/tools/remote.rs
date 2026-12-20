@@ -5,8 +5,8 @@ use diverge_sdk::daemon::creator::Creator;
 use diverge_sdk::daemon::endpoints::daemons::DaemonId;
 use diverge_sdk::daemon::endpoints::tools::list::server::response::{Attached, Listed};
 use diverge_sdk::daemon::key;
-use diverge_sdk::daemon::reference::{self, Remote};
-use diverge_sdk::shared::containers::info::Scope;
+use diverge_sdk::daemon::reference::Remote;
+use diverge_sdk::shared::containers::info::{Mode, Scope};
 use sqlx::postgres::PgRow;
 use sqlx::types::Json;
 use sqlx::{PgConnection, Row as _};
@@ -26,7 +26,11 @@ pub struct RemoteTool {
     pub template: String,
     /// Where it is.
     pub remote: Remote,
-    /// When this daemon's connect to it last opened or closed.
+    /// Its mode, as the daemon that runs it told when this one first
+    /// connected to it: `None` until then. The template's id is the
+    /// hash of what it says, so its image's mode never changes.
+    pub mode: Option<Mode>,
+    /// When a connect of this daemon's to it last opened or closed.
     pub last_deployed: Option<DateTime<Utc>>,
     /// When its calls and reads in flight last began or ceased.
     pub last_active: Option<DateTime<Utc>>,
@@ -37,15 +41,11 @@ pub struct RemoteTool {
 }
 
 impl RemoteTool {
-    /// How far the tool is shared on the daemon that runs it, which
-    /// the listing says: one agent's own there where it names the
-    /// agent, and nobody's in particular where it names none. Nothing
-    /// of the tool's image is read for it.
+    /// How far the tool is shared on the daemon that runs it: nobody's
+    /// in particular there, always. A tool that is one agent's own is
+    /// reached from no other daemon.
     pub fn scope(&self) -> Scope {
-        match self.remote.agent {
-            Some(_) => Scope::Instance,
-            None => Scope::Template,
-        }
+        Scope::Template
     }
 
     /// The tool, once and for all.
@@ -57,13 +57,14 @@ impl RemoteTool {
     }
 
     /// The tool as a list reports it: what this daemon knows of it —
-    /// its scope among it, by [`scope`](Self::scope) — and nothing
-    /// else of what it is made from.
+    /// its scope, by [`scope`](Self::scope), and its mode once the
+    /// daemon that runs it told one — and nothing else of what it is
+    /// made from.
     pub fn report(&self, agents: Vec<Attached>, active: bool, deployed: bool) -> Listed {
         Listed {
             id: self.template.clone(),
             owner: key::Owner::Daemon(self.remote.clone()),
-            mode: None,
+            mode: self.mode,
             scope: Some(self.scope()),
             created: self.created,
             creator: self.creator.clone(),
@@ -82,7 +83,7 @@ impl RemoteTool {
 }
 
 /// The columns of a [`RemoteTool`].
-const SELECT: &str = "SELECT id, template, daemon, route, remote_agent, last_deployed, last_active, created, creator FROM diverge.tools WHERE scope = 'remote'";
+const SELECT: &str = "SELECT id, template, daemon, route, mode, last_deployed, last_active, created, creator FROM diverge.tools WHERE scope = 'remote'";
 
 /// Every remote tool, in the order they were made.
 pub async fn remote_all(conn: &mut PgConnection) -> Result<Vec<RemoteTool>, Error> {
@@ -103,12 +104,11 @@ pub async fn remote_by_id(conn: &mut PgConnection, id: ToolId) -> Result<Option<
 /// The remote tool of the template at the place, if there is one.
 pub async fn remote_by_place(conn: &mut PgConnection, template: &str, remote: &Remote) -> Result<Option<RemoteTool>, Error> {
     let row = sqlx::query(sqlx::AssertSqlSafe(format!(
-        "{SELECT} AND template = $1 AND daemon = $2 AND route = $3 AND remote_agent IS NOT DISTINCT FROM $4"
+        "{SELECT} AND template = $1 AND daemon = $2 AND route = $3"
     )))
     .bind(template)
     .bind(signed(remote.daemon))
     .bind(route(remote))
-    .bind(remote.agent.as_ref().map(Json))
     .fetch_optional(&mut *conn)
     .await?;
     row.as_ref().map(tool).transpose()
@@ -141,19 +141,36 @@ pub async fn remote_find_or_create(conn: &mut PgConnection, template: &str, remo
         return Ok(found);
     }
     sqlx::query(
-        "INSERT INTO diverge.tools (template, scope, daemon, route, remote_agent, creator) \
-         VALUES ($1, 'remote', $2, $3, $4, $5) ON CONFLICT DO NOTHING",
+        "INSERT INTO diverge.tools (template, scope, daemon, route, creator) \
+         VALUES ($1, 'remote', $2, $3, $4) ON CONFLICT DO NOTHING",
     )
     .bind(template)
     .bind(signed(remote.daemon))
     .bind(route(remote))
-    .bind(remote.agent.as_ref().map(Json))
     .bind(Json(creator))
     .execute(&mut *conn)
     .await?;
     remote_by_place(conn, template, remote)
         .await?
         .ok_or_else(|| Error::Json(serde::de::Error::custom("the remote tool made is not there")))
+}
+
+/// Keep the remote tool's mode, as the daemon that runs it told it.
+pub async fn remote_set_mode(conn: &mut PgConnection, id: ToolId, mode: Mode) -> Result<(), Error> {
+    sqlx::query("UPDATE diverge.tools SET mode = $2 WHERE id = $1 AND scope = 'remote'")
+        .bind(id.0)
+        .bind(mode_column(mode))
+        .execute(&mut *conn)
+        .await?;
+    Ok(())
+}
+
+/// A mode as its column holds it.
+fn mode_column(mode: Mode) -> &'static str {
+    match mode {
+        Mode::Lazy => "lazy",
+        Mode::Eager => "eager",
+    }
 }
 
 /// A daemon record's ID as its column holds it.
@@ -170,7 +187,13 @@ fn route(remote: &Remote) -> Vec<i64> {
 fn tool(row: &PgRow) -> Result<RemoteTool, Error> {
     let daemon: i64 = row.try_get("daemon")?;
     let route: Vec<i64> = row.try_get("route")?;
-    let agent: Option<Json<reference::Agent>> = row.try_get("remote_agent")?;
+    let mode: Option<String> = row.try_get("mode")?;
+    let mode = match mode.as_deref() {
+        None => None,
+        Some("lazy") => Some(Mode::Lazy),
+        Some("eager") => Some(Mode::Eager),
+        Some(other) => return Err(Error::Json(serde::de::Error::custom(format!("`{other}` is no mode of a tool")))),
+    };
     let Json(creator): Json<Creator> = row.try_get("creator")?;
     Ok(RemoteTool {
         id: ToolId(row.try_get("id")?),
@@ -178,8 +201,8 @@ fn tool(row: &PgRow) -> Result<RemoteTool, Error> {
         remote: Remote {
             daemon: DaemonId(u64::try_from(daemon).unwrap_or(0)),
             route: route.into_iter().map(|hop| DaemonId(u64::try_from(hop).unwrap_or(0))).collect(),
-            agent: agent.map(|Json(agent)| agent),
         },
+        mode,
         last_deployed: row.try_get("last_deployed")?,
         last_active: row.try_get("last_active")?,
         created: row.try_get("created")?,

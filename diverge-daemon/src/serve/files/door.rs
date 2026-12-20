@@ -76,7 +76,8 @@ answer!(diverge_sdk::daemon::endpoints::tools::api::server::response::Frame, NoA
 ///
 /// 1. **An account, or an administrator.** A `client`: the identity
 ///    its handshake established, and a scope id minted here, for this
-///    one scope.
+///    one scope. The agent of its own a connect is held for is the
+///    connect's to add, from its request: none is said here.
 /// 2. **An agent's container.** The `agent` its own MCP calls are
 ///    stamped with, taken from its run: the same caller, with no
 ///    scope, so a tool knows the agent as one whichever way it comes.
@@ -89,7 +90,7 @@ pub async fn caller(daemon: &Daemon, who: &Who, standing: &Standing) -> Result<C
     match who {
         // Rule 1.
         Who::Account(_) | Who::Admin(_) => match &standing.identity {
-            Some(identity) => Ok(Caller::Client { identity: identity.clone(), scope: uuid::Uuid::new_v4().to_string() }),
+            Some(identity) => Ok(Caller::Client { identity: identity.clone(), scope: uuid::Uuid::new_v4().to_string(), agent: None }),
             None => Err("the requester has no identity".to_string()),
         },
         Who::Container(declared) => match declared.container {
