@@ -3,7 +3,7 @@
 use std::convert::Infallible;
 use std::fmt;
 
-use super::{capacity, containers, daemons, expose, images, info, volumes};
+use super::{capacity, containers, expose, images, info, volumes};
 use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 
@@ -80,18 +80,6 @@ pub enum ClientRequest<'a> {
     Info(info::client::request::Frame),
     /// Tag `23`. Ask how much the caller may still use.
     Capacity(capacity::client::request::Frame),
-    /// Tag `24`. Accept connections from other daemons.
-    DaemonsAccept(daemons::accept::client::request::Frame),
-    /// Tag `25`. Connect to another daemon.
-    DaemonsConnect(daemons::connect::client::request::Frame),
-    /// Tag `26`. Ask which connected identities are announced.
-    DaemonsList(daemons::list::client::request::Frame),
-    /// Tag `27`. Listen for the messages sent to the caller.
-    DaemonsListen(daemons::listen::client::request::Frame),
-    /// Tag `28`. Send one message to one identity.
-    DaemonsMessage(daemons::message::client::request::Frame<'a>),
-    /// Tag `29`. Announce the caller to the provider's daemons list.
-    DaemonsAnnounce(daemons::announce::client::request::Frame),
     /// Tag `30`. Ask for the base URL the caller's exposures are
     /// beneath.
     ExposeUrl(expose::url::client::request::Frame),
@@ -107,7 +95,7 @@ pub enum ClientRequest<'a> {
     /// # It is answered, not dropped
     ///
     /// A server finishes the scope over it, with nothing in front:
-    /// thirty-three endpoints have thirty-three error vocabularies, and an
+    /// twenty-six endpoints have twenty-six error vocabularies, and an
     /// invalid request names none of them — where a finish with nothing before
     /// it is already what the wire means by a request that could not
     /// be served, and every executor reads it as its own "unanswered".
@@ -120,16 +108,16 @@ pub enum ClientRequest<'a> {
     /// A server that wants one has the bytes and can ask the specific
     /// request to decode them, which answers precisely: an unknown
     /// tag, a body that would not parse, or nothing at all. Storing a
-    /// reason here would mean this type choosing which of thirty-three
-    /// error vocabularies to speak, and choosing wrong for thirty-two of
+    /// reason here would mean this type choosing which of twenty-six
+    /// error vocabularies to speak, and choosing wrong for twenty-five of
     /// them.
     Invalid(&'a [u8]),
 }
 
 impl Encode for ClientRequest<'_> {
-    /// Two ways to fail, because thirty-three requests use two encodings
-    /// between them — and eleven of the thirty-three use neither: ten have
-    /// nothing to encode, and an announce is its text's own bytes.
+    /// Two ways to fail, because twenty-six requests use two encodings
+    /// between them — and six of the twenty-six use neither: they have
+    /// nothing to encode.
     type Error = ClientRequestEncodeError;
 
     fn encode(
@@ -215,16 +203,6 @@ impl Encode for ClientRequest<'_> {
                 frame.encode(out).map_err(|error| match error {})
             }
             ClientRequest::Capacity(frame) => frame.encode(out).map_err(|error| match error {}),
-            ClientRequest::DaemonsAccept(frame) => frame.encode(out).map_err(|error| match error {}),
-            ClientRequest::DaemonsConnect(frame) => {
-                frame.encode(out).map_err(ClientRequestEncodeError::Json)
-            }
-            ClientRequest::DaemonsList(frame) => frame.encode(out).map_err(|error| match error {}),
-            ClientRequest::DaemonsListen(frame) => frame.encode(out).map_err(|error| match error {}),
-            ClientRequest::DaemonsMessage(frame) => {
-                frame.encode(out).map_err(ClientRequestEncodeError::Postcard)
-            }
-            ClientRequest::DaemonsAnnounce(frame) => frame.encode(out).map_err(|error| match error {}),
             ClientRequest::ExposeUrl(frame) => frame.encode(out).map_err(|error| match error {}),
             ClientRequest::ExposeRun(frame) => {
                 frame.encode(out).map_err(ClientRequestEncodeError::Json)
@@ -325,24 +303,8 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
             23 => capacity::client::request::Frame::decode(bytes)
                 .map(ClientRequest::Capacity)
                 .ok(),
-            24 => daemons::accept::client::request::Frame::decode(bytes)
-                .map(ClientRequest::DaemonsAccept)
-                .ok(),
-            25 => daemons::connect::client::request::Frame::decode(bytes)
-                .map(ClientRequest::DaemonsConnect)
-                .ok(),
-            26 => daemons::list::client::request::Frame::decode(bytes)
-                .map(ClientRequest::DaemonsList)
-                .ok(),
-            27 => daemons::listen::client::request::Frame::decode(bytes)
-                .map(ClientRequest::DaemonsListen)
-                .ok(),
-            28 => daemons::message::client::request::Frame::decode(bytes)
-                .map(ClientRequest::DaemonsMessage)
-                .ok(),
-            29 => daemons::announce::client::request::Frame::decode(bytes)
-                .map(ClientRequest::DaemonsAnnounce)
-                .ok(),
+            // `24` through `29` are unused: see the table in
+            // [`endpoints`](super).
             30 => expose::url::client::request::Frame::decode(bytes)
                 .map(ClientRequest::ExposeUrl)
                 .ok(),
@@ -358,9 +320,9 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
 /// A request that could not be written.
 ///
 /// Named for the encoding rather than for the request, because
-/// twenty-two requests share two of them and a variant per request
-/// would be twenty-two names that mean the same failure — twenty-two,
-/// because the other eleven use neither.
+/// twenty requests share two of them and a variant per request
+/// would be twenty names that mean the same failure — twenty,
+/// because the other six use neither.
 #[derive(Debug)]
 pub enum ClientRequestEncodeError {
     /// A JSON request did not serialize.
@@ -421,12 +383,6 @@ pub fn cancels(payload: &[u8]) -> crate::wire::cancel::Cancels {
         17 => images::push::client::channel_request::CANCELS,
         19 => images::publish::client::channel_request::CANCELS,
         21 => images::read::client::channel_request::CANCELS,
-        24 => daemons::accept::client::channel_request::CANCELS,
-        25 => daemons::connect::client::channel_request::CANCELS,
-        26 => daemons::list::client::channel_request::CANCELS,
-        27 => daemons::listen::client::channel_request::CANCELS,
-        28 => daemons::message::client::channel_request::CANCELS,
-        29 => daemons::announce::client::channel_request::CANCELS,
         31 => expose::run::client::channel_request::CANCELS,
         6 => volumes::write::client::channel_request::CANCELS,
         7 => volumes::filetree::client::channel_request::CANCELS,

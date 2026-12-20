@@ -5,7 +5,7 @@ use std::net::IpAddr;
 use serde::{Deserialize, Serialize};
 
 /// A network IP, or a block of them: what an incoming provider may dial
-/// from, and what a remote daemon's route may be listed at. Tagged by
+/// from. Tagged by
 /// `type`. An IP is never a dial target: that is an address, a
 /// `host:port` or a URL.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]

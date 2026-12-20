@@ -8,8 +8,6 @@ use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use sha2::{Digest as _, Sha256};
 
-use super::Routes;
-use crate::daemon::endpoints::providers::Ip;
 use crate::shared::Identity;
 use crate::shared::canonical;
 
@@ -26,25 +24,24 @@ const DIGITS: usize = 11;
 /// the wire a base62 string — `0-9A-Za-z`, the shortest form, one to
 /// eleven characters. The rules of [`DaemonId::of`]:
 ///
-/// 1. **What it covers.** `daemon`, `identity`, and the three filters of
-///    the record's [`Routes`] — `providers`, `ips`, `addresses` — and
-///    nothing else: no description, no tags, no creator, no time.
-/// 2. **Absent is empty.** A filter not given hashes as the empty list,
-///    as [`Routes`] treats the two alike: both are no filter.
-/// 3. **Sorted and deduplicated.** Each filter is a set, not a sequence:
-///    - `providers` by issuer, then subject;
-///    - `ips` by their canonical JSON, each CIDR block normalised to its
-///      network address first, so `10.0.0.7/24` is `10.0.0.0/24`;
-///    - `addresses` as strings.
-/// 4. **The digest.** SHA-256 over the
-///    [canonical bytes](crate::shared::canonical::bytes) of the
-///    normalised five, as one object; the ID is its first eight bytes,
-///    big-endian.
-/// 5. **What it buys.** The ID names the target. A record cannot be
-///    changed to reach elsewhere, or as another account, under the same
-///    ID — only its description and tags change — so a hop that
-///    resolves an ID resolves exactly the record the caller meant, or
-///    none.
+/// 1. **What it covers.** `daemon` and `identity`, and nothing else: no
+///    address, no description, no tags, no creator, no time.
+/// 2. **The digest.** SHA-256 over the
+///    [canonical bytes](crate::shared::canonical::bytes) of one object
+///    of five members — `daemon`, `identity`, and `providers`, `ips`
+///    and `addresses`, each the empty list; the ID is its first eight
+///    bytes, big-endian.
+/// 3. **The three empty lists are hashed as they are.** A record once
+///    carried three filters of the routes it might be reached by, and
+///    they were hashed here. None has them now. They stay in the
+///    digest, empty, so that the ID of two identities is what it was
+///    for a record that had no filter: a record made again is the
+///    record it was, and whatever named the one names the other.
+/// 4. **What it buys.** The ID names the target. A record cannot be
+///    changed to reach another daemon, or as another account, under
+///    the same ID — its description, its address and its tags change
+///    — so a hop that resolves an ID resolves exactly the record the
+///    caller meant, or none.
 ///
 /// # The string
 ///
@@ -56,35 +53,17 @@ const DIGITS: usize = 11;
 pub struct DaemonId(pub u64);
 
 impl DaemonId {
-    /// The ID of the record reaching `daemon` as `identity` by `routes`:
-    /// rules 1 to 4.
-    pub fn of(daemon: &Identity, identity: &Identity, routes: &Routes) -> DaemonId {
-        // Rule 2: absent is empty. Rule 3: each a sorted set.
-        let mut providers = routes.providers.clone().unwrap_or_default();
-        providers.sort();
-        providers.dedup();
-        let mut ips: Vec<(Vec<u8>, Ip)> = routes.ips.clone().unwrap_or_default().into_iter().map(|ip| {
-            let ip = match ip {
-                Ip::Cidr { cidr } => Ip::Cidr { cidr: cidr.trunc() },
-                ip => ip,
-            };
-            // An IP is plain data: its JSON cannot fail.
-            (canonical::bytes(&ip).expect("an IP serializes"), ip)
-        }).collect();
-        ips.sort_by(|(left, _), (right, _)| left.cmp(right));
-        ips.dedup_by(|(left, _), (right, _)| left == right);
-        let ips: Vec<Ip> = ips.into_iter().map(|(_, ip)| ip).collect();
-        let mut addresses = routes.addresses.clone().unwrap_or_default();
-        addresses.sort();
-        addresses.dedup();
-        // Rule 4: the five as one object, canonical, hashed. Plain data:
-        // its JSON cannot fail.
+    /// The ID of the record reaching `daemon` as `identity`: rules 1 to
+    /// 3.
+    pub fn of(daemon: &Identity, identity: &Identity) -> DaemonId {
+        // Rules 2 and 3: the five as one object, canonical, hashed.
+        // Plain data: its JSON cannot fail.
         let value = serde_json::json!({
             "daemon": daemon,
             "identity": identity,
-            "providers": providers,
-            "ips": ips,
-            "addresses": addresses,
+            "providers": [],
+            "ips": [],
+            "addresses": [],
         });
         let digest = Sha256::digest(canonical::bytes(&value).expect("plain data serializes"));
         let mut first = [0u8; 8];

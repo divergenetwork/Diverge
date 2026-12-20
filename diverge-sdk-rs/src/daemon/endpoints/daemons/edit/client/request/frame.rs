@@ -7,12 +7,16 @@ use serde::{Deserialize, Serialize};
 use crate::daemon::endpoints::daemons::DaemonId;
 use crate::shared::relay::Relay;
 
-/// Ask the daemon to change a record's description, by its ID: given, it
-/// replaces the record's; absent, it is left. Nothing else of a record
-/// changes: what it reaches and as whom is its ID — see
-/// [`DaemonId`] — so reaching elsewhere is a delete and an add, with
-/// another ID, and its tags change by tag and untag. A request naming
-/// any other member does not parse.
+/// Ask the daemon to change a record's description, its address, or
+/// both, by its ID: each given replaces the record's; each absent is
+/// left. Nothing else of a record changes: what it reaches and as whom
+/// is its ID — see [`DaemonId`] — so reaching another daemon, or as
+/// another account, is a delete and an add, with another ID, and its
+/// tags change by tag and untag. A request naming any other member
+/// does not parse.
+///
+/// An address changed is where the next connection is dialled. A
+/// connection open when it changes is left as it is.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -22,6 +26,10 @@ pub struct Frame {
     /// The description, in place of the record's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    /// The address, in place of the record's: `host:port`, or a URL
+    /// with a scheme of its own. Not checked here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub address: Option<String>,
     /// Served by another daemon: see [`Relay`]. Absent, served here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub relay: Option<Relay>,

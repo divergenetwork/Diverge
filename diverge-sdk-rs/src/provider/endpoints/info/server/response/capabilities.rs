@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{ConnectionsCapabilities, ContainersCapabilities, DiscoveryCapabilities, ExposeCapabilities, ImagesCapabilities, MessagesCapabilities, VolumeCapabilities};
+use super::{ContainersCapabilities, ExposeCapabilities, ImagesCapabilities, VolumeCapabilities};
 use crate::provider::endpoints::volumes::Mode;
 
 /// Which of the specification's optional parts this provider serves.
@@ -25,9 +25,7 @@ use crate::provider::endpoints::volumes::Mode;
 /// or an object of its own: `containers`, whose object names the
 /// platforms run and says which of a container's usage is measured; `images`, whose object says whether there is a
 /// Store, what the Store does and which registries are pulled from; the three volume modes, whose object says what
-/// may be done with a volume of the mode; `discovery` and
-/// `connections`, each an object with no member; `messages`, whose
-/// object is its rate; and `expose`, whose object has no member. A member absent is the capability
+/// may be done with a volume of the mode; and `expose`, whose object has no member. A member absent is the capability
 /// absent — `false`, the empty list, the object of every member
 /// `false`, no object — so a provider states only what it does. A member a
 /// reader does not know is ignored: see [`Frame`](super::Frame).
@@ -44,9 +42,7 @@ use crate::provider::endpoints::volumes::Mode;
 /// # What is not here
 ///
 /// The volume endpoints themselves, which every provider that keeps
-/// volumes serves;
-/// [`daemons`](crate::provider::endpoints::daemons), which is the
-/// provider's configuration and refused as such; and every quantity
+/// volumes serves; and every quantity
 /// — how many containers, how much disk — which is a limit, not a
 /// capability, and answered where it binds.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
@@ -90,32 +86,6 @@ pub struct Capabilities {
     /// for [`volumes_persistent`](Self::volumes_persistent).
     #[serde(default)]
     pub volumes_read_only: VolumeCapabilities,
-    /// The provider lists the identities announced on it: it answers
-    /// [`daemons::announce`](crate::provider::endpoints::daemons::announce)
-    /// and [`daemons::list`](crate::provider::endpoints::daemons::list).
-    /// Absent, none is announced or listed here, and each of the two
-    /// answers `Unsupported`, the first and only response of its
-    /// scope. See [`DiscoveryCapabilities`].
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub discovery: Option<DiscoveryCapabilities>,
-    /// The provider relays daemon connections between the identities
-    /// connected to it: it answers
-    /// [`daemons::accept`](crate::provider::endpoints::daemons::accept)
-    /// and [`daemons::connect`](crate::provider::endpoints::daemons::connect).
-    /// Absent, it relays none, and each of the two answers
-    /// `Unsupported`, the first and only response of its scope. See
-    /// [`ConnectionsCapabilities`].
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub connections: Option<ConnectionsCapabilities>,
-    /// The provider relays messages between the identities connected
-    /// to it: it answers
-    /// [`daemons::listen`](crate::provider::endpoints::daemons::listen)
-    /// and [`daemons::message`](crate::provider::endpoints::daemons::message),
-    /// at no more than this rate. Absent, it relays none, and each of
-    /// the two answers `Unsupported`, the first and only response of
-    /// its scope. See [`MessagesCapabilities`].
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub messages: Option<MessagesCapabilities>,
     /// The provider exposes: it accepts HTTP requests at URLs of its
     /// own and forwards each to what a connected identity exposed
     /// there, and it answers

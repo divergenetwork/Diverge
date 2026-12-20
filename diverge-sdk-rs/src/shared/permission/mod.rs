@@ -3,8 +3,8 @@
 //! grant of the daemon's is made of.
 //!
 //! A GRANT is one permission over one kind of thing the daemon holds
-//! — agents, agent templates, tools, tool templates, providers, the
-//! daemons through providers, daemons, accounts, roles, volumes, the
+//! — agents, agent templates, tools, tool templates, providers,
+//! daemons, accounts, roles, volumes, the
 //! database, its compartments, the events, images, the host's
 //! identities — and on the
 //! wire it is one object with one member, named for the kind, whose
@@ -118,7 +118,6 @@ pub mod images;
 pub mod postgres;
 pub mod postgres_compartments;
 pub mod providers;
-pub mod providers_daemons;
 pub mod roles;
 pub mod tools;
 pub mod tools_templates;

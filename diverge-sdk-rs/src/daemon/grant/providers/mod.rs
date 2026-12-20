@@ -9,8 +9,7 @@
 //! The providers list filter names no tags, so a grant over providers
 //! reaches by a test of its own, [`Reach`]: the providers named by
 //! identity, those whose records carry some tags, or both. The same
-//! test is the `within` of the two grants that act THROUGH a provider:
-//! [`providers_daemons`](crate::daemon::grant::providers_daemons) and
+//! test is the `within` of the grant that acts THROUGH a provider:
 //! [`images`](crate::daemon::grant::images).
 
 mod permission;

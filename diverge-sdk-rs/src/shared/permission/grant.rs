@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{accounts, agents, agents_templates, daemons, events, identities, images, postgres, postgres_compartments, providers, providers_daemons, roles, tools, tools_templates, volumes};
+use super::{accounts, agents, agents_templates, daemons, events, identities, images, postgres, postgres_compartments, providers, roles, tools, tools_templates, volumes};
 
 /// One grant: a permission over one kind of thing the daemon holds,
 /// reaching all, the records it lists, or by tags — or, over agents,
@@ -13,7 +13,7 @@ use super::{accounts, agents, agents_templates, daemons, events, identities, ima
 /// [`permission`](crate::shared::permission) states. Snake case on the
 /// wire: `"agents"`, `"agents_templates"`, `"tools"`,
 /// `"tools_templates"`,
-/// `"providers"`, `"providers_daemons"`, `"daemons"`, `"accounts"`,
+/// `"providers"`, `"daemons"`, `"accounts"`,
 /// `"roles"`, `"volumes"`, `"postgres"`, `"postgres_compartments"`,
 /// `"events"`, `"images"`,
 /// `"identities"` — the
@@ -34,9 +34,6 @@ pub enum Grant {
     ToolsTemplates(tools_templates::Permission),
     /// Over the daemon's providers: see [`providers::Permission`].
     Providers(providers::Permission),
-    /// Through the daemon's providers, over the daemons connected to
-    /// them: see [`providers_daemons::Permission`].
-    ProvidersDaemons(providers_daemons::Permission),
     /// Over the remote daemons it reaches: see [`daemons::Permission`].
     Daemons(daemons::Permission),
     /// Over accounts: see [`accounts::Permission`].

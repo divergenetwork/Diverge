@@ -8,8 +8,7 @@
 //! `within` is `"any"`, the providers [`Listed`] by identity, or the
 //! shared [`Tags`](crate::shared::permission::Tags) test over the
 //! providers' records' tags, as it is for
-//! [`providers`](crate::shared::permission::providers) and
-//! [`providers_daemons`](crate::shared::permission::providers_daemons);
+//! [`providers`](crate::shared::permission::providers);
 //! the daemon's own grant may also name providers by identity: see
 //! [`daemon::grant::images`](crate::daemon::grant::images), which
 //! states how each action is judged.

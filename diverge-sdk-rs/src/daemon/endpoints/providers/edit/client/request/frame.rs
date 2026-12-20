@@ -6,7 +6,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::daemon::endpoints::providers::Ip;
 use crate::shared::Identity;
-use crate::shared::announcement::Announcement;
 use crate::shared::nullable;
 use crate::shared::relay::Relay;
 
@@ -15,10 +14,9 @@ use crate::shared::relay::Relay;
 ///
 /// 1. **Given replaces, absent leaves.** Every member given replaces
 ///    what the record holds, and every member absent leaves it.
-/// 2. **Three ways for two.** `announcement` and `ips` are each named
-///    three ways: absent leaves the record's, `null` clears it, and a
-///    value replaces it. A cleared `announcement` is a daemon that does
-///    not announce itself on the provider; cleared `ips` admit any IP.
+/// 2. **Three ways for `ips`.** `ips` is named three ways: absent
+///    leaves the record's, `null` clears it, and a value replaces
+///    it. Cleared `ips` admit any IP.
 /// 3. **Not editable.** The record's identity names it and does not
 ///    change. Its direction — incoming or outgoing — and an outgoing
 ///    record's `address` do not change either: a provider reached
@@ -36,34 +34,18 @@ use crate::shared::relay::Relay;
 /// 6. **The live connection.** Nothing an edit changes closes the
 ///    provider's connection, except `ips` that no longer admit the live
 ///    connection's source address: that connection is closed then.
-///    Every other change is made on the connection as it stands: the
-///    daemon cancels and opens the provider's `daemons::announce`,
-///    `daemons::accept` and `daemons::listen` to match the record.
+///    Every other change is the record's alone.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Frame {
     /// The provider, by the identity its token establishes.
     pub identity: Identity,
-    /// Whether the daemon announces itself on the provider, and with
-    /// what, in place of the record's: `false`, `true`, or a text —
-    /// see [`Announcement`]. Absent, the record's is kept. `false`,
-    /// the daemon stops announcing itself there.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub announcement: Option<Announcement>,
     /// The source IPs an incoming provider may dial from, in place of
     /// the record's: rules 2 and 5. `null`, any IP.
     #[serde(default, deserialize_with = "nullable::deserialize", skip_serializing_if = "Option::is_none")]
     #[schemars(with = "Option<Vec<Ip>>")]
     pub ips: Option<Option<Vec<Ip>>>,
-    /// Whether the daemon accepts connections from other daemons
-    /// through the provider, in place of the record's.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub accept_daemons: Option<bool>,
-    /// Whether the daemon listens for messages on the provider, in
-    /// place of the record's.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub messageable: Option<bool>,
     /// The description — the operator's note — in place of the
     /// record's.
     #[serde(default, skip_serializing_if = "Option::is_none")]

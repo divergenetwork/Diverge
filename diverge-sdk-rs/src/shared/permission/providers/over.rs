@@ -5,10 +5,7 @@ use serde::{Deserialize, Serialize};
 /// The actions over providers' records, which a grant reaches as far
 /// as its `within` says: the providers whose records the `within`
 /// reaches, by their tags. Snake case on the wire: `"get"`, `"list"`,
-/// `"read"`, `"edit"`, `"delete"`, `"enable"`, `"disable"`. What is done
-/// through them to the daemons connected to them is the
-/// [`providers_daemons`](crate::shared::permission::providers_daemons)
-/// grant's.
+/// `"read"`, `"edit"`, `"delete"`, `"enable"`, `"disable"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]

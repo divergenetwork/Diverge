@@ -6,16 +6,16 @@ use serde::{Deserialize, Serialize};
 
 #[allow(unused_imports)]
 use crate::shared::Identity;
-use crate::daemon::endpoints::daemons::Routes;
 use crate::shared::relay::Relay;
 
 /// Ask the daemon to record a remote daemon, the account of ours it is
-/// reached as, and the routes it may be reached by. The record's ID is
-/// the hash of those — see
+/// reached as, and the address it is dialled at. The record's ID is
+/// the hash of the two identities — see
 /// [`DaemonId::of`](crate::daemon::endpoints::daemons::DaemonId::of) —
-/// and the answer carries it. Nothing is connected now: the first relay
-/// that names it connects, or the first start of a tool of its that an
-/// agent lists.
+/// and the answer carries it. A record of that ID already there is
+/// answered with it and left as it is, its address with it: an
+/// address is changed by an edit. Nothing is dialled now: each use
+/// of the record dials.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Frame {
@@ -27,10 +27,10 @@ pub struct Frame {
     /// The identity this daemon presents to it, one of the host's,
     /// from whatever issuer: it need not be the remote's.
     pub identity: Identity,
-    /// The routes it may be reached by: see [`Routes`]. Its members lie
-    /// beside the request's own; each absent, or empty, no filter.
-    #[serde(flatten)]
-    pub routes: Routes,
+    /// Where the remote is dialled: `host:port`, or a URL with a
+    /// scheme of its own. Required, and not checked here: see the
+    /// rules of [`daemons`](crate::daemon::endpoints::daemons).
+    pub address: String,
     /// The tags to put on it. Absent, none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tags: Vec<String>,

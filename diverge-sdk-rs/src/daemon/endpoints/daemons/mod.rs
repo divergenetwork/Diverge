@@ -2,46 +2,48 @@
 //! one account of ours on one of them.
 //!
 //! A record names the remote by the identity it answers as, the
-//! identity of the host's this daemon presents to it, and the routes it
-//! may be reached by, and is known by the [`DaemonId`] those hash to:
-//! a relay's hops, and the daemon and route of another daemon's tool an
-//! agent lists, are records'
-//! IDs. There are no names. [`add`] makes one; [`get`] and [`list`] read
-//! them, a list kept open; [`edit`] changes one's description;
-//! [`delete`] removes one nothing names; [`tag`] and [`untag`]
-//! change their tags. The rules:
+//! identity of the host's this daemon presents to it, and the address
+//! it is dialled at, and is known by the [`DaemonId`] the two
+//! identities hash to: a relay's hops, and the daemon and route of
+//! another daemon's tool an agent lists, are records' IDs. There are
+//! no names. [`add`] makes one; [`get`] and [`list`] read them, a list
+//! kept open; [`edit`] changes one's description and its address;
+//! [`delete`] removes one nothing names; [`tag`] and [`untag`] change
+//! their tags. The rules:
 //!
 //! 0. **An ID is the target.** A record's ID is the hash of what it
-//!    reaches and as whom — see [`DaemonId::of`] — so it is fixed but
-//!    for its description and tags: reaching elsewhere, or as another
-//!    account, or by other routes, is another record, deleted and added,
-//!    with another ID. A hop that resolves an ID resolves exactly the
-//!    record the caller meant, or none.
+//!    reaches and as whom — see [`DaemonId::of`] — and of nothing
+//!    else: reaching another daemon, or as another account, is another
+//!    record, with another ID. Its address is no part of it, so a
+//!    record keeps its ID wherever its daemon is dialled. A hop that
+//!    resolves an ID resolves exactly the record the caller meant, or
+//!    none.
 //! 1. **Several accounts.** Several records may name the same remote:
-//!    each is another account of ours there, or the same account by
-//!    other routes, and its ID says which.
-//! 2. **Reached through the listings.** The daemon reaches a remote through
-//!    a connected provider whose daemons list holds the remote's
-//!    identity — one route, a
-//!    [`Via`](crate::daemon::endpoints::providers::daemons::list::server::response::Via)
-//!    — and holds those listings open while it is reaching remotes, as
-//!    [`providers::daemons::list`](crate::daemon::endpoints::providers::daemons::list)
-//!    holds them while watched. A remote that is announced on no
-//!    connected provider is not reached.
-//! 2a. **Through the routes its record lets through.** Of those routes,
-//!    only the ones the record's [`Routes`] let through are candidates,
-//!    one chosen at random where several are; none is the remote not
-//!    reached, with no fallback to a route the filters refuse.
-//! 3. **One connection per record**, kept while it is used and reused by
-//!    every relay and every tool of that daemon's an agent lists.
+//!    each is another account of ours there, and its ID says which.
+//!    One remote as one account is one record.
+//! 2. **Dialled, at its address.** The daemon reaches a remote by
+//!    dialling the record's `address` itself and making the
+//!    [handshake](crate::wire::handshake) as the record's `identity`,
+//!    admitting at the other end the record's `daemon` and nobody
+//!    else. No provider is asked, and none carries the connection. A
+//!    remote that is not dialled at its address is not reached: a
+//!    daemon that is to be reached is one that can be dialled.
+//! 3. **A connection for each use.** Every relay, every tool of that
+//!    daemon's an agent has, every image looked for there and every
+//!    volume mounted from there dials a connection of its own, which
+//!    ends with what it was dialled for. None is kept for another use,
+//!    and none is shared. A record's `connections` is how many are
+//!    open now.
+//! 4. **The address is not checked when it is given.** It is whatever
+//!    the caller wrote — `host:port`, or a URL with a scheme of its
+//!    own — and is first used when the record first is. One that is
+//!    empty, or that nothing answers at, is the remote not reached.
 
 mod daemon;
 mod id;
-mod routes;
 
 pub use daemon::*;
 pub use id::*;
-pub use routes::*;
 
 pub mod add;
 pub mod delete;

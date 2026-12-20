@@ -25,9 +25,7 @@ use crate::daemon::agent_log::Identity;
 ///    provider, and a grant must never widen by being misread.
 ///
 /// It is the `within` of every grant that acts over a provider or
-/// through one: [`providers`](super), over the records;
-/// [`providers_daemons`](crate::daemon::grant::providers_daemons),
-/// over the daemons connected through them; and
+/// through one: [`providers`](super), over the records; and
 /// [`images`](crate::daemon::grant::images), over the daemon's Stores
 /// on them. A grant a container's program declares that lists providers
 /// becomes one of these carrying its identities alone, and one that

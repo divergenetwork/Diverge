@@ -37,8 +37,8 @@ use crate::wire::encode::{Encode, Writer};
 pub enum Frame {
     /// The record is kept, by this ID. Tag `0`.
     Added(DaemonId),
-    /// A record of this ID — the same remote, the same account, the same
-    /// routes — is kept already; nothing changed. Tag `1`.
+    /// A record of this ID — the same remote, as the same account —
+    /// is kept already; nothing changed, its address among it. Tag `1`.
     Exists(DaemonId),
     /// The account the request is served for holds no grant allowing
     /// it; nothing changed. Tag `2`.

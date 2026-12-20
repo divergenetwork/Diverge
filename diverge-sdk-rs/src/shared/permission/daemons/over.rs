@@ -18,7 +18,7 @@ pub enum Over {
     /// [`daemons::list`](crate::daemon::endpoints::daemons::list) does;
     /// the list sends what the grant reaches.
     List,
-    /// Change one's description, as
+    /// Change one's description and its address, as
     /// [`daemons::edit`](crate::daemon::endpoints::daemons::edit) does.
     Edit,
     /// Delete one, as

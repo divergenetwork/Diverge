@@ -30,12 +30,7 @@
 //! alone, which a container's program declares and the daemon's
 //! own grants are built of.
 //!
-//! [`daemons`] is what a daemon connecting to another daemon through a
-//! provider is made of: how it authenticates, and what the acceptor is
-//! told of it.
-//!
-//! [`description`] is one short line of plain text: what a daemon's
-//! announcement to a provider's `daemons::list` is, and what an image
+//! [`description`] is one short line of plain text: what an image
 //! is described by.
 //!
 //! [`canonical`] is the one form a value is hashed in — compact JSON
@@ -57,8 +52,6 @@
 pub mod base64;
 pub mod canonical;
 pub mod containers;
-pub mod daemons;
-pub mod announcement;
 pub mod description;
 pub mod error;
 pub mod filetree;

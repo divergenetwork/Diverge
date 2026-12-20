@@ -178,9 +178,6 @@ pub enum ClientRequest<'a> {
     ToolsFrontend(tools::frontend::client::request::Frame),
     /// Tag `124`. MCP exchanges as an agent's own.
     AgentsConnect(agents::connect::client::request::Frame),
-    /// Tag `125`. Every identity announced on the connected
-    /// providers, kept.
-    ProvidersDaemonsList(providers::daemons::list::client::request::Frame),
     /// Tag `126`. The host's identities, each with its tags.
     IdentitiesList(identities::list::client::request::Frame),
     /// Tag `127`. Tags put on one of the host's identities.
@@ -215,10 +212,6 @@ pub enum ClientRequest<'a> {
     ProvidersTag(providers::tag::client::request::Frame),
     /// Tag `142`. Tags taken off a provider's record.
     ProvidersUntag(providers::untag::client::request::Frame),
-    /// Tag `143`. The messages sent to the daemon, as they come.
-    ProvidersDaemonsListen(providers::daemons::listen::client::request::Frame),
-    /// Tag `144`. One direct message, through a provider the daemon chooses.
-    ProvidersDaemonsMessage(providers::daemons::message::client::request::Frame),
     /// Tag `145`. Whether the daemon can supply an image, and its parts.
     ImagesRead(images::read::client::request::Frame),
     /// Tag `157`. Build an image on a provider, from a Containerfile.
@@ -363,7 +356,6 @@ impl Encode for ClientRequest<'_> {
             ClientRequest::ToolsTerminal(frame) => frame.encode(out),
             ClientRequest::ToolsFrontend(frame) => frame.encode(out),
             ClientRequest::AgentsConnect(frame) => frame.encode(out),
-            ClientRequest::ProvidersDaemonsList(frame) => frame.encode(out),
             ClientRequest::IdentitiesList(frame) => frame.encode(out),
             ClientRequest::IdentitiesTag(frame) => frame.encode(out),
             ClientRequest::IdentitiesUntag(frame) => frame.encode(out),
@@ -380,8 +372,6 @@ impl Encode for ClientRequest<'_> {
             ClientRequest::ProvidersDisable(frame) => frame.encode(out),
             ClientRequest::ProvidersTag(frame) => frame.encode(out),
             ClientRequest::ProvidersUntag(frame) => frame.encode(out),
-            ClientRequest::ProvidersDaemonsListen(frame) => frame.encode(out),
-            ClientRequest::ProvidersDaemonsMessage(frame) => frame.encode(out),
             ClientRequest::ImagesRead(frame) => frame.encode(out),
             ClientRequest::ImagesBuild(frame) => frame.encode(out),
             ClientRequest::VolumesFuseServe(frame) => frame.encode(out),
@@ -653,9 +643,6 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
             124 => agents::connect::client::request::Frame::decode(bytes)
                 .map(ClientRequest::AgentsConnect)
                 .ok(),
-            125 => providers::daemons::list::client::request::Frame::decode(bytes)
-                .map(ClientRequest::ProvidersDaemonsList)
-                .ok(),
             126 => identities::list::client::request::Frame::decode(bytes)
                 .map(ClientRequest::IdentitiesList)
                 .ok(),
@@ -703,12 +690,6 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
                 .ok(),
             142 => providers::untag::client::request::Frame::decode(bytes)
                 .map(ClientRequest::ProvidersUntag)
-                .ok(),
-            143 => providers::daemons::listen::client::request::Frame::decode(bytes)
-                .map(ClientRequest::ProvidersDaemonsListen)
-                .ok(),
-            144 => providers::daemons::message::client::request::Frame::decode(bytes)
-                .map(ClientRequest::ProvidersDaemonsMessage)
                 .ok(),
             145 => images::read::client::request::Frame::decode(bytes)
                 .map(ClientRequest::ImagesRead)
@@ -868,7 +849,6 @@ impl fmt::Display for ClientRequest<'_> {
             ClientRequest::ToolsTerminal(_) => f.write_str("tools terminal"),
             ClientRequest::ToolsFrontend(_) => f.write_str("tools frontend"),
             ClientRequest::AgentsConnect(_) => f.write_str("agents connect"),
-            ClientRequest::ProvidersDaemonsList(_) => f.write_str("providers daemons list"),
             ClientRequest::IdentitiesList(_) => f.write_str("identities list"),
             ClientRequest::IdentitiesTag(_) => f.write_str("identities tag"),
             ClientRequest::IdentitiesUntag(_) => f.write_str("identities untag"),
@@ -885,8 +865,6 @@ impl fmt::Display for ClientRequest<'_> {
             ClientRequest::ProvidersDisable(_) => f.write_str("providers disable"),
             ClientRequest::ProvidersTag(_) => f.write_str("providers tag"),
             ClientRequest::ProvidersUntag(_) => f.write_str("providers untag"),
-            ClientRequest::ProvidersDaemonsListen(_) => f.write_str("providers daemons listen"),
-            ClientRequest::ProvidersDaemonsMessage(_) => f.write_str("providers daemons message"),
             ClientRequest::ImagesRead(_) => f.write_str("images read"),
             ClientRequest::ImagesBuild(_) => f.write_str("images build"),
             ClientRequest::VolumesFuseServe(_) => f.write_str("volumes fuse serve"),
@@ -998,7 +976,6 @@ pub fn tag(path: &str) -> Option<u8> {
         "tools/terminal" => Some(120),
         "tools/frontend" => Some(122),
         "agents/connect" => Some(124),
-        "providers/daemons/list" => Some(125),
         "identities/list" => Some(126),
         "identities/tag" => Some(127),
         "identities/untag" => Some(129),
@@ -1015,8 +992,6 @@ pub fn tag(path: &str) -> Option<u8> {
         "providers/disable" => Some(140),
         "providers/tag" => Some(141),
         "providers/untag" => Some(142),
-        "providers/daemons/listen" => Some(143),
-        "providers/daemons/message" => Some(144),
         "images/read" => Some(145),
         "images/build" => Some(157),
         "volumes/fuse_serve" => Some(158),
@@ -1125,7 +1100,6 @@ impl ClientRequest<'_> {
             ClientRequest::ToolsTerminal(_) => "tools/terminal",
             ClientRequest::ToolsFrontend(_) => "tools/frontend",
             ClientRequest::AgentsConnect(_) => "agents/connect",
-            ClientRequest::ProvidersDaemonsList(_) => "providers/daemons/list",
             ClientRequest::IdentitiesList(_) => "identities/list",
             ClientRequest::IdentitiesTag(_) => "identities/tag",
             ClientRequest::IdentitiesUntag(_) => "identities/untag",
@@ -1142,8 +1116,6 @@ impl ClientRequest<'_> {
             ClientRequest::ProvidersDisable(_) => "providers/disable",
             ClientRequest::ProvidersTag(_) => "providers/tag",
             ClientRequest::ProvidersUntag(_) => "providers/untag",
-            ClientRequest::ProvidersDaemonsListen(_) => "providers/daemons/listen",
-            ClientRequest::ProvidersDaemonsMessage(_) => "providers/daemons/message",
             ClientRequest::ImagesRead(_) => "images/read",
             ClientRequest::ImagesBuild(_) => "images/build",
             ClientRequest::VolumesFuseServe(_) => "volumes/fuse_serve",
@@ -1221,9 +1193,6 @@ pub fn cancels(payload: &[u8]) -> crate::wire::cancel::Cancels {
         120 => tools::terminal::client::channel_request::CANCELS,
         122 => tools::frontend::client::channel_request::CANCELS,
         124 => agents::connect::client::channel_request::CANCELS,
-        125 => providers::daemons::list::client::channel_request::CANCELS,
-        143 => providers::daemons::listen::client::channel_request::CANCELS,
-        144 => providers::daemons::message::client::channel_request::CANCELS,
         145 => images::read::client::channel_request::CANCELS,
         157 => images::build::client::channel_request::CANCELS,
         158 => volumes::fuse_serve::client::channel_request::CANCELS,

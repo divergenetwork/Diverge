@@ -117,7 +117,6 @@
 //!
 //! The providers' grants are the exception: the providers list filter
 //! names no tags, so a grant over providers, or through them — the
-//! daemons connected to them, in [`providers_daemons`], and the
 //! daemon's Stores on them, in [`images`] — reaches by a test of its
 //! own, [`providers::Reach`]: the providers named by identity, those
 //! whose records carry some tags, or both.
@@ -134,7 +133,6 @@ pub mod agents_templates;
 pub mod tools;
 pub mod tools_templates;
 pub mod providers;
-pub mod providers_daemons;
 pub mod daemons;
 pub mod accounts;
 pub mod roles;

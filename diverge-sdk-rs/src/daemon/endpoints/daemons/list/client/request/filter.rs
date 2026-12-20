@@ -27,8 +27,8 @@ pub struct Filter {
     /// Added by any one of these.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub creators: Vec<Creator>,
-    /// Whether this daemon holds a connection to it now: `true`, or
-    /// none, `false`; absent, either.
+    /// Whether this daemon has a connection open to it now: `true`,
+    /// its `connections` above `0`; `false`, at `0`; absent, either.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub connected: Option<bool>,
     /// Every one of these among its tags.

@@ -1,6 +1,6 @@
 //! A container's declared grants, as grants of the daemon's.
 
-use super::{Grant, accounts, agents, agents_templates, daemons, identities, images, postgres_compartments, providers, providers_daemons, roles, tools, tools_templates, volumes};
+use super::{Grant, accounts, agents, agents_templates, daemons, identities, images, postgres_compartments, providers, roles, tools, tools_templates, volumes};
 use crate::shared::permission::{self, Tags, Within};
 
 /// A container's grants — a tool's or an agent's — as its program
@@ -352,12 +352,6 @@ fn daemon_grant(grant: permission::Grant, attached: &mut Attached, own: &mut Own
                 tags,
             },
         }),
-        permission::Grant::ProvidersDaemons(permission) => Grant::ProvidersDaemons(match permission {
-            permission::providers_daemons::Permission::Over { actions, within } => providers_daemons::Permission::Over {
-                actions,
-                within: providers_daemons_within(within),
-            },
-        }),
         permission::Grant::Daemons(permission) => Grant::Daemons(match permission {
             permission::daemons::Permission::Make(makes) => daemons::Permission::Make(makes),
             permission::daemons::Permission::Over { actions, within } => daemons::Permission::Over {
@@ -613,21 +607,6 @@ fn postgres_compartments_within(within: permission::Reach<permission::postgres_c
 }
 
 fn providers_within(within: permission::Reach<permission::providers::Listed>) -> Within<providers::Reach> {
-    reach(
-        within,
-        |listed| providers::Reach {
-            identities: listed.identities,
-            ..Default::default()
-        },
-        |tags| providers::Reach {
-            all_tags: tags.all_tags,
-            any_tags: tags.any_tags,
-            ..Default::default()
-        },
-    )
-}
-
-fn providers_daemons_within(within: permission::Reach<permission::providers_daemons::Listed>) -> Within<providers::Reach> {
     reach(
         within,
         |listed| providers::Reach {

@@ -3,7 +3,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use super::{DaemonId, Routes};
+use super::DaemonId;
 use crate::daemon::creator::Creator;
 use crate::shared::Identity;
 use crate::shared::listing::Keyed;
@@ -13,18 +13,17 @@ use crate::shared::listing::Keyed;
 ///
 /// 1. **The ID** is how a relay, and an agent's listing of a tool the
 ///    remote runs, name it: the hash
-///    of `daemon`, `identity` and `routes` — see [`DaemonId::of`] — so
-///    none of the three ever changes. Only the description and the tags
-///    do.
+///    of `daemon` and `identity` — see [`DaemonId::of`] — so
+///    neither ever changes. The description, the address and the
+///    tags do.
 /// 2. **The remote** is `daemon`, the identity the remote daemon answers
 ///    a handshake as. Several records may name the same remote: each is
 ///    another account of ours there.
 /// 3. **Ours** is `identity`, the identity this daemon presents to it,
 ///    one of the host's; its issuer is the remote's, the one issuer the
 ///    handshake between the two speaks.
-/// 4. **Reached** through any connected provider whose daemons list
-///    holds `daemon` by a route its [`Routes`] let through: the remote is
-///    reachable exactly while it is announced so on one of them.
+/// 4. **Reached** by dialling `address`, a connection for each use:
+///    see the rules of [`daemons`](super).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Daemon {
@@ -37,18 +36,19 @@ pub struct Daemon {
     pub daemon: Identity,
     /// The identity this daemon presents to it: our account there.
     pub identity: Identity,
-    /// The routes it may be reached by: see [`Routes`]. Its members lie
-    /// beside the record's own.
-    #[serde(flatten)]
-    pub routes: Routes,
+    /// Where it is dialled: `host:port`, or a URL with a scheme of its
+    /// own, as the caller wrote it. Empty where none was given: the
+    /// remote is not reached until one is.
+    pub address: String,
     /// The tags on it, sorted.
     pub tags: Vec<String>,
     /// When it was added.
     pub created: DateTime<Utc>,
     /// Who added it.
     pub creator: Creator,
-    /// Whether this daemon holds a connection to it now.
-    pub connected: bool,
+    /// How many connections this daemon has open to it now: one for
+    /// each use under way, and `0` while there is none.
+    pub connections: u64,
 }
 
 /// Keyed by the ID.

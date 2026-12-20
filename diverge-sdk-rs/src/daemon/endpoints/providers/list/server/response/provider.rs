@@ -7,14 +7,11 @@ use crate::daemon::creator::Creator;
 use crate::daemon::endpoints::providers::{Direction, Status};
 use crate::provider::endpoints::capacity;
 use crate::shared::Identity;
-use crate::shared::announcement::Announcement;
 use crate::shared::listing::Keyed;
 
 /// One provider the daemon keeps a record of: its identity, the
 /// direction its connection is made in — its members beside the
-/// record's own, under `direction` — what the daemon announces itself
-/// with there, whether it accepts other daemons and hears messages
-/// through it, whether it is enabled, what it is in the
+/// record's own, under `direction` — whether it is enabled, what it is in the
 /// caller's words and its tags, who made the record and when, and
 /// where the daemon stands with it now — and, connected, what the
 /// provider answered its `info` and `capacity` asks.
@@ -27,17 +24,6 @@ pub struct Provider {
     /// How the connection is made: see [`Direction`].
     #[serde(flatten)]
     pub direction: Direction,
-    /// Whether the daemon announces itself on it, and with what: see
-    /// [`Announcement`]. `true` or a text, the daemon holds its
-    /// `daemons::announce` open there while connected, by which its
-    /// `daemons::list` lists the daemon. `false`, it does not.
-    pub announcement: Announcement,
-    /// Whether the daemon accepts connections from other daemons
-    /// through it: holds its `daemons::accept` open while connected.
-    pub accept_daemons: bool,
-    /// Whether the daemon listens for messages on it: holds its
-    /// `daemons::listen` open while connected.
-    pub messageable: bool,
     /// Whether the daemon works with it: dials it, or admits it.
     pub enabled: bool,
     /// What it is, in the caller's words — the operator's note, which

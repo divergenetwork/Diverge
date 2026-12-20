@@ -17,7 +17,8 @@ use crate::daemon::endpoints::daemons::DaemonId;
 ///    its record of that ID, and judges that the caller may relay to it
 ///    — the daemons grant's `relay` over that record — and nothing else
 ///    of the request.
-/// 2. **The rest is the next daemon's.** It connects to that remote as
+/// 2. **The rest is the next daemon's.** It dials that remote at the
+///    record's address, a connection of this request's own, as
 ///    the account the record names, and puts the request there with the
 ///    first ID taken off: the rest as the request's `relay`, or no
 ///    `relay` where none is left. The remote judges the next ID, and
@@ -27,7 +28,9 @@ use crate::daemon::endpoints::daemons::DaemonId;
 ///    their responses and their finishes, byte for byte, reading none of
 ///    it. The scope and channel numbers are the daemon's to remap, since
 ///    the client's numbering and the daemon-to-daemon numbering are two
-///    relationships; the client sees its own.
+///    relationships; the client sees its own. The connection ends
+///    with the request: when the remote finishes it, when the
+///    client cancels it, and when the client is gone.
 /// 4. **Each hop is what the caller meant.** An ID is the hash of what
 ///    its record reaches and as whom — see [`DaemonId`] — so no daemon
 ///    along the route can re-point a hop: it holds the record the ID
