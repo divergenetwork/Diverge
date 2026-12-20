@@ -102,7 +102,7 @@ is named, so the two can be checked against each other.
   | Kind | Bright when |
   |---|---|
   | Agent, tool | its container is deployed |
-  | Another daemon's tool | the daemon holds a connect to it for an agent here |
+  | Another daemon's tool | the daemon holds a connect to it for an agent here, which it does for as long as an agent lists it and that daemon is reached |
   | Account | it is connected |
   | Volume | an agent or tool it is mounted into is deployed |
   | Provider | the daemon holds a connection to it that it uses (`connected`; not one at a different version) |
