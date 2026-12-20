@@ -53,6 +53,7 @@
 //! through this module and not through the file it lives in.
 
 mod activity;
+mod arrivals;
 mod attached;
 mod attended;
 mod build;
@@ -90,6 +91,7 @@ pub mod eager;
 pub mod tool_log;
 
 pub use activity::*;
+pub use arrivals::*;
 pub use attached::*;
 pub use attended::*;
 pub use build::*;

@@ -159,6 +159,10 @@ pub struct Live {
     /// Every pending request and every open listen for them: see
     /// [`Requests`](crate::requests::Requests).
     pub requests: crate::requests::Requests,
+    /// Every request for an agent that has been read and is not yet
+    /// admitted, and the order they are admitted in: see
+    /// [`Arrivals`](crate::containers::Arrivals).
+    pub arrivals: Arc<crate::containers::Arrivals>,
     /// The connections open to each remote daemon now, by its
     /// record's ID: see [`Dialling`]. A record with none has no entry.
     dialled: Mutex<HashMap<DaemonId, Dialling>>,

@@ -12,7 +12,8 @@ use futures_util::StreamExt as _;
 use tokio::sync::watch;
 use tokio::task::JoinSet;
 
-use super::{Turns, dispatch};
+use super::agents::message::arrive;
+use super::dispatch;
 use crate::containers::Inflight;
 use crate::daemon::{Connected, Daemon};
 use crate::store::AccountId;
@@ -100,11 +101,11 @@ pub struct Held {
 /// scope the client opens is read as a request and handed to
 /// [`dispatch`] on a task of its own, so a slow answer never holds
 /// the socket; a frame that is not a request ends the connection.
-/// Every request is given its [`Turn`](super::Turn) here first, as it
-/// is read and before its task is spawned — a link in the
-/// connection's chain, in the order it was read — which is what a
-/// message to an agent is admitted in, whatever order the tasks'
-/// lookups finish in; every other request lets its turn go at once.
+/// A request for an agent is given its place in that agent's order
+/// here first, as it is read and before its task is spawned or the
+/// next request is read — see [`arrive`] — which is what it is
+/// admitted in, whatever order the tasks' lookups finish in. No
+/// other request is given one.
 /// When the
 /// socket is gone it is dropped first, which tells every scope still
 /// being served that its feed has closed, and then every task still
@@ -137,7 +138,6 @@ pub async fn client(connection: Connection, who: Who, daemon: Arc<Daemon>, held:
         None => (None, tokio::sync::watch::channel(false).1),
     };
     let mut scopes = JoinSet::new();
-    let mut turns = Turns::new();
     loop {
         let received = tokio::select! {
             received = session.next() => received,
@@ -151,7 +151,7 @@ pub async fn client(connection: Connection, who: Who, daemon: Arc<Daemon>, held:
         let Received::Request(payload, scope) = received else {
             break;
         };
-        let turn = turns.next();
+        let arrival = arrive(&daemon, &who, &payload).await;
         let daemon = Arc::clone(&daemon);
         let who = who.clone();
         // A tool's own scope holds the tool's run for the scope's
@@ -161,7 +161,7 @@ pub async fn client(connection: Connection, who: Who, daemon: Arc<Daemon>, held:
         let using = held.as_ref().map(|held| held.scopes.enter_use(held.touched.clone()));
         scopes.spawn(async move {
             let _using = using;
-            dispatch(scope, &payload, turn, who, &daemon).await;
+            dispatch(scope, &payload, arrival, who, &daemon).await;
         });
     }
     drop(session);

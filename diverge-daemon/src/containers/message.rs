@@ -100,8 +100,8 @@ struct Sent {
 /// Nothing takes a message back once admitted.
 ///
 /// The order the messages are admitted in is the order the agent
-/// takes them in: the caller admits in the order its connection sent
-/// them — see [`Turn`](crate::serve::Turn) — and the outbox and its
+/// takes them in: the caller admits in the order the daemon read
+/// them — see [`Arrivals`](super::Arrivals) — and the outbox and its
 /// [`pump`] keep it. The first message admitted where no pump runs
 /// starts one, here, before anything is waited on, as rule 1 of
 /// [`Live::admit`](crate::daemon::Live::admit) states.

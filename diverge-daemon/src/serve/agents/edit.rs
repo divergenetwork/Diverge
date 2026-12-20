@@ -236,6 +236,14 @@ async fn others(daemon: &Arc<Daemon>, standing: &Standing, agent: &Agent, run: O
             fuse_file_mounts: result.fuse_file_mounts,
             fuse_directory_mounts: result.fuse_directory_mounts,
         };
+        // A name that changes hands is changed under the name guard,
+        // from here to the commit: rule 8 of
+        // [`Arrivals`](crate::containers::Arrivals). Taken with the
+        // transaction in hand, and nothing is acquired under it.
+        let _renaming = match columns.name != current.name {
+            true => Some(daemon.live.arrivals.renaming().await),
+            false => None,
+        };
         if let agents::Updated::InUse = agents::update(&mut tx, agent.id, &columns).await? {
             return Ok(Frame::InUse);
         }

@@ -4,14 +4,15 @@
 //! One request, of two kinds, which share who may send and how the
 //! agent is found — [`judged`] — and part ways at what the agent's
 //! image's document is held to: [`chat`], [`structured_decisions`].
-//! Both admit to the agent's one outbox, in the order their connection
-//! sent them. Unwatched, the answer is the fate; watched, it is
-//! [`watch`]'s.
+//! Both admit to the agent's one outbox, in the order the daemon read
+//! them: [`arrive`] gives each its place as it is read, and
+//! [`Arrivals`](crate::containers::Arrivals) keeps the order.
+//! Unwatched, the answer is the fate; watched, it is [`watch`]'s.
 
 use std::sync::Arc;
 
 use diverge_sdk::daemon::creator::Creator;
-use diverge_sdk::daemon::endpoints::agents::message::client::request;
+use diverge_sdk::daemon::endpoints::agents::message::client::request::{self, Addressee};
 use diverge_sdk::daemon::endpoints::agents::message::server::response::Frame;
 use diverge_sdk::daemon::grant::agents::Over;
 use diverge_sdk::daemon::reference;
@@ -20,21 +21,47 @@ use diverge_sdk::shared::error::Error;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use super::state;
-use crate::containers::message;
+use crate::containers::{Arrival, Spellings, Target, Written, message};
 use crate::daemon::Daemon;
 use crate::judge::{self, Standing, Who};
-use crate::serve::{Turn, reply};
+use crate::serve::reply;
 use crate::store::{self, agents, agents_templates, image_info};
 
 pub mod chat;
 pub mod structured_decisions;
 pub mod watch;
 
-/// Serve the request and finish the scope. `turn` is the request's
-/// place in the order its connection sent it, which the message is
-/// admitted in.
-pub async fn handle(scope: ScopeHandle, frame: request::Frame, turn: Turn, who: Who, daemon: &Arc<Daemon>) {
-    serve(&scope, frame, turn, who, daemon).await;
+/// A request's place in its agent's order, taken as the request is
+/// read off its connection and before the next is read there — rule 1
+/// of [`Arrivals`](crate::containers::Arrivals). The rules:
+///
+/// 1. **A message alone.** `None` for a payload that is no message
+///    request, and for one that does not read: only whom it is for is
+///    read here — [`Addressee`] — and nothing of its content.
+/// 2. **Not one relayed on.** A message that carries a `relay` is
+///    ordered by the daemon it is relayed to, and is given no place
+///    here.
+/// 3. **An agent of this daemon's** is not yet known: the request is
+///    kept with what it wrote, until its lookups say which agent that
+///    is.
+pub async fn arrive(daemon: &Arc<Daemon>, _who: &Who, payload: &[u8]) -> Option<Arrival> {
+    // Rule 1.
+    let addressee = Addressee::peek(payload)?;
+    // Rule 2.
+    if addressee.relay.is_some_and(|relay| !relay.0.is_empty()) {
+        return None;
+    }
+    if addressee.account.is_some() {
+        return None;
+    }
+    // Rule 3.
+    Some(daemon.live.arrivals.unresolved(Written::of(&addressee.agent)).await)
+}
+
+/// Serve the request and finish the scope. `arrival` is the request's
+/// place in its agent's order, which the message is admitted in.
+pub async fn handle(scope: ScopeHandle, frame: request::Frame, arrival: Option<Arrival>, who: Who, daemon: &Arc<Daemon>) {
+    serve(&scope, frame, arrival, who, daemon).await;
     scope.send_response_finish().await;
 }
 
@@ -46,28 +73,42 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, turn: Turn, who: 
 /// with its fate — `Delivered` once the agent's program has it, or
 /// the error: a container that could not be started, or the
 /// container's own — and watched, as [`watch::watch`] states. Nothing
-/// takes a message back. The rules of the admission, which make the
-/// messages one connection sends reach the agent in the order it sent
-/// them:
+/// takes a message back. The rules of the admission, which make an
+/// agent take its messages in the order the daemon read them:
 ///
 /// 1. **The lookups first, and at once.** Who sends, the agent named
 ///    and what the grants make of it are read as the handler starts,
-///    each message's beside every other's.
-/// 2. **Then the turn.** The message waits for its [`Turn`] to come —
-///    every request its connection sent before it let go, which for a
-///    message is admitted — and is admitted to the outbox:
-///    [`message::admit`]. The wait is only for the lookups of the
-///    messages before it.
-/// 3. **Then the turn is let go**, and only what comes of the message
-///    is waited for. A message refused lets its turn go by returning,
-///    as rule 4 of [`Turn`] states.
-/// 4. **A fate never said** — the agent's pump died with the message
+///    each message's beside every other's: [`judged`], which moves
+///    the message into its agent's queue as soon as the agent's row
+///    is read.
+/// 2. **Then the turn.** The message waits for its turn — every
+///    message for this agent the daemon read before it admitted or
+///    let go — and is admitted to the outbox: [`message::admit`].
+/// 3. **Then it leaves the queue**, and only what comes of the message
+///    is waited for.
+/// 4. **It leaves before anything is answered.** A message refused
+///    leaves the order before its answer is written, so a requester
+///    that reads slowly holds nobody's place: rule 6 of
+///    [`Arrivals`](crate::containers::Arrivals).
+/// 5. **A fate never said** — the agent's pump died with the message
 ///    waiting — is the daemon's error.
-async fn serve(scope: &ScopeHandle, frame: request::Frame, mut turn: Turn, who: Who, daemon: &Arc<Daemon>) {
-    let (agent, sender, document) = match judged(scope, &frame.agent, who, daemon).await {
+async fn serve(scope: &ScopeHandle, frame: request::Frame, arrival: Option<Arrival>, who: Who, daemon: &Arc<Daemon>) {
+    // A message is given its place as it is read: one that reaches
+    // here with none was not read as one there, and is not admitted
+    // out of order.
+    let Some(mut arrival) = arrival else {
+        return reply::reply(scope, &Frame::Error(reply::failure(&"the message could not be given its place in the agent's order"))).await;
+    };
+    let (agent, sender, document) = match judged(scope, &frame.agent, who, daemon, &mut arrival).await {
         Ok(judged) => judged,
-        Err(Refused::Forbidden) => return reply::reply(scope, &Frame::Forbidden).await,
-        Err(Refused::Error(error)) => return reply::reply(scope, &Frame::Error(error)).await,
+        Err(refused) => {
+            // Rule 4.
+            arrival.leave().await;
+            return match refused {
+                Refused::Forbidden => reply::reply(scope, &Frame::Forbidden).await,
+                Refused::Error(error) => reply::reply(scope, &Frame::Error(error)).await,
+            };
+        }
     };
     let (held, what) = match frame.message {
         request::Message::Chat { content } => (chat::held(&agent, document.as_ref(), &content), message::What::Chat(content)),
@@ -77,6 +118,8 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, mut turn: Turn, who: 
         ),
     };
     if let Err(answer) = held {
+        // Rule 4.
+        arrival.leave().await;
         return reply::reply(scope, &answer).await;
     }
     let id = agent.id;
@@ -87,9 +130,12 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, mut turn: Turn, who: 
         Some(true) => Some(daemon.live.log(&daemon.store, id).await.latest.subscribe()),
         _ => None,
     };
-    turn.come().await;
+    // Rule 2.
+    let spellings = Spellings::of(&agent);
+    arrival.turn(Some(&spellings)).await;
     let admitted = message::admit(daemon, agent, what, sender).await;
-    drop(turn);
+    // Rule 3.
+    arrival.leave().await;
     match latest {
         Some(latest) => watch::watch(scope, daemon, id, admitted, latest).await,
         None => {
@@ -117,12 +163,25 @@ pub enum Refused {
 /// or its image has none on record — once the grants let the request
 /// through, the scope then told so; else why not. The grant is
 /// `message` over agents, for a chat message and a structured decision
-/// alike.
+/// alike. The rules of the agent's row, which the order rests on:
+///
+/// 1. **Read under the name guard, and filed there.** The row is read
+///    and the message moved into that agent's queue under
+///    [`reading`](crate::containers::Arrivals::reading), which a
+///    rename waits for: so a message that read the agent by a name is
+///    in the queue before that name can be another's.
+/// 2. **Nothing else under it.** The guard is taken with the database
+///    connection already in hand, covers the one read and the move,
+///    and is let go before anything else is read.
+/// 3. **Refused after it is filed** — a grant that does not reach the
+///    agent — the message is still in the queue: the caller takes it
+///    out before it answers.
 async fn judged(
     scope: &ScopeHandle,
     reference: &reference::Agent,
     who: Who,
     daemon: &Arc<Daemon>,
+    arrival: &mut Arrival,
 ) -> Result<(agents::Agent, Creator, Option<Document>), Refused> {
     let failed = |error: store::Error| Refused::Error(reply::failure(&error));
     let mut conn = daemon.store.acquire().await.map_err(failed)?;
@@ -132,8 +191,14 @@ async fn judged(
     if !judge::agents::holds(&standing, Over::Message) {
         return Err(Refused::Forbidden);
     }
-    let Some(agent) = agents::by_reference(&mut conn, reference, false).await.map_err(failed)? else {
-        return Err(Refused::Error(reply::failure(&"the agent named is none the daemon has")));
+    // Rules 1 and 2.
+    let agent = {
+        let _reading = daemon.live.arrivals.reading().await;
+        let Some(agent) = agents::by_reference(&mut conn, reference, false).await.map_err(failed)? else {
+            return Err(Refused::Error(reply::failure(&"the agent named is none the daemon has")));
+        };
+        arrival.resolved(Target::Agent(agent.id)).await;
+        agent
     };
     let document = match agents_templates::by_id(&mut conn, &agent.template, false).await.map_err(failed)? {
         Some(record) => image_info::by_digest(&mut conn, &record.template.image.digest).await.map_err(failed)?,
