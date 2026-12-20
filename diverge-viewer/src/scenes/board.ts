@@ -395,7 +395,7 @@ export class Board extends Phaser.Scene {
     for (const a of read.agents) bright.set(agentKey(a), a.deployed);
     for (const t of read.tools) bright.set(toolKey(t), t.deployed);
     for (const p of read.providers) bright.set(providerKey(p), providerLive(p).on);
-    for (const d of read.daemons) bright.set(daemonKey(d), d.connected);
+    for (const d of read.daemons) bright.set(daemonKey(d), d.connections > 0);
     for (const v of read.volumes) bright.set(volumeKey(v), mountsOf(v).some((container) => bright.get(container) === true));
     for (const entity of made.entities) {
       const on = bright.get(entity.key);

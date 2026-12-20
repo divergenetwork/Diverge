@@ -106,7 +106,7 @@ is named, so the two can be checked against each other.
   | Account | it is connected |
   | Volume | an agent or tool it is mounted into is deployed |
   | Provider | the daemon holds a connection to it that it uses (`connected`; not one at a different version) |
-  | daemon | the daemon holds a connection to it now (`connected`) |
+  | daemon | the daemon has one connection or more open to it now (`connections` above 0) |
 
 - **Working:** an agent or tool — another daemon's tool included — that is
   active (its loop running, or a call or read in flight) is traced: a
@@ -428,8 +428,8 @@ The keys are not printed.
   is for, `template` for nobody in particular, or the daemon another
   daemon's tool is from — an account's issuer, a provider's direction —
   outgoing to its address, or incoming — and where the daemon stands
-  with it, a daemon's account of ours there and whether the
-  daemon is connected to it: `as <subject> · connected`),
+  with it, a daemon's account of ours there and how many connections
+  the daemon has open to it: `as <subject> · 2 connections`),
   and a dot, filled exactly while the node is bright on the board and a
   ring while it is not
   (see [Live state](#live-state-gridlivets)).

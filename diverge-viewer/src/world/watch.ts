@@ -127,7 +127,7 @@ export function watch(told: Told, volume: (item: Volume, gone: boolean) => void)
   // A provider is lit while the daemon holds a connection it uses: `connected`, and nothing else.
   tell({ open: () => e.providers.list.client.execute(handle, {}), change: e.providers.list.server.response.change, key: providerKey, live: providerLive, deployed: (p) => providerLive(p).on }, told, k);
   // A daemon is lit while the daemon holds a connection to it.
-  tell({ open: () => e.daemons.list.client.execute(handle, {}), change: e.daemons.list.server.response.change, key: daemonKey, live: daemonLive, deployed: (d) => d.connected }, told, k);
+  tell({ open: () => e.daemons.list.client.execute(handle, {}), change: e.daemons.list.server.response.change, key: daemonKey, live: daemonLive, deployed: (d) => d.connections > 0 }, told, k);
   keep({ open: () => e.volumes.list.client.execute(handle, {}), change: e.volumes.list.server.response.change }, (change) => {
     if (change.kind !== "listed") volume(change.item, change.kind === "removed");
   }, k);

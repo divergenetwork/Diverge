@@ -150,8 +150,11 @@ export const accountLive = (a: Account): Live => ({ kind: "connected", on: a.con
 export const activeLive = (x: { active: boolean; last_active?: string }): Live => ({ kind: "active", on: x.active, at: x.last_active });
 /** A provider's live state: connected — a connection the daemon uses; one held open at a different version is not. */
 export const providerLive = (p: Provider): Live => ({ kind: "connected", on: p.status.type === "connected" });
-/** A daemon's live state: connected — the daemon holds a connection to it now. */
-export const daemonLive = (d: Daemon): Live => ({ kind: "connected", on: d.connected });
+/** A daemon's live state: connected — the daemon has one connection or more open to it now. */
+export const daemonLive = (d: Daemon): Live => ({ kind: "connected", on: d.connections > 0 });
+
+/** How many connections the daemon has open to a daemon now, in words: `no connections`, `1 connection`, `3 connections`. */
+export const connectionsOf = (d: Daemon): string => (d.connections === 0 ? "no connections" : d.connections === 1 ? "1 connection" : `${d.connections} connections`);
 
 /**
  * Two entities joined: `a` before `b` by key, and which ways something
@@ -280,13 +283,13 @@ function providerEntity(p: Provider): Entity {
 /**
  * The entity a daemon is — the record the daemon keeps of one
  * account of ours on another daemon: named by its description, else by
- * the remote's subject; its line our account there and whether the
- * daemon is connected to it; its record's ID, which a route to it
+ * the remote's subject; its line our account there and how many
+ * connections the daemon has open to it; its record's ID, which a route to it
  * takes. It has no log, no files and no container here.
  */
 function daemonEntity(d: Daemon): Entity {
   const { issuer, subject } = d.daemon;
-  const line = `as ${d.identity.subject} · ${d.connected ? "connected" : "disconnected"}`;
+  const line = `as ${d.identity.subject} · ${connectionsOf(d)}`;
   return { key: daemonKey(d), kind: "daemon", label: d.description || subject, detail: `${issuer} ${subject} — ${line}`, line, daemon: { id: d.id } };
 }
 

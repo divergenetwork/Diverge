@@ -60,7 +60,7 @@ Diverge Viewer: the one Tauri desktop app, empty up-front. It was `diverge-world
   `Sheet.capacity`), and a daemon (`daemons list`, the record of one account
   of ours on another daemon; no log subject; `Entity.daemon` its record's ID) one tab of its own, `daemon`, a single
   button "Open <name>" that opens that daemon's tab of the window — a provider's header's second line its direction and
-  status, a daemon's `as <our subject> · connected|disconnected`; each tab starts reading the first time it is shown, and
+  status, a daemon's `as <our subject> · <n> connections`; each tab starts reading the first time it is shown, and
   the tab last chosen carries to the next sheet.
 - **Links** (`lib/links.ts`, `world/link.ts`, `lib/notice.ts`): markdown (`sheet/markdown.ts`) makes a `diverge://`
   link the SDK reads (`daemon.link.parse`) a `<span data-diverge>`, bare or as a markdown link's target; every other
@@ -87,7 +87,7 @@ Diverge Viewer: the one Tauri desktop app, empty up-front. It was `diverge-world
   per kind (`grid/place.ts`) and then wherever it is dragged — the links have no say, and positions live only for the
   page. Each way an event ran is a line in the sender's family colour with a chevron at the receiver, an attachment
   dashed in the strong edge, every line bowed a little so none runs under a node (`grid/links.ts`); a made-by line
-  shows only for the node pointed at or open, unless its chip is on; a tool is attached to every agent that has it, declared, listed or both (`grid/edges.ts`, rule 2a), a provider to every agent and tool deployed on it (rule 2c), a daemon to every tool of another daemon whose `daemon` (first hop) it is (rule 2e); a working agent or tool is traced, a line in ink drawn round its outline and let go (`grid/live.ts`, still and half drawn under reduced motion); the open node has gold corners (`grid/here.ts`); a node is bright only while deployed (an account: connected; another daemon's tool: its connect held; a provider: `connected`; a daemon: `connected`; a volume: mounted into a deployed container), and the sheet's dot is that brightness; a container
+  shows only for the node pointed at or open, unless its chip is on; a tool is attached to every agent that has it, declared, listed or both (`grid/edges.ts`, rule 2a), a provider to every agent and tool deployed on it (rule 2c), a daemon to every tool of another daemon whose `daemon` (first hop) it is (rule 2e); a working agent or tool is traced, a line in ink drawn round its outline and let go (`grid/live.ts`, still and half drawn under reduced motion); the open node has gold corners (`grid/here.ts`); a node is bright only while deployed (an account: connected; another daemon's tool: its connect held; a provider: `connected`; a daemon: `connections` above 0; a volume: mounted into a deployed container), and the sheet's dot is that brightness; a container
   that is down makes its node faint, a still shape in the strong edge (`grid/live.ts`); every rise in an event's count runs a short ink stroke along its link
   (`grid/pulses.ts`, the events list kept open). The backdrop tiles the grid under the board's camera, as the sea does
   for the hex map. The game draws in the screen's own pixels (`lib/density.ts`: the canvas is the window times the
