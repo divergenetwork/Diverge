@@ -162,7 +162,7 @@ none of it.
   after the template's. With no provider in effect, naming one is an error.
 - `fuse_file_mounts`, `fuse_directory_mounts`: extra files or directories of any provider's volume, served
   live through the daemon, mounted after the template's. A mount that names a `daemon` reaches a volume on
-  another daemon.
+  another daemon, over a connection this daemon dials to that daemon's address for the mount.
 
 Mount shapes, rules and edit patches are in [references/mounts.md](references/mounts.md). There is no
 environment, entrypoint or port to set: the mounts and the template's arguments are the only provisioning.

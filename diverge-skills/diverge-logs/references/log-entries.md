@@ -114,7 +114,7 @@ The daemon's own record of every exchange it routed into the tool; never the too
 
 | `type` | Meaning | Members |
 |---|---|---|
-| `deployed`, `active`, `inactive`, `undeployed` | The run's life, as above. For another daemon's tool that an agent here lists, `deployed` means this daemon holds the other daemon's connect. | as above |
+| `deployed`, `active`, `inactive`, `undeployed` | The run's life, as above. For another daemon's tool that an agent here lists, `deployed` means this daemon holds the other daemon's connect, and `identity` is the identity of the daemon the record names, not a provider's. | as above |
 | `call` | A `tools/call` routed into the tool. Kept before the tool is asked. | `caller`, `name` (the tool's own name for it, not the prefixed one the agent saw), `arguments` |
 | `call_result` | The tool's answer, whole (an answer the tool marked an error included). | `call` (the call's `logs_index`), `result` (`content`, `structuredContent`, `isError`) |
 | `call_error` | The tool did not answer: it could not be started, or the exchange failed. | `call`, `error` |

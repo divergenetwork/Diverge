@@ -57,7 +57,7 @@ parse; it is not `forbidden`).
 | **Tagging** | `{"agents":{"actions":["tag","untag"],"within":"any","tags":["crew"]}}` | `tag`/`untag`, how far, and which tags (`"any"` or a list). |
 | **Attach** | `{"tools_templates":{"actions":["attach","detach"],"within":"any","agents":"any"}}` | For `tools_templates` only: giving agents tools and taking them. Two reaches, the templates (`within`) and the agents (`agents`), and one grant must reach both. |
 | **The one thing** | `{"events":["list"]}` | For `postgres` and `events`: a bare array; nothing to narrow. |
-| **Through a provider** | `{"images":{"actions":["build","push","list"],"within":{"identities":[…]}}}` | For `providers`, `providers_daemons`, `images`: `within` is `"any"` or a provider reach, by identity, by the provider record's tags, or both. `images` has no bare-array form. |
+| **Through a provider** | `{"images":{"actions":["build","push","list"],"within":{"identities":[…]}}}` | For `providers` and `images`: `within` is `"any"` or a provider reach, by identity, by the provider record's tags, or both. `images` has no bare-array form. |
 
 Mixing shapes is malformed: `tag` among `actions` without `tags`, or `create` inside an Over object, does
 not decode. Write a making grant and an over grant as two separate grants.
@@ -88,12 +88,12 @@ not decode. Write a making grant and an over grant as two separate grants.
 ```
 
 Which member names records differs per kind; the table and the narrowing members per kind are in
-[references/grants.md](references/grants.md). For `providers`, `providers_daemons` and `images`, `within` is
+[references/grants.md](references/grants.md). For `providers` and `images`, `within` is
 `"any"`, `{"identities":[…]}`, or tags, and nothing narrows.
 
 ### The kinds
 
-`agents`, `agents_templates`, `tools`, `tools_templates`, `providers`, `providers_daemons`, `daemons`,
+`agents`, `agents_templates`, `tools`, `tools_templates`, `providers`, `daemons`,
 `accounts`, `roles`, `volumes`,
 `postgres`, `postgres_compartments`, `events`, `images`, `identities`. There is no separate `logs`, `frontend`, `api`, `exec` or `terminal`
 kind: those are *actions* inside the kinds that have them (`logs` over agents, tools and accounts;
@@ -266,8 +266,8 @@ What to know:
 - `no_role` (a role the daemon does not have) is answered before `forbidden` (no `grant` over a role named).
 - **`accounts edit` closes every connection the account holds**, so it reconnects as it now stands;
   `accounts delete` closes them too. What a deleted account created stays, keeping its creator.
-- **`accounts disconnect`** closes every connection a client has as the account (direct ones, and one
-  another daemon made as it through a provider), answers the count (`0` if none) without waiting, and
+- **`accounts disconnect`** closes every connection made as the account (a client's, and every one
+  another daemon dialled as it), answers the count (`0` if none) without waiting, and
   changes nothing else: the account may reconnect at once. An account may disconnect itself. It also works
   on an administrator. Use it to force a reconnect or to cut a session off; to keep
   someone out, delete the account or take its roles away.

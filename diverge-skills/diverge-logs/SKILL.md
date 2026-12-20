@@ -203,15 +203,14 @@ Leaves with `--watch`:
 
 - Lists: `accounts list`, `roles list`, `agents list`, `agents templates list`, `tools list`,
   `tools templates list`,
-  `providers list`, `providers daemons list`, `daemons list`, `volumes list`, `postgres list`, `postgres compartments list`,
+  `providers list`, `daemons list`, `volumes list`, `postgres list`, `postgres compartments list`,
   `events list`. The three lists that return templates (`agents templates list`,
   `tools templates list`, `tools list`) need a body stating `arguments`, for example
   `'{"arguments":false}'`.
 - Filetrees: `agents filetree`, `tools filetree` (they end at the
   first snapshot without `--watch`; see `diverge-agents` and `diverge-tools`).
 
-Not watchable this way: `identities list` (one snapshot answer), `logs` (use `"watch":true` in the body),
-`providers daemons listen` (always open).
+Not watchable this way: `identities list` (one snapshot answer), `logs` (use `"watch":true` in the body).
 
 What counts as a change depends on the record: an agent's `active`, `deployed`, `last_active`,
 `logs_index`; an account's `connected`; a provider's `status` and `capacity`; an event's `count`. The

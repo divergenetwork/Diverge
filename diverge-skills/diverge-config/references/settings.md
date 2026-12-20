@@ -21,9 +21,9 @@ Read once, when the daemon starts. Commands: `diverge daemon <setting> …`.
 | `postgres` | `local`, 8192 connections | The database the daemon keeps its records in. `local`: a Postgres the daemon runs itself, with `max_connections` (every container connection is one, so it is sized for many containers). `remote`: one it dials, by `url` (`postgres://user@host:port/database`, no password in it) and an optional `password`; it must be Postgres 16 or newer, its role must hold `CREATEROLE` and `CREATEDB` (or be a superuser), and it serves this daemon alone (two daemons on one server are not supported). Every compartment is a database and its roles that the daemon makes on that server. Another database is another set of records. |
 | `idle_seconds` | `10` | How long a container, an agent's or a tool's, may go unused before the daemon ends its run. The clock does not run while anything holds the container, and starts over when the last hold lets go and on every use. The record stays, and the next use starts the container again. |
 
-What the daemon announces itself as on a provider, whether it accepts other daemons there, and whether it
-hears direct messages there are not daemon settings. They are set per provider record, with
-`diverge run providers add` and `diverge run providers edit`, while the daemon runs (skill `diverge-daemons`).
+Which providers the daemon works with and which other daemons it reaches are not daemon settings. They are
+records, added with `diverge run providers add` and `diverge run daemons add` while the daemon runs (skill
+`diverge-daemons`).
 
 ---
 
@@ -80,21 +80,6 @@ volume and is not told it exists. An empty list is nobody.
 | `images` | disabled | Whether the provider keeps a Store: the images clients build or push on it. Disabled, a build or push is refused, a listing is empty, and an image comes only from podman's cache, a listed registry, or the caller. |
 | `images path` | inside the config root | Where the Store is kept. Changing it moves the Store. |
 | `images capacity` | `34359738368` (32 GiB) | The most the Store may hold, every piece counted once. A push or build that would pass it is refused as insufficient capacity. Nothing a client owns is ever evicted. |
-
-### discovery and connections (on by default)
-
-| Setting | Default | Meaning |
-|---|---|---|
-| `discovery` | enabled | Whether a daemon connected to the provider may announce itself there and list the others that have. Disabled, both are answered unsupported, and no daemon finds another through the provider. |
-| `connections` | enabled | Whether the provider relays a connection from one daemon to another. Disabled, accepting and connecting are answered unsupported, and no daemon reaches another through the provider. |
-
-### messages (on by default)
-
-| Setting | Default | Meaning |
-|---|---|---|
-| `messages` | enabled | Whether the provider relays direct messages between the daemons connected to it. Disabled, it relays none, and `providers daemons listen` and `message` are answered unsupported. |
-| `messages messages` | `30` | The most sends one identity makes in one window. At least `1`. |
-| `messages seconds` | `60` | The length of one window, in seconds. At least `1`. |
 
 ### expose (off by default)
 

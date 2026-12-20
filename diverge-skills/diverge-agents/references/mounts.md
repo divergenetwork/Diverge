@@ -123,7 +123,9 @@ On a create, they are two members, and `provider` is the identity alone:
   the mount. `provider` and `volume_name` then name the volume as that daemon names it. The create checks
   only that you hold `relay` over the record; the volume, its path and its mode are checked by the other
   daemon at the container's start, where the account the record names needs `fuse_serve` over the volume.
-  See `diverge-daemons`, section 5b.
+  For the mount, this daemon dials that daemon at the address its record names and holds the connection
+  for the length of the mount; no provider carries the connection between the two daemons.
+  See `diverge-daemons`, section 5.
 
 ## Rules for every mount
 

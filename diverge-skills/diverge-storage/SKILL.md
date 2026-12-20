@@ -266,6 +266,7 @@ Key rules: `volume_mode` must equal the volume's actual mode or the start fails;
 required for an `ephemeral` FUSE mount and forbidden otherwise; no mount path may be the root or lie
 inside another mount; a persistent volume cannot be FUSE-served while a container mounts it or
 another serve holds it; a FUSE mount with `"daemon":"<record id>"` reaches a volume on another daemon,
+over a connection this daemon dials to that daemon's address for the mount,
 judged here only by `relay` over that record; a FUSE mount whose serve is lost ends the run
 (`mount_lost`). Full rules, the capability flags and every start error are in
 [references/mounting.md](references/mounting.md). The agent create and edit commands are in

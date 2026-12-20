@@ -121,10 +121,13 @@ On a template, the provider and its volume mounts are one member, beside `image`
 
 With `daemon` set, naming the volume takes `relay` over that daemon's record and **nothing else here**:
 no `mount` grant, and no check of the provider, the volume, the path or the mode at the create. At the
-container's start this daemon opens the other daemon's `volumes fuse_serve` as the account the record
+container's start this daemon dials the other daemon at the address its record names, a connection for
+this mount alone, and opens that daemon's `volumes fuse_serve` as the account the record
 names; that account needs `fuse_serve` over the volume **there**. A refusal there is the start's error.
+The connection is held for the length of the mount, and no provider carries it between the two daemons:
+the other daemon must be reachable at that address.
 The record cannot be deleted while a mount names it. Details and a troubleshooting table are in
-`diverge-daemons`, section 5b.
+`diverge-daemons`, section 5.
 
 ## Rules for every mount
 

@@ -150,12 +150,15 @@ diverge run agents edit '{"agent":{"name":"echo"},"patch":[
 | `agent` | optional: the agent that owns the tool **there**, as that daemon names it. Leave it out for a tool that is nobody's in particular there (`scope: "template"`) |
 
 - The key is the tool template's id. It is a hash of the template's content, so it is the same on every daemon.
-- Nothing runs here. This daemon opens the other daemon's `tools connect` on the tool and serves the agent
-  over it. The tool must already exist there (some agent there has it): a connect never makes a tool.
-- It shows in `tools get` and `tools list` here with owner `{"daemon":{…}}`. It has a log here. It has no
-  tags, no `template`, `mode`, `scope`, `run`, `permissions` or `exposures` here, and none of the container
+- Nothing runs here. This daemon dials the other daemon at the address its record names, a connection
+  for this tool alone, opens that daemon's `tools connect` on the tool and serves the agent over it. No
+  provider is between the two daemons. The tool must already exist there (some agent there has it): a
+  connect never makes a tool.
+- It shows in `tools get` and `tools list` here with owner `{"daemon":{…}}` and its `scope`. It has a log here. It has no
+  tags, no `template`, `mode`, `run`, `permissions` or `exposures` here, and none of the container
   leaves work on it (files, `exec`, `terminal`, `frontend`, `api`, usage): the container is the other daemon's.
-- If it cannot be reached, the agent's start fails, as for any tool.
+- If it cannot be reached (the other daemon does not answer at its record's address, or does not admit
+  this daemon's account), the agent's start fails, as for any tool.
 - Grants: the attach grant must reach it by `"within":"any"` or by a filter naming only its id in `ids`, and
   you also need `relay` over the daemon's record. The account this daemon uses there needs `connect` over
   the tool. See `diverge-access` and `diverge-daemons`.

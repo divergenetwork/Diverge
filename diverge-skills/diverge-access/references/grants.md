@@ -45,7 +45,7 @@ What names one exact record, per kind. The same in a role's grant and in a tool'
 | `identities` | `identities` | `{"issuer":…,"subject":…}` |
 | `roles` | `names` | the role's name |
 | `volumes` | `volumes` | `{"provider":{"issuer":…,"subject":…},"name":"<name>"}` |
-| `providers`, `providers_daemons`, `images` | `identities` | the provider, `{"issuer":…,"subject":…}` |
+| `providers`, `images` | `identities` | the provider, `{"issuer":…,"subject":…}` |
 
 - `template`, `index`, a daemon's id and a tool's `id` and `owner` are what each record's list item shows.
 - A tool another daemon runs cannot be named in a `tools` list: its owner is the other daemon. Reach it by
@@ -182,7 +182,7 @@ id in `ids` **and nothing else**. Adding one also needs `relay` over the daemon'
 `within` here is `"any"` or a **provider reach**: `{"identities":[{"issuer":…,"subject":…}],"all_tags":[…],"any_tags":[…]}`,
 each member optional. A grant names providers by `identities`, or by tags (every one of `all_tags` and any one
 of `any_tags`), and never both in one grant: that is refused. Write a grant for each. No other member decodes. The same reach is the `within` of
-`providers_daemons` and of `images`.
+`images`.
 
 | Shape | Action | Allows |
 |---|---|---|
@@ -193,20 +193,6 @@ of `any_tags`), and never both in one grant: that is refused. Write a grant for 
 | Over | `delete` | `providers delete` |
 | Over | `read` | `images read` (whether an image can be supplied, and its manifests, blobs, proof and DIVERGE.md): the daemon asks only the providers the grant reaches |
 | Tagging | `tag`, `untag` | `providers tag` / `untag` |
-
-## providers_daemons
-
-What is done *through* providers to the daemons connected to them. Over shape only; `within` is `"any"` or
-a provider reach (identities, tags, or both: see `providers` above).
-
-| Action | Allows |
-|---|---|
-| `list` | `providers daemons list`: only routes through reached providers are listed |
-| `listen` | `providers daemons listen`: only messages that came through reached providers |
-| `message` | `providers daemons message`: sent through no provider the grant does not reach |
-
-Examples: `{"providers_daemons":{"actions":["list","listen","message"],"within":"any"}}`,
-`{"providers_daemons":{"actions":["list"],"within":{"identities":[{"issuer":"…","subject":"ronald.provider"}]}}}`.
 
 ## images
 
@@ -243,7 +229,7 @@ Remote daemons' records.
 | Tagging | `tag`, `untag` | `daemons tag` / `untag` |
 
 `relay` is the one permission to use a remote daemon. There is no `connect` or `read` over daemons: a role
-that still lists either does not decode and must be edited to `relay`. What the remote daemon then allows
+that lists either does not decode. What the remote daemon then allows
 the account the record names is the remote's own to judge.
 
 `within`: `ids`, `issuers`, `creators`, `connected`, `all_tags`, `any_tags`, `created_from`, `created_to`.
@@ -344,7 +330,6 @@ The identities signed in on the daemon's host.
  {"tools":{"actions":["get","list","logs"],"within":"any"}},
  {"tools_templates":{"actions":["get","list"],"within":"any"}},
  {"providers":{"actions":["get","list","read"],"within":"any"}},
- {"providers_daemons":{"actions":["list"],"within":"any"}},
  {"daemons":{"actions":["get","list"],"within":"any"}},
  {"accounts":{"actions":["get","list"],"within":"any"}},
  {"roles":{"actions":["get","list"],"within":"any"}},
