@@ -29,6 +29,7 @@ that way, with the `Error`.
 from .agent import *  # noqa: F403
 from .attested import *  # noqa: F403
 from .caller import *  # noqa: F403
+from .connected import *  # noqa: F403
 from .error import *  # noqa: F403
 from .request import *  # noqa: F403
 from .response import *  # noqa: F403

@@ -10,6 +10,7 @@ from diverge_sdk._model import Model, is_none
 from diverge_sdk.daemon import reference
 from diverge_sdk.shared.containers._content import ContentBlocks
 from diverge_sdk.shared.containers.structured_decisions.question import Question
+from diverge_sdk.shared.identity import Identity
 from diverge_sdk.shared.relay import Relay
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
@@ -27,7 +28,14 @@ class ChatFrame(Model):
     agent: reference.Agent
     """The agent: by its name, as its create gave it, or by its template
     and its index, which name it once and for all. See
-    `reference.Agent`."""
+    `reference.Agent`. With `account`, an agent of that account's, by
+    its template and its index there: a name is refused."""
+    account: Identity | None = Field(default=None, exclude_if=is_none)
+    """The account whose agent `agent` is: another daemon's agent, which
+    that daemon holds a connect to the asking tool for. Only a tool's
+    own container names one: see "An agent of another daemon's" in
+    `daemon.endpoints.agents.message`. Absent, the agent is this
+    daemon's."""
     type: Literal["chat"] = "chat"
     content: ContentBlocks
     """The message's content, in order."""
@@ -50,7 +58,10 @@ class StructuredDecisionsFrame(Model):
     frame's own."""
 
     agent: reference.Agent
-    """The agent: see `reference.Agent`."""
+    """The agent: see `reference.Agent`, and `ChatFrame.agent` for what
+    `account` makes of it."""
+    account: Identity | None = Field(default=None, exclude_if=is_none)
+    """The account whose agent `agent` is: see `ChatFrame.account`."""
     type: Literal["structured_decisions"] = "structured_decisions"
     content: ContentBlocks
     """The prompt's content, in order."""
@@ -87,13 +98,20 @@ def of(
     message: Message,
     watch: bool | None = None,
     relay: Relay | None = None,
+    account: Identity | None = None,
 ) -> ChatFrame | StructuredDecisionsFrame:
     """The frame that asks `agent` `message`: the Rust's struct, built
-    from its members."""
+    from its members. With `account`, `agent` is an agent of that
+    account's: see `ChatFrame.account`."""
     if isinstance(message, Chat):
-        return ChatFrame(agent=agent, content=message.content, watch=watch, relay=relay)
+        return ChatFrame(agent=agent, account=account, content=message.content, watch=watch, relay=relay)
     return StructuredDecisionsFrame(
-        agent=agent, content=message.content, questions=message.questions, watch=watch, relay=relay
+        agent=agent,
+        account=account,
+        content=message.content,
+        questions=message.questions,
+        watch=watch,
+        relay=relay,
     )
 
 

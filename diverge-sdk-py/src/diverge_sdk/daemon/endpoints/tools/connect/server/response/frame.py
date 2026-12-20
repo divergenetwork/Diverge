@@ -8,6 +8,7 @@ from pydantic import TypeAdapter
 
 from diverge_sdk._model import Model, Strict
 from diverge_sdk.shared import error as shared_error
+from diverge_sdk.shared.containers.info.mode import Mode
 from diverge_sdk.shared.containers.request.image import Image
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
@@ -19,13 +20,15 @@ class Told(Model):
     """What follows the `connected` tag, as JSON: what the connecting
     daemon cannot see of the tool, since the daemon that answers ran its
     container and the connecting daemon did not: the image the container
-    was made from, the template the tool was made from, and the name the
-    tool's MCP server gives itself. The connecting daemon attests the
-    first two on everything the tool answers its agents, as its own
-    stamp of the tool (see `shared.mcp.attestation`), in place of
-    whatever the answering daemon stamped, and merges the tool's list
-    into its agents' under the third, folded: see
-    `shared.mcp.prefix.fold`."""
+    was made from, the template the tool was made from, the name the
+    tool's MCP server gives itself, and the tool's mode. The connecting
+    daemon attests the first two on everything the tool answers its
+    agents, as its own stamp of the tool (see `shared.mcp.attestation`),
+    in place of whatever the answering daemon stamped, and merges the
+    tool's list into its agents' under the third, folded: see
+    `shared.mcp.prefix.fold`. By the mode it knows how long to hold the
+    connect: for a lazy tool, while its agent would hold a lazy tool of
+    its own; for an eager one, for as long as the agent lists it."""
 
     image: Image
     """The image the tool's container was made from."""
@@ -34,12 +37,14 @@ class Told(Model):
     name: str
     """The name the tool's MCP server gives itself: its
     `serverInfo.name`, as the tool's run told it."""
+    mode: Mode
+    """The tool's mode, as its image states it: lazy or eager."""
 
 
 class Connected(Strict):
     """The tool is connected: its container runs, and its channels
     answer. Tag `0`, once, first, then
-    `{"image":...,"template":...,"name":...}`."""
+    `{"image":...,"template":...,"name":...,"mode":...}`."""
 
     connected: Told
 
@@ -65,7 +70,7 @@ payload leads with one byte saying which (`0` connected, `1` not_found,
 it. `not_found` is an ANSWER: the daemon looked, and no tool of the
 caller's is the one named. `forbidden` is an answer every endpoint has:
 see `daemon.grant`. As JSON:
-`{"connected":{"image":...,"template":...,"name":...}}`,
+`{"connected":{"image":...,"template":...,"name":...,"mode":...}}`,
 `"not_found"`, `{"error":...}`; the wire is the tag byte and the
 payload, never this."""
 

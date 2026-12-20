@@ -79,9 +79,11 @@ def read(data: object, now: Callable[[object], _T]) -> _T:
 class Tool(Model):
     """A tool of the client's that made something, named once and for
     all by the template it was made from and whose it is: see
-    `key.Tool`. Another daemon's tool makes nothing here, so the owner is
-    never one. Its members sit beside the creator's own `type`:
-    `{"type":"tool","template":...,"owner":...}`.
+    `key.Tool`. Another daemon's tool makes no record here, and is a
+    creator all the same where it is a sender: of what it asks an agent
+    that lists it, over the connect held for that agent, its owner then
+    the daemon it is on. Its members sit beside the creator's own
+    `type`: `{"type":"tool","template":...,"owner":...}`.
 
     # What a 1.0.3 daemon wrote
 

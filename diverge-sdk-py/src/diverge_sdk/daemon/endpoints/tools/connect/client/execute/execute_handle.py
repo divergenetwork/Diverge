@@ -25,6 +25,7 @@ from diverge_sdk.provider.endpoints.containers.client.answered.mcp_read_resource
 from diverge_sdk.provider.endpoints.containers.client.open_error import OpenError
 from diverge_sdk.provider.endpoints.containers.client.streams.channel_stream import ChannelStream
 from diverge_sdk.provider.endpoints.containers.client.unary import UnaryError, unary
+from diverge_sdk.shared.containers.info.mode import Mode
 from diverge_sdk.shared.containers.request.image import Image
 from diverge_sdk.shared.mcp.notifications.response.notification import Notification
 from diverge_sdk.wire.client.handle import Handle
@@ -79,12 +80,13 @@ class ExecuteHandle:
     sends that channel's own cancel, and the connect goes on. The daemon
     finishes the scope on the tool's run ending, too."""
 
-    __slots__ = ("_handle", "_scope", "_lock", "_end", "_image", "_template", "_name")
+    __slots__ = ("_handle", "_scope", "_lock", "_end", "_image", "_template", "_name", "_mode")
 
-    def __init__(self, handle: Handle, scope: Scope, image: Image, template: str, name: str) -> None:
+    def __init__(self, handle: Handle, scope: Scope, image: Image, template: str, name: str, mode: Mode) -> None:
         self._image = image
         self._template = template
         self._name = name
+        self._mode: Mode = mode
         self._handle = handle
         self._scope = scope
         self._lock = asyncio.Lock()
@@ -114,6 +116,12 @@ class ExecuteHandle:
         it on the connect: what a connecting daemon merges the tool's
         list under, folded."""
         return self._name
+
+    @property
+    def mode(self) -> Mode:
+        """The tool's mode, as the daemon told it on the connect: what a
+        connecting daemon holds the connect by."""
+        return self._mode
 
     async def list_tools(self, params: PaginatedRequestParams | None = None) -> ListToolsResult:
         """`tools/list` against the tool."""

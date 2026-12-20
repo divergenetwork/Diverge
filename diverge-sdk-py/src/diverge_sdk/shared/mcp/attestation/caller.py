@@ -10,6 +10,7 @@ from diverge_sdk._model import Model, is_none
 from diverge_sdk.shared.containers.request.image import Image
 from diverge_sdk.shared.identity import Identity
 
+from .connected import ConnectedAgent
 from .tool import Tool
 
 __all__ = ["Caller", "CALLER", "AgentVariant", "Client", "ToolVariant", "Public"]
@@ -35,7 +36,9 @@ class AgentVariant(Model):
 class Client(Model):
     """A client of this daemon's, calling over a connect, a frontend
     request or an API request:
-    `{"kind":"client","identity":{"issuer":...,"subject":...},"scope":...}`."""
+    `{"kind":"client","identity":{"issuer":...,"subject":...},"scope":...}`,
+    with `"agent":{"template":...,"index":...}` beside them over a
+    connect that stated one."""
 
     kind: Literal["client"] = "client"
     identity: Identity
@@ -45,6 +48,13 @@ class Client(Model):
     """The scope the call came on: a random version 4 UUID, lowercase
     and hyphenated, which the daemon minted for that one connect,
     frontend or API scope. Every call on one scope carries the same."""
+    agent: ConnectedAgent | None = Field(default=None, exclude_if=is_none)
+    """The agent of the account's the connect is held for, where the
+    connect's request stated one: the account's word (rule 4) and the
+    same on every call of the scope. Absent over a connect that stated
+    none, on a frontend request and on an API request. With `identity`
+    it is what a tool names that agent by to message it: see
+    `daemon.endpoints.agents.message`."""
 
 
 class ToolVariant(Model):
@@ -90,8 +100,10 @@ kinds, one for each kind of requester a daemon has. The rules:
    carries no scope.
 2. **A client.** An account of that daemon's reaching the tool over a
    connect, a frontend request or an API request: `kind` `client`, the
-   identity the daemon established at the handshake and the scope's id,
-   and nothing more.
+   identity the daemon established at the handshake and the scope's id;
+   and, over a connect that stated one, the agent of the account's the
+   connect is held for, as the account named it: see `ConnectedAgent`.
+   Nothing more: not that agent's image, and not its name.
 3. **A tool.** A tool container of that daemon's reaching the tool over
    its own daemon connection: `kind` `tool`, the tool as the daemon
    attests one, and the scope's id.
@@ -101,7 +113,10 @@ kinds, one for each kind of requester a daemon has. The rules:
    no grant for it. It comes by a frontend request or an API request
    only, never by an MCP call.
 4. **Nothing a caller says of itself is trusted.** Every member is the
-   daemon's own word, set in place of whatever the caller sent.
+   daemon's own word, set in place of whatever the caller sent; but for
+   a client's `agent`, which is the account's word and is there as
+   such: the daemon vouches that the account said it when it opened the
+   connect, and for nothing it says.
 5. **A scope is one scope's.** A client's and a tool's `scope` is
    minted for the one connect, frontend or API scope the call came on,
    so two scopes of one caller are two callers to a tool, and two MCP

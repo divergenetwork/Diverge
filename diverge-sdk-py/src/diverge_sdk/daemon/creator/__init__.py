@@ -14,8 +14,10 @@ after the creator is deleted and after its name is given to another: an
 `Agent` by its template and its index, a `Tool` by its template and
 whose it is, the `Client` by its identity. An agent's name is carried
 beside, when its create gave one. A tool another daemon runs is that
-daemon's container and calls nothing of this daemon's, so it makes
-nothing and is never a creator.
+daemon's container and calls nothing of this daemon's, so it makes no
+record here. It is a sender, though: of what it asks an agent that
+lists it, over the connect this daemon holds for that agent: a `Tool`
+whose owner is that daemon.
 
 Every list narrows by creator: a request naming creators matches what
 was made by any one of them, directly."""

@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from diverge_sdk.daemon.endpoints.daemons.id import DaemonIdError, parse as parse_daemon_id
-from diverge_sdk.daemon.reference.agent import Agent as ReferenceAgent, AgentName, AgentTemplateIndex
 from diverge_sdk.daemon.reference.remote import Remote
 from diverge_sdk.shared.identity import Identity
 
@@ -49,10 +48,6 @@ class Link:
         else:
             remote = target.remote
             named_parts = [write(target.template), ".".join([remote.daemon, *remote.route])]
-            if isinstance(remote.agent, AgentName):
-                named_parts += [write(remote.agent.name)]
-            elif isinstance(remote.agent, AgentTemplateIndex):
-                named_parts += [write(remote.agent.template), str(remote.agent.index)]
         return PREFIX + "/".join([target.family(), *named_parts, self.tab])
 
     @staticmethod
@@ -84,14 +79,7 @@ class Link:
                 raise LinkError("parts", family)
             target = Tool(template=read(parts_named[0]), agent=agent)
         elif family == "remote-tools":
-            owner: ReferenceAgent | None
-            if len(parts_named) == 2:
-                owner = None
-            elif len(parts_named) == 3:
-                owner = AgentName(name=read(parts_named[2]))
-            elif len(parts_named) == 4:
-                owner = AgentTemplateIndex(template=read(parts_named[2]), index=index(parts_named[3]))
-            else:
+            if len(parts_named) != 2:
                 raise LinkError("parts", family)
             way = parts_named[1]
             hops = way.split(".")
@@ -102,7 +90,7 @@ class Link:
                 raise LinkError("daemon", way) from None
             target = RemoteTool(
                 template=read(parts_named[0]),
-                remote=Remote(daemon=hops[0], route=hops[1:], agent=owner),
+                remote=Remote(daemon=hops[0], route=hops[1:]),
             )
         else:
             raise LinkError("family", family)

@@ -33,12 +33,11 @@ class Listed(Model):
     A tool an agent's record lists from another daemon is listed here as
     well, its owner that daemon. This daemon knows what its agents'
     records say of it and what it routed into it, and nothing of what it
-    is made from: its `mode`, its `template`, its `run`, its
-    `permissions` and its `exposures` are absent, and it carries no tags.
-    Its `scope` is what the listing says: `instance` where the listing
-    names the agent that owns the tool there, `template` where it names
-    none.
-    It is `deployed` while this daemon's connect to it is open."""
+    is made from but what that daemon told on the connect: its
+    `template`, its `run`, its `permissions` and its `exposures` are
+    absent, and it carries no tags. Its `mode` is the one that daemon
+    told, and its `scope` is `template`. It is `deployed` while a connect
+    this daemon holds to it, for any agent, is open."""
 
     id: str
     """The template, by id: the lowercase hexadecimal SHA-256 of its
@@ -49,12 +48,13 @@ class Listed(Model):
     mode: Mode | None = Field(default=None, exclude_if=is_none)
     """How the tool is kept running, as its image's `mode` says: lazy, run
     while anything holds it, or eager, held as well by any agent that has
-    it. See `Mode`. Absent for another daemon's tool."""
+    it. See `Mode`. Another daemon's tool has the mode that daemon told
+    when this one connected to it."""
     scope: Scope | None = Field(default=None, exclude_if=is_none)
     """How far the tool is shared, as its image's `scope` says: one per
-    agent, or one for all. See `Scope`. Another daemon's tool has the
-    scope its listing says: `instance` where the listing names its owning
-    agent there, `template` where it names none."""
+    agent, or one for all. See `Scope`. Another daemon's tool is always
+    `template`: a tool that is one agent's own is reached from no other
+    daemon."""
     created: UtcDateTime
     """When the tool was made: by the first registration that declared
     the template under this owner, or the first edit that listed it. On

@@ -88,8 +88,7 @@ class RemoteTool:
     """The tool template, by id."""
     remote: Remote
     """Where the tool is: the daemon, by the ID of the record the daemon
-    the link is read against keeps of it, the way beyond it, and the
-    agent it is for there, as the listing names it."""
+    the link is read against keeps of it, and the way beyond it."""
 
     def family(self) -> str:
         """The family's word, as a link writes it."""
