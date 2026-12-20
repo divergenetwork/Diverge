@@ -26,21 +26,20 @@ import { skipEmpty } from "../../../../../../wire/encode.js";
  * A tool an agent's record lists from another daemon is listed here
  * as well, its owner that daemon. This daemon knows what its agents'
  * records say of it and what it routed into it, and nothing of what
- * it is made from: its `mode`, its `template`, its `run`, its
- * `permissions` and its `exposures` are absent, and it carries no
- * tags. Its `scope` is what the listing says: `instance` where the
- * listing names the agent that owns the tool there, `template` where
- * it names none. It is `deployed` while this daemon's connect to
- * it is open.
+ * it is made from but what that daemon told on the connect: its
+ * `template`, its `run`, its `permissions` and its `exposures` are
+ * absent, and it carries no tags. Its `mode` is the one that daemon
+ * told, and its `scope` is `template`. It is `deployed` while a
+ * connect this daemon holds to it, for any agent, is open.
  */
 export const Listed = z.object({
   /** The template, by id: the lowercase hexadecimal SHA-256 of its canonical bytes, as `tools` states it. */
   id: z.string(),
   /** Whose the tool is: the one agent, or nobody in particular, as its image's scope decides; or another daemon. See `key.Owner`. */
   owner: Owner,
-  /** How the tool is kept running, as its image's `mode` says: lazy, run while anything holds it, or eager, held as well by any agent that has it. See `Mode`. Absent for another daemon's tool. */
+  /** How the tool is kept running, as its image's `mode` says: lazy, run while anything holds it, or eager, held as well by any agent that has it. See `Mode`. Another daemon's tool has the mode that daemon told when this one connected to it. */
   mode: Mode.optional(),
-  /** How far the tool is shared, as its image's `scope` says: one per agent, or one for all. See `Scope`. Another daemon's tool has the scope its listing says: `instance` where the listing names its owning agent there, `template` where it names none. */
+  /** How far the tool is shared, as its image's `scope` says: one per agent, or one for all. See `Scope`. Another daemon's tool is always `template`: a tool that is one agent's own is reached from no other daemon. */
   scope: Scope.optional(),
   /** When the tool was made: by the first registration that declared the template under this owner, or the first edit that listed it. On the wire an RFC 3339 timestamp in UTC. */
   created: UtcDateTime,
@@ -78,9 +77,8 @@ export const key: Keyed<Listed> = (listed) => ({ id: listed.id, owner: ownerKey(
 
 /**
  * The owner as a key: the agent by template and index, `template`, or
- * the other daemon with the way beyond it and the agent there, an
- * absent route written as the empty one it is and an absent agent as
- * `null`.
+ * the other daemon with the way beyond it, an absent route written as
+ * the empty one it is.
  */
 function ownerKey(owner: Owner): Key {
   if (owner === "template") {
@@ -89,6 +87,6 @@ function ownerKey(owner: Owner): Key {
   if ("agent" in owner) {
     return { agent: { template: owner.agent.template, index: owner.agent.index } };
   }
-  const { daemon, route, agent } = owner.daemon;
-  return { daemon: { daemon, route: route ?? [], agent: agent ?? null } };
+  const { daemon, route } = owner.daemon;
+  return { daemon: { daemon, route: route ?? [] } };
 }

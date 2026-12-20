@@ -30,8 +30,7 @@ export type Listed = z.infer<typeof Listed>;
 
 /**
  * Keyed by the compartment itself. A tool's owner is written as a key
- * writes one: another daemon's absent route as the empty one it is,
- * and its absent agent as `null`.
+ * writes one: another daemon's absent route as the empty one it is.
  */
 export const key: Keyed<Listed> = (listed) => {
   const { compartment } = listed;
@@ -46,6 +45,6 @@ export const key: Keyed<Listed> = (listed) => {
   if (owner === "template" || "agent" in owner) {
     return { instance: { tool: { template, owner } } };
   }
-  const { daemon, route, agent } = owner.daemon;
-  return { instance: { tool: { template, owner: { daemon: { daemon, route: route ?? [], agent: agent ?? null } } } } };
+  const { daemon, route } = owner.daemon;
+  return { instance: { tool: { template, owner: { daemon: { daemon, route: route ?? [] } } } } };
 };

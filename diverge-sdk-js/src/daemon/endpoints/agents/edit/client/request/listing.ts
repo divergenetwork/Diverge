@@ -11,10 +11,9 @@ export type Here = z.infer<typeof Here>;
  * One entry of an agent's `tools`: where the tool made from the
  * template the entry is keyed by runs. The empty object `{}` for a
  * tool of this daemon; or where on another daemon it is,
- * `{"daemon":…}`, `{"daemon":…,"route":[…]}`,
- * `{"daemon":…,"agent":{…}}` — a `Remote`. Untagged JSON, told apart
- * by its members: an object with any member that is no `Remote`'s,
- * or with a `route` or an `agent` and no `daemon`, does not decode.
+ * `{"daemon":…}`, `{"daemon":…,"route":[…]}` — a `Remote`. Untagged
+ * JSON, told apart by its members: an object with any member that is
+ * no `Remote`'s, or with a `route` and no `daemon`, does not decode.
  *
  * Whose a tool of this daemon is, is not said here: its template's
  * image says — the agent's own where its `scope` is `instance`, and

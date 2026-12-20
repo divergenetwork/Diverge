@@ -14,9 +14,7 @@
 //    link in a request, against the daemon the request came from.
 // 3. A thing is named once and for all, never by its name: an agent
 //    by its template and its index, as its list item carries them,
-//    and a tool by its template and whose it is. An agent on another
-//    daemon is the one exception: it is named as the listing of that
-//    daemon's tool names it, which may be by name. The forms, each a
+//    and a tool by its template and whose it is. The forms, each a
 //    `Target`:
 //
 //    diverge://accounts/<issuer>/<subject>/<tab>
@@ -34,12 +32,6 @@
 //      is the daemon, by the ID of this daemon's record of it, and
 //      after it each daemon the connect is relayed along, each led by
 //      a `.`
-//    diverge://remote-tools/<template>/<way>/<agent name>/<tab>
-//      another daemon's tool, by the agent it is for there, named by
-//      name
-//    diverge://remote-tools/<template>/<way>/<agent template>/<agent index>/<tab>
-//      another daemon's tool, by the agent it is for there, named by
-//      template and index
 // 4. The tab is one of four, a `Tab`: `logs`, `filesystem`, `console`,
 //    `frontend`. Which a thing has is its kind's: an account `logs`
 //    alone; an agent `logs`, `filesystem` and `console`; a tool all

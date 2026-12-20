@@ -16,6 +16,16 @@
 // 5. A cancel of something already ended is nothing.
 // 6. A reader let go of before its stream's finish sends the cancel of
 //    what it read, where there is one (`client/receiver.ts`).
+// 7. One way. A client cancels what it asked for. No server sends its
+//    client a cancel of the wire's: where a server has no use for more
+//    of what its client streams to it, it goes on taking it, and the
+//    client stops at the outcome it is given. An endpoint whose server
+//    needs to stop an answer its client streams defines a request of
+//    its own for it, which is an ordinary channel request: it needs
+//    room, it is read by whoever serves the scope's asks, and none of
+//    these rules is about it. A connect's `MessageCancel`
+//    (`daemon.endpoints.tools.connect.server.channel_request`) is the
+//    one there is.
 //
 // What a request says of cancels is a `Cancels`, and a protocol's
 // table of them, by the request's payload, is a `Protocol`: the

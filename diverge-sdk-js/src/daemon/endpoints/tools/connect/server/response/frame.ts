@@ -13,7 +13,7 @@ import { Connected } from "./connected.js";
  * or the tool's run ending.
  */
 export const Frame = z.union([
-  /** The tool is connected: its container runs, and its channels answer. Tag `0`, once, first, then `{"image":…,"template":…,"name":…}`. */
+  /** The tool is connected: its container runs, and its channels answer. Tag `0`, once, first, then `{"image":…,"template":…,"name":…,"mode":…}`. */
   z.strictObject({ connected: Connected }),
   /** No tool of the caller's is the one named; nothing changed. Tag `1`. */
   z.literal("not_found"),

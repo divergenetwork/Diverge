@@ -2,7 +2,6 @@
 
 import { z } from "zod";
 import { DaemonId } from "../endpoints/daemons/id.js";
-import type { Agent as ReferenceAgent } from "../reference/agent.js";
 import type { Remote } from "../reference/remote.js";
 import { Tab } from "./tab.js";
 import { FAMILY, has, Target } from "./target.js";
@@ -78,12 +77,11 @@ export function format(link: Link): string {
       case "tool":
         return target.agent ? [write(target.template), write(target.agent.template), String(target.agent.index)] : [write(target.template)];
       case "remote_tool": {
-        const { daemon, route, agent } = target.remote;
+        const { daemon, route } = target.remote;
         // The way: the daemon, and after it each daemon the connect
         // is relayed along, each led by a `.`.
         const way = [daemon, ...(route ?? [])].join(".");
-        const owner = agent === undefined ? [] : "name" in agent ? [write(agent.name)] : [write(agent.template), String(agent.index)];
-        return [write(target.template), way, ...owner];
+        return [write(target.template), way];
       }
     }
   })();
@@ -97,7 +95,7 @@ export function format(link: Link): string {
  * must be.
  */
 function target(family: string, named: readonly string[]): Target {
-  const [first, second, third, fourth] = named as [string, string, string, string];
+  const [first, second, third] = named as [string, string, string];
   switch (family) {
     case "accounts": {
       if (named.length !== 2) throw new LinkError("parts", "accounts");
@@ -117,22 +115,14 @@ function target(family: string, named: readonly string[]): Target {
       return { type: "tool", template: read(first), agent: { template: agent, index: at } };
     }
     case "remote-tools": {
-      let agent: ReferenceAgent | undefined;
-      if (named.length === 3) {
-        agent = { name: read(third) };
-      } else if (named.length === 4) {
-        const template = read(third);
-        agent = { template, index: index(fourth) };
-      } else if (named.length !== 2) {
-        throw new LinkError("parts", "remote-tools");
-      }
+      if (named.length !== 2) throw new LinkError("parts", "remote-tools");
       const hops = second.split(".").map((hop) => {
         const id = DaemonId.safeParse(hop);
         if (!id.success) throw new LinkError("daemon", second);
         return id.data;
       });
       const [daemon, ...route] = hops as [DaemonId, ...DaemonId[]];
-      const remote: Remote = { daemon, ...(route.length === 0 ? {} : { route }), ...(agent === undefined ? {} : { agent }) };
+      const remote: Remote = { daemon, ...(route.length === 0 ? {} : { route }) };
       return { type: "remote_tool", template: read(first), remote };
     }
     default:

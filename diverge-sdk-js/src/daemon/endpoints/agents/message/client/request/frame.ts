@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";
+import { Identity } from "../../../../../../shared/identity.js";
 import { Relay } from "../../../../../../shared/relay.js";
 import { Agent } from "../../../../../../daemon/reference/agent.js";
 import { Message } from "./message.js";
@@ -19,8 +20,20 @@ import { Message } from "./message.js";
 export const Frame = z.intersection(
   z.intersection(
     z.object({
-      /** The agent: by name, or by template and index. */
+      /**
+       * The agent: by name, or by template and index. With `account`,
+       * an agent of that account's, by its template and its index
+       * there: a name is refused.
+       */
       agent: Agent,
+      /**
+       * The account whose agent `agent` is: another daemon's agent,
+       * which that daemon holds a connect to the asking tool for.
+       * Only a tool's own container names one — see "An agent of
+       * another daemon's" in `agents.message`. Absent, the agent is
+       * this daemon's.
+       */
+      account: Identity.optional(),
     }),
     Message,
   ),
@@ -38,7 +51,7 @@ export const Frame = z.intersection(
 export type Frame = z.infer<typeof Frame>;
 
 /** This frame's tag among the scope-opening requests: one byte at the front of the payload. */
-const TAG = 3;
+export const TAG = 3;
 
 /** The payload: the tag, then the frame as JSON, as every request of the daemon's is. */
 export function encode(frame: Frame): Uint8Array {

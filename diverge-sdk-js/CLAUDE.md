@@ -221,7 +221,7 @@ tag table is stated once, in the module, as the Rust states it.
   `client/channel_response/frame.ts`, what this side answers it
   with, re-exported from the provider's `volumes.write`, since the
   exchange is the same.
-- A connect is the one scope THIS side opens channels on: its
+- A connect is a scope THIS side opens channels on: its
   `client/channel_request/frame.ts` is the six-way union with the
   exchange's own `encode` after the tag, its
   `server/channel_response/` re-exports the `shared.mcp` frames, and
@@ -230,6 +230,14 @@ tag table is stated once, in the module, as the Rust states it.
   over the provider protocol's readers,
   `provider.endpoints.containers.client.{unary, ChannelStream}`, as
   the Rust borrows them.
+- On `tools.connect` the daemon opens channels too: its
+  `server/channel_request/frame.ts` is the two-way union (`message`,
+  `message_cancel`), its `client/channel_response/` re-exports the
+  `agents.message` response with its `encode`, and
+  `client/execute/asks.ts` reads the scope's request receiver —
+  `execute` answers every ask as a connect held for no agent does,
+  and `executeAttended` hands the `Asks` back. The request receiver
+  of a connect is never left unread.
 - `server/response/frame.ts`: the response `Frame` schema in its
   JSON form — the externally tagged snake-case union the CLI prints,
   `{"found":…}`, `"not_found"` — the tag consts, and `decode(bytes)`,

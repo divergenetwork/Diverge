@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { Identity } from "../../identity.js";
 import { Agent } from "./agent.js";
+import { ConnectedAgent } from "./connected.js";
 import { Tool } from "./tool.js";
 
 /**
@@ -16,7 +17,11 @@ import { Tool } from "./tool.js";
  *    connect, a frontend request or an API request it put to the
  *    daemon over its own daemon connection. It carries no scope.
  * 2. A client, by the identity its handshake established — as every
- *    `Creator.client` names the same client — and the scope's id.
+ *    `Creator.client` names the same client — and the scope's id —
+ *    and, over a connect that stated one, the agent of the account's
+ *    the connect is held for, as the account named it: see
+ *    `ConnectedAgent`. Nothing more: not that agent's image, and not
+ *    its name.
  * 3. A tool container of the daemon's, reaching the tool over its own
  *    daemon connection: the tool as the daemon attests one, and the
  *    scope's id.
@@ -27,10 +32,14 @@ import { Tool } from "./tool.js";
  *    request or an API request only.
  *
  * Nothing a caller says of itself is trusted: every member is the
- * daemon's own word. A client's and a tool's `scope` is minted for the
- * one connect, frontend or API scope the call came on, so two scopes
- * of one caller are two callers to a tool, and two MCP sessions; an
- * agent has none, and one session with each tool.
+ * daemon's own word, set in place of whatever the caller sent — but
+ * for a client's `agent`, which is the account's word and is there as
+ * such: the daemon vouches that the account said it when it opened
+ * the connect, and for nothing it says. A client's and a tool's
+ * `scope` is minted for the one connect, frontend or API scope the
+ * call came on, so two scopes of one caller are two callers to a
+ * tool, and two MCP sessions; an agent has none, and one session with
+ * each tool.
  */
 export const Caller = z.discriminatedUnion("kind", [
   /** An agent of the daemon's. */
@@ -38,9 +47,25 @@ export const Caller = z.discriminatedUnion("kind", [
   /**
    * A client of the daemon's, calling over a connect, a frontend
    * request or an API request: the account the connection is, and the
-   * scope's id, a random UUID the daemon minted for that one scope.
+   * scope's id, a random UUID the daemon minted for that one scope:
+   * `{"kind":"client","identity":{"issuer":…,"subject":…},"scope":…}`,
+   * with `"agent":{"template":…,"index":…}` beside them over a
+   * connect that stated one.
    */
-  z.object({ kind: z.literal("client"), identity: Identity, scope: z.string() }),
+  z.object({
+    kind: z.literal("client"),
+    identity: Identity,
+    scope: z.string(),
+    /**
+     * The agent of the account's the connect is held for, where the
+     * connect's request stated one: the account's word, and the same
+     * on every call of the scope. Absent over a connect that stated
+     * none, on a frontend request and on an API request. With
+     * `identity` it is what a tool names that agent by to message it:
+     * see `daemon.endpoints.agents.message`.
+     */
+    agent: ConnectedAgent.optional(),
+  }),
   /**
    * A tool container of the daemon's, calling over its own daemon
    * connection by a connect, a frontend request or an API request: the

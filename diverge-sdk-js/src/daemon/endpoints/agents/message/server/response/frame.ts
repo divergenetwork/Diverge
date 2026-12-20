@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { DecodeError, jsonOf, splitTag } from "../../../../../../wire/decode.js";
+import { json, tagged } from "../../../../../../wire/encode.js";
 import { Entry } from "../../../../logs/server/response/entry.js";
 import { Lacking } from "../../../../../../shared/containers/info/structured_decisions.js";
 import { Error } from "../../../../../../shared/error.js";
@@ -65,6 +66,14 @@ export const Frame = z.union([
    * into. Tag `7`.
    */
   z.literal("dropped"),
+  /**
+   * The request names an account's agent, and no daemon holds a
+   * connect to the asking tool for that account's agent: none is
+   * open, the one open is held for no agent, or it is held for
+   * another. Nothing was sent to anyone. Alone, then the finish.
+   * Tag `8`.
+   */
+  z.literal("not_connected"),
 ]);
 export type Frame = z.infer<typeof Frame>;
 
@@ -76,6 +85,37 @@ const UNSUPPORTED_MODALITIES = 4;
 const NO_STRUCTURED_DECISIONS = 5;
 const ITEM = 6;
 const DROPPED = 7;
+const NOT_CONNECTED = 8;
+
+/**
+ * A tag, and — for the error, the modalities and the item — that
+ * variant's own JSON. What the holder of a connect writes, answering
+ * a message a tool sends over it as the daemon answers one on a
+ * scope: see `tools.connect.client.channel_response`.
+ */
+export function encode(frame: Frame): Uint8Array {
+  switch (frame) {
+    case "delivered":
+      return tagged(DELIVERED);
+    case "forbidden":
+      return tagged(FORBIDDEN);
+    case "no_chat":
+      return tagged(NO_CHAT);
+    case "no_structured_decisions":
+      return tagged(NO_STRUCTURED_DECISIONS);
+    case "dropped":
+      return tagged(DROPPED);
+    case "not_connected":
+      return tagged(NOT_CONNECTED);
+  }
+  if ("error" in frame) {
+    return tagged(ERROR, json(Error, frame.error));
+  }
+  if ("unsupported_modalities" in frame) {
+    return tagged(UNSUPPORTED_MODALITIES, json(Lacking, frame.unsupported_modalities));
+  }
+  return tagged(ITEM, json(Entry, frame.item));
+}
 
 /**
  * A frame out of its payload: the tag byte, then the variant's own
@@ -103,6 +143,8 @@ export function decode(bytes: Uint8Array): Frame {
       return { item: Entry.parse(jsonOf(rest)) };
     case DROPPED:
       return "dropped";
+    case NOT_CONNECTED:
+      return "not_connected";
     default:
       throw new DecodeError("unexpected_tag", tag);
   }

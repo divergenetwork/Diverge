@@ -7,6 +7,7 @@
 export * from "./agent.js";
 export * from "./attested.js";
 export * from "./caller.js";
+export * from "./connected.js";
 export * from "./tool.js";
 export * from "./error.js";
 export * from "./request.js";

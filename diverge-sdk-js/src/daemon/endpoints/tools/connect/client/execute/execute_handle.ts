@@ -13,6 +13,7 @@ import type { Image } from "../../../../../../daemon/endpoints/agents/create/cli
 import { ChannelStream } from "../../../../../../provider/endpoints/containers/client/channel_stream.js";
 import { OpenError } from "../../../../../../provider/endpoints/containers/client/error.js";
 import { unary } from "../../../../../../provider/endpoints/containers/client/unary.js";
+import type { Mode } from "../../../../../../shared/containers/info/mode.js";
 import type { ErrorData } from "../../../../../../shared/mcp/error_data.js";
 import type { Notification } from "../../../../../../shared/mcp/notifications/response/notification.js";
 import * as call_tool from "../../../../../../shared/mcp/call_tool/request/request.js";
@@ -46,6 +47,8 @@ export class ExecuteHandle {
   readonly template: string;
   /** The name the tool's MCP server gives itself, as the daemon told it on the connect: what a connecting daemon merges the tool's list under, folded. */
   readonly name: string;
+  /** The tool's mode, as the daemon told it on the connect: what a connecting daemon holds the connect by. */
+  readonly mode: Mode;
 
   constructor(handle: Handle, scope: Scope, connected: Connected) {
     this.#handle = handle;
@@ -53,6 +56,7 @@ export class ExecuteHandle {
     this.image = connected.image;
     this.template = connected.template;
     this.name = connected.name;
+    this.mode = connected.mode;
   }
 
   /** The scope's number. */
