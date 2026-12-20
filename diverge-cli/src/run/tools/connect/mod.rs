@@ -6,8 +6,10 @@
 //! as [`connect`](diverge_sdk::daemon::endpoints::tools::connect) states it. A command line holds the scope for
 //! exactly one of the unary MCP exchanges it carries, and that exchange
 //! is the subcommand: the tool connected to, the exchange put, its
-//! result printed, and the scope disconnected. The notifications
-//! stream is no exchange of a command line's and is not among them.
+//! result printed, and the scope disconnected. The exchange starts
+//! the tool where it is down. The notifications stream is no exchange
+//! of a command line's and is not among them, and neither is a hold:
+//! a command line keeps no tool running.
 //! Beneath each is `request-schema`: the JSON Schema of the connect
 //! request, which is the body every one of them takes.
 //! One file per exchange: the tree of files is the tree of
