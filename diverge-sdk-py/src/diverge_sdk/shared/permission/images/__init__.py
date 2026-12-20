@@ -6,9 +6,8 @@ one, and that is what a grant over images reaches: an object of the
 `Action`s held and how far they reach,
 `{"images":{"actions":["build","list"],"within":"any"}}`. Here `within`
 is `"any"`, the providers `Listed` by identity, or the shared `Tags`
-test over the providers' records' tags, as it is for `providers` and
-`providers_daemons`; the daemon's own grant may also name providers by
-identity: see `daemon.grant.images`, which states how each action is
+test over the providers' records' tags, as it is for `providers`; the
+daemon's own grant may also name providers by identity: see `daemon.grant.images`, which states how each action is
 judged.
 
 `Permission` is that object as a type."""

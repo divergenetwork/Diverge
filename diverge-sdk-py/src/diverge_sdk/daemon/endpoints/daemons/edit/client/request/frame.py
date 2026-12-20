@@ -14,17 +14,24 @@ __all__ = ["Frame", "TAG", "encode", "decode"]
 
 
 class Frame(Strict):
-    """Ask the daemon to change a record's description, by its ID: given, it
-    replaces the record's; absent, it is left. Nothing else of a record
-    changes: what it reaches and as whom is its ID — see `DaemonId` — so
-    reaching elsewhere is a delete and an add, with another ID, and its
-    tags change by tag and untag. A request naming any other member does
-    not parse."""
+    """Ask the daemon to change a record's description, its address, or
+    both, by its ID: each given replaces the record's; each absent is
+    left. Nothing else of a record changes: what it reaches and as whom
+    is its ID — see `DaemonId` — so reaching another daemon, or as
+    another account, is a delete and an add, with another ID, and its
+    tags change by tag and untag. A request naming any other member
+    does not parse.
+
+    An address changed is where the next connection is dialled. A
+    connection open when it changes is left as it is."""
 
     id: DaemonId
     """The record, by its ID."""
     description: str | None = Field(default=None, exclude_if=is_none)
     """The description, in place of the record's."""
+    address: str | None = Field(default=None, exclude_if=is_none)
+    """The address, in place of the record's: `host:port`, or a URL with
+    a scheme of its own. Not checked here."""
     relay: Relay | None = Field(default=None, exclude_if=is_none)
     """Served by another daemon: see `Relay`. Absent, served here."""
 

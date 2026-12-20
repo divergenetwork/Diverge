@@ -86,7 +86,6 @@ Kind = Literal[
     "tools_terminal",
     "tools_frontend",
     "agents_connect",
-    "providers_daemons_list",
     "identities_list",
     "identities_tag",
     "identities_login",
@@ -104,8 +103,6 @@ Kind = Literal[
     "providers_disable",
     "providers_tag",
     "providers_untag",
-    "providers_daemons_listen",
-    "providers_daemons_message",
     "images_read",
     "images_build",
     "volumes_fuse_serve",
@@ -208,7 +205,6 @@ Kind = Literal[
 - `tools_terminal`: Tag `120`. An interactive shell in a tool's container, on a terminal.
 - `tools_frontend`: Tag `122`. One HTTP request to a tool's frontend.
 - `agents_connect`: Tag `124`. MCP exchanges as an agent's own.
-- `providers_daemons_list`: Tag `125`. Every identity announced on the connected providers, kept.
 - `identities_list`: Tag `126`. The host's identities, each with its tags.
 - `identities_tag`: Tag `127`. Tags put on one of the host's identities.
 - `identities_login`: Tag `128`. An identity signed in on the daemon's host.
@@ -226,8 +222,6 @@ Kind = Literal[
 - `providers_disable`: Tag `140`. A provider no longer worked with, its runs taken down.
 - `providers_tag`: Tag `141`. Tags put on a provider's record.
 - `providers_untag`: Tag `142`. Tags taken off a provider's record.
-- `providers_daemons_listen`: Tag `143`. The messages sent to the daemon, as they come.
-- `providers_daemons_message`: Tag `144`. One direct message, through a provider the daemon chooses.
 - `images_read`: Tag `145`. Whether the daemon can supply an image, and its parts.
 - `images_build`: Tag `157`. Build an image on a provider, from a Containerfile.
 - `volumes_fuse_serve`: Tag `158`. Serve a volume over FUSE, through the daemon.
@@ -345,7 +339,6 @@ _TABLE: tuple[_Row, ...] = (
     _Row(120, "tools_terminal", "tools/terminal", "tools terminal", "diverge_sdk.daemon.endpoints.tools.terminal"),
     _Row(122, "tools_frontend", "tools/frontend", "tools frontend", "diverge_sdk.daemon.endpoints.tools.frontend"),
     _Row(124, "agents_connect", "agents/connect", "agents connect", "diverge_sdk.daemon.endpoints.agents.connect"),
-    _Row(125, "providers_daemons_list", "providers/daemons/list", "providers daemons list", "diverge_sdk.daemon.endpoints.providers.daemons.list"),
     _Row(126, "identities_list", "identities/list", "identities list", "diverge_sdk.daemon.endpoints.identities.list"),
     _Row(127, "identities_tag", "identities/tag", "identities tag", "diverge_sdk.daemon.endpoints.identities.tag"),
     _Row(128, "identities_login", "identities/login", "identities login", "diverge_sdk.daemon.endpoints.identities.login"),
@@ -363,8 +356,6 @@ _TABLE: tuple[_Row, ...] = (
     _Row(140, "providers_disable", "providers/disable", "providers disable", "diverge_sdk.daemon.endpoints.providers.disable"),
     _Row(141, "providers_tag", "providers/tag", "providers tag", "diverge_sdk.daemon.endpoints.providers.tag"),
     _Row(142, "providers_untag", "providers/untag", "providers untag", "diverge_sdk.daemon.endpoints.providers.untag"),
-    _Row(143, "providers_daemons_listen", "providers/daemons/listen", "providers daemons listen", "diverge_sdk.daemon.endpoints.providers.daemons.listen"),
-    _Row(144, "providers_daemons_message", "providers/daemons/message", "providers daemons message", "diverge_sdk.daemon.endpoints.providers.daemons.message"),
     _Row(145, "images_read", "images/read", "images read", "diverge_sdk.daemon.endpoints.images.read"),
     _Row(157, "images_build", "images/build", "images build", "diverge_sdk.daemon.endpoints.images.build"),
     _Row(158, "volumes_fuse_serve", "volumes/fuse_serve", "volumes fuse serve", "diverge_sdk.daemon.endpoints.volumes.fuse_serve"),

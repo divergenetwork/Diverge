@@ -3,8 +3,8 @@ declares for itself at its registration, and the actions every
 grant of the daemon's is made of.
 
 A GRANT is one permission over one kind of thing the daemon holds
-- agents, agent templates, tools, tool templates, providers, the
-daemons through providers, daemons, accounts, roles, volumes, the
+- agents, agent templates, tools, tool templates, providers,
+daemons, accounts, roles, volumes, the
 database, its compartments, the events, images, the host's
 identities - and on the
 wire it is one object with one member, named for the kind, whose
@@ -119,7 +119,6 @@ if TYPE_CHECKING:
         postgres as postgres,
         postgres_compartments as postgres_compartments,
         providers as providers,
-        providers_daemons as providers_daemons,
         roles as roles,
         tools as tools,
         tools_templates as tools_templates,
@@ -127,4 +126,4 @@ if TYPE_CHECKING:
     )
 
 if not TYPE_CHECKING:
-    __getattr__, __dir__ = submodules(__name__, ('accounts', 'agents', 'agents_templates', 'daemons', 'events', 'identities', 'images', 'postgres', 'postgres_compartments', 'providers', 'providers_daemons', 'roles', 'tools', 'tools_templates', 'volumes', ))
+    __getattr__, __dir__ = submodules(__name__, ('accounts', 'agents', 'agents_templates', 'daemons', 'events', 'identities', 'images', 'postgres', 'postgres_compartments', 'providers', 'roles', 'tools', 'tools_templates', 'volumes', ))

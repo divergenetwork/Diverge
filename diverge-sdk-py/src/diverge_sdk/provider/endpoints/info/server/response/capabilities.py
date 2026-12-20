@@ -8,12 +8,9 @@ from pydantic import Field
 from diverge_sdk._model import Model, is_none
 
 from ....volumes.mode import Mode
-from .connections_capabilities import ConnectionsCapabilities
 from .containers_capabilities import ContainersCapabilities
-from .discovery_capabilities import DiscoveryCapabilities
 from .expose_capabilities import ExposeCapabilities
 from .images_capabilities import ImagesCapabilities
-from .messages_capabilities import MessagesCapabilities
 from .volume_capabilities import VolumeCapabilities
 
 __all__ = ["Capabilities"]
@@ -25,9 +22,8 @@ class Capabilities(Model):
     Every provider serves every endpoint's wire (it reads every request
     and answers it) but not every provider does everything a request may
     ask: one runs no containers, one has no Store, one pulls from no
-    registry, one keeps volumes of some modes only, one lists no
-    identities, one relays no daemon connections, one relays no
-    messages, one exposes nothing. Each such part is one member here,
+    registry, one keeps volumes of some modes only, one exposes
+    nothing. Each such part is one member here,
     and a request past it is not a failure but a refusal the endpoint
     has a variant of its own for. Flat, and tolerant: a member absent is
     the capability absent; a member a reader does not know is ignored.
@@ -45,17 +41,6 @@ class Capabilities(Model):
     """What may be done with a volume in the `ephemeral` mode."""
     volumes_read_only: VolumeCapabilities = Field(default_factory=VolumeCapabilities)
     """What may be done with a volume in the `read_only` mode."""
-    discovery: DiscoveryCapabilities | None = Field(default=None, exclude_if=is_none)
-    """The provider lists the identities announced on it. Absent,
-    `daemons.announce` and `daemons.list` each answer `unsupported`."""
-    connections: ConnectionsCapabilities | None = Field(default=None, exclude_if=is_none)
-    """The provider relays daemon connections between the identities
-    connected to it. Absent, `daemons.accept` and `daemons.connect` each
-    answer `unsupported`."""
-    messages: MessagesCapabilities | None = Field(default=None, exclude_if=is_none)
-    """The provider relays messages between the identities connected to
-    it, at no more than this rate. Absent, `daemons.listen` and
-    `daemons.message` each answer `unsupported`."""
     expose: ExposeCapabilities | None = Field(default=None, exclude_if=is_none)
     """The provider serves, to the public, what the identities connected
     to it expose. Absent, `expose.url` and `expose.run` each answer

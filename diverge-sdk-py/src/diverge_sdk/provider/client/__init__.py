@@ -22,17 +22,12 @@ assembled in an `Answerers`:
 | `McpServer` | the container's tool calls outward |
 | `FuseServer` | the files and directories mounted live |
 
-And one apart from a container's run: an `Acceptor` takes the daemon
-connections other daemons open through the provider, each announced on
-the daemon's `daemons.accept` scope.
-
 Each answers in the wire's own vocabulary (an absence is the empty
 finish, a refusal the frame that says so) so none carries an error type
 of its own. The executors under `provider.endpoints.containers` read
 every ask off the scope, decode it, and answer it on a task of its own
 through these."""
 
-from .acceptor import *  # noqa: F403
 from .answerers import *  # noqa: F403
 from .daemon import *  # noqa: F403
 from .fuse_server import *  # noqa: F403

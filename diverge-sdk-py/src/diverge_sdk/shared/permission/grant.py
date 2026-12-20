@@ -17,7 +17,6 @@ from . import (
     postgres,
     postgres_compartments,
     providers,
-    providers_daemons,
     roles,
     tools,
     tools_templates,
@@ -32,7 +31,6 @@ __all__ = [
     "Tools",
     "ToolsTemplates",
     "Providers",
-    "ProvidersDaemons",
     "Daemons",
     "Accounts",
     "Roles",
@@ -49,7 +47,6 @@ _agents_templates = agents_templates.Permission
 _tools = tools.Permission
 _tools_templates = tools_templates.Permission
 _providers = providers.Permission
-_providers_daemons = providers_daemons.Permission
 _daemons = daemons.Permission
 _accounts = accounts.Permission
 _roles = roles.Permission
@@ -90,13 +87,6 @@ class Providers(Strict):
     """Over the daemon's providers: see `providers.Permission`."""
 
     providers: _providers
-
-
-class ProvidersDaemons(Strict):
-    """Through the daemon's providers, over the daemons connected to
-    them: see `providers_daemons.Permission`."""
-
-    providers_daemons: _providers_daemons
 
 
 class Daemons(Strict):
@@ -160,7 +150,6 @@ Grant = (
     | Tools
     | ToolsTemplates
     | Providers
-    | ProvidersDaemons
     | Daemons
     | Accounts
     | Roles
@@ -177,9 +166,9 @@ tool kinds, by the words their `Within` adds). Externally tagged by the
 kind's name: one object with one member, `{"agents":...}`,
 `{"volumes":...}`, whose value is that kind's `Permission`. Snake case
 on the wire: `"agents"`, `"agents_templates"`, `"tools"`,
-`"tools_templates"`, `"providers"`, `"providers_daemons"`, `"daemons"`,
-`"accounts"`, `"roles"`, `"volumes"`, `"postgres"`,
-`"postgres_compartments"`, `"events"`, `"images"`, `"identities"`: the
-kinds of the daemon's `Grant`, which is made of these."""
+`"tools_templates"`, `"providers"`, `"daemons"`, `"accounts"`,
+`"roles"`, `"volumes"`, `"postgres"`, `"postgres_compartments"`,
+`"events"`, `"images"`, `"identities"`: the kinds of the daemon's
+`Grant`, which is made of these."""
 
 GRANT: TypeAdapter[Grant] = TypeAdapter(Grant)

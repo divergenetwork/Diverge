@@ -32,7 +32,8 @@ class Reach(Strict):
        misread.
 
     It is the `within` of every grant that acts over a provider or
-    through one: `providers`, `providers_daemons` and `images`."""
+    through one: `providers`, over the records, and `images`, over the
+    daemon's Stores on them."""
 
     identities: list[Identity] = Field(default_factory=list[Identity], exclude_if=is_empty)
     """Any one of these providers. Absent when empty, and then any

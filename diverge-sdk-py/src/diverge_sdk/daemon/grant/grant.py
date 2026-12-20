@@ -16,7 +16,6 @@ from . import (
     images,
     postgres_compartments,
     providers,
-    providers_daemons,
     roles,
     tools,
     tools_templates,
@@ -31,7 +30,6 @@ __all__ = [
     "Tools",
     "ToolsTemplates",
     "Providers",
-    "ProvidersDaemons",
     "Daemons",
     "Accounts",
     "Roles",
@@ -48,7 +46,6 @@ _agents_templates = agents_templates.Permission
 _tools = tools.Permission
 _tools_templates = tools_templates.Permission
 _providers = providers.Permission
-_providers_daemons = providers_daemons.Permission
 _daemons = daemons.Permission
 _accounts = accounts.Permission
 _roles = roles.Permission
@@ -89,13 +86,6 @@ class Providers(Strict):
     """Over the daemon's providers: see `providers.Permission`."""
 
     providers: _providers
-
-
-class ProvidersDaemons(Strict):
-    """Through the daemon's providers, over the daemons connected to
-    them: see `providers_daemons.Permission`."""
-
-    providers_daemons: _providers_daemons
 
 
 class Daemons(Strict):
@@ -159,7 +149,6 @@ Grant = (
     | Tools
     | ToolsTemplates
     | Providers
-    | ProvidersDaemons
     | Daemons
     | Accounts
     | Roles

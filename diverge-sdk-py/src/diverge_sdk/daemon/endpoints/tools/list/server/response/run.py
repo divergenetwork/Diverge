@@ -15,6 +15,9 @@ class Run(Model):
     container is down."""
 
     provider: Provider
-    """The provider the container runs on. See `Provider`."""
+    """The provider the container runs on. See `Provider`. For another
+    daemon's tool, which runs on no provider of this daemon's, the
+    identity is that daemon's."""
     id: str
-    """The container's id, as the provider's run answered it."""
+    """The container's id, as the provider's run answered it: empty for
+    another daemon's tool, whose container is that daemon's."""

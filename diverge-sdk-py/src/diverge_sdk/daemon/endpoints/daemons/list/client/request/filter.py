@@ -31,8 +31,8 @@ class Filter(Model):
     creators: list[Creator] = Field(default_factory=list[Creator], exclude_if=is_empty)
     """Added by any one of these."""
     connected: bool | None = Field(default=None, exclude_if=is_none)
-    """Whether this daemon holds a connection to it now: `true`, or none,
-    `false`; absent, either."""
+    """Whether this daemon has a connection open to it now: `true`, its
+    `connections` above `0`; `false`, at `0`; absent, either."""
     all_tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Every one of these among its tags."""
     any_tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)

@@ -10,7 +10,6 @@ from diverge_sdk._model import Model, is_none
 from diverge_sdk.daemon._time import UtcDateTime
 from diverge_sdk.daemon.creator.creator import Creator
 from diverge_sdk.daemon.endpoints.providers.status import Status
-from diverge_sdk.shared.announcement import Announcement
 from diverge_sdk.shared.identity import Identity
 
 from diverge_sdk.daemon.endpoints.providers import direction
@@ -30,17 +29,6 @@ class _Head(Model):
 class _Tail(Model):
     """The members after the direction."""
 
-    announcement: Announcement
-    """Whether the daemon announces itself on it, and with what: see
-    `Announcement`. `true` or a text, the daemon holds its
-    `daemons.announce` open there while connected, by which its
-    `daemons.list` lists the daemon. `false`, it does not."""
-    accept_daemons: bool
-    """Whether the daemon accepts connections from other daemons through it:
-    holds its `daemons.accept` open while connected."""
-    messageable: bool
-    """Whether the daemon listens for messages on it: holds its
-    `daemons.listen` open while connected."""
     enabled: bool
     """Whether the daemon works with it: dials it, or admits it."""
     description: str
@@ -73,11 +61,10 @@ class Outgoing(_Tail, direction.Outgoing, _Head):
 Provider = Annotated[Incoming | Outgoing, Field(discriminator="direction")]
 """One provider the daemon keeps a record of: its identity, the direction
 its connection is made in — its members beside the record's own, under
-`direction` — what the daemon announces itself with there, whether it
-accepts other daemons and hears messages through it, whether it is
-enabled, what it is in the caller's words and its tags, who made the
-record and when, and where the daemon stands with it now — and,
-connected, what the provider answered its `info` and `capacity` asks.
+`direction` — whether it is enabled, what it is in the caller's words
+and its tags, who made the record and when, and where the daemon
+stands with it now — and, connected, what the provider answered its
+`info` and `capacity` asks.
 
 The Rust's `direction` member is flattened (see `Direction`): its tag
 and members lie after `identity`, so a provider is one class per

@@ -6,7 +6,6 @@ from pydantic import Field
 
 from diverge_sdk._model import Strict, is_none
 from diverge_sdk.daemon.endpoints.providers.ip import Ip
-from diverge_sdk.shared.announcement import Announcement
 from diverge_sdk.shared.identity import Identity
 from diverge_sdk.shared.nullable import MISSING, Nullable
 from diverge_sdk.shared.relay import Relay
@@ -22,10 +21,9 @@ class Frame(Strict):
 
     1. **Given replaces, absent leaves.** Every member given replaces what
        the record holds, and every member absent leaves it.
-    2. **Three ways for two.** `announcement` and `ips` are each named
-       three ways: absent leaves the record's, `null` clears it, and a
-       value replaces it. A cleared `announcement` is a daemon that does
-       not announce itself on the provider; cleared `ips` admit any IP.
+    2. **Three ways for `ips`.** `ips` is named three ways: absent
+       leaves the record's, `null` clears it, and a value replaces it.
+       Cleared `ips` admit any IP.
     3. **Not editable.** The record's identity names it and does not
        change. Its direction — incoming or outgoing — and an outgoing
        record's `address` do not change either: a provider reached another
@@ -39,27 +37,14 @@ class Frame(Strict):
     6. **The live connection.** Nothing an edit changes closes the
        provider's connection, except `ips` that no longer admit the live
        connection's source address: that connection is closed then. Every
-       other change is made on the connection as it stands: the daemon
-       cancels and opens the provider's `daemons.announce`,
-       `daemons.accept` and `daemons.listen` to match the record."""
+       other change is the record's alone."""
 
     identity: Identity
     """The provider, by the identity its token establishes."""
-    announcement: Announcement | None = Field(default=None, exclude_if=is_none)
-    """Whether the daemon announces itself on the provider, and with what, in
-    place of the record's: `false`, `true`, or a text — see
-    `Announcement`. Absent, the record's is kept. `false`, the daemon
-    stops announcing itself there."""
     ips: Nullable[list[Ip]] = MISSING
     """The source IPs an incoming provider may dial from, in place of the
     record's: rules 2 and 5. `null`, any IP. Absent (`MISSING`), the
     record's is kept: see `shared.nullable`."""
-    accept_daemons: bool | None = Field(default=None, exclude_if=is_none)
-    """Whether the daemon accepts connections from other daemons through the
-    provider, in place of the record's."""
-    messageable: bool | None = Field(default=None, exclude_if=is_none)
-    """Whether the daemon listens for messages on the provider, in place of
-    the record's."""
     description: str | None = Field(default=None, exclude_if=is_none)
     """The description — the operator's note — in place of the record's."""
     relay: Relay | None = Field(default=None, exclude_if=is_none)

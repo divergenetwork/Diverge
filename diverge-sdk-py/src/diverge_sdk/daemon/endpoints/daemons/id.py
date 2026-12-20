@@ -3,15 +3,12 @@
 from __future__ import annotations
 
 import hashlib
-from typing import TYPE_CHECKING, Annotated, Any, Literal
+from typing import Annotated, Literal
 
 from pydantic import AfterValidator
 
 from diverge_sdk.shared import canonical
 from diverge_sdk.shared.identity import Identity
-
-if TYPE_CHECKING:
-    from .routes import Routes
 
 __all__ = ["DaemonId", "DaemonIdError", "DaemonIdErrorKind", "parse", "to_string", "of"]
 
@@ -75,9 +72,9 @@ daemon's tool, every key,
 reference and attestation, and every list filter and grant names a
 record. On the wire a base62 string, `0-9A-Za-z`, the shortest form,
 one to eleven characters, of a 64-bit value: the first eight bytes,
-big-endian, of the SHA-256 of the record's `daemon`, `identity`,
-`providers`, `ips` and `addresses`. The daemon computes it and answers
-it on an add; this SDK carries it."""
+big-endian, of the SHA-256 `of` states, over the record's `daemon` and
+`identity`. The daemon computes it and answers it on an add; this SDK
+carries it."""
 
 
 def to_string(value: int) -> DaemonId:
@@ -95,43 +92,34 @@ def to_string(value: int) -> DaemonId:
     return "".join(reversed(digits))
 
 
-def of(daemon: Identity, identity: Identity, routes: Routes) -> DaemonId:
-    """The ID of the record reaching `daemon` as `identity` by `routes`.
-    The rules:
+def of(daemon: Identity, identity: Identity) -> DaemonId:
+    """The ID of the record reaching `daemon` as `identity`. The rules:
 
-    1. **What it covers.** `daemon`, `identity`, and the three filters of
-       the record's `Routes` (`providers`, `ips`, `addresses`) and nothing
-       else: no description, no tags, no creator, no time.
-    2. **Absent is empty.** A filter not given hashes as the empty list,
-       as `Routes` treats the two alike: both are no filter.
-    3. **Sorted and deduplicated.** Each filter is a set, not a sequence:
-       `providers` by issuer, then subject; `ips` by their canonical
-       JSON, each CIDR block normalised to its network address first, so
-       `10.0.0.7/24` is `10.0.0.0/24`; `addresses` as strings.
-    4. **The digest.** SHA-256 over the canonical bytes of the normalised
-       five, as one object; the ID is its first eight bytes, big-endian.
-    5. **What it buys.** The ID names the target. A record cannot be
-       changed to reach elsewhere, or as another account, under the same
-       ID (only its description and tags change), so a hop that resolves
-       an ID resolves exactly the record the caller meant, or none."""
-    from diverge_sdk.daemon.endpoints.providers.ip import Cidr
-
-    # Rule 2: absent is empty. Rule 3: each a sorted set.
-    providers = sorted({(provider.issuer, provider.subject) for provider in routes.providers or []})
-    ips: dict[bytes, Any] = {}
-    for ip in routes.ips or []:
-        if isinstance(ip, Cidr):
-            ip = ip.trunc()
-        plain = ip.model_dump(mode="json", by_alias=True)
-        ips.setdefault(canonical.bytes(plain), plain)
-    addresses = sorted({address.encode("utf-8") for address in routes.addresses or []})
-    # Rule 4: the five as one object, canonical, hashed.
-    value = {
+    1. **What it covers.** `daemon` and `identity`, and nothing else: no
+       address, no description, no tags, no creator, no time.
+    2. **The digest.** SHA-256 over the canonical bytes (see
+       `shared.canonical.bytes`) of one object of five members —
+       `daemon`, `identity`, and `providers`, `ips` and `addresses`,
+       each the empty list; the ID is its first eight bytes,
+       big-endian.
+    3. **The three empty lists are hashed as they are.** A record once
+       carried three filters of the routes it might be reached by, and
+       they were hashed here. None has them now. They stay in the
+       digest, empty, so that the ID of two identities is what it was
+       for a record that had no filter: a record made again is the
+       record it was, and whatever named the one names the other.
+    4. **What it buys.** The ID names the target. A record cannot be
+       changed to reach another daemon, or as another account, under
+       the same ID — its description, its address and its tags change
+       — so a hop that resolves an ID resolves exactly the record the
+       caller meant, or none."""
+    # Rules 2 and 3: the five as one object, canonical, hashed.
+    value: dict[str, object] = {
         "daemon": daemon.model_dump(mode="json"),
         "identity": identity.model_dump(mode="json"),
-        "providers": [{"issuer": issuer, "subject": subject} for issuer, subject in providers],
-        "ips": [ips[key] for key in sorted(ips)],
-        "addresses": [address.decode("utf-8") for address in addresses],
+        "providers": [],
+        "ips": [],
+        "addresses": [],
     }
     digest = hashlib.sha256(canonical.bytes(value)).digest()
     return to_string(int.from_bytes(digest[:8], "big"))

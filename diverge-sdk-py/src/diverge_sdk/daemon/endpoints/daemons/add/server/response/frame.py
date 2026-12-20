@@ -22,8 +22,8 @@ class Added(Strict):
 
 
 class Exists(Strict):
-    """A record of this ID — the same remote, the same account, the same
-    routes — is kept already; nothing changed. Tag `1`."""
+    """A record of this ID — the same remote, as the same account — is
+    kept already; nothing changed, its address among it. Tag `1`."""
 
     exists: DaemonId
 

@@ -12,7 +12,9 @@ class Deployed(Provider):
     """The run's container came up on the provider named: the first item
     of every run, before anything the run did (rule 1 of `lifecycle`).
     The provider's members (`Provider`, flattened) lie beside the item's
-    own, and so does what deployed it."""
+    own, and so does what deployed it. For another daemon's tool, which
+    runs on no provider of this daemon's, the identity is that
+    daemon's."""
 
     cause: Cause
     """What deployed the run: the one thing that found its container

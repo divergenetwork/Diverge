@@ -216,10 +216,10 @@ _FILTERS = {
     "postgres_compartments": ("diverge_sdk.daemon.endpoints.postgres.compartments.list.client.request.filter", "compartments"),
 }
 """Each kind's daemon list filter, by module, and the member its list
-names records by. The grants over providers, through them and over
-images reach by `providers.Reach` instead, by `identities`."""
+names records by. The grants over providers and over images reach by
+`providers.Reach` instead, by `identities`."""
 
-_REACHED = {"providers", "providers_daemons", "images"}
+_REACHED = {"providers", "images"}
 
 
 def _filter(kind: str) -> type[BaseModel]:

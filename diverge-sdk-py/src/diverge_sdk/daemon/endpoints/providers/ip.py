@@ -73,7 +73,7 @@ class Cidr(Model):
 
 Ip = Annotated[IpVariant | Cidr, Field(discriminator="type")]
 """A network IP, or a block of them: what an incoming provider may dial
-from, and what a remote daemon's route may be listed at. Tagged by
+from. Tagged by
 `type`: `{"type":"ip","ip":"10.0.0.7"}`, `{"type":"cidr","cidr":"10.0.0.0/24"}`.
 An IP is never a dial target: that is an address, a `host:port` or a
 URL. Each variant's `contains` says whether an IP is it, or in it; an

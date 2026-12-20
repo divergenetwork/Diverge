@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import operator
 from typing import Annotated
 
 from pydantic import Field, TypeAdapter
 
 from diverge_sdk._model import Model, is_empty, is_none
 from diverge_sdk.daemon.endpoints.providers import direction
-from diverge_sdk.shared.announcement import Announcement
 from diverge_sdk.shared.identity import Identity
 from diverge_sdk.shared.relay import Relay
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
@@ -28,15 +26,6 @@ class _Head(Model):
 class _Tail(Model):
     """The members after the direction."""
 
-    announcement: Announcement
-    """Whether the daemon announces itself on the provider, and with what:
-    rule 1. `false`, `true`, or a text."""
-    accept_daemons: bool | None = Field(default=None, exclude_if=is_none)
-    """Whether the daemon accepts connections from other daemons through the
-    provider: rule 2. Absent, `true`."""
-    messageable: bool = Field(default=False, exclude_if=operator.not_)
-    """Whether the daemon listens for messages on the provider: rule 3.
-    Absent, `false`."""
     enabled: bool | None = Field(default=None, exclude_if=is_none)
     """Whether the daemon works with it from now on. Absent, `true`."""
     description: str | None = Field(default=None, exclude_if=is_none)
@@ -61,20 +50,6 @@ class Outgoing(_Tail, direction.Outgoing, _Head):
 Frame = Annotated[Incoming | Outgoing, Field(discriminator="direction")]
 """Ask the daemon to keep a provider's record, and to work with it from
 now on: dial it when it is outgoing, admit it when it is incoming.
-What the daemon holds open on the provider while it is connected is
-three members' word, each independent of the other two:
-
-1. **`announcement`.** Required: see `Announcement`. `true`, or a
-   text, the daemon announces itself on the provider — it holds the
-   provider's `daemons.announce` open, with the text where there is
-   one, and is in its `daemons.list`. `false`, it does not announce
-   itself there, and no other daemon finds it there.
-2. **`accept_daemons`.** `true`, the daemon accepts connections from
-   other daemons through the provider — it holds the provider's
-   `daemons.accept` open. Absent, `true`.
-3. **`messageable`.** `true`, the daemon listens for messages on the
-   provider — it holds the provider's `daemons.listen` open. Absent,
-   `false`.
 
 The Rust's `direction` member is flattened (see `Direction`): its tag
 and members lie after `identity`, so the frame is one class per

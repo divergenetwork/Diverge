@@ -8,7 +8,7 @@ comes back on channel `0`.
 |----------|--------|
 | `agents` | create an agent under a name; get one; delete one; send one a message; list them, narrowed; change one's name, its mounts and the tools its record lists; tag one and untag one; make, get, list, delete, tag and untag the templates agents are made from; download files out of one, upload files into one, transfer files out of one; watch one's container whole |
 | `tools` | make, get, list, delete, tag and untag the templates tools are made from; list the tools agents declare and list, one per template and owner, narrowed, each with the agents that have it and its run; get one; tag one and untag one; serve one to a client or another daemon; watch a running one's container whole; download files out of one, upload files into one, transfer files out of one; run a command in one, open a terminal in one, reach its frontend and its API; read what one's container uses |
-| `providers` | add a provider's record, get one, list them, edit one, delete a disabled one, enable one, disable one, tag one and untag one; list the identities their listings hold, listen for the messages sent to the daemon through them, and send one through them |
+| `providers` | add a provider's record, get one, list them, edit one, delete a disabled one, enable one, disable one, tag one and untag one |
 | `daemons` | record a remote daemon, get one, list them, edit one, delete one, tag one and untag one |
 | `accounts` | create an account - a name, a credential, or both - with its roles; get one; list them, narrowed; delete one; change one; tag one and untag one |
 | `roles` | create a role, a named list of grants; get one; list them, narrowed; delete one; change one; tag one and untag one |
@@ -152,7 +152,7 @@ telling one request from another.
 | `122` | `tools.frontend` |
 | `123` | unused |
 | `124` | `agents.connect` |
-| `125` | `providers.daemons.list` |
+| `125` | unused |
 | `126` | `identities.list` |
 | `127` | `identities.tag` |
 | `128` | `identities.login` |
@@ -170,8 +170,8 @@ telling one request from another.
 | `140` | `providers.disable` |
 | `141` | `providers.tag` |
 | `142` | `providers.untag` |
-| `143` | `providers.daemons.listen` |
-| `144` | `providers.daemons.message` |
+| `143` | unused |
+| `144` | unused |
 | `145` | `images.read` |
 | `146` | unused |
 | `147` | unused |
@@ -222,7 +222,10 @@ took as a record of its own, attached and detached by request, or
 as another daemon's held here: `15` to `17`, `19` to `24`, `62` to
 `64`, `77`, `101`, `102`, `116`, `119`, `121`, `146` to `156`,
 `173`, `179`, `180`, `183` and `184`. A tool is one family now,
-`tools`, and it kept the values its requests had. Every one of them carries the optional
+`tools`, and it kept the values its requests had. `125`, `143`
+and `144` stand empty where a provider's daemons were once listed,
+listened to and sent a message: a daemon dials another itself, and
+nothing is carried between daemons by a provider. Every one of them carries the optional
 member `relay` - see `Relay` - by
 which a daemon serves it on another daemon, as an account it holds
 there, as a conduit; the member is taken out before the request

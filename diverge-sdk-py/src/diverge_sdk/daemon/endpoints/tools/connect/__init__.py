@@ -2,8 +2,8 @@
 scope that daemon's agents reach the tool through, over the daemon
 connection.
 
-A client (another daemon, come through a provider as a client of this
-one, or any other requester the grants reach: an account, an agent's
+A client (another daemon, which dialled this one as an account of
+this one's, or any other requester the grants reach: an account, an agent's
 container or a tool's) names a tool of this daemon, by its template and
 its owner; the daemon starts its container if it does not run, holds it
 while the scope is open, and answers exactly one response, that it is
