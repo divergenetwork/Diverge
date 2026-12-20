@@ -24,12 +24,12 @@ use crate::daemon::endpoints::tools::templates::Shown;
 /// A tool an agent's record lists from another daemon is listed here
 /// as well, its owner that daemon. This daemon knows what its agents'
 /// records say of it and what it routed into it, and nothing of what
-/// it is made from: its `mode`, its `template`, its `run`, its
+/// it is made from but what that daemon told on the connect: its
+/// `template`, its `run`, its
 /// `permissions` and its `exposures` are absent, and it carries no
-/// tags. Its `scope` is what the listing says: `instance` where the
-/// listing names the agent that owns the tool there, `template` where
-/// it names none. It is `deployed` while this daemon's connect to
-/// it is open.
+/// tags. Its `mode` is the one that daemon told, and its `scope` is
+/// `template`. It is `deployed` while a connect this daemon holds to
+/// it, for any agent, is open.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Listed {
