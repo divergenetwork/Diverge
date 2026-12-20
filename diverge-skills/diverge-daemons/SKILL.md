@@ -192,8 +192,10 @@ The record:
   connections on (`14980` unless that daemon was given another). It is not checked when it is given: a
   wrong address is found at the record's first use.
 - **`connections`** is how many connections this daemon has open to the remote now: one for each use
-  under way, `0` while there is none. The list filter's `connected` is `true` for a count above zero and
-  `false` for zero.
+  under way, `0` while there is none. A tool of the remote's that an agent here lists is a use under way
+  for as long as it is listed, so the count stays above zero for as long as any agent here lists one and
+  the remote is reached. The list filter's `connected` is `true` for a count above zero and `false` for
+  zero.
 - Grants: `{"daemons":["add"]}`; `get`, `list`, `edit`, `delete`, `relay` over daemons. `relay` is the one
   grant to **use** a remote daemon: relaying a request, giving an agent a tool on it, FUSE-mounting a
   volume on it, and asking it for images
@@ -213,12 +215,14 @@ The record:
   | Use | The connection lasts |
   |---|---|
   | a relayed request | for that request |
-  | a tool of the remote's that an agent here lists | one connection for each agent that lists it, for as long as that agent's connect to the tool is held: for a lazy tool, while the agent holds it and `idle_seconds` after; for an eager tool, for as long as the agent lists it |
+  | a tool of the remote's that an agent here lists | one connection for each agent that lists it, for as long as the agent lists the tool, whether or not the agent's container runs and whether the tool is lazy or eager. It is dialled when the tool is listed and at every start of this daemon, and dialled again whenever it is lost |
   | an image looked for on the remote (`images read`, a push or a run that searches for an image) | while the remote is asked and taken from |
   | a volume on the remote, mounted over FUSE | for the length of the mount |
 
   Two uses of one record at once are two connections.
-- **Nothing is timed.** A dial waits for as long as the network takes to answer or refuse.
+- **Nothing is timed.** A dial waits for as long as the network takes to answer or refuse. A connection
+  whose other end vanished without closing it is ended by the transport's own keepalive, and what was open
+  on it ends as on a dropped connection.
 - **`edit` of the address** changes where the **next** connection is dialled. Connections open when it
   changes are left as they are.
 - **`delete` closes every connection open to the remote**, and what was running on them ends as on a
@@ -241,8 +245,9 @@ The record:
    admits that identity.
 
 On B, A is an ordinary client connected as that account. Any number of connections are open as one account
-at once: none is refused for another. `accounts disconnect` of that account on B closes them all, A's
-among them.
+at once: none is refused for another. While an agent on A lists a tool of B's, the account shows
+`connected` on B all the while. `accounts disconnect` of that account on B closes them all, A's among
+them; A then dials again for each tool its agents list.
 
 ## 3. `relay`: serving a request on another daemon
 
@@ -333,25 +338,43 @@ What to know:
   grants, then opens the agent's connect to the tool and waits for it, whether the agent's container is
   running or down. The remote starts the tool's container if it is down. A remote that is unreachable, has
   no such tool, or does not allow it makes that entry fail with `{"error":…}`, and the entry is not kept.
-- **If it cannot be reached when the agent starts, the agent's start fails**, as for any tool an agent has.
+  On an agent whose container runs, the add also waits for the remote to hold the tool, and fails the same
+  way if it does not.
 - **One connect per agent and tool.** For each agent that lists the tool, this daemon dials the remote at
   the record's address, a connection for that agent and that tool alone, as the record's account, and opens
-  that daemon's `tools connect` on the tool, stating the agent by its template and index. The remote holds
-  the tool's container up while any connect is open. Two agents here that list one tool are two
-  connections, two callers to the tool and two MCP sessions in it. A connect that is lost or closed takes
-  down nothing of another agent's.
-- **Lazy or eager decides how long a connect is held.** The remote tells the tool's `mode` on the connect.
-  - A **lazy** tool's connect is up exactly while a lazy tool of this daemon's would be held for that
-    agent: the agent is starting, a message is on its way into it, it is active, an exchange is in flight,
-    or a message the tool sent the agent is being answered. It is closed, with its connection,
-    `idle_seconds` after the last of those, and the next use dials again.
-  - An **eager** tool's connect is kept open for as long as the agent lists the tool: from the listing, and
-    from every start of this daemon. It is opened again whenever it is lost.
-- **`deployed` and `active` here.** `deployed` = a connect to the tool is open, for any agent here;
-  `active` = a call is in flight. The tool's run here begins with the first agent's connect and ends when
-  the last one closes.
-- **The tool may message the agent.** Over the connect held for an agent, the tool on the remote can send
-  that agent a chat message or a structured decision, and watch it. This daemon serves it as any message
+  that daemon's `tools connect` on the tool, stating the agent by its template and index. Two agents here
+  that list one tool are two connections, two callers to the tool and two MCP sessions in it. A connect
+  that is lost or closed takes down nothing of another agent's.
+- **Open while it is listed.** The agent's connect stays open for as long as the agent lists the tool,
+  whether or not the agent's container runs. Nothing closes it for being idle. This daemon opens it again
+  when it is lost and at every start of its own; an open that fails, or a connect that ends as soon as it
+  opened, is tried again after five seconds.
+- **An open connect keeps the tool in existence on the remote, and does not keep a lazy tool running.**
+  Opening one starts the tool's container once. After that a lazy tool stops on the remote's own
+  `idle_seconds` with the connect still open, and the connect stays open. So a listed lazy tool runs for a
+  short while at each start of either daemon and after each lost connection.
+- **Held as a tool of this daemon's is.** The tool is held for an agent exactly while that agent would
+  hold a tool of this daemon's: it is starting (from its registration on), a message is on its way into
+  it, or it is active. At those moments this daemon asks the remote, over the agent's connect, to hold the
+  tool; the remote starts the tool if it is down, answers once it runs, and keeps it running until this
+  daemon lets the hold go. Then the tool stops on the remote's idle time. An exchange in flight holds the
+  tool there by itself. If the tool's container ends while it is held, the remote ends the hold and this
+  daemon asks again at once, which starts the tool again; a start that fails there is tried again every
+  five seconds for as long as the agent still holds its tools.
+- **This daemon is not told whether the tool is lazy or eager**, and holds either the same way. The remote
+  keeps an eager tool running for as long as any connect is open on it, so for as long as an agent here
+  lists it and the remote is reached.
+- **The agent's start waits for the remote to hold the tool.** The start of an agent that lists the tool,
+  and a message for such an agent that is already up, wait until the remote answers that the tool runs and
+  is held, as they wait for a tool of this daemon's to be deployed. A remote that cannot be reached, or
+  cannot start the tool, fails the start or the message with that reason.
+- **`deployed` and `active` here.** `deployed` = a connect to the tool is open, for any agent here: for as
+  long as an agent here lists the tool and the remote is reached. It does not say that the tool's
+  container runs on the remote; ask the remote, with a relayed `tools get`. `active` = a call is in
+  flight. The tool's run here begins with the first agent's connect and ends when the last one closes.
+- **The tool may message the agent, at any time the tool itself runs.** The agent's connect is open
+  whether or not the agent's container runs, and over it the tool on the remote can send that agent a chat
+  message or a structured decision, and watch it. This daemon serves it as any message
   for that agent: the same checks of its content, the same place in the agent's order, the same answers,
   and the agent's container is started if it is down. The sender in the agent's log is the tool,
   `{"type":"tool","template":"<id>","owner":{"daemon":{…}}}`. No grant is judged on either daemon: listing
@@ -365,9 +388,9 @@ What to know:
 - **One tool per template id per agent.** The same template is not listed here and on another daemon at
   once, or on two daemons. To move an entry, `replace` its value: the old one is taken and the new one added.
 - **What it has here, and has not.** `tools get` and `tools list` show it with owner `{"daemon":{…}}`,
-  `mode` (`lazy` or `eager`, as the remote told it on the connect), `scope` (always `template`), `created`,
-  `creator`, `agents`, `active`, `last_active`, `deployed`, `last_deployed`. It has no tags, and
-  no `template`, `run`, `permissions` or `exposures` here. `tools tag`, `filetree`,
+  `scope` (always `template`), `created`, `creator`, `agents`, `active`, `last_active`, `deployed`,
+  `last_deployed`. It has no `mode`, no tags, and no `template`, `run`, `permissions` or `exposures`
+  here. `tools tag`, `filetree`,
   `download`, `upload`, `transfer`, `exec`, `terminal`, `frontend`, `api`, `memory-usage`, `disk-usage` and
   `tools connect` do not work on it here; relay them to the daemon that runs it instead, naming the tool as
   that daemon does.
@@ -380,7 +403,7 @@ Grants needed:
 |---|---|---|
 | This daemon | the caller of the `agents edit` that adds it | one attach grant reaching both the tool and the agent, `{"tools_templates":{"actions":["attach"],"within":"any","agents":…}}` or with `"within":{"ids":["<tool template id>"]}`; **and** `relay` over the daemons record. A `within` of tags, creators or dates reaches no tool of another daemon |
 | This daemon | the caller of the `agents edit` that takes it | the same with `detach` (no `relay` needed) |
-| Remote daemon | the account the record names | `{"tools":{"actions":["connect"],"within":…}}` reaching the tool; for a `route`, `relay` over each further record on each hop |
+| Remote daemon | the account the record names | `{"tools":{"actions":["connect"],"within":…}}` reaching the tool; for a `route`, `relay` over each further record on each hop. It is judged when a connect opens: at the listing, and each time this daemon opens the connect again. Taking it away does not close a connect that is open |
 | Either daemon | the tool, messaging an agent that lists it over that agent's connect | none: the listing allows it |
 
 ## 5. Mounting a volume that is on another daemon
@@ -467,7 +490,7 @@ diverge run agents message '{"agent":{"name":"echo"},"type":"chat","content":[{"
 diverge run logs '{"of":{"type":"agent","name":"echo"}}'                               # the agent's side
 diverge run logs '{"of":{"type":"tool","template":"'$TPL'","owner":{"daemon":{"daemon":"'$ID_B'"}}}}'    # every call A routed into B's tool
 diverge run tools get '{"tool":{"template":"'$TPL'","owner":{"daemon":{"daemon":"'$ID_B'"}}},"arguments":false}' --jq '.found | {deployed, active, last_deployed}'
-diverge run daemons get '{"id":"'$ID_B'"}' --jq '.found.connections'  # 1 while "echo"'s connect to B's tool is open
+diverge run daemons get '{"id":"'$ID_B'"}' --jq '.found.connections'  # 1 for as long as "echo" lists B's tool and B is reached
 diverge run logs '{"of":{"type":"tool","template":"'$TPL'","owner":"template"},"relay":["'$ID_B'"]}'   # B's own log of the tool
 ```
 
@@ -490,19 +513,21 @@ Template and tool bodies are covered in `diverge-tools`; image digests in `diver
 | Relayed request answers `{"error":…}` | No record of that ID; the record's address is empty or wrong, or nothing answers there (B down, or not reachable from A's host); the daemon that answers there is not the record's `daemon`; B has no **account** for the identity presented and it is not one of B's administrators; the identity is not signed in on A's host. The error says which: no address, could not be dialled, or the handshake did not complete. |
 | Relayed request answers `"forbidden"` | Caller lacks `relay` over the record on A, or the account on B lacks the grant for the request itself. |
 | A relayed request does not answer | Nothing answers at the address and nothing refuses the connection (a firewall that drops it, for example). The daemon sets no deadline on a dial and waits until the network gives up: end the command, or run it with `--timeout`, and fix the address or the network. |
-| `daemons get` shows `connections` at `0` | No use of the record is under way. A connection lasts only as long as its use: `0` between uses is the normal state and says nothing about reachability. Test that with a relayed `info`. |
-| An agent's start fails naming a tool on another daemon; or adding it answers `partly_edited` with `{"error":…}` | No agent on B has a tool of that template (a connect makes none); the tool there is one agent's own (its image says `"scope":"instance"`), which no other daemon reaches; B's account lacks `connect` over that tool; B could not be dialled at the record's address. Check with a relayed `tools get`. |
-| A tool on B that messages A's agent is answered `"not_connected"` | A holds no connect to that tool for that agent at that moment: the tool is lazy and the agent's connect was closed after `idle_seconds` without use, the agent lists the tool no more, or the only connect open was made by hand. A tool that must reach its agents at any time is one whose image says `"mode":"eager"`. |
+| `daemons get` shows `connections` at `0` | No connection to the remote is open. Where no agent here lists a tool on that daemon and no volume on it is mounted, that is the state between relayed requests and says nothing about reachability: test that with a relayed `info`. Where an agent here lists a tool on that daemon, `0` means its connect is down: the remote is not reached, and this daemon dials it again five seconds after each attempt that fails. |
+| An agent's start, or a message to it, fails naming a tool on another daemon; or adding it answers `partly_edited` with `{"error":…}` | No agent on B has a tool of that template (a connect makes none); the tool there is one agent's own (its image says `"scope":"instance"`), which no other daemon reaches; B's account lacks `connect` over that tool; B could not be dialled at the record's address; B could not start the tool's container, which the start and the message wait for. Check with a relayed `tools get`. |
+| Another daemon's tool shows `deployed` here and is not running on B | Nothing is wrong. `deployed` here means the agent's connect is open. A lazy tool stops on B when it is idle, with the connect open, and B starts it again for the agent's next start, message or call. |
+| A tool on B that messages A's agent is answered `"not_connected"` | A holds no connect to that tool for that agent at that moment: the connect is down (A cannot reach B, or A is still opening it again after a lost connection or a start of either daemon), the agent lists the tool no more, or the only connect open was made by hand. Whether the tool is lazy or eager makes no difference. |
 | `daemons delete` answers `in_use` | An agent's `tools` lists a tool on that daemon, or an agent's or a template's FUSE mount names the record. |
 | A run ends `undeployed` with reason `mount_lost` | A FUSE mount's serve ended under the running container: the connection to the volume's daemon ended at some hop, or the volume's provider went. Make the daemon reachable again and message again. |
 | A container with a remote FUSE mount fails at start | The account on the remote lacks `fuse_serve` over the volume; wrong provider or volume name there; the volume is in another mode; the remote could not be dialled. Read the start error in the log. |
-| Tools and mounts on a remote ended at once | Its record was deleted: a delete closes every connection open to the remote. Or the account was disconnected, edited or deleted on the remote. |
+| Tools and mounts on a remote ended at once | Its record was deleted: a delete closes every connection open to the remote. Or the account was disconnected, edited or deleted on the remote. This daemon opens the connect of every tool an agent still lists again by itself, and the remote admits and judges it as the account then stands. |
 
 ## Not verified
 
 - **Daemon-to-daemon has never been run live**: one daemon dialling another, `relay` (single or multi-hop),
-  another daemon's tool on an agent (listing it, calls, logs, a lazy tool's connect closing when idle, an
-  eager tool's kept open, the tool messaging the agent), `route` on such an entry, and FUSE mounts of
+  another daemon's tool on an agent (listing it, calls, logs, the connect kept open while the tool is
+  listed and opened again when lost, the hold asked for while the agent holds its tools, a lazy tool
+  stopping with the connect open, the tool messaging the agent), `route` on such an entry, and FUSE mounts of
   a volume on another daemon (`volumes fuse_serve`). Everything in
   sections 2 to 6 is from the SDK, the daemon source and the CLI schemas. Expect debugging.
 - Incoming-direction providers have not been run live either.

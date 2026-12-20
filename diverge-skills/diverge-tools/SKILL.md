@@ -163,23 +163,38 @@ These two members and no others: the entry names no agent on the other daemon.
   tool's container if it is down. A tool that cannot be reached (the other daemon does not answer at its
   record's address, or does not admit this daemon's account), is not there, or is not allowed fails the
   entry with `{"error":…}`, and the entry is not kept.
-- **How long an agent's connect is held** follows the tool's `mode`, which the other daemon tells on the
-  connect:
-  - `lazy`: up exactly while a lazy tool of this daemon's would be held for that agent (the agent is
-    starting, has a message on its way, or is active; an exchange is in flight; a message the tool sent
-    the agent is being answered), and closed `idle_seconds` after the last of those, or after the listing
-    where nothing held it. The next use opens it again.
-  - `eager`: kept open for as long as the agent lists the tool, from the listing on and from every start
-    of this daemon, and opened again whenever it is lost.
-- **The tool may message the agent.** Over the connect held for an agent, the tool can send that agent a
-  chat message or a structured decision and watch it, which starts the agent if it is down. No grant is
-  asked for it on either daemon: listing the tool on the agent is what allows it.
-- It shows in `tools get` and `tools list` here with owner `{"daemon":{…}}`, the `mode` the other daemon
-  told, and `scope` `"template"`. `deployed` means a connect this daemon holds to it, for any agent, is
-  open. It has a log here. It has no tags, no `template`, `run`, `permissions` or `exposures` here, and
-  none of the container leaves work on it (files, `exec`, `terminal`, `frontend`, `api`, usage): the
-  container is the other daemon's.
-- If it cannot be reached when an agent that lists it starts, the agent's start fails, as for any tool.
+- **The connect stays open for as long as the agent lists the tool**, whether or not the agent's container
+  runs, and whether the tool is lazy or eager. Nothing closes it for being idle. This daemon opens it
+  again when it is lost, and at every start of its own; an open that fails, or a connect that ends as soon
+  as it opened, is tried again after five seconds.
+- **An open connect does not keep a lazy tool running.** Opening one starts the tool once; after that the
+  tool stops on the other daemon's own `idle_seconds` with the connect still open. So a listed lazy tool
+  runs for a short while at each start of either daemon and after each lost connection, and stops again.
+- **The tool is held exactly while a tool of this daemon's would be held for that agent**: the agent is
+  starting (from its registration on), has a message on its way, or is active. At those moments this
+  daemon asks the other daemon, over the agent's connect, to hold the tool, and the other daemon starts
+  the tool if it is down. When they are over this daemon lets the hold go, and the tool stops on the other
+  daemon's idle time. An exchange in flight holds the tool there by itself. If the tool's container ends
+  while it is held, this daemon asks again at once, which starts it again; a start that fails there is
+  tried again every five seconds for as long as the agent still holds its tools.
+- **This daemon is not told the tool's `mode`**, and holds a lazy tool and an eager one the same way. An
+  eager tool is kept running by its own daemon for as long as any connect is open on it: so for as long as
+  an agent here lists it and the other daemon is reached.
+- **An agent's start waits for the tool to be held.** The start of an agent that lists it, and a message
+  for such an agent that is already up, wait for the other daemon to answer that the tool runs and is
+  held, as they wait for a tool of this daemon's to be deployed. If the other daemon cannot be reached or
+  cannot start the tool, the start or the message fails with that reason. Listing the tool on an agent
+  whose container runs waits the same way, and the entry fails if the tool is not held.
+- **The tool may message the agent at any time the tool itself runs**, whether or not the agent's container
+  does: the agent's connect is open all the while. Over it the tool can send that agent a chat message or
+  a structured decision and watch it, which starts the agent if it is down. No grant is asked for it on
+  either daemon: listing the tool on the agent is what allows it.
+- It shows in `tools get` and `tools list` here with owner `{"daemon":{…}}` and `scope` `"template"`. It
+  has no `mode` here. `deployed` means a connect this daemon holds to it, for any agent, is open: that is
+  for as long as an agent here lists it and the other daemon is reached, and it does not say that the
+  tool's container runs there. It has a log here. It has no tags, no `template`, `run`, `permissions` or
+  `exposures` here, and none of the container leaves work on it (files, `exec`, `terminal`, `frontend`,
+  `api`, usage): the container is the other daemon's.
 - Grants: the attach grant must reach it by `"within":"any"` or by a filter naming only its id in `ids`, and
   you also need `relay` over the daemon's record. The account this daemon uses there needs `connect` over
   the tool. See `diverge-access` and `diverge-daemons`.
@@ -260,7 +275,7 @@ taken from its arguments; its `DIVERGE.md` says. One entry of the list:
 | `lazy`, `scope: "instance"` | agent | that agent | deployed when the agent's container starts, or by the first thing that uses it; undeployed when idle |
 | `lazy`, `scope: "template"` | tool template | `"template"` | one container for every agent that has it; the same |
 | `eager`, `scope: "instance"` | agent | that agent | held up as well for as long as the agent has it |
-| `eager`, `scope: "template"` | tool template | `"template"` | one for every agent that has it; held up as well while any has it |
+| `eager`, `scope: "template"` | tool template | `"template"` | one for every agent that has it; held up as well while any has it or a `tools connect` scope is open on it |
 
 **A tool exists while any of these holds:**
 
@@ -284,22 +299,33 @@ holding it lets go. What **holds** a tool:
    or is **active**. A deployed agent that is none of the three holds nothing. An agent's start deploys
    every tool it has, all together, and **fails if any one cannot be deployed**; a message for an agent that
    is already up first brings back any that went down, and fails if one cannot be brought back.
-2. An MCP exchange in flight into it: a call, a read, a tools list or a resources list.
-3. An open `tools connect` scope, with or without an exchange in flight.
+2. An MCP exchange in flight into it: a call, a read, a tools list or a resources list, from an agent's
+   container, as an agent, or on a `tools connect` scope.
+3. A **hold** asked for on a `tools connect` scope, from its answer until it is cancelled, the scope ends,
+   or the tool's container ends under it. Another daemon asks for one for an agent of its own that lists
+   the tool, at exactly the moments of rule 1. The open scope itself holds no lazy tool.
 4. A `filetree` watch, a `download`, an `upload` or a `transfer` in progress.
 5. An `exec` in progress, or an open `terminal`.
 6. A `frontend` or an `api` request in progress.
 7. Any scope the tool's own program has open on its daemon connection, an endless stream included. A tool
    that wants to go idle closes its streams.
-8. `eager` only: any agent that has it, running or not.
+8. `eager` only: any agent that has it, running or not, or any `tools connect` scope open on it.
 
-Rules 2 to 6 also deploy a tool that is not running. None of the eight makes a tool **active**: a tool is
-active only while a tool call or a resource read it was asked is unanswered. Every hold ending starts the
-idle countdown from that moment.
+Rules 2 to 6 also deploy a tool that is not running, and so does opening a `tools connect` scope, which
+holds nothing once it is open. None of the eight makes a tool **active**: a tool is active only while a
+tool call or a resource read it was asked is unanswered. Every hold ending starts the idle countdown from
+that moment. A stream of the tool's notifications is no hold and deploys nothing: it ends with the tool's
+container.
+
+**A held tool that goes down comes back.** A tool whose container ends without being asked to (it exited,
+its provider was lost) while rule 1 or rule 3 holds it is started again at once, its log's `deployed`
+saying `restart`. A start that fails is tried again every five seconds, until the tool is up or neither
+rule holds it: a tool nothing holds is meant to be down, and is left down. An `eager` tool is started
+again the same way for as long as rule 8 holds.
 
 - `eager`: started when the first agent comes to have it, started again if its container ends while an
-  agent has it, and started at daemon boot. An image says this when its tool holds live state between calls
-  (open sockets, timers).
+  agent has it or a `tools connect` scope is open on it, and started at daemon boot. An image says this
+  when its tool holds live state between calls (open sockets, timers).
 - An `instance` tool has its own idle time. It can go down while its agent's container is up and idle, and
   the next message for the agent brings it back before it is delivered.
 - An `instance` tool that mounts its agent's files needs the agent's container: deploying it starts that
@@ -378,8 +404,20 @@ diverge run tools connect read-resource --uri '<uri>' "$T"
 - Never another daemon's tool (`"not_found"`).
 - **It never makes a tool.** A template no agent has answers `"not_found"`, whether or not the template
   exists.
-- Starts the tool's container if it is down and holds it while the scope is open. While open it also keeps
-  the tool in existence: a tool whose last agent stops having it is deleted when the last connect ends.
+- **Each command is one exchange, and starts the tool's container if it is down.** The tool is held
+  while the exchange is in flight and for no more than that: the command keeps no tool running, and a
+  lazy tool that nothing else holds is undeployed `idle_seconds` after it.
+- **An open scope is not a hold.** A scope stays open across the tool's runs: a lazy tool stops when it is
+  idle with the scope still open, and the next list, call or read on the scope starts it again. What keeps
+  a lazy tool running over a scope is a **hold** asked for on it. A hold is answered once the tool runs,
+  the tool started for it if it was down, and lasts until whoever asked cancels it, the scope ends, or the
+  tool's container ends under it; whoever still wants the tool held then asks again, which starts it. A
+  daemon asks for one over the connect of an agent of its own, while that agent holds its tools. **The CLI
+  carries no hold.**
+- An **eager** tool is kept running for as long as any scope is open on it, as by an agent that has it. A
+  hold on it is answered and kept, and changes nothing.
+- While a scope is open it keeps the tool in existence: a tool whose last agent stops having it is deleted
+  when the last connect ends.
 - Prints the MCP result's JSON; `--cursor` pages the two lists. Cannot be opened → `"not_found"`,
   `"forbidden"`, `{"error":…}`.
 - Names here are the tool's own (`send_message`), not the prefixed names an agent sees.
@@ -394,7 +432,8 @@ diverge run tools connect read-resource --uri '<uri>' "$T"
   message: the tool is answered `"not_connected"`. Only an account's connect states one; an agent's or a
   tool's container that states one is answered `{"error":…}`.
 - The wire's fifth exchange, the notifications stream, is not carried by the CLI. Notifications a tool sent
-  are in its log.
+  are in its log. A stream of notifications starts no tool and keeps none running: it ends when the tool's
+  container does, and is opened again once the tool is up.
 - Needs the `connect` grant over the tool.
 
 ## Tool logs
@@ -639,8 +678,10 @@ Which shape for which need:
 
 - A tool template alone does nothing: no tool exists until an agent declares it or lists it.
 - There is no way to keep a tool, or its `instance` data, without an agent having it. Take a tool from its
-  last agent and it is gone, with its `instance` database. Only a `scope: "template"` tool is kept by a
-  connect open on it, and such a tool has no `instance` database.
+  last agent and it is gone, with its `instance` database. Only a `scope: "template"` tool is kept in
+  existence by a connect open on it, and such a tool has no `instance` database.
+- A connect open on a tool keeps it in existence, not running. It keeps only an eager tool running; a lazy
+  tool stops when idle with the connect open. A `tools connect` command keeps nothing running at all.
 - **A tool's MCP server must name itself.** A server with no `serverInfo.name` fails the tool's start.
 - The names an agent's prompt relies on are `<the tool server's name>_<tool>`. They do not come from the
   template's id, and not from anything you name on the daemon.
@@ -669,7 +710,8 @@ Which shape for which need:
 - `tools terminal`, `frontend`, `api` and the container leaves were not run live while writing this;
   behaviour is from the CLI, SDK and daemon source.
 - Giving an agent another daemon's tool was not run live between two daemons, and neither was a tool
-  messaging another daemon's agent over the connect held for it.
+  messaging another daemon's agent over the connect held for it, a hold asked for on a connect, or a lazy
+  tool stopping with a connect open on it.
 
 ## When this task is done
 

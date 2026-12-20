@@ -53,9 +53,9 @@ one agent's own (`scope: "instance"`: reach those with `agents connect`), and fo
 A tool's list item: `id` (its template's), `owner`, `mode`, `scope`, `created`, `creator`, `tags`,
 `template`, `agents` (each `{"agent":{template,index,name},"declared":"<time>"?,"listed":<bool>}`), `active`,
 `last_active`, `deployed`, `last_deployed`, `run` (`{provider, id}` while its container is up),
-`permissions`, `exposures`. Another daemon's tool has no `template`, `run`, `permissions`, `exposures` or
-`tags`; its `mode` is the one its daemon told on the connect, its `scope` is always `"template"`, and it is
-`deployed` while a connect this daemon holds to it, for any agent, is open.
+`permissions`, `exposures`. Another daemon's tool has no `mode`, `template`, `run`, `permissions`,
+`exposures` or `tags`; its `scope` is always `"template"`, and it is `deployed` while a connect this daemon
+holds to it, for any agent, is open: for as long as an agent here lists it and the other daemon is reached.
 
 List filter: `tools`, `ids`, `owners`, `creators`, `modes`, `scopes`, `declared` (bool), `listed` (bool),
 `agents` (agent names; had by every one), `in_use` (bool), `all_tags`, `any_tags`, `created_from`,
@@ -72,7 +72,7 @@ daemon's tool is never one.
 | change | body | answers |
 |---|---|---|
 | list a tool of this daemon | `{"agent":<agent>,"patch":[{"op":"add","path":"/tools/<tool template id>","value":{}}]}` | `"edited"`, `{"partly_edited":{"failed":[…]}}`, `"not_found"` (no such agent) |
-| list another daemon's tool | the same, with `"value":{"daemon":"<daemon record id>","route":[…]?}`. The agent's connect to it is opened at once, running or not | the same |
+| list another daemon's tool | the same, with `"value":{"daemon":"<daemon record id>","route":[…]?}`. The agent's connect to it is opened at once, running or not, and stays open for as long as the agent lists the tool | the same |
 | take a tool | `{"agent":<agent>,"patch":[{"op":"remove","path":"/tools/<tool template id>"}]}` | the same |
 
 Each entry of `failed` is `{"template":"<id>","reason":<reason>}`:
@@ -82,7 +82,7 @@ Each entry of `failed` is `{"template":"<id>","reason":<reason>}`:
 | `"active"` | taking: this agent has a call or a read into that tool unanswered |
 | `"forbidden"` | no one grant reaches both the template and the agent (or, for another daemon's tool, no `relay` over the daemon's record) |
 | `"not_found"` | adding: no tool template has that id; or the daemon named is no record here |
-| `{"error":…}` | the tool could not be made or deployed, or another daemon's tool could not be connected to (not reachable, not there, not allowed); nothing of that entry was kept |
+| `{"error":…}` | the tool could not be made or deployed, or another daemon's tool could not be connected to (not reachable, not there, not allowed) or, on an agent whose container runs, could not be held by its daemon; nothing of that entry was kept |
 
 `"partly_edited"` says the rest of the request was made. A patch that also changes the agent's name,
 provider or mounts has that part judged first: if it is refused (`"forbidden"`, `"active"`, `"in_use"`,
@@ -93,12 +93,14 @@ provider or mounts has that part judged first: if it is refused (`"forbidden"`, 
 | trigger | what it does to the tool's container |
 |---|---|
 | `tools templates create` | nothing |
-| an agent comes to have it (declared, or listed by `agents edit`) | `lazy`: nothing, unless the agent's container is running, when it is deployed before the agent is served it. `eager`: deployed, and held while any agent has it |
+| an agent comes to have it (declared, or listed by `agents edit`) | `lazy`: nothing, unless the agent's container is running, when it is deployed before the agent is served it. `eager`: deployed, and held while any agent has it or a `tools connect` scope is open on it |
 | an agent that has it starts | deployed, with every other tool that agent has; held while the agent is starting. A tool that cannot be deployed fails that agent's start |
 | a message is on its way into an agent that has it | brought back if it had gone down (failing the message if it cannot be); held until the agent is active |
 | an agent that has it is active | held |
-| an MCP exchange into it | deployed; held while in flight |
-| `tools connect` | deployed; held while the scope is open |
+| an MCP exchange into it, a `tools connect` command among them | deployed; held while in flight |
+| a `tools connect` scope opening | deployed, as a use. The open scope holds nothing of a `lazy` tool, and holds an `eager` one for as long as it is open |
+| a hold asked for on a `tools connect` scope (another daemon's, for an agent of its own that is starting, has a message on its way or is active; the CLI carries none) | deployed; held until the hold is cancelled, the scope ends, or the container ends |
+| a stream of the tool's notifications | nothing: it deploys nothing and holds nothing |
 | `exec`, `terminal`, `frontend`, `api` | deployed; held while it runs |
 | `memory-usage`, `disk-usage` | nothing: one not running answers `"not_deployed"` |
 | `filetree`, `download`, `upload`, `transfer` | deployed; held while in progress |

@@ -138,14 +138,26 @@ its own daemon, as it puts any request, with `account` the caller's `identity` a
 - **It takes no permission.** The program declares no grant for it and none is judged on either daemon:
   the agent's record listing the tool is what allows it.
 - **`agent` is by template and index.** With `account`, a name is `{"error":…}`.
-- **`"not_connected"`**: no connect is held on this tool for that account's agent. None is open, or the
-  one open was made by hand and takes no message. Nothing was sent to anyone.
+- **`"not_connected"`**: no connect is held on this tool for that account's agent. The agent's daemon is
+  not connected at that moment (it cannot reach this daemon, or it is still opening its connect again
+  after a lost connection or a start of either daemon), the agent lists the tool no more, or the one open
+  was made by hand and takes no message. Nothing was sent to anyone.
 - **`"forbidden"`**: a request that names `account` and does not come from a tool's own container.
-- **It works only over a connect a daemon holds for an agent.** For a lazy tool that connect is open while
-  the agent uses the tool and for that daemon's idle time after, so a message sent later is
-  `"not_connected"`. An image that must reach its agents at any time says `"mode":"eager"`: the agent's
-  daemon then keeps each agent's connect open for as long as the agent lists the tool, and opens it again
-  when it is lost.
+- **It works whenever the tool itself is running.** The agent's daemon keeps that agent's connect open for
+  as long as the agent lists the tool, whether or not the agent's container runs and whatever the image's
+  `mode`, and opens it again when it is lost. What the image's `mode` decides is when the tool's own
+  container runs, and so when it can send:
+  - `"mode":"lazy"`: the container runs only while something holds or uses it, and is stopped the
+    daemon's idle time after the last of that. Among what holds it: an agent that has the tool is starting,
+    has a message on its way or is active (another daemon's agent holds it the same way, through its
+    daemon); a list, a call or a read in flight; a scope its own program has open on the daemon, a watched
+    message among them. A lazy tool can send only while it runs.
+  - `"mode":"eager"`: the container runs for as long as any agent has the tool or any connect is open on
+    it, so for as long as another daemon's agent lists it and that daemon is connected. An image that must
+    reach its agents at any time says `"mode":"eager"`.
+- **An open connect does not keep a lazy tool running, and neither do notifications.** Another daemon's
+  connect stays open while the tool is stopped. Whoever reads the tool's notifications holds nothing by
+  reading them: that stream starts no tool, and ends when the container does.
 - If the connect ends before the outcome is known, the answer is `{"error":…}`, and the message may have
   reached the agent all the same. Nothing takes a message back.
 - An agent of the tool's own daemon calls as `kind: agent` and is messaged without `account`, under a
@@ -176,6 +188,11 @@ What it does, each MCP tool it serves, which arguments carry a credential, and h
 
 - A tool's members: `type`, `name`, `description`, `schema`, `memory`, `disk`, `mode` (`lazy` or `eager`),
   `scope` (`instance` or `template`), and optionally `frontend` and `api`.
+- **A tool's `mode` says when its container runs.** `lazy`: only while something holds or uses it, and it
+  is stopped the daemon's idle time after the last of that. `eager`: for as long as any agent has the tool
+  or any `tools connect` scope is open on it. An open `tools connect` scope does not keep a lazy tool
+  running, and a stream of its notifications does not either. A program that keeps state in memory between
+  calls, or must send when nobody is calling it, says `eager`. Every hold is listed in `diverge-tools`.
 - An agent's: `type` (`"agent"`), `name`, `description`, `schema`, `memory`, `disk`, `mode`, and at least
   one of `chat` and `structured_decisions` as an object. No `scope`, `frontend` or `api`.
 - Any member that is not one of its type's is an error, and an image with an invalid document cannot be
@@ -331,7 +348,8 @@ diverge run logs "{\"of\":{\"type\":\"tool\",\"template\":\"$TPL\",\"owner\":{\"
 
 - **`tools connect` calls the tool as you, a client**, by the tool's own unprefixed names, and only where
   your `DIVERGE.md` says `"scope":"template"`:
-  `diverge run tools connect call-tool --name hello --arguments '{}' "{\"template\":\"$TPL\"}"`. A tool
+  `diverge run tools connect call-tool --name hello --arguments '{}' "{\"template\":\"$TPL\"}"`. Each
+  such command starts the tool if it is down and keeps nothing running after its one exchange. A tool
   whose scope is `instance` answers `"not_found"` there. That one, a tool that serves agents only, and a
   tool that answers by who the calling agent is, are called as an agent, as above.
 - **The prefix is your server's name.** If `list-tools` shows another prefix than you expect, it is what

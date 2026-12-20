@@ -148,6 +148,11 @@ another daemon connected for one of its agents) or
 `{"kind":"tool","tool":{"kind":"tool","image":…,"template":…,"owner":…},"scope":…}`. `tools/list` and
 `resources/list` are not logged.
 
+For another daemon's tool that an agent here lists, `deployed` and `undeployed` tell of this daemon's
+connects to it, not of its container: it is `deployed` for as long as an agent here lists it and the other
+daemon is reached. Whether its container runs is in the other daemon's log of the tool, read through a
+relay.
+
 ### What a command log holds
 
 One entry type, `command`: `path` (`agents/message`, `roles/create`, `logs`), `request` (the body as

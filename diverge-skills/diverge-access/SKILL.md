@@ -43,6 +43,9 @@ Every body may also carry `relay` (see the `diverge-daemons` skill).
    next request.
 6. **Every request is judged fresh**: the account's roles are read inside the request, so a role edited or
    an account's roles changed applies at once. Editing or deleting an account also closes its connections.
+   A request that stays open is judged once, as it opens. A `tools connect` that another daemon holds open
+   for an agent of its own, for as long as that agent lists the tool, is one: a `connect` grant taken away
+   does not close it, and refuses the next one opened.
 
 ## Grants: the four shapes
 

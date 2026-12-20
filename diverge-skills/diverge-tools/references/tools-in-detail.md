@@ -46,7 +46,8 @@ with `"extra_memory":134217728` its container's memory limit is the sum of the i
 
 There is no `type`, no name and no description, and there is no `mode` and no `scope`: the tool image's own
 `DIVERGE.md` states those two (`"mode"`: `"lazy"`, or `"eager"`, held up as well while any agent has the
-tool; `"scope"`: `"instance"` or `"template"`, whose the tool is and so how far its container is shared).
+tool or a `tools connect` scope is open on it; `"scope"`: `"instance"` or `"template"`, whose the tool is
+and so how far its container is shared).
 Read them with `diverge run images read --info`. The **id** is the lowercase hex SHA-256 of the template's
 canonical JSON: compact, keys sorted at every depth, absent members omitted, image references dropped, the
 provider, every mount and every exposure included. Declaring the same template twice in one registration is
@@ -69,12 +70,13 @@ FUSE serve ends the tool's run (`mount_lost`).
 | `lazy` + `instance` | agent | `{"agent":{"template":…,"index":…}}` | when the agent's container starts, or by the first thing that uses it |
 | `lazy` + `template` | tool template | `"template"` | when an agent that has it starts, or by the first thing that uses it; one container for every agent that has it |
 | `eager` + `instance` | agent | `{"agent":{…}}` | when that agent comes to have it; held while it does |
-| `eager` + `template` | tool template | `"template"` | when the first agent comes to have it; held while any does |
+| `eager` + `template` | tool template | `"template"` | when the first agent comes to have it; held while any does, or while a `tools connect` scope is open on it |
 
 A third owner, `{"daemon":{"daemon":"<daemon record id>","route":[…]}}` (`route` optional), is another
-daemon's tool that an agent here lists. Its `mode` is the one that daemon told when this daemon connected
-to it, and its `scope` is always `"template"`: only a tool that is nobody's in particular there is listed
-from another daemon, so the owner names no agent there.
+daemon's tool that an agent here lists. It has no `mode` here: how that daemon keeps the tool running is
+that daemon's to know, and this daemon holds the tool the same way whichever it is. Its `scope` is always
+`"template"`: only a tool that is nobody's in particular there is listed from another daemon, so the owner
+names no agent there.
 
 What a tool keeps in Postgres does not follow its scope. Its program dials the port of a database, as every
 container does (see `postgres` in `diverge-storage`):
@@ -90,8 +92,13 @@ container does (see `postgres` in `diverge-storage`):
   agent declare it no more. The agent's container stopping changes nothing: an eager tool stays up between
   its agents' runs.
 - Every tool is undeployed `idle_seconds` after nothing holds it, by the one list of holds in the skill's
-  `SKILL.md`. An agent merely having it holds an eager tool and no other. An eager tool whose container ends
-  is started again while any agent has it, and at every daemon start.
+  `SKILL.md`. An agent merely having it holds an eager tool and no other, and so does a `tools connect`
+  scope merely being open on it. An eager tool whose container ends is started again while any agent has
+  it or any such scope is open on it, and at every daemon start while an agent has it.
+- Another daemon's tool is held from here as a tool of this daemon's is: while an agent that lists it is
+  starting, has a message on its way, or is active, this daemon asks the other daemon to hold it, over
+  that agent's connect, and lets the hold go after. The tool then stops on the other daemon's
+  `idle_seconds`, with the connect still open.
 - An `instance` tool can go down while its agent's container is up and idle; the next message for
   the agent brings it back before it is delivered. One that mounts its agent's files holds that container
   up while it is up, and goes down with it.
@@ -111,13 +118,13 @@ answers `"forbidden"`, and a `list` answers `"forbidden"` unless the grant reach
 |---|---|
 | `id` | the tool template's id |
 | `owner` | as above |
-| `mode`, `scope` | what the tool image's document says: `"lazy"` or `"eager"`, and `"instance"` or `"template"`. Members of the item itself, not of its `template`. Another daemon's tool has the `mode` its daemon told on the connect, and its `scope` is always `"template"` |
+| `mode`, `scope` | what the tool image's document says: `"lazy"` or `"eager"`, and `"instance"` or `"template"`. Members of the item itself, not of its `template`. Another daemon's tool has no `mode`, and its `scope` is always `"template"` |
 | `created`, `creator` | when the tool was made, and who made it: the agent whose registration first declared the template under this owner, or whoever's edit first listed it |
 | `tags` | the tool's own tags (not the template's, not in the hash); absent when none |
 | `template` | the template; its `arguments` only when the request said `"arguments": true`. Absent for another daemon's tool |
 | `agents` | the agents that have it now, each `{"agent":{template,index,name},"declared":"<time>","listed":<bool>}`. `declared` is when the agent's registration last declared it, absent where its image does not. Absent when no agent has it (a tool only a connect keeps) |
 | `active`, `last_active` | a call or read in flight; when that last changed |
-| `deployed`, `last_deployed` | container up; when that last changed. For another daemon's tool: a connect this daemon holds to it, for any agent, is open |
+| `deployed`, `last_deployed` | container up; when that last changed. For another daemon's tool: a connect this daemon holds to it, for any agent, is open, which one is for as long as an agent here lists the tool and the other daemon is reached. It does not say that the container runs there |
 | `run` | `{"provider":{…},"id":"<container id>"}` while its container is up; absent otherwise, and for another daemon's tool |
 | `permissions` | the grants its program declared at its last start; absent when none or never started |
 | `exposures` | one per `expose` entry of its template: `door`, `provider`, `path`, and `url` or `closed`; absent when none |
@@ -134,7 +141,7 @@ All optional except `arguments`; lists match any one of, except where noted.
 | `ids` | of any of these tool template ids |
 | `owners` | owned by any of these (`{"agent":…}`, `"template"`, `{"daemon":{…}}`) |
 | `creators` | made by any of these |
-| `modes` | `"lazy"`, `"eager"` |
+| `modes` | `"lazy"`, `"eager"`. Another daemon's tool has no `mode` and matches neither |
 | `scopes` | `"instance"`, `"template"` |
 | `declared` | `true`: some agent's last registration declared it; `false`: none did |
 | `listed` | `true`: some agent's record lists it; `false`: none does |

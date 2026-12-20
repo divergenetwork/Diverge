@@ -250,12 +250,14 @@ an optional `route`) for another daemon's. One tool per template id.
   tool list changed; a tool that cannot be deployed is not added. On a stopped agent only the record is
   written and the next start deploys it.
 - **Add another daemon's tool** `{"op":"add","path":"/tools/<id>","value":{"daemon":"<daemon record id>"}}`:
-  this daemon connects to the tool at once, for this agent, whether or not the agent's container runs. A
-  tool that cannot be reached, is not there or is not allowed is not added: the entry fails with
-  `{"error":…}`. **Listing it lets that tool message this agent.** The tool may send the agent a chat
-  message or a structured decision, which starts the agent's container if it is down, and with `watch` it
-  reads the agent's log for that run. No grant is asked for those messages on either daemon: the entry is
-  the permission, and taking the tool from the agent ends it. See `diverge-daemons`.
+  this daemon connects to the tool at once, for this agent, whether or not the agent's container runs,
+  and keeps that connect open for as long as the agent lists the tool. A tool that cannot be reached, is
+  not there or is not allowed is not added: the entry fails with `{"error":…}`. On a running agent the add
+  also waits for the other daemon to hold the tool, and a tool that daemon cannot start is not added.
+  **Listing it lets that tool message this agent.** The tool may send the agent a chat message or a
+  structured decision at any time the tool itself runs, which starts the agent's container if it is down,
+  and with `watch` it reads the agent's log for that run. No grant is asked for those messages on either
+  daemon: the entry is the permission, and taking the tool from the agent ends it. See `diverge-daemons`.
 - **Take** `{"op":"remove","path":"/tools/<id>"}`: refused for that entry with `"active"` while this agent
   has a tool call or a resource read into that tool unanswered. A tool the agent's image also declares
   stays served. A tool nothing has any more is deleted.
@@ -339,9 +341,13 @@ Rules:
   or `agents connect` runs on an agent that is down.
 - **A message for an agent that is already up** first brings back any tool it has that has gone down
   since. One that cannot be brought back fails the message, and nothing is delivered.
+- **Another daemon's tool is waited for too.** The agent's start, and a message for an agent that is
+  already up, wait for the other daemon to answer that the tool runs and is held for this agent. A daemon
+  that cannot be reached, or cannot start the tool, fails the start or the message with that reason.
 - **The agent holds its tools** while it is starting (from its registration), while a message is on its way
   into it, and while it is active. A start for anything but a message lets them go when it finishes, and
-  each then idles out by itself.
+  each then idles out by itself. Another daemon's tool is held at the same moments, by a hold this daemon
+  asks of the other daemon, and idles out on that daemon's idle time.
 - The request waits for all of that, however long it takes; use `--timeout` if you need a bound. An
   abandoned request does not recall the message.
 - **Order**: an agent takes its messages in the order the daemon received them, whoever sent them,

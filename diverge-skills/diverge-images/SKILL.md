@@ -572,7 +572,8 @@ What each member means:
   container gets beyond them, and the container's limit is the sum.
 - `mode` — both types, required. No template and no declaration says another.
   - A tool's: `lazy`: every tool made from the image runs while anything holds it. `eager`: it is held as
-    well by any agent that has it, running or not (see `diverge-tools` for the list of holds).
+    well by any agent that has it, running or not, and by any `tools connect` scope open on it (see
+    `diverge-tools` for the list of holds). An open `tools connect` scope holds no lazy tool.
   - An agent's: `lazy`: the agent's container runs while something holds it (a message, an
     `agents connect`, a file operation, a command or terminal, a run its own program asked for) and is
     stopped once the daemon's idle time passes with nothing holding it. This is every agent before

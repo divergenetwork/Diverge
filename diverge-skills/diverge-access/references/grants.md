@@ -104,7 +104,7 @@ record lists it). There is no `create`, `edit` or `delete` action.
 | Over | `usage` | `tools memory-usage` and `disk-usage` |
 | Over | `frontend` | `tools frontend` |
 | Over | `api` | `tools api` |
-| Over | `connect` | `tools connect …`: serving the tool's MCP exchanges to a client, **including another daemon whose agent lists this tool**. Only a tool that is nobody's in particular (its image's `scope` is `template`) is served; an agent's own tool answers `"not_found"` whatever the grant. A tool so connected to needs no grant to message the agent the connect is held for |
+| Over | `connect` | `tools connect …`: serving the tool's MCP exchanges to a client, **including another daemon whose agent lists this tool**. Only a tool that is nobody's in particular (its image's `scope` is `template`) is served; an agent's own tool answers `"not_found"` whatever the grant. **It is judged when a connect opens, and not again while that connect is open**: nothing more is judged for the exchanges and the holds put on it. Another daemon keeps its agent's connect open for as long as that agent lists the tool, so taking the grant away does not close a connect already open: it refuses the next one opened, after a lost connection or a start of either daemon. To end the open ones at once, close the account's connections with `accounts disconnect`. A tool so connected to needs no grant to message the agent the connect is held for |
 | Over | `logs` | `logs` with `of.type` = `tool` |
 | Over | `request` | being asked by `requests create`: a request reaches the tool (named by itself, by a tag, or through `"all"`) only where this grant reaches it |
 | Tagging | `tag`, `untag` | `tools tag` / `untag` |
@@ -113,7 +113,8 @@ record lists it). There is no `create`, `edit` or `delete` action.
 `agents`, `in_use`, `all_tags`, `any_tags`, `created_from`, `created_to`.
 
 A tool another daemon runs, which an agent here lists, is a tool here too: `get`, `list` and `logs` reach it
-(it carries no tags, so reach it by `"any"` or `owners`). None of the other actions does anything for it
+(it carries no tags and no `mode`, so reach it by `"any"` or `owners`; a `within` that names `modes`
+reaches none). None of the other actions does anything for it
 here; its container is the other daemon's.
 
 **Listing another daemon's tool on an agent is itself a permission.** That tool may message that agent (a

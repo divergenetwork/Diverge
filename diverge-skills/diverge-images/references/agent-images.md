@@ -95,7 +95,7 @@ other mode or scope is refused:
 ```
 
 `"mode":"eager"` in the tool image's document — started when the first agent comes to have it, and held
-as well while any agent has it, running or not. It mounts
+as well while any agent has it, running or not, or a `tools connect` scope is open on it. It mounts
 nothing of any agent's. The document's `scope` says whose the tool is, and so how far its container is shared:
 
 | `scope` | one tool per |
