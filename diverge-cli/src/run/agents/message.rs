@@ -16,7 +16,8 @@ pub struct Arguments {
     /// What the request carries, as a JSON object: see
     /// [`request::Frame`] — the agent, the `type` and that kind's
     /// members, and `watch`; `relay` among its members has another
-    /// daemon serve it. Absent, `{}`.
+    /// daemon serve it, and `account`, which only a tool's own
+    /// container gives, names another daemon's agent. Absent, `{}`.
     #[arg(value_name = "BODY")]
     pub body: Option<String>,
     /// What is beneath the request: `request-schema`, the JSON Schema
