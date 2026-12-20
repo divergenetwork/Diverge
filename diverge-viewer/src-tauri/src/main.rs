@@ -89,7 +89,7 @@ fn main() {
             let home = match &selected.daemon.identity {
                 Some(daemon) => {
                     let account = diverge_sdk::shared::Identity { issuer: selected.account.issuer.clone(), subject: selected.account.subject.clone() };
-                    diverge_sdk::daemon::endpoints::daemons::DaemonId::of(daemon, &account, &Default::default()).to_string()
+                    diverge_sdk::daemon::endpoints::daemons::DaemonId::of(daemon, &account).to_string()
                 }
                 None => format!("home:{}", selected.daemon_name),
             };
