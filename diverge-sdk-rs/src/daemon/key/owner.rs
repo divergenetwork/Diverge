@@ -8,9 +8,9 @@ use crate::daemon::reference::Remote;
 /// Whose a tool is, as the daemon answers it: the one agent it is for,
 /// once and for all, where its image's `scope` is `instance`; nobody
 /// in particular, where it is `template`; or another daemon, for a
-/// tool that daemon runs — as the request that listed it named it,
-/// since what names an agent on another daemon is that daemon's to
-/// say. Externally tagged on the wire, snake case:
+/// tool that daemon runs — that daemon and the way to it, as the
+/// request that listed it named them; such a tool is nobody's in
+/// particular there. Externally tagged on the wire, snake case:
 /// `{"agent":{"template":…,"index":…}}`, the string `"template"`, or
 /// `{"daemon":{"daemon":…}}`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]

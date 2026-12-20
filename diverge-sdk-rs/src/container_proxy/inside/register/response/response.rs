@@ -27,7 +27,10 @@ pub struct Response {
     /// What the program may ask of the daemon, as grants: the whole of
     /// its authority for this run, held to nothing else, and declared
     /// again at every start. Either kind of container's. Absent,
-    /// none: everything the program asks is refused.
+    /// none: everything the program asks that a grant judges is
+    /// refused. No grant judges the daemon's `info`, nor a tool's
+    /// message to the agent a connect to it is held for: either is
+    /// served whatever is declared.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub permissions: Vec<Grant>,
 }

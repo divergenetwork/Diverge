@@ -9,8 +9,10 @@
 //! The caller is who the daemon established, never who the request
 //! says: from inside the harness, the [`Agent`] whose container sent
 //! the call, with its image and its key (`agent`); from outside, a
-//! client reaching the tool over a connect, by nothing but the
-//! identity the daemon established at its handshake (`client`) —
+//! client reaching the tool over a connect, by the identity the
+//! daemon established at its handshake and, where its connect
+//! stated one, the agent of the account's the connect is held for,
+//! which is the account's word and is carried as such (`client`) —
 //! stamped by the serving daemon on every exchange before it reaches
 //! the tool, in place of whatever the connector stamped. The tool is
 //! this daemon's own word on everything the tool answers: its `kind`

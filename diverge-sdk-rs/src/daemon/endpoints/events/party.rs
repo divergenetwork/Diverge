@@ -22,6 +22,8 @@ use crate::daemon::key;
 pub enum Party {
     /// An account, or an administrator, over an endpoint: its
     /// identity, see [`accounts`](crate::daemon::endpoints::accounts).
+    /// A receiver where a tool of this daemon's asked an agent of
+    /// the account's over a connect the account holds to it.
     Account {
         /// The identity's issuer.
         issuer: String,
