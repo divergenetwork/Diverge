@@ -135,6 +135,17 @@ impl ExecuteHandle {
         Ok(ChannelStream::new(channel.response_receiver))
     }
 
+    /// Hold the tool up: the channel opened, and its one answer read.
+    /// The [`Hold`](super::Hold) where the daemon holds the tool — for
+    /// as long as that is kept — else why it does not. Letting go of
+    /// this while it waits lets go of the hold it asked for.
+    pub async fn hold(&self) -> Result<super::Hold, super::HoldError> {
+        // A hold carries nothing, and cannot fail to be written.
+        let payload = payload(&channel_request::Frame::Hold).unwrap_or_default();
+        let channel = self.handle.send_channel_request(self.scope, &payload).await.map_err(super::HoldError::Send)?;
+        super::hold::answered(channel.response_receiver).await
+    }
+
     /// Leave the tool. The channel this opens is answered with a bare
     /// finish; what follows is the scope's own finish, on
     /// [`wait`](Self::wait).

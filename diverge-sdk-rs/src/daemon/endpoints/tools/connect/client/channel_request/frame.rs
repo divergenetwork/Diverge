@@ -9,8 +9,9 @@ use crate::wire::encode::{Encode, Writer};
 /// What a client asks the daemon for while a connect is open.
 ///
 /// A payload leads with one byte saying which, and the rest is that
-/// variant's own bytes: nothing for the disconnect, the exchange's
-/// request as JSON for the five MCP exchanges.
+/// variant's own bytes: nothing for the disconnect and for a hold,
+/// the exchange's request as JSON for the five MCP exchanges, the
+/// number of the channel it stops for a cancel.
 ///
 /// | tag | asks for |
 /// |-----|----------|
@@ -21,10 +22,13 @@ use crate::wire::encode::{Encode, Writer};
 /// | `4` | [`McpReadResource`](Self::McpReadResource) |
 /// | `5` | [`McpNotifications`](Self::McpNotifications) |
 /// | `6` | [`McpNotificationsCancel`](Self::McpNotificationsCancel) |
+/// | `7` | [`Hold`](Self::Hold) |
+/// | `8` | [`HoldCancel`](Self::HoldCancel) |
 ///
-/// All but the first reach INTO the tool's container, which is the
-/// thing the client cannot reach: it runs on a provider of the serving
-/// daemon's, and the serving daemon holds its run.
+/// The five MCP exchanges reach INTO the tool's container, which is
+/// the thing the client cannot reach: it runs on a provider of the
+/// serving daemon's, and the serving daemon has its run. A hold is
+/// what keeps that container up: the scope by itself does not.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Frame {
     /// Leave the tool. Tag `0`.
@@ -33,8 +37,9 @@ pub enum Frame {
     /// cancel, as [`cancel`](crate::wire::cancel) states one: it needs
     /// no room, the daemon acts on it where it arrives, and this
     /// channel is answered with a bare finish. What follows is the
-    /// scope's finish: the scope holds the tool no more, a tool
-    /// held by nothing else stops, and one that no agent has is
+    /// scope's finish: every hold open on the scope is over, the
+    /// scope has the tool no more, a tool held by nothing else
+    /// stops when it is idle, and one that no agent has is
     /// deleted. A disconnect of a scope that has
     /// finished already, or is finishing, changes nothing; a second
     /// disconnect changes nothing either.
@@ -88,6 +93,46 @@ pub enum Frame {
     /// 4. A client that lets go of that channel's answer before its
     ///    finish sends it by itself.
     McpNotificationsCancel(u32),
+    /// Hold the tool up. Tag `7`.
+    ///
+    /// Carries nothing — the variant is bare. The channel it opens is
+    /// the hold: the tool is held for as long as the channel is open,
+    /// as a tool is held by an agent of its own daemon's that holds
+    /// its tools. The rules:
+    ///
+    /// 1. **Answered once the tool runs.** The daemon starts the tool
+    ///    if it is down and answers exactly one
+    ///    [`Held`](super::super::server::channel_response::hold::Frame::Held)
+    ///    — or exactly one `Error`, then the finish: the tool could
+    ///    not be started, and nothing is held.
+    /// 2. **Held while the channel is open.** From its `Held` to its
+    ///    finish the tool is not stopped for want of use. Nothing more
+    ///    is sent on the channel until the finish.
+    /// 3. **Let go by its cancel** — [`HoldCancel`](Self::HoldCancel)
+    ///    — or with the scope. The tool's idle time counts from
+    ///    there.
+    /// 4. **The daemon may end it.** A finish that no cancel asked for
+    ///    is the hold over by the daemon's word: the tool's run ended
+    ///    under it. Whoever still wants the tool held asks again.
+    /// 5. **Each is its own.** Two holds open on one scope are two
+    ///    holds, and the tool is held until both are over.
+    /// 6. **A tool that is always up is held all the same.** A hold on
+    ///    a tool whose image's mode is `eager` is answered and kept as
+    ///    any is, and changes nothing: the scope itself holds such a
+    ///    tool. A client does not need to know which it holds.
+    Hold,
+    /// Let a hold go. Tag `8`.
+    ///
+    /// Carries the number of the channel it stops, as this end chose it
+    /// when it opened that channel with [`Hold`](Self::Hold): a `u32`,
+    /// big-endian. It is that channel's cancel, as
+    /// [`cancel`](crate::wire::cancel) states one, by the four rules
+    /// of [`McpNotificationsCancel`](Self::McpNotificationsCancel): it
+    /// needs no room, the daemon acts on it where it arrives, one
+    /// that names no hold still open changes nothing, and a client
+    /// that lets go of a hold's answer before its finish sends it by
+    /// itself.
+    HoldCancel(u32),
 }
 
 /// Tag for [`Frame::Disconnect`].
@@ -111,10 +156,17 @@ const MCP_NOTIFICATIONS: u8 = 5;
 /// Tag for [`Frame::McpNotificationsCancel`].
 const MCP_NOTIFICATIONS_CANCEL: u8 = 6;
 
+/// Tag for [`Frame::Hold`].
+const HOLD: u8 = 7;
+
+/// Tag for [`Frame::HoldCancel`].
+const HOLD_CANCEL: u8 = 8;
+
 /// What the request says of cancels: [`Frame::Disconnect`] ends its scope,
 /// and each of these channels is stopped by a cancel of its own —
-/// a stream of notifications.
-pub const CANCELS: crate::wire::cancel::Cancels = crate::wire::cancel::Cancels::scope(DISCONNECT).with_channels(&[(MCP_NOTIFICATIONS, MCP_NOTIFICATIONS_CANCEL)]);
+/// a stream of notifications, and a hold.
+pub const CANCELS: crate::wire::cancel::Cancels =
+    crate::wire::cancel::Cancels::scope(DISCONNECT).with_channels(&[(MCP_NOTIFICATIONS, MCP_NOTIFICATIONS_CANCEL), (HOLD, HOLD_CANCEL)]);
 
 /// A tag, then the exchange's request as JSON, if it has one.
 impl Encode for Frame {
@@ -153,6 +205,14 @@ impl Encode for Frame {
                 out.extend_from_slice(&crate::wire::cancel::channel_cancel(MCP_NOTIFICATIONS_CANCEL, *channel));
                 Ok(())
             }
+            Frame::Hold => {
+                out.extend_from_slice(&[HOLD]);
+                Ok(())
+            }
+            Frame::HoldCancel(channel) => {
+                out.extend_from_slice(&crate::wire::cancel::channel_cancel(HOLD_CANCEL, *channel));
+                Ok(())
+            }
         }
     }
 }
@@ -181,6 +241,8 @@ impl Decode<'_> for Frame {
                 mcp::notifications::request::Request::decode(rest).unwrap_or_else(|error| match error {}),
             )),
             MCP_NOTIFICATIONS_CANCEL => crate::wire::cancel::channel_of(bytes).map(Frame::McpNotificationsCancel).ok_or(FrameError::Cancel),
+            HOLD => Ok(Frame::Hold),
+            HOLD_CANCEL => crate::wire::cancel::channel_of(bytes).map(Frame::HoldCancel).ok_or(FrameError::Cancel),
             tag => Err(FrameError::UnknownTag(tag)),
         }
     }
@@ -191,7 +253,7 @@ impl Decode<'_> for Frame {
 pub enum FrameError {
     /// No bytes at all, so not even a tag.
     Empty,
-    /// A tag that is none of this frame's six.
+    /// A tag that is none of this frame's nine.
     UnknownTag(u8),
     /// One of the four MCP exchanges' params did not parse.
     ///
