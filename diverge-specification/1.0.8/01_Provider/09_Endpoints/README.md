@@ -1,5 +1,5 @@
 ---
-summary: 'A request’s payload begins with one tag byte designating the endpoint; thirty-two endpoints are defined, and a request the server cannot read is answered by a bare response finish.'
+summary: 'A request’s payload begins with one tag byte designating the endpoint; twenty-six endpoints are defined, the tag values 24 to 29 designate none, and a request the server cannot read is answered by a bare response finish.'
 files:
   source: diverge-sdk-rs/src/shared/containers/response/source.rs
 ---
@@ -35,16 +35,17 @@ endpoint's request content, in the form the endpoint defines.
 | `21` | [images.read](22_images.read/) |
 | `22` | [info](23_info/) |
 | `23` | [capacity](24_capacity/) |
-| `24` | [daemons.accept](25_daemons.accept/) |
-| `25` | [daemons.connect](26_daemons.connect/) |
-| `26` | [daemons.list](27_daemons.list/) |
-| `27` | [daemons.listen](28_daemons.listen/) |
-| `28` | [daemons.message](29_daemons.message/) |
-| `29` | [daemons.announce](30_daemons.announce/) |
+| `24` | unused |
+| `25` | unused |
+| `26` | unused |
+| `27` | unused |
+| `28` | unused |
+| `29` | unused |
 | `30` | [expose.url](31_expose.url/) |
 | `31` | [expose.run](32_expose.run/) |
 
-The tag values are normative as tabulated. Each endpoint has its own
+The table defines exactly twenty-six endpoints. The tag values are
+normative as tabulated. Each endpoint has its own
 section. Every section of this layer states requirements of the
 server only: a sentence describing what the client sends states the
 input the server serves, and imposes no requirement on the client.
@@ -54,9 +55,24 @@ input the server serves, and imposes no requirement on the client.
   or content that does not conform to the endpoint's form — is
   answered by a response finish with no response preceding it. The
   scope opens and closes; the client observes an unanswered request.
-- **Growth is new tag values.** A future endpoint is a new tag value
-  in this table. The frame types of the [Frames](../03_Frames/) layer are
-  unaffected by the addition of endpoints.
+- **The unused values.** The six tag values `24`, `25`, `26`, `27`,
+  `28` and `29` designate no endpoint. A request whose payload begins
+  with one of the six is a request whose tag the server does not
+  define.
+- **A value is an endpoint's for good.** The tag value of an endpoint
+  never changes. The addition of an endpoint changes the tag value of
+  no other endpoint, and the removal of an endpoint changes the tag
+  value of no other endpoint.
+- **A removed endpoint leaves its value unused.** The tag value of an
+  endpoint that a revision removes designates no endpoint in that
+  revision. The table states the value as unused.
+- **An added endpoint takes the lowest unused value.** An endpoint
+  that a revision adds takes the lowest tag value that designates no
+  endpoint. Where every tag value below the highest of the table
+  designates an endpoint, the added endpoint takes the value that is
+  the highest of the table plus one. The frame types of the
+  [Frames](../03_Frames/) layer are unaffected by the addition of
+  endpoints.
 - **Capabilities.** The server states in the `capabilities` object
   of its [info](23_info/) response which of the parts of this
   layer it serves, as the [Capabilities](../06_Capabilities/) layer
@@ -67,39 +83,30 @@ input the server serves, and imposes no requirement on the client.
 
 ## One open at a time
 
-Seven endpoints are held at most once each per connection:
-[volumes.list](04_volumes.list/),
-[images.list](15_images.list/),
-[daemons.list](27_daemons.list/),
-[daemons.accept](25_daemons.accept/),
-[daemons.listen](28_daemons.listen/),
-[daemons.message](29_daemons.message/) and
-[daemons.announce](30_daemons.announce/).
+Exactly two endpoints are held at most once each per connection:
+[volumes.list](04_volumes.list/) and
+[images.list](15_images.list/).
 
 - **One at a time.** On one connection, at most one scope of each of
-  the seven endpoints is open at a time.
-- **Open until its finish.** A scope of one of the seven is open from
+  the two endpoints is open at a time.
+- **Open until its finish.** A scope of one of the two is open from
   the moment the server reads its request until the server sends its
   response finish.
 - **Refused, not queued.** The server answers a request for one of
-  the seven endpoints, on a connection on which a scope of that
+  the two endpoints, on a connection on which a scope of that
   endpoint is open, with exactly one response, the endpoint's
   already-open response, which its response page defines. The
   response finish follows it, and no other frame bearing the scope
-  precedes or follows it. The server lists nothing and accepts nothing
-  for the refused request, sends no message for it, announces nothing
-  for it, and the open scope is unaffected.
+  precedes or follows it. The server lists nothing for the refused
+  request, and the open scope is unaffected.
 - **Free before the finish.** The server ceases to hold a scope of
-  one of the seven open before it sends that scope's response finish.
+  one of the two open before it sends that scope's response finish.
   A request for the same endpoint that the server reads after it has
   sent that finish is not refused under this section.
-- **Per endpoint, per connection.** The seven endpoints are
+- **Per endpoint, per connection.** The two endpoints are
   independent of one another. A scope open on one connection has no
-  bearing on a request read on another connection, except as
-  [daemons.accept](25_daemons.accept/) and
-  [daemons.listen](28_daemons.listen/) provide for an
-  identity.
-- **No other endpoint.** No endpoint other than the seven is held at
+  bearing on a request read on another connection.
+- **No other endpoint.** No endpoint other than the two is held at
   most once per connection. One connection holds any number of
   [expose.run](32_expose.run/) scopes open at once, each with its
   own path.

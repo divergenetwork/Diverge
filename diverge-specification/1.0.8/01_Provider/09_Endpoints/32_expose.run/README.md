@@ -163,7 +163,7 @@ the caller the head of the response.
   identities may have the same `path`.
 - **Any number at once.** One connection holds any number of expose
   run scopes open at once, each with its own `path`. The endpoint is
-  none of the seven that
+  neither of the two that
   [One open at a time](../#one-open-at-a-time) names.
 - **The header removed.** The server removes every header whose name
   is `diverge.network`, compared without regard to case, from every

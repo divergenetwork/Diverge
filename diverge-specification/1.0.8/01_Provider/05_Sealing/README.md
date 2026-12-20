@@ -99,9 +99,3 @@ closes. Nothing in this layer recovers from it.
   ciphertext, both identity keys and both signatures.
 - **The message boundaries.** The length of each sealed message, and
   the time at which it is sent.
-
-**Remark.** A party that relays a connection between two others,
-as [daemons.connect](../09_Endpoints/26_daemons.connect/) has the server do,
-holds neither session key of the relayed connection. It relays the
-three authorization frames and every sealed message as bytes, and
-reads no frame of the relayed connection.

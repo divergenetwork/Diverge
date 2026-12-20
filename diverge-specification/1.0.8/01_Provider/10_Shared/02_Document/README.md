@@ -5,6 +5,7 @@ files:
   agent: diverge-sdk-rs/src/shared/containers/info/agent.rs
   tool: diverge-sdk-rs/src/shared/containers/info/tool.rs
   name: diverge-sdk-rs/src/shared/containers/info/name.rs
+  description: diverge-sdk-rs/src/shared/description.rs
   mode: diverge-sdk-rs/src/shared/containers/info/mode.rs
   scope: diverge-sdk-rs/src/shared/containers/info/scope.rs
   parse_error: diverge-sdk-rs/src/shared/containers/info/parse_error.rs
@@ -67,11 +68,11 @@ three icons.
   what the image calls itself. No rule makes it unique: two images
   may have the same `name`.
 - **`description`.** The value of `description` is a description as
-  [The description](../../09_Endpoints/30_daemons.announce/01_Request/#the-description)
-  defines it: one line of plain text, of at least one and at most 132
-  characters. It states what the image is. It is the only description
-  an image has: no request of the Protocol carries a description of
-  an image, and a server keeps none beside the image.
+  [The description](#the-description) defines it: one line of plain
+  text, of at least one and at most 132 characters. It states what the
+  image is. It is the only description an image has: no request of the
+  Protocol carries a description of an image, and a server keeps none
+  beside the image.
 - **`memory`.** The value of `memory` is a whole number of bytes, at
   least `0` and at most `18446744073709551615`, which is 2 to the
   power 64 less 1. It states the memory a container of the image
@@ -126,6 +127,23 @@ three icons.
   document.
 - **The body.** Every byte after the closing line is the body.
 - **UTF-8.** The file is read as UTF-8.
+
+## The description
+
+A description is a string: one short line of plain text. The value of
+a frontmatter's `description` is a description. The rules of a
+description are the limit and the plain-text rule of the `description`
+of a Chrome extension's manifest.
+
+- **Plain text.** A description is one line. It holds no control
+  character: no newline and no tab.
+- **Short.** A description holds at least one character and at most
+  `132`, counted as Unicode scalar values.
+- **Trimmed.** A description neither begins nor ends with whitespace.
+- **Equal is the same.** Two descriptions are the same description
+  exactly when their bytes are equal.
+- **Not a description.** A string that breaks any one of the rules is
+  not a description. The empty string is not a description.
 
 ## The size
 
@@ -211,9 +229,8 @@ of the channel that asked states, and sends no part of the file.
    `disk` or `mode`; the object is a tool's and lacks `scope`;
    or a member the object has is not of the form
    [The file](#the-file) states for it. A `description` that is not a
-   description as
-   [The description](../../09_Endpoints/30_daemons.announce/01_Request/#the-description)
-   defines it is such a member.
+   description as [The description](#the-description) defines it is
+   such a member.
 6. The object has a member that is not a member of its type. In a
    tool's frontmatter, `chat` and `structured_decisions` are such
    members. In an agent's, `scope`, `frontend` and `api` are.
@@ -250,6 +267,12 @@ The `name` of a frontmatter is defined by `diverge-sdk-rs/src/shared/containers/
 
 ```rust
 {{ name }}
+```
+
+A description is defined by `diverge-sdk-rs/src/shared/description.rs`:
+
+```rust
+{{ description }}
 ```
 
 `mode` is defined by `diverge-sdk-rs/src/shared/containers/info/mode.rs`:

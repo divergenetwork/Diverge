@@ -1,5 +1,5 @@
 ---
-summary: 'A program declares, in the answer to its registration, zero or more grants: each exactly one JSON object of exactly one member, named for one of fifteen kinds, whose value states the actions held and how far they reach; the grants are the whole of what the program may ask of the daemon for the life of its container.'
+summary: 'A program declares, in the answer to its registration, zero or more grants: each exactly one JSON object of exactly one member, named for one of fourteen kinds, whose value states the actions held and how far they reach; the grants are the whole of what the program may ask of the daemon for the life of its container.'
 files:
   permission: diverge-sdk-rs/src/shared/permission/mod.rs
   grant: diverge-sdk-rs/src/shared/permission/grant.rs
@@ -21,7 +21,7 @@ A **permission** is what a program may ask of the daemon. A program
 declares its permissions as an array of **grants**, in the member
 `permissions` of the answer to its
 [registration](../01_Registration/#the-answer). This section states
-what a declaration is, the form of a grant, the fifteen kinds, how
+what a declaration is, the form of a grant, the fourteen kinds, how
 far a grant reaches, the words a reach may be, and the grant that
 gives an agent a tool.
 
@@ -88,7 +88,6 @@ permission, in exactly one of the following shapes.
 | `tools` | none | `get`, `list`, `arguments`, `download`, `upload`, `transfer`, `filetree`, `exec`, `frontend`, `api`, `connect`, `logs`, `request`, `usage` | yes | `tools` |
 | `tools_templates` | `create` | `get`, `arguments`, `delete`, `list` | yes | `ids` |
 | `providers` | `add` | `get`, `list`, `read`, `edit`, `delete`, `enable`, `disable` | yes | `identities` |
-| `providers_daemons` | none | `list`, `listen`, `message` | no | `identities` |
 | `daemons` | `add` | `get`, `list`, `edit`, `delete`, `relay` | yes | `ids` |
 | `accounts` | `create` | `get`, `list`, `delete`, `edit`, `logs`, `disconnect`, `request` | yes | `identities` |
 | `roles` | `create` | `get`, `list`, `delete`, `edit`, `grant` | yes | `names` |
@@ -99,7 +98,7 @@ permission, in exactly one of the following shapes.
 | `postgres` | the one thing: `get`, `list` | | no | |
 | `events` | the one thing: `list` | | no | |
 
-- **Fifteen kinds.** No other name is a kind, and an object whose
+- **Fourteen kinds.** No other name is a kind, and an object whose
   one member bears another name is no grant.
 - **The shapes of a kind.** A kind has the making shape where the
   table states a making action, the tagging shape where the table

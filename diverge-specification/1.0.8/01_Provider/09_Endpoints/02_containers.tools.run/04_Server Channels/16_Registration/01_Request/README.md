@@ -44,7 +44,7 @@ files:
   whose tags pass both. No `within` carries a list and tags together:
   an object that has a list's member and a tags member does not
   decode. The list's member is `identities` for accounts, for
-  identities, for providers, for the daemons through providers and
+  identities, for providers and
   for images; `ids` for agent templates, for tool templates and for
   remote daemons; `agents` for agents; `tools` for tools; `names` for
   roles; `compartments` for the
@@ -64,7 +64,7 @@ files:
   object. Over agents alone, it may also be the string
   `never_active`, in either object. The kinds are `agents`,
   `agents_templates`, `tools`, `tools_templates`, `providers`,
-  `providers_daemons`, `daemons`, `accounts`, `roles`, `volumes`,
+  `daemons`, `accounts`, `roles`, `volumes`,
   `postgres`, `postgres_compartments`, `events`, `images` and
   `identities`, and no other name is a kind. The server relays the array as the
   proxy sent it and reads none of it.
