@@ -31,9 +31,12 @@ pub struct Seen {
 pub struct Take {
     /// Which.
     pub index: usize,
-    /// Whether it is an empty connection taken for want of room: every
-    /// connection in use was full, or passed over. What the pool
-    /// counts to know how many empties to keep ready.
+    /// Whether it is an empty connection taken for want of room: there
+    /// were connections in use, and every one of them was full. What
+    /// the pool counts to know how many empties to keep ready. An
+    /// empty one taken because those in use were passed over is not
+    /// counted: a connection silent for a moment says nothing of how
+    /// much room there is.
     pub overflow: bool,
 }
 
@@ -62,7 +65,8 @@ pub fn regular(seen: &[Seen]) -> Option<Take> {
     }
     // Rule 2.
     if let Some(index) = lowest(seen, |one| !one.in_use && !one.retiring) {
-        let overflow = seen.iter().any(|one| one.in_use && !one.retiring);
+        let mut used = seen.iter().filter(|one| one.in_use && !one.retiring).peekable();
+        let overflow = used.peek().is_some() && used.all(|one| one.load >= 1.0);
         return Some(Take { index, overflow });
     }
     // Rules 3 and 4.
@@ -245,6 +249,9 @@ mod tests {
         let silent = Seen { passed: true, ..one(0.0, true, 0) };
         let seen = [silent, one(0.7, true, 5)];
         assert_eq!(regular(&seen), Some(Take { index: 1, overflow: false }));
+        // An empty one taken in its place is not taken for want of
+        // room.
+        assert_eq!(regular(&[silent, one(0.0, false, 3)]), Some(Take { index: 1, overflow: false }));
         // And taken where nothing else is there.
         assert_eq!(regular(&[silent]), Some(Take { index: 0, overflow: false }));
     }

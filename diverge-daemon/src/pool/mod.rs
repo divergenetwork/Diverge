@@ -45,9 +45,20 @@
 //! 7. **A peer that opens its own connections has a pool that opens
 //!    none**: it meters and balances across what it was given, and
 //!    closes nothing.
+//! 8. **Each time a pool is left with no connection, its era is
+//!    over.** A connection is made in an era — the one its maker
+//!    read when it made the connection its peer's own, which is
+//!    where a provider is told the generation the connection is of
+//!    — and one that comes to join after that era is over is closed
+//!    and not entered: made again, where the pool is the one that
+//!    opens.
+//! 9. **The connections of a pool agree**: see [`Carries`]. They
+//!    are one peer's, and one that says otherwise of its peer than
+//!    those there is closed and not entered.
 //!
 //! [`Picked`] is one connection lent for one request; [`Opener`] how a
-//! pool opens one; [`Down`] why a request got none.
+//! pool opens one, and [`Opened`] what it is handed; [`Down`] why a
+//! request got none.
 //!
 //! Its own files are flattened into it, so everything is named
 //! through this module and not through the file it lives in. The
@@ -64,7 +75,7 @@ mod pool;
 mod rates;
 
 pub use picked::*;
-pub use pool::{Down, Opened, Opener, Pool};
+pub use pool::{Carries, Down, Opened, Opener, Pool, Standing};
 pub use rates::*;
 
 /// The half-life of a connection's rates: how fast what it carried is

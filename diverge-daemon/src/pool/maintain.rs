@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use super::{Pool, TICK};
+use super::{Carries, Pool, TICK};
 
 /// Keep `pool` to its rules until it is closed: at every [`TICK`], and
 /// sooner whenever a connection joins or leaves, the pool is tended.
@@ -22,7 +22,7 @@ use super::{Pool, TICK};
 ///
 /// One task for a pool's whole life, begun with the pool and ended by
 /// its close.
-pub(super) async fn maintain<T: Send + Sync + 'static>(pool: Arc<Pool<T>>) {
+pub(super) async fn maintain<T: Carries>(pool: Arc<Pool<T>>) {
     loop {
         if pool.tend().await {
             return;
