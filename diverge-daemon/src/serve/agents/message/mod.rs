@@ -28,6 +28,7 @@ use crate::serve::reply;
 use crate::store::{self, agents, agents_templates, image_info};
 
 pub mod chat;
+pub mod forward;
 pub mod structured_decisions;
 pub mod watch;
 
@@ -44,15 +45,19 @@ pub mod watch;
 /// 3. **An agent of this daemon's** is not yet known: the request is
 ///    kept with what it wrote, until its lookups say which agent that
 ///    is.
-pub async fn arrive(daemon: &Arc<Daemon>, _who: &Who, payload: &[u8]) -> Option<Arrival> {
+/// 4. **An account's agent** — the request names an `account` — is
+///    known as it is read: its place is among the asking tool's
+///    requests for that agent, as [`forward::arrive`] states.
+pub async fn arrive(daemon: &Arc<Daemon>, who: &Who, payload: &[u8]) -> Option<Arrival> {
     // Rule 1.
     let addressee = Addressee::peek(payload)?;
     // Rule 2.
     if addressee.relay.is_some_and(|relay| !relay.0.is_empty()) {
         return None;
     }
-    if addressee.account.is_some() {
-        return None;
+    // Rule 4.
+    if let Some(account) = addressee.account {
+        return forward::arrive(daemon, who, account, &addressee.agent).await;
     }
     // Rule 3.
     Some(daemon.live.arrivals.unresolved(Written::of(&addressee.agent)).await)
@@ -92,7 +97,12 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, arrival: Option<A
 ///    [`Arrivals`](crate::containers::Arrivals).
 /// 5. **A fate never said** — the agent's pump died with the message
 ///    waiting — is the daemon's error.
-async fn serve(scope: &ScopeHandle, frame: request::Frame, arrival: Option<Arrival>, who: Who, daemon: &Arc<Daemon>) {
+async fn serve(scope: &ScopeHandle, mut frame: request::Frame, arrival: Option<Arrival>, who: Who, daemon: &Arc<Daemon>) {
+    // A message for an account's agent is no agent of this daemon's:
+    // it goes over the connect held for it.
+    if let Some(account) = frame.account.take() {
+        return forward::serve(scope, frame, account, arrival, who, daemon).await;
+    }
     // A message is given its place as it is read: one that reaches
     // here with none was not read as one there, and is not admitted
     // out of order.

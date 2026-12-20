@@ -45,6 +45,30 @@ use crate::store::AgentId;
 ///    going, and the agent's deletion. The message is not taken back.
 /// 5. **A log that cannot be read** is the daemon's error, after the
 ///    items sent.
+/// Which item of a watched message's is its last: rule 3 of
+/// [`watch`], kept apart so that whoever passes a watch's items on
+/// knows the same end as whoever sends them.
+#[derive(Debug, Default)]
+pub struct Last {
+    /// The decision's id, once its echo is read.
+    decision: Option<u64>,
+}
+
+impl Last {
+    /// Whether `item`, the next of the watch's, is its last.
+    pub fn is(&mut self, item: &diverge_sdk::daemon::agent_log::ItemWrapper) -> bool {
+        match &item.item {
+            Item::UserStructuredDecisions(echoed) if self.decision.is_none() => {
+                self.decision = Some(echoed.id);
+                false
+            }
+            Item::StructuredDecisionsResponse(response) => self.decision == Some(response.id),
+            Item::Inactive(_) | Item::Undeployed(_) => true,
+            _ => false,
+        }
+    }
+}
+
 pub async fn watch(scope: &ScopeHandle, daemon: &Daemon, id: AgentId, admitted: Admitted, mut latest: watch::Receiver<u64>) {
     // Rule 1.
     let fate = tokio::select! {
@@ -66,8 +90,8 @@ pub async fn watch(scope: &ScopeHandle, daemon: &Daemon, id: AgentId, admitted: 
     let Ok(mut next) = echo else {
         return reply::reply(scope, &Frame::Dropped).await;
     };
-    // Rule 3. The decision's id, once its echo is read.
-    let mut decision: Option<u64> = None;
+    // Rule 3.
+    let mut last = Last::default();
     loop {
         let read = match logs::count(&daemon.logs, id).await {
             Ok(count) if next <= count => logs::read(&daemon.logs, id, next, count).await.map(|items| (items, count)),
@@ -79,17 +103,9 @@ pub async fn watch(scope: &ScopeHandle, daemon: &Daemon, id: AgentId, admitted: 
             Err(error) => return reply::reply(scope, &Frame::Error(reply::failure(&error))).await,
         };
         for item in items {
-            let last = match &item.item {
-                Item::UserStructuredDecisions(echoed) if decision.is_none() => {
-                    decision = Some(echoed.id);
-                    false
-                }
-                Item::StructuredDecisionsResponse(response) => decision == Some(response.id),
-                Item::Inactive(_) | Item::Undeployed(_) => true,
-                _ => false,
-            };
+            let ended = last.is(&item);
             reply::reply(scope, &Frame::Item(Entry::Agent(item))).await;
-            if last {
+            if ended {
                 return;
             }
         }
