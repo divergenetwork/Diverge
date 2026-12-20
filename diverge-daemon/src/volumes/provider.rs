@@ -3,14 +3,16 @@
 use diverge_sdk::daemon::agent_log::Identity;
 use diverge_sdk::daemon::reference;
 use diverge_sdk::provider::endpoints::volumes::list::server::response::Volume;
-use diverge_sdk::wire::client::handle::Handle;
 
 use super::Fail;
 use crate::daemon::Daemon;
+use crate::pool::Picked;
 
-/// The handle on the provider, which must be connected now: what
-/// every operation on a volume rides.
-pub async fn handle(daemon: &Daemon, identity: &Identity) -> Result<Handle, Fail> {
+/// A connection to the provider, which must be connected now, picked
+/// for the one operation that asks: what every operation on a volume
+/// or an image rides, taken immediately before it is asked and kept
+/// for its whole length — see [`Picked`].
+pub async fn handle(daemon: &Daemon, identity: &Identity) -> Result<Picked, Fail> {
     daemon
         .live
         .provider(identity)

@@ -48,6 +48,8 @@ pub enum Standing {
     Connected {
         /// The caller's handle on the provider.
         handle: Handle,
+        /// The picks out for the connection now.
+        picks: Arc<crate::pool::Picks>,
         /// The provider's version and capabilities, as answered.
         info: Arc<Info>,
     },

@@ -47,6 +47,11 @@ pub struct AgentRun {
     pub sender: Creator,
     /// The provider it runs on.
     pub provider: Identity,
+    /// Which of the daemon's connections to that provider its run
+    /// scope is on, by the number its pool gave the connection: what
+    /// tells the runs a closed connection takes with it. It holds
+    /// nothing of the connection.
+    pub connection: u64,
     /// The container's id there.
     pub container: String,
     /// The run scope: every channel into the container, and its end.
@@ -806,6 +811,11 @@ pub struct ToolRun {
     pub name: String,
     /// Where it runs: see [`Site`].
     pub site: Site,
+    /// Which of the daemon's connections to its provider its run
+    /// scope is on, by the number its pool gave the connection, as
+    /// an agent's run remembers its own. `0` for another daemon's
+    /// tool, which rides no provider's connection.
+    pub connection: u64,
     /// The container's id, for a container the daemon runs.
     pub container: Option<String>,
     /// The scope.

@@ -222,7 +222,14 @@ async fn start_agent(daemon: &Arc<Daemon>, agent: &Agent, cause: Cause) -> Resul
     let scopes = Arc::new(Inflight::new());
     let holding = Holding::new(Some(agent.id));
     let mut last = String::new();
-    for (identity, handle) in candidates {
+    for identity in candidates {
+        // The connection the run rides, picked as the run is asked
+        // for and held until it is answered.
+        let Some(picked) = daemon.live.provider(&identity).await else {
+            last = format!("the provider {identity} is not connected now");
+            continue;
+        };
+        let connection = picked.connection();
         let answerer = Arc::new(Answerer {
             daemon: Arc::clone(daemon),
             key: Key::Agent(agent.id),
@@ -245,7 +252,8 @@ async fn start_agent(daemon: &Arc<Daemon>, agent: &Agent, cause: Cause) -> Resul
             kept: Mutex::new(None),
             registration: watch::Sender::new(Registration::Pending),
         });
-        let opened = agents_run::execute(&handle, &agents_request::Frame(container.clone()), answerer.set()).await;
+        let opened = agents_run::execute(&picked, &agents_request::Frame(container.clone()), answerer.set()).await;
+        drop(picked);
         // The run is answered: its pull is over either way, and so is
         // the wait on its registration.
         answerer.answered(opened.is_ok());
@@ -285,6 +293,7 @@ async fn start_agent(daemon: &Arc<Daemon>, agent: &Agent, cause: Cause) -> Resul
             }),
             sender: sender_of_agent(agent),
             provider: identity.clone(),
+            connection,
             container: id.id,
             handle,
             loop_active: watch::channel(false).0,

@@ -107,6 +107,7 @@ pub mod database;
 pub mod exposures;
 pub mod judge;
 pub mod logs;
+pub mod pool;
 pub mod postgres;
 pub mod providers;
 pub mod requests;

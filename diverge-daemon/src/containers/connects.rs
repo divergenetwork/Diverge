@@ -497,6 +497,9 @@ async fn present(daemon: &Arc<Daemon>, tool: &RemoteTool, on: &diverge_sdk::shar
         sender: Creator::Tool(creator::Tool { template: tool.template.clone(), owner: key::Owner::Daemon(tool.remote.clone()) }),
         name,
         site,
+        // No connection to a provider of this daemon's: the tool's
+        // container is the other daemon's.
+        connection: 0,
         container: None,
         handle: ToolHandle::Connected(ConnectedTool::new()),
         eager: false,

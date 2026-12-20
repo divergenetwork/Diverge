@@ -168,7 +168,14 @@ async fn start(daemon: &Arc<Daemon>, tool: &Tool, mounted: Option<Mounted>, caus
     };
     let touched = watch::channel(Instant::now()).0;
     let mut last = String::new();
-    for (identity, handle) in candidates {
+    for identity in candidates {
+        // The connection the run rides, picked as the run is asked
+        // for and held until it is answered.
+        let Some(picked) = daemon.live.provider(&identity).await else {
+            last = format!("the provider {identity} is not connected now");
+            continue;
+        };
+        let connection = picked.connection();
         let answerer = Arc::new(Answerer {
             daemon: Arc::clone(daemon),
             key: Key::Tool(key),
@@ -188,7 +195,8 @@ async fn start(daemon: &Arc<Daemon>, tool: &Tool, mounted: Option<Mounted>, caus
             kept: Mutex::new(None),
             registration: watch::Sender::new(Registration::Pending),
         });
-        let started = tools_run::execute(&handle, &tools_request::Frame(container.clone()), answerer.set()).await;
+        let started = tools_run::execute(&picked, &tools_request::Frame(container.clone()), answerer.set()).await;
+        drop(picked);
         // The run is answered: its pull is over either way, and so is
         // the wait on its registration.
         answerer.answered(started.is_ok());
@@ -207,6 +215,7 @@ async fn start(daemon: &Arc<Daemon>, tool: &Tool, mounted: Option<Mounted>, caus
             sender: sender.clone(),
             name: fold(&id.name).unwrap_or_default(),
             site: Site::Provider(identity.clone()),
+            connection,
             container: Some(id.id),
             handle: ToolHandle::Run(handle),
             eager: tool.is_eager(),

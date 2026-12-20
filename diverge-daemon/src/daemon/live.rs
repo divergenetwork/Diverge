@@ -24,6 +24,7 @@ use crate::containers::lifecycle::RunLog;
 use crate::containers::message::Waiting;
 use crate::containers::{AgentRun, Guard, Holds, Inflight, Key, ToolKey, ToolRun};
 use crate::judge::AgentState;
+use crate::pool::Picked;
 use crate::database::{Holder, Scope};
 use diverge_sdk::daemon::endpoints::postgres::compartments::Compartment;
 use crate::store::agents::Agent;
@@ -391,6 +392,7 @@ impl Live {
         let info = Arc::new(info);
         let standing = Standing::Connected {
             handle,
+            picks: Arc::new(crate::pool::Picks::default()),
             info: Arc::clone(&info),
         };
         let cell = Arc::new(Capacity::new());
@@ -527,10 +529,12 @@ impl Live {
             .collect()
     }
 
-    /// The handle on the provider, if the daemon uses it now.
-    pub async fn provider(&self, identity: &Identity) -> Option<Handle> {
+    /// A connection to the provider, picked for one request, if the
+    /// daemon uses the provider now: see [`Picked`] for how long it is
+    /// held.
+    pub async fn provider(&self, identity: &Identity) -> Option<Picked> {
         match self.providers.lock().await.slots.get(identity).map(|slot| &slot.standing) {
-            Some(Standing::Connected { handle, .. }) => Some(handle.clone()),
+            Some(Standing::Connected { handle, picks, .. }) => Some(Picked::of(handle.clone(), 0, picks)),
             _ => None,
         }
     }

@@ -4,7 +4,6 @@ use std::cmp::Reverse;
 use std::sync::Arc;
 
 use diverge_sdk::daemon::agent_log::Identity;
-use diverge_sdk::wire::client::handle::Handle;
 use tokio::task::JoinHandle;
 
 use super::capable::{self, Needs};
@@ -122,7 +121,7 @@ impl std::fmt::Display for NoProvider {
 /// Unpinned, nothing connected is [`NoProvider::None`]; nothing left
 /// is [`NoProvider::NoSource`] when some capable provider was stopped
 /// by the image alone, else [`NoProvider::NoneCapable`].
-pub async fn candidates(daemon: &Arc<Daemon>, pinned: Option<&Identity>, needs: &Needs) -> Result<Vec<(Identity, Handle)>, NoProvider> {
+pub async fn candidates(daemon: &Arc<Daemon>, pinned: Option<&Identity>, needs: &Needs) -> Result<Vec<Identity>, NoProvider> {
     let asked = needs.image.as_ref().map(|image| {
         let daemon = Arc::clone(daemon);
         let image = image.clone();
@@ -137,9 +136,9 @@ pub async fn candidates(daemon: &Arc<Daemon>, pinned: Option<&Identity>, needs: 
         })
     });
     if let Some(identity) = pinned {
-        let Some(handle) = daemon.live.provider(identity).await else {
+        if !daemon.live.is_provider_connected(identity).await {
             return Err(NoProvider::NotConnected(identity.clone()));
-        };
+        }
         match judge(daemon, identity, needs).await {
             Judged::Fit => {}
             Judged::Lacks(what) => return Err(NoProvider::Unsupported(identity.clone(), what)),
@@ -152,7 +151,7 @@ pub async fn candidates(daemon: &Arc<Daemon>, pinned: Option<&Identity>, needs: 
                 }
             }
         }
-        return Ok(vec![(identity.clone(), handle)]);
+        return Ok(vec![identity.clone()]);
     }
     let on_record = daemon.providers.identities();
     let mut listed = Vec::with_capacity(on_record.len());
@@ -160,15 +159,15 @@ pub async fn candidates(daemon: &Arc<Daemon>, pinned: Option<&Identity>, needs: 
     let mut lacked = None;
     let mut reason = None;
     for identity in on_record.iter().cloned() {
-        let Some(handle) = daemon.live.provider(&identity).await else {
+        if !daemon.live.is_provider_connected(&identity).await {
             continue;
-        };
+        }
         match judge(daemon, &identity, needs).await {
-            Judged::Fit => listed.push((identity, handle)),
+            Judged::Fit => listed.push(identity),
             Judged::Lacks(what) => lacked = Some(what),
             Judged::Unlisted(why) => {
                 reason = Some(why);
-                unlisted.push((identity, handle));
+                unlisted.push(identity);
             }
         }
     }
@@ -191,17 +190,17 @@ pub async fn candidates(daemon: &Arc<Daemon>, pinned: Option<&Identity>, needs: 
     }
     let mut keyed: Vec<_> = candidates
         .into_iter()
-        .map(|(identity, handle)| {
+        .map(|identity| {
             let key = match daemon.live.capacity(&identity) {
                 Some(capacity) => (false, Reverse(capable::headroom(&capacity, needs))),
                 None => (true, Reverse(0)),
             };
-            (key, identity, handle)
+            (key, identity)
         })
         .collect();
     // Stable: the record's order stands among equals.
-    keyed.sort_by_key(|(key, _, _)| *key);
-    Ok(keyed.into_iter().map(|(_, identity, handle)| (identity, handle)).collect())
+    keyed.sort_by_key(|(key, _)| *key);
+    Ok(keyed.into_iter().map(|(_, identity)| identity).collect())
 }
 
 /// What one connected provider's judgement came to.
