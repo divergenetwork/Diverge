@@ -5,7 +5,7 @@ The five `mcp_*` are what the tool answered, each the
 exchange's own frame of `shared.mcp`, aliased as the provider protocol
 aliases the same five: the four that answer once are one channel
 response then the finish, the notifications one per notification until
-the scope ends. A `hold` is answered once, that the tool is held or why
+the tool's run ends. A `hold` is answered once, that the tool is held or why
 it is not, and its finish is the hold's end. The disconnect is answered
 by nothing: the scope's finish is its answer."""
 

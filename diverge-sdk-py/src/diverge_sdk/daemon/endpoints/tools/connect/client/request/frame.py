@@ -15,7 +15,8 @@ __all__ = ["Frame", "TAG", "encode", "decode"]
 
 class Frame(Model):
     """Ask the daemon to serve a tool: start its container if it does not
-    run, hold it, and answer the tool's MCP exchanges on this scope. The
+    run, and answer the tool's MCP exchanges on this scope. The scope
+    keeps no lazy tool running: a hold asked for on it does. The
     tool is named by its template alone: the one of that template that
     is nobody's in particular."""
 
