@@ -18,7 +18,9 @@ use crate::daemon::{Daemon, Kind};
 /// that volumes changed said after each that changed something. A
 /// listing that could not open, or that ends in the provider's error,
 /// marks the mirror failed; the stream ending — the connection gone —
-/// ends this, and the mirror goes with the connection's slot. The
+/// ends this and marks the mirror failed as well, so that whoever
+/// waits for the listing to be whole is answered and nobody reads a
+/// listing nothing feeds any more. The
 /// listing is opened once per connection and never again, so the
 /// provider's one-at-a-time refusal — see
 /// [the endpoints](diverge_sdk::provider::endpoints#one-open-at-a-time)
@@ -65,6 +67,11 @@ pub async fn watch(daemon: Arc<Daemon>, provider: Identity, mirror: Arc<Mirror>,
         if changed {
             daemon.live.changed(Kind::Volumes);
         }
+    }
+    // The stream ended: nothing feeds the mirror from here.
+    if !matches!(mirror.whole(), super::Whole::Failed(_)) {
+        mirror.failed("the provider's listing ended".to_string());
+        daemon.live.changed(Kind::Volumes);
     }
 }
 

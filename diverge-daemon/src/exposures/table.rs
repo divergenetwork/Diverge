@@ -35,6 +35,9 @@ pub(super) struct State {
     /// The provider picked for every entry that names none: see
     /// [`resolve`](super::wanted::resolve).
     pub picks: HashMap<Pick, Identity>,
+    /// Whether a sync is owed after a pause: see rule 6 of
+    /// [`sync`](super::sync). At most one is owed at a time.
+    pub retrying: bool,
 }
 
 /// What a pick is of: one entry that names no provider, by its tool,

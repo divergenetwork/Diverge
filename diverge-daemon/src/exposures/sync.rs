@@ -43,9 +43,15 @@ use crate::daemon::{Daemon, Kind};
 ///    started by nothing until it is open, by rule 9. A place another tool's
 ///    exposure of the daemon's holds is not asked for: it is shown
 ///    closed, as the provider's `AlreadyExposed` would have it.
-/// 6. **Nothing is retried by a clock.** What did not open is asked
+/// 6. **Nothing is retried by a clock, but a path the provider says
+///    is exposed already.** What did not open is asked
 ///    for again at the next sync, which whatever may have changed it
-///    asks for.
+///    asks for. The one exception: the provider answering that the
+///    path is already exposed for this daemon. A scope let go on
+///    one connection may be released there after the path is asked
+///    for on another, so that answer may be a moment old; one sync
+///    is owed after the pause every supervisor here takes, and at
+///    most one is owed at a time.
 /// 7. **The tools' list is told**, once what is shown is written.
 pub async fn sync(daemon: &Arc<Daemon>) {
     // Rule 1.
@@ -75,6 +81,7 @@ async fn settle(daemon: &Arc<Daemon>) {
         let _ = held.task.await;
     }
     // Rules 4 and 5.
+    let mut again = false;
     let mut shown: HashMap<_, Vec<Exposure>> = HashMap::new();
     for want in &wanted {
         let came = match &want.provider {
@@ -90,7 +97,10 @@ async fn settle(daemon: &Arc<Daemon>) {
                     Some((true, url)) => Ok(url),
                     Some((false, _)) => Err("another exposure of this daemon's has that path on the provider".to_string()),
                     // Rule 5.
-                    None => open(daemon, want, slot).await,
+                    None => open(daemon, want, slot).await.map_err(|closed| {
+                        again |= closed.again;
+                        closed.why
+                    }),
                 }
             }
         };
@@ -102,9 +112,39 @@ async fn settle(daemon: &Arc<Daemon>) {
             closed: came.err(),
         });
     }
-    daemon.exposures.state.lock().await.shown = shown;
+    // Rule 6: one sync owed, after the pause.
+    let owe = {
+        let mut state = daemon.exposures.state.lock().await;
+        state.shown = shown;
+        again && !std::mem::replace(&mut state.retrying, again)
+    };
+    if owe {
+        let daemon = Arc::clone(daemon);
+        tokio::spawn(async move {
+            tokio::time::sleep(crate::containers::eager::RETRY).await;
+            daemon.exposures.state.lock().await.retrying = false;
+            // On a task of its own, as every sync nothing waits for.
+            sync_soon(&daemon);
+        });
+    }
     // Rule 7.
     daemon.live.changed(Kind::Tools);
+}
+
+/// Why an exposure did not open, and whether it is asked for again
+/// after the pause: rule 6 of [`sync`].
+struct Closed {
+    /// Why, in a sentence.
+    why: String,
+    /// Whether the provider said the path is exposed already.
+    again: bool,
+}
+
+impl Closed {
+    /// Closed for good, until the next sync.
+    fn now(why: String) -> Closed {
+        Closed { why, again: false }
+    }
 }
 
 /// [`sync`], on a task of its own: for where what is wanted changed
@@ -123,17 +163,17 @@ fn kept(want: &Wanted, slot: &Slot, held: &Held) -> bool {
 }
 
 /// Rule 5: open `want` at `slot`, and hold it. Its URL, or why it did
-/// not open, in a sentence.
-async fn open(daemon: &Arc<Daemon>, want: &Wanted, slot: Slot) -> Result<String, String> {
+/// not open.
+async fn open(daemon: &Arc<Daemon>, want: &Wanted, slot: Slot) -> Result<String, Closed> {
     let Some(handle) = daemon.live.provider(&slot.provider).await else {
-        return Err(format!("the provider {} is not connected", slot.provider));
+        return Err(Closed::now(format!("the provider {} is not connected", slot.provider)));
     };
-    let base = url::execute(&handle).await.map_err(|error| format!("the provider's URL could not be asked: {error:?}"))?;
+    let base = url::execute(&handle).await.map_err(|error| Closed::now(format!("the provider's URL could not be asked: {error:?}")))?;
     let exposing = run::execute(&handle, &request::Frame { path: slot.path.clone() }).await.map_err(|error| match error {
-        ExecuteError::AlreadyExposed => "the provider already exposes that path for this daemon".to_string(),
-        ExecuteError::Unsupported => "the provider does not expose".to_string(),
-        ExecuteError::Provider(error) => format!("the provider refused the path: {}", error.0),
-        other => format!("the exposure could not be opened: {other:?}"),
+        ExecuteError::AlreadyExposed => Closed { why: "the provider already exposes that path for this daemon".to_string(), again: true },
+        ExecuteError::Unsupported => Closed::now("the provider does not expose".to_string()),
+        ExecuteError::Provider(error) => Closed::now(format!("the provider refused the path: {}", error.0)),
+        other => Closed::now(format!("the exposure could not be opened: {other:?}")),
     })?;
     let url = format!("{base}/{}", slot.path);
     let (stop, stopped) = watch::channel(false);
