@@ -1,6 +1,6 @@
 //! An agent's connect to a tool another daemon runs.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -479,9 +479,6 @@ async fn present(daemon: &Arc<Daemon>, tool: &RemoteTool, on: &diverge_sdk::shar
         container: None,
         handle: ToolHandle::Connected(ConnectedTool::new()),
         eager: false,
-        connections: Mutex::new(HashSet::new()),
-        attended: super::Attended::new(),
-        held: watch::channel(false).0,
         holds: daemon.live.holds(key).await,
         // A remote tool's program is another daemon's, and opens
         // nothing on this one.

@@ -1,6 +1,6 @@
 //! What is live for one running container.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -27,7 +27,7 @@ use super::fuse::Mounts;
 use super::lifecycle::{End, RunLog};
 use super::mcp::{Context, Served};
 use super::connects::ConnectedTool;
-use super::{ConnectionId, Frames, Guard, Holding, Holds, Inflight, Key, ToolKey, Use};
+use super::{Frames, Guard, Holding, Holds, Inflight, Key, ToolKey, Use};
 use crate::content::Pieces;
 use crate::daemon::Daemon;
 use crate::store::AgentId;
@@ -831,18 +831,9 @@ pub struct ToolRun {
     /// held, beside everything that holds any tool, by its
     /// attachments, and started again while they hold it.
     pub eager: bool,
-    /// The connect scopes other daemons hold on it now: each a real
-    /// connection, holding the run up for the scope's life.
-    pub connections: Mutex<HashSet<ConnectionId>>,
-    /// Whether a connect scope holds it now: `true` while
-    /// `connections` is not empty, kept in step under their lock. One
-    /// of the holds the idle clock waits on.
-    pub held: watch::Sender<bool>,
-    /// Which of those connect scopes are held for other daemons'
-    /// agents, by account and agent: see [`Attended`](super::Attended).
-    pub attended: super::Attended,
     /// What holds it from outside the run: the agents it is served to
-    /// that hold their tools now, and an eager tool's attachments — the tool's one
+    /// that hold their tools now, the holds asked for over connect
+    /// scopes, and an eager tool's attachments — the tool's one
     /// [`Holds`], which outlives the run.
     pub holds: Arc<Holds>,
     /// The scopes its own program has open on its daemon connections,

@@ -22,7 +22,7 @@ use crate::containers::eager::State;
 use crate::commands::Commander;
 use crate::containers::lifecycle::RunLog;
 use crate::containers::message::Waiting;
-use crate::containers::{AgentRun, ConnectionId, Guard, Holds, Inflight, Key, ToolKey, ToolRun};
+use crate::containers::{AgentRun, Guard, Holds, Inflight, Key, ToolKey, ToolRun};
 use crate::judge::AgentState;
 use crate::database::{Holder, Scope};
 use diverge_sdk::daemon::endpoints::postgres::compartments::Compartment;
@@ -185,8 +185,6 @@ pub struct Live {
     /// record's connections from those of a record deleted and made
     /// again under the same ID.
     next_dialling: Mutex<u64>,
-    /// The next number for a connect scope another daemon opens.
-    next_connect: Mutex<u64>,
     /// Each connected provider's capacity cell, by identity: a
     /// snapshot map, swapped whole when a provider connects or
     /// disconnects, so a reader looks a cell up under no lock at any
@@ -1272,14 +1270,6 @@ impl Live {
     /// by ID, a record with none left out: one snapshot, for a list.
     pub async fn connections_to_daemons(&self) -> HashMap<DaemonId, u64> {
         self.dialled.lock().await.iter().map(|(id, dialling)| (*id, dialling.connections)).collect()
-    }
-
-    /// A number for a connect scope another daemon is opening, never
-    /// given twice this daemon life.
-    pub async fn mint_connection(&self) -> ConnectionId {
-        let mut next = self.next_connect.lock().await;
-        *next += 1;
-        ConnectionId(*next)
     }
 }
 

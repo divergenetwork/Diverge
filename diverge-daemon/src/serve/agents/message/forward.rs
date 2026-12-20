@@ -103,7 +103,7 @@ pub async fn serve(scope: &ScopeHandle, frame: request::Frame, account: Identity
     };
     // Rule 3.
     let connect = match daemon.live.tool_run(tool).await {
-        Some(run) => run.attended.held_for(&account, &agent).await,
+        Some(run) => run.holds.attended.held_for(&account, &agent).await,
         None => None,
     };
     let Some(connect) = connect else {

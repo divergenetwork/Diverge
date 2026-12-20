@@ -189,9 +189,11 @@ pub async fn idle(daemon: Arc<Daemon>, run: Arc<AgentRun>) {
 ///    read, a tools list or a resources list, from an agent's
 ///    container, as an agent, or on a connect scope. An exchange
 ///    deploys the tool it is put to.
-/// 3. **An open `tools connect` scope**, for as long as it
-///    is open, with or without an exchange in flight. Opening one
-///    deploys the tool.
+/// 3. **A hold asked for on a `tools connect` scope**, for as long
+///    as its channel is open: the count of rule 1, taken for an
+///    agent of another daemon's that holds its tools. Asking for one
+///    deploys the tool. The scope itself holds no tool but an eager
+///    one — rule 8 — though opening one deploys the tool, as a use.
 /// 4. **A file tree watch, a download, an upload or a transfer in
 ///    progress** on it. Each deploys the tool.
 /// 5. **A command in progress in it, or a terminal open in it.** Each
@@ -201,7 +203,8 @@ pub async fn idle(daemon: Arc<Daemon>, run: Arc<AgentRun>) {
 /// 7. **A scope the tool's own program has open on its daemon
 ///    connection**, whatever the request, an endless stream included.
 ///    It deploys nothing: the tool is up to open it.
-/// 8. **Eager only: any agent attached to it, running or not.** The
+/// 8. **Eager only: any agent attached to it, running or not, or
+///    any `tools connect` scope open on it.** The
 ///    attachment deploys the tool, and while it holds, a run that
 ///    ends is started again by the tool's supervisor.
 ///
@@ -252,13 +255,12 @@ pub async fn idle_tool(daemon: Arc<Daemon>, run: Arc<ToolRun>) {
 
 /// Every hold on one tool's run, watched: what [`idle_tool`] waits on.
 struct Watched {
-    /// Rule 3: whether a connect scope is open on it.
-    connected: watch::Receiver<bool>,
     /// Rule 2: the exchanges in flight into it.
     inflight: watch::Receiver<usize>,
     /// Rules 4 to 6: the uses in progress on it.
     files: watch::Receiver<usize>,
-    /// Rule 1: the agents it is served to that hold their tools now.
+    /// Rules 1 and 3: the agents it is served to that hold their
+    /// tools now, other daemons' among them.
     agents: watch::Receiver<usize>,
     /// Rule 7: its own open daemon scopes.
     scopes: watch::Receiver<usize>,
@@ -270,7 +272,6 @@ impl Watched {
     /// The run's holds, from now on.
     fn of(run: &ToolRun) -> Watched {
         Watched {
-            connected: run.held.subscribe(),
             inflight: run.inflight.subscribe(),
             files: run.files.subscribe(),
             agents: run.holds.agents.subscribe(),
@@ -281,14 +282,13 @@ impl Watched {
 
     /// Whether anything holds the run now.
     fn any(&self) -> bool {
-        *self.connected.borrow() || *self.inflight.borrow() > 0 || *self.files.borrow() > 0 || *self.agents.borrow() > 0 || *self.scopes.borrow() > 0 || *self.attached.borrow()
+        *self.inflight.borrow() > 0 || *self.files.borrow() > 0 || *self.agents.borrow() > 0 || *self.scopes.borrow() > 0 || *self.attached.borrow()
     }
 
     /// Wait for any hold to change. `false` once one can change no
     /// more, which is the run gone.
     async fn changed(&mut self) -> bool {
         tokio::select! {
-            changed = self.connected.changed() => changed.is_ok(),
             changed = self.inflight.changed() => changed.is_ok(),
             changed = self.files.changed() => changed.is_ok(),
             changed = self.agents.changed() => changed.is_ok(),

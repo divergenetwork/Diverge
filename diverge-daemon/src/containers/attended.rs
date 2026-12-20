@@ -8,11 +8,12 @@ use diverge_sdk::shared::mcp::attestation::ConnectedAgent;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 use tokio::sync::Mutex;
 
-/// The connect scopes open on one tool's run that stated the agent
-/// they are held for, by the account that opened each and that agent:
+/// The connect scopes open on one tool that stated the agent they
+/// are held for, by the account that opened each and that agent:
 /// what a message the tool sends an account's agent is put on — see
-/// [`forward`](crate::serve::agents::message::forward). One per run,
-/// made with it and gone with it. The rules:
+/// [`forward`](crate::serve::agents::message::forward). One per
+/// tool, in its [`Holds`](super::Holds): a scope outlives the tool's
+/// runs, so whichever run sends finds it. The rules:
 ///
 /// 1. **Only a connect that stated an agent is here.** One that stated
 ///    none — a client using the tool by hand — is asked nothing, and

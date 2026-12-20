@@ -13,14 +13,6 @@ use crate::store::{AgentId, ToolId};
 /// the other daemon's tool.
 pub type ToolKey = ToolId;
 
-/// A connect scope's number among those opened on the daemon's tools
-/// since the daemon started: minted by [`Live`](crate::daemon::Live),
-/// never given twice. What holds a tool's run up for the scope's
-/// life — a real connection, beside the real use that is an exchange
-/// in flight.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct ConnectionId(pub u64);
-
 /// One container of the daemon's: an agent, by the record it is made
 /// from; or a tool, by its row.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

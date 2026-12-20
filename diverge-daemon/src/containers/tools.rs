@@ -3,13 +3,12 @@
 //! its idle clock `idle_seconds` after the last hold left and its last
 //! use.
 
-use std::collections::HashSet;
 use std::sync::Arc;
 
 use diverge_sdk::daemon::lifecycle::Cause;
 
 use super::deploy::Mounted;
-use super::{ConnectionId, StartError, ToolHandle, ToolKey, ToolRun, connects, deploy, eager, start};
+use super::{StartError, ToolHandle, ToolKey, ToolRun, connects, deploy, eager, start};
 use crate::daemon::Daemon;
 use crate::store::tools::{self, Where};
 use crate::store::{AgentId, agents};
@@ -17,7 +16,7 @@ use crate::store::{AgentId, agents};
 /// The tool's run: deployed now if it was not running,
 /// `cause` being what deployed it, and touched if it was. Nothing is
 /// held by this: whoever uses the run takes the hold its use is — an
-/// [`Inflight`](super::Inflight) guard, a file use, a [`connect`]. The
+/// [`Inflight`](super::Inflight) guard, a file use, an agent's hold. The
 /// rules, by what the tool is:
 ///
 /// 1. **Running.** The run live under its row is the answer, touched.
@@ -122,63 +121,4 @@ pub async fn use_tool_as(daemon: &Arc<Daemon>, id: ToolKey, user: Option<AgentId
         return Err(StartError::Gone);
     };
     deploy::tool(daemon, &tool, Some(Mounted::of(&agent)), cause).await
-}
-
-/// A connect scope holds the run from now on,
-/// until the [`Hold`] handed back is let go — [`Hold::disconnect`] on
-/// the scope's end, or the guard dropped however else it ends: the run
-/// is told it is held.
-pub async fn connect(run: &Arc<ToolRun>, connection: ConnectionId) -> Hold {
-    let mut connections = run.connections.lock().await;
-    connections.insert(connection);
-    held(run, &connections);
-    Hold { run: Arc::clone(run), connection: Some(connection) }
-}
-
-/// One connect scope's hold on a run, from [`connect`]. A drop cannot
-/// wait on the run's lock, so a hold dropped [`disconnect`]s in a task
-/// of its own.
-pub struct Hold {
-    /// The run held.
-    run: Arc<ToolRun>,
-    /// The scope's number, until it is disconnected.
-    connection: Option<ConnectionId>,
-}
-
-impl Hold {
-    /// The connect scope is over: [`disconnect`], waited for.
-    pub async fn disconnect(mut self) {
-        if let Some(connection) = self.connection {
-            disconnect(&self.run, connection).await;
-            self.connection = None;
-        }
-    }
-}
-
-impl Drop for Hold {
-    fn drop(&mut self) {
-        let Some(connection) = self.connection.take() else {
-            return;
-        };
-        if let Ok(runtime) = tokio::runtime::Handle::try_current() {
-            let run = Arc::clone(&self.run);
-            runtime.spawn(async move { disconnect(&run, connection).await });
-        }
-    }
-}
-
-/// The connect scope is over: the run is told whether any connect
-/// scope holds it still. A tool whose last scope left is the idle
-/// clock's: stopped `idle_seconds` after, unless something holds or
-/// uses it meanwhile.
-pub async fn disconnect(run: &ToolRun, connection: ConnectionId) {
-    let mut connections = run.connections.lock().await;
-    connections.remove(&connection);
-    held(run, &connections);
-}
-
-/// The word that a connect scope holds the run, or none does, kept in
-/// step with `connections` under its lock.
-fn held(run: &ToolRun, connections: &HashSet<ConnectionId>) {
-    run.held.send_replace(!connections.is_empty());
 }

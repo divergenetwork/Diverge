@@ -16,7 +16,10 @@ use crate::store::{self, tools};
 ///
 /// 1. **Eager, and had.** A tool whose image's mode is
 ///    `eager`, that any agent has: declared by its latest
-///    registration, or listed on its record. Its [`Holds`](crate::containers::Holds) say
+///    registration, or listed on its record — or that a `tools
+///    connect` scope is open on, which has it as an agent that lists
+///    it does: another daemon's agent that lists the tool has such
+///    a scope open for as long as it lists it. Its [`Holds`](crate::containers::Holds) say
 ///    so — rule 8 of [`idle_tool`](crate::containers::idle_tool) — and
 ///    it is kept: its supervisor started if it had none, its first
 ///    start deployed by `cause`.
@@ -30,7 +33,7 @@ use crate::store::{self, tools};
 ///    answer.
 pub async fn held(daemon: &Arc<Daemon>, key: ToolKey, cause: Cause) {
     let attached = match daemon.store.acquire().await {
-        Ok(mut conn) => attached(&mut conn, key).await,
+        Ok(mut conn) => attached(daemon, &mut conn, key).await,
         Err(error) => Err(error),
     };
     // Rule 3.
@@ -57,13 +60,17 @@ pub async fn detached(daemon: &Arc<Daemon>, key: ToolKey) {
 }
 
 /// Whether the tool is an eager tool an agent has, declared or
-/// listed, from the records. Another daemon's tool is never one here.
-async fn attached(conn: &mut PgConnection, key: ToolKey) -> Result<bool, store::Error> {
+/// listed, from the records, or one a connect scope is open on now.
+/// Another daemon's tool is never one here.
+async fn attached(daemon: &Daemon, conn: &mut PgConnection, key: ToolKey) -> Result<bool, store::Error> {
     let Some(tool) = tools::by_id(conn, key, false).await? else {
         return Ok(false);
     };
     if !tool.is_eager() {
         return Ok(false);
+    }
+    if daemon.live.tool_connected(key).await {
+        return Ok(true);
     }
     tools::holds::held(conn, key).await
 }

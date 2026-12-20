@@ -1,6 +1,6 @@
 //! One run of a tool.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -210,9 +210,6 @@ async fn start(daemon: &Arc<Daemon>, tool: &Tool, mounted: Option<Mounted>, caus
             container: Some(id.id),
             handle: ToolHandle::Run(handle),
             eager: tool.is_eager(),
-            connections: Mutex::new(HashSet::new()),
-            attended: crate::containers::Attended::new(),
-            held: watch::channel(false).0,
             holds: daemon.live.holds(key).await,
             scopes: Arc::clone(&answerer.scopes),
             // Rule 5.

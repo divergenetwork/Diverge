@@ -18,9 +18,13 @@ use super::Inflight;
 ///    their tools now — each in setup past its registration, with a
 ///    message on its way, or active: entered when an agent comes to
 ///    hold its tools, left when it holds them no more and at its
-///    run's end — see [`Holding`](super::Holding).
+///    run's end — see [`Holding`](super::Holding). An agent of
+///    another daemon's is counted the same way, by the hold its
+///    daemon asks for on the agent's connect, for as long as that
+///    hold's channel is open.
 /// 3. **`attached`** is whether any agent has the tool, declared or
-///    listed, running or not, said only of an eager tool — see
+///    listed, running or not, or any connect scope is open on it,
+///    said only of an eager tool — see
 ///    [`eager::held`](super::eager::held). A lazy tool's is never
 ///    `true`.
 /// 4. **`connected`** counts the connect scopes open on the tool —
@@ -28,8 +32,14 @@ use super::Inflight;
 ///    started for it, under the tool's template's lock, and left when
 ///    the scope ends. It is counted here and not on the run, since it
 ///    is what keeps the tool's row while nothing else has it: see
-///    [`reap`](super::reap). A run's own count of its connect scopes
-///    is its idle clock's, and is beside this.
+///    [`reap`](super::reap). It holds no run up: a scope that wants
+///    the tool running asks for a hold, which is counted in
+///    `agents` — rule 2 — as an agent's own hold is. An eager tool
+///    is attached to while any scope is open on it: rule 3.
+/// 4a. **`attended`** is which of those scopes are held for other
+///    daemons' agents, by account and agent: see
+///    [`Attended`](super::Attended). Here and not on a run, since a
+///    scope outlives the tool's runs.
 /// 5. **Forgotten when it holds nothing.** An entry leaves the live
 ///    set once nothing is counted in it, nothing is attached, no run
 ///    is live or starting under its key and no eager tool is kept
@@ -48,12 +58,14 @@ pub struct Holds {
     pub attached: watch::Sender<bool>,
     /// The connect scopes open on the tool: rule 4.
     pub connected: Arc<Inflight>,
+    /// The connect scopes held for other daemons' agents: rule 4a.
+    pub attended: super::Attended,
 }
 
 impl Holds {
     /// Nothing held.
     pub fn new() -> Self {
-        Holds { agents: Arc::new(Inflight::new()), attached: watch::channel(false).0, connected: Arc::new(Inflight::new()) }
+        Holds { agents: Arc::new(Inflight::new()), attached: watch::channel(false).0, connected: Arc::new(Inflight::new()), attended: super::Attended::new() }
     }
 
     /// Whether anything is held here now.

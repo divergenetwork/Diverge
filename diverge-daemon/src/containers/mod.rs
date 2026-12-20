@@ -19,8 +19,7 @@
 //! after the last hold left it, whatever the tool is — of either mode
 //! and scope; a remote tool has no container here, and is present
 //! while any agent's connect to it is open, each agent's its own and
-//! opened by [`connects::open`]; [`connect`] and
-//! [`disconnect`] are a connect scope's hold; [`Holds`] are what
+//! opened by [`connects::open`]; [`Holds`] are what
 //! holds a tool from outside its run, and [`Holding`] an agent's hold
 //! on every tool it is served, while it is in setup past its
 //! registration, has a message on its way or is active;
