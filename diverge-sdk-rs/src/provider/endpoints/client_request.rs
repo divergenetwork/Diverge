@@ -3,7 +3,7 @@
 use std::convert::Infallible;
 use std::fmt;
 
-use super::{capacity, containers, expose, images, info, volumes};
+use super::{capacity, containers, expose, generation, images, info, volumes};
 use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 
@@ -80,6 +80,9 @@ pub enum ClientRequest<'a> {
     Info(info::client::request::Frame),
     /// Tag `23`. Ask how much the caller may still use.
     Capacity(capacity::client::request::Frame),
+    /// Tag `24`. State which of the caller's connections are its own
+    /// now.
+    Generation(generation::client::request::Frame),
     /// Tag `30`. Ask for the base URL the caller's exposures are
     /// beneath.
     ExposeUrl(expose::url::client::request::Frame),
@@ -95,7 +98,7 @@ pub enum ClientRequest<'a> {
     /// # It is answered, not dropped
     ///
     /// A server finishes the scope over it, with nothing in front:
-    /// twenty-six endpoints have twenty-six error vocabularies, and an
+    /// twenty-seven endpoints have twenty-seven error vocabularies, and an
     /// invalid request names none of them — where a finish with nothing before
     /// it is already what the wire means by a request that could not
     /// be served, and every executor reads it as its own "unanswered".
@@ -108,15 +111,15 @@ pub enum ClientRequest<'a> {
     /// A server that wants one has the bytes and can ask the specific
     /// request to decode them, which answers precisely: an unknown
     /// tag, a body that would not parse, or nothing at all. Storing a
-    /// reason here would mean this type choosing which of twenty-six
-    /// error vocabularies to speak, and choosing wrong for twenty-five of
+    /// reason here would mean this type choosing which of twenty-seven
+    /// error vocabularies to speak, and choosing wrong for twenty-six of
     /// them.
     Invalid(&'a [u8]),
 }
 
 impl Encode for ClientRequest<'_> {
-    /// Two ways to fail, because twenty-six requests use two encodings
-    /// between them — and six of the twenty-six use neither: they have
+    /// Two ways to fail, because twenty-seven requests use two encodings
+    /// between them — and six of the twenty-seven use neither: they have
     /// nothing to encode.
     type Error = ClientRequestEncodeError;
 
@@ -203,6 +206,7 @@ impl Encode for ClientRequest<'_> {
                 frame.encode(out).map_err(|error| match error {})
             }
             ClientRequest::Capacity(frame) => frame.encode(out).map_err(|error| match error {}),
+            ClientRequest::Generation(frame) => frame.encode(out).map_err(ClientRequestEncodeError::Json),
             ClientRequest::ExposeUrl(frame) => frame.encode(out).map_err(|error| match error {}),
             ClientRequest::ExposeRun(frame) => {
                 frame.encode(out).map_err(ClientRequestEncodeError::Json)
@@ -303,7 +307,10 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
             23 => capacity::client::request::Frame::decode(bytes)
                 .map(ClientRequest::Capacity)
                 .ok(),
-            // `24` through `29` are unused: see the table in
+            24 => generation::client::request::Frame::decode(bytes)
+                .map(ClientRequest::Generation)
+                .ok(),
+            // `25` through `29` are unused: see the table in
             // [`endpoints`](super).
             30 => expose::url::client::request::Frame::decode(bytes)
                 .map(ClientRequest::ExposeUrl)
@@ -320,9 +327,9 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
 /// A request that could not be written.
 ///
 /// Named for the encoding rather than for the request, because
-/// twenty requests share two of them and a variant per request
-/// would be twenty names that mean the same failure — twenty,
-/// because the other six use neither.
+/// twenty-one requests share two of them and a variant per request
+/// would be twenty-one names that mean the same failure —
+/// twenty-one, because the other six use neither.
 #[derive(Debug)]
 pub enum ClientRequestEncodeError {
     /// A JSON request did not serialize.

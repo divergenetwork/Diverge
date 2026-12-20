@@ -11,6 +11,7 @@
 //! | [`volumes`] | list what a provider offers, and keep the listing; examine one; read, write or walk one; serve one's files live and watch them as served; ask how large one may be made; make one; ask how far one may grow; resize it; destroy it |
 //! | [`info`] | ask what a provider is: its version, and what it does |
 //! | [`capacity`] | ask how much the caller may still use: room for a volume, room in the Store, memory and disk a run could reserve |
+//! | [`generation`] | state which of the caller's connections are its own now, and have the provider end those of a generation before |
 //! | [`expose`] | ask for the base URL the caller's exposures are beneath; expose one path beneath it, served by a container's door or by the caller |
 //!
 //! # The tags
@@ -46,7 +47,7 @@
 //! | `21` | [`images::read`] |
 //! | `22` | [`info`] |
 //! | `23` | [`capacity`] |
-//! | `24` | unused |
+//! | `24` | [`generation`] |
 //! | `25` | unused |
 //! | `26` | unused |
 //! | `27` | unused |
@@ -55,7 +56,7 @@
 //! | `30` | [`expose::url`] |
 //! | `31` | [`expose::run`] |
 //!
-//! Twenty-six, grouped by endpoint and ordered within it. The three
+//! Twenty-seven, grouped by endpoint and ordered within it. The three
 //! container scopes lead: the agents' run, the tools' run, and the
 //! serve that answers a running container's files live. The eleven volume
 //! scopes follow in the
@@ -69,13 +70,16 @@
 //! asks whether the provider can supply it and, where it can, serves
 //! its manifests, its blobs, its proof and its DIVERGE.md.
 //! Then [`info`], which asks what a provider is, and [`capacity`],
-//! which asks what is left of it. Last, the two of [`expose`]: the
-//! base URL the caller's exposures are beneath, and the exposure of
-//! one path beneath it. The six values between them, `24` through
-//! `29`, stand unused: a provider once relayed connections and
-//! messages between the daemons connected to it, and listed those
-//! that announced themselves, and a daemon now dials another
-//! itself.
+//! which asks what is left of it, and [`generation`], which says
+//! which of the caller's connections are its own now. Last, the two
+//! of [`expose`]: the base URL the caller's exposures are beneath,
+//! and the exposure of one path beneath it. The five values before
+//! them, `25` through `29`, stand unused: a provider once relayed
+//! connections and messages between the daemons connected to it,
+//! and listed those that announced themselves, at `24` through
+//! `29`, and a daemon now dials another itself. [`generation`],
+//! defined after they were freed, took the lowest of them by rule
+//! 3 below.
 //!
 //! Nothing derives meaning from adjacency, which [`info`] is the
 //! proof of — it is the one a client asks FIRST and it sits near the
@@ -96,8 +100,7 @@
 //! the scopes after it moved down, which is how the container FUSE
 //! serve came to sit at `2`, the volumes at `3` through `13`, the
 //! images at `14` through `21`, and [`capacity`] at `23` beside
-//! [`info`]. The two of [`expose`], the family defined last, are at
-//! `30` and `31`.
+//! [`info`]. The two of [`expose`] are at `30` and `31`.
 //!
 //! This table is the whole allocation. Each request states its own
 //! value and points here, because a value chosen in one module has to
@@ -149,6 +152,7 @@ pub use client_request::*;
 pub mod capacity;
 pub mod containers;
 pub mod expose;
+pub mod generation;
 pub mod images;
 pub mod info;
 pub mod volumes;
