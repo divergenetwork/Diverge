@@ -191,14 +191,22 @@ the character `_`, and the name the tool server gave that tool:
   another daemon runs.
 - **A tool that another daemon runs.** The object under `daemon` has
   the member `daemon`, the id of the caller's record of the daemon
-  that runs the tool; the member `route`, an array of the ids of the
-  records the connection is relayed along beyond that daemon, absent
-  when it is empty; and the member `agent`, the agent the tool is for
-  on the daemon that runs it, absent for a tool that is no one
-  agent's there. The `image` and the `template` of such a tool are
-  those the daemon that runs it stated when the caller connected to
-  the tool. The value is the caller's own, and replaces whatever the
-  other daemon set under the key.
+  that runs the tool, and the member `route`, an array of the ids of
+  the records the connection is relayed along beyond that daemon,
+  absent when it is empty. The object has no other member. The
+  `image` and the `template` of such a tool are those the daemon that
+  runs it stated when the caller connected to the tool. The value is
+  the caller's own, and replaces whatever the other daemon set under
+  the key.
+- **No agent of the other daemon is named.** No member of the object
+  under `daemon` names an agent of the daemon that runs the tool. A
+  tool that another daemon runs is no one agent's on that daemon: its
+  image states the `scope` `template`. A tool that is the one agent's
+  runs on that agent's daemon, and no other daemon reaches it.
+- **One connection for each agent.** For each agent whose record
+  lists a tool that another daemon runs, the caller opens a
+  connection to that tool that is that agent's own. No two agents
+  share a connection.
 - **No name and no index.** The value has no member `name` of the
   tool and no member `index`. A tool has neither.
 - **The program need not read it.** A program that reads the key

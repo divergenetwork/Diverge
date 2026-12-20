@@ -118,10 +118,11 @@ range `200` to `299` and a body that is exactly one JSON object.
   order in which the program declares its dependencies. The proxy of
   a tool container does not carry the member on: a tool's program
   that answers with dependencies has declared none.
-- **`permissions` is either type's.** The array is the whole of what
-  the program may ask of the daemon for the life of the container. A
-  program that answers with no permission is refused everything it
-  asks of the daemon.
+- **`permissions` is either type's.** The array is every permission
+  the program holds over the daemon for the life of the container. A
+  program that answers with no permission is refused every request
+  of the daemon that a permission judges, as
+  [Permissions](../03_Permissions/#the-declaration) states.
 - **Fixed for the life of the container.** The answer is given once.
   Nothing the program sends afterwards adds to it, removes from it or
   replaces it.

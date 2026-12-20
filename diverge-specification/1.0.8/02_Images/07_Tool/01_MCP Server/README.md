@@ -8,6 +8,7 @@ files:
   caller: diverge-sdk-rs/src/shared/mcp/attestation/caller.rs
   agent: diverge-sdk-rs/src/shared/mcp/attestation/agent.rs
   attested_tool: diverge-sdk-rs/src/shared/mcp/attestation/tool.rs
+  connected: diverge-sdk-rs/src/shared/mcp/attestation/connected.rs
   request: diverge-sdk-rs/src/shared/mcp/attestation/request.rs
   prefix: diverge-sdk-rs/src/shared/mcp/prefix.rs
   registered: diverge-sdk-rs/src/container_proxy/outside/endpoints/tools/begin/server/response/registered.rs
@@ -203,7 +204,7 @@ object. Its member `kind` states which of three it is.
 | `kind` | The caller is | Members besides `kind` |
 |--------|---------------|------------------------|
 | `agent` | an agent of the daemon that serves the tool | `image`, `template`, `index`, and `name` where the agent has one |
-| `client` | an account that reached the tool through that daemon | `identity`, an object of `issuer` and `subject`, and `scope`, a string |
+| `client` | an account that reached the tool through that daemon | `identity`, an object of `issuer` and `subject`; `scope`, a string; and `agent`, an object of `template` and `index`, where the request that opened the connection the call came on stated one |
 | `tool` | another tool's program, calling through its own connection to the daemon | `tool`, as [MCP](../../05_Proxy/01_MCP/#what-an-answer-carries) states a tool, and `scope`, a string |
 
 - **Never `public`.** A caller whose `kind` is `public` reaches a
@@ -224,9 +225,40 @@ object. Its member `kind` states which of three it is.
   connections of one account, or of one tool, are two callers and
   two sessions. An agent has no `scope`, and exactly one session with
   each tool.
+- **`agent`.** The member `agent` of a caller whose `kind` is
+  `client` is exactly one JSON object of exactly two members:
+  `template`, a string, the id of the template an agent was made
+  from, and `index`, an unsigned whole number, the number of that
+  agent among the agents its daemon made from that template. An
+  object that has any other member is not an `agent`. The object
+  names an agent of the account's as the account names it, by the
+  template and the index the agent has on the account's own daemon.
+  The agent so named is the agent for which the account stated that
+  it holds the connection the call came on. The value states neither
+  a name nor an image of that agent.
+- **Where `agent` is present.** Where the request that opened a
+  connection stated an agent, every call on that connection carries
+  the member, and the member is the same on every call of that
+  connection. Where the request that opened a connection stated no
+  agent, no call on that connection carries the member. No caller
+  whose `kind` is `agent` or `tool` carries the member.
+- **`agent` is the account's statement.** The daemon that serves the
+  tool knows no agent of the account's. It keeps the `agent` the
+  account stated when the account opened the connection, and states
+  it on every call of that connection. The daemon attests that the
+  account stated it, and attests nothing of what it states. The
+  `identity` is the daemon's own statement: the identity the daemon
+  established for the account.
+- **What `agent` is for.** A tool's program names that agent by the
+  `identity` and the `agent` of the caller, together, in the request
+  of the daemon protocol that asks the agent something, which this
+  part does not define.
 - **The server is entitled to rely on it.** The server may decide
-  what a caller sees and may do by the value. It relies on nothing a
-  caller states of itself anywhere else.
+  what a caller sees and may do by the value. Every member of the
+  value is the daemon's own statement, except the `agent` of a
+  `client`, which is the account's statement and is carried as such.
+  The server relies on nothing a caller states of itself anywhere
+  else.
 
 ## What the server sends
 
@@ -287,6 +319,12 @@ A tool as a caller is defined by `diverge-sdk-rs/src/shared/mcp/attestation/tool
 
 ```rust
 {{ attested_tool }}
+```
+
+The agent a connection is held for is defined by `diverge-sdk-rs/src/shared/mcp/attestation/connected.rs`:
+
+```rust
+{{ connected }}
 ```
 
 The fold of a name is defined by `diverge-sdk-rs/src/shared/mcp/prefix.rs`:

@@ -1,5 +1,5 @@
 ---
-summary: 'A program declares, in the answer to its registration, zero or more grants: each exactly one JSON object of exactly one member, named for one of fourteen kinds, whose value states the actions held and how far they reach; the grants are the whole of what the program may ask of the daemon for the life of its container.'
+summary: 'A program declares, in the answer to its registration, zero or more grants: each exactly one JSON object of exactly one member, named for one of fourteen kinds, whose value states the actions held and how far they reach; the grants are every permission the program holds over the daemon for the life of its container.'
 files:
   permission: diverge-sdk-rs/src/shared/permission/mod.rs
   grant: diverge-sdk-rs/src/shared/permission/grant.rs
@@ -29,11 +29,16 @@ gives an agent a tool.
 
 - **Either type.** The program of an agent container and the program
   of a tool container each declare permissions, in the same form.
-- **The whole of it.** The grants a program declares are the whole of
-  its authority over the daemon for the life of its container. The
-  program holds no permission it did not declare.
-- **None declared, none held.** A program that declares no grant is
-  refused everything it asks of the daemon.
+- **The whole of it.** The grants a program declares are every
+  permission the program holds over the daemon for the life of its
+  container. The program holds no permission it did not declare.
+- **None declared, none held.** A program that declares no grant
+  holds no permission. Every request of the daemon that a permission
+  judges is refused to that program.
+- **Requests that no permission judges.** A request of the daemon
+  that no permission judges is served to a program whatever the
+  program declared. Which requests those are is defined by the
+  `daemon` module of the reference crate.
 - **Grants only add.** No grant takes from another. A program that is
   to reach two sets of records declares one grant for each.
 - **Fixed at the registration.** A declaration is made once for a

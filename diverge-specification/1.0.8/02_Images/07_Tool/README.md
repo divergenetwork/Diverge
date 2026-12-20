@@ -79,7 +79,11 @@ across everything its program serves.
 - **The caller is attested, and not claimed.** What states the caller
   is set by the party that established who the caller is. A program
   is entitled to rely on it, and relies on nothing a caller says of
-  itself in the content of a request.
+  itself in the content of a request. Exactly one member is not that
+  party's own statement: the member `agent` of a caller whose `kind`
+  is `client` is the statement of the account, and is carried as the
+  statement of the account, as
+  [MCP Server](01_MCP%20Server/#the-caller) states.
 - **Telling callers apart is the program's.** Whether two callers
   see the same state or separate states is decided by the program.
   This part prescribes neither.
