@@ -162,10 +162,13 @@ pub async fn idle(daemon: Arc<Daemon>, run: Arc<AgentRun>) {
     }
 }
 
-/// Run a tool's idle clock until the run ends. Every tool's run has
-/// this one clock — lazy or eager, of either scope, this daemon's
-/// or a remote tool's connect — and nothing
-/// else undeploys a tool for want of use.
+/// Run a tool's idle clock until the run ends. Every run of a tool
+/// of this daemon's has this one clock — lazy or eager, of either
+/// scope — and nothing else undeploys such a tool for want of use.
+/// Another daemon's tool has no run of its own to stop: each agent's
+/// connect to it has a clock of its own, by these same rules with
+/// that agent in place of every agent — see
+/// [`AgentConnect`](super::connects::AgentConnect).
 ///
 /// A HOLD stops the clock. The tool is undeployed only when nothing
 /// holds it and `idle_seconds` have passed since the last hold ended
@@ -208,8 +211,8 @@ pub async fn idle(daemon: Arc<Daemon>, run: Arc<AgentRun>) {
 /// the tool was last used; a use that holds nothing — the proxy's
 /// word that an exchange began or ended, a frame on the tool's daemon
 /// connection — starts it over. When it runs out the run is ended as
-/// asked for: the container stopped, or the connection to the other
-/// daemon let go, and the waiter hears the end and does the rest.
+/// asked for: the container stopped, and the waiter hears the end and
+/// does the rest.
 pub async fn idle_tool(daemon: Arc<Daemon>, run: Arc<ToolRun>) {
     let mut holds = Watched::of(&run);
     let mut touched = run.touched.subscribe();

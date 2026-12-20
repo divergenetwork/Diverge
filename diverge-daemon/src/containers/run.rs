@@ -5,7 +5,6 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use diverge_sdk::daemon::creator::Creator;
-use diverge_sdk::daemon::endpoints::tools::connect::client::execute::{End as ConnectEnd, ExecuteHandle as ConnectHandle};
 use diverge_sdk::daemon::agent_log::Identity;
 use diverge_sdk::daemon::reference;
 use diverge_sdk::provider::endpoints::containers::agents::run::client::execute::ExecuteHandle as AgentHandle;
@@ -27,6 +26,7 @@ use tokio::task::AbortHandle;
 use super::fuse::Mounts;
 use super::lifecycle::{End, RunLog};
 use super::mcp::{Context, Served};
+use super::connects::ConnectedTool;
 use super::{ConnectionId, Frames, Guard, Holding, Holds, Inflight, Key, ToolKey, Use};
 use crate::content::Pieces;
 use crate::daemon::Daemon;
@@ -415,42 +415,10 @@ impl Site {
 pub enum ToolHandle {
     /// A created tool's container, run by the daemon.
     Run(ToolContainerHandle),
-    /// A remote tool, served by another daemon over a connection
-    /// of this tool's own: its MCP exchanges, and nothing else.
+    /// A remote tool, served by another daemon: the connects this
+    /// daemon holds on it, one for each agent that has it — see
+    /// [`ConnectedTool`]. Its MCP exchanges, and nothing else.
     Connected(ConnectedTool),
-}
-
-/// Another daemon's tool, as this daemon holds it. The rules:
-///
-/// 1. **A connection of its own.** The connect scope is opened on a
-///    connection dialled for this tool's run — see
-///    [`daemons::dial`](crate::daemons::dial) — which carries that
-///    scope and nothing else.
-/// 2. **For the run's length.** The connection is let go when the
-///    run is stopped, after its scope is told so, and when the
-///    scope is heard to have ended, whichever comes first. Either
-///    way it is let go once.
-/// 3. **Its loss is the run's end.** A connection that ends ends the
-///    scope on it, which whoever waits on the run hears: see
-///    [`ToolHandle::wait`].
-pub struct ConnectedTool {
-    /// The connect scope on the other daemon: what the tool's MCP
-    /// exchanges are put on.
-    pub connect: ConnectHandle,
-    /// Rule 1: the connection the scope is on, until it is let go.
-    dialled: Mutex<Option<crate::daemons::Dialled>>,
-}
-
-impl ConnectedTool {
-    /// The scope `connect`, opened on `dialled`.
-    pub fn new(connect: ConnectHandle, dialled: crate::daemons::Dialled) -> ConnectedTool {
-        ConnectedTool { connect, dialled: Mutex::new(Some(dialled)) }
-    }
-
-    /// Rule 2: the connection let go, where it is still held.
-    async fn hang_up(&self) {
-        drop(self.dialled.lock().await.take());
-    }
 }
 
 /// The one sentence every file operation on a remote tool answers
@@ -460,12 +428,20 @@ pub const CONNECTED_FILES: &str = "the tool is another daemon's: its files are t
 
 impl ToolHandle {
     /// The tool's MCP tools, on `session`'s MCP session. A connected
-    /// tool's session is the far daemon's to name, by this daemon's
-    /// identity: see [`session`](diverge_sdk::shared::mcp::session).
+    /// tool is asked on the connect of the agent `session` is, which
+    /// is that agent's own session in the tool: an exchange for an
+    /// agent with no connect open is the error.
     pub async fn list_tools(&self, session: &attestation::Caller, params: Option<PaginatedRequestParams>) -> Result<ListToolsResult, AskError> {
         match self {
             ToolHandle::Run(handle) => handle.list_tools(session, params).await.map_err(AskError::of),
-            ToolHandle::Connected(remote) => remote.connect.list_tools(params).await.map_err(AskError::of),
+            ToolHandle::Connected(remote) => match remote.for_caller(session).await {
+                Some(connect) => {
+                    connect.touch();
+                    let _flying = connect.held.enter();
+                    connect.connect.list_tools(params).await.map_err(AskError::of)
+                }
+                None => Err(AskError::Other(super::connects::NO_CONNECT.to_string())),
+            },
         }
     }
 
@@ -473,7 +449,14 @@ impl ToolHandle {
     pub async fn list_resources(&self, session: &attestation::Caller, params: Option<PaginatedRequestParams>) -> Result<ListResourcesResult, AskError> {
         match self {
             ToolHandle::Run(handle) => handle.list_resources(session, params).await.map_err(AskError::of),
-            ToolHandle::Connected(remote) => remote.connect.list_resources(params).await.map_err(AskError::of),
+            ToolHandle::Connected(remote) => match remote.for_caller(session).await {
+                Some(connect) => {
+                    connect.touch();
+                    let _flying = connect.held.enter();
+                    connect.connect.list_resources(params).await.map_err(AskError::of)
+                }
+                None => Err(AskError::Other(super::connects::NO_CONNECT.to_string())),
+            },
         }
     }
 
@@ -482,7 +465,14 @@ impl ToolHandle {
     pub async fn call_tool(&self, session: &attestation::Caller, params: CallToolRequestParams) -> Result<CallToolResult, AskError> {
         match self {
             ToolHandle::Run(handle) => handle.call_tool(session, params).await.map_err(AskError::of),
-            ToolHandle::Connected(remote) => remote.connect.call_tool(params).await.map_err(AskError::of),
+            ToolHandle::Connected(remote) => match remote.for_caller(session).await {
+                Some(connect) => {
+                    connect.touch();
+                    let _flying = connect.held.enter();
+                    connect.connect.call_tool(params).await.map_err(AskError::of)
+                }
+                None => Err(AskError::Other(super::connects::NO_CONNECT.to_string())),
+            },
         }
     }
 
@@ -490,7 +480,14 @@ impl ToolHandle {
     pub async fn read_resource(&self, session: &attestation::Caller, params: ReadResourceRequestParams) -> Result<ReadResourceResult, AskError> {
         match self {
             ToolHandle::Run(handle) => handle.read_resource(session, params).await.map_err(AskError::of),
-            ToolHandle::Connected(remote) => remote.connect.read_resource(params).await.map_err(AskError::of),
+            ToolHandle::Connected(remote) => match remote.for_caller(session).await {
+                Some(connect) => {
+                    connect.touch();
+                    let _flying = connect.held.enter();
+                    connect.connect.read_resource(params).await.map_err(AskError::of)
+                }
+                None => Err(AskError::Other(super::connects::NO_CONNECT.to_string())),
+            },
         }
     }
 
@@ -499,7 +496,10 @@ impl ToolHandle {
     pub async fn notifications(&self, session: &attestation::Caller) -> Result<McpNotificationsStream, String> {
         match self {
             ToolHandle::Run(handle) => handle.notifications(session).await.map_err(|error| error.to_string()),
-            ToolHandle::Connected(remote) => remote.connect.notifications().await.map_err(|error| error.to_string()),
+            ToolHandle::Connected(remote) => match remote.for_caller(session).await {
+                Some(connect) => connect.connect.notifications().await.map_err(|error| error.to_string()),
+                None => Err(super::connects::NO_CONNECT.to_string()),
+            },
         }
     }
 
@@ -692,17 +692,14 @@ impl ToolHandle {
         }
     }
 
-    /// End it: the container stopped, or the other daemon told the
-    /// connect is over and the connection to it let go.
+    /// End it: the container stopped, or every agent's connect to the
+    /// other daemon's tool closed.
     pub async fn stop(&self) {
         match self {
             ToolHandle::Run(handle) => {
                 let _ = handle.cancel().await;
             }
-            ToolHandle::Connected(remote) => {
-                let _ = remote.connect.disconnect().await;
-                remote.hang_up().await;
-            }
+            ToolHandle::Connected(remote) => remote.close_all().await,
         }
     }
 
@@ -716,14 +713,11 @@ impl ToolHandle {
                 Err(WaitError::Closed) => Ended::Closed,
                 Err(error) => Ended::Failed(error.to_string()),
             },
+            // Another daemon's tool is over here once its last
+            // connect has left: each connect's own end is its own.
             ToolHandle::Connected(remote) => {
-                let ended = remote.connect.wait().await;
-                // The scope is over: its connection goes with it.
-                remote.hang_up().await;
-                match ended {
-                    ConnectEnd::Finished => Ended::Finished,
-                    ConnectEnd::Closed => Ended::Closed,
-                }
+                remote.ended().await;
+                Ended::Finished
             }
         }
     }

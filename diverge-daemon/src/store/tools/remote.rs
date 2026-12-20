@@ -173,9 +173,13 @@ fn mode_column(mode: Mode) -> &'static str {
     }
 }
 
-/// A daemon record's ID as its column holds it.
+/// A daemon record's ID as its column holds it: as the record's own
+/// table holds it, which this column refers to — see
+/// [`to_column`](crate::store::daemons::to_column). One rule for
+/// every column that holds one, or an ID would name one record in
+/// one table and none in another.
 fn signed(daemon: DaemonId) -> i64 {
-    i64::try_from(daemon.0).unwrap_or(i64::MAX)
+    crate::store::daemons::to_column(daemon)
 }
 
 /// A place's route as its column holds it.
@@ -199,8 +203,8 @@ fn tool(row: &PgRow) -> Result<RemoteTool, Error> {
         id: ToolId(row.try_get("id")?),
         template: row.try_get("template")?,
         remote: Remote {
-            daemon: DaemonId(u64::try_from(daemon).unwrap_or(0)),
-            route: route.into_iter().map(|hop| DaemonId(u64::try_from(hop).unwrap_or(0))).collect(),
+            daemon: crate::store::daemons::from_column(daemon),
+            route: route.into_iter().map(crate::store::daemons::from_column).collect(),
         },
         mode,
         last_deployed: row.try_get("last_deployed")?,

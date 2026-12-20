@@ -9,10 +9,10 @@ use std::sync::Arc;
 use diverge_sdk::daemon::lifecycle::Cause;
 
 use super::deploy::Mounted;
-use super::{ConnectionId, StartError, ToolKey, ToolRun, deploy, eager, start};
+use super::{ConnectionId, StartError, ToolHandle, ToolKey, ToolRun, connects, deploy, eager, start};
 use crate::daemon::Daemon;
 use crate::store::tools::{self, Where};
-use crate::store::agents;
+use crate::store::{AgentId, agents};
 
 /// The tool's run: deployed now if it was not running,
 /// `cause` being what deployed it, and touched if it was. Nothing is
@@ -24,8 +24,12 @@ use crate::store::agents;
 /// 2. **Gone.** A row that is not on record is
 ///    [`StartError::Gone`], and so is a tool of one agent whose agent
 ///    is not on record.
-/// 3. **Another daemon's.** Nothing is run here: this daemon's connect
-///    on the other daemon's tool is opened, and is the run.
+/// 3. **Another daemon's.** Nothing is run here: the connect of the
+///    agent it is used for — `user` — is found open or opened, as
+///    [`connects::open`] states, and the tool's run is the one that
+///    connect is kept in. Used for no agent, it is
+///    [`StartError::Gone`]: another daemon's tool is reached as an
+///    agent that lists it, and no other way.
 /// 4. **Eager, with an agent that has it.** It is kept by its
 ///    supervisor, which starts it: who has it is read anew, and
 ///    its next start is waited for.
@@ -45,8 +49,17 @@ use crate::store::agents;
 ///    agent's run. Its run holds a use on its agent's run for as long
 ///    as it is up.
 pub async fn use_tool(daemon: &Arc<Daemon>, id: ToolKey, cause: Cause) -> Result<Arc<ToolRun>, StartError> {
-    // Rule 1.
-    if let Some(run) = daemon.live.tool_run(id).await {
+    use_tool_as(daemon, id, None, cause).await
+}
+
+/// [`use_tool`], for the agent `user` where the use is one agent's:
+/// what rule 3 opens the connect of.
+pub async fn use_tool_as(daemon: &Arc<Daemon>, id: ToolKey, user: Option<AgentId>, cause: Cause) -> Result<Arc<ToolRun>, StartError> {
+    // Rule 1: a tool of this daemon's. Another daemon's is running
+    // for an agent only where that agent's connect is open: rule 3.
+    if let Some(run) = daemon.live.tool_run(id).await
+        && !matches!(run.handle, ToolHandle::Connected(_))
+    {
         run.touch();
         return Ok(run);
     }
@@ -55,9 +68,12 @@ pub async fn use_tool(daemon: &Arc<Daemon>, id: ToolKey, cause: Cause) -> Result
         let mut conn = daemon.store.acquire().await?;
         match tools::where_is(&mut conn, id).await? {
             None => return Err(StartError::Gone),
-            Some(Where::Remote) => match tools::remote_by_id(&mut conn, id).await? {
-                Some(remote) => return start::remote(daemon, &remote, cause).await,
-                None => return Err(StartError::Gone),
+            Some(Where::Remote) => match (tools::remote_by_id(&mut conn, id).await?, user) {
+                (Some(remote), Some(user)) => {
+                    drop(conn);
+                    return connects::open(daemon, &remote, user, cause).await.map(|(run, _)| run);
+                }
+                _ => return Err(StartError::Gone),
             },
             Some(Where::Here) => tools::by_id(&mut conn, id, false).await?,
         }

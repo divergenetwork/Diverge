@@ -20,6 +20,7 @@ use diverge_sdk::shared::containers::info::Document;
 use diverge_sdk::shared::error::Error;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
+use self::sink::Sink;
 use super::state;
 use crate::containers::{Arrival, Spellings, Target, Written, message};
 use crate::daemon::Daemon;
@@ -28,7 +29,9 @@ use crate::serve::reply;
 use crate::store::{self, agents, agents_templates, image_info};
 
 pub mod chat;
+pub mod connected;
 pub mod forward;
+pub mod sink;
 pub mod structured_decisions;
 pub mod watch;
 
@@ -120,7 +123,26 @@ async fn serve(scope: &ScopeHandle, mut frame: request::Frame, arrival: Option<A
             };
         }
     };
-    let (held, what) = match frame.message {
+    admitted(&Sink::Scope(scope), daemon, agent, sender, document, frame.message, frame.watch, arrival).await;
+}
+
+/// Rules 2 to 5 of [`serve`], for a message whose agent is found and
+/// which is in that agent's queue: held to what the agent's image
+/// takes, admitted in its turn, and answered on `sink`. Shared by a
+/// message asked on a request of its own and one a tool sent over
+/// the connect held for the agent, which are served alike from here.
+#[allow(clippy::too_many_arguments)]
+pub(super) async fn admitted(
+    sink: &Sink<'_>,
+    daemon: &Arc<Daemon>,
+    agent: agents::Agent,
+    sender: Creator,
+    document: Option<Document>,
+    asked: request::Message,
+    watched: Option<bool>,
+    mut arrival: Arrival,
+) {
+    let (held, what) = match asked {
         request::Message::Chat { content } => (chat::held(&agent, document.as_ref(), &content), message::What::Chat(content)),
         request::Message::StructuredDecisions { content, questions } => (
             structured_decisions::held(&agent, document.as_ref(), &content, &questions),
@@ -130,13 +152,13 @@ async fn serve(scope: &ScopeHandle, mut frame: request::Frame, arrival: Option<A
     if let Err(answer) = held {
         // Rule 4.
         arrival.leave().await;
-        return reply::reply(scope, &answer).await;
+        return sink.send(&answer).await;
     }
     let id = agent.id;
     // Subscribed before the message is admitted, and the handle let
     // go: nothing the log takes of the message is missed, and the
     // agent's deletion — the sender gone — ends the watch.
-    let latest = match frame.watch {
+    let latest = match watched {
         Some(true) => Some(daemon.live.log(&daemon.store, id).await.latest.subscribe()),
         _ => None,
     };
@@ -147,14 +169,14 @@ async fn serve(scope: &ScopeHandle, mut frame: request::Frame, arrival: Option<A
     // Rule 3.
     arrival.leave().await;
     match latest {
-        Some(latest) => watch::watch(scope, daemon, id, admitted, latest).await,
+        Some(latest) => watch::watch(sink, daemon, id, admitted, latest).await,
         None => {
             let answer = match admitted.fate.await {
                 Ok(message::Fate::Delivered) => Frame::Delivered,
                 Ok(message::Fate::Error(error)) => Frame::Error(error),
                 Err(_) => Frame::Error(reply::failure(&"the message's delivery ended before its fate was known")),
             };
-            reply::reply(scope, &answer).await;
+            sink.send(&answer).await;
         }
     }
 }

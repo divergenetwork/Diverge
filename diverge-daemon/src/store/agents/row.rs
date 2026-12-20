@@ -6,7 +6,6 @@ use chrono::{DateTime, Utc};
 use diverge_sdk::daemon::creator::Creator;
 use diverge_sdk::daemon::endpoints::agents::create::client::request::{FuseMount, VolumeMount};
 use diverge_sdk::daemon::endpoints::agents::edit::client::request::{Here, Listing};
-use diverge_sdk::daemon::endpoints::daemons::DaemonId;
 use diverge_sdk::daemon::reference;
 use diverge_sdk::daemon::agent_log::Identity;
 use diverge_sdk::shared::permission::Grant;
@@ -62,8 +61,8 @@ pub(super) fn agent(row: &PgRow) -> Result<Agent, Error> {
             let listing = match listed.daemon {
                 None => Listing::Here(Here {}),
                 Some(daemon) => Listing::Remote(reference::Remote {
-                    daemon: DaemonId(u64::try_from(daemon).unwrap_or(0)),
-                    route: listed.route.into_iter().map(|hop| DaemonId(u64::try_from(hop).unwrap_or(0))).collect(),
+                    daemon: crate::store::daemons::from_column(daemon),
+                    route: listed.route.into_iter().map(crate::store::daemons::from_column).collect(),
                 }),
             };
             (listed.template, listing)

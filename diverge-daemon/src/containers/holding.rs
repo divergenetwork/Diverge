@@ -5,9 +5,10 @@ use std::sync::Arc;
 
 use tokio::sync::Mutex;
 
-use super::mcp::Served;
+use super::mcp::{Kind, Served};
 use super::{Guard, Inflight, ToolKey};
 use crate::daemon::Daemon;
+use crate::store::AgentId;
 
 /// One agent's hold on the tools it is served: made with the start
 /// that makes its run, shared by its answerer — which the
@@ -49,10 +50,15 @@ use crate::daemon::Daemon;
 ///    held.
 #[derive(Debug)]
 pub struct Holding {
-    /// The holds, one guard per tool: `Some` while the agent holds
-    /// its tools, `None` while it does not. Taken before the served
+    /// The holds, by tool: `Some` while the agent holds its tools,
+    /// `None` while it does not. A tool of this daemon's is held by
+    /// one guard; another daemon's by two, the second on the agent's
+    /// own connect to it — see [`guards`]. Taken before the served
     /// set by whoever takes both: rule 4.
-    pub held: Mutex<Option<HashMap<ToolKey, Guard>>>,
+    pub held: Mutex<Option<HashMap<ToolKey, Vec<Guard>>>>,
+    /// The agent whose holds these are: `None` for a tool's
+    /// container, which is served nothing and holds nothing.
+    pub agent: Option<AgentId>,
     /// Whether the agent is in setup past its registration: counted
     /// in by [`begin`](Self::begin), once. What its
     /// [`activity`](super::activity) reads, beside the two others of
@@ -64,9 +70,9 @@ pub struct Holding {
 }
 
 impl Holding {
-    /// Nothing held, and no setup begun.
-    pub fn new() -> Arc<Holding> {
-        Arc::new(Holding { held: Mutex::new(None), setup: Arc::new(Inflight::new()), entered: Mutex::new(None) })
+    /// Nothing held, and no setup begun, for `agent`.
+    pub fn new(agent: Option<AgentId>) -> Arc<Holding> {
+        Arc::new(Holding { held: Mutex::new(None), agent, setup: Arc::new(Inflight::new()), entered: Mutex::new(None) })
     }
 
     /// Rule 2: the setup is past its registration from now — counted
@@ -82,12 +88,12 @@ impl Holding {
             }
         }
         let mut held = self.held.lock().await;
-        let mut keys = served.lock().await.keys();
-        keys.extend_from_slice(declared);
+        let mut keys = kinds(served).await;
+        keys.extend(declared.iter().map(|key| (*key, false)));
         let held = held.get_or_insert_default();
-        for key in keys {
+        for (key, remote) in keys {
             if !held.contains_key(&key) {
-                held.insert(key, daemon.live.hold_agent(key).await);
+                held.insert(key, guards(daemon, key, remote, self.agent).await);
             }
         }
     }
@@ -105,11 +111,11 @@ impl Holding {
     /// holds, and takes what is missing.
     pub async fn hold(&self, daemon: &Daemon, served: &Mutex<Served>) {
         let mut held = self.held.lock().await;
-        let keys = served.lock().await.keys();
+        let keys = kinds(served).await;
         let held = held.get_or_insert_default();
-        for key in keys {
+        for (key, remote) in keys {
             if !held.contains_key(&key) {
-                held.insert(key, daemon.live.hold_agent(key).await);
+                held.insert(key, guards(daemon, key, remote, self.agent).await);
             }
         }
     }
@@ -126,7 +132,7 @@ impl Holding {
             }
             held.take()
         };
-        dropped(daemon, let_go).await;
+        dropped(daemon, let_go, self.agent).await;
     }
 
     /// The run ended, or the start failed: the setup counted out and
@@ -135,14 +141,14 @@ impl Holding {
     pub async fn forget(&self, daemon: &Daemon) {
         drop(self.entered.lock().await.take());
         let let_go = self.held.lock().await.take();
-        dropped(daemon, let_go).await;
+        dropped(daemon, let_go, self.agent).await;
     }
 }
 
 /// The holds dropped, then each tool touched and its holds forgotten
 /// where they hold nothing: the count is out before the entry is
 /// looked at.
-async fn dropped(daemon: &Daemon, let_go: Option<HashMap<ToolKey, Guard>>) {
+async fn dropped(daemon: &Daemon, let_go: Option<HashMap<ToolKey, Vec<Guard>>>, agent: Option<AgentId>) {
     let Some(let_go) = let_go else {
         return;
     };
@@ -153,5 +159,30 @@ async fn dropped(daemon: &Daemon, let_go: Option<HashMap<ToolKey, Guard>>) {
             tool.touch();
         }
         daemon.live.release_holds(key).await;
+        if let Some(agent) = agent {
+            daemon.live.release_connect_hold(key, agent).await;
+        }
     }
+}
+
+/// Every tool the agent is served, each with whether it is another
+/// daemon's.
+async fn kinds(served: &Mutex<Served>) -> Vec<(ToolKey, bool)> {
+    let set = served.lock().await;
+    set.keys().into_iter().map(|key| (key, set.entry(key).is_some_and(|entry| entry.kind == Kind::Remote))).collect()
+}
+
+/// One agent's hold on one tool it is served: a count on the tool,
+/// as every agent that holds it has — and, for another daemon's tool,
+/// a count on the agent's own connect to it, which is what that
+/// connect's idle clock reads. The second is taken whether or not
+/// the connect is open yet: what holds a connect is kept for the
+/// tool and the agent, and the connect finds it when it opens — see
+/// [`connect_hold`](crate::daemon::Live::connect_hold).
+pub async fn guards(daemon: &Daemon, key: ToolKey, remote: bool, agent: Option<AgentId>) -> Vec<Guard> {
+    let mut guards = vec![daemon.live.hold_agent(key).await];
+    if let (true, Some(agent)) = (remote, agent) {
+        guards.push(daemon.live.connect_hold(key, agent).await.enter());
+    }
+    guards
 }

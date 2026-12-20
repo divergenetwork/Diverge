@@ -22,7 +22,7 @@ use crate::containers::start::Starting;
 use crate::containers::{AgentRun, Holding, Inflight, Key, Site, StartError, ToolHandle, ToolRun, build, idle, lost, permissions, provider, pump_tool, undo_tool};
 use crate::daemon::{Daemon, Kind};
 use crate::judge::Container;
-use crate::store::agents;
+use crate::store::{AgentId, agents};
 use crate::store::tools::Tool;
 
 /// The agent's container a tool mounts from: what a tool
@@ -31,6 +31,9 @@ use crate::store::tools::Tool;
 /// registration, when no run is made yet, what its answerer holds.
 #[derive(Debug, Clone)]
 pub struct Mounted {
+    /// The agent: whose a connect to another daemon's tool is, where
+    /// one is opened for it.
+    pub agent: AgentId,
     /// The provider the agent's container runs on: where its paths
     /// are served from.
     pub provider: Identity,
@@ -49,6 +52,7 @@ impl Mounted {
     /// The agent's run, as a tool mounts from it.
     pub fn of(run: &AgentRun) -> Mounted {
         Mounted {
+            agent: run.id,
             provider: run.provider.clone(),
             container: run.container.clone(),
             files: Arc::clone(&run.files),
@@ -180,7 +184,7 @@ async fn start(daemon: &Arc<Daemon>, tool: &Tool, mounted: Option<Mounted>, caus
             inflight: Arc::new(Inflight::new()),
             files: Arc::new(Inflight::new()),
             scopes: Arc::new(Inflight::new()),
-            holding: Holding::new(),
+            holding: Holding::new(None),
             kept: Mutex::new(None),
             registration: watch::Sender::new(Registration::Pending),
         });

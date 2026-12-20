@@ -78,6 +78,7 @@ mod tools;
 pub mod files;
 
 pub mod answerers;
+pub mod connects;
 pub mod deploy;
 pub mod effective;
 pub mod events;

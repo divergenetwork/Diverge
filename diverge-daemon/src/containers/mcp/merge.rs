@@ -21,10 +21,10 @@ use rmcp::model::{
 use tokio::sync::Mutex;
 use tokio::task::AbortHandle;
 
-use super::{Outbox, Push, Served, exposed, split};
+use super::{Kind, Outbox, Push, Served, exposed, split};
 use crate::containers::lifecycle::{Answer, Ask, End};
 use crate::containers::start::Starting;
-use crate::containers::{AskError, Key, ToolKey, ToolRun, events, tool_log, tools};
+use crate::containers::{AskError, Key, ToolKey, ToolRun, connects, events, tool_log, tools};
 use crate::daemon::Daemon;
 
 /// The notifications a container hears: every served tool's, and the
@@ -73,10 +73,21 @@ pub struct Context {
 /// The run found, the tool is named by it where it has no prefix yet:
 /// rule 2 of [`Served`].
 pub async fn running(context: &Context, key: ToolKey) -> Result<Arc<ToolRun>, String> {
-    if context.served.lock().await.entry(key).is_none() {
+    let Some(kind) = context.served.lock().await.entry(key).map(|entry| entry.kind) else {
         return Err("no tool is served under that prefix".to_string());
-    }
-    if let Some(run) = context.daemon.live.tool_run(key).await {
+    };
+    // Another daemon's tool is up for an agent only where that
+    // agent's own connect to it is open: see
+    // [`AgentConnect`](crate::containers::connects::AgentConnect).
+    let user = match (kind, context.user) {
+        (Kind::Remote, Key::Agent(agent)) => Some(agent),
+        _ => None,
+    };
+    let up = match user {
+        Some(agent) => connects::open_now(&context.daemon, key, agent).await.map(|(run, _)| run),
+        None => context.daemon.live.tool_run(key).await,
+    };
+    if let Some(run) = up {
         context.served.lock().await.name(key, &run.name);
         return Ok(run);
     }
@@ -90,7 +101,7 @@ pub async fn running(context: &Context, key: ToolKey) -> Result<Arc<ToolRun>, St
             return Err("the tool is not up: its agent's container did not start".to_string());
         }
     }
-    let run = tools::use_tool(&context.daemon, key, context.cause).await.map_err(|error| error.to_string())?;
+    let run = tools::use_tool_as(&context.daemon, key, user, context.cause).await.map_err(|error| error.to_string())?;
     {
         let mut served = context.served.lock().await;
         served.started();

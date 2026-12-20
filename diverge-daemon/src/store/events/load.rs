@@ -9,9 +9,10 @@ use crate::store::Error;
 /// Every event, by id ascending: the order the edges were added in,
 /// each end joined to the row it names: an agent's for its template
 /// and index, a tool's for its template and, where an agent owns it,
-/// that agent's template and index — at most one of an end's two
-/// joins finds a row, the one its kind uses, and none does for an
-/// account.
+/// that agent's template and index, or, where it is another
+/// daemon's, the daemon and the route its row names — at most one of
+/// an end's two joins finds a row, the one its kind uses, and none
+/// does for an account.
 pub async fn all(conn: &mut PgConnection) -> Result<Vec<Event>, Error> {
     let rows = sqlx::query(
         "SELECT e.id, e.count, \
@@ -19,10 +20,12 @@ pub async fn all(conn: &mut PgConnection) -> Result<Vec<Event>, Error> {
          COALESCE(sa.template, st.template) AS sender_template, \
          sa.index AS sender_index, \
          so.template AS sender_owner_template, so.index AS sender_owner_index, \
+         st.daemon AS sender_daemon, st.route AS sender_route, \
          e.receiver_kind, e.receiver_issuer, e.receiver_subject, \
          COALESCE(ra.template, rt.template) AS receiver_template, \
          ra.index AS receiver_index, \
-         ro.template AS receiver_owner_template, ro.index AS receiver_owner_index \
+         ro.template AS receiver_owner_template, ro.index AS receiver_owner_index, \
+         rt.daemon AS receiver_daemon, rt.route AS receiver_route \
          FROM diverge.events e \
          LEFT JOIN diverge.agents sa ON sa.id = e.sender_agent \
          LEFT JOIN diverge.tools st ON st.id = e.sender_tool \

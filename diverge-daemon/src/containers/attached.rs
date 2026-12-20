@@ -13,12 +13,12 @@ use crate::daemon::Daemon;
 /// hold this one already: taken before the tool is deployed for the
 /// agent, so that the run that comes up is held from its first
 /// instant. See [`Holding`](super::Holding).
-pub async fn hold(daemon: &Daemon, agent: &AgentRun, tool: ToolKey) {
+pub async fn hold(daemon: &Daemon, agent: &AgentRun, tool: ToolKey, kind: Kind) {
     let mut holding = agent.holding.held.lock().await;
     if let Some(held) = holding.as_mut()
         && !held.contains_key(&tool)
     {
-        held.insert(tool, daemon.live.hold_agent(tool).await);
+        held.insert(tool, super::guards(daemon, tool, kind == Kind::Remote, Some(agent.id)).await);
     }
 }
 
@@ -29,6 +29,7 @@ pub async fn unhold(daemon: &Daemon, agent: &AgentRun, tool: ToolKey) {
     if let_go.is_some() {
         drop(let_go);
         daemon.live.release_holds(tool).await;
+        daemon.live.release_connect_hold(tool, agent.id).await;
     }
 }
 
@@ -64,6 +65,7 @@ pub async fn unlisted(daemon: &Arc<Daemon>, agent: &AgentRun, tool: ToolKey) -> 
             run.touch();
         }
         daemon.live.release_holds(tool).await;
+        daemon.live.release_connect_hold(tool, agent.id).await;
     }
     left
 }

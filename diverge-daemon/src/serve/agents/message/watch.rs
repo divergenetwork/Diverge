@@ -2,22 +2,19 @@
 //! lands.
 
 use diverge_sdk::daemon::agent_log::Item;
-use diverge_sdk::daemon::endpoints::agents::message::client::channel_request;
 use diverge_sdk::daemon::endpoints::agents::message::server::response::Frame;
 use diverge_sdk::daemon::endpoints::logs::server::response::Entry;
-use diverge_sdk::wire::decode::Decode as _;
-use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 use tokio::sync::watch;
 
 use crate::containers::message::{Admitted, Fate};
 use crate::daemon::Daemon;
 use crate::logs;
-use crate::serve::logs::cancel;
+use super::sink::Sink;
 use crate::serve::reply;
 use crate::store::AgentId;
 
-/// Answer a watched message, admitted as `admitted`, on `scope`: the
-/// handler finishes the scope after. `latest` is the agent's log's
+/// Answer a watched message, admitted as `admitted`, on `sink`: the
+/// caller finishes what the sink answers on after. `latest` is the agent's log's
 /// latest index, subscribed before the message was admitted, so that
 /// the agent's deletion — the sender gone — ends the watch. The rules,
 /// which are those of the
@@ -69,26 +66,26 @@ impl Last {
     }
 }
 
-pub async fn watch(scope: &ScopeHandle, daemon: &Daemon, id: AgentId, admitted: Admitted, mut latest: watch::Receiver<u64>) {
+pub async fn watch(sink: &Sink<'_>, daemon: &Daemon, id: AgentId, admitted: Admitted, mut latest: watch::Receiver<u64>) {
     // Rule 1.
     let fate = tokio::select! {
         fate = admitted.fate => fate,
-        _ = cancel(scope, is_cancel) => return,
+        () = sink.cancelled() => return,
     };
     match fate {
         Ok(Fate::Delivered) => {}
-        Ok(Fate::Error(error)) => return reply::reply(scope, &Frame::Error(error)).await,
+        Ok(Fate::Error(error)) => return sink.send(&Frame::Error(error)).await,
         Err(_) => {
-            return reply::reply(scope, &Frame::Error(reply::failure(&"the message's delivery ended before its fate was known"))).await;
+            return sink.send(&Frame::Error(reply::failure(&"the message's delivery ended before its fate was known"))).await;
         }
     }
     // Rule 2.
     let echo = tokio::select! {
         echo = admitted.echo => echo,
-        _ = cancel(scope, is_cancel) => return,
+        () = sink.cancelled() => return,
     };
     let Ok(mut next) = echo else {
-        return reply::reply(scope, &Frame::Dropped).await;
+        return sink.send(&Frame::Dropped).await;
     };
     // Rule 3.
     let mut last = Last::default();
@@ -100,11 +97,11 @@ pub async fn watch(scope: &ScopeHandle, daemon: &Daemon, id: AgentId, admitted: 
         };
         let (items, count) = match read {
             Ok(read) => read,
-            Err(error) => return reply::reply(scope, &Frame::Error(reply::failure(&error))).await,
+            Err(error) => return sink.send(&Frame::Error(reply::failure(&error))).await,
         };
         for item in items {
             let ended = last.is(&item);
-            reply::reply(scope, &Frame::Item(Entry::Agent(item))).await;
+            sink.send(&Frame::Item(Entry::Agent(item))).await;
             if ended {
                 return;
             }
@@ -117,12 +114,8 @@ pub async fn watch(scope: &ScopeHandle, daemon: &Daemon, id: AgentId, admitted: 
                     return;
                 }
             }
-            _ = cancel(scope, is_cancel) => return,
+            () = sink.cancelled() => return,
         }
     }
 }
 
-/// Whether a channel request's payload is the cancel.
-fn is_cancel(payload: &[u8]) -> bool {
-    matches!(channel_request::Frame::decode(payload), Ok(channel_request::Frame::Cancel))
-}

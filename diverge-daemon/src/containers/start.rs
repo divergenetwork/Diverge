@@ -1,6 +1,6 @@
 //! Starting a run: the container made from the record.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -8,12 +8,9 @@ use std::time::Instant;
 
 use chrono::Utc;
 use diverge_sdk::shared::mcp::attestation;
-use diverge_sdk::shared::mcp::prefix::fold;
-use diverge_sdk::shared::relay::Relay;
 use diverge_sdk::daemon::agent_log::{self as log, Item};
 use diverge_sdk::daemon::lifecycle::Cause;
-use diverge_sdk::daemon::endpoints::tools::connect::client::{execute as tools_connect, request as connect_request};
-use diverge_sdk::daemon::key;
+use diverge_sdk::daemon::endpoints::tools::connect::client::execute as tools_connect;
 use diverge_sdk::provider::endpoints::containers::agents::run::client::{execute as agents_run, request as agents_request};
 use tokio::sync::{Mutex, watch};
 
@@ -24,12 +21,11 @@ use super::effective::Effective;
 use super::fuse::Mounts;
 use super::lifecycle::{self, End};
 use super::mcp::{How, Kind as ServedKind, Served};
-use super::{AgentRun, ConnectedTool, Gate, Holding, Inflight, activity, deploy, Key, Site, StartError, ToolHandle, ToolRun, build, idle, lost, provider, pump, sender_of_agent, eager, stop};
+use super::{AgentRun, Gate, Holding, Inflight, activity, deploy, Key, StartError, build, idle, lost, provider, pump, sender_of_agent, eager, stop};
 use crate::daemon::{Daemon, Kind};
-use crate::daemons;
 use crate::judge::Container;
 use crate::store::agents::Agent;
-use crate::store::tools::{self as tool_records, RemoteTool, Where};
+use crate::store::tools::{self as tool_records, Where};
 use crate::store::{agents, agents_templates};
 
 /// The agent's run, started now if it was not up, `cause` being what
@@ -224,7 +220,7 @@ async fn start_agent(daemon: &Arc<Daemon>, agent: &Agent, cause: Cause) -> Resul
     let inflight = Arc::new(Inflight::new());
     let files = Arc::new(Inflight::new());
     let scopes = Arc::new(Inflight::new());
-    let holding = Holding::new();
+    let holding = Holding::new(Some(agent.id));
     let mut last = String::new();
     for (identity, handle) in candidates {
         let answerer = Arc::new(Answerer {
@@ -370,136 +366,6 @@ async fn start_agent(daemon: &Arc<Daemon>, agent: &Agent, cause: Cause) -> Resul
     Err(StartError::Run(last))
 }
 
-/// The remote tool's run, connected now, `cause` being what
-/// connected it: the daemon its record
-/// names connected to, over the one connection to it, and that
-/// daemon's connect opened naming the tool, relayed along the record's
-/// route when it has one, which starts the container on the daemon
-/// that runs it and carries the tool's MCP exchanges from then on.
-/// Nothing of the container is this daemon's: no mount, no
-/// provider reserved, no permission kept. The waiter takes the run down
-/// when the connect scope ends, which the other daemon finishes when
-/// the tool's run ends there; the idle clock ends it `idle_seconds`
-/// after the last hold left it. A remote tool is never a
-/// eager tool here. The start runs in a task of its own, waited for, as a
-/// tool's does.
-pub async fn remote(daemon: &Arc<Daemon>, tool: &RemoteTool, cause: Cause) -> Result<Arc<ToolRun>, StartError> {
-    let (daemon, tool) = (Arc::clone(daemon), tool.clone());
-    let started = tokio::spawn(async move {
-        let _starting = Starting::hold(&daemon, Key::Tool(tool.id)).await;
-        if let Some(run) = daemon.live.tool_run(tool.id).await {
-            return Ok(run);
-        }
-        start_remote(&daemon, &tool, cause).await
-    });
-    started.await.unwrap_or_else(|error| Err(StartError::Unfinished(error.to_string())))
-}
-
-async fn start_remote(daemon: &Arc<Daemon>, tool: &RemoteTool, cause: Cause) -> Result<Arc<ToolRun>, StartError> {
-    let record = {
-        let mut conn = daemon.store.acquire().await?;
-        crate::store::daemons::by_id(&mut conn, tool.remote.daemon, false).await?
-    };
-    let record = record.ok_or(StartError::NoDaemon(tool.remote.daemon))?;
-    // A connection of this run's own, held by its handle to its end.
-    let dialled = daemons::dial(daemon, &record).await.map_err(StartError::Daemon)?;
-    // The connect relayed along the tool's route, when it has one:
-    // each hop served as an account, as any relay is.
-    // The tool as the daemon that runs it names it: by its template,
-    // and the agent it is for there, or nobody in particular.
-    let request = connect_request::Frame {
-        template: tool.template.clone(),
-        agent: None,
-        relay: (!tool.remote.route.is_empty()).then(|| Relay(tool.remote.route.clone())),
-    };
-    let connected = tools_connect::execute(&dialled.handle, &request)
-        .await
-        .map_err(|error| StartError::Run(connect_failed(&error)))?;
-    let attestation = attestation::Tool {
-        image: connected.image().clone(),
-        template: connected.template().to_string(),
-        owner: key::Owner::Daemon(tool.remote.clone()),
-    };
-    // The run is on no provider of this daemon's: what its log names
-    // as where it is deployed is the daemon that runs it.
-    let site = Site::Daemon(record.daemon.clone());
-    let identity = site.identity().clone();
-    let key = tool.id;
-    let name = connected.name().to_string();
-    let run = Arc::new(ToolRun {
-        id: key,
-        attestation,
-        // Another daemon's tool is no party of its own: it stands as
-        // whoever first listed it here.
-        sender: tool.creator.clone(),
-        name: fold(&name).unwrap_or_default(),
-        site,
-        container: None,
-        handle: ToolHandle::Connected(ConnectedTool::new(connected, dialled)),
-        eager: false,
-        connections: Mutex::new(HashSet::new()),
-        attended: super::Attended::new(),
-        held: watch::channel(false).0,
-        holds: daemon.live.holds(key).await,
-        // A remote tool's program is another daemon's, and opens
-        // nothing on this one.
-        scopes: Arc::new(Inflight::new()),
-        agent: Mutex::new(None),
-        inflight: Arc::new(Inflight::new()),
-        files: Arc::new(Inflight::new()),
-        touched: watch::channel(Instant::now()).0,
-        mounts: Arc::new(Mounts::empty()),
-        volumes: Vec::new(),
-        ended: watch::channel(false).0,
-        tasks: Mutex::new(Vec::new()),
-        edits: Mutex::new(()),
-        sessions: Mutex::new(HashMap::new()),
-        epoch: daemon.live.epoch().await,
-        log: daemon.live.tool_log(&daemon.store, key).await,
-        ending: Mutex::new(None),
-    });
-    // A server whose name folds to nothing names no tool: the other
-    // daemon told one this daemon can serve nothing under.
-    if run.name.is_empty() {
-        stop::undo_tool(daemon, run, false).await;
-        return Err(StartError::Run(unnamed(&name)));
-    }
-    lifecycle::deployed(daemon.logs.clone(), run.id, Arc::clone(&run.log), run.epoch, identity, cause).await;
-    // From here a failure is the run's undoing: its connect and its
-    // `deployed`.
-    let recorded: Result<(), crate::store::Error> = async {
-        let mut conn = daemon.store.acquire().await?;
-        tool_records::set_deployed(&mut conn, tool.id, Utc::now()).await?;
-        Ok(())
-    }
-    .await;
-    if let Err(error) = recorded {
-        stop::undo_tool(daemon, run, false).await;
-        return Err(error.into());
-    }
-    daemon.live.insert_tool(Arc::clone(&run)).await;
-    daemon.live.changed(Kind::Tools);
-    // Spawned and kept under the tasks' lock, while the run is still
-    // the live one, as an agent's are.
-    {
-        let mut tasks = run.tasks.lock().await;
-        if daemon.live.is_tool_run(&run).await {
-            let waiter = {
-                let daemon = Arc::clone(daemon);
-                let run = Arc::clone(&run);
-                tokio::spawn(async move {
-                    let ended = run.handle.wait().await;
-                    run.end_as(End::Unexpected(ended.reason())).await;
-                    stop::end_tool(daemon, run);
-                })
-            };
-            tasks.push(waiter.abort_handle());
-            tasks.push(tokio::spawn(idle::idle_tool(Arc::clone(daemon), Arc::clone(&run))).abort_handle());
-        }
-    }
-    Ok(run)
-}
-
 /// A start's refusal of a tool whose server's name folds to nothing.
 pub(super) fn unnamed(name: &str) -> String {
     format!("the tool's server names itself `{name}`, which holds no letter or digit to name its tools by")
@@ -508,7 +374,7 @@ pub(super) fn unnamed(name: &str) -> String {
 /// Why the other daemon's connect did not connect, in a start's words:
 /// the daemon's own answers named, and this end's failures as they
 /// say themselves.
-fn connect_failed(error: &tools_connect::ExecuteError) -> String {
+pub(super) fn connect_failed(error: &tools_connect::ExecuteError) -> String {
     match error {
         tools_connect::ExecuteError::NotFound => "the daemon named has no such tool".to_string(),
         tools_connect::ExecuteError::Forbidden => "the daemon named does not allow this daemon to connect to the tool".to_string(),

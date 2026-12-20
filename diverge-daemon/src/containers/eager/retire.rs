@@ -4,11 +4,12 @@ use std::sync::Arc;
 
 use super::unkeep;
 use crate::containers::lifecycle::End;
-use crate::containers::{ToolKey, stop};
+use crate::containers::{ToolKey, connects, stop};
 use crate::daemon::{Daemon, Kind};
 
 /// The tool's row went: if it was an eager tool kept, it is kept no more, its
-/// supervisor stilled first so that nothing starts it again; its run,
+/// supervisor stilled first so that nothing starts it again — and so
+/// every agent's connect kept to another daemon's eager tool; its run,
 /// if one is up, is stopped and taken down, whatever held it; and its
 /// holds, which now hold nothing that could be served, are forgotten.
 /// A tool with neither is nothing to do. This is the one end of a
@@ -16,6 +17,7 @@ use crate::daemon::{Daemon, Kind};
 /// for a tool to go idle.
 pub async fn retire(daemon: &Arc<Daemon>, key: ToolKey) {
     unkeep(daemon, key).await;
+    connects::unkeep_tool(daemon, key).await;
     if let Some(run) = daemon.live.tool_run(key).await {
         run.end_as(End::Expected).await;
         run.handle.stop().await;

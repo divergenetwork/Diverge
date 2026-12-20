@@ -3,10 +3,12 @@
 use diverge_sdk::daemon::creator::Creator;
 use diverge_sdk::daemon::endpoints::events::Party;
 use diverge_sdk::daemon::key::{self, Owner};
+use diverge_sdk::daemon::reference::Remote;
 use sqlx::postgres::PgRow;
 use sqlx::{PgConnection, Row as _};
 
 use crate::store::Error;
+use crate::store::daemons::{from_column, to_column};
 
 /// One end's columns, as an events row holds them: its kind, and the
 /// identity or the one row that kind names, the rest absent.
@@ -36,8 +38,9 @@ impl Columns {
 /// tool by its
 /// template and its owner, an owning agent read by its template and
 /// its index. `None` when the row is gone — deleted between the
-/// exchange and its recording — so there is no edge to record; and
-/// for another daemon's tool, which is no party.
+/// exchange and its recording — so there is no edge to record.
+/// Another daemon's tool is a party as any tool is: the row this
+/// daemon keeps of it, by its template, its daemon and its route.
 pub async fn resolve(conn: &mut PgConnection, creator: &Creator) -> Result<Option<Columns>, Error> {
     let found: Option<i64> = match creator {
         Creator::Client(client) => {
@@ -73,7 +76,14 @@ pub async fn resolve(conn: &mut PgConnection, creator: &Creator) -> Result<Optio
                     .fetch_optional(&mut *conn)
                     .await?
             }
-            Owner::Daemon(_) => None,
+            Owner::Daemon(remote) => {
+                sqlx::query_scalar("SELECT id FROM diverge.tools WHERE template = $1 AND scope = 'remote' AND daemon = $2 AND route = $3")
+                    .bind(&tool.template)
+                    .bind(to_column(remote.daemon))
+                    .bind(remote.route.iter().map(|hop| to_column(*hop)).collect::<Vec<i64>>())
+                    .fetch_optional(&mut *conn)
+                    .await?
+            }
         },
     };
     Ok(found.map(|id| Columns { tool: Some(id), ..Columns::of("tool") }))
@@ -84,7 +94,9 @@ pub async fn resolve(conn: &mut PgConnection, creator: &Creator) -> Result<Optio
 /// the row it is — an agent's template and index, joined in as
 /// `<side>_template` and `<side>_index`; a tool's template, and its
 /// owning agent's template and index where it has one, joined in as
-/// `<side>_owner_template` and `<side>_owner_index`.
+/// `<side>_owner_template` and `<side>_owner_index`, or the daemon
+/// and route of another daemon's, as `<side>_daemon` and
+/// `<side>_route`.
 pub(super) fn party(row: &PgRow, side: &str) -> Result<Party, Error> {
     let kind: String = row.try_get(format!("{side}_kind").as_str())?;
     if kind == "account" {
@@ -102,8 +114,14 @@ pub(super) fn party(row: &PgRow, side: &str) -> Result<Party, Error> {
         "tool" => {
             let owner_template: Option<String> = row.try_get(format!("{side}_owner_template").as_str())?;
             let owner_index: Option<i64> = row.try_get(format!("{side}_owner_index").as_str())?;
-            let owner = match (owner_template, owner_index) {
-                (Some(template), Some(index)) => Owner::Agent(key::Agent { template, index: u64::try_from(index).unwrap_or(0), name: None }),
+            let daemon: Option<i64> = row.try_get(format!("{side}_daemon").as_str())?;
+            let route: Option<Vec<i64>> = row.try_get(format!("{side}_route").as_str())?;
+            let owner = match (owner_template, owner_index, daemon) {
+                (Some(template), Some(index), _) => Owner::Agent(key::Agent { template, index: u64::try_from(index).unwrap_or(0), name: None }),
+                (_, _, Some(daemon)) => Owner::Daemon(Remote {
+                    daemon: from_column(daemon),
+                    route: route.unwrap_or_default().into_iter().map(from_column).collect(),
+                }),
                 _ => Owner::Template,
             };
             Ok(Party::Tool { template, owner })

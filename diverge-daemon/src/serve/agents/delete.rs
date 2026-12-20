@@ -118,6 +118,11 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
     // forgotten; what is left is told to read who has it anew, which
     // leaves an eager tool to its idle clock where the agent was the
     // last to have it.
+    // Every connect the agent had to another daemon's tool goes with
+    // it, kept or not: nothing for a tool of this daemon's.
+    for key in &had {
+        containers::connects::forsake(daemon, *key, agent.id).await;
+    }
     let left: Vec<containers::ToolKey> = had.into_iter().filter(|key| !removed.contains(key)).collect();
     containers::gone(daemon, removed).await;
     // The agent's own compartment, where no tool's went with it.

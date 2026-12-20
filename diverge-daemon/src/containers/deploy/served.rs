@@ -8,7 +8,7 @@ use tokio::sync::Mutex;
 
 use super::{Mounted, short, tool};
 use crate::containers::mcp::{How, Kind, Served};
-use crate::containers::{StartError, ToolKey, tools};
+use crate::containers::{StartError, ToolKey, connects, tools};
 use crate::daemon::Daemon;
 use crate::store;
 
@@ -97,7 +97,13 @@ pub async fn served(daemon: &Arc<Daemon>, served: &Mutex<Served>, mounted: &Moun
     }
     let mut starting = Vec::new();
     for (key, name, kind, cause) in down {
-        if daemon.live.tool_run(key).await.is_none() {
+        // Another daemon's tool is up for this agent only where the
+        // agent's own connect to it is open.
+        let up = match kind {
+            Kind::Remote => connects::open_now(daemon, key, mounted.agent).await.is_some(),
+            _ => daemon.live.tool_run(key).await.is_some(),
+        };
+        if !up {
             starting.push((key, name, kind, cause));
         }
     }
@@ -142,5 +148,5 @@ pub async fn one(daemon: &Arc<Daemon>, key: ToolKey, kind: Kind, mounted: &Mount
             return tool(daemon, &row, Some(mounted.clone()), cause).await.map(|_| ());
         }
     }
-    tools::use_tool(daemon, key, cause).await.map(|_| ())
+    tools::use_tool_as(daemon, key, Some(mounted.agent), cause).await.map(|_| ())
 }

@@ -129,6 +129,11 @@ pub async fn take(change: &Change<'_>, template: &str, listing: &Listing) -> Res
         tool_log::close_session(&served, &run.attestation);
         tool_log::end_session(&served, &run.attestation).await;
     }
+    // The agent's own connect to another daemon's tool goes with the
+    // listing, whether or not the agent runs.
+    if let Listing::Remote(_) = listing {
+        containers::connects::forsake(daemon, tool, agent.id).await;
+    }
     let gone = reaped.contains(&tool);
     containers::gone(daemon, reaped).await;
     if !gone {
@@ -165,7 +170,15 @@ pub async fn take(change: &Change<'_>, template: &str, listing: &Listing) -> Res
 ///    container, another daemon's by this daemon's connect to it — and
 ///    then the agent is served it, named by its server, which tells
 ///    the agent its tool list changed. On an agent whose container is
-///    down nothing is deployed: its next start deploys what it lists.
+///    down nothing of this daemon's is deployed: its next start
+///    deploys what it lists. Another daemon's tool is connected to
+///    all the same, whether or not the agent runs — the agent's own
+///    connect, opened now — since only that daemon can say that the
+///    tool is there, that it may be used, and whether it is eager:
+///    one that cannot be connected to is not listed. A lazy tool's
+///    connect is then left to its idle clock, and an eager one's is
+///    kept: see
+///    [`AgentConnect`](crate::containers::connects::AgentConnect).
 /// 6. **All of it, or none.** A change that fails after the tool was
 ///    listed is undone: listed no more, and the tool removed where
 ///    nothing else has it.
@@ -187,7 +200,7 @@ pub async fn add(change: &Change<'_>, template: &str, listing: &Listing) -> Resu
     }
     // Rule 5.
     if let Some(run) = run {
-        containers::hold(daemon, run, tool).await;
+        containers::hold(daemon, run, tool, kind).await;
         let deployed = deploy::one(daemon, tool, kind, &Mounted::of(run), Cause::Attachment).await;
         let served = match deployed {
             Ok(()) => daemon.live.tool_run(tool).await.ok_or_else(|| "the tool's run ended as it started".to_string()),
@@ -202,10 +215,28 @@ pub async fn add(change: &Change<'_>, template: &str, listing: &Listing) -> Resu
                 return Err(ToolRefusal::Error(reply::failure(&why)));
             }
         }
+    } else if kind == Served::Remote {
+        // Rule 5, for an agent that is down: its connect all the
+        // same.
+        let opened = async {
+            let remote = {
+                let mut conn = daemon.store.acquire().await.map_err(|error| error.to_string())?;
+                tools::remote_by_id(&mut conn, tool).await.map_err(|error| error.to_string())?
+            };
+            let Some(remote) = remote else {
+                return Err("the tool listed is not on record".to_string());
+            };
+            containers::connects::open(daemon, &remote, agent.id, Cause::Attachment).await.map(|_| ()).map_err(|error| error.to_string())
+        }
+        .await;
+        if let Err(why) = opened {
+            // Rule 6.
+            undo(change, template, tool).await;
+            return Err(ToolRefusal::Error(reply::failure(&why)));
+        }
     }
     daemon.live.changed(Kind::Agents);
     daemon.live.changed(Kind::Tools);
-    let _ = agent;
     Ok(())
 }
 

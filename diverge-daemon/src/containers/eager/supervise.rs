@@ -16,7 +16,7 @@ use crate::store::tools;
 /// How long a supervisor waits after a start that failed before it
 /// tries again: long enough not to hammer a provider that is down,
 /// short enough that an eager tool is back soon after one comes up.
-pub(super) const RETRY: Duration = Duration::from_secs(5);
+pub(crate) const RETRY: Duration = Duration::from_secs(5);
 
 /// Keep the eager tool's container running for as long as the tool is
 /// kept, which is for as long as an agent is attached to it. The
