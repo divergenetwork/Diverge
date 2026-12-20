@@ -509,7 +509,7 @@ impl ToolHandle {
     /// 1. A created tool's session is closed in its container's proxy,
     ///    which answers `Closed` for a session not open as well.
     /// 2. A remote tool's session is the far daemon's, which closes
-    ///    it when this daemon's connect scope ends: nothing is sent,
+    ///    it when the agent's connect scope ends: nothing is sent,
     ///    and the answer is `Ok`.
     /// 3. The run's scope ending before the answer is
     ///    [`Interrupted`](AskError::Interrupted): the session ended

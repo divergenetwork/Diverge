@@ -30,7 +30,7 @@ pub struct RemoteTool {
     /// connected to it: `None` until then. The template's id is the
     /// hash of what it says, so its image's mode never changes.
     pub mode: Option<Mode>,
-    /// When a connect of this daemon's to it last opened or closed.
+    /// When the first agent's connect to it opened or the last closed.
     pub last_deployed: Option<DateTime<Utc>>,
     /// When its calls and reads in flight last began or ceased.
     pub last_active: Option<DateTime<Utc>>,

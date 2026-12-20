@@ -22,7 +22,7 @@ pub enum What<'a> {
 
 /// What a tool is, as a filter and a grant see it: its
 /// row, whose it is, the agents that have it now, and whether its
-/// container — or, for another daemon's, this daemon's connect to it —
+/// container — or, for another daemon's, any agent's connect to it —
 /// is up.
 pub struct Facts<'a> {
     /// The row.

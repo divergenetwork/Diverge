@@ -167,7 +167,7 @@ pub async fn take(change: &Change<'_>, template: &str, listing: &Listing) -> Res
 ///    up: the agent holds the tool as it holds every tool it is
 ///    served, the tool's run is found or started and waited for — an
 ///    agent's own tool that mounts its files against the agent's
-///    container, another daemon's by this daemon's connect to it — and
+///    container, another daemon's by the agent's own connect to it — and
 ///    then the agent is served it, named by its server, which tells
 ///    the agent its tool list changed. On an agent whose container is
 ///    down nothing of this daemon's is deployed: its next start

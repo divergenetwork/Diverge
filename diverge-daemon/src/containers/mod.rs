@@ -17,8 +17,9 @@
 //! [`use_tool`] is "one container per tool", deployed for the first
 //! thing that uses it and undeployed by its clock `idle_seconds`
 //! after the last hold left it, whatever the tool is — of either mode
-//! and scope, or a remote tool, whose run is this daemon's connect on
-//! another daemon's tool, opened by [`remote`]; [`connect`] and
+//! and scope; a remote tool has no container here, and is present
+//! while any agent's connect to it is open, each agent's its own and
+//! opened by [`connects::open`]; [`connect`] and
 //! [`disconnect`] are a connect scope's hold; [`Holds`] are what
 //! holds a tool from outside its run, and [`Holding`] an agent's hold
 //! on every tool it is served, while it is in setup past its

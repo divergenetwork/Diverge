@@ -476,7 +476,7 @@ CREATE TABLE IF NOT EXISTS diverge.tools (
     -- registration when it last started; empty for none.
     permissions    JSONB NOT NULL DEFAULT '[]',
     -- When its container last came up or went down; a remote tool's,
-    -- when this daemon's connect to it last opened or closed.
+    -- when the first agent's connect to it opened or the last closed.
     last_deployed  TIMESTAMPTZ,
     -- When its calls and reads in flight last began or ceased.
     last_active    TIMESTAMPTZ,

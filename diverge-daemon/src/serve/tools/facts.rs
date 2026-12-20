@@ -109,7 +109,7 @@ pub struct RemoteLoaded {
     pub owner: key::Owner,
     /// The agents that list it, in order.
     pub attached: Vec<Attached>,
-    /// Whether this daemon's connect to it is open.
+    /// Whether any agent's connect to it is open.
     pub deployed: bool,
     /// Whether a call or a read this daemon routed into it is
     /// unanswered.

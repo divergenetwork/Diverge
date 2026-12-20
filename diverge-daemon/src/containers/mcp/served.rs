@@ -22,8 +22,8 @@ pub enum Kind {
     /// An eager tool, of either scope: kept by the daemon while
     /// anything has it.
     Eager,
-    /// Another daemon's tool: nothing is run for it here, and its run
-    /// is the connect this daemon holds on it.
+    /// Another daemon's tool: nothing is run for it here. It is up
+    /// for an agent while that agent's own connect to it is open.
     Remote,
 }
 
