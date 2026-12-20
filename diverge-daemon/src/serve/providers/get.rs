@@ -50,9 +50,6 @@ pub async fn report(daemon: &Daemon, record: &store::providers::Record) -> Provi
     Provider {
         identity: record.identity.clone(),
         direction: record.direction.clone(),
-        announcement: record.announcement.clone(),
-        accept_daemons: record.accept_daemons,
-        messageable: record.messageable,
         enabled: record.enabled,
         description: record.description.clone(),
         tags: record.tags.clone(),

@@ -47,11 +47,12 @@ impl Loaded {
     }
 }
 
-/// The run as the list reports it: where it runs, and under what id.
+/// The run as the list reports it: where it runs — for another
+/// daemon's tool, that daemon — and under what id.
 pub fn run_of(run: &ToolRun) -> Run {
     Run {
         provider: Provider {
-            identity: run.provider.clone(),
+            identity: run.site.identity().clone(),
         },
         id: run.container.clone().unwrap_or_default(),
     }

@@ -30,14 +30,12 @@ pub enum Admitted {
 pub enum Expected {
     /// A socket the daemon accepted: a provider with an enabled,
     /// incoming record admitting the source address, an administrator
-    /// on `admins`, or an account.
+    /// on `admins`, or an account — a client's, or the one another
+    /// daemon dialled this one as.
     Admitted,
     /// A provider the daemon dialled: the one its enabled, outgoing
     /// record names.
     Provider,
-    /// A daemon that reached this one through a provider: an account
-    /// of this daemon's, and on no list.
-    Relayed,
 }
 
 /// The daemon's side of every handshake — with a client, a provider or
@@ -49,9 +47,7 @@ pub enum Expected {
 ///    daemon that reaches it, and to every provider it dials, whatever
 ///    issuer the other end's token is from. Only [`Toward`] presents
 ///    another: the account of ours a remote daemon's record names. The
-///    token is all a handshake carries: what the daemon announces
-///    itself with on a provider is a scope it opens after — see
-///    [`sync`](crate::providers::sync).
+///    token is all a handshake carries.
 /// 2. **Verifying.** There is no list of issuers. The other end's
 ///    token is read for whom it claims to be, unsigned; that identity
 ///    is judged by rules 3 and 5; and only one that passes has its
@@ -73,9 +69,9 @@ pub enum Expected {
 ///    second connection under it is refused. **An account is never
 ///    held**: not a client socket's, and not the account a daemon
 ///    reaches this one as. Any number of connections are open as one
-///    account at once — clients, daemons that dialled this one, and
-///    daemons that came through a provider — and none is refused for
-///    another. Neither is the daemon's own identity held. A handshake
+///    account at once — clients, and daemons that dialled this one,
+///    each of whose uses is a connection of its own — and none is
+///    refused for another. Neither is the daemon's own identity held. A handshake
 ///    that fails after taking an identity gives it back; the
 ///    connection gives it back when it ends, with
 ///    [`release`](Self::release).
@@ -204,7 +200,6 @@ impl DaemonAuthenticator {
             Expected::Admitted | Expected::Provider => {
                 self.held_providers.lock().await.remove(identity);
             }
-            Expected::Relayed => {}
         }
     }
 
@@ -215,7 +210,7 @@ impl DaemonAuthenticator {
     fn list(&self, expected: Expected, identity: &Identity) -> Option<&Mutex<HashSet<Identity>>> {
         match expected {
             Expected::Admitted | Expected::Provider if self.providers.accepts(identity) => Some(&self.held_providers),
-            Expected::Admitted | Expected::Provider | Expected::Relayed => None,
+            Expected::Admitted | Expected::Provider => None,
         }
     }
 
@@ -227,11 +222,6 @@ impl DaemonAuthenticator {
     /// claims to be, before the token is verified — rule 2.
     async fn admissible(&self, expected: Expected, peer: &Peer, address: IpAddr, dialled: Option<&Identity>) -> Result<(), String> {
         match expected {
-            Expected::Relayed => match self.account(peer).await {
-                Ok(Some(_)) => Ok(()),
-                Ok(None) => Err(format!("{peer} is not an account")),
-                Err(error) => Err(error.to_string()),
-            },
             Expected::Provider => {
                 if dialled.is_some_and(|dialled| dialled != peer) {
                     return Err(format!("{peer} answered a dial of another provider"));

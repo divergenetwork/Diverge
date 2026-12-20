@@ -16,7 +16,7 @@
 //! the roles it holds, read fresh inside the request's own
 //! transaction, or a container's grants as declared with what its
 //! `attached` reaches read fresh — and
-//! [`accounts`], [`roles`], [`providers`], [`providers_daemons`],
+//! [`accounts`], [`roles`], [`providers`],
 //! [`daemons`], [`agents_templates`],
 //! [`tools_templates`], [`agents`], [`tools`],
 //! [`postgres`], [`events`] and [`volumes`] are the pure functions that say whether a
@@ -61,7 +61,6 @@ pub mod filter;
 pub mod postgres;
 pub mod daemons;
 pub mod providers;
-pub mod providers_daemons;
 pub mod postgres_compartments;
 pub mod roles;
 pub mod tools;

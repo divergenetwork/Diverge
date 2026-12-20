@@ -52,9 +52,6 @@ pub struct Config {
 /// What a daemon runs on before it has written a line of
 /// configuration: the port one above the provider's, no identity, no
 /// administrator, a Postgres of its own, and ten seconds of idleness.
-/// What it announces itself with, whether it accepts other daemons and
-/// whether it hears messages are each provider's record's to say, and
-/// no document's.
 impl Default for Config {
     fn default() -> Self {
         Config {

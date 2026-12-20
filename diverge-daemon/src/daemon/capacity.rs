@@ -49,7 +49,7 @@ impl Capacity {
     }
 
     /// The answer swapped in: whether it differs from what was there,
-    /// for whoever tells the listings; the same answer again is
+    /// for whoever tells the providers' lists; the same answer again is
     /// nothing to say.
     pub fn swap(&self, frame: Frame) -> bool {
         let same = self.latest.load().as_deref() == Some(&frame);

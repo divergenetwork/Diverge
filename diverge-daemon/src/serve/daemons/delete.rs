@@ -23,8 +23,8 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 /// `Forbidden` with no `delete` grant at all; `NotFound`; `Forbidden` for
 /// a record the grants do not reach; `InUse` while an agent's record
 /// lists a tool of that daemon's, or a FUSE mount of an agent's or of a
-/// live template's names a volume there; else the record gone, its connection — if
-/// one is held — dropped, and the lists told.
+/// live template's names a volume there; else the record gone, every
+/// connection open to it closed, and the lists told.
 async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame, store::Error> {
     let mut tx = daemon.store.begin().await?;
     let Some(standing) = Standing::of(&mut tx, who).await? else {
@@ -36,7 +36,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     let Some(record) = store::daemons::by_id(&mut tx, frame.id, true).await? else {
         return Ok(Frame::NotFound);
     };
-    let reported = record.report(daemon.live.is_daemon_connected(record.id).await);
+    let reported = record.report(daemon.live.daemon_connections(record.id).await);
     if !judge::daemons::over(&standing, Over::Delete, &reported) {
         return Ok(Frame::Forbidden);
     }
@@ -45,9 +45,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     }
     store::daemons::delete(&mut tx, record.id).await?;
     tx.commit().await?;
-    if let Some(peer) = daemon.live.daemon_peer(record.id).await {
-        daemon.live.remove_peer(&peer).await;
-    }
+    daemon.live.close_daemon(record.id).await;
     daemon.live.changed(Kind::Daemons);
     Ok(Frame::Deleted)
 }

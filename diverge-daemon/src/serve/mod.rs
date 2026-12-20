@@ -26,8 +26,7 @@
 //! as a provider rather than a client hands the socket to
 //! [`providers`](crate::providers) instead, where the daemon is the
 //! caller. A connection carried
-//! inside the process — a container's `/daemon` pair, or another
-//! daemon come through a provider — is served by [`serve_pair`], the
+//! inside the process — a container's `/daemon` pair — is served by [`serve_pair`], the
 //! same session and dispatch, for a standing admitted elsewhere.
 //! [`reply()`] is how every handler sends a frame and how a store
 //! failure becomes the wire's error. [`Error`] is why the daemon could not start or could

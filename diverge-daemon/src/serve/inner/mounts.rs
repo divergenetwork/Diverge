@@ -97,7 +97,7 @@ pub async fn mounts(
             return Ok(Mounted::Error(format!("no remote daemon's record has the ID `{id}`")));
         };
         if let Some(standing) = standing {
-            let reported = record.report(daemon.live.is_daemon_connected(record.id).await);
+            let reported = record.report(daemon.live.daemon_connections(record.id).await);
             if !judge::daemons::over(standing, DaemonsOver::Relay, &reported) {
                 return Ok(Mounted::Forbidden);
             }

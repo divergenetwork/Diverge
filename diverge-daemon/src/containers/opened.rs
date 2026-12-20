@@ -95,11 +95,11 @@ impl Opened {
         }
     }
 
-    /// The provider it runs on, or is connected through.
-    pub fn provider(&self) -> &Identity {
+    /// The provider it runs on: none for another daemon's tool.
+    pub fn provider(&self) -> Option<&Identity> {
         match self {
-            Opened::Agent(run, _) => &run.provider,
-            Opened::Tool(run, _) => &run.provider,
+            Opened::Agent(run, _) => Some(&run.provider),
+            Opened::Tool(run, _) => run.site.provider(),
         }
     }
 

@@ -122,8 +122,7 @@ pub async fn dial_all(daemon: &Arc<Daemon>) {
 /// A change to `identity`'s record, committed and read into the
 /// [`ProviderBook`](super::ProviderBook), taking effect on its
 /// connection and its dial: the one place a connection is closed for
-/// its record. What is held open on a connection that stays is
-/// [`sync`](super::sync)'s. The rules:
+/// its record. The rules:
 ///
 /// 1. **A close.** When `end` is given, every run on the provider is
 ///    told it is ending so — its log's `undeployed` carries the reason —
@@ -139,8 +138,10 @@ pub async fn reconcile(daemon: &Arc<Daemon>, identity: &Identity, end: Option<En
                 run.end_as(end).await;
             }
         }
+        // Another daemon's tool runs on no provider of this
+        // daemon's: none of them is ended here.
         for run in daemon.live.tool_runs().await {
-            if &run.provider == identity {
+            if run.site.provider() == Some(identity) {
                 run.end_as(end).await;
             }
         }
@@ -158,7 +159,7 @@ pub async fn reconcile(daemon: &Arc<Daemon>, identity: &Identity, end: Option<En
 /// The peer's address, off the TCP stream under the WebSocket. With
 /// no TLS in this crate the stream is always the plain one; anything
 /// else, and a stream that will not say, is the unspecified address.
-fn peer_ip(socket: &WebSocketStream<MaybeTlsStream<TcpStream>>) -> IpAddr {
+pub fn peer_ip(socket: &WebSocketStream<MaybeTlsStream<TcpStream>>) -> IpAddr {
     match socket.get_ref() {
         MaybeTlsStream::Plain(stream) => stream
             .peer_addr()

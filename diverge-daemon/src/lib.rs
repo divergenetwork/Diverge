@@ -46,21 +46,20 @@
 //! one `identity`, whatever issuer the other end's is from. The
 //! providers are records in
 //! the daemon's database, each by its identity, incoming or outgoing,
-//! enabled or not, each saying what the daemon announces itself with
-//! there and whether it accepts other daemons and hears messages
-//! through it, changed through the daemon's own `providers`
+//! enabled or not, changed through the daemon's own `providers`
 //! endpoints — and a provider is served the same whichever end
 //! dialled; an outgoing one is dialled again while its record says so;
 //! on either
 //! connection the daemon is the caller of the provider protocol,
 //! [`providers`]. A client is an account: an `(issuer, subject)` the
-//! daemon holds, and none by default. Another daemon of the
-//! configuration's is reached through a provider both are connected
-//! to, as a client of it, [`daemons`] — this daemon's identity one of
-//! its accounts — and a tool it holds is served over that connection
-//! by its `tools::connect`; a daemon that reaches this one comes the
-//! same way, admitted as any client is, through every provider whose
-//! record says this daemon accepts on it. The records live in the one Postgres
+//! daemon holds, and none by default. Another daemon is a record too,
+//! and is dialled at the address its record names, as a client of
+//! it, [`daemons`] — an identity of this host's one of its accounts
+//! — by a connection made for each use and closed with it: a
+//! request relayed, a tool it holds served by its `tools::connect`,
+//! an image looked for, a volume mounted. No provider carries any of
+//! it. A daemon that reaches this one dials it the same way, and is
+//! admitted as any client is. The records live in the one Postgres
 //! the daemon runs on — its own, started beside it, or a remote one,
 //! as its `daemon.yaml` says, [`config`] — in a schema of the daemon's,
 //! [`store`]; who a
@@ -106,11 +105,8 @@ pub mod images;
 pub mod integrity;
 pub mod database;
 pub mod exposures;
-pub mod listings;
 pub mod judge;
-pub mod listening;
 pub mod logs;
-pub mod messaging;
 pub mod postgres;
 pub mod providers;
 pub mod requests;

@@ -27,7 +27,8 @@ pub enum StartError {
     /// The remote daemon's record a remote tool names, by ID, is not
     /// on record.
     NoDaemon(DaemonId),
-    /// No connection to the daemon named could be opened.
+    /// No connection to the daemon named could be made: see
+    /// [`daemons::dial`].
     Daemon(daemons::Fail),
     /// A mount could not be served: a volume the provider refused, or
     /// a provider not connected.

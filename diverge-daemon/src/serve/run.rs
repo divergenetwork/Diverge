@@ -113,7 +113,6 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
         database,
         stop,
     ));
-    tokio::spawn(crate::listings::idle(Arc::clone(&daemon)));
     providers::dial_all(&daemon).await;
     // A tool no agent has is kept by nothing at a start, a connect
     // being counted only while the daemon runs: removed before

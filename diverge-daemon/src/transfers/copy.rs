@@ -78,7 +78,7 @@ async fn land(daemon: &Arc<Daemon>, source: &Source, path: &[String], sink: &Sin
                 // them, and nothing passes through here.
                 let mut direct = None;
                 if let Source::Opened(from) = source {
-                    if from.provider() == opened.provider() {
+                    if from.provider().is_some() && from.provider() == opened.provider() {
                         if let Some(id) = opened.container() {
                             if from.mounts().mount_at(&full).await.is_none() && opened.mounts().mount_at(&destination).await.is_none() {
                                 direct = Some((from, id));

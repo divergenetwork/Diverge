@@ -19,7 +19,7 @@ use crate::containers::fuse::Mounts;
 use crate::containers::images::Pulls;
 use crate::containers::mcp::Served;
 use crate::containers::start::Starting;
-use crate::containers::{AgentRun, Holding, Inflight, Key, StartError, ToolHandle, ToolRun, build, idle, lost, permissions, provider, pump_tool, undo_tool};
+use crate::containers::{AgentRun, Holding, Inflight, Key, Site, StartError, ToolHandle, ToolRun, build, idle, lost, permissions, provider, pump_tool, undo_tool};
 use crate::daemon::{Daemon, Kind};
 use crate::judge::Container;
 use crate::store::agents;
@@ -202,7 +202,7 @@ async fn start(daemon: &Arc<Daemon>, tool: &Tool, mounted: Option<Mounted>, caus
             attestation: attestation.clone(),
             sender: sender.clone(),
             name: fold(&id.name).unwrap_or_default(),
-            provider: identity,
+            site: Site::Provider(identity.clone()),
             container: Some(id.id),
             handle: ToolHandle::Run(handle),
             eager: tool.is_eager(),
@@ -236,13 +236,13 @@ async fn start(daemon: &Arc<Daemon>, tool: &Tool, mounted: Option<Mounted>, caus
             undo_tool(daemon, run, false).await;
             return Err(error.into());
         }
-        crate::containers::lifecycle::deployed(daemon.logs.clone(), run.id, Arc::clone(&run.log), run.epoch, run.provider.clone(), cause).await;
+        crate::containers::lifecycle::deployed(daemon.logs.clone(), run.id, Arc::clone(&run.log), run.epoch, identity.clone(), cause).await;
         if let Ok(mut conn) = daemon.store.acquire().await {
             let _ = crate::store::tools::set_deployed(&mut conn, tool.id, chrono::Utc::now()).await;
         }
         daemon.live.insert_tool(Arc::clone(&run)).await;
         daemon.live.changed(Kind::Tools);
-        daemon.live.nudge_capacity(&run.provider);
+        daemon.live.nudge_capacity(&identity);
         // Spawned and kept under the tasks' lock, while the run is still
         // the live one: an end meanwhile drains it after.
         {

@@ -73,17 +73,12 @@ pub struct Attached {
 /// 4. **Connected.** A provider that answers the daemon's own
 ///    `VERSION` fills the slot as connected, with the handle and the
 ///    answer cached for the connection's life: the provider's capacity
-///    is asked, and asked again for the connection's life; what its
-///    record says the daemon holds open on it — its announce, its
-///    accept, its listen — is opened by a [`sync`](super::sync), on a
-///    task of its own, since the provider's answers to it are read by
-///    the router, which is driven only once the connection is served;
+///    is asked, and asked again for the connection's life;
 ///    and the provider's volumes listing is opened and kept, when its
 ///    capabilities keep volumes at all.
 /// 5. **Another version.** A provider that answers another version
 ///    fills the slot as a different version — the handle kept so the
-///    socket stays open, and nothing opened on it, ever: no announce,
-///    no accept, no listen.
+///    socket stays open, and nothing opened on it, ever.
 ///
 /// Either way what comes back is the rest of the connection's life, to
 /// be served.
@@ -124,16 +119,10 @@ pub async fn attach(connection: Connection, identity: Identity, daemon: &Arc<Dae
     if answer.version == VERSION {
         let (info, capacity) = daemon.live.connect_provider(&identity, handle.clone(), answer).await;
         tokio::spawn(super::poll_capacity(Arc::clone(daemon), handle.clone(), capacity));
-        // Rule 4: spawned, not awaited — nothing reads the provider's
-        // answers until the connection is served.
-        tokio::spawn({
-            let (daemon, identity) = (Arc::clone(daemon), identity.clone());
-            async move { super::sync(&daemon, &identity).await }
-        });
         // What the records want exposed on this provider is opened
-        // now that it is here: spawned, as the features' sync is.
+        // now that it is here: spawned, not awaited — nothing reads
+        // the provider's answers until the connection is served.
         crate::exposures::sync_soon(daemon);
-        daemon.live.listings.connected(daemon, identity.clone(), handle.clone()).await;
         if info.capabilities.volumes() {
             // The mirror kept here, before the connection is served:
             // its end, which forgets the mirror, comes after.

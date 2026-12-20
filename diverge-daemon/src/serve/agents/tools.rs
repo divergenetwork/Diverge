@@ -276,7 +276,7 @@ async fn there(change: &Change<'_>, template: &str, remote: &Remote) -> Result<(
         return Err(ToolRefusal::NotFound);
     };
     // Rule 1.
-    let reported = record.report(daemon.live.is_daemon_connected(record.id).await);
+    let reported = record.report(daemon.live.daemon_connections(record.id).await);
     if !judge::tools_templates::attach(standing, Attach::Attach, Attached::Remote(template), agent, *state) || !judge::daemons::over(standing, DaemonsOver::Relay, &reported) {
         return Err(ToolRefusal::Forbidden);
     }

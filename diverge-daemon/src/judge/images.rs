@@ -1,7 +1,7 @@
 //! Judging requests over images: the daemon's Stores, provider by
 //! provider.
 //!
-//! The shape of [`providers_daemons`](super::providers_daemons): an
+//! An
 //! action — building into a Store, pushing into one, listing one — is
 //! allowed on a provider by a grant that holds it and whose `within`
 //! reaches the provider's record — `any`, or a

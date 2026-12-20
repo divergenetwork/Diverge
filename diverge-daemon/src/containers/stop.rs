@@ -7,7 +7,7 @@ use diverge_sdk::daemon::lifecycle::Reason;
 use futures_util::future;
 
 use super::lifecycle::{self, End};
-use super::{AgentRun, ToolHandle, ToolRun, eager, tool_log};
+use super::{AgentRun, ToolRun, eager, tool_log};
 use crate::daemon::{Daemon, Kind};
 use crate::store::{AgentId, ToolId, agents};
 
@@ -185,8 +185,8 @@ async fn down_tool(daemon: &Daemon, run: Arc<ToolRun>) {
     daemon.live.changed(Kind::Tools);
     // A remote tool ran on another daemon's provider: nothing of
     // this daemon's was reserved there, and nothing is freed.
-    if let ToolHandle::Run(_) = run.handle {
-        daemon.live.nudge_capacity(&run.provider);
+    if let Some(provider) = run.site.provider() {
+        daemon.live.nudge_capacity(provider);
     }
 }
 

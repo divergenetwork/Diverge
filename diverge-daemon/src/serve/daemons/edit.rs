@@ -22,9 +22,11 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 
 /// `Forbidden` with no `edit` grant at all; `NotFound`; `Forbidden` for
 /// a record the grants do not reach; else the record's description
-/// changed, where one is given, and the lists told. What the record
-/// reaches and as whom is its ID and never changes, so a connection held
-/// for it is kept.
+/// and its address changed, each where one is given, and the lists
+/// told. What the record reaches and as whom is its ID and never
+/// changes. A new address is where the next connection is dialled:
+/// every connection open to the old one is left as it is, to end
+/// with its own use.
 async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame, store::Error> {
     let mut tx = daemon.store.begin().await?;
     let Some(standing) = Standing::of(&mut tx, who).await? else {
@@ -36,12 +38,14 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     let Some(record) = store::daemons::by_id(&mut tx, frame.id, true).await? else {
         return Ok(Frame::NotFound);
     };
-    let reported = record.report(daemon.live.is_daemon_connected(record.id).await);
+    let reported = record.report(daemon.live.daemon_connections(record.id).await);
     if !judge::daemons::over(&standing, Over::Edit, &reported) {
         return Ok(Frame::Forbidden);
     }
-    if let Some(description) = frame.description {
-        store::daemons::edit(&mut tx, record.id, &description).await?;
+    if frame.description.is_some() || frame.address.is_some() {
+        let description = frame.description.as_deref().unwrap_or(&record.description);
+        let address = frame.address.as_deref().unwrap_or(&record.address);
+        store::daemons::edit(&mut tx, record.id, description, address).await?;
     }
     tx.commit().await?;
     daemon.live.changed(Kind::Daemons);

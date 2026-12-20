@@ -33,7 +33,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     let Some(record) = store::daemons::by_id(&mut conn, frame.id, false).await? else {
         return Ok(Frame::NotFound);
     };
-    let reported = record.report(daemon.live.is_daemon_connected(record.id).await);
+    let reported = record.report(daemon.live.daemon_connections(record.id).await);
     if !judge::daemons::over(&standing, Over::Get, &reported) {
         return Ok(Frame::Forbidden);
     }

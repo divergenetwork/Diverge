@@ -63,10 +63,10 @@ impl Source for Listed<'_> {
                 let mut conn = self.daemon.store.acquire().await?;
                 store::daemons::all(&mut conn).await?
             };
-            let connected = self.daemon.live.connected_daemons().await;
+            let connections = self.daemon.live.connections_to_daemons().await;
             Ok(records
                 .iter()
-                .map(|record| record.report(connected.contains(&record.id)))
+                .map(|record| record.report(connections.get(&record.id).copied().unwrap_or(0)))
                 .filter(|reported| filter::daemons::test(self.filter, reported) && judge::daemons::over(self.standing, Over::List, reported))
                 .map(|reported| (reported.id, reported))
                 .collect())

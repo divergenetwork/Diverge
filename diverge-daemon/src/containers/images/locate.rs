@@ -58,11 +58,17 @@ pub enum Holder {
 /// One scope that answered held: a source an image's manifests, blobs
 /// and proof are taken through. A provider's read scope and a remote
 /// daemon's share their channels byte for byte, so either is held by
-/// the same handle.
+/// the same handle. A remote daemon's is on a connection of its own,
+/// dialled for this one ask — see [`daemons::dial`] — which the
+/// source holds and lets go when it is dropped: the scope cancelled
+/// or finished, and nobody taking from it any more.
 #[derive(Debug)]
 pub struct Source {
     pub holder: Holder,
     pub scope: execute::ExecuteHandle,
+    /// The connection the scope is on, for a remote daemon's:
+    /// `None` for a provider's, which is on the provider's.
+    _dialled: Option<daemons::Dialled>,
 }
 
 /// Platforms a search found a source for.
@@ -143,9 +149,9 @@ impl Search {
 ///    `images::read` scope with the image, references and all; each
 ///    remote daemon by opening its own `images::read` scope with the
 ///    image, the platforms wanted and `ignore`, this daemon's identity
-///    added, on the connection [`daemons::connect`] holds or opens for
-///    the record — the routes found as for every relay. A record that
-///    will not connect is a no.
+///    added, on a connection [`daemons::dial`] makes to the record's
+///    address for this ask alone. A record that cannot be dialled is
+///    a no.
 /// 3. **What a source adds.** A source that answers held says which
 ///    platforms it can supply. Those wanted that no source before it
 ///    supplied are one [`Found`], and are wanted no more. A remote
@@ -383,7 +389,7 @@ async fn asks(daemon: &Arc<Daemon>, image: &Image, reach: &Reach, ignore: &[Iden
         asking.push(
             async move {
                 let scope = execute::execute(&handle, &frame).await.ok()?;
-                Some(Source { holder: Holder::Provider(identity), scope })
+                Some(Source { holder: Holder::Provider(identity), scope, _dialled: None })
             }
             .boxed(),
         );
@@ -410,10 +416,10 @@ async fn asks(daemon: &Arc<Daemon>, image: &Image, reach: &Reach, ignore: &[Iden
         // Rule 2.
         asking.push(
             async move {
-                let peer = daemons::connect(&daemon, &record).await.ok()?;
+                let dialled = daemons::dial(&daemon, &record).await.ok()?;
                 let frame = daemon_request::Frame { image, platforms, ignore: passed.to_vec(), relay: None };
-                let scope = daemon_execute::execute(&peer.connected.handle, &frame).await.ok()?;
-                Some(Source { holder: Holder::Daemon(record.id), scope })
+                let scope = daemon_execute::execute(&dialled.handle, &frame).await.ok()?;
+                Some(Source { holder: Holder::Daemon(record.id), scope, _dialled: Some(dialled) })
             }
             .boxed(),
         );

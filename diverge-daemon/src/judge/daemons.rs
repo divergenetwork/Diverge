@@ -10,7 +10,7 @@
 //! that holds it, reaches the record, and covers every tag named. A
 //! relay is judged as `relay` over the record its first ID is.
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 
 use diverge_sdk::daemon::endpoints::daemons::list::client::request::Filter;
 use diverge_sdk::daemon::endpoints::daemons::{Daemon, DaemonId};
@@ -53,13 +53,14 @@ pub fn over(standing: &Standing, action: Over, daemon: &Daemon) -> bool {
 }
 
 /// Every one of `records` the standing may do `action` to, each judged
-/// as a list reports it, connected where its ID is in `connected`:
+/// as a list reports it, with the connections `connections` counts
+/// for its ID and none where it has no entry:
 /// every one of them for an administrator, none without a grant of
 /// `action`.
-pub fn reached(standing: &Standing, action: Over, records: Vec<Record>, connected: &HashSet<DaemonId>) -> Vec<Record> {
+pub fn reached(standing: &Standing, action: Over, records: Vec<Record>, connections: &HashMap<DaemonId, u64>) -> Vec<Record> {
     records
         .into_iter()
-        .filter(|record| over(standing, action, &record.report(connected.contains(&record.id))))
+        .filter(|record| over(standing, action, &record.report(connections.get(&record.id).copied().unwrap_or(0))))
         .collect()
 }
 

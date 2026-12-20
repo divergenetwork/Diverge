@@ -1,24 +1,29 @@
-//! Why no connection to a daemon could be opened.
+//! Why no connection to a daemon could be made.
 
 use std::fmt;
 
-/// What [`connect`](super::connect) fails with: nothing to try, or the
-/// one tried refused.
+/// What [`dial`](super::dial) fails with: nowhere to dial, nothing
+/// there, or a handshake that did not complete.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Fail {
-    /// No connected provider's daemons list holds the remote: it is
-    /// not announced on any provider this daemon is connected to.
-    NoProvider,
-    /// The provider chosen did not open a connection: its refusal, in the
-    /// provider's or the wire's words.
+    /// The record has no address: it is not dialled until it is given
+    /// one, by an edit.
+    NoAddress,
+    /// The address could not be dialled: it did not resolve, nothing
+    /// listens there, or the upgrade was refused. The address, and why.
+    Unreachable(String),
+    /// The address answered and the handshake did not complete: our
+    /// account's token could not be presented, the other end is not
+    /// the daemon the record names, or it does not admit our account.
     Refused(String),
 }
 
 impl fmt::Display for Fail {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Fail::NoProvider => f.write_str("the daemon is announced on no provider this daemon is connected to"),
-            Fail::Refused(error) => write!(f, "the provider did not open a connection to the daemon: {error}"),
+            Fail::NoAddress => f.write_str("the daemon's record has no address to dial it at"),
+            Fail::Unreachable(error) => write!(f, "the daemon could not be dialled: {error}"),
+            Fail::Refused(error) => write!(f, "the handshake with the daemon did not complete: {error}"),
         }
     }
 }

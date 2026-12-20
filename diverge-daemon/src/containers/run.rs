@@ -368,14 +368,87 @@ impl AgentRun {
     }
 }
 
+/// Where a tool's run is. The rules:
+///
+/// 1. **A tool of this daemon's runs on a provider** of this
+///    daemon's, which is what its room is taken from, what ends its
+///    run when the provider's connection is closed, and what a
+///    transfer between two containers is judged by.
+/// 2. **Another daemon's tool runs on none of them.** It is on a
+///    provider of that daemon's, which this daemon is not told, and
+///    is reached through no provider at all: nothing of any
+///    provider's is taken, freed or ended for it.
+/// 3. **Either names one identity** as where the run is: what its
+///    log's `deployed` and `undeployed` name and a list reports — the
+///    provider's, or the identity of the daemon that runs it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Site {
+    /// Rule 1: the provider, by its identity.
+    Provider(Identity),
+    /// Rule 2: the daemon that runs it, by the identity its record
+    /// names.
+    Daemon(Identity),
+}
+
+impl Site {
+    /// Rule 1: the provider of this daemon's the run is on, if it is
+    /// on one.
+    pub fn provider(&self) -> Option<&Identity> {
+        match self {
+            Site::Provider(identity) => Some(identity),
+            Site::Daemon(_) => None,
+        }
+    }
+
+    /// Rule 3: the identity the run is named as being on.
+    pub fn identity(&self) -> &Identity {
+        match self {
+            Site::Provider(identity) | Site::Daemon(identity) => identity,
+        }
+    }
+}
+
 /// The scope held on a tool: its own container's run on a provider,
 /// or the connect scope held on another daemon.
 pub enum ToolHandle {
     /// A created tool's container, run by the daemon.
     Run(ToolContainerHandle),
-    /// A remote tool, served by another daemon over the daemon
-    /// connection: its MCP exchanges, and nothing else.
-    Connected(ConnectHandle),
+    /// A remote tool, served by another daemon over a connection
+    /// of this tool's own: its MCP exchanges, and nothing else.
+    Connected(ConnectedTool),
+}
+
+/// Another daemon's tool, as this daemon holds it. The rules:
+///
+/// 1. **A connection of its own.** The connect scope is opened on a
+///    connection dialled for this tool's run — see
+///    [`daemons::dial`](crate::daemons::dial) — which carries that
+///    scope and nothing else.
+/// 2. **For the run's length.** The connection is let go when the
+///    run is stopped, after its scope is told so, and when the
+///    scope is heard to have ended, whichever comes first. Either
+///    way it is let go once.
+/// 3. **Its loss is the run's end.** A connection that ends ends the
+///    scope on it, which whoever waits on the run hears: see
+///    [`ToolHandle::wait`].
+pub struct ConnectedTool {
+    /// The connect scope on the other daemon: what the tool's MCP
+    /// exchanges are put on.
+    pub connect: ConnectHandle,
+    /// Rule 1: the connection the scope is on, until it is let go.
+    dialled: Mutex<Option<crate::daemons::Dialled>>,
+}
+
+impl ConnectedTool {
+    /// The scope `connect`, opened on `dialled`.
+    pub fn new(connect: ConnectHandle, dialled: crate::daemons::Dialled) -> ConnectedTool {
+        ConnectedTool { connect, dialled: Mutex::new(Some(dialled)) }
+    }
+
+    /// Rule 2: the connection let go, where it is still held.
+    async fn hang_up(&self) {
+        drop(self.dialled.lock().await.take());
+    }
 }
 
 /// The one sentence every file operation on a remote tool answers
@@ -390,7 +463,7 @@ impl ToolHandle {
     pub async fn list_tools(&self, session: &attestation::Caller, params: Option<PaginatedRequestParams>) -> Result<ListToolsResult, AskError> {
         match self {
             ToolHandle::Run(handle) => handle.list_tools(session, params).await.map_err(AskError::of),
-            ToolHandle::Connected(handle) => handle.list_tools(params).await.map_err(AskError::of),
+            ToolHandle::Connected(remote) => remote.connect.list_tools(params).await.map_err(AskError::of),
         }
     }
 
@@ -398,7 +471,7 @@ impl ToolHandle {
     pub async fn list_resources(&self, session: &attestation::Caller, params: Option<PaginatedRequestParams>) -> Result<ListResourcesResult, AskError> {
         match self {
             ToolHandle::Run(handle) => handle.list_resources(session, params).await.map_err(AskError::of),
-            ToolHandle::Connected(handle) => handle.list_resources(params).await.map_err(AskError::of),
+            ToolHandle::Connected(remote) => remote.connect.list_resources(params).await.map_err(AskError::of),
         }
     }
 
@@ -407,7 +480,7 @@ impl ToolHandle {
     pub async fn call_tool(&self, session: &attestation::Caller, params: CallToolRequestParams) -> Result<CallToolResult, AskError> {
         match self {
             ToolHandle::Run(handle) => handle.call_tool(session, params).await.map_err(AskError::of),
-            ToolHandle::Connected(handle) => handle.call_tool(params).await.map_err(AskError::of),
+            ToolHandle::Connected(remote) => remote.connect.call_tool(params).await.map_err(AskError::of),
         }
     }
 
@@ -415,7 +488,7 @@ impl ToolHandle {
     pub async fn read_resource(&self, session: &attestation::Caller, params: ReadResourceRequestParams) -> Result<ReadResourceResult, AskError> {
         match self {
             ToolHandle::Run(handle) => handle.read_resource(session, params).await.map_err(AskError::of),
-            ToolHandle::Connected(handle) => handle.read_resource(params).await.map_err(AskError::of),
+            ToolHandle::Connected(remote) => remote.connect.read_resource(params).await.map_err(AskError::of),
         }
     }
 
@@ -424,7 +497,7 @@ impl ToolHandle {
     pub async fn notifications(&self, session: &attestation::Caller) -> Result<McpNotificationsStream, String> {
         match self {
             ToolHandle::Run(handle) => handle.notifications(session).await.map_err(|error| error.to_string()),
-            ToolHandle::Connected(handle) => handle.notifications().await.map_err(|error| error.to_string()),
+            ToolHandle::Connected(remote) => remote.connect.notifications().await.map_err(|error| error.to_string()),
         }
     }
 
@@ -617,13 +690,18 @@ impl ToolHandle {
         }
     }
 
-    /// End it: the container stopped, or the connection to the other
-    /// daemon's tool let go.
+    /// End it: the container stopped, or the other daemon told the
+    /// connect is over and the connection to it let go.
     pub async fn stop(&self) {
-        let _ = match self {
-            ToolHandle::Run(handle) => handle.cancel().await,
-            ToolHandle::Connected(handle) => handle.disconnect().await,
-        };
+        match self {
+            ToolHandle::Run(handle) => {
+                let _ = handle.cancel().await;
+            }
+            ToolHandle::Connected(remote) => {
+                let _ = remote.connect.disconnect().await;
+                remote.hang_up().await;
+            }
+        }
     }
 
     /// Wait for its end, however it comes: how it ended, as an
@@ -636,10 +714,15 @@ impl ToolHandle {
                 Err(WaitError::Closed) => Ended::Closed,
                 Err(error) => Ended::Failed(error.to_string()),
             },
-            ToolHandle::Connected(handle) => match handle.wait().await {
-                ConnectEnd::Finished => Ended::Finished,
-                ConnectEnd::Closed => Ended::Closed,
-            },
+            ToolHandle::Connected(remote) => {
+                let ended = remote.connect.wait().await;
+                // The scope is over: its connection goes with it.
+                remote.hang_up().await;
+                match ended {
+                    ConnectEnd::Finished => Ended::Finished,
+                    ConnectEnd::Closed => Ended::Closed,
+                }
+            }
         }
     }
 }
@@ -741,9 +824,8 @@ pub struct ToolRun {
     /// [`prefix`](super::mcp::prefix). Never empty on a run that is
     /// live: a start whose server's name folds to nothing is undone.
     pub name: String,
-    /// The provider it runs on, or the daemon connection to its daemon
-    /// goes through.
-    pub provider: Identity,
+    /// Where it runs: see [`Site`].
+    pub site: Site,
     /// The container's id, for a container the daemon runs.
     pub container: Option<String>,
     /// The scope.

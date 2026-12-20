@@ -18,8 +18,8 @@ pub enum Kind {
     /// Providers: their records, which are connected, and where the
     /// daemon stands with each.
     Providers,
-    /// Remote daemons: which of the configuration's this daemon holds
-    /// a connection to.
+    /// Remote daemons: the records, and how many connections this
+    /// daemon has open to each.
     Daemons,
     /// Agent templates: the records, and which are in use.
     AgentsTemplates,
@@ -40,9 +40,6 @@ pub enum Kind {
     PostgresCompartments,
     /// Events: the graph, an edge added or its count raised.
     Events,
-    /// Listings: a provider's daemons list changed, ended, or was
-    /// dropped.
-    Listings,
 }
 
 /// Every change to any kind, as the handlers and the live state make

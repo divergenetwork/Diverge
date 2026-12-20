@@ -17,7 +17,7 @@ use super::{Held, client};
 use crate::daemon::Daemon;
 use crate::judge::Who;
 
-/// The daemon's half of a relayed connection: its server frames, one
+/// The daemon's half of a connection carried as a pair: its server frames, one
 /// per item, for as long as the session lives.
 pub type PairFrames = Pin<Box<dyn Stream<Item = pair::server::Owned> + Send>>;
 

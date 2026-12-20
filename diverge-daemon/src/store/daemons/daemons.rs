@@ -2,7 +2,7 @@
 
 use chrono::{DateTime, Utc};
 use diverge_sdk::daemon::creator::Creator;
-use diverge_sdk::daemon::endpoints::daemons::{Daemon, DaemonId, Routes};
+use diverge_sdk::daemon::endpoints::daemons::{Daemon, DaemonId};
 use diverge_sdk::shared::Identity;
 use sqlx::types::Json;
 use sqlx::{PgConnection, Row as _};
@@ -12,7 +12,7 @@ use crate::store::Error;
 /// One remote daemon's record, as kept.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Record {
-    /// The ID: the hash of `daemon`, `identity` and `routes`.
+    /// The ID: the hash of `daemon` and `identity`.
     pub id: DaemonId,
     /// What it is.
     pub description: String,
@@ -20,8 +20,8 @@ pub struct Record {
     pub daemon: Identity,
     /// Our account there: the identity this daemon presents.
     pub identity: Identity,
-    /// The routes it may be reached by.
-    pub routes: Routes,
+    /// Where it is dialled: empty, it is not dialled.
+    pub address: String,
     /// Its tags, sorted.
     pub tags: Vec<String>,
     /// When it was added.
@@ -31,18 +31,19 @@ pub struct Record {
 }
 
 impl Record {
-    /// The record as a get and a list report it, `connected` or not.
-    pub fn report(&self, connected: bool) -> Daemon {
+    /// The record as a get and a list report it, with the
+    /// `connections` open to it now.
+    pub fn report(&self, connections: u64) -> Daemon {
         Daemon {
             id: self.id,
             description: self.description.clone(),
             daemon: self.daemon.clone(),
             identity: self.identity.clone(),
-            routes: self.routes.clone(),
+            address: self.address.clone(),
             tags: self.tags.clone(),
             created: self.created,
             creator: self.creator.clone(),
-            connected,
+            connections,
         }
     }
 }
@@ -57,8 +58,8 @@ pub struct New {
     pub daemon: Identity,
     /// Our account there: the identity this daemon presents.
     pub identity: Identity,
-    /// The routes it may be reached by.
-    pub routes: Routes,
+    /// Where it is dialled.
+    pub address: String,
     /// Its tags, sorted.
     pub tags: Vec<String>,
     /// When it is added.
@@ -80,25 +81,17 @@ pub fn from_column(column: i64) -> DaemonId {
 }
 
 /// The columns a record is read from.
-const COLUMNS: &str = "id, description, daemon_issuer, daemon_subject, identity_issuer, identity_subject, providers, ips, addresses, tags, created, creator";
+const COLUMNS: &str = "id, description, daemon_issuer, daemon_subject, identity_issuer, identity_subject, address, tags, created, creator";
 
 /// A record out of its row.
 fn record(row: &sqlx::postgres::PgRow) -> Result<Record, Error> {
     let Json(creator): Json<Creator> = row.try_get("creator")?;
-    let providers: Option<Json<_>> = row.try_get("providers")?;
-    let ips: Option<Json<_>> = row.try_get("ips")?;
-    let addresses: Option<Json<_>> = row.try_get("addresses")?;
-    let routes = Routes {
-        providers: providers.map(|Json(providers)| providers),
-        ips: ips.map(|Json(ips)| ips),
-        addresses: addresses.map(|Json(addresses)| addresses),
-    };
     Ok(Record {
         id: from_column(row.try_get("id")?),
         description: row.try_get("description")?,
         daemon: Identity { issuer: row.try_get("daemon_issuer")?, subject: row.try_get("daemon_subject")? },
         identity: Identity { issuer: row.try_get("identity_issuer")?, subject: row.try_get("identity_subject")? },
-        routes,
+        address: row.try_get("address")?,
         tags: row.try_get("tags")?,
         created: row.try_get("created")?,
         creator,
@@ -108,12 +101,13 @@ fn record(row: &sqlx::postgres::PgRow) -> Result<Record, Error> {
 /// Keep `new` under the ID of what it reaches and as whom —
 /// [`DaemonId::of`] — and hand the ID back, `true` beside it; `false`,
 /// and nothing kept, when a record of that ID is kept already: the same
-/// remote, as the same account, by the same routes.
+/// remote, as the same account. The record kept is left as it is,
+/// its address too: that is an edit's to change.
 pub async fn create(conn: &mut PgConnection, new: &New) -> Result<(DaemonId, bool), Error> {
-    let id = DaemonId::of(&new.daemon, &new.identity, &new.routes);
+    let id = DaemonId::of(&new.daemon, &new.identity);
     let added = sqlx::query(
-        "INSERT INTO diverge.daemons (id, description, daemon_issuer, daemon_subject, identity_issuer, identity_subject, providers, ips, addresses, tags, created, creator) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) ON CONFLICT (id) DO NOTHING",
+        "INSERT INTO diverge.daemons (id, description, daemon_issuer, daemon_subject, identity_issuer, identity_subject, address, tags, created, creator) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (id) DO NOTHING",
     )
     .bind(to_column(id))
     .bind(&new.description)
@@ -121,9 +115,7 @@ pub async fn create(conn: &mut PgConnection, new: &New) -> Result<(DaemonId, boo
     .bind(&new.daemon.subject)
     .bind(&new.identity.issuer)
     .bind(&new.identity.subject)
-    .bind(new.routes.providers.as_ref().map(Json))
-    .bind(new.routes.ips.as_ref().map(Json))
-    .bind(new.routes.addresses.as_ref().map(Json))
+    .bind(&new.address)
     .bind(&new.tags)
     .bind(new.created)
     .bind(Json(&new.creator))
@@ -150,12 +142,13 @@ pub async fn all(conn: &mut PgConnection) -> Result<Vec<Record>, Error> {
     rows.iter().map(record).collect()
 }
 
-/// Write `description` over the kept record of `id`: the one member of a
-/// record an edit changes, since the rest is its ID.
-pub async fn edit(conn: &mut PgConnection, id: DaemonId, description: &str) -> Result<(), Error> {
-    sqlx::query("UPDATE diverge.daemons SET description = $2 WHERE id = $1")
+/// Write `description` and `address` over the kept record of `id`: the
+/// two members of a record an edit changes, since the rest is its ID.
+pub async fn edit(conn: &mut PgConnection, id: DaemonId, description: &str, address: &str) -> Result<(), Error> {
+    sqlx::query("UPDATE diverge.daemons SET description = $2, address = $3 WHERE id = $1")
         .bind(to_column(id))
         .bind(description)
+        .bind(address)
         .execute(&mut *conn)
         .await?;
     Ok(())

@@ -24,7 +24,7 @@ use super::effective::Effective;
 use super::fuse::Mounts;
 use super::lifecycle::{self, End};
 use super::mcp::{How, Kind as ServedKind, Served};
-use super::{AgentRun, Gate, Holding, Inflight, activity, deploy, Key, StartError, ToolHandle, ToolRun, build, idle, lost, provider, pump, sender_of_agent, eager, stop};
+use super::{AgentRun, ConnectedTool, Gate, Holding, Inflight, activity, deploy, Key, Site, StartError, ToolHandle, ToolRun, build, idle, lost, provider, pump, sender_of_agent, eager, stop};
 use crate::daemon::{Daemon, Kind};
 use crate::daemons;
 use crate::judge::Container;
@@ -401,8 +401,9 @@ async fn start_remote(daemon: &Arc<Daemon>, tool: &RemoteTool, cause: Cause) -> 
         crate::store::daemons::by_id(&mut conn, tool.remote.daemon, false).await?
     };
     let record = record.ok_or(StartError::NoDaemon(tool.remote.daemon))?;
-    let peer = daemons::connect(daemon, &record).await.map_err(StartError::Daemon)?;
-    // The connect relayed along the record's route, when it has one:
+    // A connection of this run's own, held by its handle to its end.
+    let dialled = daemons::dial(daemon, &record).await.map_err(StartError::Daemon)?;
+    // The connect relayed along the tool's route, when it has one:
     // each hop served as an account, as any relay is.
     // The tool as the daemon that runs it names it: by its template,
     // and the agent it is for there, or nobody in particular.
@@ -416,7 +417,7 @@ async fn start_remote(daemon: &Arc<Daemon>, tool: &RemoteTool, cause: Cause) -> 
         },
         relay: (!tool.remote.route.is_empty()).then(|| Relay(tool.remote.route.clone())),
     };
-    let connected = tools_connect::execute(&peer.connected.handle, &request)
+    let connected = tools_connect::execute(&dialled.handle, &request)
         .await
         .map_err(|error| StartError::Run(connect_failed(&error)))?;
     let attestation = attestation::Tool {
@@ -424,7 +425,10 @@ async fn start_remote(daemon: &Arc<Daemon>, tool: &RemoteTool, cause: Cause) -> 
         template: connected.template().to_string(),
         owner: key::Owner::Daemon(tool.remote.clone()),
     };
-    let identity = peer.provider.clone();
+    // The run is on no provider of this daemon's: what its log names
+    // as where it is deployed is the daemon that runs it.
+    let site = Site::Daemon(record.daemon.clone());
+    let identity = site.identity().clone();
     let key = tool.id;
     let name = connected.name().to_string();
     let run = Arc::new(ToolRun {
@@ -434,9 +438,9 @@ async fn start_remote(daemon: &Arc<Daemon>, tool: &RemoteTool, cause: Cause) -> 
         // whoever first listed it here.
         sender: tool.creator.clone(),
         name: fold(&name).unwrap_or_default(),
-        provider: identity.clone(),
+        site,
         container: None,
-        handle: ToolHandle::Connected(connected),
+        handle: ToolHandle::Connected(ConnectedTool::new(connected, dialled)),
         eager: false,
         connections: Mutex::new(HashSet::new()),
         held: watch::channel(false).0,

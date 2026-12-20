@@ -34,7 +34,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     let Some(record) = store::daemons::by_id(&mut tx, frame.id, true).await? else {
         return Ok(Frame::NotFound);
     };
-    let reported = record.report(daemon.live.is_daemon_connected(record.id).await);
+    let reported = record.report(daemon.live.daemon_connections(record.id).await);
     if !judge::daemons::tagging(&standing, Tagging::Tag, &reported, &frame.tags) {
         return Ok(Frame::Forbidden);
     }

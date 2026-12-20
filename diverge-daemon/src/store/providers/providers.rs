@@ -4,8 +4,6 @@ use chrono::{DateTime, Utc};
 use diverge_sdk::daemon::creator::Creator;
 use diverge_sdk::daemon::endpoints::providers::Direction;
 use diverge_sdk::shared::Identity;
-use diverge_sdk::shared::announcement::Announcement;
-use diverge_sdk::shared::description::Description;
 use sqlx::types::Json;
 use sqlx::{PgConnection, Row as _};
 
@@ -18,18 +16,6 @@ pub struct Record {
     pub identity: Identity,
     /// How its connection is made.
     pub direction: Direction,
-    /// Whether the daemon announces itself on it, and with what. Kept
-    /// in the one `announcement` column: `NULL`, it does not; the
-    /// empty string, it does, with no text; any other string, it does,
-    /// with that text. A text is never empty, so the three are told
-    /// apart.
-    pub announcement: Announcement,
-    /// Whether the daemon accepts other daemons through it: holds its
-    /// `daemons::accept` open while connected.
-    pub accept_daemons: bool,
-    /// Whether the daemon listens for messages on it: holds its
-    /// `daemons::listen` open while connected.
-    pub messageable: bool,
     /// Whether the daemon works with it.
     pub enabled: bool,
     /// What it is, in the operator's words: the provider never sees it.
@@ -43,26 +29,16 @@ pub struct Record {
 }
 
 /// The columns a record is read from.
-const COLUMNS: &str = "issuer, subject, direction, announcement, accept_daemons, messageable, enabled, description, tags, created, creator";
+const COLUMNS: &str = "issuer, subject, direction, enabled, description, tags, created, creator";
 
-/// A record out of its row. An announcement kept that is no
-/// [`Description`] — which only a hand on the table makes — is the
-/// row's failure, as a direction that does not parse is.
+/// A record out of its row. A direction that does not parse — which
+/// only a hand on the table makes — is the row's failure.
 fn record(row: &sqlx::postgres::PgRow) -> Result<Record, Error> {
     let Json(direction): Json<Direction> = row.try_get("direction")?;
     let Json(creator): Json<Creator> = row.try_get("creator")?;
-    let announcement: Option<String> = row.try_get("announcement")?;
-    let announcement = match announcement.as_deref() {
-        None => Announcement::Whether(false),
-        Some("") => Announcement::Whether(true),
-        Some(text) => Announcement::Text(Description::new(text).map_err(|error| sqlx::Error::Decode(Box::new(error)))?),
-    };
     Ok(Record {
         identity: Identity { issuer: row.try_get("issuer")?, subject: row.try_get("subject")? },
         direction,
-        announcement,
-        accept_daemons: row.try_get("accept_daemons")?,
-        messageable: row.try_get("messageable")?,
         enabled: row.try_get("enabled")?,
         description: row.try_get("description")?,
         tags: row.try_get("tags")?,
@@ -75,15 +51,12 @@ fn record(row: &sqlx::postgres::PgRow) -> Result<Record, Error> {
 /// record's already.
 pub async fn create(conn: &mut PgConnection, record: &Record) -> Result<bool, Error> {
     let added = sqlx::query(
-        "INSERT INTO diverge.providers (issuer, subject, direction, announcement, accept_daemons, messageable, enabled, description, tags, created, creator) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) ON CONFLICT (issuer, subject) DO NOTHING",
+        "INSERT INTO diverge.providers (issuer, subject, direction, enabled, description, tags, created, creator) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (issuer, subject) DO NOTHING",
     )
     .bind(&record.identity.issuer)
     .bind(&record.identity.subject)
     .bind(Json(&record.direction))
-    .bind(column(&record.announcement))
-    .bind(record.accept_daemons)
-    .bind(record.messageable)
     .bind(record.enabled)
     .bind(&record.description)
     .bind(&record.tags)
@@ -129,17 +102,13 @@ pub async fn all(conn: &mut PgConnection) -> Result<Vec<Record>, Error> {
 }
 
 /// Write `record`'s direction — of which an edit changes only an
-/// incoming one's `ips` — its announcement, whether it accepts
-/// daemons, whether it is messageable, and its description over the
+/// incoming one's `ips` — and its description over the
 /// kept one of its identity.
 pub async fn edit(conn: &mut PgConnection, record: &Record) -> Result<(), Error> {
-    sqlx::query("UPDATE diverge.providers SET direction = $3, announcement = $4, accept_daemons = $5, messageable = $6, description = $7 WHERE issuer = $1 AND subject = $2")
+    sqlx::query("UPDATE diverge.providers SET direction = $3, description = $4 WHERE issuer = $1 AND subject = $2")
         .bind(&record.identity.issuer)
         .bind(&record.identity.subject)
         .bind(Json(&record.direction))
-        .bind(column(&record.announcement))
-        .bind(record.accept_daemons)
-        .bind(record.messageable)
         .bind(&record.description)
         .execute(&mut *conn)
         .await?;
@@ -201,10 +170,4 @@ pub async fn in_use(conn: &mut PgConnection, identity: &Identity) -> Result<bool
     .fetch_one(&mut *conn)
     .await?;
     Ok(row.try_get("used")?)
-}
-
-/// The record's announcement as its column keeps it: `NULL`, not
-/// announced; the empty string, announced with no text; else the text.
-fn column(announcement: &Announcement) -> Option<&str> {
-    announcement.announce().map(|text| text.map_or("", Description::as_str))
 }

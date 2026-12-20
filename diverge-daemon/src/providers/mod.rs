@@ -2,8 +2,7 @@
 //! as the caller on each.
 //!
 //! A provider is a record: its identity, the direction its connection
-//! is made in, whether it is enabled, and what the daemon holds open on
-//! its connection — read by every connection from
+//! is made in, and whether it is enabled — read by every connection from
 //! the [`ProviderBook`]. Once connected, a provider is served the same
 //! whichever end dialled. An enabled, outgoing one is dialled: [`dial`]
 //! is one task while its record says so, connecting to its address,
@@ -28,19 +27,7 @@
 //! the socket ends, and the slot given back. One connection per
 //! identity: the slot is reserved before the info is asked, reading
 //! as no connection until the answer fills it, and a newcomer that
-//! collides is dropped without a word. On every connection used, the
-//! daemon holds three scopes open as the provider's record says, each
-//! independent of the other two — its [`Features`], made what the
-//! record says by [`sync`] when the provider connects and after every
-//! edit of the record, with the connection left as it stands: the
-//! provider's `daemons::announce`, by which the daemon is in the
-//! provider's list with the record's `announcement`; its
-//! `daemons::accept`, when the record says `accept_daemons` — the
-//! daemon [`accept`]s other daemons through the provider, each
-//! connection the provider announces opened by its own handshake and
-//! served by the [`DaemonAcceptor`] as the account it admits; and its
-//! `daemons::listen`, when the record says `messageable` — see
-//! [`listening`](crate::listening). A connection is closed for its
+//! collides is dropped without a word. A connection is closed for its
 //! record only when the record is disabled, or edited so that its `ips`
 //! no longer admit the connection's [`Source`]. [`url`] is the one rule
 //! for a dialled address as a URL. [`Error`] is why an attach did not
@@ -49,23 +36,19 @@
 //! Its own files are flattened into it, so everything is named
 //! through this module and not through the file it lives in.
 
-mod accept;
-mod acceptor;
 mod attach;
 mod book;
 mod capacity;
 mod dial;
 pub mod keepalive;
 mod error;
-mod features;
+mod source;
 mod url;
 
-pub use accept::*;
-pub use acceptor::*;
 pub use attach::*;
 pub use book::*;
 pub use capacity::*;
 pub use dial::*;
 pub use error::*;
-pub use features::*;
+pub use source::*;
 pub use url::*;

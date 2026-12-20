@@ -152,6 +152,110 @@ BEGIN
 END
 $forward$;
 
+-- A database a 1.0.7 daemon made, brought forward: once, and for good.
+-- A 1.0.7 daemon reached another daemon through a provider both were
+-- connected to, by a record that named the routes it might be reached
+-- by; and it kept, on each provider's record, what it announced itself
+-- with there and whether it accepted daemons and heard messages
+-- through it. This daemon dials another daemon at the address its
+-- record names, and a provider carries nothing between daemons. The
+-- rules:
+--
+-- 1. **Asked once, by one name.** `providers` is a column of `daemons`
+--    that 1.0.7 made and this schema never does: where it is not there
+--    — the table not made yet, or brought forward already — nothing
+--    below is run.
+-- 2. **Every remote daemon's record is deleted.** A 1.0.7 record has
+--    no address to be dialled at, and its ID was the hash of its route
+--    filters with the two identities, so none of them is a record this
+--    daemon would have made. A record added again for the same remote,
+--    as the same account, has the ID the 1.0.7 record had where that
+--    one named no filter.
+-- 3. **What named a record goes with it, where it can be taken out.**
+--    - Every tool that is another daemon's is deleted, and with its
+--      row every agent's listing of it and every edge of the events it
+--      was an end of. No agent has one after, until an edit lists it
+--      again.
+--    - A FUSE mount of an agent's own that names a volume on another
+--      daemon is taken out of the agent's mounts.
+-- 4. **What cannot be rewritten is left as it is.** A template is the
+--    hash of its content and is never changed: one whose mount names a
+--    volume on another daemon names it still, and a container made of
+--    it does not start until a record of that ID is there again. A
+--    role's grant that names records by ID is left too, and reaches
+--    them again once they are.
+-- 5. **Grants of the kind that is gone are taken out.** A role's
+--    grants, and what each agent's and each tool's container last
+--    declared, lose every grant of the kind `providers_daemons`, which
+--    this daemon reads none of and would refuse the whole record for.
+-- 6. **The columns.** `daemons` loses its three route filters and
+--    gains `address`; `providers` loses `announcement`,
+--    `accept_daemons` and `messageable`.
+-- 7. **After the block above, and able to follow it.** A database
+--    1.0.3 made is brought forward by both, in this order, and has no
+--    `tools` table when this one runs: what is done to `tools` is done
+--    only where it is there.
+-- 8. **In one statement.** The block is one transaction of its own: a
+--    start cut short leaves the database as 1.0.7 left it, and the
+--    next start does all of it.
+DO $dialled$
+BEGIN
+    -- Rule 1.
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+         WHERE table_schema = 'diverge' AND table_name = 'daemons' AND column_name = 'providers'
+    ) THEN
+        RETURN;
+    END IF;
+    -- Rules 3, 5 and 7.
+    IF to_regclass('diverge.tools') IS NOT NULL THEN
+        DELETE FROM diverge.tools WHERE scope = 'remote';
+        UPDATE diverge.tools AS tool SET permissions = COALESCE((
+            SELECT jsonb_agg(given.granted ORDER BY given.place)
+              FROM jsonb_array_elements(tool.permissions) WITH ORDINALITY AS given(granted, place)
+             WHERE NOT (given.granted ? 'providers_daemons')
+        ), '[]'::jsonb);
+    END IF;
+    -- Rule 3: a mount names another daemon by its `daemon` member, and
+    -- one of this daemon's own has none, or a null.
+    UPDATE diverge.agents AS agent SET
+        fuse_file_mounts = COALESCE((
+            SELECT jsonb_agg(given.mount ORDER BY given.place)
+              FROM jsonb_array_elements(agent.fuse_file_mounts) WITH ORDINALITY AS given(mount, place)
+             WHERE COALESCE(given.mount -> 'daemon', 'null'::jsonb) = 'null'::jsonb
+        ), '[]'::jsonb),
+        fuse_directory_mounts = COALESCE((
+            SELECT jsonb_agg(given.mount ORDER BY given.place)
+              FROM jsonb_array_elements(agent.fuse_directory_mounts) WITH ORDINALITY AS given(mount, place)
+             WHERE COALESCE(given.mount -> 'daemon', 'null'::jsonb) = 'null'::jsonb
+        ), '[]'::jsonb),
+        -- Rule 5.
+        permissions = COALESCE((
+            SELECT jsonb_agg(given.granted ORDER BY given.place)
+              FROM jsonb_array_elements(agent.permissions) WITH ORDINALITY AS given(granted, place)
+             WHERE NOT (given.granted ? 'providers_daemons')
+        ), '[]'::jsonb);
+    -- Rule 5.
+    UPDATE diverge.roles AS role SET grants = COALESCE((
+        SELECT jsonb_agg(given.granted ORDER BY given.place)
+          FROM jsonb_array_elements(role.grants) WITH ORDINALITY AS given(granted, place)
+         WHERE NOT (given.granted ? 'providers_daemons')
+    ), '[]'::jsonb);
+    -- Rule 2: after the tools that held them by their rows.
+    DELETE FROM diverge.daemons;
+    -- Rule 6. The table is empty, so the new column needs no default.
+    ALTER TABLE diverge.daemons
+        DROP COLUMN providers,
+        DROP COLUMN IF EXISTS ips,
+        DROP COLUMN IF EXISTS addresses,
+        ADD COLUMN address TEXT NOT NULL;
+    ALTER TABLE diverge.providers
+        DROP COLUMN IF EXISTS announcement,
+        DROP COLUMN IF EXISTS accept_daemons,
+        DROP COLUMN IF EXISTS messageable;
+END
+$dialled$;
+
 CREATE TABLE IF NOT EXISTS diverge.accounts (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     -- The identity the account is: the issuer and the subject of the
@@ -304,16 +408,11 @@ CREATE TABLE IF NOT EXISTS diverge.volume_tags (
 -- The providers the daemon works with: one record per provider
 -- identity, with the direction its connection is made in — the
 -- provider's dialling in from the addresses it may, or the address the
--- daemon dials — what the daemon announces itself with on it, when it
--- does, whether the daemon accepts other daemons and listens for
--- messages through it, and whether it is enabled.
+-- daemon dials — and whether it is enabled.
 CREATE TABLE IF NOT EXISTS diverge.providers (
     issuer      TEXT NOT NULL,
     subject     TEXT NOT NULL,
     direction   JSONB NOT NULL,
-    announcement   TEXT,
-    accept_daemons BOOLEAN NOT NULL DEFAULT TRUE,
-    messageable    BOOLEAN NOT NULL DEFAULT FALSE,
     enabled     BOOLEAN NOT NULL DEFAULT TRUE,
     description TEXT NOT NULL DEFAULT '',
     tags        TEXT[] NOT NULL DEFAULT '{}',
@@ -325,8 +424,8 @@ CREATE TABLE IF NOT EXISTS diverge.providers (
 
 -- The remote daemons this daemon reaches: one record per account of
 -- ours on one of them. Several records may name the same remote. Keyed
--- by the ID, the hash of the remote, our identity and the route filters
--- — the u64 bit-cast to a BIGINT — so none of those is ever changed.
+-- by the ID, the hash of the remote and our identity — the u64
+-- bit-cast to a BIGINT — so neither of those is ever changed.
 CREATE TABLE IF NOT EXISTS diverge.daemons (
     id               BIGINT PRIMARY KEY,
     description      TEXT NOT NULL DEFAULT '',
@@ -334,11 +433,9 @@ CREATE TABLE IF NOT EXISTS diverge.daemons (
     daemon_subject   TEXT NOT NULL,
     identity_issuer  TEXT NOT NULL,
     identity_subject TEXT NOT NULL,
-    -- The route filters: the providers, the IPs and the addresses a
-    -- route to the remote must be among; NULL or empty, no filter.
-    providers        JSONB,
-    ips              JSONB,
-    addresses        JSONB,
+    -- Where the remote is dialled: a `host:port`, or a URL. No part
+    -- of the ID, and changed by an edit.
+    address          TEXT NOT NULL,
     tags             TEXT[] NOT NULL DEFAULT '{}',
     created          TIMESTAMPTZ NOT NULL,
     creator          JSONB NOT NULL

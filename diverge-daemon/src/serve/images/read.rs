@@ -183,7 +183,7 @@ async fn open(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Arc
     let providers = judge::providers::reached(&standing, permission::providers::Over::Read, &daemon.providers.all());
     let daemons = if over_daemons {
         let records = store::daemons::all(&mut conn).await?;
-        judge::daemons::reached(&standing, permission::daemons::Over::Relay, records, &daemon.live.connected_daemons().await)
+        judge::daemons::reached(&standing, permission::daemons::Over::Relay, records, &daemon.live.connections_to_daemons().await)
     } else {
         Vec::new()
     };

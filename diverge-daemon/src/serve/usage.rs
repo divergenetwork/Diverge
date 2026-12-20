@@ -60,7 +60,12 @@ pub async fn of_agent(daemon: &Daemon, run: &AgentRun, which: Which) -> Frame {
 
 /// The count of a tool's run: rules 2 to 5.
 pub async fn of_tool(daemon: &Daemon, run: &ToolRun, which: Which) -> Frame {
-    if !held_out(daemon, &run.provider, which).await {
+    // Another daemon's tool is on no provider of this daemon's to
+    // hold the count out: its handle answers that its container is
+    // that daemon's.
+    if let Some(provider) = run.site.provider()
+        && !held_out(daemon, provider, which).await
+    {
         return Frame::Unsupported;
     }
     passed(match which {

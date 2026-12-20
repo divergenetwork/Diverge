@@ -101,7 +101,8 @@ pub fn tagging(standing: &Standing, action: Tagging, record: &Record, tags: &[St
 }
 
 /// Whether a grant's `within` reaches the record — rule 6. What the
-/// grants through a provider read a `within` by too.
+/// images grant, which acts through a provider, reads a `within` by
+/// too.
 pub(super) fn reaches(within: &Within<Reach>, record: &Record) -> bool {
     match within {
         Within::Any => true,

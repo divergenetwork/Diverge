@@ -3,11 +3,12 @@
 //!
 //! A record names the remote by the identity it answers a handshake as,
 //! our account there by the identity of the host's this daemon presents,
-//! and the routes it may be reached by, and is keyed by the
+//! and is keyed by the
 //! [`DaemonId`](diverge_sdk::daemon::endpoints::daemons::DaemonId) those
-//! hash to — kept as a `BIGINT`, see [`to_column`]; it carries a
+//! two hash to — kept as a `BIGINT`, see [`to_column`]; it carries the
+//! address the remote is dialled at, a
 //! description, tags, when it was added and by whom, and only the
-//! description and the tags ever change. Several records may name the
+//! address, the description and the tags ever change. Several records may name the
 //! same remote. A record a remote tool names is not deleted — see
 //! [`in_use::daemon`](crate::store::in_use::daemon).
 //!
