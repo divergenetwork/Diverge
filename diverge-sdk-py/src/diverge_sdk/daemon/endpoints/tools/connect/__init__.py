@@ -81,8 +81,9 @@ The scope is on the tool, and outlives its runs. The rules:
    and lets it go (the hold's cancel) when they are over. So a tool is
    held for another daemon's agent as it is for one of its own.
 4. **The daemon may end a hold.** A tool's run that ends under a hold
-   ends the hold. Whoever still wants the tool held asks again, which
-   starts it.
+   ends the hold. Whoever still wants the tool held asks again at
+   once, which starts it: a held tool that goes down comes back, as
+   one held by an agent of this daemon's does.
 5. **Notifications hold nothing.** A stream of notifications is the
    running tool's: it starts no tool, ends with the tool's run, and does
    not keep the tool up, as an agent's own stream from its tools does

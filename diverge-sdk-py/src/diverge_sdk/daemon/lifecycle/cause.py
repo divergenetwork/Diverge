@@ -41,7 +41,9 @@ request.
 - `message`: a message for the agent, which starts a loop. An agent's
   alone.
 - `connect`: a connect scope's opening, or an exchange run as an agent
-  on its connect scope that found a tool it is served down.
+  on its connect scope that found a tool it is served down; and, on a
+  tool's connect scope, an exchange or a hold that found the tool
+  down.
 - `registration`: an agent's container started and its program declared
   the tool at its registration. A tool's alone.
 - `agent_deployed`: an agent the tool is served to was deployed: every
@@ -55,6 +57,9 @@ request.
   agent's container runs. A tool's alone.
 - `restart`: an eager agent, or an eager tool that is still held, was
   started again: after its container ended, or at the daemon's start.
+  A lazy tool whose container ended unasked while something held it,
+  started again. And of another daemon's tool, an agent's connect to
+  it opened again: after it was lost, or at the daemon's start.
 - `create`: an eager agent was made, and its container started with it.
   An agent's alone.
 - `dependency_tool`: a tool of the agent's that mounts the agent's

@@ -51,7 +51,8 @@ class Listed(Model):
     mode: Mode | None = Field(default=None, exclude_if=is_none)
     """How the tool is kept running, as its image's `mode` says: lazy, run
     while anything holds it, or eager, held as well by any agent that has
-    it. See `Mode`. Absent for another daemon's tool."""
+    it and any connect scope open on it. See `Mode`. Absent for another
+    daemon's tool."""
     scope: Scope | None = Field(default=None, exclude_if=is_none)
     """How far the tool is shared, as its image's `scope` says: one per
     agent, or one for all. See `Scope`. Another daemon's tool is always
