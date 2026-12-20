@@ -1,5 +1,5 @@
-//! The channels a client opens on a connect scope: the disconnect, and
-//! the five MCP exchanges.
+//! The channels a client opens on a connect scope: the disconnect, the
+//! five MCP exchanges, and a hold with its cancel.
 
 mod frame;
 
