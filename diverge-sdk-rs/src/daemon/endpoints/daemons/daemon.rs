@@ -20,8 +20,8 @@ use crate::shared::listing::Keyed;
 ///    a handshake as. Several records may name the same remote: each is
 ///    another account of ours there.
 /// 3. **Ours** is `identity`, the identity this daemon presents to it,
-///    one of the host's; its issuer is the remote's, the one issuer the
-///    handshake between the two speaks.
+///    one of the host's, from whatever issuer: it need not be the
+///    remote's.
 /// 4. **Reached** by dialling `address`, a connection for each use:
 ///    see the rules of [`daemons`](super).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
