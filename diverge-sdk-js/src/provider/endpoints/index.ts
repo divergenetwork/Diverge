@@ -14,20 +14,49 @@
 // | `14`–`21` | `images`: list, stat, build, push, merge, publish, delete, read |
 // | `22` | `info` |
 // | `23` | `capacity` |
-// | `24`–`29` | `daemons`: accept, connect, list, listen, message, announce |
+// | `24`–`29` | unused |
 // | `30`–`31` | `expose`: url, run |
 //
-// Seven scopes are held at most one of each per connection —
-// `volumes.list`, `images.list`, `daemons.list`, `daemons.accept`,
-// `daemons.listen`, `daemons.message` and `daemons.announce` — and a
-// second opened while the first is open is answered `already_open`
-// and finished, with nothing else done for it.
+// Twenty-six, grouped by endpoint and ordered within it. The six
+// values `24` through `29` are unused: a provider carries nothing
+// between daemons, and a daemon dials another itself. Nothing derives
+// meaning from adjacency, and the grouping is for whoever reads the
+// table. The rules of a value:
+//
+// 1. A value is a request's for good. No request's value changes,
+//    whatever is added or removed around it.
+// 2. A request removed leaves its value unused. The value is not
+//    handed to the request after it, and a payload that leads with it
+//    is no request: see `ClientRequest`'s `invalid`.
+// 3. A request added takes an unused value, the lowest there is,
+//    before one past the last.
+//
+// # One open at a time
+//
+// Two scopes are held at most one of each per connection: the
+// whole-connection views `volumes.list` and `images.list`. The rules:
+//
+// 1. One at a time. On one connection, at most one scope of each of
+//    the two is open at a time.
+// 2. Refused, not queued. A request opening a second while the first
+//    is open is answered with exactly one response, the endpoint's
+//    `already_open`, and the finish follows it. Nothing else is done
+//    for it: nothing is listed.
+// 3. Open until its finish. A scope counts as open from the server
+//    reading its request until the server sends its finish.
+// 4. Free before the finish. The server lets the scope go before it
+//    sends the finish, so a client that reads the finish and opens
+//    another at once is never refused.
+// 5. Per endpoint, per connection. The two are independent of one
+//    another, and of every other connection.
+//
+// An `expose.run` is neither of the two: one connection holds any
+// number of them open at once, each exposing a path of its own.
 
 export * from "./client_request.js";
 
 export * as capacity from "./capacity/index.js";
 export * as containers from "./containers/index.js";
-export * as daemons from "./daemons/index.js";
 export * as expose from "./expose/index.js";
 export * as images from "./images/index.js";
 export * as info from "./info/index.js";

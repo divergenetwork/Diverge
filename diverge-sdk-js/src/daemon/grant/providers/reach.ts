@@ -18,7 +18,8 @@ import { skipEmpty } from "../../../wire/encode.js";
  *    misread.
  *
  * It is the `within` of every grant that acts over a provider or
- * through one: `providers`, `providers_daemons` and `images`.
+ * through one: `providers`, over the records; and `images`, over the
+ * daemon's Stores on them.
  */
 export const Reach = z.strictObject({
   /** Any one of these providers. Absent when empty, and then any provider. */

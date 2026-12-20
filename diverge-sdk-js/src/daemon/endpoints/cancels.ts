@@ -33,10 +33,7 @@ import { CANCELS as agents_terminal } from "./agents/terminal/client/channel_req
 import { CANCELS as tools_terminal } from "./tools/terminal/client/channel_request/frame.js";
 import { CANCELS as tools_frontend } from "./tools/frontend/client/channel_request/frame.js";
 import { CANCELS as agents_connect } from "./agents/connect/client/channel_request/frame.js";
-import { CANCELS as providers_daemons_list } from "./providers/daemons/list/client/channel_request/frame.js";
 import { CANCELS as identities_login } from "./identities/login/client/channel_request/frame.js";
-import { CANCELS as providers_daemons_listen } from "./providers/daemons/listen/client/channel_request/frame.js";
-import { CANCELS as providers_daemons_message } from "./providers/daemons/message/client/channel_request/frame.js";
 import { CANCELS as images_read } from "./images/read/client/channel_request/frame.js";
 import { CANCELS as images_build } from "./images/build/client/channel_request/frame.js";
 import { CANCELS as volumes_fuse_serve } from "./volumes/fuse_serve/client/channel_request/index.js";
@@ -123,14 +120,8 @@ export function cancels(payload: Uint8Array): Cancels {
       return tools_frontend;
     case 124:
       return agents_connect;
-    case 125:
-      return providers_daemons_list;
     case 128:
       return identities_login;
-    case 143:
-      return providers_daemons_listen;
-    case 144:
-      return providers_daemons_message;
     case 145:
       return images_read;
     case 157:

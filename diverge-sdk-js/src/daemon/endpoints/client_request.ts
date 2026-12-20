@@ -76,7 +76,6 @@ import * as agents_terminal from "./agents/terminal/client/request/index.js";
 import * as tools_terminal from "./tools/terminal/client/request/index.js";
 import * as tools_frontend from "./tools/frontend/client/request/index.js";
 import * as agents_connect from "./agents/connect/client/request/index.js";
-import * as providers_daemons_list from "./providers/daemons/list/client/request/index.js";
 import * as identities_list from "./identities/list/client/request/index.js";
 import * as identities_tag from "./identities/tag/client/request/index.js";
 import * as identities_login from "./identities/login/client/request/index.js";
@@ -94,8 +93,6 @@ import * as providers_enable from "./providers/enable/client/request/index.js";
 import * as providers_disable from "./providers/disable/client/request/index.js";
 import * as providers_tag from "./providers/tag/client/request/index.js";
 import * as providers_untag from "./providers/untag/client/request/index.js";
-import * as providers_daemons_listen from "./providers/daemons/listen/client/request/index.js";
-import * as providers_daemons_message from "./providers/daemons/message/client/request/index.js";
 import * as images_read from "./images/read/client/request/index.js";
 import * as images_build from "./images/build/client/request/index.js";
 import * as volumes_fuse_serve from "./volumes/fuse_serve/client/request/index.js";
@@ -287,8 +284,6 @@ export type ClientRequest =
   | { readonly kind: "tools_frontend"; readonly frame: tools_frontend.Frame }
   /** Tag `124`. MCP exchanges as an agent's own. */
   | { readonly kind: "agents_connect"; readonly frame: agents_connect.Frame }
-  /** Tag `125`. Every identity announced on the connected providers, kept. */
-  | { readonly kind: "providers_daemons_list"; readonly frame: providers_daemons_list.Frame }
   /** Tag `126`. The host's identities, each with its tags. */
   | { readonly kind: "identities_list"; readonly frame: identities_list.Frame }
   /** Tag `127`. Tags put on one of the host's identities. */
@@ -323,10 +318,6 @@ export type ClientRequest =
   | { readonly kind: "providers_tag"; readonly frame: providers_tag.Frame }
   /** Tag `142`. Tags taken off a provider's record. */
   | { readonly kind: "providers_untag"; readonly frame: providers_untag.Frame }
-  /** Tag `143`. The messages sent to the daemon, as they come. */
-  | { readonly kind: "providers_daemons_listen"; readonly frame: providers_daemons_listen.Frame }
-  /** Tag `144`. One direct message, through a provider the daemon chooses. */
-  | { readonly kind: "providers_daemons_message"; readonly frame: providers_daemons_message.Frame }
   /** Tag `145`. Whether the daemon can supply an image, and its parts. */
   | { readonly kind: "images_read"; readonly frame: images_read.Frame }
   /** Tag `157`. Build an image on a provider, from a Containerfile. */
@@ -462,7 +453,6 @@ const TABLE: readonly Row[] = [
   { tag: 120, kind: "tools_terminal", path: "tools/terminal", request: tools_terminal },
   { tag: 122, kind: "tools_frontend", path: "tools/frontend", request: tools_frontend },
   { tag: 124, kind: "agents_connect", path: "agents/connect", request: agents_connect },
-  { tag: 125, kind: "providers_daemons_list", path: "providers/daemons/list", request: providers_daemons_list },
   { tag: 126, kind: "identities_list", path: "identities/list", request: identities_list },
   { tag: 127, kind: "identities_tag", path: "identities/tag", request: identities_tag },
   { tag: 128, kind: "identities_login", path: "identities/login", request: identities_login },
@@ -480,8 +470,6 @@ const TABLE: readonly Row[] = [
   { tag: 140, kind: "providers_disable", path: "providers/disable", request: providers_disable },
   { tag: 141, kind: "providers_tag", path: "providers/tag", request: providers_tag },
   { tag: 142, kind: "providers_untag", path: "providers/untag", request: providers_untag },
-  { tag: 143, kind: "providers_daemons_listen", path: "providers/daemons/listen", request: providers_daemons_listen },
-  { tag: 144, kind: "providers_daemons_message", path: "providers/daemons/message", request: providers_daemons_message },
   { tag: 145, kind: "images_read", path: "images/read", request: images_read },
   { tag: 157, kind: "images_build", path: "images/build", request: images_build },
   { tag: 158, kind: "volumes_fuse_serve", path: "volumes/fuse_serve", request: volumes_fuse_serve },

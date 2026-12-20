@@ -49,7 +49,7 @@ function volume(capabilities: VolumeCapabilities | undefined): VolumeCapabilitie
  */
 export function written(frame: Frame): Frame {
   const capabilities: Capabilities = frame.capabilities ?? {};
-  const { containers, images, discovery, connections, messages, expose } = capabilities;
+  const { containers, images, expose } = capabilities;
   const store = images?.store;
   const registries = images?.registries;
   return {
@@ -66,9 +66,6 @@ export function written(frame: Frame): Frame {
       volumes_persistent: volume(capabilities.volumes_persistent),
       volumes_ephemeral: volume(capabilities.volumes_ephemeral),
       volumes_read_only: volume(capabilities.volumes_read_only),
-      discovery: discovery === undefined ? undefined : {},
-      connections: connections === undefined ? undefined : {},
-      messages: messages === undefined ? undefined : { messages: messages.messages, seconds: messages.seconds },
       expose: expose === undefined ? undefined : {},
     },
   };

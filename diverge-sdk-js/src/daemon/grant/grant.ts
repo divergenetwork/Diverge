@@ -8,7 +8,6 @@ import * as images from "./images/index.js";
 import * as postgres from "../../shared/permission/postgres/index.js";
 import * as postgres_compartments from "./postgres_compartments/index.js";
 import * as providers from "./providers/index.js";
-import * as providers_daemons from "./providers_daemons/index.js";
 import * as accounts from "./accounts/index.js";
 import * as agents from "./agents/index.js";
 import * as agents_templates from "./agents_templates/index.js";
@@ -23,7 +22,7 @@ import * as volumes from "./volumes/index.js";
  * `{"agents":…}`, `{"providers":…}` — whose value is that kind's
  * `Permission`, in one of the shapes `grant` states. Snake case on
  * the wire: `"agents"`, `"agents_templates"`, `"tools"`,
- * `"tools_templates"`, `"providers"`, `"providers_daemons"`,
+ * `"tools_templates"`, `"providers"`,
  * `"daemons"`, `"accounts"`, `"roles"`, `"volumes"`, `"postgres"`,
  * `"postgres_compartments"`, `"events"`, `"images"`, `"identities"` —
  * the kinds of `shared.permission.Grant`, which this is built of.
@@ -39,8 +38,6 @@ export const Grant = z.union([
   z.strictObject({ tools_templates: tools_templates.Permission }),
   /** Over the daemon's providers: see `providers.Permission`. */
   z.strictObject({ providers: providers.Permission }),
-  /** Through the daemon's providers, over the daemons connected to them: see `providers_daemons.Permission`. */
-  z.strictObject({ providers_daemons: providers_daemons.Permission }),
   /** Over the remote daemons it reaches: see `daemons.Permission`. */
   z.strictObject({ daemons: daemons.Permission }),
   /** Over accounts: see `accounts.Permission`. */

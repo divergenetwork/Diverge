@@ -3,8 +3,8 @@
 // `Permission` is one grant's worth over the records. The providers
 // list filter names no tags, so a grant reaches by a test of its own,
 // `Reach`: the providers named by identity, those whose records carry
-// some tags, or both. The same test is the `within` of the two grants
-// that act through a provider, `providers_daemons` and `images`. The
+// some tags, or both. The same test is the `within` of the grant
+// that acts through a provider, `images`. The
 // actions are `shared.permission`'s.
 
 export * from "./permission.js";

@@ -11,7 +11,9 @@ import { Daemon } from "./daemon.js";
  * the list is whole, forbidden, or a failure. First every one that
  * matches, oldest first, the first `count` of them, each as `added`;
  * then exactly one `listed`; then, for the scope's life, every
- * change — its record, its accounts, or which of them this daemon is connected as. The finish follows the client's cancel or
+ * change: a daemon come to match as `added`, one that matches still
+ * and differs from what was last sent as `changed`, one that matches
+ * no more as `removed`. The finish follows the client's cancel or
  * exactly one `error`; or the scope is exactly one `forbidden`.
  */
 export const Frame = z.union([

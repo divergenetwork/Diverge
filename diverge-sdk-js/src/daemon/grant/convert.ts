@@ -305,9 +305,6 @@ function daemonGrant(grant: permission.Grant, attached: Attached, own: Own, atta
     const p = shaped(grant.providers, (within: permission.Reach<permission.providers.Listed>) => ({ within: providersWithin(within) }), {});
     return p === null ? null : { providers: p as providers.Permission };
   }
-  if ("providers_daemons" in grant) {
-    return { providers_daemons: { actions: grant.providers_daemons.actions, within: providersWithin(grant.providers_daemons.within) } };
-  }
   if ("daemons" in grant) {
     const p = shaped(grant.daemons, (within: permission.Reach<permission.daemons.Listed>) => ({ within: daemonsWithin(within) }), {});
     return p === null ? null : { daemons: p as daemons.Permission };
@@ -417,7 +414,7 @@ function postgresCompartmentsWithin(within: permission.Reach<permission.postgres
   return reach(within, "compartments", (listed) => ({ compartments: listed.compartments }));
 }
 
-/** A reach over providers, through them, or over their Stores: the identities listed, or the tags. */
+/** A reach over providers, or over their Stores: the identities listed, or the tags. */
 function providersWithin(within: permission.Reach<permission.providers.Listed>): Within<ProvidersReach> {
   return reach(within, "identities", (listed) => ({ identities: listed.identities }));
 }

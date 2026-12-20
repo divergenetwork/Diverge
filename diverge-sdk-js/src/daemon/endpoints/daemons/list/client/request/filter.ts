@@ -20,7 +20,7 @@ export const Filter = z.object({
   issuers: skipEmpty(z.array(z.string())),
   /** Added by any one of these. */
   creators: skipEmpty(z.array(Creator)),
-  /** Whether this daemon holds a connection to it now: `true`, or not, `false`; absent, either. */
+  /** Whether this daemon has a connection open to it now: `true`, its `connections` above `0`; `false`, at `0`; absent, either. */
   connected: z.boolean().optional(),
   /** Every one of these among its tags. */
   all_tags: skipEmpty(z.array(z.string())),

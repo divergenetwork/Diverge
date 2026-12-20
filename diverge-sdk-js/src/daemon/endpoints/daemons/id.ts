@@ -7,13 +7,28 @@ import { z } from "zod";
  * the one way every relay, every agent's listing of another daemon's
  * tool, every key, reference and attestation, and every list filter and grant names a record. A
  * base62 string — `0-9A-Za-z`, the shortest form, one to eleven
- * characters — of a 64-bit value: the first eight bytes, big-endian, of
- * the SHA-256 of the record's `daemon`, `identity`, `providers`, `ips`
- * and `addresses`, each list sorted and an absent one empty. The daemon
- * computes it and answers it on an add; this SDK carries it and never
- * computes one. Nothing else of a record is in it, so a record cannot be
- * changed to reach elsewhere under the same ID: a hop that resolves an
- * ID resolves exactly the record the caller meant, or none.
+ * characters — of a 64-bit value. The daemon computes it and answers
+ * it on an add; this SDK carries it and never computes one. The rules
+ * of the value:
+ *
+ * 1. What it covers. `daemon` and `identity`, and nothing else: no
+ *    address, no description, no tags, no creator, no time.
+ * 2. The digest. SHA-256 over the canonical bytes
+ *    (`shared.canonical.bytes`) of one object of five members —
+ *    `daemon`, `identity`, and `providers`, `ips` and `addresses`,
+ *    each the empty list; the ID is its first eight bytes,
+ *    big-endian.
+ * 3. The three empty lists are hashed as they are. A record once
+ *    carried three filters of the routes it might be reached by, and
+ *    they were hashed here. None has them now. They stay in the
+ *    digest, empty, so that the ID of two identities is what it was
+ *    for a record that had no filter: a record made again is the
+ *    record it was, and whatever named the one names the other.
+ * 4. What it buys. The ID names the target. A record cannot be
+ *    changed to reach another daemon, or as another account, under
+ *    the same ID — its description, its address and its tags change
+ *    — so a hop that resolves an ID resolves exactly the record the
+ *    caller meant, or none.
  */
 export const DaemonId = z.string().refine((text) => why(text) === null, { message: "a daemon id is one to eleven base62 digits, the shortest form, of a 64-bit value" });
 export type DaemonId = z.infer<typeof DaemonId>;

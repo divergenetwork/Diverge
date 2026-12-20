@@ -13,12 +13,9 @@
 // | `McpServer`      | the container's tool calls outward |
 // | `FuseServer`     | the files and directories mounted live |
 //
-// And one apart from a container's run: an `Acceptor` takes the
-// daemon connections other daemons open through the provider. Each
-// answers in the wire's own vocabulary — an absence is the empty
+// Each answers in the wire's own vocabulary — an absence is the empty
 // finish, a refusal the frame that says so.
 
-export * from "./acceptor.js";
 export * from "./answerers.js";
 export * from "./daemon.js";
 export * from "./fuse_server.js";

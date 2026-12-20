@@ -9,7 +9,7 @@ import { DaemonId } from "../../../id.js";
 export const Frame = z.union([
   /** The record is kept, by this ID. Tag `0`. */
   z.strictObject({ added: DaemonId }),
-  /** A record of this ID — the same remote, the same account, the same routes — is kept already; nothing changed. Tag `1`. */
+  /** A record of this ID — the same remote, as the same account — is kept already; nothing changed, its address among it. Tag `1`. */
   z.strictObject({ exists: DaemonId }),
   /** The account the request is served for holds no grant allowing it; nothing changed. Tag `2`. */
   z.literal("forbidden"),

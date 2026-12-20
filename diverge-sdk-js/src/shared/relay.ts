@@ -12,9 +12,12 @@ import { DaemonId } from "../daemon/endpoints/daemons/id.js";
  * the daemon it was sent to. A daemon that reads a request with `relay`
  * takes the first ID off, judges that the caller
  * may relay to that record — the daemons grant's `relay` reaching it, and
- * nothing else — connects to the remote as the account the record names,
+ * nothing else — dials the remote at the record's address, a connection
+ * of this request's own, as the account the record names,
  * and puts the request there with the rest as its `relay`, carrying every
- * frame both ways until the remote finishes. The remote judges the next
+ * frame both ways until the remote finishes. The connection ends with
+ * the request: when the remote finishes it, when the client cancels
+ * it, and when the client is gone. The remote judges the next
  * ID, and the request, as that account's. An ID is the hash of what its
  * record reaches and as whom, so no daemon along the route can re-point
  * a hop: it holds the record the ID names, or none, and refuses. A relay

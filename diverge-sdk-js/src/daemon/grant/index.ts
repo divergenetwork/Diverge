@@ -109,8 +109,7 @@
 //
 // The providers' grants are the exception: the providers list filter
 // names no tags, so a grant over providers, or through them — the
-// daemons connected to them, in `providers_daemons`, and the daemon's
-// Stores on them, in `images` — reaches by a test of its own,
+// daemon's Stores on them, in `images` — reaches by a test of its own,
 // `providers.Reach`: the providers named by identity, those whose
 // records carry some tags, or both.
 
@@ -124,7 +123,6 @@ export * as agents_templates from "./agents_templates/index.js";
 export * as tools from "./tools/index.js";
 export * as tools_templates from "./tools_templates/index.js";
 export * as providers from "./providers/index.js";
-export * as providers_daemons from "./providers_daemons/index.js";
 export * as daemons from "./daemons/index.js";
 export * as accounts from "./accounts/index.js";
 export * as roles from "./roles/index.js";

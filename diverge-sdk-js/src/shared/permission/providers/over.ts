@@ -6,7 +6,6 @@ import { z } from "zod";
  * The actions over providers' records, which a grant reaches as far as its `within` says:
  * the providers whose records the `within` reaches, by their tags.
  * Snake case on the wire: `"get"`, `"list"`, `"read"`, `"edit"`, `"delete"`, `"enable"`, `"disable"`.
- * What is done through them to the daemons connected to them is the `providers_daemons` grant's.
  *
  * - `get`: Read one, as `providers.get` does.
  * - `list`: List them, as `providers.list` does; the list sends what the grant reaches.

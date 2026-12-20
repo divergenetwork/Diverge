@@ -11,9 +11,9 @@ import { Provider } from "../../../../../agent_log/provider.js";
  * it runs again.
  */
 export const Run = z.object({
-  /** The provider the container runs on. See `Provider`. */
+  /** The provider the container runs on. See `Provider`. For another daemon's tool, which runs on no provider of this daemon's, the identity is that daemon's. */
   provider: Provider,
-  /** The container's id, as the provider's run answered it. */
+  /** The container's id, as the provider's run answered it: empty for another daemon's tool, whose container is that daemon's. */
   id: z.string(),
 });
 export type Run = z.infer<typeof Run>;

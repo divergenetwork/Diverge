@@ -10,6 +10,7 @@ import { Provider } from "./provider.js";
  * beside the item's own, and so does what deployed it.
  */
 export const Deployed = z.object({
+  /** The provider the run is deployed on. For another daemon's tool, which runs on no provider of this daemon's, the identity is that daemon's. */
   ...Provider.shape,
   /** What deployed the run: the one thing that found its container down and started it. See `Cause`. */
   cause: Cause,

@@ -29,12 +29,6 @@ import * as images_delete from "./images/delete/client/request/index.js";
 import * as images_read from "./images/read/client/request/index.js";
 import * as info from "./info/client/request/index.js";
 import * as capacity from "./capacity/client/request/index.js";
-import * as daemons_accept from "./daemons/accept/client/request/index.js";
-import * as daemons_connect from "./daemons/connect/client/request/index.js";
-import * as daemons_list from "./daemons/list/client/request/index.js";
-import * as daemons_listen from "./daemons/listen/client/request/index.js";
-import * as daemons_message from "./daemons/message/client/request/index.js";
-import * as daemons_announce from "./daemons/announce/client/request/index.js";
 import * as expose_url from "./expose/url/client/request/index.js";
 import * as expose_run from "./expose/run/client/request/index.js";
 
@@ -49,12 +43,6 @@ import { CANCELS as images_build_cancels } from "./images/build/client/channel_r
 import { CANCELS as images_push_cancels } from "./images/push/client/channel_request/frame.js";
 import { CANCELS as images_publish_cancels } from "./images/publish/client/channel_request/frame.js";
 import { CANCELS as images_read_cancels } from "./images/read/client/channel_request/frame.js";
-import { CANCELS as daemons_accept_cancels } from "./daemons/accept/client/channel_request/frame.js";
-import { CANCELS as daemons_connect_cancels } from "./daemons/connect/client/channel_request/frame.js";
-import { CANCELS as daemons_list_cancels } from "./daemons/list/client/channel_request/frame.js";
-import { CANCELS as daemons_listen_cancels } from "./daemons/listen/client/channel_request/frame.js";
-import { CANCELS as daemons_message_cancels } from "./daemons/message/client/channel_request/frame.js";
-import { CANCELS as daemons_announce_cancels } from "./daemons/announce/client/channel_request/frame.js";
 import { CANCELS as expose_run_cancels } from "./expose/run/client/channel_request/frame.js";
 import { CANCELS as volumes_write_cancels } from "./volumes/write/client/channel_request/frame.js";
 import { CANCELS as volumes_filetree_cancels } from "./volumes/filetree/client/channel_request/frame.js";
@@ -126,18 +114,6 @@ export type ClientRequest =
   | { readonly kind: "info"; readonly frame: info.Frame }
   /** Tag `23`. Ask how much the caller may still use. */
   | { readonly kind: "capacity"; readonly frame: capacity.Frame }
-  /** Tag `24`. Accept connections from other daemons. */
-  | { readonly kind: "daemons_accept"; readonly frame: daemons_accept.Frame }
-  /** Tag `25`. Connect to another daemon. */
-  | { readonly kind: "daemons_connect"; readonly frame: daemons_connect.Frame }
-  /** Tag `26`. Ask which connected identities are announced. */
-  | { readonly kind: "daemons_list"; readonly frame: daemons_list.Frame }
-  /** Tag `27`. Listen for the messages sent to the caller. */
-  | { readonly kind: "daemons_listen"; readonly frame: daemons_listen.Frame }
-  /** Tag `28`. Send one message to one identity. */
-  | { readonly kind: "daemons_message"; readonly frame: daemons_message.Frame }
-  /** Tag `29`. Announce the caller to the provider's daemons list. */
-  | { readonly kind: "daemons_announce"; readonly frame: daemons_announce.Frame }
   /** Tag `30`. Ask for the base URL the caller's exposures are beneath. */
   | { readonly kind: "expose_url"; readonly frame: expose_url.Frame }
   /** Tag `31`. Expose one path beneath it. */
@@ -165,7 +141,10 @@ interface Row {
   readonly request: { encode(frame: never): Uint8Array; decode(bytes: Uint8Array): unknown };
 }
 
-/** The table, in tag order. */
+/**
+ * The table, in tag order. `24` through `29` are unused: see the
+ * table in `provider.endpoints`.
+ */
 const TABLE: readonly Row[] = [
   { tag: 0, kind: "containers_agents_run", format: "json", request: containers_agents_run },
   { tag: 1, kind: "containers_tools_run", format: "json", request: containers_tools_run },
@@ -191,12 +170,6 @@ const TABLE: readonly Row[] = [
   { tag: 21, kind: "images_read", format: "json", request: images_read },
   { tag: 22, kind: "info", format: null, request: info },
   { tag: 23, kind: "capacity", format: null, request: capacity },
-  { tag: 24, kind: "daemons_accept", format: null, request: daemons_accept },
-  { tag: 25, kind: "daemons_connect", format: "json", request: daemons_connect },
-  { tag: 26, kind: "daemons_list", format: null, request: daemons_list },
-  { tag: 27, kind: "daemons_listen", format: null, request: daemons_listen },
-  { tag: 28, kind: "daemons_message", format: "postcard", request: daemons_message },
-  { tag: 29, kind: "daemons_announce", format: null, request: daemons_announce },
   { tag: 30, kind: "expose_url", format: null, request: expose_url },
   { tag: 31, kind: "expose_run", format: "json", request: expose_run },
 ];
@@ -244,9 +217,9 @@ export type ClientRequestEncodeErrorKind = "json" | "postcard";
 
 /**
  * A request that could not be written. Named for the encoding rather
- * than for the request, because twenty-two requests share two of them
- * and a kind per request would be twenty-two names that mean the same
- * failure — twenty-two, because the other ten use neither.
+ * than for the request, because twenty requests share two of them
+ * and a kind per request would be twenty names that mean the same
+ * failure — twenty, because the other six use neither.
  */
 export class ClientRequestEncodeError extends Error {
   /** Which. */
@@ -295,18 +268,6 @@ export function cancels(payload: Uint8Array): Cancels {
       return images_publish_cancels;
     case 21:
       return images_read_cancels;
-    case 24:
-      return daemons_accept_cancels;
-    case 25:
-      return daemons_connect_cancels;
-    case 26:
-      return daemons_list_cancels;
-    case 27:
-      return daemons_listen_cancels;
-    case 28:
-      return daemons_message_cancels;
-    case 29:
-      return daemons_announce_cancels;
     case 31:
       return expose_run_cancels;
     case 6:

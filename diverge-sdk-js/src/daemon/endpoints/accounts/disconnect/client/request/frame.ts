@@ -7,8 +7,9 @@ import { Reference } from "../../../../../../daemon/endpoints/accounts/reference
 
 /**
  * Ask the daemon to close every connection a client has as an account,
- * or as an administrator with none: one dialled to the daemon, and one
- * another daemon made as it. The daemon answers without waiting for them
+ * or as an administrator with none. Every connection made as it is
+ * closed, whoever dialled it: a client's, and another daemon's that
+ * reaches this one as it. The daemon answers without waiting for them
  * to end, so an account may disconnect itself; nothing else changes.
  */
 export const Frame = z.object({

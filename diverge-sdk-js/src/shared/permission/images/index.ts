@@ -5,8 +5,8 @@
 // images reaches: an object of the `Action`s held and how far they
 // reach, `{"images":{"actions":["build","list"],"within":"any"}}`.
 // Here a grant names nobody, so `within` is `"any"` or the shared tags
-// test over the providers' records' tags, as for `providers` and
-// `providers_daemons`; the daemon's own grant may also name providers
+// test over the providers' records' tags, as for `providers`; the
+// daemon's own grant may also name providers
 // by identity: see `daemon.grant.images`.
 
 export * from "./listed.js";

@@ -249,7 +249,7 @@ Every tag of the daemon's table has its folder, and so does every tag
 of the provider's and of the container proxy's, which
 `find src -name execute.ts` counts.
 Family-level types sit at the family's root as the Rust's do
-(`accounts/reference.ts`, `providers/daemons/link.ts`). A provider
+(`accounts/reference.ts`, `providers/direction.ts`). A provider
 protocol answer a daemon answer embeds — a provider's `info`, its
 `capacity` — is the same schema at the provider's own path,
 `provider/endpoints/<request>/server/response/frame.ts`, loose

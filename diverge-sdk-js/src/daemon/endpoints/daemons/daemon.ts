@@ -4,19 +4,25 @@ import { z } from "zod";
 import { UtcDateTime } from "../../time.js";
 import { Creator } from "../../creator/creator.js";
 import { DaemonId } from "./id.js";
-import { Routes } from "./routes.js";
 import { Identity } from "../../../shared/identity.js";
 import type { Keyed } from "../../../shared/listing/keyed.js";
 
 /**
  * One remote daemon this daemon reaches: a record of one account of ours
- * there. The ID is how a relay, and an agent's listing of a tool the
- * remote runs, name it: the hash of
- * `daemon`, `identity` and the routes, none of which ever changes; only
- * the description and the tags do. `daemon` is the remote, by the identity it answers as, and several records may
- * name the same remote; `identity` is ours, presented to it, at the
- * remote's issuer. It is reached through any connected provider whose
- * `daemons.list` listing holds `daemon` by a route its `Routes` let through.
+ * there. The rules:
+ *
+ * 1. The ID is how a relay, and an agent's listing of a tool the
+ *    remote runs, name it: the hash of `daemon` and `identity` — see
+ *    `DaemonId` — so neither ever changes. The description, the
+ *    address and the tags do.
+ * 2. The remote is `daemon`, the identity the remote daemon answers a
+ *    handshake as. Several records may name the same remote: each is
+ *    another account of ours there.
+ * 3. Ours is `identity`, the identity this daemon presents to it, one
+ *    of the host's, from whatever issuer: it need not be the
+ *    remote's.
+ * 4. Reached by dialling `address`, a connection for each use: see
+ *    the rules of `daemon.endpoints.daemons`.
  */
 export const Daemon = z.object({
   /** The ID: what it reaches and as whom, hashed. Unique among the records. */
@@ -27,15 +33,16 @@ export const Daemon = z.object({
   daemon: Identity,
   /** The identity this daemon presents to it: our account there. */
   identity: Identity,
-  ...Routes.shape,
+  /** Where it is dialled: `host:port`, or a URL with a scheme of its own, as the caller wrote it. Empty where none was given: the remote is not reached until one is. */
+  address: z.string(),
   /** The tags on it, sorted. */
   tags: z.array(z.string()),
   /** When it was added. */
   created: UtcDateTime,
   /** Who added it. */
   creator: Creator,
-  /** Whether this daemon holds a connection to it now. */
-  connected: z.boolean(),
+  /** How many connections this daemon has open to it now: one for each use under way, and `0` while there is none. */
+  connections: z.number().int().nonnegative(),
 });
 export type Daemon = z.infer<typeof Daemon>;
 

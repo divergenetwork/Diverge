@@ -3,7 +3,6 @@
 import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";
 import { Ip } from "../../../ip.js";
-import { Announcement } from "../../../../../../shared/announcement.js";
 import { Identity } from "../../../../../../shared/identity.js";
 import { Relay } from "../../../../../../shared/relay.js";
 
@@ -13,10 +12,9 @@ import { Relay } from "../../../../../../shared/relay.js";
  *
  * 1. Given replaces, absent leaves. Every member given replaces what
  *    the record holds, and every member absent leaves it.
- * 2. Three ways for two. `announcement` and `ips` are each named three
- *    ways: absent leaves the record's, `null` clears it, and a value
- *    replaces it. A cleared `announcement` is a daemon that does not
- *    announce itself on the provider; cleared `ips` admit any IP.
+ * 2. Three ways for `ips`. `ips` is named three ways: absent leaves
+ *    the record's, `null` clears it, and a value replaces it. Cleared
+ *    `ips` admit any IP.
  * 3. Not editable. The record's identity names it and does not change.
  *    Its direction — incoming or outgoing — and an outgoing record's
  *    `address` do not change either: a provider reached another way is
@@ -30,21 +28,13 @@ import { Relay } from "../../../../../../shared/relay.js";
  * 6. The live connection. Nothing an edit changes closes the provider's
  *    connection, except `ips` that no longer admit the live
  *    connection's source address: that connection is closed then. Every
- *    other change is made on the connection as it stands: the daemon
- *    cancels and opens the provider's `daemons::announce`,
- *    `daemons::accept` and `daemons::listen` to match the record.
+ *    other change is the record's alone.
  */
 export const Frame = z.strictObject({
   /** The provider, by the identity its token establishes. */
   identity: Identity,
-  /** Whether the daemon announces itself on the provider, and with what, in place of the record's: `false`, `true`, or a text. Absent, the record's is kept; `false`, the daemon stops announcing itself there. */
-  announcement: Announcement.optional(),
   /** The source IPs an incoming provider may dial from, in place of the record's: rules 2 and 5. `null`, any IP. */
   ips: z.array(Ip).nullable().optional(),
-  /** Whether the daemon accepts connections from other daemons through the provider, in place of the record's. */
-  accept_daemons: z.boolean().optional(),
-  /** Whether the daemon listens for messages on the provider, in place of the record's. */
-  messageable: z.boolean().optional(),
   /** The description — the operator's note — in place of the record's. */
   description: z.string().optional(),
   /** Served by another daemon: see `Relay`. Absent, served here. */

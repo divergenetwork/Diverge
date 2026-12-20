@@ -5,12 +5,25 @@ import { json, tagged } from "../../../../../../wire/encode.js";
 import { Relay } from "../../../../../../shared/relay.js";
 import { DaemonId } from "../../../id.js";
 
-/** Ask the daemon to change a record's description, by its ID: given, it replaces the record's; absent, it is left. Nothing else of a record changes: what it reaches and as whom is its ID, so reaching elsewhere is a delete and an add, with another ID. A request naming any other member does not parse. */
+/**
+ * Ask the daemon to change a record's description, its address, or
+ * both, by its ID: each given replaces the record's; each absent is
+ * left. Nothing else of a record changes: what it reaches and as whom
+ * is its ID — see `DaemonId` — so reaching another daemon, or as
+ * another account, is a delete and an add, with another ID, and its
+ * tags change by tag and untag. A request naming any other member
+ * does not parse.
+ *
+ * An address changed is where the next connection is dialled. A
+ * connection open when it changes is left as it is.
+ */
 export const Frame = z.strictObject({
   /** The record, by its ID. */
   id: DaemonId,
   /** The description, in place of the record's. */
   description: z.string().optional(),
+  /** The address, in place of the record's: `host:port`, or a URL with a scheme of its own. Not checked here. */
+  address: z.string().optional(),
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
 });

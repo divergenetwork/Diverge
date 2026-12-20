@@ -3,8 +3,8 @@
 // grant of the daemon's is made of.
 //
 // A GRANT is one permission over one kind of thing the daemon holds
-// — agents, agent templates, tools, tool templates, providers, the
-// daemons through providers, daemons, accounts, roles, volumes, the
+// — agents, agent templates, tools, tool templates, providers,
+// daemons, accounts, roles, volumes, the
 // database, its compartments, the events, images, the host's
 // identities — and on the wire it is one object with one member,
 // named for the kind, whose value is the kind's permission:
@@ -108,7 +108,6 @@ export * as images from "./images/index.js";
 export * as postgres from "./postgres/index.js";
 export * as postgres_compartments from "./postgres_compartments/index.js";
 export * as providers from "./providers/index.js";
-export * as providers_daemons from "./providers_daemons/index.js";
 export * as roles from "./roles/index.js";
 export * as tools from "./tools/index.js";
 export * as tools_templates from "./tools_templates/index.js";
