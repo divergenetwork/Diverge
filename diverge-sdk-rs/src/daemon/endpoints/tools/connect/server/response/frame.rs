@@ -3,7 +3,6 @@
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
-use crate::shared::containers::info::Mode;
 use crate::shared::containers::request::Image;
 use crate::shared::error::Error;
 use crate::wire::decode::Decode;
@@ -15,8 +14,8 @@ use crate::wire::encode::{Encode, Writer};
 /// A connect is a scope held open. Exactly one response leads it,
 /// [`Connected`](Self::Connected), and nothing follows it on the main
 /// stream for as long as the scope lives: the finish is the client's
-/// disconnect, the tool's run ending, however it ends, or the client's
-/// connection ending. Or the scope is exactly one
+/// disconnect, or the client's connection ending. The tool's run
+/// ending does not end the scope. Or the scope is exactly one
 /// [`NotFound`](Self::NotFound), [`Forbidden`](Self::Forbidden) or
 /// [`Error`](Self::Error), then the finish. A payload leads with one
 /// byte saying which — `0` for `Connected`, `1` for `NotFound`, `2`
@@ -28,16 +27,15 @@ use crate::wire::encode::{Encode, Writer};
 /// What the connecting daemon cannot see of the tool, since the
 /// daemon that answers ran its container and the connecting daemon
 /// did not: the image the container was made from, the template
-/// the tool was made from, the name the tool's MCP server gives
-/// itself, and the tool's mode. The connecting daemon attests the first two on
+/// the tool was made from, and the name the tool's MCP server gives
+/// itself. The connecting daemon attests the first two on
 /// everything the tool answers its agents, as its own stamp of the
 /// tool — see [`attestation`](crate::shared::mcp::attestation) —
 /// in place of whatever the answering daemon stamped, and merges the
 /// tool's list into its agents' under the third, folded: see
-/// [`fold`](crate::shared::mcp::prefix::fold). By the mode it knows
-/// how long to hold the connect: for a lazy tool, while its agent
-/// would hold a lazy tool of its own; for an eager one, for as long
-/// as the agent lists it.
+/// [`fold`](crate::shared::mcp::prefix::fold). The tool's mode is
+/// not told: a connecting daemon holds a lazy tool and an eager one
+/// the same way, and does not need to know which it holds.
 ///
 /// # A finish with nothing is an answer
 ///
@@ -61,7 +59,7 @@ use crate::wire::encode::{Encode, Writer};
 /// # As JSON
 ///
 /// For a client that prints what the daemon answered: the variant,
-/// snake case, over its payload — `{"connected":{"image":…,"template":…,"name":…,"mode":…}}`,
+/// snake case, over its payload — `{"connected":{"image":…,"template":…,"name":…}}`,
 /// `{"error":…}` — and a bare variant the string alone —
 /// `"not_found"`. The wire is the tag byte and the payload, never
 /// this.
@@ -69,9 +67,9 @@ use crate::wire::encode::{Encode, Writer};
 #[derive(schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Frame {
-    /// The tool is connected: its container runs, and its channels
-    /// answer. Tag `0`, once, first, then
-    /// `{"image":…,"template":…,"name":…,"mode":…}`.
+    /// The tool is connected: its container ran to tell this, and
+    /// its channels answer. Tag `0`, once, first, then
+    /// `{"image":…,"template":…,"name":…}`.
     Connected {
         /// The image the tool's container was made from.
         image: Image,
@@ -80,8 +78,6 @@ pub enum Frame {
         /// The name the tool's MCP server gives itself: its
         /// `serverInfo.name`, as the tool's run told it.
         name: String,
-        /// The tool's mode, as its image states it: lazy or eager.
-        mode: Mode,
     },
     /// No tool of the caller's is the one named; nothing changed. Tag
     /// `1`.
@@ -118,9 +114,9 @@ impl Encode for Frame {
     // called `Error`, so the associated type is ambiguous by that name.
     fn encode(&self, out: &mut Writer<'_>) -> Result<(), serde_json::Error> {
         match self {
-            Frame::Connected { image, template, name, mode } => {
+            Frame::Connected { image, template, name } => {
                 out.extend_from_slice(&[CONNECTED]);
-                serde_json::to_writer(out, &Connected { image, template, name, mode: *mode })
+                serde_json::to_writer(out, &Connected { image, template, name })
             }
             Frame::NotFound => {
                 out.extend_from_slice(&[NOT_FOUND]);
@@ -151,7 +147,6 @@ impl Decode<'_> for Frame {
                     image: told.image,
                     template: told.template,
                     name: told.name,
-                    mode: told.mode,
                 })
                 .map_err(FrameError::Connected),
             NOT_FOUND => Ok(Frame::NotFound),
@@ -173,8 +168,6 @@ struct Connected<I, T, N> {
     template: T,
     /// The server's name.
     name: N,
-    /// The tool's mode.
-    mode: Mode,
 }
 
 /// A connect response frame that could not be read.

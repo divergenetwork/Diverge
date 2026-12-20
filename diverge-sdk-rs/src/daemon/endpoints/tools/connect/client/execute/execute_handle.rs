@@ -11,7 +11,6 @@ use tokio::sync::Mutex;
 use super::super::channel_request;
 use crate::provider::endpoints::containers::client::answered::{McpCallTool, McpListResources, McpListTools, McpNotifications, McpReadResource};
 use crate::provider::endpoints::containers::client::{ChannelStream, OpenError, UnaryError, unary};
-use crate::shared::containers::info::Mode;
 use crate::shared::containers::request::Image;
 use crate::shared::mcp;
 use crate::wire::client::handle::Handle;
@@ -24,7 +23,7 @@ pub type McpNotificationsStream = ChannelStream<McpNotifications>;
 /// The scope a connect opened, held for the connection's life.
 ///
 /// Every channel a client may open on the tool is a method
-/// here: the five MCP exchanges, and the disconnect. Each opens its
+/// here: the five MCP exchanges, a hold, and the disconnect. Each opens its
 /// own channel, so several may be in flight at once. The readers are
 /// the provider protocol's: the same shared frames answer the same
 /// five exchanges there, and the machinery that reads them is written
@@ -37,9 +36,17 @@ pub type McpNotificationsStream = ChannelStream<McpNotifications>;
 /// [`disconnect`](Self::disconnect) does, and the daemon finishes the
 /// scope where it arrives (see [`cancel`](crate::wire::cancel)). A
 /// stream of notifications dropped before its finish sends that
-/// channel's own cancel, and the connect goes on.
+/// channel's own cancel, as a [`Hold`](super::Hold) dropped sends
+/// its own, and the connect goes on.
 ///
-/// The daemon finishes the scope on the tool's run ending, too.
+/// # The connect holds nothing
+///
+/// An open connect does not keep a tool running, unless the tool's
+/// mode is `eager`: a lazy tool stops when it is idle with the
+/// connect still open, and the connect goes on. An exchange starts
+/// the tool again; a stream of notifications ends with the tool's
+/// run and is opened again once the tool is up. What keeps the
+/// tool running is [`hold`](Self::hold).
 pub struct ExecuteHandle {
     handle: Handle,
     scope: u32,
@@ -47,7 +54,6 @@ pub struct ExecuteHandle {
     image: Image,
     template: String,
     name: String,
-    mode: Mode,
 }
 
 /// One channel request of this scope, as its bytes.
@@ -58,7 +64,7 @@ fn payload(frame: &channel_request::Frame) -> Result<Vec<u8>, serde_json::Error>
 }
 
 impl ExecuteHandle {
-    pub(super) fn new(handle: Handle, scope: u32, main: crate::wire::credit::Receiver, image: Image, template: String, name: String, mode: Mode) -> Self {
+    pub(super) fn new(handle: Handle, scope: u32, main: crate::wire::credit::Receiver, image: Image, template: String, name: String) -> Self {
         ExecuteHandle {
             handle,
             scope,
@@ -66,7 +72,6 @@ impl ExecuteHandle {
             image,
             template,
             name,
-            mode,
         }
     }
 
@@ -88,12 +93,6 @@ impl ExecuteHandle {
     /// list under, folded.
     pub fn name(&self) -> &str {
         &self.name
-    }
-
-    /// The tool's mode, as the daemon told it on the connect: what a
-    /// connecting daemon holds the connect by.
-    pub fn mode(&self) -> Mode {
-        self.mode
     }
 
     /// The scope's number, as this end minted it.
@@ -154,8 +153,8 @@ impl ExecuteHandle {
         self.handle.send_channel_request(self.scope, &payload).await.map(|_| ()).map_err(OpenError::Send)
     }
 
-    /// The connection's end: the finish, after the disconnect or at the
-    /// tool's run ending, or the connection going first. Resolves once
+    /// The connect's end: the finish, after the disconnect, or the
+    /// connection going first. Resolves once
     /// and answers the same way again after.
     pub async fn wait(&self) -> End {
         let mut main = self.main.lock().await;
@@ -173,8 +172,8 @@ impl ExecuteHandle {
 /// How a connect ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum End {
-    /// The finish came: the disconnect was answered, or the tool's run
-    /// ended.
+    /// The finish came: the disconnect was answered, or a daemon
+    /// that relays the connect lost the way.
     Finished,
     /// The connection ended before the finish.
     Closed,
