@@ -2,8 +2,8 @@
 //! its port, its identity, whom it accepts, whom it dials, the
 //! registries it pulls from, where podman keeps its data, how much
 //! its image cache may hold, whether it runs containers, the volumes
-//! it provides and the stores it makes them in, its image Store, the
-//! messages it relays, and where it serves what is exposed. Every one keeps the rules of
+//! it provides and the stores it makes them in, its image Store,
+//! and where it serves what is exposed. Every one keeps the rules of
 //! [`setting`](super::setting). They are the only way the CLI works
 //! on `provider.yaml`: there is no `provider config`.
 
@@ -610,8 +610,8 @@ const EXPOSE_PORT: &str = "the port is the provider's own port, which exposures 
 
 /// `diverge provider expose …`: whether the provider serves, to the
 /// public, what the identities connected to it expose, and where. The
-/// `expose` section is the provider serving exposures, as `messages`
-/// is it relaying messages, by the same rules:
+/// `expose` section is the provider serving exposures, as `containers`
+/// is it running containers, by the same rules:
 ///
 /// - `enabled` prints `true` where the section is there.
 /// - `enable` makes the section with its defaults, the URL

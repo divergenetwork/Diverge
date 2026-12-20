@@ -7,8 +7,8 @@ use super::{Identity, Lifecycle, Port};
 /// The provider on this host: started, stopped, or one setting of it
 /// — its port,
 /// its identity, whom it accepts, whom it dials, podman's settings,
-/// whether it runs containers, its volumes, its image Store, the
-/// messages it relays, where it serves what is exposed — read or
+/// whether it runs containers, its volumes, its image Store,
+/// where it serves what is exposed — read or
 /// written by itself. The settings are
 /// not worked on whole: there is no `provider config`.
 #[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
