@@ -7,6 +7,7 @@ use std::time::Duration;
 use tokio::sync::watch;
 
 use super::Live;
+use crate::config::Connections;
 use crate::database::Target;
 use crate::judge::DaemonAuthenticator;
 use crate::providers::ProviderBook;
@@ -35,6 +36,9 @@ pub struct Daemon {
     /// How long a container may go unused before its run is ended:
     /// `idle_seconds` of the configuration.
     pub idle: Duration,
+    /// What every pool of connections is held to: `connections` of
+    /// the configuration. See [`pool`](crate::pool).
+    pub connections: Connections,
     /// The database the daemon serves, as the daemon reaches it: see
     /// [`database`](crate::database).
     pub database: Target,
@@ -48,9 +52,9 @@ pub struct Daemon {
 impl Daemon {
     /// A daemon on an open store, admitting by `authenticator`,
     /// working with the providers whose records `providers` holds,
-    /// holding its agents' logs under `logs`, ending a run unused for `idle`, serving the database
+    /// holding its agents' logs under `logs`, ending a run unused for `idle`, keeping its pools of connections to `connections`, serving the database
     /// `database`, stopped through `stop`, with nothing live yet.
-    pub fn new(store: Store, authenticator: Arc<DaemonAuthenticator>, providers: Arc<ProviderBook>, logs: PathBuf, idle: Duration, database: Target, stop: watch::Sender<bool>) -> Self {
+    pub fn new(store: Store, authenticator: Arc<DaemonAuthenticator>, providers: Arc<ProviderBook>, logs: PathBuf, idle: Duration, connections: Connections, database: Target, stop: watch::Sender<bool>) -> Self {
         Daemon {
             store,
             authenticator,
@@ -59,6 +63,7 @@ impl Daemon {
             exposures: crate::exposures::Exposures::default(),
             logs,
             idle,
+            connections,
             database,
             stop,
         }

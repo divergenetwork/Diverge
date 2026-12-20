@@ -23,9 +23,8 @@ const BYTES: NonZeroU64 = NonZeroU64::new(125_000).unwrap();
 /// keeps to one peer — a provider, or another daemon — and how much
 /// one of them carries before it counts as full.
 ///
-/// The daemon reads it at its start. Nothing acts on it yet: the
-/// pools it is for are not built, and until they are the daemon opens
-/// its connections as it always has.
+/// The daemon reads it at its start, and every [pool](crate::pool)
+/// it keeps is held to it.
 ///
 /// The rules of the document:
 ///

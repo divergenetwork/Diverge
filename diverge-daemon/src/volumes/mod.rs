@@ -4,8 +4,8 @@
 //! The daemon keeps no record of a volume. A volume is a provider's,
 //! named by the provider's identity and the name the provider lists
 //! it under, and known by the provider's listing: the daemon holds one
-//! `volumes::list` stream of each connected provider for the
-//! connection's life, [`watch`], and keeps what it tells in a
+//! `volumes::list` stream of each connected provider while it is
+//! connected, [`keep`], and keeps what it tells in a
 //! [`Mirror`], which [`list`] and [`find`] read — [`Listed`] is one
 //! volume with what the daemon adds
 //! — the agents and tools whose records name it in their mounts,

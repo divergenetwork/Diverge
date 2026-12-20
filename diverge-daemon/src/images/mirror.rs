@@ -9,7 +9,7 @@ use crate::volumes::{Fail, Whole, describe};
 
 /// One connected provider's Store of the daemon's, as its
 /// `images::list` stream tells it: images added, changed and removed
-/// as they come, from the connection's attach to its end. What the
+/// as they come, from one listing's opening to its end. What the
 /// daemon's `images list` reads, instead of asking the provider.
 #[derive(Debug)]
 pub struct Mirror {

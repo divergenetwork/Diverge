@@ -165,9 +165,7 @@ fn kept(want: &Wanted, slot: &Slot, held: &Held) -> bool {
 /// Rule 5: open `want` at `slot`, and hold it. Its URL, or why it did
 /// not open.
 async fn open(daemon: &Arc<Daemon>, want: &Wanted, slot: Slot) -> Result<String, Closed> {
-    let Some(handle) = daemon.live.provider(&slot.provider).await else {
-        return Err(Closed::now(format!("the provider {} is not connected", slot.provider)));
-    };
+    let handle = daemon.live.provider(&slot.provider).await.map_err(|down| Closed::now(format!("the provider {} is not connected: {down}", slot.provider)))?;
     let base = url::execute(&handle).await.map_err(|error| Closed::now(format!("the provider's URL could not be asked: {error:?}")))?;
     let exposing = run::execute(&handle, &request::Frame { path: slot.path.clone() }).await.map_err(|error| match error {
         ExecuteError::AlreadyExposed => Closed { why: "the provider already exposes that path for this daemon".to_string(), again: true },

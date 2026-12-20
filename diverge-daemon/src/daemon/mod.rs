@@ -15,10 +15,8 @@ mod capacity;
 mod changes;
 mod daemon;
 mod live;
-mod peers;
 
 pub use capacity::*;
 pub use changes::*;
 pub use daemon::*;
 pub use live::*;
-pub use peers::*;

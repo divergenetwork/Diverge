@@ -9,35 +9,31 @@ use diverge_sdk::daemon::endpoints::daemons::DaemonId;
 use diverge_sdk::daemon::endpoints::providers::Status;
 use diverge_sdk::provider::endpoints::capacity::server::response::Frame as CapacityFrame;
 use diverge_sdk::provider::endpoints::info::server::response::Frame as Info;
-use diverge_sdk::wire::client::handle::Handle;
 use tokio::sync::{Mutex, watch};
-use tokio::task::AbortHandle;
 
 use chrono::{DateTime, Utc};
 
 use diverge_sdk::daemon::reference;
 
-use super::{Capacity, Changes, Kind, Peers, Standing};
+use super::{Capacity, Changes, Kind};
 use crate::containers::eager::State;
 use crate::commands::Commander;
 use crate::containers::lifecycle::RunLog;
 use crate::containers::message::Waiting;
 use crate::containers::{AgentRun, Guard, Holds, Inflight, Key, ToolKey, ToolRun};
 use crate::judge::AgentState;
-use crate::pool::Picked;
+use crate::pool::{Down, Picked};
 use crate::database::{Holder, Scope};
 use diverge_sdk::daemon::endpoints::postgres::compartments::Compartment;
 use crate::store::agents::Agent;
 use crate::store::{self, AccountId, AgentId, Store};
-use crate::providers::Source;
+use crate::providers::Provider;
 use crate::volumes::Mirror;
 
 /// The live state of the daemon: which accounts have a client
-/// connected as them, and how many; which providers the daemon holds
-/// a connection to, the handle it speaks to each on, the info each
-/// answered and the capacity each last answered, how each connection
-/// was made and what the daemon holds open on it; and the dial
-/// tasks keeping the ones it dials connected; which remote daemons it
+/// connected as them, and how many; which providers the daemon works
+/// with, the connections it has to each, the capacity each last
+/// answered and what the daemon holds open on it; which remote daemons it
 /// holds a connection to through them; which providers hold which image,
 /// and the pull scope held on each; every agent's log as
 /// it is appended and watched; which agents and tools run, and what is
@@ -64,30 +60,10 @@ pub struct Live {
     /// logs mark them `active`; a tool leaves when it ceases, when its
     /// run ends, and when it is deleted.
     busy_tools: Mutex<HashSet<ToolKey>>,
-    /// The providers connected now, one slot per identity, and the
-    /// caller's handle on each: what every request to a provider
-    /// rides. See [`Peers`].
-    providers: Mutex<Peers>,
-    /// The current dial of every provider the daemon dials, by its
-    /// identity: the number of the one dial task that keeps dialling
-    /// it. A task whose number is no longer here ends at its next turn.
-    dials: Mutex<HashMap<Identity, u64>>,
-    /// The number the next dial task is given.
-    next_dial: Mutex<u64>,
-    /// The current dial task of every provider dialled, by its
-    /// identity, to be ended when the daemon stops: replaced by the
-    /// next dial's, and gone with the dial's end or the task's.
-    dial_tasks: Mutex<HashMap<Identity, AbortHandle>>,
-    /// Why the last dial of each provider dialled made no connection,
-    /// or what ended the connection it made: what a disconnected
-    /// provider's status says. Gone once a dial connects, and with the
-    /// dial.
-    dial_failures: Mutex<HashMap<Identity, String>>,
-    /// The closer of every provider connection held now, by the
-    /// provider's identity — what [`close_provider`](Self::close_provider)
-    /// tells — and how that connection was made, with the IP at its
-    /// other end: what an edit of the record's `ips` judges it by.
-    provider_closers: Mutex<HashMap<Identity, (watch::Sender<bool>, Source)>>,
+    /// Every provider the daemon works with now, by its identity: one
+    /// for every enabled record, with its connections. See
+    /// [`Provider`].
+    providers: Mutex<HashMap<Identity, Arc<Provider>>>,
     /// Every agent's log that has been appended to or watched since
     /// the start, by agent, while the agent is on record: see [`kept`].
     logs: Mutex<HashMap<AgentId, Arc<RunLog>>>,
@@ -375,68 +351,55 @@ impl Live {
         self.connected.lock().await.keys().copied().collect()
     }
 
-    /// Reserve the provider's slot for a connection its handshake
-    /// admitted, holding its identity: the slot pending. Nothing is said
-    /// of it yet: a pending slot reads as no connection. What is
-    /// reserved is given back with `disconnect_provider`, on every
-    /// path.
-    pub async fn reserve_provider(&self, identity: Identity) {
-        self.providers.lock().await.reserve(identity);
+    /// The provider `identity`, if the daemon works with it now: its
+    /// record is enabled.
+    pub async fn provider_entry(&self, identity: &Identity) -> Option<Arc<Provider>> {
+        self.providers.lock().await.get(identity).cloned()
     }
 
-    /// The provider answered its info with the daemon's version: its
-    /// slot filled with the handle every request to it rides and the
-    /// answer, cached for the connection's life, and the word said that the provider is
-    /// connected. The answer, shared, for the attach's own reading.
-    pub async fn connect_provider(&self, identity: &Identity, handle: Handle, info: Info) -> (Arc<Info>, Arc<Capacity>) {
-        let info = Arc::new(info);
-        let standing = Standing::Connected {
-            handle,
-            picks: Arc::new(crate::pool::Picks::default()),
-            info: Arc::clone(&info),
-        };
+    /// The provider `identity`: the one the daemon has, or the one
+    /// `begin` makes, kept from now. Looked for and kept in one step,
+    /// so two that ask at once have the one provider.
+    pub async fn keep_provider(&self, identity: &Identity, begin: impl FnOnce() -> Arc<Provider>) -> Arc<Provider> {
+        Arc::clone(self.providers.lock().await.entry(identity.clone()).or_insert_with(begin))
+    }
+
+    /// The provider `identity` taken out of what is live, for whoever
+    /// ends it: nothing picks a connection of it from now.
+    pub async fn drop_provider(&self, identity: &Identity) -> Option<Arc<Provider>> {
+        self.providers.lock().await.remove(identity)
+    }
+
+    /// Every provider taken out of what is live: the daemon is
+    /// stopping.
+    pub async fn drain_providers(&self) -> Vec<(Identity, Arc<Provider>)> {
+        self.providers.lock().await.drain().collect()
+    }
+
+    /// The provider `identity` has come to have a connection the
+    /// daemon uses: a capacity cell made for it, for its poller to
+    /// fill, and the word said that the provider is connected.
+    pub fn provider_up(&self, identity: &Identity) -> Arc<Capacity> {
         let cell = Arc::new(Capacity::new());
-        if self.providers.lock().await.fill(identity, standing) {
-            self.capacities.rcu(|map| {
-                let mut map = HashMap::clone(map);
-                map.insert(identity.clone(), Arc::clone(&cell));
-                map
-            });
-            self.changes.changed(Kind::Providers);
-        }
-        (info, cell)
+        self.capacities.rcu(|map| {
+            let mut map = HashMap::clone(map);
+            map.insert(identity.clone(), Arc::clone(&cell));
+            map
+        });
+        self.changes.changed(Kind::Providers);
+        cell
     }
 
-    /// The provider answered its info with a version that is not the
-    /// daemon's: its slot filled with the handle, kept so the socket
-    /// stays open and handed to nobody, and the answer, which a list
-    /// reports; the word said, since the slot's standing changed.
-    pub async fn different_version_provider(&self, identity: &Identity, handle: Handle, info: Info) {
-        let standing = Standing::DifferentVersion {
-            _handle: handle,
-            info: Arc::new(info),
-        };
-        if self.providers.lock().await.fill(identity, standing) {
-            self.changes.changed(Kind::Providers);
-        }
-    }
-
-    /// The provider's connection ended: its slot given back, and its
-    /// capacity cell dropped from the map and nudged, so a poller asleep on its interval wakes, finds the
-    /// connection gone and ends.
-    pub async fn disconnect_provider(&self, identity: &Identity) {
-        if self.providers.lock().await.release(identity) {
-            let cell = self.capacity_cell(identity);
-            self.capacities.rcu(|map| {
-                let mut map = HashMap::clone(map);
-                map.remove(identity);
-                map
-            });
-            if let Some(cell) = cell {
-                cell.nudge();
-            }
-            self.changes.changed(Kind::Providers);
-        }
+    /// The provider `identity` has no connection the daemon uses any
+    /// more: its capacity cell and its two mirrors let go, and the
+    /// words said.
+    pub async fn provider_down(&self, identity: &Identity) {
+        self.capacities.rcu(|map| {
+            let mut map = HashMap::clone(map);
+            map.remove(identity);
+            map
+        });
+        self.changes.changed(Kind::Providers);
         if self.volumes.lock().await.remove(identity).is_some() {
             self.changes.changed(Kind::Volumes);
         }
@@ -483,69 +446,55 @@ impl Live {
         self.changes.subscribe()
     }
 
-    /// Whether the daemon uses the provider now: its info cached, its
-    /// version the daemon's. A provider still being asked, and one of
-    /// another version, are not connected.
+    /// Whether the daemon uses the provider now: it has a connection
+    /// to it, of the daemon's own version. A provider still being
+    /// asked, and one of another version, are not connected.
     pub async fn is_provider_connected(&self, identity: &Identity) -> bool {
-        self.provider_status(identity).await.connected()
+        self.provider_entry(identity).await.is_some_and(|provider| provider.pool.size() > 0)
     }
 
     /// Where the daemon stands with the provider, as a list reports
-    /// it.
+    /// it: connected while it has a connection the daemon uses, with
+    /// what the provider answered; a different version while one of
+    /// another version is held; else disconnected, with why the last
+    /// connection was not made or was lost.
     pub async fn provider_status(&self, identity: &Identity) -> Status {
-        match self.providers.lock().await.status(identity) {
-            Status::Disconnected { .. } => Status::Disconnected {
-                reason: self.dial_failures.lock().await.get(identity).cloned(),
-            },
-            status => status,
+        let Some(provider) = self.provider_entry(identity).await else {
+            return Status::Disconnected { reason: None };
+        };
+        if let Some(link) = provider.pool.first().await {
+            return Status::Connected { info: (*link.info).clone() };
         }
-    }
-
-    /// The dial of `identity` made no connection, or the one it made
-    /// ended, for `reason`: kept for its status, and the word said when
-    /// it is not what was kept already.
-    pub async fn dial_failed(&self, identity: &Identity, reason: String) {
-        let changed = self.dial_failures.lock().await.insert(identity.clone(), reason.clone()) != Some(reason);
-        if changed {
-            self.changes.changed(Kind::Providers);
+        if let Some(info) = provider.shared.different().await {
+            return Status::DifferentVersion { info: (*info).clone() };
         }
-    }
-
-    /// The dial of `identity` connected: nothing is kept of why an
-    /// earlier one did not.
-    pub async fn dial_connected(&self, identity: &Identity) {
-        self.dial_failures.lock().await.remove(identity);
+        Status::Disconnected { reason: provider.pool.failure() }
     }
 
     /// Every provider the daemon uses now: one snapshot, for whoever
     /// asks them all.
     pub async fn connected_providers(&self) -> HashSet<Identity> {
-        let providers = self.providers.lock().await;
-        providers
-            .slots
-            .iter()
-            .filter(|(_, slot)| matches!(slot.standing, Standing::Connected { .. }))
-            .map(|(identity, _)| identity.clone())
-            .collect()
+        self.providers.lock().await.iter().filter(|(_, provider)| provider.pool.size() > 0).map(|(identity, _)| identity.clone()).collect()
     }
 
-    /// A connection to the provider, picked for one request, if the
-    /// daemon uses the provider now: see [`Picked`] for how long it is
-    /// held.
-    pub async fn provider(&self, identity: &Identity) -> Option<Picked> {
-        match self.providers.lock().await.slots.get(identity).map(|slot| &slot.standing) {
-            Some(Standing::Connected { handle, picks, .. }) => Some(Picked::of(handle.clone(), 0, picks)),
-            _ => None,
+    /// A connection to the provider, picked for one request — see
+    /// [`Picked`] for how long it is held — or why there is none: the
+    /// daemon does not work with the provider now, or its pool has no
+    /// connection to give. See [`pool`](crate::pool) for which is
+    /// picked, and for when one is opened for the request.
+    pub async fn provider(&self, identity: &Identity) -> Result<Picked, Down> {
+        match self.provider_entry(identity).await {
+            Some(provider) => provider.pool.pick().await,
+            None => Err(Down("the provider is not enabled".to_string())),
         }
     }
 
     /// The provider's info — its capabilities — if the daemon uses it
-    /// now: what every ask of it is held within.
+    /// now: what every ask of it is held within. Every connection of a
+    /// provider answered the same, so it is read off any.
     pub async fn capabilities(&self, identity: &Identity) -> Option<Arc<Info>> {
-        match self.providers.lock().await.slots.get(identity).map(|slot| &slot.standing) {
-            Some(Standing::Connected { info, .. }) => Some(Arc::clone(info)),
-            _ => None,
-        }
+        let provider = self.provider_entry(identity).await?;
+        provider.pool.first().await.map(|link| Arc::clone(&link.info))
     }
 
     /// The provider's capacity cell, if the daemon uses it now: under
@@ -569,100 +518,6 @@ impl Live {
         }
     }
 
-
-    /// A dial of `identity` begins: its number, now the provider's
-    /// current dial, so that any earlier task for it ends at its next
-    /// turn and one provider is dialled by one task. The earlier task's
-    /// handle is let go with it: it ends itself, never torn mid-serve.
-    pub async fn begin_dial(&self, identity: Identity) -> u64 {
-        let number = {
-            let mut next = self.next_dial.lock().await;
-            *next += 1;
-            *next
-        };
-        let mut dials = self.dials.lock().await;
-        self.dial_tasks.lock().await.remove(&identity);
-        dials.insert(identity, number);
-        number
-    }
-
-    /// The task of dial `number` started, for the daemon's stop to end:
-    /// kept while that dial is `identity`'s current one, and let go at
-    /// once when it is not — a newer dial began, or this one ended
-    /// already.
-    pub async fn dial_task(&self, identity: Identity, number: u64, task: AbortHandle) {
-        let dials = self.dials.lock().await;
-        if dials.get(&identity) == Some(&number) {
-            self.dial_tasks.lock().await.insert(identity, task);
-        }
-    }
-
-    /// The task of dial `number` is ending: the dial, and its task's
-    /// handle, forgotten when it is still `identity`'s current one.
-    pub async fn dial_ended(&self, identity: &Identity, number: u64) {
-        let mut dials = self.dials.lock().await;
-        if dials.get(identity) == Some(&number) {
-            dials.remove(identity);
-            self.dial_tasks.lock().await.remove(identity);
-        }
-    }
-
-    /// Whether dial `number` is still `identity`'s current one.
-    pub async fn current_dial(&self, identity: &Identity, number: u64) -> bool {
-        self.dials.lock().await.get(identity) == Some(&number)
-    }
-
-    /// Whether `identity` has a current dial.
-    pub async fn dialling(&self, identity: &Identity) -> bool {
-        self.dials.lock().await.contains_key(identity)
-    }
-
-    /// `identity` is dialled no more: its task ends at its next turn,
-    /// and its handle is let go.
-    pub async fn end_dial(&self, identity: &Identity) {
-        let mut dials = self.dials.lock().await;
-        dials.remove(identity);
-        self.dial_tasks.lock().await.remove(identity);
-        self.dial_failures.lock().await.remove(identity);
-    }
-
-    /// End every dial task: the daemon is stopping, and nothing reads
-    /// the registry after.
-    pub async fn stop_dials(&self) {
-        let mut dials = self.dials.lock().await;
-        dials.clear();
-        for (_, dial) in self.dial_tasks.lock().await.drain() {
-            dial.abort();
-        }
-    }
-
-    /// A closer for the connection to the provider `identity`, made as
-    /// `source` says: what its serving waits on beside the socket.
-    pub async fn open_provider(&self, identity: Identity, source: Source) -> watch::Receiver<bool> {
-        let (closer, closed) = watch::channel(false);
-        self.provider_closers.lock().await.insert(identity, (closer, source));
-        closed
-    }
-
-    /// How the connection to the provider `identity` was made, and the
-    /// IP at its other end, if one is held — whatever the provider's
-    /// standing on it.
-    pub async fn provider_source(&self, identity: &Identity) -> Option<Source> {
-        self.provider_closers.lock().await.get(identity).map(|(_, source)| *source)
-    }
-
-    /// The connection to `identity` is over: its closer forgotten.
-    pub async fn forget_provider(&self, identity: &Identity) {
-        self.provider_closers.lock().await.remove(identity);
-    }
-
-    /// Close the connection to the provider `identity`, whichever end
-    /// dialled, if one is held; it ends as the socket ending does.
-    pub async fn close_provider(&self, identity: &Identity) {
-        if let Some((closer, _)) = self.provider_closers.lock().await.get(identity) {
-            closer.send_replace(true);
-        }
-    }
 
     /// The agent's log, live: the one every append and every watch of
     /// that log goes through, kept as [`kept`] states. A deleted

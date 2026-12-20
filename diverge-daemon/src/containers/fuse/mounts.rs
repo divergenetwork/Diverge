@@ -363,9 +363,12 @@ impl Mounts {
         if files.is_empty() && directories.is_empty() {
             return Ok(());
         }
-        let Some(handle) = daemon.live.provider(agent_provider).await else {
-            mounts.stop().await;
-            return Err(MountsError::Failed("the agent's provider is not connected now".to_string()));
+        let handle = match daemon.live.provider(agent_provider).await {
+            Ok(handle) => handle,
+            Err(down) => {
+                mounts.stop().await;
+                return Err(MountsError::Failed(format!("the agent's provider is not connected now: {down}")));
+            }
         };
         let mut d = 0usize;
         for (mount, directory) in files
@@ -537,9 +540,11 @@ async fn serve_volume(daemon: &Arc<Daemon>, mount: &VolumeFuseMount) -> Result<S
     if let Some(id) = mount.daemon {
         return serve_remote(daemon, mount, id).await;
     }
-    let Some(handle) = daemon.live.provider(&mount.provider).await else {
-        return Err(MountsError::Failed(format!("the provider of the volume {} is not connected now", mount.volume_name)));
-    };
+    let handle = daemon
+        .live
+        .provider(&mount.provider)
+        .await
+        .map_err(|down| MountsError::Failed(format!("the provider of the volume {} is not connected now: {down}", mount.volume_name)))?;
     let lacked = daemon
         .live
         .capabilities(&mount.provider)

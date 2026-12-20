@@ -48,8 +48,9 @@
 //! the daemon's database, each by its identity, incoming or outgoing,
 //! enabled or not, changed through the daemon's own `providers`
 //! endpoints — and a provider is served the same whichever end
-//! dialled; an outgoing one is dialled again while its record says so;
-//! on either
+//! dialled, over a [`pool`] of connections to it, any number at
+//! once; an outgoing one's are opened by the daemon while its record
+//! says so; on every
 //! connection the daemon is the caller of the provider protocol,
 //! [`providers`]. A client is an account: an `(issuer, subject)` the
 //! daemon holds, and none by default. Another daemon is a record too,

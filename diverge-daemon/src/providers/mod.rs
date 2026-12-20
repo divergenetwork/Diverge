@@ -1,54 +1,72 @@
 //! The connections to providers, in both directions, with the daemon
 //! as the caller on each.
 //!
-//! A provider is a record: its identity, the direction its connection
-//! is made in, and whether it is enabled — read by every connection from
-//! the [`ProviderBook`]. Once connected, a provider is served the same
-//! whichever end dialled. An enabled, outgoing one is dialled: [`dial`]
-//! is one task while its record says so, connecting to its address,
-//! making the [`handshake`](diverge_sdk::wire::handshake) as the
-//! connector from the provider's own issuer, and dialling again five
-//! seconds after the connection ends or the dial fails — as the
-//! provider's own dial does; [`dial_all`] starts one per such record
-//! at start, and [`reconcile`] is how a change to a record takes
-//! effect on its connection and its dial. An enabled, incoming one that dials the daemon is admitted
-//! at the handshake by its identity and its source address, in
-//! [`serve::connection`](crate::serve::connection). On either,
-//! [`attach`] is the one shape: the socket split into the SDK's
-//! client router and handle, the provider asked its info once — so
-//! that a socket that is not a provider never counts as one
-//! connected — the answer judged, and the handle put into
-//! [`Live`](crate::daemon::Live) under the provider's identity with
-//! the answer cached beside it: as CONNECTED, when the version
-//! answered is the daemon's own, the one standing in which the
-//! provider is used, and never for anything its cached capabilities
-//! exclude; as a DIFFERENT VERSION otherwise, the socket held open
-//! and the provider used for nothing. Then the router is driven until
-//! the socket ends, and the slot given back. One connection per
-//! identity: the slot is reserved before the info is asked, reading
-//! as no connection until the answer fills it, and a newcomer that
-//! collides is dropped without a word. A connection is closed for its
-//! record only when the record is disabled, or edited so that its `ips`
-//! no longer admit the connection's [`Source`]. [`url`] is the one rule
-//! for a dialled address as a URL. [`Error`] is why an attach did not
-//! happen.
+//! A provider is a record: its identity, the direction its connections
+//! are made in, and whether it is enabled — read by every connection
+//! from the [`ProviderBook`]. For every enabled record the daemon has a
+//! [`Provider`]: a [pool](crate::pool) of connections to it, any
+//! number at once, each used for whatever is asked next by the pool's
+//! own rules. An outgoing one's pool opens its connections itself, by
+//! [`Dial`]: the record's address connected to, the
+//! [`handshake`](diverge_sdk::wire::handshake) made as the connector
+//! from the provider's own issuer, and an open that fails tried again
+//! after the pool's pause. An incoming one's pool is given what the
+//! provider dials in on — admitted at the handshake by its identity
+//! and its source address, in
+//! [`serve::connection`](crate::serve::connection), and handed to
+//! [`accepted`] — and opens none. [`start_all`] begins every
+//! provider at the daemon's start, [`stop_all`] ends them at its
+//! stop, and [`reconcile`] is how a change to a record takes effect on
+//! its provider and its connections.
+//!
+//! Whichever end dialled, [`prepare`] is the one way a socket becomes
+//! a connection the daemon uses: the socket split into the SDK's
+//! client router and handle; the daemon's generation stated — see
+//! [`Stating`] — so that the provider ends the connections the daemon
+//! lost without the provider hearing of it; the provider asked its
+//! info — so that a socket that is not a provider never counts as one
+//! connected — and the answer judged. A provider that answers the
+//! daemon's own version is one whose connection joins the pool, with
+//! the answer kept beside it as its [`Link`]: the provider is
+//! CONNECTED while its pool has a connection, the one standing in
+//! which it is used, and never for anything the capabilities it
+//! answered exclude. A provider that answers another version is a
+//! DIFFERENT VERSION: one connection to it is held open and used for
+//! nothing, and no other is opened while it is — [`hold_different`].
+//!
+//! What is a provider's and no one connection's — its capacity, asked
+//! again and again by [`poll_capacity`], and the listings of its
+//! volumes and of the daemon's Store on it — is kept by one task to a
+//! provider while it is connected: [`serve`]. A connection is closed
+//! for its record only when the record is disabled, or edited so that
+//! its `ips` no longer admit the connection's [`Source`]. [`url`] is
+//! the one rule for a dialled address as a URL. [`Error`] is why a
+//! socket did not become a connection.
 //!
 //! Its own files are flattened into it, so everything is named
 //! through this module and not through the file it lives in.
 
-mod attach;
 mod book;
 mod capacity;
 mod dial;
-pub mod keepalive;
 mod error;
+mod generation;
+mod join;
+pub mod keepalive;
+mod link;
+mod provider;
+mod services;
 mod source;
 mod url;
 
-pub use attach::*;
 pub use book::*;
 pub use capacity::*;
 pub use dial::*;
 pub use error::*;
+pub use generation::*;
+pub use join::*;
+pub use link::*;
+pub use provider::*;
+pub use services::*;
 pub use source::*;
 pub use url::*;

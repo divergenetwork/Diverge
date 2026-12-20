@@ -9,8 +9,6 @@ use diverge_sdk::identities::{Identities, Own};
 use diverge_sdk::shared::Identity;
 use diverge_sdk::wire::handshake::{Authenticator, Judged, Peer, Presented};
 use futures_util::future::BoxFuture;
-use tokio::sync::{Mutex, watch};
-
 use super::Who;
 use crate::providers::ProviderBook;
 use crate::store::{self, Store, accounts};
@@ -63,18 +61,12 @@ pub enum Expected {
 ///    one that reaches this daemon is on no list: it must be an account
 ///    of this daemon's. A socket the daemon accepted may also be an
 ///    account, a client, which is on no list.
-/// 4. **The lock.** An identity on a list — a provider's — is held
-///    for as long as its connection is open, in either direction:
-///    while it is held, it is not a valid authentication, and a
-///    second connection under it is refused. **An account is never
-///    held**: not a client socket's, and not the account a daemon
-///    reaches this one as. Any number of connections are open as one
-///    account at once — clients, and daemons that dialled this one,
-///    each of whose uses is a connection of its own — and none is
-///    refused for another. Neither is the daemon's own identity held. A handshake
-///    that fails after taking an identity gives it back; the
-///    connection gives it back when it ends, with
-///    [`release`](Self::release).
+/// 4. **Nothing is held.** A handshake takes nothing that another
+///    connection has, a provider's or an account's. Any number of
+///    connections are open under one identity at once: a provider's
+///    are the provider's [pool](crate::pool), whichever end dialled
+///    each; an account's are its clients, and the daemons that
+///    dialled this one as it. None is refused for another.
 /// 5. **Administrators.** An identity `admins` names that no account
 ///    is, is an account that is not stored: it is admitted wherever an
 ///    account is — on an accepted socket as a client, and as the
@@ -97,43 +89,30 @@ pub struct DaemonAuthenticator {
     providers: Arc<ProviderBook>,
     admins: HashSet<Identity>,
     store: Store,
-    held_providers: Mutex<HashSet<Identity>>,
 }
 
 impl DaemonAuthenticator {
     /// The daemon as `own` presents it, its providers' records
-    /// `providers`, its `admins`, admitting the accounts of `store`;
-    /// nothing held.
+    /// `providers`, its `admins`, admitting the accounts of `store`.
     pub fn new(own: Own, providers: Arc<ProviderBook>, admins: impl IntoIterator<Item = Identity>, store: Store) -> DaemonAuthenticator {
         DaemonAuthenticator {
             own,
             providers,
             admins: admins.into_iter().collect(),
             store,
-            held_providers: Mutex::new(HashSet::new()),
         }
     }
 
     /// The authenticator for one handshake for `expected` — see rule
     /// 3.
     pub fn expecting(&self, expected: Expected) -> Judging<'_> {
-        Judging { authenticator: self, expected, dialled: None, took: None }
-    }
-
-    /// The authenticator for one handshake on a socket the daemon
-    /// accepted, as [`expecting`](Self::expecting) `Admitted`, which
-    /// turns `took` `true` when it holds the identity as a provider's:
-    /// whose hold the connection then has to give back, by a
-    /// [`Hold`].
-    pub fn admitting<'a>(&'a self, took: &'a watch::Sender<bool>) -> Judging<'a> {
-        Judging { authenticator: self, expected: Expected::Admitted, dialled: None, took: Some(took) }
+        Judging { authenticator: self, expected, dialled: None }
     }
 
     /// The authenticator for one dial of the provider `identity`: the
     /// answer must be it, and its record enabled and outgoing — rule 3.
-    /// A dial that answers holds the identity always.
     pub fn dialling<'a>(&'a self, identity: &'a Identity) -> Judging<'a> {
-        Judging { authenticator: self, expected: Expected::Provider, dialled: Some(identity), took: None }
+        Judging { authenticator: self, expected: Expected::Provider, dialled: Some(identity) }
     }
 
     /// The authenticator for reaching the remote daemon `remote` as our
@@ -190,30 +169,6 @@ impl DaemonAuthenticator {
         self.own.identities()
     }
 
-    /// The connection holding `identity`, of the kind `expected` names,
-    /// ended: the identity is let go — rule 4. An account was never
-    /// held, a client socket's or a daemon's, and is nothing to let go.
-    pub async fn release(&self, expected: Expected, identity: &Identity) {
-        match expected {
-            // A provider's record may be gone by now: its hold goes
-            // whether or not.
-            Expected::Admitted | Expected::Provider => {
-                self.held_providers.lock().await.remove(identity);
-            }
-        }
-    }
-
-    /// The lock `identity` is held under for a connection for
-    /// `expected`, if it is held at all: on an accepted socket, or a
-    /// dialled provider, the providers', for one with a record. An
-    /// account is held under none, whoever connects as it.
-    fn list(&self, expected: Expected, identity: &Identity) -> Option<&Mutex<HashSet<Identity>>> {
-        match expected {
-            Expected::Admitted | Expected::Provider if self.providers.accepts(identity) => Some(&self.held_providers),
-            Expected::Admitted | Expected::Provider => None,
-        }
-    }
-
     /// Rules 3 and 5 for `peer`, connected from `address`, nothing
     /// taken: `Ok` when it is a provider its record admits in this
     /// direction — the one `dialled` names, for a dial — or an account
@@ -246,60 +201,6 @@ impl DaemonAuthenticator {
         }
     }
 
-    /// Rule 4 for `peer`, verified and [`admissible`](Self::admissible):
-    /// `Ok(true)` when it was taken on a list, held until it is
-    /// [`release`](Self::release)d; `Ok(false)` when it is on no list;
-    /// why not, when another connection holds it.
-    async fn take(&self, expected: Expected, peer: &Peer) -> Result<bool, String> {
-        match self.list(expected, peer) {
-            Some(held) => {
-                if held.lock().await.insert(peer.clone()) { Ok(true) } else { Err(format!("{peer} is held by another connection")) }
-            }
-            None => Ok(false),
-        }
-    }
-}
-
-/// A connection's hold on a provider's identity, from its handshake to
-/// its end: given back once — [`release`](Hold::release) on the way
-/// out, or the drop however else the connection ends: an error, a
-/// panic, its task aborted. A drop cannot wait on the list's lock, so
-/// the giving back is a task of its own.
-pub struct Hold {
-    /// Whose list it is held on.
-    authenticator: Arc<DaemonAuthenticator>,
-    /// The connection's kind: which list.
-    expected: Expected,
-    /// The identity held, until it is given back.
-    identity: Option<Identity>,
-}
-
-impl Hold {
-    /// The hold the handshake for `expected` took on `identity`, to be
-    /// given back once.
-    pub fn new(authenticator: &Arc<DaemonAuthenticator>, expected: Expected, identity: Identity) -> Hold {
-        Hold { authenticator: Arc::clone(authenticator), expected, identity: Some(identity) }
-    }
-
-    /// The connection is over: the identity given back now, waited for.
-    pub async fn release(mut self) {
-        if let Some(identity) = &self.identity {
-            self.authenticator.release(self.expected, identity).await;
-        }
-        self.identity = None;
-    }
-}
-
-impl Drop for Hold {
-    fn drop(&mut self) {
-        let Some(identity) = self.identity.take() else {
-            return;
-        };
-        if let Ok(runtime) = tokio::runtime::Handle::try_current() {
-            let (authenticator, expected) = (Arc::clone(&self.authenticator), self.expected);
-            runtime.spawn(async move { authenticator.release(expected, &identity).await });
-        }
-    }
 }
 
 /// The daemon's authenticator for one handshake: its own tokens, and
@@ -310,9 +211,6 @@ pub struct Judging<'a> {
     expected: Expected,
     /// The provider a dial expects to answer, for a dial.
     dialled: Option<&'a Identity>,
-    /// Turned `true` when an accepted socket's identity is held on a
-    /// list: see [`admitting`](DaemonAuthenticator::admitting).
-    took: Option<&'a watch::Sender<bool>>,
 }
 
 impl Authenticator for Judging<'_> {
@@ -333,16 +231,13 @@ impl Authenticator for Judging<'_> {
             if *peer != claimed {
                 return Err(format!("{peer} is not {claimed}, whom the token claimed"));
             }
-            let held = self.authenticator.take(self.expected, peer).await?;
-            if held && let Some(took) = self.took {
-                took.send_replace(true);
-            }
             Ok(judged)
         })
     }
 
-    fn abandon<'a>(&'a self, peer: &'a Peer) -> BoxFuture<'a, ()> {
-        Box::pin(self.authenticator.release(self.expected, peer))
+    /// Nothing to give back: a handshake holds nothing — rule 4.
+    fn abandon<'a>(&'a self, _peer: &'a Peer) -> BoxFuture<'a, ()> {
+        Box::pin(async {})
     }
 }
 

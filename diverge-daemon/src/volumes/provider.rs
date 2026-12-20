@@ -17,7 +17,7 @@ pub async fn handle(daemon: &Daemon, identity: &Identity) -> Result<Picked, Fail
         .live
         .provider(identity)
         .await
-        .ok_or_else(|| Fail::Error("the provider is not connected now".to_string()))
+        .map_err(|down| Fail::Error(format!("the provider is not connected now: {down}")))
 }
 
 /// Every volume the provider lists for the daemon, by name: the

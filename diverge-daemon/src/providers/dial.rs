@@ -1,158 +1,177 @@
-//! A provider the daemon dials, dialled for the daemon's life.
+//! The providers the daemon works with, kept as their records say.
 
+use std::collections::HashSet;
+use std::future::Future;
 use std::net::{IpAddr, Ipv4Addr};
-use std::sync::Arc;
-use std::time::Duration;
+use std::pin::Pin;
+use std::sync::{Arc, Weak};
 
+use diverge_sdk::daemon::lifecycle::Reason;
 use diverge_sdk::wire::connection::Connection;
 use diverge_sdk::wire::handshake::{self, Handshook};
 use tokio::net::TcpStream;
-use tokio::task::JoinSet;
 use tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
 
 use diverge_sdk::shared::Identity;
 
-use super::{Source, attach, keepalive, url};
+use super::{Link, Prepared, Provider, Shared, Source, hold_different, keepalive, prepare, url};
 use crate::containers::lifecycle::End;
 use crate::daemon::Daemon;
-use crate::judge::{Expected, Hold};
+use crate::pool::{Opened, Opener, Pool};
+use crate::store::providers::Record;
 
-/// How long after a connection ends, or a dial fails, the next dial
-/// is made: long enough that a provider that is down is not
-/// hammered, short enough that one that is back is held soon.
-const PAUSE: Duration = Duration::from_secs(5);
-
-/// Dial the provider `identity` for as long as dial `number` is its
-/// current one and its record enabled and outgoing. The rules:
+/// How the daemon opens a connection to a provider it dials: what the
+/// provider's [`pool`](crate::pool) opens each of its connections by.
+/// The rules:
 ///
-/// 1. **Round after round.** Each [`round`] reads the record's
-///    address, connects, makes the handshake, attaches, and serves the
-///    connection to its end. Then the pause, and the next round.
-/// 2. **Nothing ends the dial but its record.** A round that finds the
-///    dial no longer current, or the record no longer enabled and
-///    outgoing, ends the task, which forgets the dial when it is still
-///    the current one; the daemon's stop ends it too, by the abort
-///    handle [`Live`](crate::daemon::Live) keeps. A round that fails,
-///    a round that panics, and a connection that ends are each only a
-///    round over: the next is made.
-/// 3. **Nothing is timed.** The connect, the handshake, the attach and
-///    the connection held each wait for as long as they take: no step
-///    of a dial has a deadline. A provider that vanishes without
-///    closing is told by the transport's own [`keepalive`], which ends
-///    the socket, and so the round.
-/// 4. **Why is kept.** What ended a round is kept as the provider's
-///    status's `reason` until a round connects.
-pub async fn dial(daemon: Arc<Daemon>, identity: Identity, number: u64) {
-    rounds(&daemon, &identity, number).await;
-    daemon.live.dial_ended(&identity, number).await;
+/// 1. **One open is one connection.** The record's address is read,
+///    the socket connected, the handshake made as the connector — the
+///    daemon's own token presented, the provider's verified against
+///    its own issuer, and required to be exactly `identity` — and the
+///    connection made the daemon's, by [`prepare`].
+/// 2. **Nothing is timed.** The connect, the handshake and what
+///    [`prepare`] asks each wait for as long as they take: no step has
+///    a deadline. A provider that vanishes without closing is told by
+///    the transport's own [`keepalive`], which ends the socket, and so
+///    the open.
+/// 3. **Why is said.** An open that fails says why, in the daemon's
+///    words: what the pool keeps as the provider's status's `reason`
+///    until a connection joins, and what begins its pause — so a
+///    provider that is down is dialled once a pause, by however many
+///    ask.
+/// 4. **Another version is no connection.** A provider of another
+///    version is held, or closed, by [`hold_different`], and the open
+///    failed.
+/// 5. **Only while its record says so.** A record no longer enabled
+///    and outgoing is an open that fails; the provider's pool is
+///    closed by whoever changed the record.
+pub struct Dial {
+    /// The daemon, for as long as it runs.
+    pub(super) daemon: Weak<Daemon>,
+    /// The provider dialled.
+    pub(super) identity: Identity,
+    /// What every connection to it is made with.
+    pub(super) shared: Arc<Shared>,
 }
 
-/// The rounds of [`dial`], until one finds it should end.
-async fn rounds(daemon: &Arc<Daemon>, identity: &Identity, number: u64) {
-    loop {
-        if !daemon.live.current_dial(identity, number).await {
-            return;
-        }
-        let Some(address) = daemon.providers.dials(identity) else {
-            return;
-        };
-        // Rule 2: a round on a task of its own, in a set that ends it
-        // when this dial is ended, so that a panic in one is a round
-        // that failed and not the dial gone.
-        let mut one = JoinSet::new();
-        one.spawn(round(Arc::clone(daemon), identity.clone(), address));
-        let reason = match one.join_next().await {
-            Some(Ok(reason)) => reason,
-            Some(Err(error)) => format!("the dial failed unexpectedly: {error}"),
-            None => "the dial ended with nothing said".to_string(),
-        };
-        // Rule 4.
-        daemon.live.dial_failed(identity, reason).await;
-        tokio::time::sleep(PAUSE).await;
+impl Opener<Link> for Dial {
+    fn open<'a>(&'a self, pool: &'a Arc<Pool<Link>>) -> Pin<Box<dyn Future<Output = Result<Opened<Link>, String>> + Send + 'a>> {
+        Box::pin(async move {
+            let Some(daemon) = self.daemon.upgrade() else {
+                return Err("the daemon is stopping".to_string());
+            };
+            // Rule 5.
+            let Some(address) = daemon.providers.dials(&self.identity) else {
+                return Err("the provider's record is not enabled and outgoing".to_string());
+            };
+            // Rule 1.
+            let socket = keepalive::connect(&url(&address)).await.map_err(|error| format!("{address} could not be reached: {error}"))?;
+            let ip = peer_ip(&socket);
+            let expecting = daemon.authenticator.dialling(&self.identity);
+            let Handshook { connection, .. } = handshake::connect(Connection::Outgoing(socket), &expecting, ip)
+                .await
+                .map_err(|error| format!("the handshake with {address} failed: {error}"))?;
+            let source = Source::Dialled(ip);
+            match prepare(connection, &self.shared, pool, source).await {
+                Ok(Prepared::Usable(opened)) => Ok(opened),
+                // Rule 4.
+                Ok(Prepared::Different { handle, reading, info }) => Err(hold_different(&daemon, &self.shared, pool, source, handle, reading, info).await),
+                Err(error) => Err(format!("{address} was connected to and not used: {error}")),
+            }
+        })
     }
 }
 
-/// One round of [`dial`]: the provider at `address` connected to,
-/// its handshake made as the connector — the daemon's own token
-/// presented, the provider's verified against its own issuer, and
-/// required to be exactly `identity`, which no other connection holds
-/// and which it then holds — attached, and served until the
-/// connection ends. What ended the round, in the daemon's words.
-async fn round(daemon: Arc<Daemon>, identity: Identity, address: String) -> String {
-    let socket = match keepalive::connect(&url(&address)).await {
-        Ok(socket) => socket,
-        Err(error) => return format!("{address} could not be reached: {error}"),
-    };
-    let ip = peer_ip(&socket);
-    let expecting = daemon.authenticator.dialling(&identity);
-    let (connection, peer) = match handshake::connect(Connection::Outgoing(socket), &expecting, ip).await {
-        Ok(Handshook { connection, peer, .. }) => (connection, peer),
-        Err(error) => return format!("the handshake with {address} failed: {error}"),
-    };
-    // A dial that answers holds the identity: the hold goes with the
-    // connection, however it ends.
-    let hold = Hold::new(&daemon.authenticator, Expected::Provider, peer.clone());
-    let attached = match attach(connection, peer, &daemon, hold, Source::Dialled(ip)).await {
-        Ok(attached) => attached,
-        Err(error) => return format!("{address} was connected to and not attached: {error}"),
-    };
-    daemon.live.dial_connected(&identity).await;
-    attached.serve().await;
-    "the connection ended".to_string()
-}
-
-/// Start a dial of `identity`, its current one from now: an earlier
-/// task for it ends at its next turn.
-pub async fn start_dial(daemon: &Arc<Daemon>, identity: Identity) {
-    let number = daemon.live.begin_dial(identity.clone()).await;
-    let task = tokio::spawn(dial(Arc::clone(daemon), identity.clone(), number));
-    daemon.live.dial_task(identity, number, task.abort_handle()).await;
-}
-
-/// Start a dial for every enabled, outgoing record: what the daemon
-/// does once at start.
-pub async fn dial_all(daemon: &Arc<Daemon>) {
+/// Begin every provider an enabled record names: what the daemon does
+/// once at start. One the daemon dials is dialled from here on; one
+/// that dials the daemon is ready for what the listener accepts.
+pub async fn start_all(daemon: &Arc<Daemon>) {
     for record in daemon.providers.all().iter() {
-        if record.enabled && record.direction.dialled().is_some() {
-            start_dial(daemon, record.identity.clone()).await;
+        if record.enabled {
+            keep(daemon, record).await;
         }
     }
+}
+
+/// End every provider: the daemon is stopping. Every connection to
+/// each is closed, and nothing is opened after.
+pub async fn stop_all(daemon: &Arc<Daemon>) {
+    for (identity, provider) in daemon.live.drain_providers().await {
+        provider.end(daemon, &identity).await;
+    }
+}
+
+/// The provider of `record`, which is enabled: the one the daemon has,
+/// or one begun now.
+async fn keep(daemon: &Arc<Daemon>, record: &Record) -> Arc<Provider> {
+    let dialled = record.direction.dialled().is_some();
+    daemon.live.keep_provider(&record.identity, || Provider::start(daemon, record.identity.clone(), dialled)).await
 }
 
 /// A change to `identity`'s record, committed and read into the
-/// [`ProviderBook`](super::ProviderBook), taking effect on its
-/// connection and its dial: the one place a connection is closed for
+/// [`ProviderBook`](super::ProviderBook), taking effect on the
+/// provider's connections: the one place a connection is closed for
 /// its record. The rules:
 ///
-/// 1. **A close.** When `end` is given, every run on the provider is
-///    told it is ending so — its log's `undeployed` carries the reason —
-///    and the connection to it, whichever end dialled, is closed: its
-///    runs go down as on the socket ending.
-/// 2. **The dial.** When the record is enabled and outgoing, it is
-///    dialled: afresh after a close, or when no dial is current. When it
-///    is not, its dial ends.
+/// 1. **A record not enabled, or gone, has no provider.** The provider
+///    is taken out of what is live first, so nothing picks a
+///    connection of it or opens one from then; every run on it is
+///    told it is ending so — its log's `undeployed` carries `end`'s
+///    reason, `provider_disabled` where none is given — and then every
+///    connection to it is closed, whichever end dialled: its runs go
+///    down as on the socket ending.
+/// 2. **An enabled record has one.** Where the daemon has none for it
+///    — the record was just made or enabled — one is begun: dialled,
+///    or ready to be dialled in to.
+/// 3. **An edit closes the connections it no longer admits, and only
+///    those.** When `end` is given for a record still enabled, each
+///    connection the provider dialled in on from an IP the record's
+///    `ips` no longer contain is closed, every run that rides one of
+///    them told first, with `end`'s reason. Every other connection
+///    stays, and every run on it goes on. A connection the daemon
+///    dialled is never closed by an edit.
 pub async fn reconcile(daemon: &Arc<Daemon>, identity: &Identity, end: Option<End>) {
-    if let Some(end) = end {
-        for run in daemon.live.agent_runs().await {
-            if &run.provider == identity {
-                run.end_as(end).await;
-            }
-        }
-        // Another daemon's tool runs on no provider of this
-        // daemon's: none of them is ended here.
-        for run in daemon.live.tool_runs().await {
-            if run.site.provider() == Some(identity) {
-                run.end_as(end).await;
-            }
-        }
-        daemon.live.close_provider(identity).await;
+    let Some(record) = daemon.providers.record(identity).filter(|record| record.enabled) else {
+        // Rule 1.
+        let Some(provider) = daemon.live.drop_provider(identity).await else {
+            return;
+        };
+        end_runs(daemon, identity, end.unwrap_or(End::Unexpected(Reason::ProviderDisabled)), |_| true).await;
+        provider.end(daemon, identity).await;
+        return;
+    };
+    // Rule 2.
+    let provider = keep(daemon, &record).await;
+    // Rule 3.
+    let Some(end) = end else {
+        return;
+    };
+    let unadmitted = |source: Source| match source {
+        Source::Accepted(ip) => !daemon.providers.admits(identity, ip),
+        Source::Dialled(_) => false,
+    };
+    let closing: HashSet<u64> = provider.pool.carried().await.into_iter().filter(|(_, link)| unadmitted(link.source)).map(|(number, _)| number).collect();
+    if !closing.is_empty() {
+        end_runs(daemon, identity, end, |connection| closing.contains(&connection)).await;
+        provider.pool.close_where(|number, _| closing.contains(&number)).await;
     }
-    if daemon.providers.dials(identity).is_some() {
-        if end.is_some() || !daemon.live.dialling(identity).await {
-            start_dial(daemon, identity.clone()).await;
+    provider.shared.close_different(unadmitted).await;
+}
+
+/// Every run on the provider `identity` whose connection `on` picks
+/// out, told it is ending as `end` says.
+async fn end_runs(daemon: &Arc<Daemon>, identity: &Identity, end: End, on: impl Fn(u64) -> bool) {
+    for run in daemon.live.agent_runs().await {
+        if &run.provider == identity && on(run.connection) {
+            run.end_as(end).await;
         }
-    } else {
-        daemon.live.end_dial(identity).await;
+    }
+    // Another daemon's tool runs on no provider of this daemon's:
+    // none of them is ended here.
+    for run in daemon.live.tool_runs().await {
+        if run.site.provider() == Some(identity) && on(run.connection) {
+            run.end_as(end).await;
+        }
     }
 }
 

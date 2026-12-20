@@ -1,37 +1,80 @@
-//! Keeping a provider's mirror, for the connection's life.
+//! Keeping a provider's mirror, while the provider is connected.
 
 use std::sync::Arc;
+use std::time::Instant;
 
 use diverge_sdk::provider::endpoints::volumes::list::client::{execute, request};
 use diverge_sdk::provider::endpoints::volumes::list::server::response::Frame;
 use diverge_sdk::shared::Identity;
-use diverge_sdk::wire::client::handle::Handle;
 use futures_util::StreamExt as _;
 
 use super::Mirror;
 use crate::daemon::{Daemon, Kind};
+use crate::pool::{PAUSE, Picked, Pool};
+use crate::providers::Link;
 
-/// Open the provider's `volumes::list` on `handle` and keep the
-/// provider's mirror — made and kept by the attach before this runs,
-/// so a connection gone meanwhile takes it with its slot and none is
-/// kept after — from it: every frame applied, and the word
-/// that volumes changed said after each that changed something. A
-/// listing that could not open, or that ends in the provider's error,
-/// marks the mirror failed; the stream ending — the connection gone —
-/// ends this and marks the mirror failed as well, so that whoever
-/// waits for the listing to be whole is answered and nobody reads a
-/// listing nothing feeds any more. The
-/// listing is opened once per connection and never again, so the
-/// provider's one-at-a-time refusal — see
-/// [the endpoints](diverge_sdk::provider::endpoints#one-open-at-a-time)
-/// — is never met; were it met, it marks the mirror failed as an error
-/// does, and nothing is retried.
+/// Keep the volumes of `provider` listed for as long as this is run:
+/// what the provider's services run while it is connected — see
+/// [`serve`](crate::providers::serve). The rules:
 ///
-/// Once per connection, when the provider says its listing is whole,
-/// the tags the daemon keeps on `provider`'s volumes are
-/// [swept](sweep) against it.
-pub async fn watch(daemon: Arc<Daemon>, provider: Identity, mirror: Arc<Mirror>, handle: Handle) {
-    let (mut listing, _stop) = match execute::execute(&handle, &request::Frame).await {
+/// 1. **One listing to a provider**, whatever the number of its
+///    connections: opened on a connection picked from `pool`, and
+///    kept until it ends.
+/// 2. **A fresh mirror for each listing.** The mirror a listing
+///    feeds is made as the listing is opened, and takes the place of
+///    the one before: so what an ended listing left is read by
+///    nobody, and whoever asks meanwhile waits for the new one to be
+///    whole.
+/// 3. **A listing that ends is opened again**, on a connection
+///    picked then: the connection under it ended while the provider
+///    has others, or the provider ended the listing. At once, where
+///    the listing had lasted; else after what is left of the pause
+///    every supervisor here takes, so a listing that will not open is
+///    asked for once a pause.
+/// 4. **No connection is a failed listing**: the mirror is marked
+///    failed with why, as for a listing that could not open.
+pub async fn keep(daemon: &Arc<Daemon>, provider: &Identity, pool: &Arc<Pool<Link>>) {
+    loop {
+        let began = Instant::now();
+        // Rule 2.
+        let mirror = daemon.live.mirror_provider(provider.clone()).await;
+        daemon.live.changed(Kind::Volumes);
+        match pool.pick().await {
+            Ok(picked) => watch(daemon, provider, &mirror, picked).await,
+            // Rule 4.
+            Err(down) => {
+                mirror.failed(down.to_string());
+                daemon.live.changed(Kind::Volumes);
+            }
+        }
+        // Rule 3.
+        tokio::time::sleep(PAUSE.saturating_sub(began.elapsed())).await;
+    }
+}
+
+/// Open the provider's `volumes::list` on the connection `picked` and
+/// keep `mirror` from it until the listing ends: every frame applied,
+/// and the word that volumes changed said after each that changed
+/// something. A listing that could not open, or that ends in the
+/// provider's error, marks the mirror failed; the stream ending — its
+/// connection gone — ends this and marks the mirror failed as well,
+/// so that whoever waits for the listing to be whole is answered and
+/// nobody reads a listing nothing feeds any more. The connection is
+/// let go once the listing is open on it: the listing's own scope is
+/// what keeps it. One connection carries one listing at most — see
+/// [the endpoints](diverge_sdk::provider::endpoints#one-open-at-a-time)
+/// — and a provider has one listing, so the refusal is met only where
+/// a listing just ended is opened again on its own connection before
+/// the provider let it go: it marks the mirror failed as an error
+/// does, and the next is asked for after the pause.
+///
+/// Once per listing, when the provider says it is whole, the tags the
+/// daemon keeps on `provider`'s volumes are [swept](sweep) against
+/// it.
+async fn watch(daemon: &Arc<Daemon>, provider: &Identity, mirror: &Arc<Mirror>, picked: Picked) {
+    let opened = execute::execute(&picked, &request::Frame).await;
+    drop(picked);
+    let (mut listing, _stop) = match opened {
         Ok(opened) => opened,
         Err(error) => {
             mirror.failed(error.to_string());
@@ -51,7 +94,7 @@ pub async fn watch(daemon: Arc<Daemon>, provider: Identity, mirror: Arc<Mirror>,
                 // after these names can be tagged and then swept.
                 if listed && changed {
                     let names: Vec<String> = mirror.volumes().await.into_iter().map(|volume| volume.name).collect();
-                    sweep(&daemon, &provider, &names).await;
+                    sweep(daemon, provider, &names).await;
                 }
                 changed
             }
@@ -85,7 +128,7 @@ pub async fn watch(daemon: Arc<Daemon>, provider: Identity, mirror: Arc<Mirror>,
 /// under the same name would bear it, and every grant that reaches by
 /// that tag would reach the new volume. The rules:
 ///
-/// - It runs once per connection, on the listing said whole, and the
+/// - It runs once per listing, on the listing said whole, and the
 ///   listing is read on only once it is done. A listing still
 ///   arriving or one that failed sweeps nothing: only a whole listing
 ///   says what is not there.

@@ -381,7 +381,7 @@ async fn asks(daemon: &Arc<Daemon>, image: &Image, reach: &Reach, ignore: &[Iden
         if !supplies {
             continue;
         }
-        let Some(handle) = daemon.live.provider(&identity).await else {
+        let Ok(handle) = daemon.live.provider(&identity).await else {
             continue;
         };
         let frame = Arc::clone(&frame);

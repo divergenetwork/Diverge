@@ -3,9 +3,9 @@
 use std::net::IpAddr;
 
 /// How a provider's connection was made, and the IP at its other end:
-/// kept in [`Live`](crate::daemon::Live) from the attach to the
-/// connection's end, whatever the provider's standing. What an edit of
-/// an incoming record's `ips` judges the live connection by.
+/// kept beside the connection — in its [`Link`](super::Link), or with
+/// the one of another version held — to its end. What an edit of an
+/// incoming record's `ips` judges each live connection by.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Source {
     /// The provider dialled the daemon, from this IP: the one its

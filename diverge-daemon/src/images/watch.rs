@@ -1,32 +1,52 @@
-//! Keeping a provider's Store mirror, for the connection's life.
+//! Keeping a provider's Store mirror, while the provider is connected.
 
 use std::sync::Arc;
+use std::time::Instant;
 
 use diverge_sdk::provider::endpoints::images::list::client::{execute, request};
-use diverge_sdk::wire::client::handle::Handle;
+use diverge_sdk::shared::Identity;
 use futures_util::StreamExt as _;
 
 use super::Mirror;
 use crate::daemon::{Daemon, Kind};
+use crate::pool::{PAUSE, Picked, Pool};
+use crate::providers::Link;
 use crate::volumes::describe;
 
-/// Open the provider's `images::list` on `handle` and keep the
-/// provider's Store mirror — made and kept by the attach before this
-/// runs, so a connection gone meanwhile takes it with its slot and
-/// none is kept after — from it: every frame applied, and the word
-/// that images changed said after each that changed something. A
-/// listing that could not open, or that ends in the provider's error,
-/// marks the mirror failed; the stream ending — the connection gone —
-/// ends this and marks the mirror failed as well, so that whoever
-/// waits for the listing to be whole is answered and nobody reads a
-/// listing nothing feeds any more. The
-/// listing is opened once per connection and never again, so the
-/// provider's one-at-a-time refusal — see
-/// [the endpoints](diverge_sdk::provider::endpoints#one-open-at-a-time)
-/// — is never met; were it met, it marks the mirror failed as an error
-/// does, and nothing is retried.
-pub async fn watch(daemon: Arc<Daemon>, mirror: Arc<Mirror>, handle: Handle) {
-    let (mut listing, _stop) = match execute::execute(&handle, &request::Frame).await {
+/// Keep the daemon's Store on `provider` listed for as long as this
+/// is run: what the provider's services run while it is connected,
+/// by the rules of the volumes' [`keep`](crate::volumes::keep) — one
+/// listing to a provider, a fresh mirror for each, and a listing
+/// that ends opened again on a connection picked then.
+pub async fn keep(daemon: &Arc<Daemon>, provider: &Identity, pool: &Arc<Pool<Link>>) {
+    loop {
+        let began = Instant::now();
+        let mirror = daemon.live.mirror_store(provider.clone()).await;
+        daemon.live.changed(Kind::Images);
+        match pool.pick().await {
+            Ok(picked) => watch(daemon, &mirror, picked).await,
+            Err(down) => {
+                mirror.failed(down.to_string());
+                daemon.live.changed(Kind::Images);
+            }
+        }
+        tokio::time::sleep(PAUSE.saturating_sub(began.elapsed())).await;
+    }
+}
+
+/// Open the provider's `images::list` on the connection `picked` and
+/// keep `mirror` from it until the listing ends: every frame applied,
+/// and the word that images changed said after each that changed
+/// something. A listing that could not open, or that ends in the
+/// provider's error, marks the mirror failed; the stream ending — its
+/// connection gone — ends this and marks the mirror failed as well,
+/// so that whoever waits for the listing to be whole is answered and
+/// nobody reads a listing nothing feeds any more. The connection is
+/// let go once the listing is open on it.
+async fn watch(daemon: &Arc<Daemon>, mirror: &Arc<Mirror>, picked: Picked) {
+    let opened = execute::execute(&picked, &request::Frame).await;
+    drop(picked);
+    let (mut listing, _stop) = match opened {
         Ok(opened) => opened,
         Err(error) => {
             mirror.failed(error.to_string());

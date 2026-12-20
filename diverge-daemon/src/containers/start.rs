@@ -225,9 +225,12 @@ async fn start_agent(daemon: &Arc<Daemon>, agent: &Agent, cause: Cause) -> Resul
     for identity in candidates {
         // The connection the run rides, picked as the run is asked
         // for and held until it is answered.
-        let Some(picked) = daemon.live.provider(&identity).await else {
-            last = format!("the provider {identity} is not connected now");
-            continue;
+        let picked = match daemon.live.provider(&identity).await {
+            Ok(picked) => picked,
+            Err(down) => {
+                last = format!("the provider {identity} is not connected now: {down}");
+                continue;
+            }
         };
         let connection = picked.connection();
         let answerer = Arc::new(Answerer {

@@ -41,13 +41,12 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 ///    member of the request.
 /// 4. **Told.** The record written and the book read again, the lists
 ///    are told, and the answer is `Edited`: it waits on no provider.
-/// 5. **The connection, closed.** When the provider's connection is
-///    one it dialled in on, and the record no longer admits the IP it
-///    dialled from, every run on it ends as `provider_edited` and the
-///    connection is closed, through
+/// 5. **A connection, closed.** Each connection the provider dialled
+///    in on from an IP the record no longer admits is closed, every
+///    run that rides it ending as `provider_edited` first, through
 ///    [`reconcile`](providers::reconcile). No other edit closes a
 ///    connection, and an outgoing provider's is never closed by one.
-/// 6. **The connection, kept.** Otherwise the connection stays, and
+/// 6. **A connection, kept.** Every other connection stays, and
 ///    every run on it goes on: nothing on it is the record's to
 ///    change.
 async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<Frame, store::Error> {
@@ -81,17 +80,10 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
     store::providers::edit(&mut tx, &record).await?;
     tx.commit().await?;
     daemon.providers.reload(&daemon.store).await?;
-    // Rule 5: read after the book, so a connection attached meanwhile
-    // either is found here or found the new record itself — see
-    // `attach`.
-    let unadmitted = match daemon.live.provider_source(&record.identity).await {
-        Some(providers::Source::Accepted(ip)) => !daemon.providers.admits(&record.identity, ip),
-        Some(providers::Source::Dialled(_)) | None => false,
-    };
-    // Rule 6, where it is admitted still.
-    if unadmitted {
-        providers::reconcile(daemon, &record.identity, Some(End::Unexpected(Reason::ProviderEdited))).await;
-    }
+    // Rules 5 and 6: read after the book, so a connection that joins
+    // meanwhile either is found there or finds the new record itself
+    // — see `accepted`.
+    providers::reconcile(daemon, &record.identity, Some(End::Unexpected(Reason::ProviderEdited))).await;
     // Rule 4.
     daemon.live.changed(Kind::Providers);
     Ok(Frame::Edited)

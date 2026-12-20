@@ -110,10 +110,11 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
         book,
         logs,
         std::time::Duration::from_secs(config.idle_seconds),
+        config.connections,
         database,
         stop,
     ));
-    providers::dial_all(&daemon).await;
+    providers::start_all(&daemon).await;
     // A tool no agent has is kept by nothing at a start, a connect
     // being counted only while the daemon runs: removed before
     // anything is asked for it.
@@ -138,7 +139,7 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
         }
     };
     containers::stop_all(&daemon).await;
-    daemon.live.stop_dials().await;
+    providers::stop_all(&daemon).await;
     postgres.stop().await;
     drop(held);
     outcome

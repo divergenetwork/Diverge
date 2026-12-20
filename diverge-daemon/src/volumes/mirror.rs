@@ -23,8 +23,8 @@ pub enum Whole {
 }
 
 /// One connected provider's volumes, as its `volumes::list` stream
-/// tells them: added, changed and removed as they come, from the
-/// connection's attach to its end. What every reading of a provider's
+/// tells them: added, changed and removed as they come, from one
+/// listing's opening to its end. What every reading of a provider's
 /// volumes on the daemon reads, instead of asking the provider.
 #[derive(Debug)]
 pub struct Mirror {

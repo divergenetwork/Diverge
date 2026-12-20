@@ -3,8 +3,8 @@
 //!
 //! An image is no record of the daemon's. What the daemon holds is the
 //! `images::list` stream of each connected provider that keeps a Store,
-//! for the connection's life — the provider serves one such listing a
-//! connection — kept as a [`Mirror`], which [`watch`] fills and the
+//! while it is connected — one listing to a provider, whatever the
+//! number of its connections — kept as a [`Mirror`], which [`keep`] fills and the
 //! daemon's own `images list` reads, instead of asking the provider.
 //!
 //! Its own files are flattened into it, so everything is named through
