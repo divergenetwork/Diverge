@@ -14,8 +14,8 @@ use crate::daemon::key;
 /// `{"kind":"agent","template":…,"index":…}`,
 /// `{"kind":"tool","template":…,"owner":…}`.
 ///
-/// Another daemon's tool is never a party: it stands
-/// as the party that first listed it.
+/// Another daemon's tool, which an agent here lists, is a party as
+/// any tool is: its owner the daemon it is on.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[serde(tag = "kind", rename_all = "snake_case")]

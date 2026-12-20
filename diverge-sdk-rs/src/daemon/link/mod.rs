@@ -16,9 +16,7 @@
 //!    from. The same link shown from two daemons names two things.
 //! 3. **A thing is named once and for all**, never by its name: an
 //!    agent by its template and its index, as its list item carries
-//!    them, and a tool by its template and whose it is. An agent on
-//!    another daemon is the one exception: it is named as the listing
-//!    of that daemon's tool names it, which may be by name. The
+//!    them, and a tool by its template and whose it is. The
 //!    forms, each a [`Target`]:
 //!
 //!    | Link | The thing |

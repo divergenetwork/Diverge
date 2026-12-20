@@ -9,7 +9,7 @@
 //! [`Party`] — an account over an endpoint, an agent or a tool —
 //! named by what never changes and never
 //! by its name; a tool another daemon runs, which an agent lists, is
-//! no party, and stands as the party that first listed it. The graph
+//! a party as a tool of this daemon's is, its owner that daemon. The graph
 //! says that the exchange happened
 //! and how often, never what it carried: no message body, no
 //! arguments, no result, and no time.
