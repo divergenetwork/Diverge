@@ -389,7 +389,7 @@ How each compartment goes away:
 |---|---|
 | an agent's `instance` | with the agent's delete |
 | an agent's `template` | with the agent template's delete |
-| a tool's `instance` | with the tool: when nothing has the tool any more (no agent declares or lists it and no `tools connect` is open on it), or with the delete of the agent that owns it. **A tool you take from its agent loses this database at once** |
+| a tool's `instance` | with the tool: when its agent has it no more (neither declares nor lists it), or with the delete of that agent. **A tool you take from its agent loses this database at once** |
 | a tool template's `template` | **only** with the tool template's delete (`tools templates delete`). It stays while the tools made from the template come and go, and no `postgres compartments delete` removes it |
 | an `image` | only by `postgres compartments delete`. An agent's image: only while no existing agent template contains the digest. A tool's image: only while no existing tool template contains the digest |
 

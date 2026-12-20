@@ -71,9 +71,10 @@ FUSE serve ends the tool's run (`mount_lost`).
 | `eager` + `instance` | agent | `{"agent":{…}}` | when that agent comes to have it; held while it does |
 | `eager` + `template` | tool template | `"template"` | when the first agent comes to have it; held while any does |
 
-A third owner, `{"daemon":{"daemon":"<daemon record id>","route":[…],"agent":{…}}}` (`route` and `agent`
-optional), is another daemon's tool that an agent here lists. It has no `mode` here, and its `scope` is
-`"instance"` where `agent` is given, else `"template"`.
+A third owner, `{"daemon":{"daemon":"<daemon record id>","route":[…]}}` (`route` optional), is another
+daemon's tool that an agent here lists. Its `mode` is the one that daemon told when this daemon connected
+to it, and its `scope` is always `"template"`: only a tool that is nobody's in particular there is listed
+from another daemon, so the owner names no agent there.
 
 What a tool keeps in Postgres does not follow its scope. Its program dials the port of a database, as every
 container does (see `postgres` in `diverge-storage`):
@@ -110,13 +111,13 @@ answers `"forbidden"`, and a `list` answers `"forbidden"` unless the grant reach
 |---|---|
 | `id` | the tool template's id |
 | `owner` | as above |
-| `mode`, `scope` | what the tool image's document says: `"lazy"` or `"eager"`, and `"instance"` or `"template"`. Members of the item itself, not of its `template`. Another daemon's tool has no `mode`, and the `scope` its entry says |
+| `mode`, `scope` | what the tool image's document says: `"lazy"` or `"eager"`, and `"instance"` or `"template"`. Members of the item itself, not of its `template`. Another daemon's tool has the `mode` its daemon told on the connect, and its `scope` is always `"template"` |
 | `created`, `creator` | when the tool was made, and who made it: the agent whose registration first declared the template under this owner, or whoever's edit first listed it |
 | `tags` | the tool's own tags (not the template's, not in the hash); absent when none |
 | `template` | the template; its `arguments` only when the request said `"arguments": true`. Absent for another daemon's tool |
 | `agents` | the agents that have it now, each `{"agent":{template,index,name},"declared":"<time>","listed":<bool>}`. `declared` is when the agent's registration last declared it, absent where its image does not. Absent when no agent has it (a tool only a connect keeps) |
 | `active`, `last_active` | a call or read in flight; when that last changed |
-| `deployed`, `last_deployed` | container up; when that last changed. For another daemon's tool: this daemon's connect to it is open |
+| `deployed`, `last_deployed` | container up; when that last changed. For another daemon's tool: a connect this daemon holds to it, for any agent, is open |
 | `run` | `{"provider":{…},"id":"<container id>"}` while its container is up; absent otherwise, and for another daemon's tool |
 | `permissions` | the grants its program declared at its last start; absent when none or never started |
 | `exposures` | one per `expose` entry of its template: `door`, `provider`, `path`, and `url` or `closed`; absent when none |
@@ -158,8 +159,9 @@ There is no `tools delete`. A tool is deleted when nothing has it.
 - **A declared tool:** the agent must register without declaring it (for an image that takes its
   declarations from its arguments, an agent made from a template whose arguments leave it out), or the agent
   must be deleted.
-- **An agent's delete** deletes the tools it owns, whatever is connected to them, and any other tool it had
-  that nothing else has. It answers `"active"` while such a tool has a call or a read unanswered.
+- **An agent's delete** deletes the tools it owns and any other tool it had that nothing else has, and
+  closes its connects to other daemons' tools. It answers `"active"` while such a tool has a call or a read
+  unanswered.
 - An `instance` tool's `instance` database goes with the tool. Nothing brings it back: an agent that comes
   to have the same template again gets a new tool with an empty `instance` database.
 - The tool **template** stays through all of this, with its `template` database. Delete it by hand,

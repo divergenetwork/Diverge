@@ -45,7 +45,7 @@ Template list filter: `ids`, `creators`, `in_use` (bool: some agent was made fro
 | `agents delete` | `{"agent":<ref>}` | `"deleted"`, `"not_found"`, `"active"` |
 | `agents tag` | `{"agent":<ref>,"tags":[…]}` | `"tagged"`, `"not_found"` |
 | `agents untag` | `{"agent":<ref>,"tags":[…]}` | `"untagged"`, `"not_found"` |
-| `agents message` | `{"agent":<ref>,"type":"chat","content":[<block>…],"watch"?:true}` or `{"agent":<ref>,"type":"structured_decisions","content":[<block>…],"questions":[<question>…],"watch"?:true}` | `"delivered"`, `"no_chat"`, `"no_structured_decisions"`, `{"unsupported_modalities":{"prompt":[…],"instruction":[…],"choice":[…]}}`; invalid questions are `{"error":{"kind":"questions",…}}`; watching: `{"item":{"agent":{…}}}` lines, or `"dropped"` (no `"not_found"`: an unknown agent is `{"error":…}`) |
+| `agents message` | `{"agent":<ref>,"type":"chat","content":[<block>…],"watch"?:true}` or `{"agent":<ref>,"type":"structured_decisions","content":[<block>…],"questions":[<question>…],"watch"?:true}` | `"delivered"`, `"no_chat"`, `"no_structured_decisions"`, `{"unsupported_modalities":{"prompt":[…],"instruction":[…],"choice":[…]}}`; invalid questions are `{"error":{"kind":"questions",…}}`; watching: `{"item":{"agent":{…}}}` lines, or `"dropped"` (no `"not_found"`: an unknown agent is `{"error":…}`). A body that also names `account`, which only a tool's own program gives, is for another daemon's agent: `"not_connected"` when no connect is held for that agent, and `"forbidden"` from any other requester |
 
 A listed agent:
 
@@ -59,7 +59,7 @@ A listed agent:
 | `deployed`, `last_deployed` | container up now; when that last changed |
 | `provider` | where it is or was last deployed: `{"identity":{"issuer","subject"}}` |
 | `logs_index` | index of its latest log item as of its last change of state; `0` for an empty log |
-| `tools` | the tools its record lists: an object keyed by tool template id, each value `{}` (a tool of this daemon) or `{"daemon":"<daemon record id>","route":[…]?,"agent":{…}?}` (another daemon's); absent when empty. Changed only by `agents edit` |
+| `tools` | the tools its record lists: an object keyed by tool template id, each value `{}` (a tool of this daemon) or `{"daemon":"<daemon record id>","route":[…]?}` (another daemon's); absent when empty. Changed only by `agents edit` |
 | `dependencies` | the tool template ids its last registration declared; absent when none or never run. A registration replaces them whole |
 | `permissions` | the grants its program declared at its last start; absent when none or never started |
 | `tags` | sorted; absent when empty |

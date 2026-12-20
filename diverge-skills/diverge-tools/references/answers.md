@@ -6,8 +6,11 @@ Every leaf has `request-schema` and `response-schema` beneath it and takes the g
 tables. Bare answers are JSON strings; answers with a payload are one-member objects.
 
 `<tool>` is `{"template":"<tool template id>","owner":<owner>}` with owner `{"agent":<agent>}`, `"template"`,
-or `{"daemon":{"daemon":"<daemon record id>","route":[…]?,"agent":<agent>?}}` for another daemon's tool.
-`<agent>` is `{"name":…}` or `{"template":…,"index":…}`.
+or `{"daemon":{"daemon":"<daemon record id>","route":[…]?}}` for another daemon's tool.
+`<agent>` is `{"name":…}` or `{"template":…,"index":…}`. `<connect>`, the body of every `connect` leaf, is
+`{"template":"<tool template id>","agent":{"template":"<agent template id>","index":<n>}?}`: the tool of
+that template that is nobody's in particular, and optionally the agent of the caller's own that the connect
+is held for.
 
 ## `diverge run tools templates`
 
@@ -28,10 +31,10 @@ or `{"daemon":{"daemon":"<daemon record id>","route":[…]?,"agent":<agent>?}}` 
 | `list` | `--watch` | `arguments` (required bool) + filter + `count` | `{"added":<item>}`…, `"listed"`; with `--watch` also `{"changed"}`, `{"removed"}` |
 | `tag` | | `{"tool":<tool>,"tags":[…]}` | `"tagged"`, `"not_found"` |
 | `untag` | | `{"tool":<tool>,"tags":[…]}` | `"untagged"`, `"not_found"` |
-| `connect list-tools` | `--cursor` | `{"tool":<tool>}` | the MCP result; or `"not_found"` |
-| `connect call-tool` | `--name` (required), `--arguments <JSON object>` | `{"tool":<tool>}` | the MCP result; or `"not_found"` |
-| `connect list-resources` | `--cursor` | `{"tool":<tool>}` | the MCP result; or `"not_found"` |
-| `connect read-resource` | `--uri` (required) | `{"tool":<tool>}` | the MCP result; or `"not_found"` |
+| `connect list-tools` | `--cursor` | `<connect>` | the MCP result; or `"not_found"` |
+| `connect call-tool` | `--name` (required), `--arguments <JSON object>` | `<connect>` | the MCP result; or `"not_found"` |
+| `connect list-resources` | `--cursor` | `<connect>` | the MCP result; or `"not_found"` |
+| `connect read-resource` | `--uri` (required) | `<connect>` | the MCP result; or `"not_found"` |
 | `filetree` | `--watch` | `{"tool":<tool>}` | `{"filetree":{"type":"snapshot",…}}`, changes with `--watch`; `"not_found"` |
 | `download` | `--path <LOCAL>` (required) | `{"tool":<tool>,"path":[…]}` | one line per file written; `"not_found"` |
 | `upload` | `--path <LOCAL>` (required) | `{"kind":"file","tool":<tool>,"path":[…]}` or `{"kind":"directory","tool":<tool>,"path":[…],"files":[…]}` | `"uploaded"`, `"not_found"` |
@@ -44,15 +47,15 @@ or `{"daemon":{"daemon":"<daemon record id>","route":[…]?,"agent":<agent>?}}` 
 
 There is no `create`, `edit`, `delete`, `attach` or `detach` in this family. An agent comes to have a tool
 by its image declaring the tool's template or by its record listing it, and a tool is deleted when nothing
-has it. `connect` answers `"not_found"` for a template no agent has under the owner named, and for another
-daemon's tool.
+has it. `connect` answers `"not_found"` for a template no agent has, for a template whose tools are each
+one agent's own (`scope: "instance"`: reach those with `agents connect`), and for another daemon's tool.
 
 A tool's list item: `id` (its template's), `owner`, `mode`, `scope`, `created`, `creator`, `tags`,
 `template`, `agents` (each `{"agent":{template,index,name},"declared":"<time>"?,"listed":<bool>}`), `active`,
 `last_active`, `deployed`, `last_deployed`, `run` (`{provider, id}` while its container is up),
-`permissions`, `exposures`. Another daemon's tool has no `mode`, `template`, `run`, `permissions`,
-`exposures` or `tags`; its `scope` is `"instance"` where the agent's entry names the owning agent there, else
-`"template"`.
+`permissions`, `exposures`. Another daemon's tool has no `template`, `run`, `permissions`, `exposures` or
+`tags`; its `mode` is the one its daemon told on the connect, its `scope` is always `"template"`, and it is
+`deployed` while a connect this daemon holds to it, for any agent, is open.
 
 List filter: `tools`, `ids`, `owners`, `creators`, `modes`, `scopes`, `declared` (bool), `listed` (bool),
 `agents` (agent names; had by every one), `in_use` (bool), `all_tags`, `any_tags`, `created_from`,
@@ -69,7 +72,7 @@ daemon's tool is never one.
 | change | body | answers |
 |---|---|---|
 | list a tool of this daemon | `{"agent":<agent>,"patch":[{"op":"add","path":"/tools/<tool template id>","value":{}}]}` | `"edited"`, `{"partly_edited":{"failed":[…]}}`, `"not_found"` (no such agent) |
-| list another daemon's tool | the same, with `"value":{"daemon":"<daemon record id>","route":[…]?,"agent":<agent there>?}` | the same |
+| list another daemon's tool | the same, with `"value":{"daemon":"<daemon record id>","route":[…]?}`. The agent's connect to it is opened at once, running or not | the same |
 | take a tool | `{"agent":<agent>,"patch":[{"op":"remove","path":"/tools/<tool template id>"}]}` | the same |
 
 Each entry of `failed` is `{"template":"<id>","reason":<reason>}`:
@@ -79,7 +82,7 @@ Each entry of `failed` is `{"template":"<id>","reason":<reason>}`:
 | `"active"` | taking: this agent has a call or a read into that tool unanswered |
 | `"forbidden"` | no one grant reaches both the template and the agent (or, for another daemon's tool, no `relay` over the daemon's record) |
 | `"not_found"` | adding: no tool template has that id; or the daemon named is no record here |
-| `{"error":…}` | the tool could not be made or deployed; nothing of that entry was kept |
+| `{"error":…}` | the tool could not be made or deployed, or another daemon's tool could not be connected to (not reachable, not there, not allowed); nothing of that entry was kept |
 
 `"partly_edited"` says the rest of the request was made. A patch that also changes the agent's name,
 provider or mounts has that part judged first: if it is refused (`"forbidden"`, `"active"`, `"in_use"`,
@@ -119,6 +122,7 @@ makes a tool `active`: only an unanswered call or read does.
 | `agents edit` removing from `/tools` | the same with `detach` |
 | `agents edit` changing anything else | `edit` over the agent, for that part |
 | reading a tool's log | `logs` over the tool |
+| a tool messaging another daemon's agent that lists it (`agents message` with `account`, from the tool's own container) | none: the listing allows it |
 | a transfer's destination | `upload` over the agent, tool or volume it lands in |
 
 There is no making action over `tools`: nothing makes a tool but an agent having it. Grant shapes, `within`,

@@ -243,12 +243,19 @@ agent's), `"active"`, `"forbidden"`, `{"error":…}`.
 
 `tools` is the one member a create cannot set, and the one that may change while the agent runs. It is an
 object keyed by tool template id: `{}` for a tool of this daemon, `{"daemon":"<daemon record id>"}` (with
-optional `route` and `agent`) for another daemon's. One tool per template id.
+an optional `route`) for another daemon's. One tool per template id.
 
 - **Add** `{"op":"add","path":"/tools/<id>","value":{}}`: the template must exist (`tools templates
   create`). On a running agent the tool is deployed and waited for, then served, and the agent is told its
   tool list changed; a tool that cannot be deployed is not added. On a stopped agent only the record is
   written and the next start deploys it.
+- **Add another daemon's tool** `{"op":"add","path":"/tools/<id>","value":{"daemon":"<daemon record id>"}}`:
+  this daemon connects to the tool at once, for this agent, whether or not the agent's container runs. A
+  tool that cannot be reached, is not there or is not allowed is not added: the entry fails with
+  `{"error":…}`. **Listing it lets that tool message this agent.** The tool may send the agent a chat
+  message or a structured decision, which starts the agent's container if it is down, and with `watch` it
+  reads the agent's log for that run. No grant is asked for those messages on either daemon: the entry is
+  the permission, and taking the tool from the agent ends it. See `diverge-daemons`.
 - **Take** `{"op":"remove","path":"/tools/<id>"}`: refused for that entry with `"active"` while this agent
   has a tool call or a resource read into that tool unanswered. A tool the agent's image also declares
   stays served. A tool nothing has any more is deleted.
@@ -285,8 +292,8 @@ diverge run agents untag  '{"agent":{"name":"echo"},"tags":["blue"]}'          #
   and is left alone; so does one with a tool that would go with it (one it owns, or one nothing else has)
   that has a call or a read unanswered. Wait and retry.
 - **Its tools go with it.** Every tool the agent owns (an image whose `scope` is `instance`) is deleted with
-  it, with that tool's `instance` database, and any connect open on it is closed. A tool it shared is left
-  to whatever else has it, and deleted if nothing does.
+  it, with that tool's `instance` database. A tool it shared is left to whatever else has it, and deleted
+  if nothing does. Its connect to each tool of another daemon's that it lists is closed.
 - Tags are plain strings. Tagging an existing tag, or untagging an absent one, is not a failure. Tags are
   what grants and filters select by (`diverge-access`).
 
@@ -337,8 +344,18 @@ Rules:
   each then idles out by itself.
 - The request waits for all of that, however long it takes; use `--timeout` if you need a bound. An
   abandoned request does not recall the message.
-- **Order**: messages to one agent are delivered in the order one connection sent them. Each CLI command is
-  its own connection, so run commands one after another when order matters.
+- **Order**: an agent takes its messages in the order the daemon received them, whoever sent them,
+  whatever connection each came on, and whether it named the agent by name or by template and index. The
+  order is each agent's own: nothing is said of two messages for two agents.
+  - Two messages sent on one connection arrive in the order they were sent. On two connections they arrive
+    in whichever order the network brings them. **Each CLI command is its own connection**: when order
+    matters, run the commands one after another, each only after the one before has answered.
+  - A message that carries `relay` is ordered by the daemon it is relayed to, as it arrives there.
+  - A message that is refused (`"forbidden"`, no such agent, content the image does not take) takes no
+    place and holds nothing back.
+  - One limit: a message written with a name the agent was given only after a later message for it had
+    been looked up is not ordered against that later one. `{"template":…,"index":…}` never changes and is
+    always ordered.
 - **Joining**: messages that are waiting while the agent starts are joined, in order, into its first turn as
   one user message. Text parts stay separate blocks.
 - **Idle stop**: once a lazy agent is inactive and unused for the daemon's `idle_seconds` (default 10), its
@@ -356,6 +373,10 @@ Rules:
   a dependency that did not deploy, no capable provider). The same failure is kept in the agent's log.
 - A first message that fails with "connection ended before the channel answered" usually means dependency
   tools were still deploying. Send it again.
+- **`account`** is a member only a tool's own program gives. With it the request is for another daemon's
+  agent, sent over the connect that daemon holds to the tool for that agent, and it answers
+  `"not_connected"` when no such connect is held. From the CLI, and from any requester but a tool's own
+  container, a body that names `account` answers `"forbidden"`. See `diverge-development`.
 
 ### Structured decisions
 
@@ -413,8 +434,9 @@ Rules:
 - **Modalities**: `content` is held to the image's `structured_decisions.prompt_modalities`; every
   question's `instructions` to its `instruction_modalities`; every option `description` and every score
   level to its `choice_modalities`. The answer lists what was carried and not taken, by where.
-- **Order**: chat messages and decisions to one agent are taken in the order they were sent, whichever
-  each is. A decision is not queued onto a running turn: it waits until the agent has finished everything
+- **Order**: chat messages and decisions to one agent are taken in one order, the order the daemon
+  received them in, whichever each is (see **Order** under [Messaging](#messaging)). A decision is not
+  queued onto a running turn: it waits until the agent has finished everything
   before it and is idle, runs alone, and finishes before anything after it starts. So `"delivered"` for a
   decision can come long after it was sent, and a chat sent after a decision waits for the decision to
   finish.

@@ -57,15 +57,12 @@ something to click.
 | `diverge://agents/<template id>/<index>/<tab>` | an agent |
 | `diverge://tools/<tool template id>/<tab>` | a tool that is nobody's in particular (its image's `scope` is `template`) |
 | `diverge://tools/<tool template id>/<agent template id>/<agent index>/<tab>` | a tool an agent owns (its image's `scope` is `instance`), by that agent |
-| `diverge://remote-tools/<tool template id>/<way>/logs` | another daemon's tool that is nobody's in particular there. `<way>` is the daemon record's id, then each further daemon of the route, each led by a `.` |
-| `diverge://remote-tools/<tool template id>/<way>/<agent name>/logs` | another daemon's tool, by the agent that owns it there, named by name |
-| `diverge://remote-tools/<tool template id>/<way>/<agent template id>/<agent index>/logs` | the same, the agent named by template and index |
+| `diverge://remote-tools/<tool template id>/<way>/logs` | another daemon's tool, which is nobody's in particular there. `<way>` is the daemon record's id, then each further daemon of the route, each led by a `.` |
 
 - `<tab>` is `logs`, `filesystem`, `console` or `frontend`. An agent has no `frontend`; an account and
   another daemon's tool have `logs` alone.
 - An agent is named by its template id and index, as its list item carries them, never by its name; a tool
-  by its template id and its owner. The one exception is an agent on another daemon, named as the agent's
-  `tools` entry names it.
+  by its template id and its owner. A link to another daemon's tool names the daemon and no agent there.
 - A link names no daemon. It is read against the daemon it is shown from: the daemon whose log holds it, or
   the daemon a request came from. Write links to things on your own daemon.
 - Each part is percent-encoded as in any URL: everything but letters, digits, `-`, `.`, `_` and `~`. An

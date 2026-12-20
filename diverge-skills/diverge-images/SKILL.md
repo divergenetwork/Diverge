@@ -586,7 +586,8 @@ What each member means:
   template, nobody's in particular). No template and no declaration says another, and it applies to every
   tool of the image, however an agent came to have it. It does not decide
   what the tool's databases are (see `postgres` in `diverge-storage`), except that a `template` tool has
-  no `instance` database.
+  no `instance` database. Only a `template` tool is served to `tools connect`, so only a `template` tool
+  is one an agent on another daemon can list (`diverge-tools`, `diverge-daemons`).
 - `frontend` — a tool's image only. `true` when the program serves a web UI beneath `/frontend` (see the
   `frontend` commands in `diverge-tools`). To look like the rest of Diverge in the person's
   theme, the page links `<link rel="stylesheet" href="/diverge/theme.css">` and

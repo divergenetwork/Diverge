@@ -127,8 +127,9 @@ grant of its own shape, over `tools_templates`:
 
 The first is one template on any agent; the second any template on one agent; the third tag to tag.
 Another daemon's tool has no template here: the attach grant reaches it only by `"within":"any"` or by a
-filter naming only its id in `ids`, and adding it also needs `relay` over the daemon's record. More in
-[references/grants.md](references/grants.md).
+filter naming only its id in `ids`, and adding it also needs `relay` over the daemon's record. Adding one
+gives more than a tool: the listing lets that tool message the agent, with no `message` grant judged. More
+in [references/grants.md](references/grants.md).
 
 **Every action of every kind, and which command needs it, is in
 [references/grants.md](references/grants.md).** Read it before writing a role.
@@ -457,7 +458,9 @@ For `"forbidden"`, work through this list:
 8. **Is the requester a container?** A tool's container and an agent's container each hold only what
    their image's program declared at registration, and are no account. No request is closed to a
    container as such: `frontend`, `api` and `tools connect` are judged for it as for an
-   account. See
+   account. One request is judged by no grant: an `agents message` that names `account`, which a tool's
+   own container sends to another daemon's agent that lists the tool. From any other requester it is
+   `forbidden`. See
    "Grants a container's image declares" in the grants reference.
 9. **Read the command log.** The daemon keeps every request a requester put, with whether it was let
    through. As an administrator (or with `logs` over accounts):

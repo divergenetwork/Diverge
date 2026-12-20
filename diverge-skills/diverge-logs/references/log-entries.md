@@ -34,8 +34,8 @@ uses the container afterwards is not recorded.
 | `registration` | tool | An agent's container started and its program declared the tool, of either scope, lazy or eager. A tool the agent's record lists as well still says `registration`. |
 | `agent_deployed` | tool | An agent whose record lists the tool was deployed: every tool an agent has is deployed with it. Another daemon's tool among them. |
 | `agent_active` | tool | The tool had gone down while an agent that has it stayed up, and was brought back for that agent: before a message was delivered to it, or by an exchange of its own container that found the tool down. |
-| `attachment` | tool | An agent came to have it: an eager tool an agent now declares or lists, or any tool listed on an agent (`agents edit`) while that agent's container runs. |
-| `restart` | eager agent, eager tool | An eager agent, or an eager tool still held, was started again: after its container ended, or at the daemon's start. |
+| `attachment` | tool | An agent came to have it: an eager tool an agent now declares or lists, or any tool listed on an agent (`agents edit`) while that agent's container runs. Another daemon's tool is connected to as it is listed, whether or not the agent's container runs, and says this too. |
+| `restart` | eager agent, eager tool | An eager agent, or an eager tool still held, was started again: after its container ended, or at the daemon's start. For another daemon's eager tool: a connect kept open for an agent connected to it again, after the connect was lost or at this daemon's start. |
 | `create` | eager agent | The agent was created, and its container started with it. |
 | `dependency_tool` | agent | A tool of the agent's that mounts the agent's files was deployed while the agent's container was down. |
 | `download`, `upload`, `transfer`, `filetree`, `exec`, `terminal` | agent, tool | That request into the container. A transfer's destination says `transfer`. |
@@ -83,7 +83,9 @@ connection):
 
 - `{"type":"client","identity":{"issuer":…,"subject":…}}`: an account or administrator, with `agents message`.
 - `{"type":"agent","template":…,"index":…,"name":…}`: another agent, through the daemon.
-- `{"type":"tool","template":…,"owner":…}`: a tool, through the daemon.
+- `{"type":"tool","template":…,"owner":…}`: a tool, through the daemon. A tool another daemon runs, which
+  this agent lists, is a sender too, its `owner` `{"daemon":{"daemon":"<daemon record id>",…}}`: it sent
+  the message over the connect held for this agent.
 
 ### What the agent said and did
 
@@ -114,7 +116,7 @@ The daemon's own record of every exchange it routed into the tool; never the too
 
 | `type` | Meaning | Members |
 |---|---|---|
-| `deployed`, `active`, `inactive`, `undeployed` | The run's life, as above. For another daemon's tool that an agent here lists, `deployed` means this daemon holds the other daemon's connect, and `identity` is the identity of the daemon the record names, not a provider's. | as above |
+| `deployed`, `active`, `inactive`, `undeployed` | The run's life, as above. For another daemon's tool that an agent here lists, `deployed` means a connect this daemon holds to it, for any agent, is open, and `identity` is the identity of the daemon the record names, not a provider's. | as above |
 | `call` | A `tools/call` routed into the tool. Kept before the tool is asked. | `caller`, `name` (the tool's own name for it, not the prefixed one the agent saw), `arguments` |
 | `call_result` | The tool's answer, whole (an answer the tool marked an error included). | `call` (the call's `logs_index`), `result` (`content`, `structuredContent`, `isError`) |
 | `call_error` | The tool did not answer: it could not be started, or the exchange failed. | `call`, `error` |
@@ -131,9 +133,11 @@ The daemon's own record of every exchange it routed into the tool; never the too
   its `logs_index`.
 - `caller` is `{"kind":"agent","image":…,"template":…,"index":…,"name":…}` for an agent's container,
   `{"kind":"client","identity":{"issuer":…,"subject":…},"scope":"<uuid>"}` for a client reaching the tool
-  over `tools connect` (another daemon whose agent lists the tool appears this way, as the account it
-  connects as), or `{"kind":"tool","tool":{"kind":"tool","image":…,"template":…,"owner":…},"scope":"<uuid>"}`
+  over `tools connect`, or `{"kind":"tool","tool":{"kind":"tool","image":…,"template":…,"owner":…},"scope":"<uuid>"}`
   for another tool's container reaching it over `tools connect`.
+- Another daemon whose agent lists the tool appears as a `client`, the account it connects as, with
+  `"agent":{"template":…,"index":…}` beside `identity` and `scope`: the agent the connect is held for, as
+  that account stated it. Each of its agents has a connect of its own, so each has a `scope` of its own.
 - `tools/list` and `resources/list` are neither logged nor counted as activity.
 
 ## Command log (`account`, `admin`)

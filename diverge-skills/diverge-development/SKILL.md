@@ -90,6 +90,67 @@ rather than writing the wire by hand: [`diverge-sdk`](https://crates.io/crates/d
 for TypeScript. **Depend on one exact version of the SDK** (`diverge-sdk = "1.0.5"`): it is the version of
 Diverge the image is built for (step 9).
 
+### Who is calling a tool
+
+The daemon states who is calling on every request a tool receives, and replaces whatever the caller sent
+there: under `diverge.network` in the params' `_meta` of the four MCP requests (`tools/list`,
+`resources/list`, `tools/call`, `resources/read`), and in the `diverge.network` header of every frontend
+and API request. A tool reads the caller from there and from nowhere else; the Rust SDK reads it with
+`diverge_sdk::shared::mcp::attestation::request`.
+
+```json
+{"kind":"agent","image":{…},"template":"<agent template id>","index":3,"name":"echo"}
+{"kind":"client","identity":{"issuer":"…","subject":"…"},"scope":"<uuid>"}
+{"kind":"client","identity":{"issuer":"…","subject":"…"},"scope":"<uuid>","agent":{"template":"<agent template id>","index":2}}
+{"kind":"tool","tool":{"kind":"tool","image":{…},"template":"<id>","owner":"template"},"scope":"<uuid>"}
+{"kind":"public","scope":"<uuid>"}
+```
+
+- `agent`: an agent of the daemon that runs the tool. It has no `scope`, and is one caller however it comes.
+- `client`: an account of that daemon's, over `tools connect`, `tools frontend` or `tools api`. `tool`:
+  another tool's container. `public`: a request through a public URL, never an MCP call.
+- **A `client` that carries `agent` is another daemon's agent.** A daemon whose agent lists the tool
+  connects as its account and states that agent, by its template and its index on its own daemon. Each
+  such agent has a connect of its own, so a `scope` and an MCP session of its own.
+- **`agent` is the account's word, not the daemon's.** The daemon vouches for `identity`, which the
+  handshake established, and for no more than that the account stated `agent` when it opened the connect.
+- `agent` is absent over a connect that stated none, on a frontend request and on an API request.
+- **Know such an agent by `identity`, `agent.template` and `agent.index`**, never by `scope`. Those three
+  stay the same for as long as the agent exists, across every reconnect; a `scope` is one connect's, and
+  differs each time the connect is opened. No name is told.
+- Only an image whose `DIVERGE.md` says `"scope":"template"` is reached from another daemon.
+
+### Messaging the agent a connect is held for
+
+A tool may ask the agent behind such a caller something. Its program puts an `agents message` request to
+its own daemon, as it puts any request, with `account` the caller's `identity` and `agent` the caller's
+`agent`:
+
+```json
+{"account":{"issuer":"…","subject":"…"},"agent":{"template":"<agent template id>","index":2},
+ "type":"chat","content":[{"type":"text","text":"your build finished"}],"watch":true}
+```
+
+- The tool's daemon sends it over the connect that account holds to this tool for that agent (the newest,
+  where two are open). The agent's daemon serves it as any message for that agent: the same checks of its
+  content, the same place in the agent's order, the same answers, watched or not. It starts the agent's
+  container if it is down, and the sender in the agent's log is the tool.
+- **It takes no permission.** The program declares no grant for it and none is judged on either daemon:
+  the agent's record listing the tool is what allows it.
+- **`agent` is by template and index.** With `account`, a name is `{"error":…}`.
+- **`"not_connected"`**: no connect is held on this tool for that account's agent. None is open, or the
+  one open was made by hand and takes no message. Nothing was sent to anyone.
+- **`"forbidden"`**: a request that names `account` and does not come from a tool's own container.
+- **It works only over a connect a daemon holds for an agent.** For a lazy tool that connect is open while
+  the agent uses the tool and for that daemon's idle time after, so a message sent later is
+  `"not_connected"`. An image that must reach its agents at any time says `"mode":"eager"`: the agent's
+  daemon then keeps each agent's connect open for as long as the agent lists the tool, and opens it again
+  when it is lost.
+- If the connect ends before the outcome is known, the answer is `{"error":…}`, and the message may have
+  reached the agent all the same. Nothing takes a message back.
+- An agent of the tool's own daemon calls as `kind: agent` and is messaged without `account`, under a
+  `message` grant the program declares (`{"agents":{"actions":["message"],"within":"attached"}}`).
+
 ## 3. The `.diverge` folder and the Containerfile
 
 Beside the Containerfile, a folder `.diverge` holds `DIVERGE.md`: frontmatter that is one JSON object, then
@@ -268,9 +329,11 @@ T="\"tool\":{\"template\":\"$TPL\",\"owner\":{\"agent\":{\"name\":\"tester\"}}}"
 diverge run logs "{\"of\":{\"type\":\"tool\",\"template\":\"$TPL\",\"owner\":{\"agent\":{\"name\":\"tester\"}}}}"
 ```
 
-- **`tools connect` calls the tool as you, a client**, by the tool's own unprefixed names:
-  `diverge run tools connect call-tool --name hello --arguments '{}' "{$T}"`. A tool that serves agents
-  only, or that answers by who the calling agent is, must be called as an agent, as above.
+- **`tools connect` calls the tool as you, a client**, by the tool's own unprefixed names, and only where
+  your `DIVERGE.md` says `"scope":"template"`:
+  `diverge run tools connect call-tool --name hello --arguments '{}' "{\"template\":\"$TPL\"}"`. A tool
+  whose scope is `instance` answers `"not_found"` there. That one, a tool that serves agents only, and a
+  tool that answers by who the calling agent is, are called as an agent, as above.
 - **The prefix is your server's name.** If `list-tools` shows another prefix than you expect, it is what
   your server answers as `serverInfo.name`, folded.
 - **Look inside the container** when an answer is not enough:

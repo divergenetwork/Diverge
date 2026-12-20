@@ -119,7 +119,8 @@ Reading rules:
   `reason` was expected (idle timeout after `idle_seconds`, or a delete); the agent starts again on its
   next message. A run that never came up leaves an `error` and no `deployed`.
 - Only `user_*` entries carry `sender`: `{"type":"client","identity":{…}}` for an account or
-  administrator, `{"type":"agent",…}` or `{"type":"tool",…}` for a message sent through the daemon.
+  administrator, `{"type":"agent",…}` or `{"type":"tool",…}` for a message sent through the daemon. A tool
+  another daemon runs, which the agent lists, is a sender too: `{"type":"tool","template":…,"owner":{"daemon":{…}}}`.
 - A `user_*` entry has `key` and `sender` together, or neither: one the program emitted with no key, or
   under a key of no message enqueued on that run, is kept with neither.
 - A message is the run of `user_*` parts sharing one `key`. Messages that were waiting while the agent
@@ -142,7 +143,8 @@ Reading rules:
 by `read_result`, `read_error` or `read_interrupted` (each with `read`); `notification` (`to`,
 `notification`); `error` (the daemon's own); `command` (a request the tool's container put to the daemon:
 `path`, `request`, `allowed`). `caller` is `{"kind":"agent","template":…,"index":…,"name":…,"image":…}`,
-`{"kind":"client","identity":{…},"scope":…}` or
+`{"kind":"client","identity":{…},"scope":…}` (with `"agent":{"template":…,"index":…}` beside them where
+another daemon connected for one of its agents) or
 `{"kind":"tool","tool":{"kind":"tool","image":…,"template":…,"owner":…},"scope":…}`. `tools/list` and
 `resources/list` are not logged.
 
@@ -170,14 +172,18 @@ diverge run events list --watch                              # then {"changed":{
 - **An event is one edge**: `id`, `sender`, `receiver`, `count`. The first occurrence adds the edge with
   `count` 1; each later one raises `count`. A thousand messages between one pair is one event.
 - **What creates an occurrence**: a message enqueued to an agent (receiver is an agent), an MCP tool call
-  into a tool, an MCP resource read into a tool (receiver is a tool). The event does not say which; the
-  receiver's kind implies it. Nothing else is recorded: no body, no arguments, no result, no time.
+  into a tool, an MCP resource read into a tool (receiver is a tool), and a message a tool here sends
+  another daemon's agent over a connect (receiver is the account that daemon connects as). The event does
+  not say which; the receiver's kind implies it. Nothing else is recorded: no body, no arguments, no
+  result, no time.
 - **Parties** are named by what never changes, never by name:
   `{"kind":"account","issuer":…,"subject":…}` (an account or an administrator),
   `{"kind":"agent","template":…,"index":…}`, `{"kind":"tool","template":…,"owner":…}` (owner
-  `"template"` or `{"agent":{"template":…,"index":…}}`). Another daemon's tool is never a party: it stands
-  as the party that first listed it. To turn an agent party into a name, match `template` and `index`
-  against `agents list`; a tool party is already how `tools get` names the tool.
+  `"template"`, `{"agent":{"template":…,"index":…}}`, or `{"daemon":{"daemon":"<daemon record id>",…}}` for
+  another daemon's tool that an agent here lists). To turn an agent party into a name, match `template` and
+  `index` against `agents list`; a tool party is already how `tools get` names the tool.
+- **Another daemon's tool is a party in its own right**: the receiver of the calls and reads an agent here
+  makes into it, and the sender of each message it sends an agent that lists it.
 - **Filter**: `parties` (either side), `senders`, `receivers`; every member given must hold. `count`
   bounds only the initial listing, to the latest that many by id; what arrives after `"listed"` is uncapped.
 - An edge is removed when either party is deleted (`{"removed":{…}}` when watching).

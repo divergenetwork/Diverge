@@ -37,7 +37,7 @@ There is one kind of tool **image**: its `DIVERGE.md` says `"type":"tool"`. The 
 |---|---|
 | `{"agent":{"name":"alice"}}` or `{"agent":{"template":"<agent template id>","index":1}}` | the image's `scope` is `instance`: one tool per agent, that agent's own |
 | `"template"` | the image's `scope` is `template`: one tool for every agent that has the template; nobody's in particular |
-| `{"daemon":{"daemon":"<daemon record id>"}}`, optionally with `"route":[…]` and `"agent":{…}` | another daemon's tool that an agent here lists (see below) |
+| `{"daemon":{"daemon":"<daemon record id>"}}`, optionally with `"route":[…]` | another daemon's tool that an agent here lists (see below) |
 
 - You do not choose the owner. The image's `scope` decides it; you only have to name it correctly.
 - A wrong template id, or an owner the template has no tool under, answers `"not_found"`.
@@ -76,7 +76,7 @@ diverge run agents edit "{\"agent\":{\"name\":\"echo\"},\"patch\":[{\"op\":\"rem
 An agent's record has `tools`: an object keyed by **tool template id**. The value says where the tool runs:
 
 - `{}`: a tool of this daemon.
-- `{"daemon":"<daemon record id>"}`, optionally with `"route":[…]` and `"agent":{…}`: another daemon's tool.
+- `{"daemon":"<daemon record id>"}`, optionally with `"route":[…]`: another daemon's tool.
 
 One tool per template id per agent. `tools` is changed only by `agents edit`; `agents create` cannot set it,
 and an agent template carries no tools. What the agent's image declares is separate: `agents get` shows it
@@ -124,7 +124,7 @@ taken, then every entry added, each by itself:
 | `"active"` | the entry was to be taken and the agent is in the middle of a call or read into that tool |
 | `"forbidden"` | no grant you hold allows this over this template and this agent together |
 | `"not_found"` | the entry was to be added and no tool template has that id (or, for another daemon's tool, the daemon named is no record here) |
-| `{"error":…}` | the tool could not be made or deployed, in the daemon's own words |
+| `{"error":…}` | the tool could not be made or deployed, or another daemon's tool could not be connected to, in the daemon's own words |
 
 `"partly_edited"` means every change **not** named in `failed` was made and stays made. Fix the named ones
 and send only those again.
@@ -147,18 +147,39 @@ diverge run agents edit '{"agent":{"name":"echo"},"patch":[
 |---|---|
 | `daemon` | the id of **this** daemon's record of the other daemon (`diverge run daemons list`, in `diverge-daemons`) |
 | `route` | optional: further daemon record ids, each a record of the daemon before it, for a tool beyond the first daemon |
-| `agent` | optional: the agent that owns the tool **there**, as that daemon names it. Leave it out for a tool that is nobody's in particular there (`scope: "template"`) |
+
+These two members and no others: the entry names no agent on the other daemon.
 
 - The key is the tool template's id. It is a hash of the template's content, so it is the same on every daemon.
-- Nothing runs here. This daemon dials the other daemon at the address its record names, a connection
-  for this tool alone, opens that daemon's `tools connect` on the tool and serves the agent over it. No
-  provider is between the two daemons. The tool must already exist there (some agent there has it): a
-  connect never makes a tool.
-- It shows in `tools get` and `tools list` here with owner `{"daemon":{…}}` and its `scope`. It has a log here. It has no
-  tags, no `template`, `mode`, `run`, `permissions` or `exposures` here, and none of the container
-  leaves work on it (files, `exec`, `terminal`, `frontend`, `api`, usage): the container is the other daemon's.
-- If it cannot be reached (the other daemon does not answer at its record's address, or does not admit
-  this daemon's account), the agent's start fails, as for any tool.
+- **Only a tool that is nobody's in particular there** (its image's `scope` is `template`) is listed from
+  another daemon. A tool that is one agent's own runs on that agent's daemon and is reached from no other.
+- Nothing runs here. This daemon dials the other daemon at the address its record names, opens that
+  daemon's `tools connect` on the tool and serves the agent over it. No provider is between the two
+  daemons. The tool must already exist there (some agent there has it): a connect never makes a tool.
+- **One connect per agent.** Each agent that lists the tool has a connect of its own, on a connection of
+  its own. The tool is called by each agent as a caller of its own, on an MCP session of its own; two
+  agents here that list one tool share neither.
+- **Listing connects at once**, whether or not the agent's container runs, and the other daemon starts the
+  tool's container if it is down. A tool that cannot be reached (the other daemon does not answer at its
+  record's address, or does not admit this daemon's account), is not there, or is not allowed fails the
+  entry with `{"error":…}`, and the entry is not kept.
+- **How long an agent's connect is held** follows the tool's `mode`, which the other daemon tells on the
+  connect:
+  - `lazy`: up exactly while a lazy tool of this daemon's would be held for that agent (the agent is
+    starting, has a message on its way, or is active; an exchange is in flight; a message the tool sent
+    the agent is being answered), and closed `idle_seconds` after the last of those, or after the listing
+    where nothing held it. The next use opens it again.
+  - `eager`: kept open for as long as the agent lists the tool, from the listing on and from every start
+    of this daemon, and opened again whenever it is lost.
+- **The tool may message the agent.** Over the connect held for an agent, the tool can send that agent a
+  chat message or a structured decision and watch it, which starts the agent if it is down. No grant is
+  asked for it on either daemon: listing the tool on the agent is what allows it.
+- It shows in `tools get` and `tools list` here with owner `{"daemon":{…}}`, the `mode` the other daemon
+  told, and `scope` `"template"`. `deployed` means a connect this daemon holds to it, for any agent, is
+  open. It has a log here. It has no tags, no `template`, `run`, `permissions` or `exposures` here, and
+  none of the container leaves work on it (files, `exec`, `terminal`, `frontend`, `api`, usage): the
+  container is the other daemon's.
+- If it cannot be reached when an agent that lists it starts, the agent's start fails, as for any tool.
 - Grants: the attach grant must reach it by `"within":"any"` or by a filter naming only its id in `ids`, and
   you also need `relay` over the daemon's record. The account this daemon uses there needs `connect` over
   the tool. See `diverge-access` and `diverge-daemons`.
@@ -245,13 +266,15 @@ taken from its arguments; its `DIVERGE.md` says. One entry of the list:
 
 1. an agent's last registration **declared** its template;
 2. an agent's record **lists** its template;
-3. a `tools connect` scope is open on it.
+3. a `tools connect` scope is open on it (a tool that is nobody's in particular: no connect is served on
+   a tool an agent owns).
 
 When none holds, the tool is deleted at once. A tool an agent owns (`scope: "instance"`) is deleted with its
 own `instance` database. The template stays. **No tool runs without something having it.**
 
-Deleting an agent deletes the tools it owns, closing any connect open on them, and any other tool it had
-that nothing else has. The delete answers `"active"` while such a tool has a call or a read unanswered.
+Deleting an agent deletes the tools it owns and any other tool it had that nothing else has, and closes
+its connects to other daemons' tools. The delete answers `"active"` while such a tool has a call or a read
+unanswered.
 
 **Deployed and undeployed.** A tool's container is **deployed** by the first thing that uses it, the start
 of an agent that has it among them, and **undeployed** `idle_seconds` (default 10) after the last thing
@@ -329,27 +352,32 @@ call is routed by the text before the first `_`.
 - Each listed tool, resource and result carries who serves it under `_meta` → `diverge.network`:
   `{"kind":"tool","image":…,"template":"<id>","owner":…}`. Each request reaching a tool carries the caller
   there the same way: `{"kind":"agent",…}`, `{"kind":"client",…}` or `{"kind":"tool",…}`. The daemon sets
-  these; values sent from outside are replaced.
+  these; values sent from outside are replaced. A `client` that is another daemon connected for one of its
+  agents also carries `"agent":{"template":…,"index":…}`: the agent the connect is held for, as that
+  account stated it.
 
 To see exactly what an agent has, list as the agent: `diverge run agents connect list-tools '{"agent":…}'`.
 
 ## `tools connect`: MCP straight into one tool
 
 This is the scope another daemon uses to reach a tool here. From the CLI it runs one MCP exchange against
-the tool's own server, unprefixed, as the client:
+the tool's own server, unprefixed, as the client. The body names the tool by its template alone:
 
 ```bash
-T='{"tool":{"template":"<id>","owner":"template"}}'
+T='{"template":"<tool template id>"}'
 diverge run tools connect list-tools     "$T"
 diverge run tools connect call-tool --name send_message --arguments '{"text":"hi"}' "$T"
 diverge run tools connect list-resources "$T"
 diverge run tools connect read-resource --uri '<uri>' "$T"
 ```
 
-- Works on any tool of this daemon: lazy or eager, either scope. Never on another daemon's tool
-  (`"not_found"`).
-- **It never makes a tool.** A template no agent has under that owner answers `"not_found"`, whether or not
-  the template exists.
+- **Only a tool that is nobody's in particular is served**: the one tool of that template, whose image's
+  `scope` is `template`, lazy or eager. The body names no owner.
+- **An agent's own tool is served to no connect.** A template whose image's `scope` is `instance` answers
+  `"not_found"`. Reach such a tool as its agent, with `diverge run agents connect …`.
+- Never another daemon's tool (`"not_found"`).
+- **It never makes a tool.** A template no agent has answers `"not_found"`, whether or not the template
+  exists.
 - Starts the tool's container if it is down and holds it while the scope is open. While open it also keeps
   the tool in existence: a tool whose last agent stops having it is deleted when the last connect ends.
 - Prints the MCP result's JSON; `--cursor` pages the two lists. Cannot be opened → `"not_found"`,
@@ -358,6 +386,13 @@ diverge run tools connect read-resource --uri '<uri>' "$T"
 - The tool sees the caller as `kind: client` (your account's identity), not as an agent. A tool may refuse
   that: a tool whose MCP tools are for agents only refuses a client over a connect. To call a tool
   **as an agent**, use `diverge run agents connect call-tool` with the prefixed name.
+- **`agent`** is the body's one other member besides `relay`, and is optional:
+  `{"template":"<agent template id>","index":<n>}`, the agent of the caller's own that the connect is held
+  for. It is what a daemon states when it connects for one of its agents that lists the tool. The tool is
+  told it on every call, as the account's word (`"agent":{…}` in the caller, beside `identity` and
+  `scope`), and may message that agent over the connect. A connect made from the CLI takes no such
+  message: the tool is answered `"not_connected"`. Only an account's connect states one; an agent's or a
+  tool's container that states one is answered `{"error":…}`.
 - The wire's fifth exchange, the notifications stream, is not carried by the CLI. Notifications a tool sent
   are in its log.
 - Needs the `connect` grant over the tool.
@@ -407,6 +442,10 @@ Tagging grants take the same reaches and name the tags they may touch:
   first start (absent before, or when it declares none).
 - The daemon holds the tool to exactly those. A tool that messages an agent that does not have it is
   refused. An action held only within `"attached"` is held at all only while some agent has the tool.
+- **Another daemon's agent takes no grant.** A tool that another daemon's agent lists may message that
+  agent over the connect held for it (`agents message` with `account`; see `diverge-development`). The
+  listing is the permission, and no declared grant is read for it. A requester that is not a tool's own
+  container and names `account` is answered `"forbidden"`.
 - A tool's program may itself give agents tools: it declares the attach grant,
   `{"tools_templates":{"actions":["attach","detach"],"within":…,"agents":"attached"}}` (see `diverge-access`).
 - No request is closed to a tool's container as such. With the grant, it may use another tool's `frontend`
@@ -501,6 +540,8 @@ sent, whose value is JSON saying who it is:
 
 - A `client`'s and a `tool`'s `scope` is new for each request; an `agent` has none and is the same caller
   as on its MCP calls.
+- A `client` here never carries `agent`: that member comes only on MCP calls over a `tools connect` that
+  stated one.
 - `name` is absent where the agent has none. A program decides for itself whom it serves: a frontend made for
   people may refuse a caller that is not a `client`.
 - A fourth form, `{"kind":"public","scope":"<uuid>"}`, is a request that came through a public URL: see
@@ -592,12 +633,14 @@ Which shape for which need:
 | a tool an agent always needs | have the agent's image declare it |
 | a tool you pick per agent at runtime, or add and take while the agent runs | list it on the agent with `agents edit` |
 | a tool that lives on another daemon | list it on the agent with a `{"daemon":…}` value (above, and `diverge-daemons`) |
+| a tool that agents on other daemons will list | an image that says `scope: "template"`: no other is reached from another daemon |
 
 ## Pitfalls
 
 - A tool template alone does nothing: no tool exists until an agent declares it or lists it.
-- There is no way to keep a tool, or its `instance` data, without an agent having it (or a connect open on
-  it). Take a tool from its last agent and it is gone, with its `instance` database.
+- There is no way to keep a tool, or its `instance` data, without an agent having it. Take a tool from its
+  last agent and it is gone, with its `instance` database. Only a `scope: "template"` tool is kept by a
+  connect open on it, and such a tool has no `instance` database.
 - **A tool's MCP server must name itself.** A server with no `serverInfo.name` fails the tool's start.
 - The names an agent's prompt relies on are `<the tool server's name>_<tool>`. They do not come from the
   template's id, and not from anything you name on the daemon.
@@ -607,7 +650,8 @@ Which shape for which need:
   template's delete answers `"in_use"` until no tool is made from it.
 - `tools connect call-tool` uses the tool's own names; `agents connect call-tool` uses prefixed names.
   Mixing them gives an MCP error, not a Diverge one.
-- `tools connect` on a template nobody has answers `"not_found"`: it does not start a tool for you.
+- `tools connect` on a template nobody has answers `"not_found"`: it does not start a tool for you. So does
+  `tools connect` on a tool an agent owns (`scope: "instance"`): call that one with `agents connect`.
 - The first message to an agent with tools can fail while they are still deploying ("connection ended
   before the channel answered"). Send it again.
 - `"forbidden"` as an edit's `reason` means no single grant reaches both that template and that agent. Two
@@ -624,7 +668,8 @@ Which shape for which need:
 
 - `tools terminal`, `frontend`, `api` and the container leaves were not run live while writing this;
   behaviour is from the CLI, SDK and daemon source.
-- Giving an agent another daemon's tool was not run live between two daemons.
+- Giving an agent another daemon's tool was not run live between two daemons, and neither was a tool
+  messaging another daemon's agent over the connect held for it.
 
 ## When this task is done
 

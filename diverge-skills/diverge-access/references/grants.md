@@ -64,7 +64,7 @@ What names one exact record, per kind. The same in a role's grant and in a tool'
 | Over | `list` | `agents list` (sends what the grant reaches) |
 | Over | `edit` | `agents edit` of the agent's name, provider or mounts. **Not** needed for a patch that changes only the agent's `tools`: that is judged by an attach grant over `tools_templates` alone |
 | Over | `delete` | `agents delete` |
-| Over | `message` | `agents message` (a chat message and a structured decision alike) |
+| Over | `message` | `agents message` (a chat message and a structured decision alike). Not asked of another daemon's tool that the agent lists: the listing lets that tool message the agent (see `tools`, below) |
 | Over | `logs` | `logs` with `of.type` = `agent` |
 | Over | `download` | `agents download` |
 | Over | `upload` | `agents upload`, and a transfer landing in the agent |
@@ -104,7 +104,7 @@ record lists it). There is no `create`, `edit` or `delete` action.
 | Over | `usage` | `tools memory-usage` and `disk-usage` |
 | Over | `frontend` | `tools frontend` |
 | Over | `api` | `tools api` |
-| Over | `connect` | `tools connect …`: serving the tool's MCP exchanges to a client, **including another daemon whose agent lists this tool** |
+| Over | `connect` | `tools connect …`: serving the tool's MCP exchanges to a client, **including another daemon whose agent lists this tool**. Only a tool that is nobody's in particular (its image's `scope` is `template`) is served; an agent's own tool answers `"not_found"` whatever the grant. A tool so connected to needs no grant to message the agent the connect is held for |
 | Over | `logs` | `logs` with `of.type` = `tool` |
 | Over | `request` | being asked by `requests create`: a request reaches the tool (named by itself, by a tag, or through `"all"`) only where this grant reaches it |
 | Tagging | `tag`, `untag` | `tools tag` / `untag` |
@@ -115,6 +115,11 @@ record lists it). There is no `create`, `edit` or `delete` action.
 A tool another daemon runs, which an agent here lists, is a tool here too: `get`, `list` and `logs` reach it
 (it carries no tags, so reach it by `"any"` or `owners`). None of the other actions does anything for it
 here; its container is the other daemon's.
+
+**Listing another daemon's tool on an agent is itself a permission.** That tool may message that agent (a
+chat message or a structured decision), which starts the agent if it is down, and with `watch` it reads the
+agent's log for that run. No grant is judged for it, on this daemon or on the tool's: not `message` over the
+agent here, and no grant the tool's program declares there. Taking the tool from the agent ends it.
 
 ## tools_templates
 
@@ -170,7 +175,9 @@ Tag to tag (any template tagged `approved`, on any agent tagged `crew`):
 
 **Another daemon's tool** has no template on this daemon, so nothing here can test its tags, creator or
 dates. An attach grant reaches it only where `within` is `"any"`, or is a filter that names its template's
-id in `ids` **and nothing else**. Adding one also needs `relay` over the daemon's record:
+id in `ids` **and nothing else**. Adding one also needs `relay` over the daemon's record. Whoever holds the
+two may let that tool message the agent: see "Listing another daemon's tool on an agent is itself a
+permission" under `tools`.
 
 ```json
 {"tools_templates":{"actions":["attach","detach"],"within":{"ids":["<tool template id>"]},"agents":"any"}}
