@@ -1,5 +1,5 @@
-//! Transport keepalive on every TCP socket the daemon dials a provider
-//! on.
+//! Transport keepalive on every TCP socket the daemon holds: each it
+//! dials a provider or another daemon on, and each it accepts.
 //!
 //! A provider that vanishes without closing — a laptop asleep, a
 //! machine powered off, a cable pulled — leaves a socket that is open
@@ -13,6 +13,11 @@
 //! anything the protocol does: a connection with nothing to say for a
 //! week stays up for a week, so long as the provider is there. The
 //! provider turns the same on, on its own end.
+//!
+//! A socket the daemon accepted is the same the other way round: a
+//! client that vanished — another daemon among them, whose scopes
+//! here hold tools up — is a connection that ends, and everything
+//! open on it with it. See [`keepalive`].
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -31,6 +36,14 @@ pub const IDLE: Duration = Duration::from_secs(60);
 
 /// How long between one probe and the next, once probing.
 pub const INTERVAL: Duration = Duration::from_secs(15);
+
+/// Turn keepalive on for `stream`, at [`IDLE`] and [`INTERVAL`]. A
+/// socket that refuses the option is served without it: the option is
+/// what notices a vanished peer sooner, and its absence is no reason
+/// to refuse a connection.
+pub fn keepalive(stream: &TcpStream) {
+    let _ = SockRef::from(stream).set_tcp_keepalive(&TcpKeepalive::new().with_time(IDLE).with_interval(INTERVAL));
+}
 
 /// Dial `url` as [`connect_async`](tokio_tungstenite::connect_async)
 /// does — the TCP connection to the URL's host and port, and the
@@ -58,7 +71,7 @@ pub async fn connect(url: &str) -> Result<WebSocketStream<MaybeTlsStream<TcpStre
     let port = request.uri().port_u16().unwrap_or(if secure { 443 } else { 80 });
     let host = request.uri().host().ok_or(tungstenite::Error::Url(tungstenite::error::UrlError::NoHostName))?.to_string();
     let socket = TcpStream::connect(format!("{host}:{port}")).await.map_err(tungstenite::Error::Io)?;
-    let _ = SockRef::from(&socket).set_tcp_keepalive(&TcpKeepalive::new().with_time(IDLE).with_interval(INTERVAL));
+    keepalive(&socket);
     let stream = if secure {
         // Rule 2.
         MaybeTlsStream::Rustls(secured(socket, &host).await.map_err(|error| tungstenite::Error::Io(std::io::Error::other(error)))?)

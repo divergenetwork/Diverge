@@ -325,7 +325,9 @@ async fn there(change: &Change<'_>, template: &str, remote: &Remote) -> Result<(
 }
 
 /// Rule 6 of [`add`]: the tool listed no more, and removed where
-/// nothing else has it. A store that cannot be written leaves the
+/// nothing else has it; the agent's connect to another daemon's tool,
+/// which may have been opened before the listing failed, closed with
+/// it. A store that cannot be written leaves the
 /// listing, which the agent's next start deploys or fails on.
 async fn undo(change: &Change<'_>, template: &str, tool: ToolKey) {
     let Change { daemon, agent, .. } = change;
@@ -341,6 +343,8 @@ async fn undo(change: &Change<'_>, template: &str, tool: ToolKey) {
     let Ok(reaped) = undone else {
         return;
     };
+    // Nothing for a tool of this daemon's.
+    containers::connects::forsake(daemon, tool, agent.id).await;
     let gone = reaped.contains(&tool);
     containers::gone(daemon, reaped).await;
     if !gone {

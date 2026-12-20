@@ -8,12 +8,14 @@ use axum::extract::State;
 use axum::extract::connect_info::ConnectInfo;
 use axum::extract::ws::WebSocketUpgrade;
 use axum::response::{IntoResponse, Response};
+use axum::serve::ListenerExt as _;
 use diverge_sdk::wire::connection::Connection;
 use tokio::net::TcpListener;
 use tokio::sync::watch;
 
 use super::{Error, connection, stop_route};
 use crate::daemon::Daemon;
+use crate::providers::keepalive;
 
 /// Listen on `port`, on every interface, until `stop` says so; every
 /// WebSocket upgrade at any path but `/stop` is one [`connection`]
@@ -23,9 +25,13 @@ use crate::daemon::Daemon;
 /// idle and waits for the requests in flight; the WebSocket sessions
 /// live in detached tasks and end with the process. A port that could
 /// not be bound is [`Error::Bind`]; a listener that stopped on its
-/// own is [`Error::Serve`].
+/// own is [`Error::Serve`]. Every socket accepted has transport
+/// keepalive turned on as it is accepted — see [`keepalive`] — so a
+/// peer that vanished without a close is a connection that ends, and
+/// every scope it had open ends with it: a connect another daemon
+/// holds a tool through among them.
 pub async fn listen(port: u16, mut stop: watch::Receiver<bool>, daemon: Arc<Daemon>) -> Result<(), Error> {
-    let listener = TcpListener::bind(("0.0.0.0", port)).await.map_err(Error::Bind)?;
+    let listener = TcpListener::bind(("0.0.0.0", port)).await.map_err(Error::Bind)?.tap_io(|socket| keepalive::keepalive(socket));
     let router = Router::new()
         .route("/stop", axum::routing::post(stop_route::stop))
         .fallback(accept)

@@ -597,11 +597,19 @@ pub struct Kept {
 /// 2. **Opened again when it is lost.** The supervisor opens the
 ///    connect, waits for its end, and opens it again; an open that
 ///    fails is tried again after the pause every supervisor here
-///    takes.
+///    takes, and a connect that ended sooner than that pause after
+///    it opened is opened again only once the pause is out: a
+///    connect that cannot stay open is not dialled in a loop.
 /// 3. **For as long as the agent lists the tool.** It ends by itself
-///    when the tool's row or the agent's hold on it is gone, and is
-///    ended by [`unkeep`]: an unlisting, the agent's delete, the tool's
-///    removal, the daemon's stop.
+///    when the tool's row or the agent's hold on it is gone — and is
+///    then kept no more, its entry taken out under the lock a
+///    [`keep`] puts one in under, with the listing read there, so a
+///    listing made meanwhile finds either this supervisor going on
+///    or no entry — and is ended by [`unkeep`]: an unlisting, the
+///    agent's delete, the tool's removal, the daemon's stop.
+/// 4. **A store that cannot be read ends nothing.** The supervisor
+///    waits the pause and reads again: only the word that the agent
+///    lists the tool no more ends it.
 pub async fn keep(daemon: &Arc<Daemon>, tool: ToolKey, agent: AgentId, first: Cause) {
     let mut kept = daemon.live.kept_connects.lock().await;
     if kept.contains_key(&(tool, agent)) {
@@ -630,23 +638,39 @@ fn supervise(daemon: Arc<Daemon>, tool: ToolKey, agent: AgentId, first: Cause) -
     Box::pin(async move {
         let mut cause = first;
         loop {
-            // Rule 3.
-            let remote = {
-                let Ok(mut conn) = daemon.store.acquire().await else {
+            let remote = match listed(&daemon, tool, agent).await {
+                Ok(Some(remote)) => remote,
+                // Rule 3: read again under the lock a keep takes.
+                Ok(None) => {
+                    let mut kept = daemon.live.kept_connects.lock().await;
+                    match listed(&daemon, tool, agent).await {
+                        Ok(Some(_)) => continue,
+                        Ok(None) => {
+                            kept.remove(&(tool, agent));
+                            return;
+                        }
+                        Err(_) => {
+                            drop(kept);
+                            tokio::time::sleep(RETRY).await;
+                            continue;
+                        }
+                    }
+                }
+                // Rule 4.
+                Err(_) => {
                     tokio::time::sleep(RETRY).await;
                     continue;
-                };
-                let listed = matches!(tool_records::holds::of(&mut conn, tool, agent).await, Ok(Some(hold)) if hold.listed);
-                match tool_records::remote_by_id(&mut conn, tool).await {
-                    Ok(Some(remote)) if listed => remote,
-                    _ => return,
                 }
             };
             // Rule 2.
             match open(&daemon, &remote, agent, cause).await {
                 Ok((_, connect)) => {
                     cause = Cause::Restart;
+                    let opened = Instant::now();
                     connect.over().await;
+                    if let Some(rest) = RETRY.checked_sub(opened.elapsed()) {
+                        tokio::time::sleep(rest).await;
+                    }
                 }
                 Err(_) => tokio::time::sleep(RETRY).await,
             }
@@ -654,15 +678,39 @@ fn supervise(daemon: Arc<Daemon>, tool: ToolKey, agent: AgentId, first: Cause) -
     })
 }
 
-/// The agent has the tool no more — it lists it no more, or is deleted
-/// — or the tool is gone: its connect kept no more, and closed if it
-/// is open.
+/// The agent has the tool no more — it lists it no more, its listing
+/// failed, or it is deleted — or the tool is gone: its connect kept
+/// no more, and closed if it is open. Asked once the listing is off
+/// the record. The rules:
+///
+/// 1. **Kept no more first**, so no supervisor opens it again.
+/// 2. **Closed under its open lock.** An open of it under way is
+///    waited for: one that read the listing before it went has kept
+///    a connect, which is closed here; one that reads it after keeps
+///    none — rule 3 of [`open`]. So no connect is left open for an
+///    agent that lists the tool no more.
+/// 3. **Nothing for a tool of this daemon's**, which has no connect.
 pub async fn forsake(daemon: &Arc<Daemon>, tool: ToolKey, agent: AgentId) {
+    // Rule 1.
     unkeep(daemon, tool, agent).await;
-    if let Some((run, connect)) = open_now(daemon, tool, agent).await {
-        close(daemon, &run, &connect, End::Expected).await;
+    // Rule 2.
+    {
+        let _opening = Opening::hold(daemon, tool, agent).await;
+        if let Some((run, connect)) = open_now(daemon, tool, agent).await {
+            close(daemon, &run, &connect, End::Expected).await;
+        }
     }
     daemon.live.release_connect_hold(tool, agent).await;
+}
+
+/// The tool as the agent lists it now: `None` where the agent lists
+/// it no more, or the tool's row is gone.
+async fn listed(daemon: &Daemon, tool: ToolKey, agent: AgentId) -> Result<Option<RemoteTool>, store::Error> {
+    let mut conn = daemon.store.acquire().await?;
+    if !tool_records::holds::of(&mut conn, tool, agent).await?.is_some_and(|hold| hold.listed) {
+        return Ok(None);
+    }
+    tool_records::remote_by_id(&mut conn, tool).await
 }
 
 /// Every connect kept for the tool, kept no more: the tool's row is
