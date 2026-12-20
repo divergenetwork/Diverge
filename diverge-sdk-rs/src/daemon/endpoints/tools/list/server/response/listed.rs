@@ -47,7 +47,7 @@ pub struct Listed {
     pub owner: key::Owner,
     /// How the tool is kept running, as its image's `mode` says: lazy,
     /// run while anything holds it, or eager, held as well by any
-    /// agent that has it. See
+    /// agent that has it and any connect scope open on it. See
     /// [`Mode`]. Absent for another daemon's tool.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mode: Option<Mode>,

@@ -27,9 +27,10 @@ pub enum Cause {
     /// A message for the agent, which starts a loop. An agent's alone.
     Message,
     /// A connect scope: on an agent's and on a tool's, the
-    /// scope's opening; and, of a tool an agent is served, an exchange
+    /// scope's opening; of a tool an agent is served, an exchange
     /// run as the agent on an agent's connect scope that found the
-    /// tool down.
+    /// tool down; and, on a tool's connect scope, an exchange or a
+    /// hold that found the tool down.
     Connect,
     /// An agent's container started and its program declared the tool
     /// at its registration. A tool's alone.
@@ -51,7 +52,10 @@ pub enum Cause {
     Attachment,
     /// An eager agent, or an eager tool that is still held, was
     /// started again: after its container ended, or at the daemon's
-    /// start.
+    /// start. A lazy tool whose container ended unasked while
+    /// something held it, started again. And of another daemon's
+    /// tool, an agent's connect to it opened again: after it was
+    /// lost, or at the daemon's start.
     Restart,
     /// An eager agent was made, and its container started with it. An
     /// agent's alone.
