@@ -241,8 +241,7 @@ pub enum Command {
     #[command(subcommand)]
     Postgres(postgres::Postgres),
     /// The requests over providers: their records — added, edited,
-    /// deleted, enabled, disabled, tagged — and the identities
-    /// announced on them.
+    /// deleted, enabled, disabled, tagged.
     #[command(subcommand)]
     Providers(providers::Providers),
     /// The requests over requests: making one of accounts and tools,

@@ -39,4 +39,16 @@ impl Which {
         };
         value.map_err(Error::Json)
     }
+
+    /// The members at the top of the document that its program has
+    /// none of and reads past, where every other key it does not
+    /// have is refused: the provider's
+    /// [`RETIRED`](diverge_provider::config::RETIRED), and none of any
+    /// other document's.
+    pub fn retired(self) -> &'static [&'static str] {
+        match self {
+            Which::Provider => &diverge_provider::config::RETIRED,
+            Which::Daemon | Which::Viewer | Which::Cli => &[],
+        }
+    }
 }

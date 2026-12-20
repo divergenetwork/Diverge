@@ -45,10 +45,6 @@ pub enum Server {
     /// one setting of it.
     #[command(subcommand)]
     Images(Images),
-    /// Turn the relaying of messages on or off, or read or write the
-    /// rate it is relayed at.
-    #[command(subcommand)]
-    Messages(Messages),
     /// Turn the serving of exposures on or off, or read or write the
     /// URL or the port they are served at.
     #[command(subcommand)]
@@ -56,53 +52,6 @@ pub enum Server {
     /// Turn the provider's log on or off, or print whether it is on.
     #[command(subcommand)]
     Logging(Logging),
-    /// Turn on or off whether identities may be announced on the
-    /// provider and found there, or print whether they may.
-    #[command(subcommand)]
-    Discovery(Discovery),
-    /// Turn on or off whether the provider relays connections between
-    /// daemons, or print whether it does.
-    #[command(subcommand)]
-    Connections(Connections),
-}
-
-/// What is done to the provider's `discovery`: see
-/// [`provider`](crate::cli::provider). On, an identity connected to
-/// the provider may announce itself there and list the others that
-/// have; off, the provider answers both unsupported, and nobody is
-/// found through it. On where the setting was never written.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Subcommand)]
-pub enum Discovery {
-    /// Print whether identities may be announced and listed on the
-    /// provider: `true` or `false`.
-    Enabled,
-    /// Let identities be announced and listed on the provider.
-    /// Refused while the provider is running on the root: stop it
-    /// first.
-    Enable,
-    /// Let no identity be announced or listed on the provider.
-    /// Refused while the provider is running on the root: stop it
-    /// first.
-    Disable,
-}
-
-/// What is done to the provider's `connections`: see
-/// [`provider`](crate::cli::provider). On, the provider relays a
-/// connection between two daemons connected to it, one accepting and
-/// one connecting; off, it answers both unsupported, and no daemon
-/// reaches another through it. On where the setting was never
-/// written.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Subcommand)]
-pub enum Connections {
-    /// Print whether the provider relays connections between daemons:
-    /// `true` or `false`.
-    Enabled,
-    /// Have the provider relay connections between daemons. Refused
-    /// while the provider is running on the root: stop it first.
-    Enable,
-    /// Have the provider relay no connection between daemons. Refused
-    /// while the provider is running on the root: stop it first.
-    Disable,
 }
 
 /// What is done to the provider's `logging`: see
@@ -121,52 +70,6 @@ pub enum Logging {
     /// where it is. Refused while the provider is running on the
     /// root: stop it first.
     Disable,
-}
-
-/// What is done to the provider's `messages` section: see
-/// [`provider`](crate::cli::provider). The section there is the
-/// provider relaying direct messages between the identities
-/// connected to it, at most `messages` sends per sending identity in
-/// every `seconds`. It relays where the section was never written,
-/// at its defaults, 30 messages in every 60 seconds; turned off, it
-/// relays none.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Subcommand)]
-pub enum Messages {
-    /// Print whether the provider relays messages: `true` or `false`.
-    Enabled,
-    /// Have the provider relay messages: the section made, with its
-    /// defaults, 30 messages in every 60 seconds. Nothing changes
-    /// where it is there already. Refused while the provider is
-    /// running on the root: stop it first.
-    Enable,
-    /// Have the provider relay no messages: the section turned off,
-    /// and its rate with it. Refused while the provider is running on the
-    /// root: stop it first.
-    Disable,
-    /// Read or write the most sends one identity makes in one window,
-    /// `messages.messages`.
-    #[command(subcommand)]
-    Messages(Rate),
-    /// Read or write how long one window is, in seconds,
-    /// `messages.seconds`.
-    #[command(subcommand)]
-    Seconds(Rate),
-}
-
-/// What is done to one of the two numbers of the rate.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Subcommand)]
-pub enum Rate {
-    /// Print the number, or `null` where the section is absent: no
-    /// message is relayed, and no rate is in effect.
-    Get,
-    /// Write the number. Refused where the section is absent —
-    /// enable it first — and while the provider is running on the
-    /// root.
-    Set {
-        /// The number: `1` or more.
-        #[arg(value_name = "NUMBER")]
-        value: std::num::NonZeroU32,
-    },
 }
 
 /// What is done to the provider's `expose` section: see
