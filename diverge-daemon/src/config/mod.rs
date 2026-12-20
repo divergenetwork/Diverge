@@ -12,7 +12,10 @@
 //! - [`Config`] is the document; [`Postgres`] its `postgres`, which
 //!   says which database the daemon runs on and, for its own, what
 //!   the cluster is given — handed to `diverge-postgres` as arguments
-//!   when the daemon starts it, which reads no document. A key the
+//!   when the daemon starts it, which reads no document;
+//!   [`Connections`] its `connections`, which says how many
+//!   connections the daemon keeps to one peer and how much one
+//!   carries before it counts as full. A key the
 //!   document does not have is refused, so a misspelled setting is
 //!   refused rather than ignored.
 //!
@@ -28,6 +31,13 @@
 //!   kind: local
 //!   max_connections: 8192
 //! idle_seconds: 10
+//! connections:
+//!   min: 1
+//!   max: 128
+//!   frames_in: 128
+//!   frames_out: 128
+//!   bytes_in: 125000
+//!   bytes_out: 125000
 //! ```
 //!
 //! [`Error`] is why the root or the file could not be used.
@@ -36,12 +46,14 @@
 //! through this module and not through the file it lives in.
 
 mod config;
+mod connections;
 mod error;
 mod load;
 mod postgres;
 mod root;
 
 pub use config::*;
+pub use connections::*;
 pub use error::*;
 pub use load::*;
 pub use postgres::*;

@@ -4,7 +4,7 @@ use diverge_sdk::daemon::DEFAULT_PORT;
 use diverge_sdk::shared::Identity;
 use serde::{Deserialize, Serialize};
 
-use super::Postgres;
+use super::{Connections, Postgres};
 
 /// The whole of `daemon.yaml`: what the daemon is told.
 ///
@@ -47,11 +47,16 @@ pub struct Config {
     /// record stays, and the next use starts the container again.
     /// Absent means ten.
     pub idle_seconds: u64,
+    /// How many connections the daemon keeps to one peer, and how
+    /// much one of them carries before it counts as full: see
+    /// [`Connections`]. Absent means its defaults.
+    pub connections: Connections,
 }
 
 /// What a daemon runs on before it has written a line of
 /// configuration: the port one above the provider's, no identity, no
-/// administrator, a Postgres of its own, and ten seconds of idleness.
+/// administrator, a Postgres of its own, ten seconds of idleness, and
+/// the connections' defaults.
 impl Default for Config {
     fn default() -> Self {
         Config {
@@ -60,6 +65,7 @@ impl Default for Config {
             admins: Vec::new(),
             postgres: Postgres::default(),
             idle_seconds: 10,
+            connections: Connections::default(),
         }
     }
 }
