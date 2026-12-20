@@ -116,15 +116,14 @@ const agentId = (agent: daemon.key.Agent | daemon.reference.Agent) => ("template
 
 /**
  * Whose a tool is, as one string: the agent, `template`, or the other
- * daemon — its ID, each daemon of the way beyond it after a `.`, and
- * the agent the tool is for there, nothing where it is nobody's in
- * particular. A route absent is the empty one it is.
+ * daemon — its ID, and each daemon of the way beyond it after a `.`.
+ * A route absent is the empty one it is.
  */
 export function ownerId(owner: Owner): string {
   if (owner === "template") return "template";
   if ("agent" in owner) return `agent:${agentId(owner.agent)}`;
-  const { daemon, route, agent } = owner.daemon;
-  return `daemon:${[daemon, ...(route ?? [])].join(".")}:${agent === undefined ? "" : agentId(agent)}`;
+  const { daemon, route } = owner.daemon;
+  return `daemon:${[daemon, ...(route ?? [])].join(".")}`;
 }
 
 /** Whether the tool is another daemon's: one that daemon runs, held here over its connect. */

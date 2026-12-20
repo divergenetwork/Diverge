@@ -125,8 +125,8 @@ export const outbox = {
         // Rule 3.
         if (answer === "forbidden") return fail(key, held, "this account may not message the agent");
         if (answer === "no_chat") return fail(key, held, "this agent does not take messages");
-        // Never the answer to an unwatched chat message; said plainly if one comes.
-        if (answer === "no_structured_decisions" || answer === "dropped" || "item" in answer) {
+        // Never the answer to an unwatched chat message that names no account; said plainly if one comes.
+        if (answer === "no_structured_decisions" || answer === "dropped" || answer === "not_connected" || "item" in answer) {
           return fail(key, held, "the daemon answered what a chat message is never answered");
         }
         if ("unsupported_modalities" in answer) {

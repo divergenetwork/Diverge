@@ -1,17 +1,7 @@
 // Which entity on a board a link names.
 
-import type { daemon } from "@diverge/sdk";
 import type { Link } from "../lib/links";
 import { away, type Subject } from "./model";
-
-type Agent = daemon.reference.Agent;
-
-/** Whether two agents are named the same way and are one: by name, or by template and index. */
-function sameAgent(a: Agent | undefined, b: Agent | undefined): boolean {
-  if (a === undefined || b === undefined) return a === b;
-  if ("name" in a) return "name" in b && a.name === b.name;
-  return "template" in b && a.template === b.template && a.index === b.index;
-}
 
 /** Whether two ways beyond a daemon are one: the same daemons in the same order, an absent one the empty one it is. */
 const sameRoute = (a: string[] | undefined, b: string[] | undefined) => (a ?? []).length === (b ?? []).length && (a ?? []).every((id, i) => id === (b ?? [])[i]);
@@ -30,8 +20,8 @@ const sameRoute = (a: string[] | undefined, b: string[] | undefined) => (a ?? []
  *    owner: the agent the link names, or nobody in particular where it
  *    names none. Another daemon's tool is never it.
  * 4. Another daemon's tool (`remote_tool`) is the one of its template
- *    whose owner is that daemon: the same daemon, the same way beyond
- *    it, and the same agent there, named the same way, or none.
+ *    whose owner is that daemon: the same daemon, and the same way
+ *    beyond it.
  */
 export function names(target: Link["target"], subject: Subject): boolean {
   switch (target.type) {
@@ -53,7 +43,7 @@ export function names(target: Link["target"], subject: Subject): boolean {
     case "remote_tool": {
       if (subject.type !== "tool" || subject.template !== target.template || !away(subject.owner)) return false;
       const remote = subject.owner.daemon;
-      return remote.daemon === target.remote.daemon && sameRoute(remote.route, target.remote.route) && sameAgent(remote.agent, target.remote.agent);
+      return remote.daemon === target.remote.daemon && sameRoute(remote.route, target.remote.route);
     }
   }
 }

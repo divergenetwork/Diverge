@@ -62,8 +62,8 @@ is named, so the two can be checked against each other.
   owner the event names.
 
 - **Who is shown.** Every account, agent, tool (listed by `tools
-  list`; another daemon's tool that an agent here has, held over that
-  daemon's connect, is one of them), volume,
+  list`; another daemon's tool that an agent here has, reached over
+  a connect of that agent's own, is one of them), volume,
   provider (the record the daemon keeps of a provider it works with,
   listed by `providers list`) and daemon (the record the daemon
   keeps of one account of ours on another daemon, listed by `daemons
@@ -102,7 +102,7 @@ is named, so the two can be checked against each other.
   | Kind | Bright when |
   |---|---|
   | Agent, tool | its container is deployed |
-  | Another daemon's tool | the daemon holds that daemon's connect on it |
+  | Another daemon's tool | the daemon holds a connect to it for an agent here |
   | Account | it is connected |
   | Volume | an agent or tool it is mounted into is deployed |
   | Provider | the daemon holds a connection to it that it uses (`connected`; not one at a different version) |
@@ -370,8 +370,8 @@ The keys are not printed.
   nobody's in particular (`diverge://tools/<template>/<tab>`), or by
   its template and the agent it is for
   (`diverge://tools/<template>/<agent template>/<agent index>/<tab>`);
-  another daemon's tool by its template, the daemon and, where it is
-  an agent's there, that agent
+  another daemon's tool by its template, the daemon and each daemon
+  of the way beyond it
   (`diverge://remote-tools/<template>/<daemon>/…/logs`). The tabs are
   `logs`, `filesystem`, `console` and `frontend`.
 - It works written bare or as a Markdown link, `[words](diverge://…)`.
