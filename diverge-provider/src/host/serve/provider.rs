@@ -14,6 +14,7 @@ use diverge_sdk::wire::connection::Connection;
 use diverge_sdk::wire::handshake::{self, Handshook};
 use crate::protocol::directory::Directory;
 use crate::protocol::exposures::Exposures;
+use crate::protocol::generations::{Ended, Generations, Member};
 use crate::protocol::changes::Changes;
 use crate::protocol::handle::handle;
 use diverge_sdk::provider::endpoints::info::server::response::Capabilities;
@@ -32,7 +33,7 @@ use crate::host::image_manager::{ImageManager, Store};
 use crate::host::image_registry::ImageRegistry;
 use crate::host::registry_client::RegistryClient;
 use crate::host::tools::podman;
-use crate::host::authenticator::{Holding, ProviderAuthenticator};
+use crate::host::authenticator::ProviderAuthenticator;
 use crate::host::volume_manager::{self, Scratch, VolumeManager};
 use crate::host::Limit;
 use crate::log::Log;
@@ -59,6 +60,9 @@ pub struct Provider {
     images: Arc<ImageManager>,
     /// The running containers, one map for the provider.
     directory: Arc<Directory>,
+    /// Every connection being served, by its identity, and the
+    /// generation each stated: one record for the provider.
+    generations: Arc<Generations>,
     /// Every path exposed through the provider, one map for the
     /// provider: `None` on a provider with no `expose` section,
     /// which exposes nothing.
@@ -204,6 +208,7 @@ impl Provider {
             volumes,
             images,
             directory: Arc::new(Directory::new()),
+            generations: Arc::new(Generations::default()),
             exposures,
             exposing,
             volume_changes: Arc::new(Changes::new()),
@@ -217,38 +222,41 @@ impl Provider {
 
     /// A connection a peer dialled: its handshake as the connectee —
     /// see [`authenticator`](crate::host::authenticator) — and then the
-    /// connection served under the peer's identity, which it holds for
-    /// as long as it lasts, replacing any connection that held it. A
+    /// connection served under the peer's identity for as long as it
+    /// lasts, beside every other connection of that identity. A
     /// handshake that fails closes the connection with nothing sent.
     pub async fn accept(&self, connection: Connection, address: IpAddr) {
         // Said before the handshake, so that one that never ends is a
         // line with nothing after it, and not no line at all.
         self.log.say(format!("{address} dialled in"));
         match handshake::accept(connection, &self.authenticator.admitting(), address).await {
-            Ok(Handshook { connection, peer }) => {
-                let holding = self.authenticator.hold(&peer).await;
-                self.held(connection, peer, holding, address, None).await
-            }
+            Ok(Handshook { connection, peer }) => self.connected(connection, peer, address, None).await,
             Err(error) => self.log.say(format!("{address} dialled in, and its handshake was not taken: {error}")),
         }
     }
 
-    /// A connection past its handshake, under `peer`, whose identity
-    /// `holding` holds: the connection served until it ends or a newer
-    /// connection replaces it, and the identity let go. `address` is the socket's other end, and `dialled` the
-    /// address this provider dialled it at, when it did: what the
-    /// provider's log says of the connection, and nothing else.
-    pub async fn held(&self, connection: Connection, peer: Identity, holding: Holding, address: IpAddr, dialled: Option<String>) {
+    /// A connection past its handshake, under `peer`: the connection
+    /// joined to the identity's others, served until it ends — by
+    /// itself, by the provider's stop, or by the generations of its
+    /// identity, see [`Generations`] — and taken out of them. `address`
+    /// is the socket's other end, and `dialled` the address this
+    /// provider dialled it at, when it did: what the provider's log
+    /// says of the connection, and nothing else.
+    pub async fn connected(&self, connection: Connection, peer: Identity, address: IpAddr, dialled: Option<String>) {
         let how = match &dialled {
             Some(target) => format!("dialled at {target}"),
             None => "dialled in".to_string(),
         };
         self.log.say(format!("{address} {how}, and its handshake was taken as {} {}", peer.issuer, peer.subject));
         let began = tokio::time::Instant::now();
-        if self.connection(connection, Arc::new(peer.clone()), &holding, address).await {
-            self.log.say(format!("{address} {} {} was replaced by a newer connection", peer.issuer, peer.subject));
+        let member = self.generations.join(&peer).await;
+        let ended = self.connection(connection, Arc::new(peer.clone()), &member, address).await;
+        self.generations.leave(&member).await;
+        match ended {
+            Some(Ended::Superseded) => self.log.say(format!("{address} {} {} was ended for a connection of a newer generation", peer.issuer, peer.subject)),
+            Some(Ended::Stale) => self.log.say(format!("{address} {} {} was ended for stating a stale generation", peer.issuer, peer.subject)),
+            None => {}
         }
-        self.authenticator.release(&holding).await;
         self.log.say(format!("{address} {} {} disconnected after {}s", peer.issuer, peer.subject, began.elapsed().as_secs()));
     }
 
@@ -274,12 +282,13 @@ impl Provider {
     /// provider is dropped after it, so nothing a scope would have
     /// torn down outlives the stop.
     ///
-    /// # A newer connection replaces it
+    /// # Its identity's generations end it
     ///
-    /// `holding` turning replaced ends it as the stop does: the
-    /// `handle` in flight is dropped. Whether that is how it ended is
-    /// the answer.
-    async fn connection(&self, connection: Connection, client_identity: Arc<Identity>, holding: &Holding, address: IpAddr) -> bool {
+    /// `member` told to end — a connection of its identity stated a
+    /// newer generation, or it stated a stale one itself — ends it as
+    /// the stop does: the `handle` in flight is dropped. Whether that
+    /// is how it ended, and why, is the answer.
+    async fn connection(&self, connection: Connection, client_identity: Arc<Identity>, member: &Member, address: IpAddr) -> Option<Ended> {
         let session = Session::new(connection, diverge_sdk::provider::endpoints::cancels);
         let mut stop = self.stop.subscribe();
         let serving = pin!(handle(
@@ -295,18 +304,20 @@ impl Provider {
             Arc::clone(&self.volume_changes),
             Arc::clone(&self.image_changes),
             self.exposures.clone(),
+            Arc::clone(&self.generations),
+            member.clone(),
             Arc::clone(&self.capabilities),
             Arc::clone(&self.log),
         ));
         let stopping = pin!(async move {
             let _ = stop.wait_for(|stopped| *stopped).await;
         });
-        let replaced = pin!(holding.replaced());
+        let ended = pin!(member.ended());
         // The `handle` in flight is dropped as this returns, when the
-        // stop or a newer connection won the race.
-        match future::select(serving, future::select(stopping, replaced)).await {
-            Either::Left(_) | Either::Right((Either::Left(_), _)) => false,
-            Either::Right((Either::Right(_), _)) => true,
+        // stop or the generations won the race.
+        match future::select(serving, future::select(stopping, ended)).await {
+            Either::Left(_) | Either::Right((Either::Left(_), _)) => None,
+            Either::Right((Either::Right((ended, _)), _)) => Some(ended),
         }
     }
 }

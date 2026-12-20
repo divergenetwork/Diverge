@@ -137,6 +137,11 @@
 //! being the provider's, since this crate serves no HTTP. [`changes`] is the
 //! third, twice over: the word that a caller's volume, or image,
 //! changed, which the listings open on any connection hear.
+//! [`generations`] is the fourth: every connection being served, by
+//! its identity, and the generation each stated — an identity is
+//! served over any number of connections at once, and a
+//! [`generation`](diverge_sdk::provider::endpoints::generation)
+//! stated on one is what ends those of a generation before.
 //!
 //! Nothing implements any of them, and all are consumed:
 //! [`volume_manager`] and [`volume`] by the eleven
@@ -198,6 +203,7 @@ pub mod deployment;
 pub mod directory;
 pub mod endpoints;
 pub mod exposures;
+pub mod generations;
 pub mod handle;
 pub mod hold;
 pub mod holders;

@@ -12,6 +12,7 @@ use super::capacity_reporter::CapacityReporter;
 use super::container_deployer::ContainerDeployer;
 use super::directory::Directory;
 use super::exposures::Exposures;
+use super::generations::{Generations, Member};
 use super::singles::Singles;
 use super::changes::Changes;
 use super::image_manager::ImageManager;
@@ -59,7 +60,19 @@ use diverge_sdk::shared::error::Error;
 /// provider that exposes and `None` on one that does not, which an
 /// `expose::run` on this connection enters, an `expose::url` reads the
 /// caller's base URL from, and the provider's own listener finds every
-/// exposure in.
+/// exposure in; and the [`Generations`], one per provider, with the
+/// [`Member`] that is this connection's place in them — joined by
+/// whoever calls this, before, and left by it after.
+///
+/// # A generation is stated where it is read
+///
+/// A [`generation`](diverge_sdk::provider::endpoints::generation)
+/// request is judged in the arm that reads it, and only its answer is
+/// a task: so every connection a greater generation ends is told
+/// before this connection's next request is read, whether or not the
+/// client waited for the answer. Being told is not being ended: a
+/// connection ends when whoever serves it stops — see
+/// [`Member::ended`] — and this serves its own until then.
 ///
 /// # One open at a time
 ///
@@ -93,6 +106,8 @@ pub async fn handle<D, V, M, O, C>(
     volume_changes: Arc<Changes>,
     image_changes: Arc<Changes>,
     exposures: Option<Arc<Exposures>>,
+    generations: Arc<Generations>,
+    member: Member,
     capabilities: Arc<Capabilities>,
     log: Arc<Log>,
 ) -> Result<(), HandleError>
@@ -406,6 +421,15 @@ where
                 let reporter = Arc::clone(&capacity);
                 scopes.spawn(async move {
                     endpoints::capacity::handle(scope, &identity, &*reporter).await;
+                });
+            }
+            ClientRequest::Generation(frame) => {
+                // Judged here, and not in the task: see "A generation
+                // is stated where it is read" above.
+                let stated = generations.state(&member, frame.generation).await;
+                let member = member.clone();
+                scopes.spawn(async move {
+                    endpoints::generation::handle(scope, stated, member).await;
                 });
             }
             ClientRequest::ExposeUrl(_) => {

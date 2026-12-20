@@ -7,9 +7,11 @@
 //! this module owns both ends of the socket. [`listen`] accepts a
 //! WebSocket upgrade at any path on the configured port, on every
 //! interface, and each upgrade is one connection whose mutual
-//! handshake the provider answers as the connectee — one connection
-//! per identity, [`Peers`](crate::host::authenticator::Peers), a
-//! second being refused in the handshake; [`dial`] connects
+//! handshake the provider answers as the connectee — an identity
+//! served over as many connections as it makes, each by itself,
+//! and those of a generation before ended when it states a newer:
+//! [`Generations`](crate::protocol::generations::Generations);
+//! [`dial`] connects
 //! to one peer of `outgoing`, makes the handshake as the connector from
 //! the peer's issuer, serves the connection for as long as it lasts,
 //! and dials

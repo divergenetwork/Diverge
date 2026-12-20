@@ -7,6 +7,7 @@
 pub mod capacity;
 pub mod containers;
 pub mod expose;
+pub mod generation;
 pub mod images;
 pub mod info;
 pub mod volumes;
