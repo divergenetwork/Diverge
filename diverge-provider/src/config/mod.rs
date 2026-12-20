@@ -10,7 +10,7 @@
 //!   extension is looked for — see [`load`].
 //! - [`Config`] is the document: its own `identity`, the `incoming`
 //!   identities, and its sections [`outgoing`], [`podman`],
-//!   [`containers`], [`volumes`], [`images`], [`messages`] and
+//!   [`containers`], [`volumes`], [`images`] and
 //!   [`expose`]. A
 //!   section that is absent is its defaults; a key the document does
 //!   not have is refused, so a misspelled setting is refused rather
@@ -90,7 +90,6 @@ pub mod outgoing;
 pub mod containers;
 pub mod expose;
 pub mod images;
-pub mod messages;
 pub mod podman;
 pub mod volumes;
 

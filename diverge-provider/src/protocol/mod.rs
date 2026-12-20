@@ -130,15 +130,11 @@
 //! by id, shared across connections — because a FUSE serve names a
 //! container its runner may have started on another socket, and has
 //! to find the connection to its proxy.
-//! [`acceptors`] is its twin for daemons: every daemon accepting
-//! connections through the provider, by identity, which a
-//! `daemons::connect` on any connection finds. [`exposures`] is
+//! [`exposures`] is
 //! another: every path exposed through the provider, by its
 //! identity's base URL, which an `expose::run` on any connection
 //! enters and the provider's own listener finds — the listener
-//! being the provider's, since this crate serves no HTTP. [`listables`] is
-//! one more: every connected identity that holds a `daemons::announce`
-//! open, which a `daemons::list` on any connection lists. [`changes`] is the
+//! being the provider's, since this crate serves no HTTP. [`changes`] is the
 //! third, twice over: the word that a caller's volume, or image,
 //! changed, which the listings open on any connection hear.
 //!
@@ -192,7 +188,6 @@
 //! connection ends. One call per connection is the whole of a
 //! provider's loop.
 
-pub mod acceptors;
 pub mod caller;
 pub mod capacity_reporter;
 pub mod changes;
@@ -201,7 +196,6 @@ pub mod container_deployer;
 pub mod context;
 pub mod deployment;
 pub mod directory;
-pub mod listables;
 pub mod endpoints;
 pub mod exposures;
 pub mod handle;
@@ -211,7 +205,6 @@ pub mod image_info;
 pub mod image_manager;
 pub mod image_source;
 pub mod keepalive;
-pub mod mailboxes;
 pub mod mount;
 pub mod oci_store;
 pub mod progress;

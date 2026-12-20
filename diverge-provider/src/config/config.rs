@@ -9,7 +9,6 @@ use super::outgoing::Outgoing;
 use super::containers::Containers;
 use super::expose::Expose;
 use super::images::Images;
-use super::messages::Messages;
 use super::podman::Podman;
 use super::volumes::Volumes;
 
@@ -17,8 +16,8 @@ use super::volumes::Volumes;
 ///
 /// An absent file is this type's [`Default`], and the provider runs
 /// on it: the proxy's own port, no identity of its own, no peer
-/// admitted, no peer dialled, no containers, no volume, no Store, no
-/// messages, no exposing — and so no podman. Every section may be absent, meaning
+/// admitted, no peer dialled, no containers, no volume, no Store,
+/// no exposing — and so no podman. Every section may be absent, meaning
 /// what its doc says. An unknown key is an error, so a misspelled
 /// setting is refused rather than ignored.
 ///
@@ -80,32 +79,6 @@ pub struct Config {
     /// a caller but one a registry the provider uses serves.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub images: Option<Images>,
-    /// The rate the provider relays direct messages at, between the
-    /// identities connected to it. The rules:
-    ///
-    /// 1. **Absent means the default rate.** A document that never
-    ///    names the member relays at [`Messages::default`]: relaying
-    ///    is on unless it is turned off.
-    /// 2. **`null` means none.** The member written `null` is a
-    ///    provider that relays no messages: a `daemons::listen` and a
-    ///    `daemons::message` are each answered unsupported.
-    /// 3. **Always written.** The member is written out whatever it
-    ///    is, `null` among it, so that a document rewritten whole
-    ///    keeps relaying off where it was turned off: left out, it
-    ///    would read back as rule 1.
-    #[serde(default = "messages")]
-    pub messages: Option<Messages>,
-    /// Whether an identity may be announced on the provider and found
-    /// there: `daemons::announce` and `daemons::list`. Absent means
-    /// `true`. `false`, each of the two is answered unsupported.
-    #[serde(default = "enabled")]
-    pub discovery: bool,
-    /// Whether the provider relays daemon connections between the
-    /// identities connected to it: `daemons::accept` and
-    /// `daemons::connect`. Absent means `true`. `false`, each of the
-    /// two is answered unsupported.
-    #[serde(default = "enabled")]
-    pub connections: bool,
     /// Where the provider serves exposures: the URL that reaches it,
     /// and the port it listens on for them. Absent means it exposes
     /// nothing: an `expose::url` and an `expose::run` are each
@@ -124,9 +97,8 @@ pub struct Config {
 /// What a provider runs on before it has written a line of
 /// configuration: the proxy's port, no identity, nobody admitted,
 /// nobody dialled, the [`Podman`] defaults — which nothing reads —
-/// no containers, no volume, no Store, no exposing; and, each on
-/// until it is turned off, messages at the default rate, discovery
-/// and connections.
+/// no containers, no volume, no Store, no exposing; and its log
+/// kept.
 impl Default for Config {
     fn default() -> Self {
         Config {
@@ -138,9 +110,6 @@ impl Default for Config {
             containers: None,
             volumes: None,
             images: None,
-            messages: messages(),
-            discovery: enabled(),
-            connections: enabled(),
             expose: None,
             logging: logging(),
         }
@@ -155,7 +124,7 @@ impl Config {
     /// - an `images` section: podman builds an image into the Store,
     ///   and reads a file out of one for an `images::read`;
     /// - neither: no podman. Nothing the provider then does — its
-    ///   volumes, its FUSE serves, its messages, its daemons, its
+    ///   volumes, its FUSE serves, its
     ///   exposures — runs
     ///   it, the `podman` section is not read, and the host needs no
     ///   podman installed.
@@ -168,18 +137,6 @@ impl Config {
 /// What `logging` takes when the document leaves it out: `true`.
 fn logging() -> bool {
     true
-}
-
-/// What `discovery` and `connections` each take when the document
-/// leaves it out: `true`.
-fn enabled() -> bool {
-    true
-}
-
-/// What `messages` takes when the document leaves it out: relaying,
-/// at the default rate.
-fn messages() -> Option<Messages> {
-    Some(Messages::default())
 }
 
 fn proxy_port() -> u16 {

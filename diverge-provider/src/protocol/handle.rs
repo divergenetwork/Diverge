@@ -8,13 +8,10 @@ use std::sync::Arc;
 use futures_util::StreamExt as _;
 
 use diverge_sdk::provider::endpoints::info::server::response::Capabilities;
-use super::acceptors::Acceptors;
 use super::capacity_reporter::CapacityReporter;
 use super::container_deployer::ContainerDeployer;
 use super::directory::Directory;
 use super::exposures::Exposures;
-use super::listables::Listables;
-use super::mailboxes::Mailboxes;
 use super::singles::Singles;
 use super::changes::Changes;
 use super::image_manager::ImageManager;
@@ -43,13 +40,9 @@ use diverge_sdk::shared::error::Error;
 /// `client_identity` is the other end's [`Identity`], as the
 /// connection's handshake verified it — made before the session, in
 /// the host's accept or dial — and every handler receives it. `address`
-/// is the peer the socket came from: it rides the announcement of a
-/// daemon connection to its acceptor, and is the `ip` a
-/// `daemons::announce` on this connection is listed with. It is a
-/// signal rather than an identity. `dialled` is the address the
-/// provider dialled this connection at — as its configuration writes
-/// it — and absent on a connection the peer dialled: the `address` an
-/// announce on this connection is listed with.
+/// is the peer the socket came from: what the provider's log names
+/// the connection by. It is a
+/// signal rather than an identity.
 ///
 /// The rest are what the provider supplies, shared because scopes run
 /// concurrently and the traits — returning `impl Future` — cannot be
@@ -62,14 +55,7 @@ use diverge_sdk::shared::error::Error;
 /// through which a FUSE serve or a transfer on this connection finds a run
 /// on any other of the same caller's; the two [`Changes`], one for
 /// volumes and one for images, through which a listing on this
-/// connection hears of a change made on any other; and the
-/// [`Acceptors`], one per provider likewise, through which a daemon
-/// connecting on this connection finds one accepting on any other; and
-/// the [`Listables`], one per provider likewise, which a
-/// `daemons::announce` on this connection enters and a `daemons::list`
-/// on this connection lists; and the [`Mailboxes`], one per provider
-/// likewise, through which a `daemons::message` on this connection reaches a
-/// `daemons::listen` on any other; and the [`Exposures`], one per
+/// connection hears of a change made on any other; and the [`Exposures`], one per
 /// provider that exposes and `None` on one that does not, which an
 /// `expose::run` on this connection enters, an `expose::url` reads the
 /// caller's base URL from, and the provider's own listener finds every
@@ -77,7 +63,7 @@ use diverge_sdk::shared::error::Error;
 ///
 /// # One open at a time
 ///
-/// Seven scopes are held at most one of each per connection — see
+/// Two scopes are held at most one of each per connection — see
 /// [the endpoints](diverge_sdk::provider::endpoints#one-open-at-a-time)
 /// — and this is where they are claimed: the connection's own
 /// [`Singles`], made here and never shared, claimed in the arm that
@@ -98,7 +84,6 @@ pub async fn handle<D, V, M, O, C>(
     mut session: Session,
     client_identity: Arc<Identity>,
     address: IpAddr,
-    dialled: Option<String>,
     deployer: Arc<D>,
     volume_manager: Arc<V>,
     image_manager: Arc<M>,
@@ -107,9 +92,6 @@ pub async fn handle<D, V, M, O, C>(
     directory: Arc<Directory>,
     volume_changes: Arc<Changes>,
     image_changes: Arc<Changes>,
-    acceptors: Arc<Acceptors>,
-    listables: Arc<Listables>,
-    mailboxes: Arc<Mailboxes>,
     exposures: Option<Arc<Exposures>>,
     capabilities: Arc<Capabilities>,
     log: Arc<Log>,
@@ -133,7 +115,7 @@ where
     // same teardown below, which is why this is a variable rather than
     // two exits.
     let mut outcome = Ok(());
-    // This connection's seven slots, and only its: see "One open at a
+    // This connection's two slots, and only its: see "One open at a
     // time" above.
     let singles = Singles::default();
 
@@ -424,110 +406,6 @@ where
                 let reporter = Arc::clone(&capacity);
                 scopes.spawn(async move {
                     endpoints::capacity::handle(scope, &identity, &*reporter).await;
-                });
-            }
-            ClientRequest::DaemonsAccept(_) => {
-                // The capability first: a provider that relays no
-                // daemon connections registers no acceptor.
-                if capabilities.connections.is_none() {
-                    scopes.spawn(endpoints::daemons::accept::unsupported(scope));
-                    continue;
-                }
-                let scope = match singles.daemons_accept.claim(scope) {
-                    Ok(single) => single,
-                    Err(scope) => {
-                        scopes.spawn(endpoints::daemons::accept::refuse(scope));
-                        continue;
-                    }
-                };
-                let identity = Arc::clone(&client_identity);
-                let acceptors = Arc::clone(&acceptors);
-                scopes.spawn(async move {
-                    endpoints::daemons::accept::handle(scope, &identity, acceptors).await;
-                });
-            }
-            ClientRequest::DaemonsConnect(frame) => {
-                if capabilities.connections.is_none() {
-                    scopes.spawn(endpoints::daemons::connect::unsupported(scope));
-                    continue;
-                }
-                let identity = Arc::clone(&client_identity);
-                let acceptors = Arc::clone(&acceptors);
-                scopes.spawn(async move {
-                    endpoints::daemons::connect::handle(scope, frame, &identity, address, acceptors).await;
-                });
-            }
-            ClientRequest::DaemonsList(_) => {
-                // The capability first: a provider that lists no
-                // identities reads no listables.
-                if capabilities.discovery.is_none() {
-                    scopes.spawn(endpoints::daemons::list::unsupported(scope));
-                    continue;
-                }
-                let scope = match singles.daemons_list.claim(scope) {
-                    Ok(single) => single,
-                    Err(scope) => {
-                        scopes.spawn(endpoints::daemons::list::refuse(scope));
-                        continue;
-                    }
-                };
-                let listables = Arc::clone(&listables);
-                scopes.spawn(async move {
-                    endpoints::daemons::list::handle(scope, listables).await;
-                });
-            }
-            ClientRequest::DaemonsListen(_) => {
-                let scope = match singles.daemons_listen.claim(scope) {
-                    Ok(single) => single,
-                    Err(scope) => {
-                        scopes.spawn(endpoints::daemons::listen::refuse(scope));
-                        continue;
-                    }
-                };
-                let identity = Arc::clone(&client_identity);
-                let mailboxes = Arc::clone(&mailboxes);
-                let capabilities = Arc::clone(&capabilities);
-                scopes.spawn(async move {
-                    endpoints::daemons::listen::handle(scope, &identity, mailboxes, &capabilities).await;
-                });
-            }
-            ClientRequest::DaemonsMessage(frame) => {
-                let scope = match singles.daemons_message.claim(scope) {
-                    Ok(single) => single,
-                    Err(scope) => {
-                        scopes.spawn(endpoints::daemons::message::refuse(scope));
-                        continue;
-                    }
-                };
-                // The body kept as a slice of the payload it arrived
-                // in, so the message waits without a copy.
-                let body = payload.slice_ref(frame.body);
-                let to = frame.to;
-                let identity = Arc::clone(&client_identity);
-                let mailboxes = Arc::clone(&mailboxes);
-                let capabilities = Arc::clone(&capabilities);
-                scopes.spawn(async move {
-                    endpoints::daemons::message::handle(scope, &identity, to, body, mailboxes, &capabilities).await;
-                });
-            }
-            ClientRequest::DaemonsAnnounce(frame) => {
-                if capabilities.discovery.is_none() {
-                    scopes.spawn(endpoints::daemons::announce::unsupported(scope));
-                    continue;
-                }
-                let scope = match singles.daemons_announce.claim(scope) {
-                    Ok(single) => single,
-                    Err(scope) => {
-                        scopes.spawn(endpoints::daemons::announce::refuse(scope));
-                        continue;
-                    }
-                };
-                let identity = Arc::clone(&client_identity);
-                let dialled = dialled.clone();
-                let mailboxes = Arc::clone(&mailboxes);
-                let listables = Arc::clone(&listables);
-                scopes.spawn(async move {
-                    endpoints::daemons::announce::handle(scope, frame, &identity, address, dialled, mailboxes, listables).await;
                 });
             }
             ClientRequest::ExposeUrl(_) => {

@@ -12,11 +12,8 @@ use tokio::sync::watch;
 use diverge_sdk::shared::Identity;
 use diverge_sdk::wire::connection::Connection;
 use diverge_sdk::wire::handshake::{self, Handshook};
-use crate::protocol::acceptors::Acceptors;
 use crate::protocol::directory::Directory;
 use crate::protocol::exposures::Exposures;
-use crate::protocol::listables::Listables;
-use crate::protocol::mailboxes::Mailboxes;
 use crate::protocol::changes::Changes;
 use crate::protocol::handle::handle;
 use diverge_sdk::provider::endpoints::info::server::response::Capabilities;
@@ -42,9 +39,9 @@ use crate::log::Log;
 
 /// The provider's pieces, built once and shared by every connection:
 /// the protocol takes each behind an `Arc`, and the directory of running
-/// containers and the acceptors of daemon connections are one per
+/// containers is one per
 /// provider by the protocol's own rule, since a connector on one
-/// connection names a container run, or a daemon accepting, on
+/// connection names a container run on
 /// another.
 #[derive(Debug)]
 pub struct Provider {
@@ -62,15 +59,6 @@ pub struct Provider {
     images: Arc<ImageManager>,
     /// The running containers, one map for the provider.
     directory: Arc<Directory>,
-    /// The daemons accepting connections from other daemons, one map
-    /// for the provider.
-    acceptors: Arc<Acceptors>,
-    /// The connected identities that hold a `daemons::announce` open,
-    /// one set for the provider.
-    listables: Arc<Listables>,
-    /// The identities listening for messages, what waits for each, and
-    /// every sender's window, one for the provider.
-    mailboxes: Arc<Mailboxes>,
     /// Every path exposed through the provider, one map for the
     /// provider: `None` on a provider with no `expose` section,
     /// which exposes nothing.
@@ -210,16 +198,12 @@ impl Provider {
         let client = Arc::new(RegistryClient::new(&registries).map_err(Error::RegistryClient)?);
         let images = Arc::new(ImageManager::new(store, blobs, Arc::clone(&volumes), deployer.clone(), client));
         let deployer = Arc::new(deployer);
-        let listables = Arc::new(Listables::new());
         Ok(Provider {
             authenticator,
             deployer,
             volumes,
             images,
             directory: Arc::new(Directory::new()),
-            acceptors: Arc::new(Acceptors::new()),
-            mailboxes: Arc::new(Mailboxes::new(capabilities.messages, Arc::clone(&listables))),
-            listables,
             exposures,
             exposing,
             volume_changes: Arc::new(Changes::new()),
@@ -252,10 +236,8 @@ impl Provider {
     /// A connection past its handshake, under `peer`, whose identity
     /// `holding` holds: the connection served until it ends or a newer
     /// connection replaces it, and the identity let go. `address` is the socket's other end, and `dialled` the
-    /// address this provider dialled it at, when it did: neither lists
-    /// the peer, and both are kept for the connection's life, as what a
-    /// `daemons::announce` the peer opens on it — whichever end dialled
-    /// — is listed with, for as long as that scope is open.
+    /// address this provider dialled it at, when it did: what the
+    /// provider's log says of the connection, and nothing else.
     pub async fn held(&self, connection: Connection, peer: Identity, holding: Holding, address: IpAddr, dialled: Option<String>) {
         let how = match &dialled {
             Some(target) => format!("dialled at {target}"),
@@ -263,10 +245,9 @@ impl Provider {
         };
         self.log.say(format!("{address} {how}, and its handshake was taken as {} {}", peer.issuer, peer.subject));
         let began = tokio::time::Instant::now();
-        if self.connection(connection, Arc::new(peer.clone()), &holding, address, dialled).await {
+        if self.connection(connection, Arc::new(peer.clone()), &holding, address).await {
             self.log.say(format!("{address} {} {} was replaced by a newer connection", peer.issuer, peer.subject));
         }
-        self.mailboxes.left(&peer).await;
         self.authenticator.release(&holding).await;
         self.log.say(format!("{address} {} {} disconnected after {}s", peer.issuer, peer.subject, began.elapsed().as_secs()));
     }
@@ -298,14 +279,13 @@ impl Provider {
     /// `holding` turning replaced ends it as the stop does: the
     /// `handle` in flight is dropped. Whether that is how it ended is
     /// the answer.
-    async fn connection(&self, connection: Connection, client_identity: Arc<Identity>, holding: &Holding, address: IpAddr, dialled: Option<String>) -> bool {
+    async fn connection(&self, connection: Connection, client_identity: Arc<Identity>, holding: &Holding, address: IpAddr) -> bool {
         let session = Session::new(connection, diverge_sdk::provider::endpoints::cancels);
         let mut stop = self.stop.subscribe();
         let serving = pin!(handle(
             session,
             client_identity,
             address,
-            dialled,
             Arc::clone(&self.deployer),
             Arc::clone(&self.volumes),
             Arc::clone(&self.images),
@@ -314,9 +294,6 @@ impl Provider {
             Arc::clone(&self.directory),
             Arc::clone(&self.volume_changes),
             Arc::clone(&self.image_changes),
-            Arc::clone(&self.acceptors),
-            Arc::clone(&self.listables),
-            Arc::clone(&self.mailboxes),
             self.exposures.clone(),
             Arc::clone(&self.capabilities),
             Arc::clone(&self.log),
