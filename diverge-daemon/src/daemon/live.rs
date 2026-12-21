@@ -134,9 +134,9 @@ pub struct Live {
     /// The daemon's Store on each connected provider that keeps one,
     /// as its listing streams it.
     images: Mutex<HashMap<Identity, Arc<crate::images::Mirror>>>,
-    /// Every pending request and every open listen for them: see
-    /// [`Requests`](crate::requests::Requests).
-    pub requests: crate::requests::Requests,
+    /// What each open `requests create` scope holds that its row
+    /// cannot: see [`Asking`](crate::requests::Asking).
+    pub requests: crate::requests::Asking,
     /// What wants another daemon's tool held for an agent, by tool
     /// and agent: the agent holding its tools, and whoever waits for
     /// the hold. What the agent's connect keeps a hold open for on

@@ -10,7 +10,7 @@ use sqlx::PgConnection;
 
 use crate::daemon::Daemon;
 use crate::judge::{self, Standing};
-use crate::requests::{Listen, Party};
+use crate::requests::Party;
 use crate::serve::{self, tools};
 use crate::store::{self, accounts, agents, tools as records};
 
@@ -30,7 +30,7 @@ fn names_agent(reference: &reference::Agent, agent: &agents::Agent) -> bool {
 }
 
 /// Whether the request made `to` those, by a creator of `standing`, is
-/// one `party` is sent. The rules:
+/// one made of `party`: one it lists, and may answer. The rules:
 ///
 /// 1. **Addressed.** `all` addresses every party. Otherwise the party
 ///    is named by itself — an account by its identity, an agent
@@ -42,11 +42,11 @@ fn names_agent(reference: &reference::Agent, agent: &agents::Agent) -> bool {
 /// 2. **Reached.** The creator's `request` grant for the party's kind
 ///    reaches it, as that grant's reach is read everywhere else: an
 ///    account by `accounts`, an agent by `agents`, with whether it
-///    is active now, a tool by `tools`. A listener is
-///    connected, and is judged as connected.
+///    is active now, a tool by `tools`. A party that lists or answers
+///    is connected, and is judged as connected.
 /// 3. **Both, as of now.** The party's record is read here, so a tag
 ///    it gained or lost, and a row that is gone, are as they are at
-///    the asking. A party with no record is sent nothing.
+///    the asking. A party with no record is made of nothing.
 pub async fn eligible(conn: &mut PgConnection, daemon: &Arc<Daemon>, party: &Party, to: &To, standing: &Standing) -> Result<bool, store::Error> {
     Ok(match party {
         Party::Account(id) => {
@@ -104,8 +104,7 @@ async fn owner(conn: &mut PgConnection, tool: &records::Tool) -> Result<Option<d
     Ok(tool.owner(agent.as_ref()))
 }
 
-/// How `party` is named to a creator — in a delivery, and as who
-/// answered: an account or an administrator as the client it is, by
+/// How `party` is named to a creator as who answered: an account or an administrator as the client it is, by
 /// `standing`'s own word; an agent and a tool each as what it is, by
 /// its record, never as whoever made it. `None` for an agent or a
 /// tool whose row, or whose owner, is gone.
@@ -125,29 +124,4 @@ pub async fn named(conn: &mut PgConnection, party: &Party, standing: &Standing) 
             })
         }
     })
-}
-
-/// Every pending request not sent on `listen`, judged for the
-/// listen's party, and each that is made of it delivered on the
-/// listen: what a listen does when it opens,
-/// and again when its own kind's records change. A request delivered
-/// by its creator's own look in the same moment is delivered once:
-/// see [`Requests`](crate::requests::Requests).
-pub async fn catch_up(daemon: &Arc<Daemon>, listen: &Listen) -> Result<(), store::Error> {
-    let candidates = daemon.live.requests.candidates(listen).await;
-    if candidates.is_empty() {
-        return Ok(());
-    }
-    let mut conn = daemon.store.acquire().await?;
-    let mut made_of = Vec::new();
-    for candidate in &candidates {
-        if eligible(&mut conn, daemon, &listen.party, &candidate.to, &candidate.standing).await? {
-            made_of.push(&candidate.id);
-        }
-    }
-    drop(conn);
-    for id in made_of {
-        daemon.live.requests.deliver(id, listen).await;
-    }
-    Ok(())
 }

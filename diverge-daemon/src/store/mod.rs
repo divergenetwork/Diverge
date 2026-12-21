@@ -68,6 +68,7 @@ pub mod image_info;
 pub mod in_use;
 pub mod postgres_compartments;
 pub mod providers;
+pub mod requests;
 pub mod roles;
 pub mod tags;
 pub mod tools;

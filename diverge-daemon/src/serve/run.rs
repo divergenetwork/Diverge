@@ -119,6 +119,16 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
         postgres.stop().await;
         return Err(Error::Store(error));
     }
+    // A request lives with its creator's scope, and no scope outlives
+    // the daemon that served it: every row a daemon left is gone.
+    let cleared = match daemon.store.acquire().await {
+        Ok(mut conn) => crate::store::requests::clear(&mut conn).await,
+        Err(error) => Err(error),
+    };
+    if let Err(error) = cleared {
+        postgres.stop().await;
+        return Err(Error::Store(error));
+    }
     // A tool no agent has is kept by nothing at a start, a connect
     // being counted only while the daemon runs: removed before
     // anything is asked for it.

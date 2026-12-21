@@ -40,6 +40,8 @@ pub enum Kind {
     PostgresCompartments,
     /// Events: the graph, an edge added or its count raised.
     Events,
+    /// Requests: one made, answered, or taken back.
+    Requests,
 }
 
 /// Every change to any kind, as the handlers and the live state make

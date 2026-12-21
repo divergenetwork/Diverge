@@ -635,3 +635,21 @@ CREATE TABLE IF NOT EXISTS diverge.admin_tags (
     tags    TEXT[] NOT NULL DEFAULT '{}',
     PRIMARY KEY (issuer, subject)
 );
+
+-- The requests pending: a question one party put to others that no
+-- answer has ended. A row lives exactly as long as its creator's
+-- `requests create` scope: the scope inserts it, and the first answer
+-- taken or the scope's end deletes it; the daemon deletes every row at
+-- its start, since no scope outlives the daemon that served it. Whom
+-- it addresses is `addressed`, the create's `to` as JSON; what the
+-- creator's grants were at the create is the daemon's memory alone,
+-- and a row whose creator's scope is gone is listed to nobody.
+CREATE TABLE IF NOT EXISTS diverge.requests (
+    -- Drawn at random by the daemon: a uuid.
+    id          TEXT PRIMARY KEY,
+    request     JSONB NOT NULL,
+    respondable BOOLEAN NOT NULL,
+    addressed   JSONB NOT NULL,
+    creator     JSONB NOT NULL,
+    created     TIMESTAMPTZ NOT NULL DEFAULT now()
+);

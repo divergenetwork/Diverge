@@ -1,12 +1,11 @@
 //! Making a request of others, and waiting for its answer.
 
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use diverge_sdk::daemon::endpoints::requests::RequestId;
 use diverge_sdk::daemon::endpoints::requests::create::client::request::{self, To};
 use diverge_sdk::daemon::endpoints::requests::create::client::channel_request;
-use diverge_sdk::daemon::endpoints::requests::create::server::response::{Created, Delivered, Frame, Responded};
+use diverge_sdk::daemon::endpoints::requests::create::server::response::{Created, Frame, Responded};
 use diverge_sdk::daemon::grant;
 use diverge_sdk::wire::decode::Decode as _;
 use diverge_sdk::wire::frame::client::ClientFrame;
@@ -14,9 +13,9 @@ use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 use sqlx::PgConnection;
 
 use super::eligible;
-use crate::daemon::Daemon;
+use crate::daemon::{Daemon, Kind};
 use crate::judge::{self, Standing, Who};
-use crate::requests::{Became, Listen, Party};
+use crate::requests::Party;
 use crate::serve::reply;
 use crate::store::{self, accounts, agents, tools};
 
@@ -36,22 +35,19 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 ///    exists: `NoRecipient` where no account, no agent and no tool there is is
 ///    both addressed and reached. Nothing else about whom it names
 ///    refuses it.
-/// 3. **Created.** An id is drawn at random, the request is put in the
-///    hub, and `Created` is sent.
-/// 4. **Sent to who is listening now**, on a task of its own, so that
-///    the scope hears its cancel while the listeners are judged: each
-///    party listening at the create is judged by [`eligible`] and
-///    the request delivered on every listen it has open. Every listen
-///    that opens after finds the request by
-///    its own look. Either way a listen is sent it once, and a
-///    party, however many listens it has, is one `Delivered`.
-/// 5. **Answered.** `Responded`, as the hub says it: the request is
-///    over, and out of the hub already. A request whose
-///    `respondable` is `false` is never answered: the hub takes no
-///    answer to it, and it ends by rule 6 alone.
-/// 6. **Taken back.** The caller's `Cancel`, the caller gone, or the
-///    caller reading no more withdraws the request from everyone it
-///    was sent to. The scope finishes with no `Responded`.
+/// 3. **Created.** An id is drawn at random; the request is entered,
+///    with the caller's grants as they are now, then its row is
+///    inserted — rule 1 of [`Asking`](crate::requests::Asking) — and
+///    `Created` is sent. Every party it is made of lists it from then
+///    on.
+/// 4. **Answered.** `Responded`, as the answer came back: the request
+///    is over, its row taken already. A request whose `respondable`
+///    is `false` is never answered: no answer takes its row, and it
+///    ends by rule 5 alone.
+/// 5. **Taken back.** The caller's `Cancel`, the caller gone, or the
+///    caller reading no more ends the request with no `Responded`.
+/// 6. **Either way, ended.** Its row is deleted, where an answer did
+///    not take it, and it is left; every list is told.
 async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<(), store::Error> {
     let mut conn = daemon.store.acquire().await?;
     let Some(standing) = Standing::of(&mut conn, who).await? else {
@@ -71,72 +67,54 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Ar
         reply::reply(scope, &Frame::NoRecipient).await;
         return Ok(());
     }
-    drop(conn);
     scope.allowed().await;
     // Rule 3.
     let id = RequestId(uuid::Uuid::new_v4().to_string());
-    let (mut became, listening) = daemon.live.requests.create(id.clone(), frame.request, frame.respondable, frame.to.clone(), standing.clone()).await;
+    let creator = standing.creator.clone();
+    let mut answered = daemon.live.requests.enter(id.clone(), standing).await;
+    let inserted = store::requests::insert(&mut conn, &id, &frame.request, frame.respondable, &frame.to, &creator).await;
+    drop(conn);
+    if let Err(error) = inserted {
+        daemon.live.requests.leave(&id).await;
+        return Err(error);
+    }
+    daemon.live.changed(Kind::Requests);
     reply::reply(scope, &Frame::Created(Created { id: id.clone() })).await;
-    // Rule 4.
-    let sending = tokio::spawn(send(Arc::clone(daemon), id.clone(), frame.to, standing, listening));
-    let answered = loop {
+    loop {
         tokio::select! {
-            word = became.recv() => match word {
-                Some(Became::Delivered(to)) => reply::reply(scope, &Frame::Delivered(Delivered { to })).await,
-                // Rule 5.
-                Some(Became::Responded { response, from }) => {
-                    reply::reply(scope, &Frame::Responded(Responded { response, from })).await;
-                    break true;
+            // Rule 4.
+            answer = &mut answered => {
+                if let Ok(answer) = answer {
+                    reply::reply(scope, &Frame::Responded(Responded { response: answer.response, from: answer.from })).await;
                 }
-                None => break true,
-            },
-            // Rule 6.
+                break;
+            }
+            // Rule 5.
             request = scope.recv_channel_request() => {
                 let Some(bytes) = request else {
-                    break false;
+                    break;
                 };
                 let Ok(ClientFrame::ChannelRequest { payload, .. }) = ClientFrame::decode(&bytes) else {
                     continue;
                 };
                 if let Ok(channel_request::Frame::Cancel) = channel_request::Frame::decode(payload) {
-                    break false;
+                    break;
                 }
             }
-            _ = scope.over() => break false,
-        }
-    };
-    sending.abort();
-    if !answered {
-        daemon.live.requests.withdraw(&id).await;
-    }
-    Ok(())
-}
-
-/// Rule 4 of [`serve`]: the party of every listen of `listening`
-/// judged, once for a party with several, and, where the request is
-/// made of it, delivered on each of its listens. A store that fails
-/// ends the sending; a listen not reached now is reached by its own
-/// next look.
-async fn send(daemon: Arc<Daemon>, id: RequestId, to: To, standing: Standing, listening: Vec<Listen>) {
-    let Ok(mut conn) = daemon.store.acquire().await else {
-        return;
-    };
-    let mut judged: HashMap<&Party, bool> = HashMap::new();
-    for listen in &listening {
-        let made_of = match judged.get(&listen.party) {
-            Some(made_of) => *made_of,
-            None => {
-                let Ok(made_of) = eligible(&mut conn, &daemon, &listen.party, &to, &standing).await else {
-                    return;
-                };
-                judged.insert(&listen.party, made_of);
-                made_of
-            }
-        };
-        if made_of {
-            daemon.live.requests.deliver(&id, listen).await;
+            _ = scope.over() => break,
         }
     }
+    // Nothing waits for an answer now: one sent after is not heard,
+    // and its `respond` is told so.
+    drop(answered);
+    // Rule 6.
+    let deleted = match daemon.store.acquire().await {
+        Ok(mut conn) => store::requests::delete(&mut conn, &id).await,
+        Err(error) => Err(error),
+    };
+    daemon.live.requests.leave(&id).await;
+    daemon.live.changed(Kind::Requests);
+    deleted
 }
 
 /// Rule 2 of [`serve`]: whether the request made `to` those is made
@@ -144,14 +122,14 @@ async fn send(daemon: Arc<Daemon>, id: RequestId, to: To, standing: Standing, li
 ///
 /// 1. **Anybody there is.** Every account, every administrator with
 ///    no account, every agent and every tool is
-///    asked of [`eligible`], which is the judgement a delivery is
-///    made by: addressed by `to`, and reached by the `request` grant
-///    for its kind. So a request passes here exactly where some party
-///    would be sent it were it listening.
+///    asked of [`eligible`], which is the judgement a list is made
+///    by: addressed by `to`, and reached by the `request` grant for
+///    its kind. So a request passes here exactly where some party
+///    would list it.
 /// 2. **One is enough.** The first that passes answers, and the rest
 ///    are not read.
-/// 3. **Listening is not asked.** Whether a party is connected, or has
-///    a listen open, changes nothing here.
+/// 3. **Listing is not asked.** Whether a party is connected, or lists
+///    at all, changes nothing here.
 /// 4. **Nothing is told of what did not pass.** A name that names
 ///    nothing, a party addressed and not reached, and a tag nobody
 ///    reached carries are one answer, and the caller is not told which.
