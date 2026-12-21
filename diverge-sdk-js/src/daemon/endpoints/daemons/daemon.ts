@@ -21,8 +21,8 @@ import type { Keyed } from "../../../shared/listing/keyed.js";
  * 3. Ours is `identity`, the identity this daemon presents to it, one
  *    of the host's, from whatever issuer: it need not be the
  *    remote's.
- * 4. Reached by dialling `address`, a connection for each use: see
- *    the rules of `daemon.endpoints.daemons`.
+ * 4. Reached by dialling `address`, over a pool of connections the
+ *    daemon keeps to it: see the rules of `daemon.endpoints.daemons`.
  */
 export const Daemon = z.object({
   /** The ID: what it reaches and as whom, hashed. Unique among the records. */
@@ -41,7 +41,7 @@ export const Daemon = z.object({
   created: UtcDateTime,
   /** Who added it. */
   creator: Creator,
-  /** How many connections this daemon has open to it now: one for each use under way, and `0` while there is none. */
+  /** How many connections this daemon has open to it now: those it keeps, whether or not anything uses them, and `0` while the remote is not reached or the record has no address. */
   connections: z.number().int().nonnegative(),
 });
 export type Daemon = z.infer<typeof Daemon>;

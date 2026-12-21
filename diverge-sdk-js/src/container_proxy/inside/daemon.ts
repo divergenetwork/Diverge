@@ -2,10 +2,7 @@
 
 import { cancels } from "../../daemon/endpoints/cancels.js";
 import { Connection } from "../../wire/connection.js";
-import { encodeClientFrame } from "../../wire/frame/client.js";
 import type { Handle } from "../../wire/client/handle.js";
-import { Registry } from "../../wire/client/registry.js";
-import { Router } from "../../wire/client/router.js";
 import { SocketHandle } from "../../wire/client/socket_handle.js";
 import { Error } from "./error.js";
 import { url } from "./inside_port.js";
@@ -43,15 +40,7 @@ export async function dialDaemon(): Promise<Handle> {
   } catch (cause) {
     throw new Error("daemon_dial", cause);
   }
-  // A credit lost to a socket that is closing is nothing: the
-  // connection is over for every stream it would have paced.
-  const registry = new Registry((scope, channel, credit) => {
-    try {
-      connection.send(encodeClientFrame({ kind: "credit", scope, channel, credit }));
-    } catch {
-      return;
-    }
-  });
-  void new Router(connection, registry).run();
-  return new SocketHandle(connection, registry, cancels);
+  const { handle, router } = SocketHandle.open(connection, cancels);
+  void router.run();
+  return handle;
 }

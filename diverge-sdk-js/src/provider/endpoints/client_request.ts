@@ -29,6 +29,7 @@ import * as images_delete from "./images/delete/client/request/index.js";
 import * as images_read from "./images/read/client/request/index.js";
 import * as info from "./info/client/request/index.js";
 import * as capacity from "./capacity/client/request/index.js";
+import * as generation from "./generation/client/request/index.js";
 import * as expose_url from "./expose/url/client/request/index.js";
 import * as expose_run from "./expose/run/client/request/index.js";
 
@@ -114,6 +115,8 @@ export type ClientRequest =
   | { readonly kind: "info"; readonly frame: info.Frame }
   /** Tag `23`. Ask how much the caller may still use. */
   | { readonly kind: "capacity"; readonly frame: capacity.Frame }
+  /** Tag `24`. State which of the caller's connections are its own now. */
+  | { readonly kind: "generation"; readonly frame: generation.Frame }
   /** Tag `30`. Ask for the base URL the caller's exposures are beneath. */
   | { readonly kind: "expose_url"; readonly frame: expose_url.Frame }
   /** Tag `31`. Expose one path beneath it. */
@@ -142,7 +145,7 @@ interface Row {
 }
 
 /**
- * The table, in tag order. `24` through `29` are unused: see the
+ * The table, in tag order. `25` through `29` are unused: see the
  * table in `provider.endpoints`.
  */
 const TABLE: readonly Row[] = [
@@ -170,6 +173,7 @@ const TABLE: readonly Row[] = [
   { tag: 21, kind: "images_read", format: "json", request: images_read },
   { tag: 22, kind: "info", format: null, request: info },
   { tag: 23, kind: "capacity", format: null, request: capacity },
+  { tag: 24, kind: "generation", format: "json", request: generation },
   { tag: 30, kind: "expose_url", format: null, request: expose_url },
   { tag: 31, kind: "expose_run", format: "json", request: expose_run },
 ];
@@ -217,9 +221,9 @@ export type ClientRequestEncodeErrorKind = "json" | "postcard";
 
 /**
  * A request that could not be written. Named for the encoding rather
- * than for the request, because twenty requests share two of them
- * and a kind per request would be twenty names that mean the same
- * failure — twenty, because the other six use neither.
+ * than for the request, because twenty-one requests share two of them
+ * and a kind per request would be twenty-one names that mean the same
+ * failure — twenty-one, because the other six use neither.
  */
 export class ClientRequestEncodeError extends Error {
   /** Which. */

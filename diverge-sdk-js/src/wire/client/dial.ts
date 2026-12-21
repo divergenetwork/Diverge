@@ -1,12 +1,10 @@
 // A daemon, dialled: the socket, the handshake, the two halves.
 
 import type { Protocol } from "../cancel.js";
-import { encodeClientFrame } from "../frame/client.js";
 import { Connection } from "../connection.js";
 import type { Authenticator, Peer } from "../handshake/index.js";
 import { authorize } from "./authorize.js";
-import { Registry } from "./registry.js";
-import { InvalidAuthorize, Router } from "./router.js";
+import type { InvalidAuthorize } from "./router.js";
 import { SocketHandle } from "./socket_handle.js";
 
 /** Why `dial` made no connection: no socket, or a handshake that did not complete. */
@@ -74,16 +72,7 @@ export async function dial(
   } catch (cause) {
     throw new DialError("handshake", cause);
   }
-  // A credit lost to a socket that is closing is nothing: the
-  // connection is over for every stream it would have paced.
-  const registry = new Registry((scope, channel, credit) => {
-    try {
-      connection.send(encodeClientFrame({ kind: "credit", scope, channel, credit }));
-    } catch {
-      return;
-    }
-  });
-  const router = new Router(connection, registry);
+  const { handle, router } = SocketHandle.open(connection, protocol);
   const run = router.run();
-  return { handle: new SocketHandle(connection, registry, protocol), run, peer };
+  return { handle, run, peer };
 }

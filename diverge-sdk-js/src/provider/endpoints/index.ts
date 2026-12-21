@@ -14,12 +14,14 @@
 // | `14`–`21` | `images`: list, stat, build, push, merge, publish, delete, read |
 // | `22` | `info` |
 // | `23` | `capacity` |
-// | `24`–`29` | unused |
+// | `24` | `generation` |
+// | `25`–`29` | unused |
 // | `30`–`31` | `expose`: url, run |
 //
-// Twenty-six, grouped by endpoint and ordered within it. The six
-// values `24` through `29` are unused: a provider carries nothing
-// between daemons, and a daemon dials another itself. Nothing derives
+// Twenty-seven, grouped by endpoint and ordered within it. The five
+// values `25` through `29` are unused: a provider carries nothing
+// between daemons, and a daemon dials another itself. `generation`
+// took the lowest unused value, `24`, by rule 3. Nothing derives
 // meaning from adjacency, and the grouping is for whoever reads the
 // table. The rules of a value:
 //
@@ -58,6 +60,7 @@ export * from "./client_request.js";
 export * as capacity from "./capacity/index.js";
 export * as containers from "./containers/index.js";
 export * as expose from "./expose/index.js";
+export * as generation from "./generation/index.js";
 export * as images from "./images/index.js";
 export * as info from "./info/index.js";
 export * as volumes from "./volumes/index.js";
