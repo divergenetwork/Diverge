@@ -30,6 +30,10 @@ pub enum StartError {
     /// No connection to the daemon named could be picked: see
     /// [`daemons::pick`].
     Daemon(daemons::Fail),
+    /// Another daemon's tool was not connected, or not held: why, in
+    /// the words of the connect, which name the daemon. No provider
+    /// of this daemon's runs it, so none is named.
+    Remote(String),
     /// A mount could not be served: a volume the provider refused, or
     /// a provider not connected.
     Mounts(String),
@@ -72,6 +76,7 @@ impl fmt::Display for StartError {
             StartError::Provider(error) => write!(f, "{error}"),
             StartError::NoDaemon(id) => write!(f, "no remote daemon's record has the ID `{id}`"),
             StartError::Daemon(error) => write!(f, "{error}"),
+            StartError::Remote(error) => write!(f, "{error}"),
             StartError::Mounts(error) => write!(f, "a mount could not be served: {error}"),
             StartError::Document(what) => write!(f, "{what}"),
             StartError::Unsupported(what) => write!(f, "a provider's capabilities exclude it: {what}"),

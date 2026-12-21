@@ -378,7 +378,7 @@ async fn opening(daemon: &Arc<Daemon>, tool: &RemoteTool, agent: AgentId, cause:
     };
     let opened = tools_connect::execute_attended(&picked, &request).await;
     drop(picked);
-    let (connected, asks) = opened.map_err(|error| StartError::Run(connect_failed(&error)))?;
+    let (connected, asks) = opened.map_err(|error| StartError::Remote(connect_failed(&error)))?;
     let told = Told {
         image: connected.image().clone(),
         template: connected.template().to_string(),
@@ -481,7 +481,7 @@ async fn present(daemon: &Arc<Daemon>, tool: &RemoteTool, on: &diverge_sdk::shar
     // A server whose name folds to nothing names no tool: the other
     // daemon told one this daemon can serve nothing under.
     if name.is_empty() {
-        return Err(StartError::Run(unnamed(&told.name)));
+        return Err(StartError::Remote(unnamed(&told.name)));
     }
     let site = Site::Daemon(on.clone());
     let identity = site.identity().clone();
@@ -712,16 +712,16 @@ async fn waited(daemon: &Arc<Daemon>, tool: ToolKey, agent: AgentId, cause: Caus
         tokio::select! {
             changed = now.changed() => {
                 if changed.is_err() {
-                    return Err(StartError::Run(NO_CONNECT.to_string()));
+                    return Err(StartError::Remote(NO_CONNECT.to_string()));
                 }
             }
             // Rule 5.
-            () = connect.over() => return Err(StartError::Run("the connect to the other daemon's tool ended before the tool was held".to_string())),
+            () = connect.over() => return Err(StartError::Remote("the connect to the other daemon's tool ended before the tool was held".to_string())),
         }
         let stood = now.borrow_and_update();
         match &stood.state {
             HoldState::Held => return Ok(()),
-            HoldState::Failed(why) if stood.attempt > since => return Err(StartError::Run(why.clone())),
+            HoldState::Failed(why) if stood.attempt > since => return Err(StartError::Remote(why.clone())),
             _ => {}
         }
     }
