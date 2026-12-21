@@ -72,8 +72,9 @@ async fn keep(daemon: &Arc<Daemon>, record: &Record) -> Arc<Remote> {
 /// 0. **One at a time, off the record as it stands.** The record is
 ///    read here, after the change was committed, by one change at a
 ///    time: so of two changes to one record, whichever is applied
-///    last applied the record as it is. A store that cannot be read
-///    leaves the connections as they are.
+///    last applied the record as it is. Where the store cannot be
+///    read, `known` is applied in its place: the record as whoever
+///    changed it left it, `None` for one it deleted.
 /// 1. **No record, or one with no address, has no remote.** The
 ///    remote is taken out of what is live first, so no use picks a
 ///    connection of it from then, and then every connection to it is
@@ -85,16 +86,14 @@ async fn keep(daemon: &Arc<Daemon>, record: &Record) -> Arc<Remote> {
 /// 3. **A changed address is where the next connection is dialled**,
 ///    and those dialled at the one before are retired: see
 ///    [`Remote::readdress`].
-pub async fn reconcile(daemon: &Arc<Daemon>, id: DaemonId) {
+pub async fn reconcile(daemon: &Arc<Daemon>, id: DaemonId, known: Option<Record>) {
     // Rule 0.
     let _one = daemon.live.reconciling.lock().await;
     let record = match daemon.store.acquire().await {
         Ok(mut conn) => daemons::by_id(&mut conn, id, false).await,
         Err(error) => Err(error),
     };
-    let Ok(record) = record else {
-        return;
-    };
+    let record = record.unwrap_or(known);
     match record.as_ref().filter(|record| !record.address.is_empty()) {
         // Rule 1.
         None => {

@@ -53,8 +53,9 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
     if !added {
         return Ok(Frame::Exists(id));
     }
+    let known = store::daemons::by_id(&mut conn, id, false).await.ok().flatten();
     drop(conn);
-    crate::daemons::reconcile(daemon, id).await;
+    crate::daemons::reconcile(daemon, id, known).await;
     daemon.live.changed(Kind::Daemons);
     Ok(Frame::Added(id))
 }

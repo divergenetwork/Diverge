@@ -315,12 +315,13 @@ impl<T: Carries> Pool<T> {
     ///    taken, and the request's own left to the pool; a window
     ///    that closes is the request sharing what there is, by rule
     ///    1; a pool that is closed is the request told so.
-    /// 4. **A request no connection can be opened for waits for the
-    ///    opens under way**, where there is nothing to share: the
-    ///    pool is at its most with every one of them still being
-    ///    made. It shares the first to join.
-    /// 5. **Down is said at once**, with why: no connection, none
-    ///    that may be opened now, and none on its way.
+    /// 4. **A request waits for the opens under way only where the
+    ///    pool is at its most**: none may be opened for it for that
+    ///    reason alone, every one of them still being made and there
+    ///    being nothing to share. It shares the first to join.
+    /// 5. **Down is said at once**, with why, in every other case of
+    ///    no connection: the pool is in its pause, or told to open
+    ///    nothing, or opens none; or the request's own open failed.
     pub async fn pick(self: &Arc<Self>) -> Result<Picked, Down> {
         let mut waking = self.waking.subscribe();
         // The request's own connection, while it is on its way, and
@@ -368,7 +369,8 @@ impl<T: Carries> Pool<T> {
                     }
                     // Rules 4 and 5.
                     Boot::Down => {
-                        if own.is_none() && state.opening == 0 {
+                        let at_most = !asked && self.opener.is_some() && state.may_open(now) && state.opening > 0;
+                        if own.is_none() && !at_most {
                             return Err(state.down());
                         }
                     }
@@ -407,15 +409,16 @@ impl<T: Carries> Pool<T> {
 
     /// The pool was left with no connection, if it was: its era over,
     /// and it in bootstrap again, its window measured from its next
-    /// first connection.
-    fn emptied(&self, state: &mut State<T>) {
+    /// first connection. `why` is what is said of why it has none:
+    /// that its connections ended, or that the pool closed them.
+    fn emptied(&self, state: &mut State<T>, why: &str) {
         if state.entries.is_empty() && state.first.take().is_some() {
             self.era.fetch_add(1, Ordering::Relaxed);
             state.taken.clear();
             state.no_empty_since = None;
             // Whatever failed while it had connections is said no
-            // more: why it has none is that they ended.
-            state.failure = Some("the connection ended".to_string());
+            // more: why it has none is this.
+            state.failure = Some(why.to_string());
         }
     }
 
@@ -432,13 +435,16 @@ impl<T: Carries> Pool<T> {
     ///    opener would open no more — see [`Opener::current`]. Made
     ///    again only where the pool may open one now: in its pause,
     ///    or told to open nothing, the open ends there, failed, and
-    ///    begins no pause of its own.
+    ///    begins no pause of its own. An open that fails after the
+    ///    era it began in ended is taken the same way: the era's end
+    ///    may be why it failed.
     /// 3. **A pool closed meanwhile takes nothing**: the connection is
     ///    closed.
     pub(super) fn open(self: &Arc<Self>, wanted: Option<oneshot::Sender<Result<Picked, String>>>) {
         let pool = Arc::clone(self);
         tokio::spawn(async move {
             let outcome = loop {
+                let began = pool.era();
                 let opened = match &pool.opener {
                     Some(opener) => opener.open(&pool).await,
                     None => Err("the pool opens no connection".to_string()),
@@ -460,16 +466,29 @@ impl<T: Carries> Pool<T> {
                         Err("every other connection to it was lost while this one was made".to_string())
                     }
                     Ok(opened) => match pool.enter(&mut state, opened) {
-                        Ok(index) => {
+                        // Picked only for a request that waits: one
+                        // opened for nobody joins empty.
+                        Ok(index) => Ok(wanted.is_some().then(|| {
                             let entry = &state.entries[index];
-                            Ok(Picked::of(entry.handle.clone(), entry.number, &entry.picks))
-                        }
+                            Picked::of(entry.handle.clone(), entry.number, &entry.picks)
+                        })),
                         // Rule 1.
                         Err(why) => {
                             state.pause(Instant::now(), why.clone());
                             Err(why)
                         }
                     },
+                    // Rule 2, for one that failed: an era that ended
+                    // while it was made may be why — its peer answers
+                    // an era that is over as stale — so it begins no
+                    // pause, and is made again where the pool may.
+                    Err(why) if !state.closed && pool.era() != began => {
+                        if state.may_open(Instant::now()) {
+                            drop(state);
+                            continue;
+                        }
+                        Err(why)
+                    }
                     // Rule 1.
                     Err(why) => {
                         state.pause(Instant::now(), why.clone());
@@ -483,7 +502,11 @@ impl<T: Carries> Pool<T> {
             // A request that gave up lets its pick go: the connection
             // is the pool's all the same.
             if let Some(wanted) = wanted {
-                let _ = wanted.send(outcome);
+                let _ = wanted.send(match outcome {
+                    Ok(Some(picked)) => Ok(picked),
+                    Ok(None) => Err("the connection joined with no pick made".to_string()),
+                    Err(why) => Err(why),
+                });
             }
         });
     }
@@ -566,7 +589,7 @@ impl<T: Carries> Pool<T> {
         entry.handle.close();
         let now = Instant::now();
         // Rule 3.
-        self.emptied(&mut state);
+        self.emptied(&mut state, "the connection ended");
         // Rule 2, after rule 3: why the pool has none is then this.
         if now.duration_since(entry.joined) < PAUSE {
             state.pause(now, "the connection ended as soon as it was made".to_string());
@@ -658,7 +681,7 @@ impl<T: Carries> Pool<T> {
         let mut state = self.state.lock().await;
         let (closed, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut state.entries).into_iter().partition(|entry| gone(entry.number, &entry.carries));
         state.entries = kept;
-        self.emptied(&mut state);
+        self.emptied(&mut state, "its connections were closed");
         self.told(&state);
         drop(state);
         closed
@@ -689,7 +712,7 @@ impl<T: Carries> Pool<T> {
         let mut state = self.state.lock().await;
         state.closed = true;
         let closed = std::mem::take(&mut state.entries);
-        self.emptied(&mut state);
+        self.emptied(&mut state, "its connections were closed");
         self.told(&state);
         drop(state);
         for entry in closed {
@@ -786,7 +809,7 @@ impl<T: Carries> Pool<T> {
                     }
                 }
             }
-            self.emptied(&mut state);
+            self.emptied(&mut state, "its connections were closed, to be opened again");
             state.opening += plan.open;
             self.say(&state);
             plan.open

@@ -47,7 +47,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
     }
     store::daemons::delete(&mut tx, record.id).await?;
     tx.commit().await?;
-    crate::daemons::reconcile(daemon, record.id).await;
+    crate::daemons::reconcile(daemon, record.id, None).await;
     daemon.live.changed(Kind::Daemons);
     Ok(Frame::Deleted)
 }

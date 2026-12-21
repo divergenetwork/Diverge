@@ -45,8 +45,9 @@
 //!    A request that finds no connection then is told so at once,
 //!    with why. Outside the pause a request that finds none has one
 //!    opened for it, as rule 5 says, and waits for it: so a peer
-//!    that is down is dialled by the pool once a pause, and by each
-//!    request that asks between pauses, never by one twice.
+//!    that is down is dialled for the pool's fewest once a pause,
+//!    and by each request that asks between pauses, never by one
+//!    twice.
 //! 7. **A peer that opens its own connections has a pool that opens
 //!    none**: it meters and balances across what it was given, and
 //!    closes nothing.

@@ -49,13 +49,19 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
     if !judge::daemons::over(&standing, Over::Edit, &reported) {
         return Ok(Frame::Forbidden);
     }
+    let mut record = record;
     if frame.description.is_some() || frame.address.is_some() {
-        let description = frame.description.as_deref().unwrap_or(&record.description);
-        let address = frame.address.as_deref().unwrap_or(&record.address);
-        store::daemons::edit(&mut tx, record.id, description, address).await?;
+        if let Some(description) = frame.description {
+            record.description = description;
+        }
+        if let Some(address) = frame.address {
+            record.address = address;
+        }
+        store::daemons::edit(&mut tx, record.id, &record.description, &record.address).await?;
     }
     tx.commit().await?;
-    crate::daemons::reconcile(daemon, record.id).await;
+    let id = record.id;
+    crate::daemons::reconcile(daemon, id, Some(record)).await;
     daemon.live.changed(Kind::Daemons);
     Ok(Frame::Edited)
 }
