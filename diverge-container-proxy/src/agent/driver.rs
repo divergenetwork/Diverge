@@ -15,7 +15,7 @@ use tokio::sync::{mpsc, oneshot};
 use super::{Batch, Cmd, Fate, Outcome, run};
 use crate::proxy::Proxy;
 
-/// The batches handed to the loop in flight — one `/enqueue` on the
+/// The batches handed to the run in flight — one `/enqueue` on the
 /// wire — and not yet answered.
 struct Delivering {
     /// The batches on the wire, in the order the queue held them.
@@ -29,7 +29,8 @@ struct Delivering {
 enum Mode {
     /// Chat messages: a loop, which chat messages join by `/enqueue`.
     Chat,
-    /// One structured decision: nothing joins it, chat or decision.
+    /// One structured decision: decisions join it by `/enqueue`, one
+    /// at a time; chat never does.
     Decision,
     /// Nothing, the program's own run: chat messages join it by
     /// `/enqueue`, as they join a chat run.
@@ -63,15 +64,15 @@ enum Run {
 /// 4. What is sent is the head of the queue, by what the head is. A
 ///    run of chat batches at the head, as far as the first structured
 ///    decision, is sent whole and joined — in a `/run`, or in an
-///    `/enqueue` to a chat run — every batch's messages in order,
-///    which the agent's server takes as one user turn. A structured
-///    decision at the head is sent alone, in a `/run` of its own, and
-///    only to a program with no run open: it waits for the run in
-///    flight to end, whatever that run was started on.
-/// 5. While a structured decision's run is open nothing is sent:
-///    no chat batch joins it and no decision follows it until it has
-///    ended. So a decision is handed over after everything before it
-///    has finished, and finishes before anything after it starts.
+///    `/enqueue` to a chat run or the program's own — every batch's
+///    messages in order, which the agent's server takes as one user
+///    turn. A structured decision at the head is sent alone: in a
+///    `/run` of its own with no run open, or in an `/enqueue` to an
+///    open run a decision started.
+/// 5. Chat and decisions never share a run. A decision at the head
+///    waits for a chat run, or the program's own, to end; chat at the
+///    head waits for a run a decision started to end. Nothing passes
+///    the head: what is behind it waits with it.
 /// 6. At most one call carrying messages is on the wire — a `/run` or
 ///    an `/enqueue` — so the agent's server receives every batch in
 ///    order, and batches that come back are never overtaken by a
@@ -144,7 +145,9 @@ pub fn driver(proxy: Arc<Proxy>, scope: Arc<ScopeHandle>) -> mpsc::UnboundedSend
 /// `{"type":"autonomous"}`; else on the chat batches at the head,
 /// joined; with a chat run or a run of the program's own open and
 /// not closed, one `/enqueue` of the chat batches at the head, where
-/// there are any; and nothing while a decision's run is open. That is what closes the race between a batch
+/// there are any; with a decision's run open and not closed, one
+/// `/enqueue` of the decision at the head, where there is one; and
+/// nothing while a run is starting. That is what closes the race between a batch
 /// and the loop's end: a loop ending before its batch's `409` leaves
 /// the batch on the wire — and nothing launched — until the outcome
 /// puts it back at the front of the queue, and the next post-step
@@ -292,19 +295,33 @@ async fn drive(proxy: Arc<Proxy>, scope: Arc<ScopeHandle>, mut commands: mpsc::U
                         }
                     }
                 }
-                // Invariant 4: a chat run, or a run of the program's
-                // own, takes the chat batches at the head, and a
-                // decision there waits for its end.
+                // Invariants 4 and 5: a chat run, or a run of the
+                // program's own, takes the chat batches at the head,
+                // and a decision there waits for its end.
                 Run::Active(Mode::Chat | Mode::Autonomous) if !driver.closed => {
                     let batches = chats(&mut driver.queue);
                     if !batches.is_empty() {
                         driver.delivering = Some(Delivering {
-                            outcome: super::deliver(Arc::clone(&proxy), messages(&batches)),
+                            outcome: super::deliver(Arc::clone(&proxy), Item::Chat { messages: messages(&batches) }),
                             batches,
                         });
                     }
                 }
-                // Invariant 5: a decision's run takes nothing.
+                // Invariants 4 and 5: a decision's run takes the
+                // decision at the head, alone, and chat there waits
+                // for its end.
+                Run::Active(Mode::Decision) if !driver.closed => {
+                    if driver.queue.front().is_some_and(Batch::is_decision)
+                        && let Some(batch) = driver.queue.pop_front()
+                    {
+                        driver.delivering = Some(Delivering {
+                            outcome: super::deliver(Arc::clone(&proxy), batch.item.clone()),
+                            batches: vec![batch],
+                        });
+                    }
+                }
+                // A run starting takes nothing yet, and a closed one
+                // nothing more.
                 Run::Starting(..) | Run::Active(_) => {}
             }
         }
