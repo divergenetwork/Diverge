@@ -42,6 +42,9 @@ use crate::store::AgentId;
 ///    going, and the agent's deletion. The message is not taken back.
 /// 5. **A log that cannot be read** is the daemon's error, after the
 ///    items sent.
+/// 6. **An error counted again is sent again**, whole, under the same
+///    `logs_index`, as a logs read that watches sends it — see
+///    [`Again`](crate::logs::Again) — and is never the last.
 /// Which item of a watched message's is its last: rule 3 of
 /// [`watch`], kept apart so that whoever passes a watch's items on
 /// knows the same end as whoever sends them.
@@ -66,7 +69,7 @@ impl Last {
     }
 }
 
-pub async fn watch(sink: &Sink<'_>, daemon: &Daemon, id: AgentId, admitted: Admitted, mut latest: watch::Receiver<u64>) {
+pub async fn watch(sink: &Sink<'_>, daemon: &Daemon, id: AgentId, admitted: Admitted, rewrites: &logs::Rewrites, mut latest: watch::Receiver<u64>) {
     // Rule 1.
     let fate = tokio::select! {
         fate = admitted.fate => fate,
@@ -89,18 +92,21 @@ pub async fn watch(sink: &Sink<'_>, daemon: &Daemon, id: AgentId, admitted: Admi
     };
     // Rule 3.
     let mut last = Last::default();
+    // Rule 6.
+    let mut again = logs::Again::new();
     loop {
-        let read = match logs::count(&daemon.logs, id).await {
-            Ok(count) if next <= count => logs::read(&daemon.logs, id, next, count).await.map(|items| (items, count)),
-            Ok(count) => Ok((Vec::new(), count)),
-            Err(error) => Err(error),
-        };
-        let (items, count) = match read {
-            Ok(read) => read,
+        let watched = match logs::watched(&daemon.logs, id, rewrites, again.index(), next, u64::MAX).await {
+            Ok(watched) => watched,
             Err(error) => return sink.send(&Frame::Error(reply::failure(&error))).await,
         };
-        for item in items {
+        let count = watched.length;
+        // Rule 6.
+        if let Some(counted) = again.read(watched.again, count) {
+            sink.send(&Frame::Item(Entry::Agent(counted))).await;
+        }
+        for item in watched.items {
             let ended = last.is(&item);
+            again.sent(&item, count);
             sink.send(&Frame::Item(Entry::Agent(item))).await;
             if ended {
                 return;

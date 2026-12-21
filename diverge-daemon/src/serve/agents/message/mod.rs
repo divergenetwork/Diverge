@@ -161,7 +161,10 @@ pub(super) async fn admitted(
     // go: nothing the log takes of the message is missed, and the
     // agent's deletion — the sender gone — ends the watch.
     let latest = match watched {
-        Some(true) => Some(daemon.live.log(&daemon.store, id).await.latest.subscribe()),
+        Some(true) => {
+            let log = daemon.live.log(&daemon.store, id).await;
+            Some((log.rewrites.clone(), log.latest.subscribe()))
+        }
         _ => None,
     };
     // Rule 2.
@@ -171,7 +174,7 @@ pub(super) async fn admitted(
     // Rule 3.
     arrival.leave().await;
     match latest {
-        Some(latest) => watch::watch(sink, daemon, id, admitted, latest).await,
+        Some((rewrites, latest)) => watch::watch(sink, daemon, id, admitted, &rewrites, latest).await,
         None => {
             let answer = match admitted.fate.await {
                 Ok(message::Fate::Delivered) => Frame::Delivered,

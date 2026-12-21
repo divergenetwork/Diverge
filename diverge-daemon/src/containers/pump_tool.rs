@@ -3,7 +3,6 @@
 use std::panic::AssertUnwindSafe;
 use std::sync::Arc;
 
-use diverge_sdk::daemon::tool_log as tool_log_item;
 use diverge_sdk::provider::endpoints::containers::client::WaitError;
 use diverge_sdk::provider::endpoints::containers::tools::run::client::execute::{Event, ExecuteStream};
 use futures_util::{FutureExt as _, StreamExt as _};
@@ -35,7 +34,7 @@ pub async fn pump_tool(daemon: Arc<Daemon>, run: Arc<ToolRun>, stream: ExecuteSt
         Ok(ended) => ended,
         Err(_) => {
             let words = "the daemon's reader of the run panicked".to_string();
-            tool_log::note(&daemon, run.id, tool_log_item::Item::Error(tool_log_item::Error { error: tool_log::words(&words) })).await;
+            tool_log::note(&daemon, run.id, crate::logs::tool_error(tool_log::words(&words))).await;
             Ended::Failed(words)
         }
     };
@@ -55,7 +54,7 @@ async fn read(daemon: &Daemon, run: &ToolRun, mut stream: ExecuteStream) -> Ende
             }
             Err(error) => {
                 let words = error.to_string();
-                tool_log::note(daemon, run.id, tool_log_item::Item::Error(tool_log_item::Error { error: tool_log::words(&words) })).await;
+                tool_log::note(daemon, run.id, crate::logs::tool_error(tool_log::words(&words))).await;
                 ended = Ended::Failed(words);
                 break;
             }

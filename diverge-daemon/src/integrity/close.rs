@@ -97,19 +97,22 @@ pub async fn close<B: RunBook>(logs: &Path, book: B) -> Result<Option<Closed>, E
     };
     drop(tail);
     let active = active.unwrap_or(false);
+    // Nothing reads a log while the pass runs, and nothing here is an
+    // error: the lock is the log's own, held by nobody.
+    let rewrites = logs::Rewrites::new();
     for (index, ask) in open {
         if let Some(item) = B::interrupted(index, ask) {
-            logs::append(logs, book, item).await?;
+            logs::append(logs, book, &rewrites, item).await?;
         }
     }
     if active {
-        logs::append(logs, book, B::inactive()).await?;
+        logs::append(logs, book, &rewrites, B::inactive()).await?;
     }
     let undeployed = Undeployed {
         provider: Provider { identity: provider.clone() },
         reason: Some(Reason::DaemonDied),
         interrupted: active,
     };
-    logs::append(logs, book, B::undeployed(undeployed)).await?;
+    logs::append(logs, book, &rewrites, B::undeployed(undeployed)).await?;
     Ok(Some(Closed { provider, active }))
 }

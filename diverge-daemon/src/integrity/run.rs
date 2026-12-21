@@ -3,10 +3,11 @@
 use std::path::{Path, PathBuf};
 
 use chrono::Utc;
+use diverge_sdk::daemon::{agent_log, tool_log};
 use futures_util::StreamExt as _;
 use futures_util::stream;
 
-use super::{BOOKS, Closed, Error, admins, close, mark_upgraded, owned, upgrade, upgraded};
+use super::{BOOKS, Closed, Error, admins, close, count_errors, errors_counted, mark_errors_counted, mark_upgraded, owned, upgrade, upgraded};
 use crate::containers::ToolKey;
 use crate::logs;
 use crate::store::{self, AgentId, Store, ToolId, agents, tools};
@@ -46,35 +47,54 @@ pub async fn run(store: &Store, logs: &Path) -> Result<(), Error> {
         }
     }
     folders.extend(admins(logs).await?.into_iter().map(Folder::Commands));
-    // Rule 2 is done until the pass has once been done whole.
-    let upgrading = !upgraded(logs).await?;
-    // Rules 2 to 5 over the folders.
+    // Rules 2 and 3 are each done until its pass has once been done
+    // whole.
+    let passes = Passes { upgrading: !upgraded(logs).await?, counting: !errors_counted(logs).await? };
+    // Rules 2 to 6 over the folders.
     let mended = async {
-        let mut mending = stream::iter(folders).map(|folder| mend(store, logs, folder, upgrading)).buffer_unordered(AT_ONCE);
+        let mut mending = stream::iter(folders).map(|folder| mend(store, logs, folder, passes)).buffer_unordered(AT_ONCE);
         while let Some(mended) = mending.next().await {
             mended?;
         }
         Ok::<(), Error>(())
     };
     mended.await?;
-    // Rule 2's marker, made last: a death before it does the pass again.
-    if upgrading {
+    // Each pass's marker, made last: a death before it does the pass
+    // again.
+    if passes.upgrading {
         mark_upgraded(logs).await?;
+    }
+    if passes.counting {
+        mark_errors_counted(logs).await?;
     }
     Ok(())
 }
 
-/// One folder: an agent's log brought forward from 1.0.2 where
-/// `upgrading`, its files made whole, then — a run's log — the run it
-/// still holds deployed closed, and its record told. In that order,
-/// since a run is closed by appending to files that are whole.
-async fn mend(store: &Store, logs: &Path, folder: Folder, upgrading: bool) -> Result<(), Error> {
+/// Which of the passes that bring old logs forward this start makes.
+#[derive(Debug, Clone, Copy)]
+struct Passes {
+    /// Rule 2: agents' logs written by 1.0.2.
+    upgrading: bool,
+    /// Rule 3: logs written before errors were counted.
+    counting: bool,
+}
+
+/// One folder: an agent's log brought forward from 1.0.2, and a run's
+/// log's errors counted, where `passes` says; its files made whole;
+/// then — a run's log — the run it still holds deployed closed, and its
+/// record told. In that order, since a pass finishes a rewrite cut
+/// short before anything reads the files, and a run is closed by
+/// appending to files that are whole.
+async fn mend(store: &Store, logs: &Path, folder: Folder, passes: Passes) -> Result<(), Error> {
     use crate::logs::Book as _;
     match folder {
         Folder::Commands(dir) => Ok(logs::repair(&dir).await?),
         Folder::Agent(id) => {
-            if upgrading {
+            if passes.upgrading {
                 upgrade(&id.dir(logs)).await?;
+            }
+            if passes.counting {
+                count_errors::<agent_log::ItemWrapper>(&id.dir(logs), true).await?;
             }
             logs::repair(&id.dir(logs)).await?;
             let Some(Closed { provider, active }) = close(logs, id).await? else {
@@ -89,6 +109,9 @@ async fn mend(store: &Store, logs: &Path, folder: Folder, upgrading: bool) -> Re
             Ok(())
         }
         Folder::Tool(key) => {
+            if passes.counting {
+                count_errors::<tool_log::ItemWrapper>(&key.dir(logs), false).await?;
+            }
             logs::repair(&key.dir(logs)).await?;
             let Some(Closed { provider, active }) = close(logs, key).await? else {
                 return Ok(());

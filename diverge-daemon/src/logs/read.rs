@@ -8,7 +8,7 @@ use tokio::io::{AsyncReadExt as _, AsyncSeekExt as _};
 
 use chrono::{DateTime, Utc};
 
-use super::{Book, ENTRY, Entry as _, Error};
+use super::{Book, ENTRY, Entry as _, Error, Rewrites};
 
 /// How many items the walk of [`last`] reads at a time.
 const CHUNK: u64 = 64;
@@ -26,9 +26,45 @@ pub async fn count<B: Book>(root: &Path, book: B) -> Result<u64, Error> {
 
 /// The items numbered `from` through `to`, inclusive, in order —
 /// clipped to the log, so a span past its end is what there is, and
-/// an empty span is nothing.
-pub async fn read<B: Book>(root: &Path, book: B, from: u64, to: u64) -> Result<Vec<B::Entry>, Error> {
+/// an empty span is nothing — read with the log's `rewrites` shared,
+/// so that no line is read while a count writes it.
+pub async fn read<B: Book>(root: &Path, book: B, rewrites: &Rewrites, from: u64, to: u64) -> Result<Vec<B::Entry>, Error> {
+    let _shared = rewrites.read().await;
     let count = count(root, book).await?;
+    span(root, book, from, to, count).await
+}
+
+/// What a watch reads at one wake, under one shared hold of the log's
+/// `rewrites`: the log's length; the entry numbered `again`, where
+/// there is one, read again; and the items numbered `from` through
+/// `to`, clipped as [`read`] clips them. No count falls between the
+/// three, so an entry read again with any entry after it is as it will
+/// stay: see [`Again`].
+pub async fn watched<B: Book>(root: &Path, book: B, rewrites: &Rewrites, again: Option<u64>, from: u64, to: u64) -> Result<Watched<B::Entry>, Error> {
+    let _shared = rewrites.read().await;
+    let length = count(root, book).await?;
+    let again = match again {
+        Some(index) => span(root, book, index, index, length).await?.pop(),
+        None => None,
+    };
+    let items = span(root, book, from, to, length).await?;
+    Ok(Watched { length, again, items })
+}
+
+/// One wake's read: see [`watched`].
+#[derive(Debug)]
+pub struct Watched<E> {
+    /// How many items the log held.
+    pub length: u64,
+    /// The entry read again.
+    pub again: Option<E>,
+    /// The items of the span.
+    pub items: Vec<E>,
+}
+
+/// The items numbered `from` through `to` of a log `count` long, as
+/// [`read`] reads them, under whatever its caller holds.
+async fn span<B: Book>(root: &Path, book: B, from: u64, to: u64, count: u64) -> Result<Vec<B::Entry>, Error> {
     let from = from.max(1);
     let to = to.min(count);
     if from > to {
@@ -77,6 +113,7 @@ pub async fn read<B: Book>(root: &Path, book: B, from: u64, to: u64) -> Result<V
 pub async fn last<B: Book>(
     root: &Path,
     book: B,
+    rewrites: &Rewrites,
     from: u64,
     to: u64,
     last: u64,
@@ -94,7 +131,7 @@ pub async fn last<B: Book>(
     // Rule 1.
     while high >= from {
         let low = high.saturating_sub(CHUNK - 1).max(from);
-        let items = read(root, book, low, high).await?;
+        let items = read(root, book, rewrites, low, high).await?;
         let mut index = low + u64::try_from(items.len()).unwrap_or(0);
         for item in items.iter().rev() {
             index -= 1;

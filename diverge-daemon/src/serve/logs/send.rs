@@ -31,15 +31,18 @@ pub struct Span {
     pub watch: Option<bool>,
 }
 
-/// Rules 1 to 3, 5 and 6: send every item of `book`'s log the span
+/// Rules 1 to 3 and 5 to 7: send every item of `book`'s log the span
 /// holds and `keep` lets through, each as `frame` makes it, beginning
 /// at the last of them where the span says so, watching `latest` if
-/// asked, with `watched` sent once the history is; `is_cancel` reads a
-/// channel request's payload. The handler finishes the scope after.
+/// asked, with `watched` sent once the history is, and the latest
+/// error sent again each time it is counted; `rewrites` is the log's,
+/// shared by every read; `is_cancel` reads a channel request's
+/// payload. The handler finishes the scope after.
 pub async fn send<B: Book, F: Encode>(
     scope: &ScopeHandle,
     daemon: &Daemon,
     book: B,
+    rewrites: &logs::Rewrites,
     mut latest: watch::Receiver<u64>,
     span: &Span,
     keep: impl Fn(&B::Entry) -> bool,
@@ -51,19 +54,21 @@ pub async fn send<B: Book, F: Encode>(
     let cap = span.count.unwrap_or(u64::MAX);
     let mut sent = 0u64;
     let mut next = span.from.unwrap_or(1).max(1);
+    // Rule 7.
+    let mut again = logs::Again::new();
     // Rule 6: where the last of them begin, found against the client's
     // cancel, since a filter that lets little through walks far.
     if let Some(last) = span.last {
         let count = logs::count(&daemon.logs, book).await?;
         let to = span.to.unwrap_or(u64::MAX).min(count);
         tokio::select! {
-            start = logs::last(&daemon.logs, book, next, to, last, span.created_from, &keep) => next = next.max(start?),
+            start = logs::last(&daemon.logs, book, rewrites, next, to, last, span.created_from, &keep) => next = next.max(start?),
             _ = cancel(scope, is_cancel) => return Ok(()),
         }
     }
     let mut live = false;
     loop {
-        if read_through(scope, daemon, book, span, &keep, &frame, &mut next, &mut sent, cap).await? {
+        if read_through(scope, daemon, book, rewrites, span, &keep, &frame, &mut again, &mut next, &mut sent, cap).await? {
             return Ok(());
         }
         if !watching {
@@ -93,38 +98,46 @@ pub async fn send<B: Book, F: Encode>(
     }
 }
 
-/// Send every item from `next` through the log's end that the filter
+/// Send the error kept in `again` once more where it was counted since,
+/// then every item from `next` through the log's end that the filter
 /// yields, moving `next` past what was looked at; `true` when nothing
 /// more can come — the count met, `logs_index_to` reached, or an item
-/// later than `created_to` seen.
+/// later than `created_to` seen. An item sent again counts toward no
+/// `count`.
 async fn read_through<B: Book, F: Encode>(
     scope: &ScopeHandle,
     daemon: &Daemon,
     book: B,
+    rewrites: &logs::Rewrites,
     span: &Span,
     keep: &impl Fn(&B::Entry) -> bool,
     frame: &impl Fn(B::Entry) -> F,
+    again: &mut logs::Again<B::Entry>,
     next: &mut u64,
     sent: &mut u64,
     cap: u64,
 ) -> Result<bool, logs::Error> {
-    let count = logs::count(&daemon.logs, book).await?;
-    let to = span.to.unwrap_or(u64::MAX).min(count);
-    if *next <= to {
-        for item in logs::read(&daemon.logs, book, *next, to).await? {
-            if span.created_to.is_some_and(|bound| item.created() > bound) {
+    let to = span.to.unwrap_or(u64::MAX);
+    let watched = logs::watched(&daemon.logs, book, rewrites, again.index(), *next, to).await?;
+    let count = watched.length;
+    // Rule 7.
+    if let Some(counted) = again.read(watched.again, count) {
+        reply::reply(scope, &frame(counted)).await;
+    }
+    for item in watched.items {
+        if span.created_to.is_some_and(|bound| item.created() > bound) {
+            return Ok(true);
+        }
+        if keep(&item) {
+            again.sent(&item, count);
+            reply::reply(scope, &frame(item)).await;
+            *sent += 1;
+            if *sent >= cap {
                 return Ok(true);
             }
-            if keep(&item) {
-                reply::reply(scope, &frame(item)).await;
-                *sent += 1;
-                if *sent >= cap {
-                    return Ok(true);
-                }
-            }
         }
-        *next = to + 1;
     }
+    *next = (*next).max(to.min(count) + 1);
     Ok(span.to.is_some_and(|bound| count >= bound))
 }
 

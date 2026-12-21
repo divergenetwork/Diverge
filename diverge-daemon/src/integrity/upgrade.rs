@@ -79,13 +79,13 @@ const USAGE: &[u8] = br#""type":"usage""#;
 const PREFIX: &[u8] = br#"{"logs_index":"#;
 
 /// How many bytes are read, or buffered, at a time.
-const CHUNK: usize = 1 << 20;
+pub(super) const CHUNK: usize = 1 << 20;
 
 /// The marker of the whole pass, in the agents' book.
 const DONE: &str = ".usage-removed";
 
 /// The marker one folder's rewrite is committed under.
-const MARKER: &str = "upgrade";
+pub(super) const MARKER: &str = "upgrade";
 
 /// Whether the pass is done already: the marker of the whole pass,
 /// under the daemon's logs directory `logs`, is there.
@@ -139,7 +139,7 @@ pub async fn upgrade(dir: &Path) -> Result<(), Error> {
 
 /// Rule 1: each `.next` file still there renamed over its own, then
 /// the marker removed.
-async fn commit(log_next: &Path, log_path: &Path, index_next: &Path, index_path: &Path, marker: &Path) -> Result<(), Error> {
+pub(super) async fn commit(log_next: &Path, log_path: &Path, index_next: &Path, index_path: &Path, marker: &Path) -> Result<(), Error> {
     for (from, to) in [(log_next, log_path), (index_next, index_path)] {
         if exists(from).await? {
             tokio::fs::rename(from, to).await.map_err(|source| logs::Error::io(from, source))?;
@@ -241,7 +241,7 @@ async fn rewrite(log_path: &Path, log_next: &Path, index_next: &Path) -> Result<
 /// The newline-ended `line` numbered `logs_index`: its number rewritten
 /// in place where it begins as `append` writes one, else parsed, set
 /// and written again as `append` writes one. Why it could not be, else.
-fn renumber(line: &[u8], logs_index: u64) -> Result<Vec<u8>, String> {
+pub(super) fn renumber(line: &[u8], logs_index: u64) -> Result<Vec<u8>, String> {
     if let Some(rest) = line.strip_prefix(PREFIX) {
         let digits = rest.iter().take_while(|byte| byte.is_ascii_digit()).count();
         if digits > 0 && rest.get(digits) == Some(&b',') {
@@ -263,12 +263,12 @@ fn renumber(line: &[u8], logs_index: u64) -> Result<Vec<u8>, String> {
 }
 
 /// Whether there is a file at `path`.
-async fn exists(path: &Path) -> Result<bool, Error> {
+pub(super) async fn exists(path: &Path) -> Result<bool, Error> {
     Ok(tokio::fs::try_exists(path).await.map_err(|source| logs::Error::io(path, source))?)
 }
 
 /// The file at `path` removed, where there is one.
-async fn remove(path: &Path) -> Result<(), Error> {
+pub(super) async fn remove(path: &Path) -> Result<(), Error> {
     match tokio::fs::remove_file(path).await {
         Ok(()) => Ok(()),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),

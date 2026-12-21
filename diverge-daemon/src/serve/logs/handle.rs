@@ -1,5 +1,7 @@
 //! The `logs` endpoint: whose log, judged, then sent.
 
+use std::sync::Arc;
+
 use diverge_sdk::daemon::agent_log;
 use diverge_sdk::daemon::command_log;
 use diverge_sdk::daemon::endpoints::logs::client::channel_request;
@@ -12,6 +14,7 @@ use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use super::{Failure, Span, send};
 use crate::commands::{AdminKey, Commander};
+use crate::containers::lifecycle::RunLog;
 use crate::daemon::{Daemon, Log};
 use crate::judge::{self, Standing, Who};
 use crate::serve::{agents, reply, tools};
@@ -72,9 +75,9 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Da
             // Subscribe before the first read; the handle itself is let
             // go, so the agent's deletion — the sender gone — ends the
             // watch.
-            let latest = daemon.live.log(&daemon.store, agent.id).await.latest.subscribe();
+            let (rewrites, latest) = held(daemon.live.log(&daemon.store, agent.id).await);
             let keep = |item: &agent_log::ItemWrapper| crate::logs::matches(types, from, to, agent_log::ItemType::of(&item.item).name(), item.created);
-            send(scope, daemon, agent.id, latest, &span, keep, |item| Frame::Item(Entry::Agent(item)), Frame::Watch, is_cancel).await?;
+            send(scope, daemon, agent.id, &rewrites, latest, &span, keep, |item| Frame::Item(Entry::Agent(item)), Frame::Watch, is_cancel).await?;
         }
         Subject::Tool(reference) => {
             if !judge::tools::holds(&standing, grant::tools::Over::Logs) {
@@ -111,9 +114,9 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Da
             };
             drop(conn);
             scope.allowed().await;
-            let latest = daemon.live.tool_log(&daemon.store, key).await.latest.subscribe();
+            let (rewrites, latest) = held(daemon.live.tool_log(&daemon.store, key).await);
             let keep = |item: &tool_log::ItemWrapper| crate::logs::matches(types, from, to, tool_log::ItemType::of(&item.item).name(), item.created);
-            send(scope, daemon, key, latest, &span, keep, |item| Frame::Item(Entry::Tool(item)), Frame::Watch, is_cancel).await?;
+            send(scope, daemon, key, &rewrites, latest, &span, keep, |item| Frame::Item(Entry::Tool(item)), Frame::Watch, is_cancel).await?;
         }
         Subject::Account(identity) => {
             if !judge::accounts::holds(&standing, grant::accounts::Over::Logs) {
@@ -144,9 +147,11 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Da
                 };
                 scope.allowed().await;
                 let commander = Commander::Admin(key);
-                let latest = daemon.live.command_log(commander).await.latest.subscribe();
+                let log = daemon.live.command_log(commander).await;
+                let (rewrites, latest) = (log.rewrites.clone(), log.latest.subscribe());
+                drop(log);
                 let keep = |item: &command_log::ItemWrapper| crate::logs::matches(types, from, to, command_log::ItemType::of(&item.item).name(), item.created);
-                let sent = send(scope, daemon, key, latest, &span, keep, |item| Frame::Item(Entry::Account(item)), Frame::Watch, is_cancel).await;
+                let sent = send(scope, daemon, key, &rewrites, latest, &span, keep, |item| Frame::Item(Entry::Account(item)), Frame::Watch, is_cancel).await;
                 daemon.live.release_command_log(commander).await;
                 sent?;
                 return Ok(());
@@ -161,9 +166,11 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Da
             // The handle let go at once, so the account's deletion ends
             // the watch; the entry let go once the watch is over.
             let commander = Commander::Account(account.id);
-            let latest = daemon.live.command_log(commander).await.latest.subscribe();
+            let log = daemon.live.command_log(commander).await;
+            let (rewrites, latest) = (log.rewrites.clone(), log.latest.subscribe());
+            drop(log);
             let keep = |item: &command_log::ItemWrapper| crate::logs::matches(types, from, to, command_log::ItemType::of(&item.item).name(), item.created);
-            let sent = send(scope, daemon, account.id, latest, &span, keep, |item| Frame::Item(Entry::Account(item)), Frame::Watch, is_cancel).await;
+            let sent = send(scope, daemon, account.id, &rewrites, latest, &span, keep, |item| Frame::Item(Entry::Account(item)), Frame::Watch, is_cancel).await;
             daemon.live.release_command_log(commander).await;
             sent?;
         }
@@ -189,12 +196,15 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Da
             // its own, which nothing appends to, for its length.
             let commander = Commander::Admin(key);
             let own = (!daemon.authenticator.is_admin(identity)).then(Log::new);
-            let latest = match &own {
-                Some(own) => own.latest.subscribe(),
-                None => daemon.live.command_log(commander).await.latest.subscribe(),
+            let (rewrites, latest) = match &own {
+                Some(own) => (own.rewrites.clone(), own.latest.subscribe()),
+                None => {
+                    let log = daemon.live.command_log(commander).await;
+                    (log.rewrites.clone(), log.latest.subscribe())
+                }
             };
             let keep = |item: &command_log::ItemWrapper| crate::logs::matches(types, from, to, command_log::ItemType::of(&item.item).name(), item.created);
-            let sent = send(scope, daemon, key, latest, &span, keep, |item| Frame::Item(Entry::Admin(item)), Frame::Watch, is_cancel).await;
+            let sent = send(scope, daemon, key, &rewrites, latest, &span, keep, |item| Frame::Item(Entry::Admin(item)), Frame::Watch, is_cancel).await;
             if own.is_none() {
                 daemon.live.release_command_log(commander).await;
             }
@@ -202,6 +212,14 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, daemon: &Da
         }
     }
     Ok(())
+}
+
+/// What a read of a run's log holds of its live log: the lock every
+/// read shares, and a watch of its latest index. The live log itself
+/// is let go, so the record's deletion — the sender gone — ends the
+/// watch.
+fn held(log: Arc<RunLog>) -> (crate::logs::Rewrites, tokio::sync::watch::Receiver<u64>) {
+    (log.rewrites.clone(), log.latest.subscribe())
 }
 
 /// Whether a channel request's payload is the cancel.

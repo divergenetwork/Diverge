@@ -8,7 +8,6 @@ use std::time::Instant;
 
 use chrono::Utc;
 use diverge_sdk::shared::mcp::attestation;
-use diverge_sdk::daemon::agent_log::{self as log, Item};
 use diverge_sdk::daemon::lifecycle::Cause;
 use diverge_sdk::daemon::endpoints::tools::connect::client::execute as tools_connect;
 use diverge_sdk::provider::endpoints::containers::agents::run::client::{execute as agents_run, request as agents_request};
@@ -54,13 +53,10 @@ pub async fn agent(daemon: &Arc<Daemon>, agent: &Agent, cause: Cause) -> Result<
             Ok(run) => Ok(run),
             Err(error) => {
                 let log = daemon.live.log(&daemon.store, agent.id).await;
-                let item = Item::Error(log::Error {
-                    r#type: Default::default(),
-                    error: diverge_sdk::shared::error::Error(serde_json::json!({
-                        "kind": "start",
-                        "error": error.to_string(),
-                    })),
-                });
+                let item = crate::logs::agent_error(diverge_sdk::shared::error::Error(serde_json::json!({
+                    "kind": "start",
+                    "error": error.to_string(),
+                })));
                 let _ = lifecycle::note(daemon.logs.clone(), agent.id, log, item).await;
                 daemon.live.changed(Kind::Agents);
                 Err(error)

@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 use tokio::fs::{File, OpenOptions};
-use tokio::io::{AsyncReadExt as _, AsyncSeekExt as _};
+use tokio::io::{AsyncReadExt as _, AsyncSeekExt as _, AsyncWriteExt as _};
 
 use super::{ENTRY, Error};
 
@@ -61,16 +61,26 @@ impl Tail {
 /// The log's two files in `dir` made whole, after a daemon that ended
 /// without stopping. An append writes the line to `log` and then its
 /// entry to `index`, so a daemon that died under one leaves the end of
-/// either torn, and nothing before the end. The rules:
+/// either torn, and nothing before the end; a count writes the latest
+/// line again over the old, then its length, then cuts `log` to it —
+/// see [`append`](super::append) — so a daemon that died under one
+/// leaves the latest entry naming the old length. The rules:
 ///
 /// 1. `index` is cut down to a whole number of entries: a part of one
 ///    is an entry that was not written.
-/// 2. From the last entry backwards, an entry is dropped while it is
-///    not good — it reaches past the end of `log`, or its line does
-///    not end in a newline, or its line is not JSON. The first good
-///    entry ends the walk: what a death tears is the end.
-/// 3. `log` is cut down to the end of the last good entry's line,
-///    which removes a line written with no entry for it.
+/// 2. **The latest entry is found again.** Where it is not good — it
+///    reaches past the end of `log`, or its line does not end in a
+///    newline, or its line is not JSON — the line from its offset to
+///    the first newline after it is looked at: where that is good, it
+///    is the count's new line, the entry's length is set to it, and it
+///    is the last good entry.
+/// 3. Else, from the last entry backwards, an entry is dropped while
+///    it is not good. The first good entry ends the walk: what a death
+///    tears is the end. A death inside the write of a count's line
+///    leaves no good line, and its item is dropped so.
+/// 4. `log` is cut down to the end of the last good entry's line,
+///    which removes a line written with no entry for it, and what is
+///    left of a longer line a count wrote over.
 ///
 /// A directory with neither file is left as it is, and so is a log
 /// already whole: no file is opened for writing that needs no cut.
@@ -84,6 +94,7 @@ pub async fn repair(dir: &Path) -> Result<(), Error> {
     }
     let (index_len, log_len) = (index_len.unwrap_or(0), log_len.unwrap_or(0));
     let mut entries = index_len / ENTRY;
+    let whole = entries;
     let mut end = 0;
     if entries > 0 && log_len > 0 {
         let mut index = File::open(&index_path).await.map_err(|source| Error::io(&index_path, source))?;
@@ -94,6 +105,15 @@ pub async fn repair(dir: &Path) -> Result<(), Error> {
                 end = offset + length;
                 break;
             }
+            // Rule 2.
+            if entries == whole
+                && let Some(found) = found_again(&mut log, &log_path, log_len, offset).await?
+            {
+                set_length(&index_path, entries, found).await?;
+                end = offset + found;
+                break;
+            }
+            // Rule 3.
             entries -= 1;
         }
     } else {
@@ -109,7 +129,7 @@ pub async fn repair(dir: &Path) -> Result<(), Error> {
 }
 
 /// How long the file at `path` is; `None` where there is none.
-async fn length(path: &Path) -> Result<Option<u64>, Error> {
+pub(super) async fn length(path: &Path) -> Result<Option<u64>, Error> {
     match tokio::fs::metadata(path).await {
         Ok(meta) => Ok(Some(meta.len())),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
@@ -119,7 +139,7 @@ async fn length(path: &Path) -> Result<Option<u64>, Error> {
 
 /// The entry of the item numbered `number`, from `1`: its line's
 /// offset in `log`, and its length.
-async fn entry(index: &mut File, path: &Path, number: u64) -> Result<(u64, u64), Error> {
+pub(super) async fn entry(index: &mut File, path: &Path, number: u64) -> Result<(u64, u64), Error> {
     index.seek(SeekFrom::Start((number - 1) * ENTRY)).await.map_err(|source| Error::io(path, source))?;
     let mut raw = [0u8; 16];
     index.read_exact(&mut raw).await.map_err(|source| Error::io(path, source))?;
@@ -139,6 +159,32 @@ async fn good(log: &mut File, path: &Path, log_len: u64, offset: u64, length: u6
     let mut line = vec![0u8; size];
     log.read_exact(&mut line).await.map_err(|source| Error::io(path, source))?;
     Ok(line.last() == Some(&b'\n') && serde_json::from_slice::<Value>(&line).is_ok())
+}
+
+/// Rule 2: the length of the line of a `log` that is `log_len` long
+/// from `offset` to the first newline after it, where that line is
+/// good; `None` where no newline follows, or the line is not JSON.
+async fn found_again(log: &mut File, path: &Path, log_len: u64, offset: u64) -> Result<Option<u64>, Error> {
+    let Some(size) = log_len.checked_sub(offset).and_then(|size| usize::try_from(size).ok()) else {
+        return Ok(None);
+    };
+    log.seek(SeekFrom::Start(offset)).await.map_err(|source| Error::io(path, source))?;
+    let mut rest = vec![0u8; size];
+    log.read_exact(&mut rest).await.map_err(|source| Error::io(path, source))?;
+    let Some(newline) = rest.iter().position(|byte| *byte == b'\n') else {
+        return Ok(None);
+    };
+    let line = &rest[..=newline];
+    Ok(serde_json::from_slice::<Value>(line).is_ok().then_some(line.len() as u64))
+}
+
+/// Rule 2: the entry numbered `number`, from `1`, of the index at
+/// `path` given the length `length`, its offset kept.
+async fn set_length(path: &Path, number: u64, length: u64) -> Result<(), Error> {
+    let mut index = OpenOptions::new().write(true).open(path).await.map_err(|source| Error::io(path, source))?;
+    index.seek(SeekFrom::Start((number - 1) * ENTRY + 8)).await.map_err(|source| Error::io(path, source))?;
+    index.write_all(&length.to_be_bytes()).await.map_err(|source| Error::io(path, source))?;
+    index.flush().await.map_err(|source| Error::io(path, source))
 }
 
 /// The file at `path` cut down to `length` bytes.

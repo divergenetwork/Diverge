@@ -62,13 +62,10 @@ pub async fn pump(daemon: Arc<Daemon>, run: Arc<AgentRun>, stream: ExecuteStream
             let _ = append(
                 &daemon,
                 &run,
-                Item::Error(log::Error {
-                    r#type: Default::default(),
-                    error: diverge_sdk::shared::error::Error(serde_json::json!({
-                        "kind": "run",
-                        "error": words,
-                    })),
-                }),
+                crate::logs::agent_error(diverge_sdk::shared::error::Error(serde_json::json!({
+                    "kind": "run",
+                    "error": words,
+                }))),
             )
             .await;
             Ended::Failed(words)
@@ -166,13 +163,10 @@ async fn failed(daemon: &Daemon, run: &AgentRun, words: String) -> Ended {
     let _ = append(
         daemon,
         run,
-        Item::Error(log::Error {
-            r#type: Default::default(),
-            error: diverge_sdk::shared::error::Error(serde_json::json!({
-                "kind": "run",
-                "error": words,
-            })),
-        }),
+        crate::logs::agent_error(diverge_sdk::shared::error::Error(serde_json::json!({
+            "kind": "run",
+            "error": words,
+        }))),
     )
     .await;
     Ended::Failed(words)
@@ -187,7 +181,7 @@ async fn failed(daemon: &Daemon, run: &AgentRun, words: String) -> Ended {
 async fn numbering<'a>(daemon: &Daemon, run: &AgentRun, decisions: &'a mut Option<Decisions>) -> Result<&'a mut Decisions, logs::Error> {
     if decisions.is_none() {
         let mut read = Decisions::default();
-        let kept = logs::read(&daemon.logs, run.id, 1, u64::MAX).await?;
+        let kept = logs::read(&daemon.logs, run.id, &run.log.rewrites, 1, u64::MAX).await?;
         for entry in kept {
             match entry.item {
                 Item::UserStructuredDecisions(item) => {

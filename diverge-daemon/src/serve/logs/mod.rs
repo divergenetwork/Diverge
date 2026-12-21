@@ -27,6 +27,11 @@
 //!    forward from there as any does, through the log's end, so an
 //!    item that landed during the walk is sent after them. A cancel
 //!    during the walk ends the scope with nothing sent.
+//! 7. Watching, the latest error sent is sent again, whole, each time
+//!    it is counted, before anything kept after it — see
+//!    [Repeats](diverge_sdk::daemon::agent_log::Error#repeats) and
+//!    [`Again`](crate::logs::Again) — and counts toward no `count`. It
+//!    is the one exception to rule 1.
 //!
 //! Its own files are flattened into it, so everything is named through
 //! this module and not through the file it lives in.

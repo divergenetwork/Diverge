@@ -64,7 +64,7 @@ async fn keep(daemon: &Daemon, commander: Commander, command: Command) {
             {
                 let log = daemon.live.command_log(commander).await;
                 let _held = log.lock.lock().await;
-                if let Ok(wrapper) = logs::append(&daemon.logs, id, command_log::Item::Command(command)).await {
+                if let Ok(wrapper) = logs::append(&daemon.logs, id, &log.rewrites, command_log::Item::Command(command)).await {
                     log.latest.send_replace(wrapper.logs_index);
                 }
             }
@@ -74,7 +74,7 @@ async fn keep(daemon: &Daemon, commander: Commander, command: Command) {
             {
                 let log = daemon.live.command_log(commander).await;
                 let _held = log.lock.lock().await;
-                if let Ok(wrapper) = logs::append(&daemon.logs, key, command_log::Item::Command(command)).await {
+                if let Ok(wrapper) = logs::append(&daemon.logs, key, &log.rewrites, command_log::Item::Command(command)).await {
                     log.latest.send_replace(wrapper.logs_index);
                 }
             }

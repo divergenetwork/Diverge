@@ -179,15 +179,18 @@ impl std::fmt::Debug for Live {
     }
 }
 
-/// One agent's log as it is live: the lock an append is made under,
-/// so two land one after the other with the index right, and the
-/// latest index as a watch, so a reader waiting on more learns of
-/// every append. The sender gone — the agent deleted — ends every
-/// watch.
+/// One command log as it is live — an account's or an administrator's:
+/// the lock an append is made under, so two land one after the other
+/// with the index right; the lock every read shares, which nothing
+/// holds alone, since a command log holds no error to count; and the
+/// latest index as a watch, so a reader waiting on more learns of every
+/// append. The sender gone — the account deleted — ends every watch.
 #[derive(Debug)]
 pub struct Log {
     /// Taken for the length of one append.
     pub lock: Mutex<()>,
+    /// Shared by every read: see [`Rewrites`](crate::logs::Rewrites).
+    pub rewrites: crate::logs::Rewrites,
     /// The `logs_index` of the latest item appended since the start;
     /// `0` before any. What a reader waits on.
     pub latest: watch::Sender<u64>,
@@ -196,7 +199,7 @@ pub struct Log {
 impl Log {
     /// A log with nothing appended since the start.
     pub fn new() -> Self {
-        Log { lock: Mutex::new(()), latest: watch::channel(0).0 }
+        Log { lock: Mutex::new(()), rewrites: crate::logs::Rewrites::new(), latest: watch::channel(0).0 }
     }
 }
 

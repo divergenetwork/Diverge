@@ -22,22 +22,28 @@
 //!    removed and the rest renumbered, once for the whole daemon. It
 //!    exists for logs written by 1.0.2, and is deleted in a later
 //!    release.
-//! 3. **Every log's files are made whole** — see
+//! 3. **Every agent's and tool's log written before 1.0.8 has its
+//!    errors counted** — see [`counts`]: each error item given its
+//!    `count` and `latest`, and each run of the same error in an
+//!    agent's log counted on its first, once for the whole daemon. It
+//!    exists for logs written before 1.0.8.
+//! 4. **Every log's files are made whole** — see
 //!    [`logs::repair`](crate::logs::repair). A death under an append
-//!    tears the end of `log` or of `index`.
-//! 4. **Every run a log still holds deployed is closed** — see
+//!    tears the end of `log` or of `index`; one under a count leaves
+//!    the latest entry naming the old length.
+//! 5. **Every run a log still holds deployed is closed** — see
 //!    [`close`]. Its open asks are answered interrupted, `inactive`
 //!    is kept where it was working, and `undeployed` is kept with the
 //!    reason [`DaemonDied`](diverge_sdk::daemon::lifecycle::Reason::DaemonDied):
 //!    what the run's own end would have kept, in its order.
-//! 5. **The record of a run so closed is told it went down**: its
+//! 6. **The record of a run so closed is told it went down**: its
 //!    `last_deployed`, and its `last_active` where it was working,
 //!    are now.
 //!
-//! Rule 1 is done before the folders are walked; rules 2 to 5 are
+//! Rule 1 is done before the folders are walked; rules 2 to 6 are
 //! done folder by folder, in that order within one folder, many
-//! folders at once — rule 2 on the agents' folders alone, and only
-//! until the pass has once been done whole.
+//! folders at once — rule 2 on the agents' folders alone, rules 2 and
+//! 3 each only until its pass has once been done whole.
 //!
 //! # What it does not mend
 //!
@@ -57,12 +63,14 @@
 //! through this module and not through the file it lives in.
 
 mod close;
+mod counts;
 mod error;
 mod orphans;
 mod run;
 mod upgrade;
 
 pub use close::*;
+pub use counts::*;
 pub use error::*;
 pub use orphans::*;
 pub use run::*;

@@ -4,7 +4,6 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use bytes::Bytes;
-use diverge_sdk::daemon::agent_log::{self as log, Item};
 use diverge_sdk::daemon::creator::Creator;
 use diverge_sdk::daemon::endpoints::postgres::compartments::{Compartment, Kind};
 use tokio::sync::mpsc::{Receiver, Sender};
@@ -216,13 +215,10 @@ async fn note(daemon: &Daemon, holder: &Holder, why: &str) {
         let _ = containers::append_for(
             daemon,
             id,
-            Item::Error(log::Error {
-                r#type: Default::default(),
-                error: diverge_sdk::shared::error::Error(serde_json::json!({
-                    "kind": "database",
-                    "error": why,
-                })),
-            }),
+            crate::logs::agent_error(diverge_sdk::shared::error::Error(serde_json::json!({
+                "kind": "database",
+                "error": why,
+            }))),
         )
         .await;
     }

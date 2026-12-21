@@ -141,27 +141,32 @@ impl End {
 }
 
 /// One run's log as it is live — an agent's or a tool's: the lock every
-/// append is made under, holding where the log stands, and the latest
-/// index as a watch, so a reader waiting on more learns of every
-/// append. The sender gone — the record deleted — ends every watch.
+/// append is made under, holding where the log stands; the lock its
+/// latest entry is counted again under; and the latest index as a
+/// watch, so a reader waiting on more learns of every append and every
+/// count. The sender gone — the record deleted — ends every watch.
 #[derive(Debug)]
 pub struct RunLog {
     /// Taken for the length of one write, holding where the log stands.
     pub lock: Mutex<Lifecycle>,
-    /// The `logs_index` of the latest item appended since the start;
-    /// `0` before any. What a reader waits on.
+    /// Shared by every read, held alone by a count: see
+    /// [`Rewrites`](logs::Rewrites).
+    pub rewrites: logs::Rewrites,
+    /// The `logs_index` of the latest item kept since the start —
+    /// appended, or counted again; `0` before any. What a reader waits
+    /// on: sent again on a count, so its readers wake.
     pub latest: watch::Sender<u64>,
 }
 
 impl RunLog {
     /// A log that stands undeployed, nothing appended since the start.
     pub fn new() -> Self {
-        RunLog { lock: Mutex::new(Lifecycle::Undeployed), latest: watch::channel(0).0 }
+        RunLog { lock: Mutex::new(Lifecycle::Undeployed), rewrites: logs::Rewrites::new(), latest: watch::channel(0).0 }
     }
 
     /// A log that stands forgotten: what a deleted record's writers get.
     pub fn forgotten() -> Self {
-        RunLog { lock: Mutex::new(Lifecycle::Forgotten), latest: watch::channel(0).0 }
+        RunLog { lock: Mutex::new(Lifecycle::Forgotten), rewrites: logs::Rewrites::new(), latest: watch::channel(0).0 }
     }
 }
 
@@ -241,12 +246,13 @@ async fn whole<T: Send + 'static>(work: impl Future<Output = T> + Send + 'static
     tokio::spawn(work).await.ok()
 }
 
-/// One item appended under the held lock, the watchers told; its index,
-/// or `None` when it could not be written.
-async fn write<B: RunBook>(root: &PathBuf, book: B, latest: &watch::Sender<u64>, item: <B::Entry as Entry>::Item) -> Option<u64> {
-    let wrapper = logs::append(root, book, item).await.ok()?;
+/// One item kept under the held lock — appended, or an error counted
+/// on the latest — the watchers told; its index, or `None` when it
+/// could not be written.
+async fn write<B: RunBook>(root: &PathBuf, book: B, log: &RunLog, item: <B::Entry as Entry>::Item) -> Option<u64> {
+    let wrapper = logs::append(root, book, &log.rewrites, item).await.ok()?;
     let index = wrapper.logs_index();
-    latest.send_replace(index);
+    log.latest.send_replace(index);
     Some(index)
 }
 
@@ -259,14 +265,14 @@ async fn close<B: RunBook>(root: &PathBuf, book: B, log: &RunLog, state: &mut Li
     };
     for (index, ask) in open {
         if let Some(item) = B::interrupted(index, ask) {
-            write(root, book, &log.latest, item).await;
+            write(root, book, log, item).await;
         }
     }
     if active {
-        write(root, book, &log.latest, B::inactive()).await;
+        write(root, book, log, B::inactive()).await;
     }
     let undeployed = items::Undeployed { provider: Provider { identity: provider }, reason, interrupted: active };
-    write(root, book, &log.latest, B::undeployed(undeployed)).await;
+    write(root, book, log, B::undeployed(undeployed)).await;
     active
 }
 
@@ -282,7 +288,7 @@ pub async fn deployed<B: RunBook>(root: PathBuf, book: B, log: Arc<RunLog>, epoc
             Lifecycle::Undeployed => {}
         }
         let deployed = items::Deployed { provider: Provider { identity: provider.clone() }, cause };
-        write(&root, book, &log.latest, B::deployed(deployed)).await;
+        write(&root, book, &log, B::deployed(deployed)).await;
         *state = Lifecycle::Deployed { epoch, provider, active: false, open: BTreeMap::new(), interrupted: BTreeSet::new() };
     })
     .await;
@@ -300,7 +306,7 @@ pub async fn active<B: RunBook>(root: PathBuf, book: B, log: Arc<RunLog>, epoch:
         }
         *active = working;
         let item = if working { B::active() } else { B::inactive() };
-        write(&root, book, &log.latest, item).await;
+        write(&root, book, &log, item).await;
         true
     })
     .await
@@ -309,12 +315,12 @@ pub async fn active<B: RunBook>(root: PathBuf, book: B, log: Arc<RunLog>, epoch:
 
 /// Rule 3a, under the held lock: every open ask marked interrupted
 /// answered as interrupted, in the order asked, and closed.
-async fn settle<B: RunBook>(root: &PathBuf, book: B, latest: &watch::Sender<u64>, open: &mut BTreeMap<u64, Ask>, interrupted: &mut BTreeSet<u64>) {
+async fn settle<B: RunBook>(root: &PathBuf, book: B, log: &RunLog, open: &mut BTreeMap<u64, Ask>, interrupted: &mut BTreeSet<u64>) {
     for index in std::mem::take(interrupted) {
         if let Some(ask) = open.remove(&index)
             && let Some(item) = B::interrupted(index, ask)
         {
-            write(root, book, latest, item).await;
+            write(root, book, log, item).await;
         }
     }
 }
@@ -333,9 +339,9 @@ pub async fn begin<B: RunBook>(root: PathBuf, book: B, log: Arc<RunLog>, epoch: 
         let began = open.is_empty() && !*active;
         if began {
             *active = true;
-            write(&root, book, &log.latest, B::active()).await;
+            write(&root, book, &log, B::active()).await;
         }
-        let index = write(&root, book, &log.latest, ask).await?;
+        let index = write(&root, book, &log, ask).await?;
         open.insert(index, kind);
         Some((index, began))
     })
@@ -369,11 +375,11 @@ pub async fn end<B: RunBook>(
         };
         open.remove(&index);
         interrupted.remove(&index);
-        settle(&root, book, &log.latest, open, interrupted).await;
-        write(&root, book, &log.latest, answer).await;
+        settle(&root, book, &log, open, interrupted).await;
+        write(&root, book, &log, answer).await;
         if open.is_empty() && *active {
             *active = false;
-            write(&root, book, &log.latest, B::inactive()).await;
+            write(&root, book, &log, B::inactive()).await;
             return true;
         }
         false
@@ -408,7 +414,7 @@ pub async fn note<B: RunBook>(root: PathBuf, book: B, log: Arc<RunLog>, item: <B
         if let Lifecycle::Forgotten = &*state {
             return None;
         }
-        write(&root, book, &log.latest, item).await
+        write(&root, book, &log, item).await
     })
     .await
     .flatten()
