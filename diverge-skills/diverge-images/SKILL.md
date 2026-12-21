@@ -664,7 +664,9 @@ What each member means:
   chunk whose `key` is the decision's key: that key is the only thing tying an answer to its decision, and
   an answer without it is logged as answering nothing. It may answer several decisions at once, in any
   order; one that answers one at a time simply holds the `/enqueue` of the next decision (answers it late)
-  until it is free, and the proxy sends nothing else meanwhile. The run ends when the program's last look
+  until it is free, and the proxy sends nothing else meanwhile. If the run ends first, the proxy drops
+  that held call itself and starts the next run on the decision; an answer sent after the run ended is
+  ignored. The run ends when the program's last look
   finds nothing queued, as a chat run does. Its answers are probabilities only — `{"noul":n}`,
   `{"probabilities":{"<option value>":n,…}}` for a choice, `{"probabilities":[n,…]}` for a score, one per
   level in order. It names no `choice` and states no `score`: a `score` member makes the chunk malformed,

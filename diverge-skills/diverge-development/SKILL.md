@@ -76,7 +76,8 @@ Rules:
   or autonomous run, decisions only at a run a decision started. Answer every decision with a
   `structured_decisions_response` that carries the decision's `key`; answer several at once if the program
   can. A program that answers one decision at a time holds the next decision's `/enqueue` (answers it late)
-  until it is free: nothing else is sent meanwhile.
+  until it is free: nothing else is sent meanwhile. Ending the run while holding one is fine: the proxy
+  drops the call when the run's stream ends and starts the next run on it.
 - **Both members of the answer may be left out.** `dependencies` are the tool images an agent's program
   asks the daemon to deploy for it; a tool's are ignored. `permissions` are the grants the program holds
   when it asks the daemon for things. Ask for none you do not use.
