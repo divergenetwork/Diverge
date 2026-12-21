@@ -29,6 +29,15 @@
 //! It is behind a flag because nothing inside a container holds an
 //! identity.
 //!
+//! The `tls` feature, on by default, is HTTPS for the clients that
+//! dial out of a host — an issuer, its key set, the identity service —
+//! by rustls, on the platform's certificate store. It adds no item. A
+//! program's own clients that share this crate's `reqwest` have it
+//! too. What a program inside a container speaks to the proxy beside
+//! it with is plain HTTP on the loopback either way, and loads no
+//! certificate store, so an image need carry none. The container proxy
+//! builds without it.
+//!
 //! The `tauri-proxy` feature adds `tauri_proxy`: Tauri commands, and
 //! nothing of any protocol. It is behind a flag because Tauri is a
 //! GUI framework that does not build where most dependents do — the

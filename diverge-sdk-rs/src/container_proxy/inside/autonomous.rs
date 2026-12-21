@@ -32,7 +32,9 @@ impl Client {
     ///    both are waiting for the agent to be inactive.
     /// 5. **`404` in a tool container**, which runs no loop.
     pub async fn autonomous(&self) -> Result<(), Error> {
-        let response = reqwest::Client::new()
+        let response = super::client::loopback()
+            .build()
+            .map_err(Error::Autonomous)?
             .post(crate::container_proxy::inside::url(AUTONOMOUS))
             .send()
             .await
