@@ -36,7 +36,8 @@ finish follows the response, and no frame follows the finish.
   `1` followed by the Containerfile the image was built from, UTF-8:
   the `containerfile` of that request, verbatim. For an image that
   entered the client's Store by an
-  [images.push](../../18_images.push/) request, the byte `0` and
+  [images.push](../../18_images.push/) request or an
+  [images.merge](../../19_images.merge/) request, the byte `0` and
   no Containerfile.
 - **Unsupported.** A payload that is the byte `1` and nothing else
   states that the server holds out no

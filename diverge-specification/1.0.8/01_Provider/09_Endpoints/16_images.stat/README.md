@@ -1,5 +1,5 @@
 ---
-summary: 'Tag 15: a client names an image of its Store by digest; the server sends exactly one response carrying the image as the listing reports it and the Containerfile it was built from, absent for a pushed image, or an error, and the scope finishes.'
+summary: 'Tag 15: a client names an image of its Store by digest; the server sends exactly one response carrying the image as the listing reports it and the Containerfile it was built from, absent for a pushed or merged image, or an error, and the scope finishes.'
 ---
 
 A client opens the scope with a request whose payload is the tag byte
@@ -19,7 +19,8 @@ response, and no frame follows the finish.
   another identity's Store.
 - **The answer.** The answer carries the six fields the listing
   reports for the image, and one more: the Containerfile it was built
-  from, which is absent for an image the client pushed.
+  from, which is absent for an image the client pushed or made by a
+  merge.
   [Response](02_Response/) states its form.
 - **The error.** An error states that the image was not examined, and
   that nothing was determined about it. An image absent from the
