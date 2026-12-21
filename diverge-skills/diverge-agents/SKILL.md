@@ -441,11 +441,13 @@ Rules:
   question's `instructions` to its `instruction_modalities`; every option `description` and every score
   level to its `choice_modalities`. The answer lists what was carried and not taken, by where.
 - **Order**: chat messages and decisions to one agent are taken in one order, the order the daemon
-  received them in, whichever each is (see **Order** under [Messaging](#messaging)). A decision is not
-  queued onto a running turn: it waits until the agent has finished everything
-  before it and is idle, runs alone, and finishes before anything after it starts. So `"delivered"` for a
-  decision can come long after it was sent, and a chat sent after a decision waits for the decision to
-  finish.
+  received them in, whichever each is (see **Order** under [Messaging](#messaging)). Chat and decisions
+  never share a run. A decision starts a run of its own, or joins one a decision started, where the agent
+  answers several at once if its image can (an image that cannot takes them one at a time). It waits for
+  a chat run to end, and a chat sent after a decision waits for the decisions' run to end. So
+  `"delivered"` for either can come long after it was sent.
+- **Answers carry their decision's key**, so answers said in any order still land on the right decision:
+  the log gives each the `id` of the decision it answers.
 - Nothing takes a decision back.
 
 ### Watching

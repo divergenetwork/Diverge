@@ -53,7 +53,7 @@ proxy, which the provider puts beside it at run time. **The proxy is never part 
 | both | `POST /register`, once, before anything else | `2xx` with `{"dependencies":[…],"permissions":[…]}`; a non-`2xx` refuses the arguments, in the program's words |
 | tool | `/mcp` | an MCP server over Streamable HTTP, already serving when `/register` is answered, whose `initialize` answer carries `serverInfo.name` |
 | agent | `POST /run` | `2xx` as `text/event-stream`, each `data:` one chunk of the run; the stream's end is the run's end |
-| agent | `POST /enqueue` | `204`: the messages are accepted into the run in progress; `409 {"kind":"closed"}` once the run has taken its last look |
+| agent | `POST /enqueue` | `204`: the item is accepted into the run in progress, at once or held until the program can take it; `409 {"kind":"closed"}` once the run has taken its last look |
 
 Rules:
 
@@ -71,6 +71,12 @@ Rules:
   is what a person reads in the log as the start error.
 - **A second `/register` is refused**: `409 {"kind":"registered"}`. An agent's `/run` before the first is
   refused with `{"kind":"unregistered"}`.
+- **`/enqueue` is tagged, like `/run`**: `{"type":"chat","messages":[…]}` or one
+  `{"type":"structured_decisions","key":…,"content":[…],"questions":[…]}`. Chat only ever arrives at a chat
+  or autonomous run, decisions only at a run a decision started. Answer every decision with a
+  `structured_decisions_response` that carries the decision's `key`; answer several at once if the program
+  can. A program that answers one decision at a time holds the next decision's `/enqueue` (answers it late)
+  until it is free: nothing else is sent meanwhile.
 - **Both members of the answer may be left out.** `dependencies` are the tool images an agent's program
   asks the daemon to deploy for it; a tool's are ignored. `permissions` are the grants the program holds
   when it asks the daemon for things. Ask for none you do not use.

@@ -656,14 +656,19 @@ What each member means:
     tools an agent has whose names fold alike get `name`, `name-2`, `name-3`.
 - **What a program is handed.** Its `POST /run` body is tagged: `{"type":"chat","messages":[…]}`,
   `{"type":"structured_decisions","key":…,"content":[…],"questions":[…]}`, or `{"type":"autonomous"}`
-  (nothing given: a run the program asked for itself, below). A program that declares
-  structured decisions answers that run by echoing the decision as one `user_structured_decisions` chunk,
-  saying its answers in one `structured_decisions_response` chunk, and ending the stream. Its answers are
-  probabilities only — `{"noul":n}`, `{"probabilities":{"<option value>":n,…}}` for a choice,
-  `{"probabilities":[n,…]}` for a score, one per level in order. It names no `choice` and states no
-  `score`: a `score` member makes the chunk malformed, and the daemon computes both for the log. `POST /enqueue`
-  is chat only: the proxy never enqueues a decision, and hands a program nothing while a decision's run is
-  open. Chat messages are enqueued onto an autonomous run as onto a chat run.
+  (nothing given: a run the program asked for itself, below). Its `POST /enqueue` body is tagged the same
+  way, `{"type":"chat","messages":[…]}` or one `{"type":"structured_decisions",…}`, and the proxy only ever
+  sends a run its own kind: chat to a chat or autonomous run, decisions to a run a decision started. The
+  other kind waits for the run to end. A program that declares structured decisions echoes each decision
+  it takes as one `user_structured_decisions` chunk, and answers it in one `structured_decisions_response`
+  chunk whose `key` is the decision's key: that key is the only thing tying an answer to its decision, and
+  an answer without it is logged as answering nothing. It may answer several decisions at once, in any
+  order; one that answers one at a time simply holds the `/enqueue` of the next decision (answers it late)
+  until it is free, and the proxy sends nothing else meanwhile. The run ends when the program's last look
+  finds nothing queued, as a chat run does. Its answers are probabilities only — `{"noul":n}`,
+  `{"probabilities":{"<option value>":n,…}}` for a choice, `{"probabilities":[n,…]}` for a score, one per
+  level in order. It names no `choice` and states no `score`: a `score` member makes the chunk malformed,
+  and the daemon computes both for the log.
 - **A run of its own: `POST /autonomous`.** An agent's program asks the proxy for a run with nothing
   given by `POST http://127.0.0.1:80/autonomous`, no body (the Rust SDK's `Client::autonomous()`). The
   proxy answers `204` and posts the program's `/run` with `{"type":"autonomous"}`: at once if no run is in
@@ -673,7 +678,8 @@ What each member means:
   `404`. The run carries no message, so there is nothing to echo: the program works from its own state
   and ends the stream when it is done.
 - **Echo what you take.** A program says a request back as it takes it up: a chat message as its user
-  parts, a decision as its `user_structured_decisions` chunk, each under the `key` it was handed. The echo
+  parts, a decision as its `user_structured_decisions` chunk, each under the `key` it was handed (and a
+  decision's answer carries that key again). The echo
   is how the daemon logs the request with its sender, and how a sender watching (`"watch":true`) finds its
   request in the log. A request accepted and never echoed is answered `"dropped"` to a watcher.
   A user part's `key` is optional: leave it out for a part that is of no message this run was handed, such

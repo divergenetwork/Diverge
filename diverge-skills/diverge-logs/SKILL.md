@@ -105,7 +105,7 @@ Every entry has `logs_index`, `created` and `type`. The common ones:
 | `tool_response` | That call's result. | `id` (the call's), `content`, `isError` |
 | `assistant_refusal` | The model declined. | `text` |
 | `user_structured_decisions` | A structured decision that landed, whole. | `id` (the log's number for it), `key`, `content`, `questions`, `sender` |
-| `structured_decisions_response` | The agent's answers to one. | `id`, `decisions`: question id → `{"noul":n}`, `{"choice":value,"probabilities":{value:n}}` or `{"score":n,"probabilities":[n…]}`. `choice` (highest probability, alphabetically first on a tie) and `score` (sum of probability × level position, first level 0) are the daemon's, computed as the item is written |
+| `structured_decisions_response` | The agent's answers to one. | `id`, `key` (the decision's it answers, as the agent said it), `decisions`: question id → `{"noul":n}`, `{"choice":value,"probabilities":{value:n}}` or `{"score":n,"probabilities":[n…]}`. `choice` (highest probability, alphabetically first on a tie) and `score` (sum of probability × level position, first level 0) are the daemon's, computed as the item is written |
 | `notification` | Something about the run itself. | `message`, `is_fatal` |
 | `error` | A run that would not start, or a message the agent refused. The same error several times in a row is one entry. | `error` (free-form), `count`, `latest` |
 
@@ -137,11 +137,13 @@ Reading rules:
 - A reply may come as several `assistant_text_content` entries; join the texts between an `active` and the
   next `inactive`. Entries with `parent_tool_call_id` belong to a sub-agent spawned by that tool call.
 - **Matching a decision to its answers**: both carry a numeric `id` the daemon assigns as it writes. A
-  decision takes the next id (one more than the highest before it, `0` first). The first response after a
-  decision takes that decision's id. Any other response (a second one, or one with no decision before it)
-  takes the next id. So `decision, response, response, decision, response` reads `0, 0, 1, 2, 2`: a
-  response answers the decision with the same `id`, and a response whose id no decision has was
-  unprompted. `"include":["structured_decisions_response"]` in the logs request narrows to the answers.
+  decision takes the next id (one more than the highest before it, `0` first). A response whose `key` is
+  that of a decision not yet answered takes that decision's id. Any other response (no `key`, or a key no
+  unanswered decision has) takes the next id. An agent may answer several decisions at once and in any
+  order, so `decision a, decision b, response b, response a, response` (the last with no key) reads
+  `0, 1, 1, 0, 2`: a response answers the decision with the same `id`, and a response whose id no
+  decision has was unprompted. `"include":["structured_decisions_response"]` in the logs request narrows
+  to the answers.
 - `_meta["diverge.network"]` on a chunk is the daemon's attestation of which agent spoke.
 
 ### What a tool log holds
