@@ -29,7 +29,10 @@ import { Item } from "../../../../../shared/containers/enqueue/request/item.js";
  *    item: at once, onto a queue of its own, or once it can — a program
  *    that answers one decision at a time answers the next decision's
  *    enqueue when it has answered the one in hand. While an enqueue is
- *    unanswered the proxy sends nothing more.
+ *    unanswered the proxy sends nothing more. A program that ends its
+ *    run holding one need not answer it: the proxy lets the call go
+ *    when the run's stream ends, and the item starts the next run, as
+ *    after a `409`. An answer sent after the end is not read.
  *
  * A program that cannot take what it is handed — a block of a kind it
  * does not take — answers a `4xx` before accepting any of it, in its

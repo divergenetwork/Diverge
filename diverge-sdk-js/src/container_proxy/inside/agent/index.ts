@@ -71,7 +71,9 @@
 //    `{"kind":"closed"}`, the one `409` it answers, and the item goes
 //    back to the front of the proxy's queue to start the next run — so
 //    nothing the provider enqueued is lost to a run ending. A `5xx` or
-//    no answer does the same.
+//    no answer does the same, and so does the run's stream ending with
+//    an `/enqueue` unanswered: the proxy lets the call go, and reads no
+//    answer sent after.
 // 5. Another `4xx` is the item refused: content the program will not
 //    take, checked before it accepts anything, and every message's
 //    fate is the error, in the program's words.

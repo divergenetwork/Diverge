@@ -20,6 +20,7 @@
 // the item refused — content the program will not take, checked before
 // it accepts anything — and every message of it is answered with the
 // error. A `5xx`, or no answer, is the item the proxy's again, like a
-// `409`.
+// `409`; and so is a call still unanswered when the run's stream ends,
+// which the proxy lets go, reading no answer sent after.
 
 export * as request from "./request/index.js";
