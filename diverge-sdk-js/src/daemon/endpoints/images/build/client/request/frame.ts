@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";
 import { Relay } from "../../../../../../shared/relay.js";
+import { Via } from "../../../../../../shared/via.js";
 import { Identity } from "../../../../../agent_log/identity.js";
 import { Context } from "./context.js";
 
@@ -24,6 +25,8 @@ export const Frame = z.object({
   /** The platforms to build for: one or more, each once, each `os/architecture` such as `linux/amd64`. Required. */
   platforms: z.array(z.string()).min(1),
   relay: Relay.optional(),
+  /** Asked for others: see `Via`. Absent, the account asks for itself. */
+  via: Via.optional(),
 });
 export type Frame = z.infer<typeof Frame>;
 

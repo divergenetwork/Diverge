@@ -33,4 +33,5 @@ export * as nullable from "./nullable.js";
 export * as permission from "./permission/index.js";
 export * as platform from "./platform.js";
 export * as relay from "./relay.js";
+export * as via from "./via.js";
 export { Identity } from "./identity.js";

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";
 import { Identity } from "../../../../../agent_log/identity.js";
 import { Relay } from "../../../../../../shared/relay.js";
+import { Via } from "../../../../../../shared/via.js";
 
 /**
  * Ask the daemon for one image in its Store on a provider, by the
@@ -17,6 +18,8 @@ export const Frame = z.object({
   digest: z.string(),
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
+  /** Asked for others: see `Via`. Absent, the account asks for itself. */
+  via: Via.optional(),
 });
 export type Frame = z.infer<typeof Frame>;
 

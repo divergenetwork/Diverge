@@ -4,7 +4,7 @@ use serde::Deserialize;
 
 use super::TAG;
 use crate::daemon::reference;
-use crate::shared::Identity;
+use super::Account;
 use crate::shared::relay::Relay;
 
 /// The three members of a message request that say whom it is for and
@@ -25,9 +25,9 @@ pub struct Addressee {
     /// The agent, as the request names it.
     pub agent: reference::Agent,
     /// The account the agent is another daemon's agent of, when the
-    /// request names one.
+    /// request names one, with its `via`.
     #[serde(default)]
-    pub account: Option<Identity>,
+    pub account: Option<Account>,
     /// The daemons the request is relayed along, when it names any.
     #[serde(default)]
     pub relay: Option<Relay>,

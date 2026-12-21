@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { Identity } from "../../identity.js";
+import { Via } from "../../via.js";
 import { Agent } from "./agent.js";
 import { ConnectedAgent } from "./connected.js";
 import { Tool } from "./tool.js";
@@ -55,6 +56,13 @@ export const Caller = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("client"),
     identity: Identity,
+    /**
+     * Whom the account asks for, where the connect, frontend or API
+     * request came with a `via` — a connect relayed to this daemon
+     * through others: see `Via`. Absent, itself. With `identity` and
+     * `agent` it is what a tool names the agent by to message it.
+     */
+    via: Via.optional(),
     scope: z.string(),
     /**
      * The agent of the account's the connect is held for, where the

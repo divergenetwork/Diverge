@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";
 import { Relay } from "../../../../../../shared/relay.js";
+import { Via } from "../../../../../../shared/via.js";
 import { DaemonId } from "../../../id.js";
 
 /** Ask the daemon for one remote daemon's record, by its ID. */
@@ -11,6 +12,8 @@ export const Frame = z.object({
   id: DaemonId,
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
+  /** Asked for others: see `Via`. Absent, the account asks for itself. */
+  via: Via.optional(),
 });
 export type Frame = z.infer<typeof Frame>;
 

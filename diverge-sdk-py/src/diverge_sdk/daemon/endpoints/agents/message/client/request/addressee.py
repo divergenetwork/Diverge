@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from diverge_sdk._model import Model
 from diverge_sdk.daemon import reference
-from diverge_sdk.shared.identity import Identity
 from diverge_sdk.shared.relay import Relay
 from diverge_sdk.wire.decode import DecodeError, parse
 
+from .account import Account
 from .frame import TAG
 
 __all__ = ["Addressee"]
@@ -29,7 +29,7 @@ class Addressee(Model):
 
     agent: reference.Agent
     """The agent, as the request names it."""
-    account: Identity | None = None
+    account: Account | None = None
     """The account the agent is another daemon's agent of, when the
     request names one."""
     relay: Relay | None = None

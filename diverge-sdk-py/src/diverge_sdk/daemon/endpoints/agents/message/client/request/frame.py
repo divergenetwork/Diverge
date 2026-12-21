@@ -10,11 +10,12 @@ from diverge_sdk._model import Model, is_none
 from diverge_sdk.daemon import reference
 from diverge_sdk.shared.containers._content import ContentBlocks
 from diverge_sdk.shared.containers.structured_decisions.question import Question
-from diverge_sdk.shared.identity import Identity
 from diverge_sdk.shared.relay import Relay
+from diverge_sdk.shared.via import Via
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
 
+from .account import Account
 from .message import Chat, Message, StructuredDecisions
 
 __all__ = ["Frame", "FRAME", "ChatFrame", "StructuredDecisionsFrame", "of", "TAG", "encode", "decode"]
@@ -30,7 +31,7 @@ class ChatFrame(Model):
     and its index, which name it once and for all. See
     `reference.Agent`. With `account`, an agent of that account's, by
     its template and its index there: a name is refused."""
-    account: Identity | None = Field(default=None, exclude_if=is_none)
+    account: Account | None = Field(default=None, exclude_if=is_none)
     """The account whose agent `agent` is: another daemon's agent, which
     that daemon holds a connect to the asking tool for. Only a tool's
     own container names one: see "An agent of another daemon's" in
@@ -45,6 +46,8 @@ class ChatFrame(Model):
     or `False`, the answer is the request's fate alone."""
     relay: Relay | None = Field(default=None, exclude_if=is_none)
     """Served by another daemon: see `Relay`. Absent, served here."""
+    via: Via | None = Field(default=None, exclude_if=is_none)
+    """Asked for others: see `Via`. Absent, the account asks for itself."""
 
     @property
     def message(self) -> Chat:
@@ -60,7 +63,7 @@ class StructuredDecisionsFrame(Model):
     agent: reference.Agent
     """The agent: see `reference.Agent`, and `ChatFrame.agent` for what
     `account` makes of it."""
-    account: Identity | None = Field(default=None, exclude_if=is_none)
+    account: Account | None = Field(default=None, exclude_if=is_none)
     """The account whose agent `agent` is: see `ChatFrame.account`."""
     type: Literal["structured_decisions"] = "structured_decisions"
     content: ContentBlocks
@@ -71,6 +74,8 @@ class StructuredDecisionsFrame(Model):
     """Whether to watch: see `ChatFrame.watch`."""
     relay: Relay | None = Field(default=None, exclude_if=is_none)
     """Served by another daemon: see `Relay`. Absent, served here."""
+    via: Via | None = Field(default=None, exclude_if=is_none)
+    """Asked for others: see `Via`. Absent, the account asks for itself."""
 
     @property
     def message(self) -> StructuredDecisions:
@@ -98,13 +103,14 @@ def of(
     message: Message,
     watch: bool | None = None,
     relay: Relay | None = None,
-    account: Identity | None = None,
+    account: Account | None = None,
+    via: Via | None = None,
 ) -> ChatFrame | StructuredDecisionsFrame:
     """The frame that asks `agent` `message`: the Rust's struct, built
     from its members. With `account`, `agent` is an agent of that
     account's: see `ChatFrame.account`."""
     if isinstance(message, Chat):
-        return ChatFrame(agent=agent, account=account, content=message.content, watch=watch, relay=relay)
+        return ChatFrame(agent=agent, account=account, content=message.content, watch=watch, relay=relay, via=via)
     return StructuredDecisionsFrame(
         agent=agent,
         account=account,
@@ -112,6 +118,7 @@ def of(
         questions=message.questions,
         watch=watch,
         relay=relay,
+        via=via,
     )
 
 

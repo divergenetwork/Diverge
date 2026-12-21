@@ -2,8 +2,9 @@
 
 import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";
-import { Identity } from "../../../../../../shared/identity.js";
+import { Account } from "./account.js";
 import { Relay } from "../../../../../../shared/relay.js";
+import { Via } from "../../../../../../shared/via.js";
 import { Agent } from "../../../../../../daemon/reference/agent.js";
 import { Message } from "./message.js";
 
@@ -28,12 +29,14 @@ export const Frame = z.intersection(
       agent: Agent,
       /**
        * The account whose agent `agent` is: another daemon's agent,
-       * which that daemon holds a connect to the asking tool for.
-       * Only a tool's own container names one — see "An agent of
-       * another daemon's" in `agents.message`. Absent, the agent is
-       * this daemon's.
+       * which that daemon holds a connect to the asking tool for, named
+       * as the caller attestation names that client — its identity, and
+       * its `via` where the connect came with one: see `Account`. Only a
+       * tool's own container names one — see "An agent of another
+       * daemon's" in `agents.message`. Absent, the agent is this
+       * daemon's.
        */
-      account: Identity.optional(),
+      account: Account.optional(),
     }),
     Message,
   ),
@@ -46,6 +49,8 @@ export const Frame = z.intersection(
     watch: z.boolean().optional(),
     /** Served by another daemon: see `Relay`. Absent, served here. */
     relay: Relay.optional(),
+    /** Asked for others: see `Via`. Absent, the account asks for itself. */
+    via: Via.optional(),
   }),
 );
 export type Frame = z.infer<typeof Frame>;

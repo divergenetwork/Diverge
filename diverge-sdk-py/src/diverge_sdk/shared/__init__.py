@@ -44,7 +44,8 @@ if TYPE_CHECKING:
         permission as permission,
         platform as platform,
         relay as relay,
+        via as via,
     )
 
 if not TYPE_CHECKING:
-    __getattr__, __dir__ = submodules(__name__, ('base64', 'canonical', 'containers', 'description', 'error', 'filetree', 'listing', 'mcp', 'nullable', 'permission', 'platform', 'relay', ))
+    __getattr__, __dir__ = submodules(__name__, ('base64', 'canonical', 'containers', 'description', 'error', 'filetree', 'listing', 'mcp', 'nullable', 'permission', 'platform', 'relay', 'via', ))

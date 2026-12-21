@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { jsonOf } from "../../../../../../wire/decode.js";
-import { Identity } from "../../../../../../shared/identity.js";
+import { Account } from "./account.js";
 import { Relay } from "../../../../../../shared/relay.js";
 import { Agent } from "../../../../../../daemon/reference/agent.js";
 import { TAG } from "./frame.js";
@@ -24,8 +24,8 @@ import { TAG } from "./frame.js";
 export const Addressee = z.object({
   /** The agent, as the request names it. */
   agent: Agent,
-  /** The account the agent is another daemon's agent of, when the request names one. */
-  account: Identity.optional(),
+  /** The account the agent is another daemon's agent of, when the request names one, with its `via`. */
+  account: Account.optional(),
   /** The daemons the request is relayed along, when it names any. */
   relay: Relay.optional(),
 });

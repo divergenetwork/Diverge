@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::shared::Identity;
+use crate::shared::via::Via;
 
 /// The client itself: what made a thing over an endpoint, and what
 /// every agent and tool of the client's descends from, one maker at
@@ -13,4 +14,8 @@ pub struct Client {
     /// The account the create was served for: its identity, see
     /// [`accounts`](crate::daemon::endpoints::accounts).
     pub identity: Identity,
+    /// Whom the account asked for, where the request came with a
+    /// `via`: see [`Via`]. Absent, itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub via: Option<Via>,
 }

@@ -63,6 +63,13 @@ pub enum Caller {
         /// established — as every `Creator::Client` names the same
         /// client.
         identity: Identity,
+        /// Whom the account asks for, where the connect, frontend or
+        /// API request came with a `via` — a connect relayed to this
+        /// daemon through others: see [`Via`](crate::shared::via::Via).
+        /// Absent, itself. With `identity` and `agent` it is what a
+        /// tool names the agent by to message it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        via: Option<crate::shared::via::Via>,
         /// The scope the call came on: a random version 4 UUID,
         /// lowercase and hyphenated, which the daemon minted for that
         /// one connect, frontend or API scope. Every call on one scope

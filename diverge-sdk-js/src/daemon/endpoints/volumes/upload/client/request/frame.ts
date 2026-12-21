@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";
 import { Relay } from "../../../../../../shared/relay.js";
+import { Via } from "../../../../../../shared/via.js";
 import { Volume } from "../../../../../../daemon/reference/volume.js";
 
 /**
@@ -26,6 +27,8 @@ export const Frame = z.discriminatedUnion("kind", [
     path: z.array(z.string()),
     /** Served by another daemon: see `Relay`. Absent, served here. */
     relay: Relay.optional(),
+    /** Asked for others: see `Via`. Absent, the account asks for itself. */
+    via: Via.optional(),
   }),
   /** One directory of files. */
   z.object({
@@ -38,6 +41,8 @@ export const Frame = z.discriminatedUnion("kind", [
     files: z.array(z.string()),
     /** Served by another daemon: see `Relay`. Absent, served here. */
     relay: Relay.optional(),
+    /** Asked for others: see `Via`. Absent, the account asks for itself. */
+    via: Via.optional(),
   }),
 ]);
 export type Frame = z.infer<typeof Frame>;

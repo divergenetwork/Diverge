@@ -4,6 +4,7 @@ import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";
 import { ConnectedAgent } from "../../../../../../shared/mcp/attestation/connected.js";
 import { Relay } from "../../../../../../shared/relay.js";
+import { Via } from "../../../../../../shared/via.js";
 
 /**
  * Ask the daemon to serve a tool: start its container if it does not
@@ -40,6 +41,8 @@ export const Frame = z.object({
   agent: ConnectedAgent.optional(),
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
+  /** Asked for others: see `Via`. Absent, the account asks for itself. */
+  via: Via.optional(),
 });
 export type Frame = z.infer<typeof Frame>;
 

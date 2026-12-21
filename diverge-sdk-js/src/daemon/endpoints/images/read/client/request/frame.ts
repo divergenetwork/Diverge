@@ -4,6 +4,7 @@ import { z } from "zod";
 import { json, tagged, skipEmpty } from "../../../../../../wire/encode.js";
 import { Identity } from "../../../../../../shared/identity.js";
 import { Relay } from "../../../../../../shared/relay.js";
+import { Via } from "../../../../../../shared/via.js";
 import { Image } from "../../../../../../shared/containers/request/image.js";
 
 /**
@@ -30,6 +31,8 @@ export const Frame = z.object({
   ignore: skipEmpty(z.array(Identity)),
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
+  /** Asked for others: see `Via`. Absent, the account asks for itself. */
+  via: Via.optional(),
 });
 export type Frame = z.infer<typeof Frame>;
 

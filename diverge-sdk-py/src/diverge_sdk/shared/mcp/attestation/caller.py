@@ -9,6 +9,7 @@ from pydantic import Field, TypeAdapter
 from diverge_sdk._model import Model, is_none
 from diverge_sdk.shared.containers.request.image import Image
 from diverge_sdk.shared.identity import Identity
+from diverge_sdk.shared.via import Via
 
 from .connected import ConnectedAgent
 from .tool import Tool
@@ -44,6 +45,11 @@ class Client(Model):
     identity: Identity
     """The account the connection is: the identity its token
     established, as every `Creator::Client` names the same client."""
+    via: Via | None = Field(default=None, exclude_if=is_none)
+    """Whom the account asks for, where the connect, frontend or API
+    request came with a `via` (a connect relayed to this daemon through
+    others): see `Via`. Absent, itself. With `identity` and `agent` it
+    is what a tool names the agent by to message it."""
     scope: str
     """The scope the call came on: a random version 4 UUID, lowercase
     and hyphenated, which the daemon minted for that one connect,
