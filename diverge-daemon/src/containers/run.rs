@@ -246,13 +246,13 @@ impl Message {
 /// its log: what the rules of
 /// [`UserStructuredDecisions`](diverge_sdk::daemon::agent_log::UserStructuredDecisions)
 /// need to give the next one its id.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Decisions {
     /// The highest id any decision or response in the log has, or
     /// `None` where none has one.
     pub highest: Option<u64>,
-    /// The id of the latest decision, while no response has taken it.
-    pub open: Option<u64>,
+    /// Every decision no response has taken, its id by its key.
+    pub open: HashMap<String, u64>,
 }
 
 impl Decisions {
@@ -264,20 +264,42 @@ impl Decisions {
         id
     }
 
-    /// Rule 1: a decision's id, which the next response takes.
-    pub fn decision(&mut self) -> u64 {
+    /// Rule 1: the id of a decision under `key`, open under it — over
+    /// an earlier one there, which no response takes after.
+    pub fn decision(&mut self, key: &str) -> u64 {
         let id = self.fresh();
-        self.open = Some(id);
+        self.open.insert(key.to_string(), id);
         id
     }
 
-    /// Rules 2 and 3: a response's id — the open decision's, taken, or
-    /// a fresh one.
-    pub fn response(&mut self) -> u64 {
-        match self.open.take() {
+    /// Rules 2 and 3: the id of a response that carries `key` — the
+    /// open decision's under it, taken, or a fresh one.
+    pub fn response(&mut self, key: Option<&str>) -> u64 {
+        match key.and_then(|key| self.open.remove(key)) {
             Some(id) => id,
             None => self.fresh(),
         }
+    }
+
+    /// A decision the log already holds, of the id `id` under `key`,
+    /// read back as [`decision`](Self::decision) kept it.
+    pub fn kept_decision(&mut self, id: u64, key: &str) {
+        self.seen(id);
+        self.open.insert(key.to_string(), id);
+    }
+
+    /// A response the log already holds, of the id `id`, carrying
+    /// `key`, read back as [`response`](Self::response) kept it.
+    pub fn kept_response(&mut self, id: u64, key: Option<&str>) {
+        self.seen(id);
+        if let Some(key) = key {
+            self.open.remove(key);
+        }
+    }
+
+    /// `id` the highest, where it is higher.
+    fn seen(&mut self, id: u64) {
+        self.highest = Some(self.highest.map_or(id, |highest| highest.max(id)));
     }
 }
 

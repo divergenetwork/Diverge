@@ -93,7 +93,7 @@ async fn read(daemon: &Arc<Daemon>, run: &Arc<AgentRun>, mut stream: ExecuteStre
                         let (sender, echo) = echoed(&run, &chunk.decision.key).await;
                         let mut decisions = run.decisions.lock().await;
                         let id = match numbering(&daemon, &run, &mut decisions).await {
-                            Ok(numbering) => numbering.decision(),
+                            Ok(numbering) => numbering.decision(&chunk.decision.key),
                             Err(error) => {
                                 ended = failed(&daemon, &run, error.to_string()).await;
                                 break;
@@ -105,7 +105,7 @@ async fn read(daemon: &Arc<Daemon>, run: &Arc<AgentRun>, mut stream: ExecuteStre
                     AgenticLoopChunk::StructuredDecisionsResponse(chunk) => {
                         let mut decisions = run.decisions.lock().await;
                         let id = match numbering(&daemon, &run, &mut decisions).await {
-                            Ok(numbering) => numbering.response(),
+                            Ok(numbering) => numbering.response(chunk.key.as_deref()),
                             Err(error) => {
                                 ended = failed(&daemon, &run, error.to_string()).await;
                                 break;
@@ -174,8 +174,8 @@ async fn failed(daemon: &Daemon, run: &AgentRun, words: String) -> Ended {
 
 /// Where the numbering of the agent's structured decisions stands,
 /// read back from its log the first time a run needs it: the highest
-/// id any decision or response there has, and the latest decision's
-/// where no response follows it. A log that cannot be read is the
+/// id any decision or response there has, and every decision no
+/// response has taken, by its key. A log that cannot be read is the
 /// run's failure: numbering from nothing would give an id the log
 /// already holds again.
 async fn numbering<'a>(daemon: &Daemon, run: &AgentRun, decisions: &'a mut Option<Decisions>) -> Result<&'a mut Decisions, logs::Error> {
@@ -184,14 +184,8 @@ async fn numbering<'a>(daemon: &Daemon, run: &AgentRun, decisions: &'a mut Optio
         let kept = logs::read(&daemon.logs, run.id, &run.log.rewrites, 1, u64::MAX).await?;
         for entry in kept {
             match entry.item {
-                Item::UserStructuredDecisions(item) => {
-                    read.highest = Some(read.highest.map_or(item.id, |highest| highest.max(item.id)));
-                    read.open = Some(item.id);
-                }
-                Item::StructuredDecisionsResponse(item) => {
-                    read.highest = Some(read.highest.map_or(item.id, |highest| highest.max(item.id)));
-                    read.open = None;
-                }
+                Item::UserStructuredDecisions(item) => read.kept_decision(item.id, &item.chunk.decision.key),
+                Item::StructuredDecisionsResponse(item) => read.kept_response(item.id, item.key.as_deref()),
                 _ => {}
             }
         }

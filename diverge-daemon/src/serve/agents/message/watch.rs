@@ -33,7 +33,8 @@ use crate::store::AgentId;
 ///    - an `inactive`: the agent ceased working, the end of the run
 ///      the echo landed in;
 ///    - for a structured decision — the echo is one — the
-///      `structured_decisions_response` whose `id` is the echo's;
+///      `structured_decisions_response` whose `id` is the echo's: the
+///      answer that carried its key, whatever was answered between;
 ///    - an `undeployed`, where no `inactive` came before it: the
 ///      run's end, kept as the last for a log that could not keep the
 ///      `inactive`.

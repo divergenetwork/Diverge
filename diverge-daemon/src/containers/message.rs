@@ -208,8 +208,10 @@ async fn watched(daemon: Arc<Daemon>, id: AgentId) {
 ///    that request, the container's `Error` is theirs, and an enqueue
 ///    that failed on the way — the run ending under it, the provider
 ///    gone — is the daemon's error for them. A decision's answer comes
-///    when the run it starts has begun, which is after every request
-///    before it has finished: the proxy holds it until then. The run's
+///    when the agent's program has it — the run it starts begun, or
+///    its enqueue onto a run a decision started taken — which is after
+///    every request before it was handed over and any chat run before
+///    it has ended: the proxy holds it until then. The run's
 ///    entries are marked or removed as rules 2 and 3 of [`Message`]
 ///    state, each fate is said as its request is answered, and the
 ///    hold is let go once every request is.
