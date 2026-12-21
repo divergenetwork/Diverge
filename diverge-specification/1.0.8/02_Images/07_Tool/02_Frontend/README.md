@@ -85,9 +85,10 @@ program listens on.
   first three are as
   [MCP Server](../01_MCP%20Server/#the-caller) states them.
 - **A `client` at a door states no `agent`.** On a request through a
-  door, the object of a caller whose `kind` is `client` has exactly
-  two members besides `kind`: `identity` and `scope`. The member
-  `agent`, which
+  door, the object of a caller whose `kind` is `client` has `identity`
+  and `scope` besides `kind`, and `via` where the request came with
+  one, as [MCP Server](../01_MCP%20Server/#the-caller) states it, and
+  no other member. The member `agent`, which
   [MCP Server](../01_MCP%20Server/#the-caller) states of a call that
   came on a connection held for an agent, is absent on every request
   through a door.

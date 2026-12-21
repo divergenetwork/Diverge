@@ -204,7 +204,7 @@ object. Its member `kind` states which of three it is.
 | `kind` | The caller is | Members besides `kind` |
 |--------|---------------|------------------------|
 | `agent` | an agent of the daemon that serves the tool | `image`, `template`, `index`, and `name` where the agent has one |
-| `client` | an account that reached the tool through that daemon | `identity`, an object of `issuer` and `subject`; `scope`, a string; and `agent`, an object of `template` and `index`, where the request that opened the connection the call came on stated one |
+| `client` | an account that reached the tool through that daemon | `identity`, an object of `issuer` and `subject`; `via`, an array of such objects, where the request that opened the connection the call came on carried one; `scope`, a string; and `agent`, an object of `template` and `index`, where the request that opened the connection the call came on stated one |
 | `tool` | another tool's program, calling through its own connection to the daemon | `tool`, as [MCP](../../05_Proxy/01_MCP/#what-an-answer-carries) states a tool, and `scope`, a string |
 
 - **Never `public`.** A caller whose `kind` is `public` reaches a
@@ -242,21 +242,38 @@ object. Its member `kind` states which of three it is.
   connection. Where the request that opened a connection stated no
   agent, no call on that connection carries the member. No caller
   whose `kind` is `agent` or `tool` carries the member.
+- **`via`.** The member `via` of a caller whose `kind` is `client`
+  is exactly one JSON array of one or more JSON objects, each of
+  exactly two members, `issuer` and `subject`, both strings. It names
+  the clients for which the account asked, the furthest first: a
+  daemon that relays a request to another adds, at the end of the
+  request's `via`, the identity of the account it read the request
+  from, so a connection opened from A and relayed through B is the
+  account B's, with a `via` of exactly the identity A. Where the
+  request that opened a connection carried a `via`, every call on
+  that connection carries the member, and the member is the same on
+  every call of that connection. Where it carried none, or an empty
+  one, no call on that connection carries the member. No caller whose
+  `kind` is `agent` or `tool` carries the member.
 - **`agent` is the account's statement.** The daemon that serves the
   tool knows no agent of the account's. It keeps the `agent` the
   account stated when the account opened the connection, and states
   it on every call of that connection. The daemon attests that the
   account stated it, and attests nothing of what it states. The
-  `identity` is the daemon's own statement: the identity the daemon
-  established for the account.
+  `via` is the account's statement in the same way. The `identity` is
+  the daemon's own statement: the identity the daemon established for
+  the account.
 - **What `agent` is for.** A tool's program names that agent by the
-  `identity` and the `agent` of the caller, together, in the request
-  of the daemon protocol that asks the agent something, which this
-  part does not define.
+  `identity`, the `via` and the `agent` of the caller, together, in
+  the request of the daemon protocol that asks the agent something,
+  which this part does not define. Two agents named by the same
+  `identity` and the same `agent` are two agents where their `via`
+  differ.
 - **The server is entitled to rely on it.** The server may decide
   what a caller sees and may do by the value. Every member of the
-  value is the daemon's own statement, except the `agent` of a
-  `client`, which is the account's statement and is carried as such.
+  value is the daemon's own statement, except the `via` and the
+  `agent` of a `client`, which are the account's statement and are
+  carried as such.
   The server relies on nothing a caller states of itself anywhere
   else.
 
