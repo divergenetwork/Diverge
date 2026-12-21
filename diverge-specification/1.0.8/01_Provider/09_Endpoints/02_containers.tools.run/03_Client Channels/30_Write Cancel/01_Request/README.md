@@ -12,9 +12,10 @@ The payload of the channel request is exactly five bytes:
 
 - **`channel`.** The number of the channel the cancel stops, as the
   client chose it when it opened that channel.
-- **Malformed.** A channel request whose payload is not five bytes is
-  answered by a channel response finish that no channel response
-  precedes, and the server does nothing else for it.
+- **Malformed.** A channel request whose payload is fewer than five
+  bytes is answered by a channel response finish that no channel
+  response precedes, and the server does nothing else for it. A
+  server ignores every byte that follows the fifth.
 
 The channel request is defined by `diverge-sdk-rs/src/provider/endpoints/containers/tools/run/client/channel_request/frame.rs`:
 

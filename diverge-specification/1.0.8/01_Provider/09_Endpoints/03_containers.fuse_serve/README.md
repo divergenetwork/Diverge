@@ -5,8 +5,7 @@ summary: 'Tag 2: a client names a container it is running, by id, and a director
 A client opens the scope with a request whose payload is the tag byte
 `2` followed by the request as JSON: the id of a container the client
 is running and the path of a directory of it. The server sends
-exactly one response, which is `Serving`, the word that the server
-does not FUSE serve containers, or an error. After
+exactly one response, which is `Serving` or an error. After
 `Serving` the scope stays open: the client opens on it, as channels,
 the nine asks a FUSE mount makes of a client — a stat, a read of a
 piece, a write of a piece, a truncate, a setattr, a listing, a

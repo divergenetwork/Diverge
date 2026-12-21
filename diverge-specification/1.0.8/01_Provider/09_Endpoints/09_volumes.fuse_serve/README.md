@@ -3,7 +3,8 @@ summary: 'Tag 8: a client names a volume from its listing and a cap for an ephem
 ---
 
 A client opens the scope with a request whose payload is the tag byte
-`8` followed by the name of a volume and `overlay_disk`. The server
+`8` followed by the name of a volume, its `mode` and `overlay_disk`.
+The server
 sends exactly one response, which is `Serving`, one of five
 refusals, or an error.
 After `Serving` the scope stays open: the client opens on it, as
@@ -15,7 +16,8 @@ scope: the response finish follows the last answer, and no frame
 follows the finish. After a refusal or an error the response finish
 follows it, and no channel is served.
 
-- **The request.** The request carries the name of one volume and
+- **The request.** The request carries the name of one volume, the
+  `mode` the client means the volume to have, and
   `overlay_disk`, the cap of the layer an ephemeral volume is served
   on. [Request](01_Request/) states its form.
 - **The volume named.** The client names a volume by the `name` its

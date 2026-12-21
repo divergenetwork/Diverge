@@ -9,8 +9,8 @@ files:
 [3][write_id: u32, big-endian]
 ```
 
-- **`write_id`.** The write id of the client's write channel request,
-  as four bytes, big-endian.
+- **`write_id`.** The write id of the client's write, frontend or api
+  channel request, as four bytes, big-endian.
 
 The channel request is defined by `diverge-sdk-rs/src/provider/endpoints/containers/tools/run/server/channel_request/frame.rs`:
 

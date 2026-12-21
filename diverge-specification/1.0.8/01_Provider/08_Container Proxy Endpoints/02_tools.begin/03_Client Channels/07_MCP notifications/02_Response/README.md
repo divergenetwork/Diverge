@@ -11,10 +11,13 @@ files:
 ```
 
 - **The sequence.** Zero or more channel responses whose first byte
-  is `0`, each one notification, in order, and no finish while the
-  connection lives; or exactly one channel response whose first byte
-  is `1`, sent before any notification, followed by the channel
-  response finish.
+  is `0`, each one notification, in order, followed by the channel
+  response finish when the client cancels the channel by an
+  [mcp-notifications-cancel](../../09_Mcp%20Notifications%20Cancel/);
+  or exactly one channel response whose first byte is `1`, sent
+  before any notification, followed by the channel response finish.
+  While the connection lives, the server sends the channel response
+  finish in those two cases and in no other.
 - **Lost notifications.** A notification the container's MCP server
   sent while the channel could not keep pace is not sent; the
   sequence does not report the loss.

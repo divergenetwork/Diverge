@@ -14,7 +14,7 @@ files:
 - **The sequence.** Zero or more responses whose first byte is `0` —
   the first a snapshot, a snapshot again after lost events, and one
   per change otherwise — followed by the response finish when the
-  server has sent the cancel or the server ends; or the responses sent
+  client has sent the cancel or the server ends; or the responses sent
   so far, exactly one response whose first byte is `1`, and the
   response finish.
 - **The frame.** The bytes after the byte `0` are one frame of the

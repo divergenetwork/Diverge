@@ -78,7 +78,8 @@ beyond the order [Connection](../../07_Container%20Proxy/01_Connection/) provide
   everything the container asks of the world outside it — its
   database connections, its daemon connections — and the
   client opens channels on it for the
-  five MCP exchanges into the container's own MCP server, the close
+  four MCP exchanges into the container's own MCP server and its
+  notifications, the cancel of a notifications channel, the close
   of a caller's MCP session, and its half of each database
   connection and of each daemon connection.
 - **No tool call outward.** A tool container makes no tool call

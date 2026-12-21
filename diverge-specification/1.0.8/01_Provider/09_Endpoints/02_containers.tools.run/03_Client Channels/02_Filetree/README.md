@@ -17,8 +17,11 @@ container.
 - **What the tree contains.** Every volume mount of the container is
   in the tree, and a change under one is reported as any other change
   is. A volume is observed live by this channel of a container it is
-  mounted in, and, while it is mounted nowhere, once, by a
-  [volumes.filetree](../../../08_volumes.filetree/) of its own. How
+  mounted in; while it is mounted nowhere, once, by a
+  [volumes.filetree](../../../08_volumes.filetree/) of its own; and
+  while it is served, as the FUSE serve sees it, by the
+  [filetree](../../../09_volumes.fuse_serve/03_Client%20Channels/11_filetree/) channel of the
+  serve. How
   the server watches a volume mount is not prescribed.
 - **Not before the mounts.** The server does not open a tree scope
   before the last FUSE mount of the container is complete. A

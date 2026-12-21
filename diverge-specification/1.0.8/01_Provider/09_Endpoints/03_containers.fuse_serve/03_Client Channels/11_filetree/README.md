@@ -7,8 +7,8 @@ container holds it.
 
 - **The request.** The payload is the tag byte `10` and nothing more.
   [Request](01_Request/) states its form.
-- **The response.** A snapshot, one channel response per change, and
-  the channel response finish when the scope ends.
+- **The response.** A snapshot and one channel response per change,
+  until the scope ends.
   [Response](02_Response/) states the sequence.
 - **The proxy watches.** The server opens one
   [filetree](../../../../08_Container%20Proxy%20Endpoints/07_filesystem.fuse_serve/03_Client%20Channels/11_filetree/) channel on the
@@ -28,10 +28,11 @@ container holds it.
 - **Every channel is whole.** Each filetree channel begins with its
   own snapshot. Two filetree channels on one scope are two streams,
   and each reports every change.
-- **Ended with the scope.** The channel response finish of a filetree
-  channel is sent when the scope ends, after the last change. The
-  client ends a filetree channel by ending the scope, and not
-  otherwise.
+- **Ended with the scope.** A filetree channel has no cancel of its
+  own: the client ends it by ending the scope, and not otherwise. The
+  scope's cancel ends the channel with the scope, and the server
+  sends no channel response finish for the channel then, as
+  [Cancels](../../../../03_Frames/06_Cancels/) provides.
 - **Not the run's filetree.** The [filetree](../../../01_containers.agents.run/03_Client%20Channels/02_Filetree/)
   channel of the container's run is unaffected by a FUSE serve and shows
   the subtree as part of the container's tree; this channel shows the

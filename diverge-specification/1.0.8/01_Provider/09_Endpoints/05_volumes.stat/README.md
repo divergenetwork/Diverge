@@ -16,7 +16,7 @@ finish.
   connection was authorized, as [Authorization](../../04_Authorization/)
   provides. A name that is not in the client's listing is answered
   with an error. A client cannot name another client's volume.
-- **The answer.** The answer carries the four fields the listing
+- **The answer.** The answer carries the five fields the listing
   reports for the volume, and two more: the number of bytes in use
   and the hash of the content.
   [Response](02_Response/) states its form.

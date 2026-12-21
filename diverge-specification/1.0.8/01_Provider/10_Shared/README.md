@@ -5,9 +5,9 @@ summary: 'Forms and procedures that more than one endpoint carries, each defined
 A form or a procedure that more than one endpoint of the
 [Endpoints](../09_Endpoints/) layer carries is defined once, in its own
 section of this layer. Each section states the form or the procedure
-and the rules that are its own. It states nothing about which
-endpoint carries it; the pages of the endpoints that carry it state
-that, and link the section.
+and the rules that are its own. Which endpoint carries it, on which
+stream and at which tag, is stated by the pages of the endpoints
+that carry it, which link the section.
 
 | Section | Defines |
 |---------|---------|

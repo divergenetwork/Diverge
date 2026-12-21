@@ -32,7 +32,8 @@ No frame follows the response finish.
   [containers.agents.run](../01_containers.agents.run/04_Server%20Channels/)
   and [containers.tools.run](../02_containers.tools.run/04_Server%20Channels/)
   with the client and the server exchanged; the oci-prove ask; the
-  cancel; the info ask; the three icon asks; and the enough ask. The server opens no
+  cancel; the info ask; the three icon asks; the enough ask; and the
+  cancel of one blob ask. The server opens no
   channel on the scope.
 - **The sources.** The server supplies the image from exactly the
   following sources, in the following order. The first is the

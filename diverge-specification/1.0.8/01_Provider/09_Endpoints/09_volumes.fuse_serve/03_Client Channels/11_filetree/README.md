@@ -5,10 +5,10 @@ summary: 'Tag 10: the client asks for the tree of the served volume as this FUSE
 The client opens this channel to watch the served volume as this FUSE serve
 sees it.
 
-- **The request.** The payload is the tag byte `9` and nothing more.
+- **The request.** The payload is the tag byte `10` and nothing more.
   [Request](01_Request/) states its form.
-- **The response.** A snapshot, one channel response per change, and
-  the channel response finish when the scope ends.
+- **The response.** A snapshot and one channel response per change,
+  until the scope ends.
   [Response](02_Response/) states the sequence.
 - **The tree is the FUSE serve's view.** The snapshot is the volume as this
   serve sees it: for a `persistent` volume the volume; for an
@@ -27,11 +27,13 @@ sees it.
 - **Every directory is watched.** Every `Directory` in the snapshot
   has `changes` `1`: every change beneath it is reported, since every
   change passes through this FUSE serve.
-- **Ended with the scope.** The channel response finish of a filetree
-  channel is sent when the scope ends, after the last change. The
-  client ends a filetree channel by ending the scope, and not
-  otherwise.
+- **Ended with the scope.** A filetree channel has no cancel of its
+  own: the client ends it by ending the scope, and not otherwise. The
+  scope's cancel ends the channel with the scope, and the server
+  sends no channel response finish for the channel then, as
+  [Cancels](../../../../03_Frames/06_Cancels/) provides.
 - **Not a volumes.filetree.** A [volumes.filetree](../../../08_volumes.filetree/)
-  of a served volume is answered with an error while the FUSE serve holds
-  the volume, and would show the volume without the layer. This
+  of a served volume is answered with that endpoint's `FuseServed`
+  while the FUSE serve holds the volume, and would show the volume
+  without the layer. This
   channel is the one view of the tree of a served volume.

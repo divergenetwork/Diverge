@@ -30,8 +30,13 @@ this page states, and nothing survives it.
   opened then as it serves one opened before.
 - **The rest.** After every mount of the request has been answered, the client opens
   [filesystem.tree](../../08_Container%20Proxy%20Endpoints/04_filesystem.tree/),
-  [filesystem.read](../../08_Container%20Proxy%20Endpoints/05_filesystem.read/) and
-  [filesystem.write](../../08_Container%20Proxy%20Endpoints/06_filesystem.write/)
+  [filesystem.read](../../08_Container%20Proxy%20Endpoints/05_filesystem.read/),
+  [filesystem.write](../../08_Container%20Proxy%20Endpoints/06_filesystem.write/),
+  [filesystem.fuse_serve](../../08_Container%20Proxy%20Endpoints/07_filesystem.fuse_serve/),
+  [exec](../../08_Container%20Proxy%20Endpoints/08_exec/),
+  [terminal](../../08_Container%20Proxy%20Endpoints/09_terminal/),
+  [frontend](../../08_Container%20Proxy%20Endpoints/10_frontend/) and
+  [api](../../08_Container%20Proxy%20Endpoints/11_api/)
   scopes, and channels on the begin scope, in any order and in
   parallel. Neither party opens a channel on the begin scope before
   the server has sent its `Begun` response.
@@ -42,6 +47,7 @@ this page states, and nothing survives it.
   re-sends nothing: what was in flight when the connection ended is
   what was in flight when the container ended.
 - **The server does not close.** The server closes the connection
-  only on a frame of type `0`. It does not close the connection on a
-  frame it cannot read, on a request it cannot read, or on a scope it
-  cannot serve.
+  only on a frame of type `0`, and on a frame for which it gave no
+  room, as [Credits](../../03_Frames/05_Credits/) states. It does not
+  close the connection on a frame it cannot read, on a request it
+  cannot read, or on a scope it cannot serve.

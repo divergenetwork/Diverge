@@ -5,9 +5,9 @@ summary: 'Tag 6: the client sends the params of the MCP method `resources/read`;
 The client opens this channel for one resource of the MCP server of the container, read. The server makes the
 exchange of the container's MCP server and answers with its result.
 
-- **The request.** The tag byte `6` followed by the params of the
-  MCP method `resources/read` as JSON. [Request](01_Request/)
-  states its form.
+- **The request.** The tag byte `6` followed by one JSON object: the
+  session of the caller, and the params of the MCP method `resources/read`.
+  [Request](01_Request/) states its form.
 - **The response.** Exactly one channel response, the result or an
   error, and the channel response finish.
   [Response](02_Response/) states the sequence.

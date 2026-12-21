@@ -95,9 +95,6 @@ files:
   template. Two templates with one id are one template, and a
   template that a program declares has the id of the same template
   made by any other means.
-- **Malformed.** A channel request whose payload does not decode as
-  stated is answered by a channel response finish that no channel
-  response precedes, and the server does nothing else for it.
 
 The channel request is defined by `diverge-sdk-rs/src/provider/endpoints/containers/agents/run/server/channel_request/frame.rs`:
 

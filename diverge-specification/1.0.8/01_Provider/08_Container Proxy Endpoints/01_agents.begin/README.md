@@ -40,9 +40,12 @@ states nothing about the client beyond the order
    carrying what the container's program answered its registration
    with: the tool templates it declared as its dependencies and the
    permissions it declared. The server reads none of them.
-4. **The server relays the conversation.** A message the client sends
-   on an [enqueue](03_Client%20Channels/02_Enqueue/) channel is the
-   only thing that starts a loop or joins its queue. The server sends
+4. **The server relays the conversation.** A loop starts on a message
+   the client sends on an [enqueue](03_Client%20Channels/02_Enqueue/)
+   channel, or on the program's own
+   [`POST /autonomous`](../../../02_Images/06_Agent/06_Autonomous/),
+   and on nothing else; only such a message joins a loop's queue. The
+   server sends
    `Active` when a loop begins, each chunk the agent produces as one
    response, in the order produced, and `Inactive` when the loop
    ends.

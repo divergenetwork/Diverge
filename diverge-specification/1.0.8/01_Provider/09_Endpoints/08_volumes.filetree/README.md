@@ -36,8 +36,8 @@ error. The response finish follows the response, and no frame follows the finish
   `Directory` in the tree has `changes` `0`.
   A volume being served is watched, as the FUSE serve sees it, by the
   [filetree](../09_volumes.fuse_serve/03_Client%20Channels/11_filetree/) channel of its
-  serve; this request is answered with an error while a FUSE serve holds
-  the volume. A client that needs the
+  serve; this request is answered with `FuseServed`, the byte `2`,
+  while a FUSE serve holds the volume. A client that needs the
   tree as it is later sends another request.
 - **A held volume is not walked.** The server does not walk a
   volume that a running container of the client holds, that a

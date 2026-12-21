@@ -61,10 +61,12 @@ finish follows the response, and no frame follows the finish.
   [Response](02_Response/) states the form of
   the response.
 - **The content.** The volume is created empty. Its content is
-  changed only by a container in which the client mounts it. The
-  server does not write to the volume, does not remove from it, and
-  does not otherwise alter its content, and no party other than such
-  a container does. Its `dirhash`, as
+  changed only by a container in which the client mounts it, by a
+  [volumes.fuse_serve](../09_volumes.fuse_serve/) of it, and by a
+  [volumes.write](../07_volumes.write/) request of the client, each
+  as this page states for the volume's mode. The server does not
+  otherwise write to the volume, remove from it, or alter its
+  content, and no other party does. Its `dirhash`, as
   [volumes.stat](../05_volumes.stat/) reports it, is
   `h1:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=`, the hash of a
   directory with no file, until a container changes its content.

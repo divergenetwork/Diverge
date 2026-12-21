@@ -8,7 +8,7 @@ the build, and the platforms it is built for. The server sends zero or more resp
 of the build's output, then exactly one response which states that
 the image is in the client's Store, that the client owned the
 digest the build produced already, that the server has insufficient
-capacity for it, that something holds the context volume, that the server keeps no Store, or an error. The response finish follows that response, and no frame follows the finish. The client may stop the build with the one channel of [Client Channels](03_Client%20Channels/), the cancel; the server opens no channel on the scope.
+capacity for it, that something holds the context volume, that the server keeps no Store, that the server does not build for a platform the request names, or an error. The response finish follows that response, and no frame follows the finish. The client may stop the build with the one channel of [Client Channels](03_Client%20Channels/), the cancel; the server opens no channel on the scope.
 
 - **The request.** The request carries the
   Containerfile as text, and the context: a directory of one of the

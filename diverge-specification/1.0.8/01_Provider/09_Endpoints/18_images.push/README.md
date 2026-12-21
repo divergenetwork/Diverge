@@ -12,7 +12,8 @@ blob it took from the client, then exactly one response which states
 that the image is in the client's Store, that the client owned the
 digest already, that the server has insufficient capacity for it,
 that no source supplied it, that the nonce check failed, that the
-image is malformed, that the server keeps no Store, or an error. The
+image is malformed, that the server keeps no Store, that a platform
+the request names is not in the image, or an error. The
 response finish follows that response, and no frame follows the
 finish.
 
@@ -36,38 +37,42 @@ finish.
    nothing else, and the response finish, and does nothing of what
    follows.
 3. **Exists.** When the digest of the request is the digest of an
-   image in the client's Store, the server answers by exactly one
+   image in the client's Store, and the Store holds every platform
+   the request names, the server answers by exactly one
    response, the byte `2` followed by the digest, and the response
    finish. The server obtains nothing and opens no channel.
 4. **A registry.** When a registry that is in the server's
    [`images.registries`](../../06_Capabilities/#imagesregistries) and that a
    reference of the request names serves the digest, the source is
    `Registry`. The server takes the manifest the digest names first,
-   and, where that manifest is an image index, the manifest of one
-   platform that the index lists. The server determines from the
-   sizes the manifest declares whether the Store has room for the
-   image, before it takes any blob. The server takes every blob the
-   image manifest references and verifies each against its digest.
+   and, where that manifest is an image index, the image manifest of
+   every entry of the index whose platform the request names. The
+   server determines from the sizes those manifests declare whether
+   the Store has room for the image, before it takes any blob. The
+   server takes every blob those image manifests reference and
+   verifies each against its digest.
    The server keeps the bytes and the digests the registry served,
    unaltered. The server makes no nonce check.
 5. **The client.** Otherwise the source is `Client`. The server asks
    the client for the manifest the digest names on an
    [oci-manifest](04_Server%20Channels/01_OCI%20manifest/)
    channel, and, where that manifest is an image index, for the
-   manifest of one platform that the index lists on another, and
-   verifies each against its digest. The server determines from the
-   sizes the manifest declares whether the Store has room for the
-   image, before it asks for any blob. For every blob the image
-   manifest references that the server does not already hold, the
+   image manifest of every entry of the index whose platform the
+   request names, each on a channel of its own, and verifies each
+   against its digest. The server determines from the sizes those
+   manifests declare whether the Store has room for the image, before
+   it asks for any blob. For every blob those image manifests
+   reference that the server does not already hold, the
    server asks the client on an
    [oci-blob](04_Server%20Channels/02_OCI%20blob/) channel,
    verifies the bytes against the blob's digest, and sends one
    response, the byte `0` followed by the blob's digest and size. The
    server asks the client for no blob it already holds. When it holds
    every byte of the image, the server makes the nonce check that
-   [Possession](../../10_Shared/01_Possession/) defines on exactly one
-   [oci-prove](04_Server%20Channels/03_OCI%20prove/) channel,
-   whether or not it asked the client for any blob.
+   [Possession](../../10_Shared/01_Possession/) defines once for each
+   image manifest it took, each on an
+   [oci-prove](04_Server%20Channels/03_OCI%20prove/) channel of its
+   own, whether or not it asked the client for any blob.
 6. **The image enters the Store.** When the image was obtained from a
    registry, or from the client and the nonce check passed, the image
    is in the client's Store. The

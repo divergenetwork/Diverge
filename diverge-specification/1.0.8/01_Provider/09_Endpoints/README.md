@@ -119,8 +119,9 @@ request and of an [images.push](18_images.push/) request from
 exactly one **source**. The image is the image the request's `digest`
 names. The Store of a client is the set of images that the client
 owns on the server: every image the client built by
-[images.build](17_images.build/) or pushed by
-[images.push](18_images.push/) and has not deleted by
+[images.build](17_images.build/), pushed by
+[images.push](18_images.push/) or made by
+[images.merge](19_images.merge/), and has not deleted by
 [images.delete](21_images.delete/). An image is in a
 client's Store when its digest is the digest of an image the client
 owns.
@@ -172,8 +173,8 @@ owns.
 6. **The Store source applies to runs only.** The source of a push is
    never `Store`. The server answers an
    [images.push](18_images.push/) request whose image is in
-   the client's Store with `Exists`, and obtains nothing for it, as
-   the push's page states.
+   the client's Store, with every platform the request names, with
+   `Exists`, and obtains nothing for it, as the push's page states.
 7. **The nonce check.** The server makes the nonce check that
    [Possession](../10_Shared/01_Possession/) defines if, and only if, the
    source is `Client`. The server makes it after it holds every byte
@@ -251,7 +252,7 @@ reading:
   [Model Context Protocol specification](https://modelcontextprotocol.io/specification/2025-11-25),
   serialized as MCP defines them; they are incorporated by reference
   and not restated. Wherever a declaration references one, its
-  definition in [rmcp](https://docs.rs/rmcp/3.11.0/rmcp/) 3.11.0 — the MCP
+  definition in [rmcp](https://docs.rs/rmcp/3.16.0/rmcp/) 3.16.0 — the MCP
   implementation this revision builds against — is linked beneath the
   declaration.
 

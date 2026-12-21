@@ -28,10 +28,12 @@ finish follows the response, and no frame follows the finish.
   [images.delete](../) states. Of every other
   request it states that the
   image is no longer in the client's Store. The server sends it after
-  the image is removed from the client's Store. From the moment the server sends it, every `images.list`
+  the image is removed from the client's Store. From the moment the
+  server sends it for a request that names no platform, every `images.list`
   scope the client opens omits the image, and every list scope the
   client holds open that was sent the image as added is sent it as
-  removed. The server sends nothing after the byte `0`, and a client
+  removed. For a request that names platforms, the image stays
+  listed, and is sent as changed, as [images.delete](../) states. The server sends nothing after the byte `0`, and a client
   ignores every byte that follows it.
 - **In use.** A payload whose first byte is `1` states that a running
   container of the client runs the image at the time of the request,

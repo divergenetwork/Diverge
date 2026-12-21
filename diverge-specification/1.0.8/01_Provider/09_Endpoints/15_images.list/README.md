@@ -26,8 +26,9 @@ A connection holds at most one images.list scope open at a time, as
   contains every image in the client's Store, as
   [Image sources](../#image-sources) defines it — every image
   the client built by an [images.build](../17_images.build/)
-  request or pushed by an [images.push](../18_images.push/)
-  request and has not deleted by an
+  request, pushed by an [images.push](../18_images.push/)
+  request or made by an [images.merge](../19_images.merge/)
+  request, and has not deleted by an
   [images.delete](../21_images.delete/) request — and no other
   image. An image is named by its `digest` alone: the client names an
   image of the listing by its digest in an
@@ -63,16 +64,21 @@ A connection holds at most one images.list scope open at a time, as
    step 2 and before any other response.
 4. **The server keeps the listing.** For the life of the scope: when
    the server has sent the byte `1` of an
-   [images.build](../17_images.build/) request by the client, or
+   [images.build](../17_images.build/) request by the client,
    the byte `1` of an [images.push](../18_images.push/) request
-   by the client, it sends the image as added; when an
+   by the client, or the byte `0` of an
+   [images.merge](../19_images.merge/) request by the client, it
+   sends the image as added; when an
    [images.push](../18_images.push/) request by the client has
-   added platforms to those the Store holds of an image listed, or an
+   added platforms to those the Store holds of an image listed, an
+   [images.delete](../21_images.delete/) request by the client that
+   names platforms has deleted platforms of it, or an
    [images.publish](../20_images.publish/) request by the client
    has added a reference to it, it sends the image as changed; when it
    has sent the
    byte `0` of an [images.delete](../21_images.delete/) request
-   by the client, it sends the image as removed.
+   by the client that names no platform, it sends the image as
+   removed.
 5. **The server ends the scope.** When the server receives the
    client's [cancel](03_Client%20Channels/01_Cancel/), or the
    client's connection ends, the server sends the response finish.

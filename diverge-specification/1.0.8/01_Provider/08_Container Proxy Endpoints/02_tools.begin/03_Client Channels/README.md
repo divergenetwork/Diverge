@@ -1,5 +1,5 @@
 ---
-summary: 'The channels the client opens on a tool container’s begin scope, by tag: its half of a database connection, its half of a daemon connection, the five MCP exchanges into the container’s own MCP server, and the close of a caller’s MCP session.'
+summary: 'The channels the client opens on a tool container’s begin scope, by tag: its half of a database connection, its half of a daemon connection, the four MCP exchanges into the container’s own MCP server and its notifications, the close of a caller’s MCP session, and the cancel of a notifications channel.'
 files:
   frame: diverge-sdk-rs/src/container_proxy/outside/endpoints/tools/begin/client/channel_request/frame.rs
 ---

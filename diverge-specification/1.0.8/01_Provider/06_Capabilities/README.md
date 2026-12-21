@@ -1,5 +1,5 @@
 ---
-summary: 'The parts of the Endpoints layer a server holds out, stated in the capabilities object of its info response: running containers, the Store, the registries it pulls from, and each volume mode with what may hold a volume of it; and, for every capability, the endpoints it governs and exactly what the server sends for a request past a capability it does not hold out.'
+summary: 'The parts of the Endpoints layer a server holds out, stated in the capabilities object of its info response: running containers, the Store, the registries it pulls from, each volume mode with what may hold a volume of it, and the exposure of paths; and, for every capability, the endpoints it governs and exactly what the server sends for a request past a capability it does not hold out.'
 files:
   capabilities: diverge-sdk-rs/src/provider/endpoints/info/server/response/capabilities.rs
   containers_capabilities: diverge-sdk-rs/src/provider/endpoints/info/server/response/containers_capabilities.rs
@@ -175,7 +175,7 @@ define.
 
 | Member | Type | Absent | Governs |
 |--------|------|--------|---------|
-| `store` | object, [the store object](#imagesstore) | no object: the server keeps no Store | [images.list](../09_Endpoints/15_images.list/), [images.stat](../09_Endpoints/16_images.stat/), [images.build](../09_Endpoints/17_images.build/), [images.push](../09_Endpoints/18_images.push/), [images.delete](../09_Endpoints/21_images.delete/), the client's Store as a source of [images.read](../09_Endpoints/22_images.read/), and the `Store` source of a run |
+| `store` | object, [the store object](#imagesstore) | no object: the server keeps no Store | [images.list](../09_Endpoints/15_images.list/), [images.stat](../09_Endpoints/16_images.stat/), [images.build](../09_Endpoints/17_images.build/), [images.push](../09_Endpoints/18_images.push/), [images.merge](../09_Endpoints/19_images.merge/), [images.publish](../09_Endpoints/20_images.publish/), [images.delete](../09_Endpoints/21_images.delete/), the client's Store as a source of [images.read](../09_Endpoints/22_images.read/), and the `Store` source of a run |
 | `registries` | array of strings | `[]` | the registries as a source of [images.read](../09_Endpoints/22_images.read/), the `Registry` source of a run and of an [images.push](../09_Endpoints/18_images.push/), and the registries an [images.publish](../09_Endpoints/20_images.publish/) writes to |
 
 This page writes `images.store` for the member `store` of the object
@@ -210,8 +210,9 @@ such object does not hold it out.
 
 The server keeps the Store: for each client, the images the client
 owns on the server, each named by its digest alone — every image the
-client builds by [images.build](../09_Endpoints/17_images.build/) or pushes
-by [images.push](../09_Endpoints/18_images.push/) and has not deleted — held
+client builds by [images.build](../09_Endpoints/17_images.build/), pushes
+by [images.push](../09_Endpoints/18_images.push/) or makes by
+[images.merge](../09_Endpoints/19_images.merge/), and has not deleted — held
 for the client and for no other identity, as
 [Image sources](../09_Endpoints/#image-sources) and the pages of those
 endpoints define.
@@ -288,11 +289,11 @@ every registry the server pulls from is in the array.
   array does not list.
 - **Empty.** An empty array, or an absent member, states that the
   server pulls from no registry. The registries are not a source the
-  server has. Where [`images.store`](#imagesstore) is also `false`,
+  server has. Where [`images.store`](#imagesstore) is also absent,
   the server answers an [images.read](../09_Endpoints/22_images.read/)
   request with exactly one response on the main stream, the byte `2`
   and nothing else, and the response finish. Where `images.store` is
-  `true`, the server answers and serves an images.read scope from the
+  present, the server answers and serves an images.read scope from the
   client's Store alone. A run's image is obtained from the
   client's Store or from the client, and a push's image from the
   client, as [Image sources](../09_Endpoints/#image-sources) states, and

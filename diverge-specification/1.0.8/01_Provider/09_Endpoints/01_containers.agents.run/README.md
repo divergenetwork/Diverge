@@ -151,7 +151,7 @@ about the client, which may open any channel at any time.
 10. **The server ends the run.** When it receives the client's
    [cancel](03_Client%20Channels/01_Cancel/), when the proxy's
    connection ends, or when the client's connection ends,
-   the server ends every connect scope on the container, stops the
+   the server stops the
    container, ends every channel task, and sends the response
    finish. After the id, the server sends no error on the
    main stream. The finish that ends a running
@@ -181,10 +181,12 @@ about the client, which may open any channel at any time.
   refused for as long as that is in flight.
 - **A mount states the mode.** Every volume mount names the `mode`
   it means the volume to have. The server compares it with the
-  volume's `mode` after it holds the volume: a volume in another
-  mode refuses the run with `VolumeMode`, which carries the mode the
-  volume is in, the hold is given back, and nothing is fetched,
-  deployed or changed. A mount never changes a volume's mode; only
+  volume's `mode` when it decides the hold, before it holds the
+  volume, as [Capabilities](../../06_Capabilities/#the-hold) states:
+  a volume in another mode refuses the run with `VolumeMode`, which
+  carries the mode the volume is in, every volume held for the
+  request before it is given back, and nothing is fetched, deployed
+  or changed. A mount never changes a volume's mode; only
   [volumes.edit](../13_volumes.edit/) does.
 - **The means of deployment.** This revision prescribes no runtime,
   no operating system, no virtualization, no network topology and no

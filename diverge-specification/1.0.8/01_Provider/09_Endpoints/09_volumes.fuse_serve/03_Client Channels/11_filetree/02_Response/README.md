@@ -14,8 +14,10 @@ files:
 - **The sequence.** The first channel response is the snapshot, or an
   error. Zero or more channel responses follow, each one change or a
   further snapshot. An error, when the server sends one, is the last
-  channel response. The channel response finish follows the last
-  channel response: the server sends it when the scope ends. A
+  channel response, and the channel response finish follows it. A
+  stream that no error ends is ended by the scope: at the scope's
+  cancel the server sends no channel response finish for the channel,
+  as [Cancels](../../../../../03_Frames/06_Cancels/) provides. A
   channel response finish that no channel response precedes states
   that the server did not serve the watch.
 - **The filetree frame.** After the byte `0`, the payload is one

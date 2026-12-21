@@ -131,7 +131,7 @@ follows the finish.
 - **Unsupported.** A payload that is the byte `10` and nothing else
   states that the server runs no containers: the member
   [`containers`](../../../06_Capabilities/#containers) of its `capabilities`
-  object is `false` or absent. The server sends it as the first and only
+  object is absent. The server sends it as the first and only
   response, for every request whose payload decodes, before it
   checks the request, holds any volume, fetches anything or deploys
   anything, and the response finish follows it.

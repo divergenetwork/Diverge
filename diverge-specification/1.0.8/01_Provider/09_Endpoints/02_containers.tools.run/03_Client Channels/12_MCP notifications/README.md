@@ -7,9 +7,8 @@ server of the container. The server opens a notifications channel
 on the begin scope of the container's proxy and relays every
 notification the proxy sends.
 
-- **The request.** The tag byte `12` and nothing more.
-  [Request](01_Request/) states its
-  form.
+- **The request.** The tag byte `12` followed by the session of the
+  caller as JSON. [Request](01_Request/) states its form.
 - **The response.** One channel response per notification, an error
   last when the proxy sent one, and the channel response finish when
   the proxy finishes. [Response](02_Response/)

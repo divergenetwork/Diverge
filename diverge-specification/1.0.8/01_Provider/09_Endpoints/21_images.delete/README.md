@@ -29,8 +29,9 @@ the response, and no frame follows the finish.
   names no image of the client's Store, and every request of this
   family by the client naming it is answered as for a digest of no
   image in the client's Store, until an
-  [images.build](../17_images.build/) or an
-  [images.push](../18_images.push/) request by the client
+  [images.build](../17_images.build/), an
+  [images.push](../18_images.push/) or an
+  [images.merge](../19_images.merge/) request by the client
   brings an image of that digest into the client's Store again. An
   [images.read](../22_images.read/) request by the client naming the
   digest is answered as for any image that is not in the client's

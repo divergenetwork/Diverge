@@ -44,7 +44,10 @@ as JSON, read as [Notation](../../#notation) provides.
   integer. `owner` is exactly the string `template`, or an object of
   exactly one member, `agent`, an object of `template`, a string,
   `index`, an unsigned integer, and `name`, a string, absent where
-  the agent has none. An agent is named by its template and its
+  the agent has none. The type that carries `owner` admits a third
+  form, an object of exactly one member, `daemon`, which names a
+  tool that another daemon runs: such a tool has no container of
+  the client's, and a client sends that form on no run request. An agent is named by its template and its
   index, and a tool by its template and its owner: the request of an
   agent container carries `index`, and the request of a tool
   container carries `owner`. A tool has no index. The server carries the member

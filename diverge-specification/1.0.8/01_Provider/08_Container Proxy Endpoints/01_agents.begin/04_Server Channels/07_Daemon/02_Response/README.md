@@ -20,7 +20,7 @@ files:
   the daemon protocol, laid out as [Frames](../../../../../03_Frames/) lays out a
   server frame: the type byte `2`, a response; `3`, a response
   finish; `4`, a channel request the daemon opened; `5`, a channel
-  response; `6`, a channel response finish; never `0`. The scope and
+  response; `6`, a channel response finish; `7`, a credit; never `0`. The scope and
   the channel in it are the program's, and are not read on this wire.
 
 The channel response is defined by `diverge-sdk-rs/src/container_proxy/outside/endpoints/agents/begin/client/channel_response/daemon/frame.rs`:

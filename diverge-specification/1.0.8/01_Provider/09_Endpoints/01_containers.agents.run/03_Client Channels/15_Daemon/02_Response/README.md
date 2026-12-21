@@ -23,7 +23,7 @@ files:
   channel as a `u32` big-endian, and the payload, running to the end.
   The type is `1`, a request opening a scope; `4`, a channel request
   on a scope; `5`, a channel response on a channel the daemon opened;
-  or `6`, the finish of such a channel. The type `0`, an auth frame,
+  `6`, the finish of such a channel; or `7`, a credit. The type `0`, an auth frame,
   never passes: a daemon connection inside a container presents no
   credential, and the proxy closes a socket that sends one.
 - **The numbers are the program's.** The scope and the channel in a

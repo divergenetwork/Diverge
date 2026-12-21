@@ -32,9 +32,11 @@ how it ends.
 - **The WebSocket layer and the Frames layer.** The
   [WebSocket](../../../01_Provider/02_WebSocket/) layer and the
   [Frames](../../../01_Provider/03_Frames/) layer of the Provider
-  part govern the connection, in full and without modification.
-  Every message on the connection carries exactly one frame, laid
-  out as the Frames layer provides.
+  part govern the connection, with exactly one modification: what
+  the proxy does with a message of the program that it cannot read
+  as a frame, which [The frames](#the-frames) states. Every message
+  on the connection carries exactly one frame, laid out as the
+  Frames layer provides.
 - **No authorization.** The
   [Authorization](../../../01_Provider/04_Authorization/) layer does
   not govern the connection. The program sends no frame of type `0`.

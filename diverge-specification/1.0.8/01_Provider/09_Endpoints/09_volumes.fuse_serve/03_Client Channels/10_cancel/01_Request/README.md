@@ -9,9 +9,8 @@ files:
 ```
 
 - **The form.** The payload is exactly the one byte `9`.
-- **Bytes after the tag.** A payload with a byte after the tag is
-  malformed, and is answered by a channel response finish that no
-  channel response precedes; the scope continues.
+- **Bytes after the tag.** A server ignores every byte that follows
+  the tag: a payload that begins with the byte `9` is the cancel.
 
 The channel request is defined by `diverge-sdk-rs/src/provider/endpoints/volumes/fuse_serve/client/channel_request/frame.rs`:
 

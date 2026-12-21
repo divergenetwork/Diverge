@@ -6,7 +6,7 @@ files:
 ---
 
 ```text
-[8][attrs: 29 bytes][path …]
+[8][attrs: 37 bytes][path …]
 ```
 
 - **The form.** The bytes after the tag are exactly the bytes after

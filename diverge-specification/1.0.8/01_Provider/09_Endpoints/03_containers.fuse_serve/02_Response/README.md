@@ -35,9 +35,9 @@ before it serves any channel.
   answered with the error the proxy sent, verbatim. This revision
   prescribes nothing else about its content.
 - **Malformed.** A payload with no byte, a payload whose first byte
-  is none of `0` and `1`, a payload whose first byte is `0` and
-  that has a byte after it, and a payload whose bytes after `1` are
-  not one JSON value are malformed.
+  is none of `0` and `1`, and a payload whose bytes after `1` are
+  not one JSON value are malformed. A client ignores every byte
+  that follows the byte `0`.
 
 The response is defined by `diverge-sdk-rs/src/provider/endpoints/containers/fuse_serve/server/response/frame.rs`:
 

@@ -6,7 +6,7 @@ files:
 ---
 
 ```text
-[19][id_len: u16, big-endian][id …][attrs: 29 bytes][path …]
+[19][id_len: u16, big-endian][id …][attrs: 37 bytes][path …]
 ```
 
 - **The ask.** The bytes after the tag are the id of the mount, which

@@ -60,9 +60,12 @@ states; the frame that is sealed is the frame this layer defines.
 - **Every stream is paced by its reader.** A party sends one frame
   ahead on each stream and no further, as [Credits](05_Credits/)
   states.
-- **A stream ends at its finish frame, and nowhere else.** A scope or
-  a channel is open from its request until its finish, and is served
-  until then.
+- **A stream ends at its finish, at a cancel, or with the
+  connection.** A scope or a channel is open from its request until
+  its finish, and is served until then. The
+  [cancel](06_Cancels/) of what a stream belongs to ends the stream
+  before its own finish, and the end of the connection ends every
+  stream on it with no finish, as [Credits](05_Credits/) states.
 - **Payloads are opaque at this layer.** Their contents are defined by
   higher layers. This revision defines no frame type other than the
   eight.

@@ -17,8 +17,9 @@ layers carry, and no section of this part defines anything else.
   proxy is the server.
 
 The two protocols share the WebSocket layer and the Frames layer.
-Every other layer governs exactly one of the two, as the table
-states.
+The Shared layer defines what endpoints of either protocol link.
+Every other layer but the Overview governs exactly one of the two,
+as the table states.
 
 | Section | Governs |
 |---------|---------|

@@ -13,8 +13,8 @@ The server opens each of these channels on the scope, as [Channels](../../../03_
 | `2` | [oci-prove](03_OCI%20prove/) |
 
 - **The order.** The server opens the oci-manifest channels first, the
-  oci-blob channels after them, and exactly one oci-prove channel
-  last, after every byte of the image is held.
+  oci-blob channels after them, and one oci-prove channel for each
+  image manifest it took last, after every byte of the image is held.
 - **The same asks.** The requests and the answers of tags `0` and `1`
   are, byte for byte, those of the channels of the same tags of
   [containers.agents.run](../../01_containers.agents.run/04_Server%20Channels/)

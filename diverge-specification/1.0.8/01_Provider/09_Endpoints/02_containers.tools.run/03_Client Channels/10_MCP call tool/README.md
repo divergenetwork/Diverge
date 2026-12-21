@@ -6,8 +6,9 @@ The client opens this channel for one tool of the MCP server of the container, c
 channel of that exchange on the begin scope of the container's proxy
 with the params and relays its one answer.
 
-- **The request.** The tag byte `10` followed by the params as
-  JSON. [Request](01_Request/) states its form.
+- **The request.** The tag byte `10` followed by one JSON object: the
+  session of the caller, and the params. [Request](01_Request/)
+  states its form.
 - **The response.** Exactly one channel response, the result or an
   MCP error, and the channel response finish.
   [Response](02_Response/) states the sequence.

@@ -152,9 +152,8 @@ The answer is defined by `diverge-sdk-rs/src/shared/containers/oci/prove/respons
   server computed.
 - **Fail.** The check fails when the payload of the channel response
   differs from the proof the server computed, when the channel
-  response finish follows with no channel response before it, when
-  and when the channel response is malformed. No other outcome
-  exists.
+  response finish follows with no channel response before it, and
+  when the channel response is malformed. No other outcome exists.
 - **Whatever was fetched.** The server makes the check whether or not
   it obtained any byte of the image from the client. Bytes of the
   image that the server held before the check began do not exempt the

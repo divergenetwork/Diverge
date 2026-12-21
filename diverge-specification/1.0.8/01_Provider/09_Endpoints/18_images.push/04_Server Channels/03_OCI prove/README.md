@@ -8,7 +8,7 @@ image of the request is the client, as
 [Image sources](../../../#image-sources) states.
 
 - **When.** After the server holds every byte of the image and before
-  it records the image in the client's Store. The server opens exactly one such channel
+  it records the image in the client's Store. The server opens one such channel for each image manifest it took
   on a scope whose image it obtains from the client, and none on a
   scope whose image it obtains from another source.
 - **Whatever was fetched.** The server opens the channel whether or

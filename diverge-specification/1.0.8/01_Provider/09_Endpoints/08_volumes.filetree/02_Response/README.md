@@ -33,7 +33,8 @@ finish follows the response, and no frame follows the finish.
   target of the link as components relative to the root of the
   volume. `created_at` and `modified_at` are what the volume records,
   absent where it records none. The count `0` is an empty directory,
-  and the payload is exactly the one byte `0`.
+  and the payload is exactly the two bytes `0` and `0`: the tag, and
+  the count.
 - **Paths.** Every `name` is the name of a node in its directory. The
   directory the request named has no node of its own: the tree
   carries its entries.

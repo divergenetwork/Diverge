@@ -5,9 +5,9 @@ summary: 'Tag 3: the client sends the params of the MCP method `tools/list`; the
 The client opens this channel for the tools the MCP server of the container offers. The server makes the
 exchange of the container's MCP server and answers with its result.
 
-- **The request.** The tag byte `3` followed by the params of the
-  MCP method `tools/list` as JSON. [Request](01_Request/)
-  states its form.
+- **The request.** The tag byte `3` followed by one JSON object: the
+  session of the caller, and the params of the MCP method `tools/list`.
+  [Request](01_Request/) states its form.
 - **The response.** Exactly one channel response, the result or an
   error, and the channel response finish.
   [Response](02_Response/) states the sequence.

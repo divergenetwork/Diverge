@@ -41,7 +41,7 @@ three icons.
   `tool` is a tool's document. The two are different documents: the
   members a frontmatter has, besides `type`, are the members of its
   type, stated below. No other string is a `type`.
-- **One type.** An image has exactly one document, and a document has
+- **One type.** An image has at most one document, and a document has
   exactly one `type`. No image is of two types.
 - **How a tool's image comes to be run.** The document does not
   state how a tool container of the image comes to be run. A caller

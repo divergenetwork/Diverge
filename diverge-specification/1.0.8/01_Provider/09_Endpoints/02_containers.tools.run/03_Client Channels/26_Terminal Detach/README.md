@@ -1,5 +1,5 @@
 ---
-summary: 'Tag 27: the client stops a terminal-open channel it opened on the scope; the server sends nothing more on that channel but its finish, and answers with the channel response finish.'
+summary: 'Tag 27: the client stops a terminal-open or terminal-attach channel it opened on the scope; the server sends nothing more on that channel but its finish, and answers with the channel response finish.'
 ---
 
 The client opens this channel to stop a [terminal-open](../15_Terminal%20Open/) or [terminal-attach](../16_Terminal%20Attach/) channel it opened on the scope,

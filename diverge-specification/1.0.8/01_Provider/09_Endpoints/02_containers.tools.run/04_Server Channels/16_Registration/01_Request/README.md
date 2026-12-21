@@ -68,9 +68,6 @@ files:
   `postgres`, `postgres_compartments`, `events`, `images` and
   `identities`, and no other name is a kind. The server relays the array as the
   proxy sent it and reads none of it.
-- **Malformed.** A channel request whose payload does not decode as
-  stated is answered by a channel response finish that no channel
-  response precedes, and the server does nothing else for it.
 
 The channel request is defined by `diverge-sdk-rs/src/provider/endpoints/containers/tools/run/server/channel_request/frame.rs`:
 

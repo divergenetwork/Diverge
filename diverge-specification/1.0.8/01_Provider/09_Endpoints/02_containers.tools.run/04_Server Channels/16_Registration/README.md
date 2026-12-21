@@ -8,8 +8,8 @@ container's program declared, when it was registered, that it holds over
 the client. The client's answer decides whether the run goes on.
 
 - **When.** After the begin has been answered and before the id is
-  sent, beside the FUSE mounts. Exactly once per run, and never on a
-  connect scope. The server opens no registration channel when the
+  sent, beside the FUSE mounts. Exactly once per run. The server
+  opens no registration channel when the
   list of permissions is empty.
 - **No dependencies.** A tool container declares no dependencies: the
   `dependencies` member of the request is absent on every
@@ -20,9 +20,7 @@ the client. The client's answer decides whether the run goes on.
   asks: a [containers.fuse_serve](../../../03_containers.fuse_serve/) naming
   the id is answered while the channel is open. The id the request
   carries is the id the server sends as the response after the
-  channel has ended, and no other. The
-  container is listed by nothing and found by no connect before the
-  response.
+  channel has ended, and no other.
 - **The request.** The tag byte `15` followed by the run's id and
   the permissions as JSON.
   [Request](01_Request/) states its form.

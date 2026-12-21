@@ -34,20 +34,25 @@ files:
   postcard reading of [Notation](../../#notation) provides: its
   `digest` as a varint byte length followed by that many bytes of
   UTF-8;
-  followed by `bytes` as a varint; followed by `created` as a varint.
+  followed by `bytes` as a varint; followed by `created` as a varint;
+  followed by `manifest_platforms`, by `platforms` and by
+  `references`, each in the form stated below.
 - **Added.** A response of the byte `0` states that the image is in
   the client's listing. The server sends it exactly once per digest
   while the image is listed: for every image listed when the scope
   opened, before the byte `3`; for an image that enters the Store
   after, when the server has sent the byte `1` of its
   [images.build](../../17_images.build/) or of its
-  [images.push](../../18_images.push/).
+  [images.push](../../18_images.push/), or the byte `0` of its
+  [images.merge](../../19_images.merge/).
 - **Changed.** A response of the byte `1` states that an image in the
-  listing holds more platforms, or has a further reference, and
-  carries the image as it is after the change. The server sends it
-  when an [images.push](../../18_images.push/) request by the
+  listing holds more platforms or fewer, or has a further reference,
+  and carries the image as it is after the change. The server sends
+  it when an [images.push](../../18_images.push/) request by the
   client has added platforms to those the Store holds of the image,
-  and when an [images.publish](../../20_images.publish/) request by
+  when an [images.delete](../../21_images.delete/) request by the
+  client that names platforms has deleted platforms of it, and when an
+  [images.publish](../../20_images.publish/) request by
   the client has added a reference to it, and only for an image it has
   sent as added on this scope and not since as removed. A request
   that leaves the `platforms` and the `references` of the image as the
@@ -78,7 +83,7 @@ files:
 - **`bytes`.** The size of the image, in bytes, as the server counts
   it against the capacity of the Store.
 - **`created`.** The time at which the image entered the client's
-  Store — the end of its build or of its push — in seconds since
+  Store — the end of its build, of its push or of its merge — in seconds since
   `1970-01-01T00:00:00Z`, unsigned.
 - **`manifest_platforms`.** The platforms the manifest of the image
   names: a varint count followed by that many platforms, each UTF-8

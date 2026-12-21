@@ -1,5 +1,5 @@
 ---
-summary: 'Zero or more responses of the byte 0 followed by a blob taken from the client; then exactly one response that is the byte 1 followed by the digest, the size and the source of the image, the byte 2 followed by the digest the client owned already, the byte 3, 4, 5, 6 or 7 alone, or the byte 8 followed by an error as one JSON value; and the response finish.'
+summary: 'Zero or more responses of the byte 0 followed by a blob taken from the client; then exactly one response that is the byte 1 followed by the digest, the size and the source of the image, the byte 2 followed by the digest the client owned already, the byte 3, 4, 5, 6, 7 or 9 alone, or the byte 8 followed by an error as one JSON value; and the response finish.'
 files:
   frame: diverge-sdk-rs/src/provider/endpoints/images/push/server/response/frame.rs
   blob: diverge-sdk-rs/src/provider/endpoints/images/push/server/response/blob.rs

@@ -17,7 +17,7 @@ response, and no frame follows the finish.
   provides. A digest of no image in the client's Store is answered
   with an error, whether or not the digest is that of an image in
   another identity's Store.
-- **The answer.** The answer carries the four fields the listing
+- **The answer.** The answer carries the six fields the listing
   reports for the image, and one more: the Containerfile it was built
   from, which is absent for an image the client pushed.
   [Response](02_Response/) states its form.

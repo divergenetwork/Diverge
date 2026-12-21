@@ -2,7 +2,7 @@
 summary: 'The payload of the channel request: the tag byte 12 and what follows it.'
 files:
   frame: diverge-sdk-rs/src/provider/endpoints/containers/agents/run/client/channel_request/frame.rs
-  session: diverge-sdk-rs/src/shared/containers/terminal/session.rs
+  open: diverge-sdk-rs/src/shared/containers/terminal/open.rs
 ---
 
 The payload of the channel request is the tag byte followed by the
@@ -24,8 +24,8 @@ The channel request is defined by `diverge-sdk-rs/src/provider/endpoints/contain
 {{ frame }}
 ```
 
-and by `diverge-sdk-rs/src/shared/containers/terminal/session.rs`:
+and by `diverge-sdk-rs/src/shared/containers/terminal/open.rs`:
 
 ```rust
-{{ session }}
+{{ open }}
 ```

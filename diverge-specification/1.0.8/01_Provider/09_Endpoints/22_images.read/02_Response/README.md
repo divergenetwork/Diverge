@@ -21,9 +21,9 @@ finish follows it, and no frame follows the finish.
 - **The sequence after the held answer.** After the byte `0`, the
   server sends no further response. Every answer comes on the channel
   of the ask it answers. The response finish follows the client's
-  [cancel](../03_Client%20Channels/04_Cancel/), after the last
-  answer of every channel still open when the server receives it, or
-  the end of the client's connection.
+  [cancel](../03_Client%20Channels/04_Cancel/), or the end of the
+  client's connection ends the scope. The server sends no answer to
+  an ask still open when it receives the cancel.
 - **Held.** A payload whose first byte is `0` states that the server
   can supply the image the digest names from the client's Store,
   where the client owns the digest, or otherwise from a registry in
@@ -35,7 +35,8 @@ finish follows it, and no frame follows the finish.
 - **The platforms.** The bytes after the byte `0`, running to the end
   of the payload, are exactly one JSON array of strings. Each string
   is one platform of the image that the server can supply, in the
-  form that [Capabilities](../../../06_Capabilities/) defines for a platform,
+  form the `platforms` of an
+  [images.build request](../../17_images.build/01_Request/) has,
   and no string occurs twice. Where the server supplies the image
   from the client's Store, the array holds exactly the platforms the
   server holds of the image for the client, the `platforms` that

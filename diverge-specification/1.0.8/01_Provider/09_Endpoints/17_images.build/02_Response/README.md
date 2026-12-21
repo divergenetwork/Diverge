@@ -1,5 +1,5 @@
 ---
-summary: 'Zero or more responses of the byte 0 followed by one line of the build’s output; then exactly one response that is the byte 1 followed by the digest and the size of the image, the byte 2 followed by the digest the client owned already, the byte 3 alone, the byte 4 alone when something holds the context volume, the byte 5 alone when the server keeps no Store, or the byte 6 followed by an error as one JSON value; and the response finish.'
+summary: 'Zero or more responses of the byte 0 followed by one line of the build’s output; then exactly one response that is the byte 1 followed by the digest and the size of the image, the byte 2 followed by the digest the client owned already, the byte 3 alone, the byte 4 alone when something holds the context volume, the byte 5 alone when the server keeps no Store, the byte 6 followed by an error as one JSON value, or the byte 7 alone when the request names a platform the server does not build for; and the response finish.'
 files:
   frame: diverge-sdk-rs/src/provider/endpoints/images/build/server/response/frame.rs
   built: diverge-sdk-rs/src/provider/endpoints/images/build/server/response/built.rs
