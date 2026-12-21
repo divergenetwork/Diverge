@@ -204,8 +204,9 @@ impl ExecuteHandle {
     ///
     /// The request is whole: its `index` among the scope's enqueues,
     /// and its item — a batch of chat messages, which the lines above
-    /// are about, or one structured decision, which waits for the
-    /// agent to be idle and starts a run of its own.
+    /// are about, or one structured decision, which starts a run of
+    /// its own or joins an open one a decision started, and waits for
+    /// any other run to end.
     pub async fn enqueue(&self, request: enqueue::request::Request) -> Result<enqueue::response::Frame, UnaryError<Enqueue>> {
         let payload = payload(&channel_request::Frame::Enqueue(request))
             .map_err(UnaryError::Request)?;

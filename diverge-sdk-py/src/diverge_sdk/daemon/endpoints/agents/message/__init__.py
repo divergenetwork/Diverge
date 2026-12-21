@@ -9,10 +9,11 @@ may say it does in its `/.diverge/DIVERGE.md`:
   answers with numbers.
 
 Both go to the agent in one order, whichever kind each is: see "The
-order" below. They are handed over differently: a chat message joins a
-loop that is running, and a structured decision waits for the agent to
-be idle, runs alone, and is finished before anything after it starts:
-see `shared.containers.enqueue`.
+order" below. They never share a run: a chat message joins a chat run
+that is open, a structured decision joins an open run that a decision
+started (where the agent answers several at once if it can), and each
+waits for a run of the other kind to end: see
+`shared.containers.enqueue`.
 
 A message is what makes an agent active. The rules:
 

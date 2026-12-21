@@ -41,8 +41,8 @@ export class ExecuteHandle {
    * with its fate, every message's alike, whenever that is known;
    * nothing times it out. The request is whole: its `index` among the
    * scope's enqueues, and its item — a batch of chat messages, or one
-   * structured decision, which waits for the agent to be idle and
-   * starts a run of its own.
+   * structured decision, which starts a run of its own or joins an open
+   * one a decision started, and waits for any other run to end.
    */
   enqueue(request: enqueue.Request): Promise<enqueue_response.Frame> {
     return unary<enqueue_response.Frame, never>(this.#handle, this.#scope, channel_request.encode({ enqueue: request }), (payload) => ({

@@ -11,7 +11,7 @@ use crate::provider::endpoints::containers::agents::run::server::response::{Stru
 /// chunk's own members, each answer with what the daemon made of it —
 /// a choice its `choice`, a score its `score`: see [`Answer`] — and
 /// the id the log gave them: the id of the decision they answer, where
-/// they are the first after one, by the rules
+/// their `key` is one still open, by the rules
 /// [`UserStructuredDecisions`](super::UserStructuredDecisions) states.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
@@ -19,6 +19,10 @@ pub struct StructuredDecisionsResponse {
     /// The log's id for the response.
     pub id: u64,
     pub r#type: StructuredDecisionsResponseChunkType,
+    /// The key of the decision the program said it answers, as it said
+    /// it. Absent where it said none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
     /// Each question's answer, by the question's id, in the order the
     /// agent's program stated them.
     pub decisions: IndexMap<String, Answer>,
@@ -34,6 +38,7 @@ impl StructuredDecisionsResponse {
         Self {
             id,
             r#type: chunk.r#type,
+            key: chunk.key,
             decisions: chunk.decisions.into_iter().map(|(question, said)| (question, Answer::of(said))).collect(),
             meta: chunk.meta,
         }

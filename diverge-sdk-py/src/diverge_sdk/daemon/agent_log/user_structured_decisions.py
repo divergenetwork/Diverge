@@ -20,17 +20,23 @@ class UserStructuredDecisions(Flat):
 
     The id is the log's, a whole number, and is how a
     `StructuredDecisionsResponse` is read against the decision it
-    answers. The rules, for one agent's log:
+    answers: by the `key` the response carries. The rules, for one
+    agent's log:
 
     1. A decision takes one more than the highest id any decision or
-       response before it in the log has, and `0` where none has one.
-    2. The first response after a decision that no response has yet
-       answered takes that decision's id.
-    3. Any other response takes one more than the highest id before it,
-       and `0` where none has one.
+       response before it in the log has, and `0` where none has one,
+       and is open under its key (the later, where two open decisions
+       have one key).
+    2. A response whose `key` is an open decision's takes that
+       decision's id, and the decision is open no more.
+    3. Any other response (one with no `key`, or a key no open decision
+       has: never asked, or answered already) takes one more than the
+       highest id before it, and `0` where none has one: an answer no
+       decision asked for.
 
-    So `decision, response, response, decision, response` is
-    `0, 0, 1, 2, 2`."""
+    So a decision and its response share one id, whatever came between
+    them, and `decision a, decision b, response b, response a, response`
+    (the last with no key) is `0, 1, 1, 0, 2`."""
 
     flattened: ClassVar[str] = "chunk"
 

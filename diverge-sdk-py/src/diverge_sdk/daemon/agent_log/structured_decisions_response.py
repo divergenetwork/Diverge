@@ -18,14 +18,17 @@ class StructuredDecisionsResponse(Model):
     """The answers the agent's program said, as the log keeps them: the
     chunk's own members, each answer with what the daemon made of it (a
     choice its `choice`, a score its `score`: see `Answer`) and the id
-    the log gave them: the id of the decision they answer, where they are
-    the first after one, by the rules `UserStructuredDecisions`
+    the log gave them: the id of the decision they answer, where their
+    `key` is one still open, by the rules `UserStructuredDecisions`
     states."""
 
     id: Annotated[int, Field(ge=0, le=0xFFFF_FFFF_FFFF_FFFF)]
     """The log's id for the response."""
     type: Literal["structured_decisions_response"] = "structured_decisions_response"
     """Always `structured_decisions_response`."""
+    key: str | None = Field(default=None, exclude_if=is_none)
+    """The key of the decision the program said it answers, as it said
+    it. Absent where it said none."""
     decisions: dict[str, Answer]
     """Each question's answer, by the question's id, in the order the
     agent's program stated them."""

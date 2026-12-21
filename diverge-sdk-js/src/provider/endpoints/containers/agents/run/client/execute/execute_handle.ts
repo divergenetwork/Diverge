@@ -173,7 +173,8 @@ export class ExecuteHandle {
    *
    * The request is whole: its `index` among the scope's enqueues, and
    * its item — a batch of chat messages, or one structured decision,
-   * which waits for the agent to be idle and starts a run of its own.
+   * which starts a run of its own or joins an open one a decision
+   * started, and waits for any other run to end.
    */
   enqueue(request: enqueue.Request): Promise<enqueue_response.Frame> {
     return this.#scoped.unary(asking<never>({ enqueue: request }), answered.Enqueue);

@@ -192,8 +192,9 @@ class ExecuteHandle:
 
         The request is whole: its `index` among the scope's enqueues, and
         its item: a batch of chat messages, which the lines above are
-        about, or one structured decision, which waits for the agent to be
-        idle and starts a run of its own."""
+        about, or one structured decision, which starts a run of its own
+        or joins an open one a decision started, and waits for any other
+        run to end."""
         return await self._scoped.unary(_asking(channel_request.Enqueue(enqueue=request)), Enqueue)
 
     async def fuse_mount(self, container_path: list[str], id: str, kind: Kind) -> fuse_mount_response.Frame:

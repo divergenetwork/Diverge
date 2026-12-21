@@ -51,8 +51,9 @@ class ExecuteHandle:
 
         The request is whole: its `index` among the scope's enqueues, and
         its item: a batch of chat messages, which the lines above are
-        about, or one structured decision, which waits for the agent to be
-        idle and starts a run of its own."""
+        about, or one structured decision, which starts a run of its own
+        or joins an open one a decision started, and waits for any other
+        run to end."""
         try:
             payload = channel_request.encode(channel_request.Enqueue(enqueue=request))
         except Exception as cause:

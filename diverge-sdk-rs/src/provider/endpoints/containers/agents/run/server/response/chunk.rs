@@ -57,11 +57,13 @@ use crate::shared::mcp::attestation::Caller;
 /// # Structured decisions
 ///
 /// A run a structured decision starts is not a conversation's turn
-/// but one question-and-answer: its first chunk is the decision as it
-/// landed, one [`UserStructuredDecisionsChunk`], and it says the
-/// answers in one [`StructuredDecisionsResponseChunk`]. What else the
-/// program says in that run — reasoning, a notification — is
-/// said as in any other.
+/// but questions and answers: its first chunk is the decision as it
+/// landed, one [`UserStructuredDecisionsChunk`], each decision enqueued
+/// onto it is one more as the program takes it, and each is answered
+/// in one [`StructuredDecisionsResponseChunk`] carrying the decision's
+/// key — several open at once where the program can, and answered in
+/// any order. What else the program says in that run — reasoning, a
+/// notification — is said as in any other.
 ///
 /// # Who spoke, under `_meta`
 ///

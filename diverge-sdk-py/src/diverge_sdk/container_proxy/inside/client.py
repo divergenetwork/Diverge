@@ -161,7 +161,8 @@ class Client:
            `{"type":"autonomous"}`, the agent `active` before its first
            chunk and `inactive` after its last, as every run.
         3. **Messages join it**, enqueued onto it as onto a chat run; a
-           structured decision waits for it to end, as for any run.
+           structured decision waits for it to end, as for any run but
+           one a decision started.
         4. **A structured decision the proxy holds goes first** where both
            are waiting for the agent to be inactive.
         5. **`404` in a tool container**, which runs no loop."""

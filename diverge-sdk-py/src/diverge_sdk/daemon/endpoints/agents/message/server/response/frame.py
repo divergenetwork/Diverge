@@ -74,10 +74,10 @@ only the error, the modalities and the item carry anything after it.
 
 UNWATCHED: one answer per scope, before the finish that ends it; but
 the reply comes when the fate is known, which may be long after the
-ask: a message for a sleeping agent waits for its run to start, and a
-structured decision waits for everything the agent was handed before
-it to finish; nothing times either out. `delivered` is the agent's
-program having it (the run it started took it, or, a chat message, the
+ask: a message for a sleeping agent waits for its run to start, and
+either kind waits for everything ahead of it to be handed over and for
+a run of the other kind to end; nothing times either out. `delivered`
+is the agent's program having it (the run it started took it, or the
 program accepted it onto its own queue); never sent to a request that
 watches. The agent's answers to a structured decision are not this
 answer: they are read in its log, or by watching.
@@ -94,8 +94,9 @@ in the log's order. The rules:
 3. **Then every item the log takes after it**, whatever it is of, up to
    and including the last, which is: for a chat message, the first
    `inactive` after the echo; for a structured decision, the
-   `structured_decisions_response` whose `id` is the echoed decision's,
-   where one comes, else the first `inactive`.
+   `structured_decisions_response` whose `id` is the echoed decision's
+   (the answer that carried its key), where one comes, else the first
+   `inactive`.
 4. **Then the finish.** A cancel finishes the scope sooner, and so does
    the agent's deletion; the items sent precede the finish.
 5. **A request that reaches no echo has one answer**, with nothing

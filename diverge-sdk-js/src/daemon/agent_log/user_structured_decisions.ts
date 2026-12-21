@@ -10,12 +10,16 @@ import { UserStructuredDecisionsChunk } from "../../provider/endpoints/container
  *
  * The id is the log's, a whole number, and is how a
  * `StructuredDecisionsResponse` is read against the decision it
- * answers. For one agent's log: a decision takes one more than the
- * highest id before it, `0` where there is none; the first response
- * after a decision no response has answered takes that decision's
- * id; any other response takes one more than the highest before it.
- * So `decision, response, response, decision, response` is `0, 0, 1,
- * 2, 2`.
+ * answers: by the `key` the response carries. For one agent's log:
+ * a decision takes one more than the highest id before it, `0` where
+ * there is none, and is open under its key — the later, where two
+ * open decisions have one key; a response whose `key` is an open
+ * decision's takes that decision's id, and the decision is open no
+ * more; any other response — no `key`, or a key no open decision has —
+ * takes one more than the highest before it: an answer no decision
+ * asked for. So a decision and its response share one id, whatever
+ * came between them, and `decision a, decision b, response b,
+ * response a, response` — the last with no key — is `0, 1, 1, 0, 2`.
  */
 export const UserStructuredDecisions = z.intersection(
   z.object({

@@ -10,11 +10,11 @@
 //!   which it answers with numbers.
 //!
 //! Both go to the agent in one order, whichever kind each is: see
-//! [the order](#the-order). They are handed over differently: a chat
-//! message joins a loop that is running, and a structured decision
-//! waits for the agent to be idle, runs alone, and is finished before
-//! anything after it starts — see
-//! [`enqueue`](crate::shared::containers::enqueue).
+//! [the order](#the-order). They never share a run: a chat message
+//! joins a chat run that is open, a structured decision joins an open
+//! run that a decision started — where the agent answers several at
+//! once if it can — and each waits for a run of the other kind to end
+//! — see [`enqueue`](crate::shared::containers::enqueue).
 //!
 //! # A message is what makes an agent active
 //!

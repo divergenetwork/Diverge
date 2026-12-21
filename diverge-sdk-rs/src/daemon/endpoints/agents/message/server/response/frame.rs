@@ -27,8 +27,8 @@ use crate::shared::error::Error;
 /// One answer per scope, before the finish that ends it — but the
 /// reply comes when the fate is known, which may be long after the
 /// ask: a message for a sleeping agent waits for its run to start,
-/// and a structured decision waits for everything the agent was
-/// handed before it to finish; nothing times either out.
+/// and either kind waits for everything ahead of it to be handed over
+/// and for a run of the other kind to end; nothing times either out.
 /// [`Delivered`](Self::Delivered) is the agent's program having it.
 /// The agent's answers to a structured decision are not this answer:
 /// they are read in its log, or by watching.
@@ -59,8 +59,9 @@ use crate::shared::error::Error;
 ///      before its `undeployed`, and the `inactive` is the last;
 ///    - for a structured decision, the
 ///      `structured_decisions_response` whose `id` is the echoed
-///      decision's, where one comes; else the first `inactive`, as for
-///      a chat message. Which it was is the last item's `type`.
+///      decision's — the answer that carried its key — where one
+///      comes; else the first `inactive`, as for a chat message. Which
+///      it was is the last item's `type`.
 /// 4. **Then the finish.** A cancel finishes the scope sooner, and so
 ///    does the agent's deletion; the items sent precede the finish.
 /// 5. **A request that reaches no echo has one answer**, with nothing
@@ -77,7 +78,7 @@ use crate::shared::error::Error;
 /// It will not be echoed later: a request belongs to the one run it
 /// was delivered into, and the daemon no longer knows it by then.
 /// The wait a request makes before it is delivered — for a run to
-/// start, for a structured decision ahead of it — counts for nothing
+/// start, for a run of the other kind to end — counts for nothing
 /// here: the runs that come and go meanwhile are not its own.
 ///
 /// # What the agent's image says

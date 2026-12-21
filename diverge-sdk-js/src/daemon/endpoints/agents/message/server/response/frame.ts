@@ -28,8 +28,8 @@ import { Error } from "../../../../../../shared/error.js";
  *    to and including the last: for a chat message the first
  *    `inactive` — the end of the run the echo landed in; for a
  *    structured decision the `structured_decisions_response` whose
- *    `id` is the echoed decision's, where one comes, else the first
- *    `inactive`.
+ *    `id` is the echoed decision's — the answer that carried its key —
+ *    where one comes, else the first `inactive`.
  * 4. Then the finish; a cancel, or the agent's deletion, finishes
  *    sooner.
  * 5. A request that reaches no echo has one answer, alone: any of
