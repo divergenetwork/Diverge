@@ -1713,9 +1713,9 @@ checksum = "42703706b716c37f96a77aea830392ad231f44c9e9a67872fa5548707e11b11c"
 
 [[package]]
 name = "fstool"
-version = "0.5.4"
+version = "0.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d3d7c7d42941820c9bd638a04ad817d77c72dd3ec864c20452872e134aad79e6"
+checksum = "7ab05feafa00afdf3c8d57c79b6f2b444488016e98c4f44416921fc9350c9fbc"
 dependencies = [
  "uuid",
 ]
