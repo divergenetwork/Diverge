@@ -15,7 +15,12 @@ import { Entry } from "./entry.js";
  * stood is sent, unless the watch ends with the history; a request
  * that does not watch never sees one. A finish with nothing before it
  * is a log in which nothing matched. Not a listing: nothing is ever
- * changed or removed.
+ * removed. An error is the one item that changes once kept: the same
+ * error kept again, with nothing between, is counted on it (see the
+ * agent log's `Error`). A request that watches is sent such an item
+ * again, whole, under the same `logs_index`, each time it is counted,
+ * before any item kept after it: a client keeps the later in the
+ * earlier's place. An item sent again counts toward no `count`.
  */
 export const Frame = z.union([
   /** One item of the log, with its place and its time. Tag `0`. */

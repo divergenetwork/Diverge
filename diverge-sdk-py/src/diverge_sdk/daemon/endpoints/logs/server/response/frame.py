@@ -57,6 +57,16 @@ history — the count met, `logs_index_to` reached, an item past
 `created_to` — sends none, and a request that does not watch never
 sees one.
 
+# An item sent again
+
+An error is the one item that changes once kept: the same error kept
+again, with nothing between, is counted on it (see the agent log's
+`Error`). A read that watches sends such an item again, whole, under
+the same `logs_index`, each time it is counted, before any item kept
+after it: a client keeps the later in the earlier's place. An item sent
+again counts toward no `count`. A read that does not watch sends each
+item once, as it stands when read.
+
 # A finish with nothing is an answer
 
 Nothing matched, or the log holds nothing at all: a scope that
