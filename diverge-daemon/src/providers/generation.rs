@@ -20,10 +20,20 @@ use tokio::sync::Mutex;
 ///    was restarted states a greater one by the clock, with nothing
 ///    stored, and a clock set back while the daemon runs changes
 ///    nothing.
-/// 3. **A provider's `Stale` raises it**, to one more than the
-///    generation the provider answered. A daemon whose clock reads
-///    less than it did before a restart is answered stale once, and
-///    states a greater on its next connection.
+/// 3. **Only forward.** A connection made for an era that is over by
+///    the time it states is given the generation of the latest era
+///    stated for, and no new one: it joins no pool — see rule 8 of
+///    [`pool`](crate::pool) — and what it states ends nothing of the
+///    era that followed.
+/// 4. **A provider's `Stale` raises it, where it names a greater
+///    one**: to one more than the generation the provider answered. A
+///    daemon whose clock reads less than it did before a restart is
+///    answered stale once, and states a greater on its next
+///    connection. A `Stale` that names the generation the daemon
+///    states now, or a lesser, was answered to a connection of an era
+///    that is over, held to the daemon's own newer connections: it
+///    raises nothing, or the next connection would have the provider
+///    end those.
 #[derive(Debug)]
 pub struct Stating(Mutex<Stated>);
 
@@ -43,11 +53,11 @@ impl Default for Stating {
 }
 
 impl Stating {
-    /// The generation a connection made in `era` states: rules 1 and
-    /// 2.
+    /// The generation a connection made in `era` states: rules 1 to
+    /// 3.
     pub async fn of(&self, era: u64) -> Generation {
         let mut stated = self.0.lock().await;
-        if stated.era != Some(era) {
+        if stated.era.is_none_or(|latest| era > latest) {
             let clock = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_micros());
             let least = stated.generation.next();
             stated.generation = Generation::from(clock).max(least);
@@ -56,13 +66,12 @@ impl Stating {
         stated.generation.clone()
     }
 
-    /// The provider answered that its generation of the daemon is
-    /// `current`, greater than what was stated: rule 3.
+    /// The provider answered a statement stale, against `current`:
+    /// rule 4.
     pub async fn stale(&self, current: &Generation) {
         let mut stated = self.0.lock().await;
-        let least = current.next();
-        if least > stated.generation {
-            stated.generation = least;
+        if *current > stated.generation {
+            stated.generation = current.next();
         }
     }
 }
@@ -93,5 +102,21 @@ mod tests {
         // One that is not greater changes nothing.
         stating.stale(&stated).await;
         assert_eq!(stating.of(0).await, theirs.next());
+        // Nor does the one the daemon states now: it was answered to a
+        // connection of an era that is over.
+        stating.stale(&theirs.next()).await;
+        assert_eq!(stating.of(0).await, theirs.next());
+    }
+
+    /// A connection made for an era that is over states the latest
+    /// era's generation, and changes nothing.
+    #[tokio::test]
+    async fn an_era_that_is_over_states_the_latest() {
+        let stating = Stating::default();
+        let first = stating.of(0).await;
+        let second = stating.of(1).await;
+        assert!(second > first);
+        assert_eq!(stating.of(0).await, second);
+        assert_eq!(stating.of(1).await, second);
     }
 }

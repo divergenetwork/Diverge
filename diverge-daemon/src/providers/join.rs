@@ -4,6 +4,7 @@ use std::future::Future;
 use std::net::IpAddr;
 use std::pin::{Pin, pin};
 use std::sync::Arc;
+use std::task::Poll;
 
 use diverge_sdk::daemon::agent_log::Identity;
 use diverge_sdk::provider::endpoints::generation::client::execute::{self as state, ExecuteError as StateError};
@@ -73,6 +74,11 @@ pub enum Prepared {
 ///    answered on it and the era it was made in, for the pool to enter
 ///    — which is where a connection whose info is not the pool's
 ///    others', or whose era is over, is refused.
+/// 6. **Handed over empty.** The reader is driven until the finishes
+///    of the two asks are read, so that nothing is open on the
+///    connection when the pool takes it: one that joined with a
+///    scope still counted would read as in use, and the pool would
+///    open another beside it.
 pub async fn prepare(connection: Connection, shared: &Shared, pool: &Arc<Pool<Link>>, source: Source) -> Result<Prepared, Error> {
     // Rule 1.
     let (handle, router) = Handle::open(connection, diverge_sdk::provider::endpoints::cancels);
@@ -102,6 +108,10 @@ pub async fn prepare(connection: Connection, shared: &Shared, pool: &Arc<Pool<Li
     if let Some(error) = untaken {
         return Err(Error::Generation(error));
     }
+    // Rule 6.
+    if !settled(&handle, &mut reading).await {
+        return Err(Error::Ended);
+    }
     Ok(Prepared::Usable(Opened {
         handle,
         reading,
@@ -120,6 +130,22 @@ async fn driven<F: Future>(reading: &mut Reading, asked: F) -> Option<F::Output>
     }
 }
 
+/// The connection's reader driven until nothing is open on the
+/// connection: whether it came to that, and not to the socket's end.
+async fn settled(handle: &Handle, reading: &mut Reading) -> bool {
+    std::future::poll_fn(|context| {
+        if handle.open_scopes() == 0 {
+            return Poll::Ready(true);
+        }
+        match reading.as_mut().poll(context) {
+            Poll::Ready(()) => Poll::Ready(false),
+            Poll::Pending if handle.open_scopes() == 0 => Poll::Ready(true),
+            Poll::Pending => Poll::Pending,
+        }
+    })
+    .await
+}
+
 /// A connection to a provider that answered `info`, a version that is
 /// not the daemon's: held open and used for nothing, or closed. Why
 /// the provider is not used, in a sentence. The rules:
@@ -133,27 +159,33 @@ async fn driven<F: Future>(reading: &mut Reading, asked: F) -> Option<F::Output>
 ///    again and again; and it opens again when the connection ends,
 ///    which is when the provider may have become another version.
 /// 3. **Any other is closed.** Beside connections the daemon uses, or
-///    beside one held already, it is one too many.
+///    beside one held already, it is one too many; and a provider
+///    that was ended meanwhile holds none. Held and told to open
+///    nothing in one step, as the end of the one held is its being
+///    let go and the pool's opening again: so one is never held with
+///    the pool dialling, nor the pool held back with none.
 /// 4. **The lists are told**, when one is held and when it ends: the
 ///    provider's status is `different_version` meanwhile.
 pub async fn hold_different(daemon: &Arc<Daemon>, shared: &Arc<Shared>, pool: &Arc<Pool<Link>>, source: Source, handle: Handle, reading: Reading, info: Arc<Info>) -> String {
     let why = format!("the provider is of version {}, and the daemon of {VERSION}", info.version);
     let mut different = shared.different.lock().await;
     // Rule 3.
-    if different.is_some() || pool.size() > 0 {
+    if different.is_some() || pool.size() > 0 || pool.is_closed() {
         handle.close();
         return why;
     }
     // Rules 1 and 2.
     *different = Some(Different { info, source, handle });
-    drop(different);
     pool.block(why.clone()).await;
+    drop(different);
     daemon.live.changed(Kind::Providers);
     let (daemon, shared, pool) = (Arc::clone(daemon), Arc::clone(shared), Arc::clone(pool));
     tokio::spawn(async move {
         reading.await;
-        shared.different.lock().await.take();
+        let mut different = shared.different.lock().await;
+        different.take();
         pool.unblock().await;
+        drop(different);
         // Rule 4.
         daemon.live.changed(Kind::Providers);
     });

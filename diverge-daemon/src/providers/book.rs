@@ -23,6 +23,9 @@ use crate::store::{self, Store, providers};
 #[derive(Debug)]
 pub struct ProviderBook {
     records: ArcSwap<Vec<providers::Record>>,
+    /// Held from a reload's read to its store, so that of two
+    /// reloads the one that read later is the one kept.
+    reloading: tokio::sync::Mutex<()>,
 }
 
 impl ProviderBook {
@@ -30,11 +33,12 @@ impl ProviderBook {
     pub async fn load(store: &Store) -> Result<ProviderBook, store::Error> {
         let mut conn = store.acquire().await?;
         let records = providers::all(&mut conn).await?;
-        Ok(ProviderBook { records: ArcSwap::from_pointee(records) })
+        Ok(ProviderBook { records: ArcSwap::from_pointee(records), reloading: tokio::sync::Mutex::new(()) })
     }
 
     /// Read the records again, after a change was committed.
     pub async fn reload(&self, store: &Store) -> Result<(), store::Error> {
+        let _one = self.reloading.lock().await;
         let mut conn = store.acquire().await?;
         let records = providers::all(&mut conn).await?;
         self.records.store(Arc::new(records));

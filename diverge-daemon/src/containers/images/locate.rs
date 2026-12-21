@@ -377,13 +377,12 @@ async fn asks(daemon: &Arc<Daemon>, image: &Image, reach: &Reach, ignore: &[Iden
         if !supplies {
             continue;
         }
-        let Ok(handle) = daemon.live.provider(&identity).await else {
-            continue;
-        };
-        let frame = Arc::clone(&frame);
-        // Rule 2.
+        let (daemon, frame) = (Arc::clone(daemon), Arc::clone(&frame));
+        // Rule 2: the connection picked within the ask, so that no
+        // provider's ask waits for another's pick.
         asking.push(
             async move {
+                let handle = daemon.live.provider(&identity).await.ok()?;
                 let scope = execute::execute(&handle, &frame).await.ok()?;
                 Some(Source { holder: Holder::Provider(identity), scope })
             }

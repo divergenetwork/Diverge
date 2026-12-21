@@ -37,19 +37,23 @@ pub async fn serve(daemon: Arc<Daemon>, identity: Identity, pool: Arc<Pool<Link>
     let mut standing = pool.standing();
     loop {
         // Rule 3: down, and saying why as it changes.
-        let era = loop {
+        loop {
             let now = standing.borrow_and_update().clone();
+            if now.closed {
+                return;
+            }
             if now.connections > 0 {
-                break now.era;
+                break;
             }
             daemon.live.changed(Kind::Providers);
             if standing.changed().await.is_err() {
                 return;
             }
-        };
-        // Gone again already: its era is over, and the next is waited
-        // for.
-        let Some(link) = pool.first().await else {
+        }
+        // What it answered, and the era that is so: read in one step,
+        // so that what is kept below is that era's and ends with it.
+        // Gone again already, the next is waited for.
+        let Some((era, link)) = pool.first_in_era().await else {
             continue;
         };
         // Rule 2: up.

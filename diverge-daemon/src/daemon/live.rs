@@ -157,6 +157,11 @@ pub struct Live {
     /// admitted, and the order they are admitted in: see
     /// [`Arrivals`](crate::containers::Arrivals).
     pub arrivals: Arc<crate::containers::Arrivals>,
+    /// Held by whoever applies a change of a provider's or a remote
+    /// daemon's record to what is live, from its reading the record to
+    /// its having applied it: one at a time, so the last to apply
+    /// applied the records as they are.
+    pub reconciling: Mutex<()>,
     /// Every remote daemon the daemon keeps connections to, by its
     /// record's ID: one for every record with an address. See
     /// [`Remote`].
@@ -389,8 +394,8 @@ impl Live {
     }
 
     /// The provider `identity` has no connection the daemon uses any
-    /// more: its capacity cell and its two mirrors let go, and the
-    /// words said.
+    /// more: its capacity cell and its two mirrors let go, each mirror
+    /// failed, and the words said.
     pub async fn provider_down(&self, identity: &Identity) {
         self.capacities.rcu(|map| {
             let mut map = HashMap::clone(map);
@@ -398,10 +403,20 @@ impl Live {
             map
         });
         self.changes.changed(Kind::Providers);
-        if self.volumes.lock().await.remove(identity).is_some() {
+        // A mirror let go is failed, where its listing had not said so
+        // itself: whoever waits for it to be whole is answered, and
+        // nobody waits on a listing nothing feeds.
+        let gone = || "the provider is not connected now".to_string();
+        if let Some(mirror) = self.volumes.lock().await.remove(identity) {
+            if !matches!(mirror.whole(), crate::volumes::Whole::Failed(_)) {
+                mirror.failed(gone());
+            }
             self.changes.changed(Kind::Volumes);
         }
-        if self.images.lock().await.remove(identity).is_some() {
+        if let Some(mirror) = self.images.lock().await.remove(identity) {
+            if !matches!(mirror.whole(), crate::volumes::Whole::Failed(_)) {
+                mirror.failed(gone());
+            }
             self.changes.changed(Kind::Images);
         }
     }

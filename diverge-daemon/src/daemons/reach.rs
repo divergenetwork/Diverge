@@ -137,8 +137,7 @@ impl Remote {
 ///    told by the transport's own [`keepalive`], which ends the socket.
 /// 4. **Why is said.** An open that fails says why, in the daemon's
 ///    words, which is what a use that finds no connection is told, and
-///    what begins the pool's pause — so a remote that is down is
-///    dialled once a pause, by however many ask.
+///    what begins the pool's pause, in which nothing is dialled.
 /// 5. **Nothing is stated.** A connection to a daemon is its account's
 ///    like any client's, and is in no generation.
 pub struct Reaching {

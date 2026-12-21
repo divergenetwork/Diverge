@@ -36,9 +36,8 @@ use crate::store::providers::Record;
 ///    the open.
 /// 3. **Why is said.** An open that fails says why, in the daemon's
 ///    words: what the pool keeps as the provider's status's `reason`
-///    until a connection joins, and what begins its pause — so a
-///    provider that is down is dialled once a pause, by however many
-///    ask.
+///    until a connection joins, and what begins its pause, in which
+///    nothing is dialled.
 /// 4. **Another version is no connection.** A provider of another
 ///    version is held, or closed, by [`hold_different`], and the open
 ///    failed.
@@ -130,7 +129,12 @@ async fn keep(daemon: &Arc<Daemon>, record: &Record) -> Arc<Provider> {
 ///    them told first, with `end`'s reason. Every other connection
 ///    stays, and every run on it goes on. A connection the daemon
 ///    dialled is never closed by an edit.
+///
+/// One change takes effect at a time, each read off the book as it
+/// then stands: whichever is applied last sees the records as they
+/// are.
 pub async fn reconcile(daemon: &Arc<Daemon>, identity: &Identity, end: Option<End>) {
+    let _one = daemon.live.reconciling.lock().await;
     let Some(record) = daemon.providers.record(identity).filter(|record| record.enabled) else {
         // Rule 1.
         let Some(provider) = daemon.live.drop_provider(identity).await else {
