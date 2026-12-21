@@ -85,7 +85,8 @@ use crate::shared::error::Error;
 /// Everything else a caller reads from the container — the tree, the
 /// family's own exchange — is a channel it opens, not this stream.
 /// The id says that the container's program answered its
-/// registration and that its MCP server answered one `initialize`,
+/// registration and that its MCP server answered the proxy's one
+/// `server/discover` or, failing that, its one `initialize`,
 /// since the name is read from that answer, and it says no more: a
 /// provider knows when a CONTAINER has started, and not what the
 /// thing inside it does after. The channels find

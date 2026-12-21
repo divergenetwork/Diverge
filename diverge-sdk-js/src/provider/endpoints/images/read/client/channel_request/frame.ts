@@ -10,8 +10,8 @@ import * as prove from "../../../../../../shared/containers/oci/prove/request/re
 /**
  * What a caller asks for on a read scope answered held: three of the
  * asks of `shared.containers.oci`, each over the scope's image, the
- * cancel that ends the scope, the image's own document, and its three
- * icons.
+ * cancel that ends the scope, the image's own document, its three
+ * icons, the word to look no further, and the cancel of one blob.
  *
  * | tag | asks for |
  * |-----|----------|
@@ -49,7 +49,7 @@ const ICON_64 = 7;
 const ENOUGH = 8;
 const OCI_BLOB_CANCEL = 9;
 
-/** One byte of tag, then the ask's own JSON; the cancel, the info and the three icons are the tag alone; a blob's cancel, the tag and the channel's number. */
+/** One byte of tag, then the ask's own JSON; the cancel, the info, the three icons and `enough` are the tag alone; a blob's cancel, the tag and the channel's number. */
 export function encode(frame: Frame): Uint8Array {
   if (frame === "cancel") {
     return Uint8Array.of(CANCEL);

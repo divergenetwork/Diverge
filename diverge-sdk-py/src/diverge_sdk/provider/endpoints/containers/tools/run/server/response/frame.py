@@ -168,8 +168,9 @@ provider relays `"active"` when the count goes from none to one and
 `"inactive"` when it goes from one to none. Everything else a caller
 reads from the container is a channel it opens. The id says that the
 container's program answered its registration and that its MCP server
-answered one `initialize`, since the name is read from that answer, and
-it says no more: a provider knows when a CONTAINER has started, and not
+answered the proxy's one `server/discover` or, failing that, its one
+`initialize`, since the name is read from that answer, and it says no
+more: a provider knows when a CONTAINER has started, and not
 what the thing inside it does after. The channels find out, one exchange
 at a time."""
 

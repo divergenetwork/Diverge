@@ -8,9 +8,10 @@ use crate::provider::endpoints::volumes::Mode;
 /// A directory a caller may mount, under the name a provider gave it.
 ///
 /// [`name`](Self::name) is what to call it, [`bytes`](Self::bytes) is
-/// how big it is, [`created`](Self::created) is how old it is, and
-/// [`mode`](Self::mode) is what becomes of a change to it. That is
-/// the whole of what a listing says about one, and
+/// how big it is, [`created`](Self::created) is how old it is,
+/// [`mode`](Self::mode) is what becomes of a change to it, and
+/// [`provided`](Self::provided) is whether the provider provides it as
+/// it is. That is the whole of what a listing says about one, and
 /// the omissions are the interesting part.
 ///
 /// # What is inside it is a stat away

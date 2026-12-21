@@ -17,9 +17,12 @@ use crate::shared::permission::Grant;
 ///
 /// The proxy asks the program's MCP server who it is once, when the
 /// registration is answered and before `Begun` is sent: one
-/// `initialize`, carrying no caller, whose answer's `serverInfo.name`
-/// is the [`name`](Self::name), and the session is closed. A program
-/// serves MCP by the time it answers its registration. The rules:
+/// `server/discover` on the protocol version `2026-07-28`, or else —
+/// the server answers none, or its answer carries no name — one
+/// `initialize` on `2025-11-25`, neither carrying a caller. The
+/// answer's `serverInfo.name` is the [`name`](Self::name), and each
+/// session opened to ask is closed. A program serves MCP by the time
+/// it answers its registration. The rules:
 ///
 /// 1. **The name is required.** An answer with no `serverInfo`, or a
 ///    name with nothing left once it is folded as rule 2 folds it, is
@@ -33,7 +36,8 @@ use crate::shared::permission::Grant;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Registered {
     /// The name the program's MCP server gives itself: its
-    /// `serverInfo.name`, as it answered the proxy's `initialize`.
+    /// `serverInfo.name`, as it answered the proxy's `server/discover`
+    /// or, failing that, its `initialize`.
     pub name: String,
     /// What the program may ask of the daemon, as grants, in the order
     /// it declared them: see [`Grant`]. Absent when empty.

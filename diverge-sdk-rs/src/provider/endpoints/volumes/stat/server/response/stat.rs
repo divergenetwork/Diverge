@@ -7,7 +7,7 @@ use crate::provider::endpoints::volumes::list::server::response::Volume;
 /// What a listing says about a volume, and the two things it does not.
 ///
 /// [`volume`](Self::volume) is the listing's own record of it, the same
-/// four fields a [`list`](crate::provider::endpoints::volumes::list) reports;
+/// five fields a [`list`](crate::provider::endpoints::volumes::list) reports;
 /// [`bytes_used`](Self::bytes_used) and [`dirhash`](Self::dirhash) are
 /// what a listing leaves out, because each costs a walk of the volume
 /// and a stat pays for one volume's walk on purpose.
@@ -18,12 +18,13 @@ use crate::provider::endpoints::volumes::list::server::response::Volume;
 /// having its fields copied in, so there is one definition of what a
 /// listing says. Postcard writes a nested struct as its fields in
 /// place, so the wire reads `name`, `bytes`, `created`, `mode`,
-/// then the two fields of its own — a listing's record with two
-/// fields appended.
+/// `provided`, then the two fields of its own — a listing's record
+/// with two fields appended.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Stat {
     /// The volume as a listing reports it: its name, its size, when
-    /// it came into being, and its mode.
+    /// it came into being, its mode, and whether the provider provides
+    /// it as it is.
     pub volume: Volume,
     /// How much of it is in use, in BYTES.
     ///

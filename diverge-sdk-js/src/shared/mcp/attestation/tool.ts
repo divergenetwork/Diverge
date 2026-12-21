@@ -5,9 +5,9 @@ import { Image } from "../../../daemon/endpoints/agents/create/client/request/im
 import { Owner } from "../../../daemon/key/owner.js";
 
 /**
- * A tool, as the daemon attests it on the `_meta` of everything its
- * server answers: the result of each of the four exchanges, each
- * tool of a tools list, each resource of a resources list, each
+ * A tool, as the daemon attests it on the `_meta` of what its
+ * server answers: the result of a tool call and of a resource read,
+ * each tool of a tools list, each resource of a resources list, each
  * notification. One object, its `kind` the string `tool`:
  * `{"kind":"tool","image":…,"template":…,"owner":…}`.
  *

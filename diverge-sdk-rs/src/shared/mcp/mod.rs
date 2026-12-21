@@ -35,8 +35,9 @@
 //! # Who is on the other side, under `_meta`
 //!
 //! A container never addresses one server over another: it sees its
-//! proxy, and the caller merges its servers into one list, each tool's
-//! names under the name its own server gives itself — see [`prefix`]. So the
+//! proxy, and the caller merges its servers into one list, the names
+//! of each tool's tools under the name its own server gives itself —
+//! see [`prefix`]. So the
 //! caller says who is which, under one `_meta` key — [`KEY`],
 //! `diverge.network` — whose value is one object tagged `kind`, the
 //! [`Caller`](attestation::Caller) on a request and the
@@ -50,9 +51,10 @@
 //! caller too — `kind` `client`: the identity it established at the
 //! handshake, and nothing the client said of itself — before the
 //! exchange reaches the tool. On what
-//! a tool container's own server answers — the result of each of the
-//! four, each tool and each resource of a list, and each notification
-//! — the daemon sets the tool as it relays the answer back, so a
+//! a tool container's own server answers — the result of a call and
+//! of a read, each tool and each resource of a list, and each
+//! notification — the daemon sets the tool as it relays the answer
+//! back, so a
 //! program that reads a merged list knows which tool serves each:
 //! `kind` `tool`, with the tool's image, its template and whose it
 //! is — those of a tool another daemon runs as the daemon that
@@ -65,7 +67,9 @@
 //! server sets nothing under `_meta` and relays all of it as sent, and
 //! so does the proxy, but for one thing: the proxy inside a tool
 //! container opens one MCP session to its server per caller, and sets
-//! the caller under the key on that session's `initialize` — see
+//! the caller under the key on the `initialize` of a session it opens
+//! on the protocol version `2025-11-25`, a session on `2026-07-28`
+//! having none — see
 //! [`session`]. The key's form is MCP's own rule for `_meta` names: a
 //! prefix of dotted labels — here the prefix alone. The side that
 //! receives it reads it back as its type through [`attestation`]: a

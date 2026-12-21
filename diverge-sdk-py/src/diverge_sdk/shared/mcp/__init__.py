@@ -17,10 +17,10 @@ direction.
 
 Who is on the other side rides `_meta`: a container never addresses
 one server over another, and the caller merges its servers into one
-list, each tool's names under the name its own server gives itself (see
-`prefix`). So the caller says who is which, under one key, `KEY`
-(`diverge.network`), whose value is one object tagged `kind`: the
-`attestation.Caller` on a request and the `attestation.Tool` on an
+list, the names of each tool's tools under the name its own server
+gives itself (see `prefix`). So the caller says who is which, under one
+key, `KEY` (`diverge.network`), whose value is one object tagged `kind`:
+the `attestation.Caller` on a request and the `attestation.Tool` on an
 answer (`kind` `tool`, with the tool's image, its template and whose it
 is; those of a tool another daemon runs as the daemon that runs it told
 on the connect), set by `attest`, and the one that says so is the

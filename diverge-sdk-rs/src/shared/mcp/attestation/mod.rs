@@ -28,8 +28,9 @@
 //! The two sides read differently. A tool container receives the
 //! four requests, each carrying the caller: [`request`] reads a
 //! request's `_meta` as the [`Caller`], and is for tools in tool
-//! containers alone. An agent container receives the answers — each
-//! result, each entry of a list, each notification — each carrying
+//! containers alone. An agent container receives the answers — the
+//! result of a call and of a read, each entry of a list, each
+//! notification — each carrying
 //! the answering tool: [`response`] reads an answer's `_meta` as the
 //! [`Tool`], and is for agents in agent containers alone. Either read
 //! refuses a `_meta` the daemon did not attest that way, with the

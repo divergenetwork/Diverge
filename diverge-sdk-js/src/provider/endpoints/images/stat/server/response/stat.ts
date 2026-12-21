@@ -18,7 +18,7 @@ import * as image from "../../../list/server/response/image.js";
 export const Stat = z.object({
   /** The image as a listing reports it. */
   image: image.Image,
-  /** The Containerfile the image was built from, verbatim; `null` for an image the caller pushed. One postcard byte, `0` for none and `1` followed by the text. */
+  /** The Containerfile the image was built from, verbatim; `null` for an image the caller pushed or merged. One postcard byte, `0` for none and `1` followed by the text. */
   containerfile: z.string().nullable(),
 });
 export type Stat = z.infer<typeof Stat>;

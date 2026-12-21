@@ -18,13 +18,17 @@ class Image(Model):
     built, pushed or merged there, by its digest.
 
     `digest` is what it is, and the only way it is named; `bytes` how big
-    it is; and `created` when the caller came to own it. The
+    it is; `created` when the caller came to own it;
+    `manifest_platforms` the platforms its manifest names; `platforms`
+    those of them the caller holds; and `references` where the caller has
+    published it. That is the whole of what a listing says about one. The
     Containerfile a built one was built from is a `stat` away, and what
     the image says of itself is in its own `/.diverge/DIVERGE.md`, which
     a `read` answers. The bytes under a digest never change, so a listing
     tells an image added and removed, and changed when a push adds
-    platforms to what is held of it, and when a publish adds a reference,
-    and for nothing else.
+    platforms to what is held of it, when a delete that names platforms
+    takes some of them from it, and when a publish adds a reference, and
+    for nothing else.
 
     On the wire, postcard, its members in this order."""
 

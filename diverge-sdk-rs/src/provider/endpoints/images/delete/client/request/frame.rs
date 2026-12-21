@@ -47,7 +47,7 @@ use crate::wire::encode::{Encode, Writer};
 ///
 /// One frame destroys the image. Confirmation belongs where a person
 /// is, which is above this. A caller that wants the image again
-/// builds or pushes it again.
+/// builds, pushes or merges it again.
 ///
 /// # An image in use is refused
 ///

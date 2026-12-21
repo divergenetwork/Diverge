@@ -6,13 +6,16 @@ use crate::shared::containers::request::Reference;
 use crate::shared::listing::Keyed;
 
 /// An image the caller owns in its Store on the provider: one it
-/// built or pushed there, by its digest.
+/// built, pushed or merged there, by its digest.
 ///
 /// [`digest`](Self::digest) is what it is, and the only way it is
-/// named; [`bytes`](Self::bytes) how big it is; and
-/// [`created`](Self::created) when the caller came to own it. That is
-/// the whole of what a listing says about one; the Containerfile a
-/// built one was built from is a
+/// named; [`bytes`](Self::bytes) how big it is;
+/// [`created`](Self::created) when the caller came to own it;
+/// [`manifest_platforms`](Self::manifest_platforms) the platforms its
+/// manifest names; [`platforms`](Self::platforms) those of them the
+/// caller holds; and [`references`](Self::references) where the
+/// caller has published it. That is the whole of what a listing says
+/// about one; the Containerfile a built one was built from is a
 /// [`stat`](crate::provider::endpoints::images::stat) away, and what
 /// the image says of itself — its name, its description — is in its
 /// own `/.diverge/DIVERGE.md`, which a
@@ -31,8 +34,9 @@ use crate::shared::listing::Keyed;
 ///
 /// The bytes under a digest never change, so a listing tells an image
 /// added and removed — and [`Changed`](super::Frame::Changed) when a
-/// push adds platforms to what is held of it, and when a publish adds
-/// a reference, and for nothing else.
+/// push adds platforms to what is held of it, when a delete that
+/// names platforms takes some of them from it, and when a publish
+/// adds a reference, and for nothing else.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Image {
     /// The manifest digest of the image as the provider holds it,
@@ -42,7 +46,8 @@ pub struct Image {
     /// Its size in BYTES: every blob it reaches and its manifests,
     /// as the provider counts them.
     pub bytes: u64,
-    /// When the caller came to own it — the build or the push ended —
+    /// When the caller came to own it — the build, the push or the
+    /// merge ended —
     /// in SECONDS since the Unix epoch.
     pub created: u64,
     /// The platforms the image's manifest names, each a

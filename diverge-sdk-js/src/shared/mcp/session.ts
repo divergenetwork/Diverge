@@ -1,10 +1,15 @@
 // Which MCP session an exchange toward a tool container belongs to.
 //
 // A tool container's proxy holds one MCP session to the container's
-// server per caller, each opened by an `initialize` whose `_meta`
-// carries the caller under `KEY`. So every exchange the caller's side
-// sends toward a tool container names its session: the `Caller`, as
-// the daemon attests it. The rules:
+// server per caller, each dialled on the protocol version
+// `2026-07-28`, by a `server/discover` and with no `initialize`, or
+// else on `2025-11-25` — for a server that answers no
+// `server/discover`, and for one whose notifications travel only on a
+// `2025-11-25` session's stream — by an `initialize` whose `_meta`
+// carries the caller under `KEY`. On either, each of the four
+// exchanges carries the caller under the key. So every exchange the
+// caller's side sends toward a tool container names its session: the
+// `Caller`, as the daemon attests it. The rules:
 //
 // 1. A `Sessioned` request is one JSON object:
 //    `{"session": <the caller>, "params": <the request's own JSON>}`,

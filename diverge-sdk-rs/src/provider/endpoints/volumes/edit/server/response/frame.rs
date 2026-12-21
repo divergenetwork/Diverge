@@ -6,7 +6,7 @@ use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 use crate::shared::error::Error;
 
-/// The volume reserves what was asked for, or one of two reasons it
+/// The volume reserves what was asked for, or one of eight reasons it
 /// does not, or it does not for some other reason.
 ///
 /// One of these on channel `0`, then the scope finishes. A payload
@@ -16,9 +16,9 @@ use crate::shared::error::Error;
 /// [`ModeUnsupported`](Self::ModeUnsupported), `4` for
 /// [`Mounted`](Self::Mounted), `5` for [`FuseServed`](Self::FuseServed),
 /// `6` for [`Held`](Self::Held), `7` for
-/// [`Unsupported`](Self::Unsupported), `8` for [`Error`](Self::Error)
-/// — and for all but the last there is nothing after it, because
-/// saying so IS the whole message.
+/// [`Unsupported`](Self::Unsupported), `8` for [`Error`](Self::Error),
+/// `9` for [`Provided`](Self::Provided) — and for all but the `Error`
+/// there is nothing after it, because saying so IS the whole message.
 ///
 /// | the scope ends with | means |
 /// |----------------------|-------|
@@ -29,6 +29,8 @@ use crate::shared::error::Error;
 /// | [`Mounted`](Self::Mounted), then a finish | a running container has the volume, and the volume is as it was |
 /// | [`FuseServed`](Self::FuseServed), then a finish | a FUSE serve holds the volume, and the volume is as it was |
 /// | [`Held`](Self::Held), then a finish | another operation has the volume to itself, and the volume is as it was |
+/// | [`Unsupported`](Self::Unsupported), then a finish | the provider keeps no volumes, and nothing was looked at |
+/// | [`Provided`](Self::Provided), then a finish | the provider provides the volume as it is, and the volume is as it was |
 /// | an [`Error`](Self::Error), then a finish | a listing will report the old one, for some other reason |
 ///
 /// # The refusals are answers, not errors
@@ -50,7 +52,7 @@ use crate::shared::error::Error;
 /// refusal nothing changes.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Frame {
-    /// The size is what was asked for. Tag `0`.
+    /// The size, and the mode, are what was asked for. Tag `0`.
     Edited,
     /// The provider cannot reserve that many bytes, and the size is as
     /// it was. Tag `1`.
@@ -228,7 +230,7 @@ impl Decode<'_> for Frame {
 pub enum FrameError {
     /// No bytes at all, so not even a tag.
     Empty,
-    /// A tag that is none of this frame's nine.
+    /// A tag that is none of this frame's ten.
     UnknownTag(u8),
     /// The error did not parse.
     Error(serde_json::Error),

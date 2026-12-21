@@ -14,8 +14,9 @@ use crate::shared::error::Error;
 /// [`Deleted`](Self::Deleted), `1` for [`Mounted`](Self::Mounted), `2`
 /// for [`FuseServed`](Self::FuseServed), `3` for [`Held`](Self::Held),
 /// `4` for [`Unsupported`](Self::Unsupported), `5` for
-/// [`Error`](Self::Error) — and for all but the last there is nothing
-/// after it, because saying so IS the whole message.
+/// [`Error`](Self::Error), `6` for [`Provided`](Self::Provided) — and
+/// for all but the `Error` there is nothing after it, because saying
+/// so IS the whole message.
 ///
 /// | the scope ends with | means |
 /// |----------------------|-------|
@@ -23,6 +24,8 @@ use crate::shared::error::Error;
 /// | [`Mounted`](Self::Mounted), then a finish | it is mounted in a running container, and nothing was changed |
 /// | [`FuseServed`](Self::FuseServed), then a finish | a FUSE serve holds it, and nothing was changed |
 /// | [`Held`](Self::Held), then a finish | another operation has it to itself, and nothing was changed |
+/// | [`Unsupported`](Self::Unsupported), then a finish | the provider keeps no volumes, and nothing was looked at |
+/// | [`Provided`](Self::Provided), then a finish | the provider provides it as it is, and nothing was changed |
 /// | an [`Error`](Self::Error), then a finish | it is not gone, for some other reason, and a caller should assume it is intact |
 ///
 /// # Mounted, FUSE served and held are answers, not errors
@@ -201,7 +204,7 @@ impl Decode<'_> for Frame {
 pub enum FrameError {
     /// No bytes at all, so not even a tag.
     Empty,
-    /// A tag that is none of this frame's six.
+    /// A tag that is none of this frame's seven.
     UnknownTag(u8),
     /// The error did not parse.
     Error(serde_json::Error),

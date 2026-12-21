@@ -28,8 +28,8 @@ and the rest is that variant's own bytes, of which `"serving"` has none.
 
 | the scope | means |
 |-----------|-------|
-| a serving, then quiet, and stays open | the subtree is served, and every ask the server opens is answered on its channel |
-| a serving, then a finish | the server cancelled |
+| a serving, then quiet, and stays open | the subtree is served, and every ask the client opens is answered on its channel |
+| a serving, then a finish | the client cancelled |
 | an error, then a finish | it was not served: the path is not a directory of the container, or is one the proxy leaves out |
 
 Exactly one response, first. Nothing else comes on channel `0`; the
