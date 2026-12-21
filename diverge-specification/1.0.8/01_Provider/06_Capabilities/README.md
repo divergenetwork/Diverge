@@ -56,7 +56,7 @@ define.
 | Member | Type | Absent | Governs |
 |--------|------|--------|---------|
 | `containers` | object, [the containers object](#containers) | no object: the server runs no container | [containers.agents.run](../09_Endpoints/01_containers.agents.run/) and [containers.tools.run](../09_Endpoints/02_containers.tools.run/) |
-| `images` | object, [the images object](#images) | the object of no member: no Store and no registry | the nine image endpoints, and the `Store` and `Registry` sources of a run |
+| `images` | object, [the images object](#images) | the object of no member: no Store and no registry | the eight image endpoints, and the `Store` and `Registry` sources of a run |
 | `volumes_persistent` | object, [the mode object](#the-mode-object) | every member `false`: no volume of the mode | the eleven volume endpoints, and the volume mounts of the two runs, for a volume whose `mode` is `persistent` |
 | `volumes_ephemeral` | object, [the mode object](#the-mode-object) | every member `false`: no volume of the mode | the same, for a volume whose `mode` is `ephemeral` |
 | `volumes_read_only` | object, [the mode object](#the-mode-object) | every member `false`: no volume of the mode | the same, for a volume whose `mode` is `read_only` |

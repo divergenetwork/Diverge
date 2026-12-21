@@ -52,7 +52,7 @@ finish follows the response, and no frame follows the finish.
   response precedes states that the request was not served, as
   [Endpoints](../../) provides.
 - **Malformed.** A payload that is not valid UTF-8, a payload that is
-  not exactly one JSON object, an object with any of the four members
+  not exactly one JSON object, an object with any of the five members
   absent, and a member that is not an integer within the range stated
   are malformed. A member this revision does not define is ignored.
 

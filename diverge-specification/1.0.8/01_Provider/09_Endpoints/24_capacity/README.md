@@ -1,5 +1,5 @@
 ---
-summary: 'Tag 23: a client asks how much it may still use; the server sends exactly one response carrying, as JSON, four counts of bytes — the room for a new volume, the room in the Store, the memory and the overlay disk a container run could still reserve — each the most the client could use as of the instant of the response, and the scope finishes.'
+summary: 'Tag 23: a client asks how much it may still use; the server sends exactly one response carrying, as JSON, five counts of bytes — the room for a new volume, the room in the Store, the memory and the overlay disk a container run could still reserve, and the overlay disk a FUSE serve of an ephemeral volume could still reserve — each the most the client could use as of the instant of the response, and the scope finishes.'
 ---
 
 A client opens the scope with a request whose payload is the tag byte

@@ -54,7 +54,7 @@ more.
 | [Sealing](../05_Sealing/) | the encryption of every message after those three frames, under keys the handshake yields |
 | [Capabilities](../06_Capabilities/) | the parts of the Endpoints layer a server holds out, and what it answers past them |
 | [Container Proxy](../07_Container%20Proxy/) | the one connection between the provider's server and the proxy inside a container |
-| [Container Proxy Endpoints](../08_Container%20Proxy%20Endpoints/) | the ten scopes on that connection |
+| [Container Proxy Endpoints](../08_Container%20Proxy%20Endpoints/) | the eleven scopes on that connection |
 | [Endpoints](../09_Endpoints/) | the twenty-seven scopes a client opens on the Protocol, served as the server's capabilities state |
 | [Shared](../10_Shared/) | the forms and procedures that more than one endpoint carries, among them the nonce check |
 

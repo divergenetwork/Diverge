@@ -1,5 +1,5 @@
 ---
-summary: 'The nine channels the client opens on an images.read scope, by tag: the manifest and blob asks of a run scope with the client and the server exchanged, the proof of Possession over the scope’s image, the cancel that ends the scope, the image’s /.diverge/DIVERGE.md, its three icons, and the word that the client needs no more looked for.'
+summary: 'The ten channels the client opens on an images.read scope, by tag: the manifest and blob asks of a run scope with the client and the server exchanged, the proof of Possession over the scope’s image, the cancel that ends the scope, the image’s /.diverge/DIVERGE.md, its three icons, the word that the client needs no more looked for, and the cancel of one blob ask.'
 files:
   frame: diverge-sdk-rs/src/provider/endpoints/images/read/client/channel_request/frame.rs
 ---
