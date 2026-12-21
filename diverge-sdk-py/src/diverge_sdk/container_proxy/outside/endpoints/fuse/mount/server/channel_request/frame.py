@@ -112,7 +112,7 @@ mount.
 | `5` | `Mkdir` | `[path...]` |
 | `6` | `Stat` | `[path...]` |
 | `7` | `TruncateVariant` | `[size: u64 BE][path...]` |
-| `8` | `SetattrVariant` | `[attrs: 29 bytes][path...]` |
+| `8` | `SetattrVariant` | `[attrs: 37 bytes][path...]` |
 
 Where a path is the last thing in a payload it runs to the end; where
 bytes, fixed fields or a second path follow it, it carries a length

@@ -14,9 +14,9 @@ class Setattr(Strict):
     """Set some of an entry's attributes, by its path. Answered with one
     `fuse.ack.Frame`.
 
-    `[attrs: 29 bytes][path: utf8...]`: the attributes precede the path,
+    `[attrs: 37 bytes][path: utf8...]`: the attributes precede the path,
     so the path runs to the end and needs no prefix; see `fuse.Attrs`
-    for the twenty-nine bytes. On a file mount the path is empty."""
+    for the thirty-seven bytes. On a file mount the path is empty."""
 
     path: str
     """The entry's path inside the mount; empty for a file mount, and

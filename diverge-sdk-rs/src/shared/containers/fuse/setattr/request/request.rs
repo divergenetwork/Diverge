@@ -8,7 +8,7 @@ use crate::wire::encode::{Encode, Writer};
 /// [`Ack`](super::super::super::ack::Frame).
 ///
 /// ```text
-/// [id_len: u16 BE][id: utf8…][attrs: 29 bytes][path: utf8…]
+/// [id_len: u16 BE][id: utf8…][attrs: 37 bytes][path: utf8…]
 /// ```
 ///
 /// The attributes precede the path, so the path runs to the end and

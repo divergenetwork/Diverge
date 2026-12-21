@@ -10,11 +10,11 @@ use crate::shared::containers::fuse::Attrs;
 /// [`Ack`](crate::shared::containers::fuse::ack::Frame).
 ///
 /// ```text
-/// [attrs: 29 bytes][path: utf8…]
+/// [attrs: 37 bytes][path: utf8…]
 /// ```
 ///
 /// The attributes precede the path, so the path runs to the end and
-/// needs no prefix — see [`Attrs`] for the twenty-nine bytes. On a
+/// needs no prefix — see [`Attrs`] for the thirty-seven bytes. On a
 /// file mount the path is empty.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct Setattr<'a> {

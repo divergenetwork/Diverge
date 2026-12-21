@@ -24,7 +24,7 @@
 //! | [`read`] | `[id_len: u16 BE][id…][path_len: u16 BE][path…][offset: u64 BE][length: u32 BE]` | one [`read::response::Frame`]: `0` the piece, `1` missing, `2` error |
 //! | [`mod@write`] | `[id_len: u16 BE][id…][path_len: u16 BE][path…][offset: u64 BE][bytes…]` | one [`Ack`](ack::Frame): `0` ok, `1` error, `2` read only |
 //! | [`truncate`] | `[id_len: u16 BE][id…][size: u64 BE][path…]` | one [`Ack`](ack::Frame) |
-//! | [`setattr`] | `[id_len: u16 BE][id…][attrs: 29 bytes][path…]` | one [`Ack`](ack::Frame) |
+//! | [`setattr`] | `[id_len: u16 BE][id…][attrs: 37 bytes][path…]` | one [`Ack`](ack::Frame) |
 //! | [`list`] | `[id_len: u16 BE][id…][path…]` | one [`list::response::Frame`]: `0` the entries, each `[kind: u8][name_len: u16 BE][name…]`, `1` missing, `2` error |
 //! | [`remove`] | `[id_len: u16 BE][id…][path…]` | one [`Ack`](ack::Frame) |
 //! | [`rename`] | `[id_len: u16 BE][id…][from_len: u16 BE][from…][to…]` | one [`Ack`](ack::Frame) |

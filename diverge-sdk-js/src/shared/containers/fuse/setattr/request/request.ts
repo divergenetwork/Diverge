@@ -12,7 +12,7 @@ const ENCODER = new TextEncoder();
  * Set some of an entry's attributes, by the mount's id and the entry's
  * path in it. Answered with one ack.
  *
- *     [id_len: u16 BE][id: utf8…][attrs: 29 bytes][path: utf8…]
+ *     [id_len: u16 BE][id: utf8…][attrs: 37 bytes][path: utf8…]
  *
  * The attributes precede the path, so the path runs to the end and
  * needs no prefix. What is not set is left as it is; what is set is set

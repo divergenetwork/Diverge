@@ -15,7 +15,7 @@ __all__ = ["Request", "encode", "decode"]
 
 class Request(Model):
     """Set some of an entry's attributes, by the mount's id and the
-    entry's path in it: `[id_len: u16 BE][id...][attrs: 29 bytes]
+    entry's path in it: `[id_len: u16 BE][id...][attrs: 37 bytes]
     [path...]`, the path running to the end. Answered with one ack
     `Frame`. What a `chmod(2)`, a `chown(2)` and a `utimensat(2)` become;
     a size is a `truncate` of its own."""

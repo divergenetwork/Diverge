@@ -23,7 +23,7 @@ use crate::wire::encode::{Encode, Writer};
 /// | `5` | [`Mkdir`](Self::Mkdir) | `[path…]` |
 /// | `6` | [`Stat`](Self::Stat) | `[path…]` |
 /// | `7` | [`Truncate`](Self::Truncate) | `[size: u64 BE][path…]` |
-/// | `8` | [`Setattr`](Self::Setattr) | `[attrs: 29 bytes][path…]` |
+/// | `8` | [`Setattr`](Self::Setattr) | `[attrs: 37 bytes][path…]` |
 ///
 /// Where a path is the last thing in a payload it runs to the end;
 /// where bytes, fixed fields or a second path follow it, it carries

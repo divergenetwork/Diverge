@@ -12,7 +12,7 @@ use crate::wire::encode::Writer;
 /// [set: u8][mode: u32 BE][uid: u32 BE][gid: u32 BE][atime][mtime]
 /// ```
 ///
-/// Twenty-nine bytes, fixed: a flags byte saying which fields are
+/// Thirty-seven bytes, fixed: a flags byte saying which fields are
 /// set — bit `0` the mode, `1` the owner, `2` the group, `3` the
 /// access time, `4` the modification time — and every field's bytes
 /// whether set or not, zero when not. Fixed rather than optional so
@@ -46,7 +46,7 @@ impl Attrs {
         self.mode.is_none() && self.uid.is_none() && self.gid.is_none() && self.atime.is_none() && self.mtime.is_none()
     }
 
-    /// Write the twenty-nine bytes.
+    /// Write the thirty-seven bytes.
     pub(crate) fn encode(&self, out: &mut Writer<'_>) {
         let mut set = 0u8;
         set |= self.mode.map_or(0, |_| MODE);
@@ -62,7 +62,7 @@ impl Attrs {
         self.mtime.unwrap_or_default().encode(out);
     }
 
-    /// Read the twenty-nine bytes off the front: the attributes, then
+    /// Read the thirty-seven bytes off the front: the attributes, then
     /// the rest.
     pub(crate) fn decode(bytes: &[u8]) -> Result<(Self, &[u8]), RequestError> {
         if bytes.len() < ATTRS_LEN {

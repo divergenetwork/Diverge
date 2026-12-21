@@ -17,7 +17,7 @@ __all__ = ["Attrs", "ATTRS_LEN", "encode_attrs", "decode_attrs"]
 U32 = Annotated[int, Field(ge=0, le=0xFFFF_FFFF)]
 
 ATTRS_LEN = 1 + 4 + 4 + 4 + 2 * TIME_LEN
-"""The bytes the attributes occupy: twenty-nine."""
+"""The bytes the attributes occupy: thirty-seven."""
 
 _MODE = 1 << 0
 _UID = 1 << 1
@@ -33,7 +33,7 @@ class Attrs(Model):
     anything else changes.
 
     `[set: u8][mode: u32 BE][uid: u32 BE][gid: u32 BE][atime][mtime]`:
-    twenty-nine bytes, fixed, a flags byte saying which fields are set
+    thirty-seven bytes, fixed, a flags byte saying which fields are set
     (bit `0` the mode, `1` the owner, `2` the group, `3` the access
     time, `4` the modification time) and every field's bytes whether
     set or not, zero when not. Fixed rather than optional so a path may
@@ -56,7 +56,7 @@ class Attrs(Model):
 
 
 def encode_attrs(attrs: Attrs) -> bytes:
-    """The twenty-nine bytes."""
+    """The thirty-seven bytes."""
     flags = (
         (0 if attrs.mode is None else _MODE)
         | (0 if attrs.uid is None else _UID)
@@ -72,7 +72,7 @@ def encode_attrs(attrs: Attrs) -> bytes:
 
 
 def decode_attrs(data: bytes) -> tuple[Attrs, bytes]:
-    """The twenty-nine bytes off the front: the attributes, then the
+    """The thirty-seven bytes off the front: the attributes, then the
     rest. Too few is `RequestError("truncated")`."""
     if len(data) < ATTRS_LEN:
         raise RequestError("truncated")
