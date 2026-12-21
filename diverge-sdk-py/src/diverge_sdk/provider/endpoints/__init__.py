@@ -11,6 +11,7 @@ channel `0`.
 | `volumes` | list what a provider offers, and keep the listing; examine one; read, write or walk one; serve one's files live; ask how large one may be made; make one; ask how far one may grow; resize it; destroy it |
 | `info` | ask what a provider is: its version, and what it does |
 | `capacity` | ask how much the caller may still use |
+| `generation` | state which of the caller's connections are its own now, and have the provider end those of a generation before |
 | `expose` | ask for the base URL the caller's exposures are beneath; expose one path beneath it |
 
 # The tags
@@ -45,7 +46,7 @@ request from another.
 | `21` | `images.read` |
 | `22` | `info` |
 | `23` | `capacity` |
-| `24` | unused |
+| `24` | `generation` |
 | `25` | unused |
 | `26` | unused |
 | `27` | unused |
@@ -54,11 +55,12 @@ request from another.
 | `30` | `expose.url` |
 | `31` | `expose.run` |
 
-Twenty-six, grouped by endpoint and ordered within it: the three
+Twenty-seven, grouped by endpoint and ordered within it: the three
 container scopes, the eleven of `volumes`, the eight of `images`, then
-`info` and `capacity`, and last the two of `expose`. The six values
-between them, `24` through `29`, stand unused: a provider carries
-nothing between daemons, and a daemon dials another itself.
+`info`, `capacity` and `generation`, and last the two of `expose`. The
+five values before them, `25` through `29`, stand unused: a provider
+carries nothing between daemons, and a daemon dials another itself.
+`generation` took the lowest unused value, `24`, by rule 3 below.
 
 Nothing derives meaning from adjacency, which `info` is the proof of:
 it is the one a client asks FIRST and it sits near the end. The
@@ -111,6 +113,7 @@ if TYPE_CHECKING:
         capacity as capacity,
         containers as containers,
         expose as expose,
+        generation as generation,
         images as images,
         info as info,
         volumes as volumes,
@@ -118,5 +121,5 @@ if TYPE_CHECKING:
 
 if not TYPE_CHECKING:
     __getattr__, __dir__ = submodules(
-        __name__, ("capacity", "containers", "expose", "images", "info", "volumes")
+        __name__, ("capacity", "containers", "expose", "generation", "images", "info", "volumes")
     )

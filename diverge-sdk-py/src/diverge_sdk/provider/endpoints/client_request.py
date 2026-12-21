@@ -46,6 +46,7 @@ ClientRequestKind = Literal[
     "images_read",
     "info",
     "capacity",
+    "generation",
     "expose_url",
     "expose_run",
     "invalid",
@@ -85,7 +86,7 @@ _TABLE: tuple[_Row | None, ...] = (
     ("images_read", "images.read", "json", True),
     ("info", "info", None, False),
     ("capacity", "capacity", None, False),
-    None,  # `24`: unused
+    ("generation", "generation", "json", False),
     None,  # `25`: unused
     None,  # `26`: unused
     None,  # `27`: unused
@@ -105,7 +106,7 @@ builds no other's models. The rules:
    no row is ever moved.
 2. **An unused value is a row of `None`.** It holds the position, so
    every row after it keeps its tag, and a payload that leads with it
-   is no request: `24` through `29` are unused, see the table in
+   is no request: `25` through `29` are unused, see the table in
    `provider.endpoints`.
 3. **A request added takes the lowest `None` row**, before one past
    the last."""
@@ -143,9 +144,9 @@ class ClientRequest:
     `invalid` rather than a failure, so a server always has a request to
     answer and a malformed one is a scope like any other. A server
     finishes the scope over it with nothing in front, which every
-    executor reads as its own `unanswered`: twenty-six endpoints have
-    twenty-six error vocabularies, and an invalid request names none of
-    them. It carries no reason: a server that wants one has the bytes
+    executor reads as its own `unanswered`: twenty-seven endpoints have
+    twenty-seven error vocabularies, and an invalid request names none
+    of them. It carries no reason: a server that wants one has the bytes
     and can ask the specific request to decode them."""
 
     kind: ClientRequestKind
@@ -156,10 +157,10 @@ class ClientRequest:
 
 class ClientRequestEncodeError(Exception):
     """A request that could not be written. Named for the encoding rather
-    than for the request, because twenty requests share two of them and
-    a kind per request would be twenty names that mean the same failure
-    (twenty, because the other six use neither: they have nothing to
-    encode). The encoder's own error is its cause."""
+    than for the request, because twenty-one requests share two of them
+    and a kind per request would be twenty-one names that mean the same
+    failure (twenty-one, because the other six use neither: they have
+    nothing to encode). The encoder's own error is its cause."""
 
     kind: ClientRequestEncodeErrorKind
     """Which."""
@@ -171,8 +172,8 @@ class ClientRequestEncodeError(Exception):
 
 def encode(request: ClientRequest) -> bytes:
     """The request's own payload; `invalid`'s bytes as they arrived.
-    Two ways to fail, because twenty-six requests use two encodings
-    between them, and six of the twenty-six use neither: they have
+    Two ways to fail, because twenty-seven requests use two encodings
+    between them, and six of the twenty-seven use neither: they have
     nothing to encode."""
     if request.kind == "invalid":
         return bytes(request.frame)
@@ -189,7 +190,7 @@ def encode(request: ClientRequest) -> bytes:
 def decode(data: bytes) -> ClientRequest:
     """Dispatch on the tag, and fall back to `invalid` rather than
     refusing. Each request is handed the WHOLE payload, tag included,
-    because each checks its own tag. An unused value, `24` through
+    because each checks its own tag. An unused value, `25` through
     `29`, is `invalid` as a tag past the table is."""
     row = _row(data)
     if row is None:
