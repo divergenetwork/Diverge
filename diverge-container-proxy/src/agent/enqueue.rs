@@ -11,6 +11,7 @@ use diverge_sdk::shared::error::Error;
 use reqwest::StatusCode;
 use reqwest::header::CONTENT_TYPE;
 use tokio::sync::oneshot;
+use tokio::task::AbortHandle;
 
 use super::{Batch, Cmd};
 use crate::encode::encoded;
@@ -70,10 +71,11 @@ pub enum Outcome {
 /// /enqueue` with it, tagged by its `type` — the chat at the head of
 /// the queue, joined, or the one decision there — which the program
 /// answers once it has it, at once or held. The driver reads the
-/// outcome when it arrives and never waits on it.
-pub fn deliver(proxy: Arc<Proxy>, item: Item) -> oneshot::Receiver<Outcome> {
+/// outcome when it arrives and never waits on it; the task's abort is
+/// the call let go, when the run it was for ends first.
+pub fn deliver(proxy: Arc<Proxy>, item: Item) -> (oneshot::Receiver<Outcome>, AbortHandle) {
     let (sender, receiver) = oneshot::channel();
-    tokio::spawn(async move {
+    let call = tokio::spawn(async move {
         let request: &agent::enqueue::request::Request = &item;
         let Ok(body) = serde_json::to_vec(request) else {
             let _ = sender.send(Outcome::Returned);
@@ -95,5 +97,5 @@ pub fn deliver(proxy: Arc<Proxy>, item: Item) -> oneshot::Receiver<Outcome> {
         };
         let _ = sender.send(outcome);
     });
-    receiver
+    (receiver, call.abort_handle())
 }

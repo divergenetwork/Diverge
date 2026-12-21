@@ -11,6 +11,7 @@ use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 use diverge_sdk::shared::containers::enqueue::request::{Item, Message};
 use diverge_sdk::shared::error::Error;
 use tokio::sync::{mpsc, oneshot};
+use tokio::task::AbortHandle;
 
 use super::{Batch, Cmd, Fate, Outcome, run};
 use crate::proxy::Proxy;
@@ -22,6 +23,9 @@ struct Delivering {
     batches: Vec<Batch>,
     /// The `/enqueue` that carries them: its outcome, to come.
     outcome: oneshot::Receiver<Outcome>,
+    /// The task making the call: aborted, the call is let go — rule 4
+    /// of [`drive`].
+    call: AbortHandle,
 }
 
 /// What a run was started on, which is what may join it.
@@ -133,7 +137,12 @@ pub fn driver(proxy: Arc<Proxy>, scope: Arc<ScopeHandle>) -> mpsc::UnboundedSend
 ///    `/run` starts on them. `Refused` answers every batch with the
 ///    error.
 /// 4. The loop's end makes the run idle and open to batches again,
-///    in the step that writes `Inactive`.
+///    in the step that writes `Inactive`. An `/enqueue` still on the
+///    wire was the ended loop's: an outcome already in is taken as
+///    rule 3 takes it; otherwise the call is let go — a program that
+///    held it, and ended its loop, is answered by nobody — and its
+///    batches go back to the front, as `Returned` puts them, for the
+///    next `/run`. An answer the program sends after it is not read.
 /// 5. The program's ask for a run of its own is kept until a run
 ///    starts on it: one ask, however many times it is made before.
 ///
@@ -221,6 +230,18 @@ async fn drive(proxy: Arc<Proxy>, scope: Arc<ScopeHandle>, mut commands: mpsc::U
                 ended = None;
                 driver.run = Run::Idle;
                 driver.closed = false;
+                // Rule 4: the call still on the wire was the ended
+                // loop's.
+                if let Some(mut delivering) = driver.delivering.take() {
+                    let outcome = match delivering.outcome.try_recv() {
+                        Ok(outcome) => outcome,
+                        Err(_) => {
+                            delivering.call.abort();
+                            Outcome::Returned
+                        }
+                    };
+                    settle(&mut driver, delivering.batches, outcome);
+                }
                 // Sent on a task of its own: the main stream is paced
                 // by the daemon's reading (see `credit`), and the
                 // driver waiting on it would hold every
@@ -236,31 +257,8 @@ async fn drive(proxy: Arc<Proxy>, scope: Arc<ScopeHandle>, mut commands: mpsc::U
                 let Some(Delivering { batches, .. }) = driver.delivering.take() else {
                     continue;
                 };
-                match outcome.unwrap_or(Outcome::Returned) {
-                    Outcome::Delivered => {
-                        for batch in batches {
-                            let _ = batch.fate.send(Fate::Delivered);
-                        }
-                    }
-                    Outcome::Refused(error) => {
-                        for batch in batches {
-                            let _ = batch.fate.send(Fate::Error(error.clone()));
-                        }
-                    }
-                    Outcome::Returned => {
-                        // Nothing more for this loop: the next starts
-                        // on the batches. A loop that has ended already
-                        // is not closed: the flag is the loop in flight's,
-                        // and would otherwise shut the next one.
-                        driver.closed = matches!(driver.run, Run::Active(_));
-                        // Back at the front, in the order they held:
-                        // the last first, so the first ends up first,
-                        // ahead of anything that came after them.
-                        for batch in batches.into_iter().rev() {
-                            driver.queue.push_front(batch);
-                        }
-                    }
-                }
+                // Rule 3.
+                settle(&mut driver, batches, outcome.unwrap_or(Outcome::Returned));
             },
         }
 
@@ -301,10 +299,8 @@ async fn drive(proxy: Arc<Proxy>, scope: Arc<ScopeHandle>, mut commands: mpsc::U
                 Run::Active(Mode::Chat | Mode::Autonomous) if !driver.closed => {
                     let batches = chats(&mut driver.queue);
                     if !batches.is_empty() {
-                        driver.delivering = Some(Delivering {
-                            outcome: super::deliver(Arc::clone(&proxy), Item::Chat { messages: messages(&batches) }),
-                            batches,
-                        });
+                        let (outcome, call) = super::deliver(Arc::clone(&proxy), Item::Chat { messages: messages(&batches) });
+                        driver.delivering = Some(Delivering { batches, outcome, call });
                     }
                 }
                 // Invariants 4 and 5: a decision's run takes the
@@ -314,15 +310,42 @@ async fn drive(proxy: Arc<Proxy>, scope: Arc<ScopeHandle>, mut commands: mpsc::U
                     if driver.queue.front().is_some_and(Batch::is_decision)
                         && let Some(batch) = driver.queue.pop_front()
                     {
-                        driver.delivering = Some(Delivering {
-                            outcome: super::deliver(Arc::clone(&proxy), batch.item.clone()),
-                            batches: vec![batch],
-                        });
+                        let (outcome, call) = super::deliver(Arc::clone(&proxy), batch.item.clone());
+                        driver.delivering = Some(Delivering { batches: vec![batch], outcome, call });
                     }
                 }
                 // A run starting takes nothing yet, and a closed one
                 // nothing more.
                 Run::Starting(..) | Run::Active(_) => {}
+            }
+        }
+    }
+}
+
+/// Rule 3: the batches of one `/enqueue`, settled by its outcome.
+fn settle(driver: &mut Driver, batches: Vec<Batch>, outcome: Outcome) {
+    match outcome {
+        Outcome::Delivered => {
+            for batch in batches {
+                let _ = batch.fate.send(Fate::Delivered);
+            }
+        }
+        Outcome::Refused(error) => {
+            for batch in batches {
+                let _ = batch.fate.send(Fate::Error(error.clone()));
+            }
+        }
+        Outcome::Returned => {
+            // Nothing more for this loop: the next starts on the
+            // batches. A loop that has ended already is not closed: the
+            // flag is the loop in flight's, and would otherwise shut the
+            // next one.
+            driver.closed = matches!(driver.run, Run::Active(_));
+            // Back at the front, in the order they held: the last
+            // first, so the first ends up first, ahead of anything that
+            // came after them.
+            for batch in batches.into_iter().rev() {
+                driver.queue.push_front(batch);
             }
         }
     }
