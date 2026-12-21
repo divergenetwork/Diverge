@@ -35,6 +35,7 @@
      --ok, --bad (+ -soft) how something went; --bad-hover is a danger button under the mouse
      --notice (+ -soft)    a heads-up that is no failure; --line-notice its edge
      --tool (+ -soft)      a tool at work; --line-tool its edge
+     --decision (+ -soft)  a structured decision; --line-decision its edge
 
    The one rule every theme keeps: each pair of words-on-background the app
    uses reads at 7:1 or better (WCAG AAA), and each edge of something you can
@@ -43,7 +44,7 @@
    Nothing checks it since the test that did went with the app it was in:
    a new theme block is checked by eye.
 
-   Status colours (ok / bad / notice / tool) are NOT from the site — it never needed them.
+   Status colours (ok / bad / notice / tool / decision) are NOT from the site — it never needed them.
    They are the only invented values here, and the product owner's to replace. */
 
 /* plum and gold, the default */
@@ -151,6 +152,10 @@
   --tool: #a6b4c6;
   --tool-soft: color-mix(in srgb, #a6b4c6 7%, var(--ground));
   --line-tool: color-mix(in srgb, var(--tool) 30%, var(--line));
+  /* A structured decision in a log: one put to an agent, and its answers. A muted green. */
+  --decision: #a7bdac;
+  --decision-soft: color-mix(in srgb, #a7bdac 7%, var(--ground));
+  --line-decision: color-mix(in srgb, var(--decision) 30%, var(--line));
 
   --focus: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent);
   --shadow: none;
