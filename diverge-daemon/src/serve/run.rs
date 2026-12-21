@@ -115,6 +115,10 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
         stop,
     ));
     providers::start_all(&daemon).await;
+    if let Err(error) = crate::daemons::start_all(&daemon).await {
+        postgres.stop().await;
+        return Err(Error::Store(error));
+    }
     // A tool no agent has is kept by nothing at a start, a connect
     // being counted only while the daemon runs: removed before
     // anything is asked for it.
@@ -140,6 +144,7 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
     };
     containers::stop_all(&daemon).await;
     providers::stop_all(&daemon).await;
+    crate::daemons::stop_all(&daemon).await;
     postgres.stop().await;
     drop(held);
     outcome

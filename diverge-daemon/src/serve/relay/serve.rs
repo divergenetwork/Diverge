@@ -1,4 +1,4 @@
-//! A relayed request judged, dialled for, and carried.
+//! A relayed request judged, given a connection, and carried.
 
 use std::sync::Arc;
 
@@ -10,6 +10,7 @@ use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 use super::conduit;
 use crate::daemon::Daemon;
 use crate::daemons;
+use crate::pool::Picked;
 use crate::judge::{self, Standing, Who};
 use crate::serve::reply;
 use crate::store;
@@ -28,16 +29,17 @@ use crate::store;
 /// invalid request has no words and is finished with nothing, as it
 /// would have been.
 ///
-/// The connection is this request's own: dialled for it — see
-/// [`daemons::dial`] — carrying nothing else, and closed when the
-/// conduit ends, however it ends. A client that leaves or cancels is
-/// so a connection closed, which ends the request on the remote as
-/// a socket that dropped ends any.
+/// The connection is one of the record's pool, picked for the
+/// request — see [`daemons::pick`] — and shared with whatever else is
+/// open on it: the request is one scope there, and the connection
+/// outlives it. A client that leaves or cancels is the remote's
+/// scope let go, which sends the remote the request's own cancel:
+/// see [`conduit::run`].
 pub async fn serve(scope: ScopeHandle, request: &ClientRequest<'_>, bytes: Vec<u8>, first: DaemonId, who: Who, daemon: &Arc<Daemon>) {
     let scope = Arc::new(scope);
     let outcome = judge_and_connect(first, who, daemon).await;
-    let dialled = match outcome {
-        Ok(dialled) => dialled,
+    let picked = match outcome {
+        Ok(picked) => picked,
         Err(Refusal::Forbidden) => {
             answer(&scope, request.forbidden()).await;
             return;
@@ -47,14 +49,15 @@ pub async fn serve(scope: ScopeHandle, request: &ClientRequest<'_>, bytes: Vec<u
             return;
         }
     };
-    match conduit::run(Arc::clone(&scope), &dialled.handle, &bytes).await {
+    match conduit::run(Arc::clone(&scope), &picked, &bytes).await {
         // The client gone first is answered with nothing: nobody reads
         // its scope, whose drop finishes it.
         Ok(conduit::End::Finished) | Ok(conduit::End::Left) => {}
         Ok(conduit::End::Lost) | Err(_) => answer(&scope, request.error(reply::failure(&LOST))).await,
     }
-    // The conduit is over: the connection goes with it.
-    drop(dialled);
+    // The conduit is over, and the remote's scope with it: the
+    // connection is the pool's.
+    drop(picked);
 }
 
 /// The one error a relay ends with when the connection to the daemon
@@ -71,9 +74,9 @@ enum Refusal {
     Error(String),
 }
 
-/// The caller judged and a connection dialled: the one every frame of
-/// the relay rides, held by whoever runs the conduit.
-async fn judge_and_connect(first: DaemonId, who: Who, daemon: &Arc<Daemon>) -> Result<daemons::Dialled, Refusal> {
+/// The caller judged and a connection picked: the one every frame of
+/// the relay rides.
+async fn judge_and_connect(first: DaemonId, who: Who, daemon: &Arc<Daemon>) -> Result<Picked, Refusal> {
     let record = {
         let mut conn = daemon.store.acquire().await.map_err(|error| Refusal::Error(error.to_string()))?;
         let Some(standing) = Standing::of(&mut conn, who).await.map_err(|error| Refusal::Error(error.to_string()))? else {
@@ -91,7 +94,7 @@ async fn judge_and_connect(first: DaemonId, who: Who, daemon: &Arc<Daemon>) -> R
         }
         record
     };
-    daemons::dial(daemon, &record).await.map_err(|fail| Refusal::Error(fail.to_string()))
+    daemons::pick(daemon, &record).await.map_err(|fail| Refusal::Error(fail.to_string()))
 }
 
 /// The one answer and the finish; or the finish alone, for a request

@@ -1,101 +1,95 @@
-//! One connection to a remote daemon, dialled for one use.
+//! The remote daemons kept as their records say, and a connection to
+//! one picked for a use.
 
 use std::sync::Arc;
 
 use diverge_sdk::daemon::endpoints::daemons::DaemonId;
-use diverge_sdk::wire::client::handle::Handle;
-use diverge_sdk::wire::connection::Connection;
-use diverge_sdk::wire::handshake::{self, Handshook};
-use tokio::sync::{oneshot, watch};
 
-use super::Fail;
+use super::{Fail, Remote};
 use crate::daemon::Daemon;
-use crate::providers::{keepalive, peer_ip, url};
+use crate::pool::Picked;
 use crate::store::daemons::Record;
+use crate::store::{self, daemons};
 
-/// A connection to the remote daemon `record` names, made now, for
-/// whoever asked and for nothing else. The rules:
+/// A connection to the remote daemon `record` names, picked for one
+/// use: what it opens its scope on. The rules:
 ///
-/// 1. **One for each use.** Every call dials: nothing is looked up,
-///    nothing is reused, and nothing is kept for the next. Two uses of
-///    one record at once are two connections.
-/// 2. **At the record's address.** The address is dialled as it was
-///    written — a `host:port`, or a URL with a scheme of its own, as a
-///    provider's is, see [`url`] — by the daemon itself. A record with
-///    none is [`Fail::NoAddress`]; one nothing answers at is
-///    [`Fail::Unreachable`].
-/// 3. **As our account, to that daemon alone.** The handshake presents
-///    the record's identity and admits only the record's remote — see
-///    [`toward`](crate::judge::DaemonAuthenticator::toward). Whatever
-///    else answers at the address, the address being wrong or
-///    another's, is [`Fail::Refused`]: an address says where to dial,
-///    and never who is there.
-/// 4. **Nothing is timed.** The dial and the handshake each wait for
-///    as long as they take. A remote that vanishes without closing is
-///    told by the transport's own [`keepalive`], which ends the socket.
-/// 5. **Counted while it is open.** The connection counts itself in as
-///    it opens and out as it ends — see
-///    [`Live::daemon_dialled`](crate::daemon::Live::daemon_dialled) —
-///    which is the record's `connections`.
-/// 6. **It ends three ways**, and its count goes with each: the
-///    [`Dialled`] is dropped, which is its use over; the remote closes
-///    it, or it is lost; or the record is deleted, which closes every
-///    connection open to it. Whatever is open on it then ends as on a
-///    socket that dropped.
-pub async fn dial(daemon: &Arc<Daemon>, record: &Record) -> Result<Dialled, Fail> {
+/// 1. **Picked, never dialled.** The connection is one of the
+///    record's pool — see [`Remote`] and [`pool`](crate::pool) for
+///    which — and is shared with whatever else is open on it. Only
+///    while the pool is in bootstrap is one opened for the use, by the
+///    pool.
+/// 2. **A use never makes a pool.** A record with no address has
+///    none, [`Fail::NoAddress`]; one whose pool is gone — deleted a
+///    moment ago — or has no connection to give is [`Fail::Down`],
+///    with why, at once.
+/// 3. **Held until the use's scope is open**: see [`Picked`]. The
+///    scope is then what keeps the connection, and ending the scope —
+///    answered, cancelled, or let go — is how the use ends. No use
+///    closes a connection.
+/// 4. **A connection lost ends every use on it**, each as its own
+///    scope ending.
+pub async fn pick(daemon: &Arc<Daemon>, record: &Record) -> Result<Picked, Fail> {
     // Rule 2.
     if record.address.is_empty() {
         return Err(Fail::NoAddress);
     }
-    let socket = keepalive::connect(&url(&record.address)).await.map_err(|error| Fail::Unreachable(format!("{}: {error}", record.address)))?;
-    let ip = peer_ip(&socket);
-    // Rule 3.
-    let authenticator = daemon.authenticator.toward(record.identity.clone(), record.daemon.clone());
-    let Handshook { connection, .. } =
-        handshake::connect(Connection::Outgoing(socket), &authenticator, ip).await.map_err(|error| Fail::Refused(error.to_string()))?;
-    let (handle, router) = Handle::open(connection, diverge_sdk::daemon::endpoints::cancels);
-    // Rule 5.
-    let (closing, counted) = daemon.live.daemon_dialled(record.id).await;
-    let (held, dropped) = oneshot::channel::<()>();
-    let (live, id) = (Arc::clone(daemon), record.id);
-    // Rule 6: the read loop, for as long as none of the three ends it.
-    // Letting go of it closes the socket.
-    tokio::spawn(async move {
-        tokio::select! {
-            _ = router.run() => {}
-            _ = dropped => {}
-            () = closed(closing) => {}
-        }
-        live.live.daemon_hung_up(id, counted).await;
-    });
-    Ok(Dialled { daemon: record.id, handle, _held: held })
+    let Some(remote) = daemon.live.remote(record.id).await else {
+        return Err(Fail::Down("its record was deleted".to_string()));
+    };
+    remote.pool.pick().await.map_err(|down| Fail::Down(down.0))
 }
 
-/// Resolves once the record's closer says so, or is gone.
-async fn closed(mut closing: watch::Receiver<bool>) {
-    while !*closing.borrow_and_update() {
-        if closing.changed().await.is_err() {
-            return;
-        }
+/// Begin every remote daemon a record with an address names: what the
+/// daemon does once at start.
+pub async fn start_all(daemon: &Arc<Daemon>) -> Result<(), store::Error> {
+    let records = {
+        let mut conn = daemon.store.acquire().await?;
+        daemons::all(&mut conn).await?
+    };
+    for record in records.iter().filter(|record| !record.address.is_empty()) {
+        keep(daemon, record).await;
+    }
+    Ok(())
+}
+
+/// End every remote daemon: the daemon is stopping.
+pub async fn stop_all(daemon: &Arc<Daemon>) {
+    for remote in daemon.live.drain_remotes().await {
+        remote.end(daemon).await;
     }
 }
 
-/// One connection to a remote daemon, for as long as it is held: see
-/// [`dial`]. Dropping it ends the connection.
-pub struct Dialled {
-    /// The record it was dialled for, by its ID.
-    pub daemon: DaemonId,
-    /// What requests are put on. A clone of it does not hold the
-    /// connection: only this does.
-    pub handle: Handle,
-    /// Held for the connection's life: let go at the drop, which the
-    /// read loop hears.
-    _held: oneshot::Sender<()>,
+/// The remote of `record`, which has an address: the one the daemon
+/// has, or one begun now.
+async fn keep(daemon: &Arc<Daemon>, record: &Record) -> Arc<Remote> {
+    daemon.live.keep_remote(record.id, || Remote::start(daemon, record)).await
 }
 
-/// A connection is printed as the record it is to.
-impl std::fmt::Debug for Dialled {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Dialled").field("daemon", &self.daemon).finish_non_exhaustive()
+/// A change to the record `id`, committed, taking effect on its
+/// connections: `record` is the record as it stands, or `None` once
+/// it is deleted. The rules:
+///
+/// 1. **No record, or one with no address, has no remote.** The
+///    remote is taken out of what is live first, so no use picks a
+///    connection of it from then, and then every connection to it is
+///    closed: whatever is open on one ends as on a socket that
+///    dropped. A connection being dialled meanwhile finds the pool
+///    closed, and is closed.
+/// 2. **A record with an address has one**, begun where the daemon
+///    had none: the record was just added, or just given an address.
+/// 3. **A changed address is where the next connection is dialled**,
+///    and those dialled at the one before are retired: see
+///    [`Remote::readdress`].
+pub async fn reconcile(daemon: &Arc<Daemon>, id: DaemonId, record: Option<&Record>) {
+    match record.filter(|record| !record.address.is_empty()) {
+        // Rule 1.
+        None => {
+            if let Some(remote) = daemon.live.drop_remote(id).await {
+                remote.end(daemon).await;
+            }
+        }
+        // Rules 2 and 3.
+        Some(record) => keep(daemon, record).await.readdress(&record.address).await,
     }
 }

@@ -5,13 +5,15 @@ use diverge_sdk::daemon::endpoints::daemons::delete::server::response::Frame;
 use diverge_sdk::daemon::grant::daemons::Over;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
+use std::sync::Arc;
+
 use crate::daemon::{Daemon, Kind};
 use crate::judge::{self, Standing, Who};
 use crate::serve::reply;
 use crate::store;
 
 /// Answer the request and finish the scope.
-pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon: &Daemon) {
+pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon: &Arc<Daemon>) {
     let answer = match serve(frame, who, daemon).await {
         Ok(answer) => answer,
         Err(error) => Frame::Error(reply::failure(&error)),
@@ -25,7 +27,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 /// lists a tool of that daemon's, or a FUSE mount of an agent's or of a
 /// live template's names a volume there; else the record gone, every
 /// connection open to it closed, and the lists told.
-async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame, store::Error> {
+async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<Frame, store::Error> {
     let mut tx = daemon.store.begin().await?;
     let Some(standing) = Standing::of(&mut tx, who).await? else {
         return Ok(Frame::Forbidden);
@@ -45,7 +47,7 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     }
     store::daemons::delete(&mut tx, record.id).await?;
     tx.commit().await?;
-    daemon.live.close_daemon(record.id).await;
+    crate::daemons::reconcile(daemon, record.id, None).await;
     daemon.live.changed(Kind::Daemons);
     Ok(Frame::Deleted)
 }

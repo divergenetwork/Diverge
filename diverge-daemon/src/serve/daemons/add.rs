@@ -5,13 +5,15 @@ use diverge_sdk::daemon::endpoints::daemons::add::server::response::Frame;
 use diverge_sdk::daemon::grant::daemons::Make;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
+use std::sync::Arc;
+
 use crate::daemon::{Daemon, Kind};
 use crate::judge::{self, Standing, Who};
 use crate::serve::reply;
 use crate::store;
 
 /// Answer the request and finish the scope.
-pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon: &Daemon) {
+pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon: &Arc<Daemon>) {
     let answer = match serve(frame, who, daemon).await {
         Ok(answer) => answer,
         Err(error) => Frame::Error(reply::failure(&error)),
@@ -25,10 +27,12 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 /// [`DaemonId::of`](diverge_sdk::daemon::endpoints::daemons::DaemonId::of)
 /// — and nothing of that record changed, its address neither;
 /// else the record kept under that ID, with the address as it was
-/// given — it is dialled only when the record is used, and is
-/// found wrong only then — its tags sorted, the lists told,
+/// given — where it has one, connections to it are kept from now:
+/// see [`reconcile`](crate::daemons::reconcile); an address that is
+/// wrong is a record with none open, and why is the failure of
+/// whatever uses it — its tags sorted, the lists told,
 /// and `Added` with the ID.
-async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame, store::Error> {
+async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<Frame, store::Error> {
     let mut conn = daemon.store.acquire().await?;
     let Some(standing) = Standing::of(&mut conn, who).await? else {
         return Ok(Frame::Forbidden);
@@ -49,6 +53,9 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     if !added {
         return Ok(Frame::Exists(id));
     }
+    let record = store::daemons::by_id(&mut conn, id, false).await?;
+    drop(conn);
+    crate::daemons::reconcile(daemon, id, record.as_ref()).await;
     daemon.live.changed(Kind::Daemons);
     Ok(Frame::Added(id))
 }

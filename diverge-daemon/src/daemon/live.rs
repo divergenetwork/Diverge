@@ -27,6 +27,7 @@ use crate::database::{Holder, Scope};
 use diverge_sdk::daemon::endpoints::postgres::compartments::Compartment;
 use crate::store::agents::Agent;
 use crate::store::{self, AccountId, AgentId, Store};
+use crate::daemons::Remote;
 use crate::providers::Provider;
 use crate::volumes::Mirror;
 
@@ -156,13 +157,10 @@ pub struct Live {
     /// admitted, and the order they are admitted in: see
     /// [`Arrivals`](crate::containers::Arrivals).
     pub arrivals: Arc<crate::containers::Arrivals>,
-    /// The connections open to each remote daemon now, by its
-    /// record's ID: see [`Dialling`]. A record with none has no entry.
-    dialled: Mutex<HashMap<DaemonId, Dialling>>,
-    /// The number the last such entry was given: what tells one
-    /// record's connections from those of a record deleted and made
-    /// again under the same ID.
-    next_dialling: Mutex<u64>,
+    /// Every remote daemon the daemon keeps connections to, by its
+    /// record's ID: one for every record with an address. See
+    /// [`Remote`].
+    remotes: Mutex<HashMap<DaemonId, Arc<Remote>>>,
     /// Each connected provider's capacity cell, by identity: a
     /// snapshot map, swapped whole when a provider connects or
     /// disconnects, so a reader looks a cell up under no lock at any
@@ -1067,95 +1065,42 @@ impl Live {
         Some(VolumeHold { operations: Arc::clone(&self.operations), volume: Some(volume.clone()) })
     }
 
-    /// A connection to the remote daemon of the record `id` opened:
-    /// counted in. The word that closes it — turned `true` when the
-    /// record is deleted, see [`close_daemon`](Self::close_daemon) —
-    /// and the number its count is kept under, which the connection
-    /// counts itself out with: [`daemon_hung_up`](Self::daemon_hung_up).
-    pub async fn daemon_dialled(&self, id: DaemonId) -> (watch::Receiver<bool>, u64) {
-        let answer = {
-            let mut dialled = self.dialled.lock().await;
-            let dialling = match dialled.entry(id) {
-                std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
-                std::collections::hash_map::Entry::Vacant(entry) => {
-                    let mut next = self.next_dialling.lock().await;
-                    *next += 1;
-                    entry.insert(Dialling { number: *next, connections: 0, closer: watch::channel(false).0 })
-                }
-            };
-            dialling.connections += 1;
-            (dialling.closer.subscribe(), dialling.number)
-        };
-        self.changes.changed(Kind::Daemons);
-        answer
+    /// The remote daemon of the record `id`, if the daemon keeps
+    /// connections to it: its record has an address.
+    pub async fn remote(&self, id: DaemonId) -> Option<Arc<Remote>> {
+        self.remotes.lock().await.get(&id).cloned()
     }
 
-    /// A connection to the record `id`, counted in under `number`,
-    /// ended: counted out, and the entry forgotten with its last. One
-    /// whose entry is gone — the record deleted since — or is another's
-    /// — the record made again — is counted out of nothing.
-    pub async fn daemon_hung_up(&self, id: DaemonId, number: u64) {
-        {
-            let mut dialled = self.dialled.lock().await;
-            let Some(dialling) = dialled.get_mut(&id).filter(|dialling| dialling.number == number) else {
-                return;
-            };
-            dialling.connections = dialling.connections.saturating_sub(1);
-            if dialling.connections == 0 {
-                dialled.remove(&id);
-            }
-        }
-        self.changes.changed(Kind::Daemons);
+    /// The remote daemon of the record `id`: the one the daemon has,
+    /// or the one `begin` makes, kept from now. Looked for and kept in
+    /// one step, so two that ask at once have the one remote.
+    pub async fn keep_remote(&self, id: DaemonId, begin: impl FnOnce() -> Arc<Remote>) -> Arc<Remote> {
+        Arc::clone(self.remotes.lock().await.entry(id).or_insert_with(begin))
     }
 
-    /// Every connection open to the record `id` told to close, and
-    /// none counted from here on: what its record's delete does. Each
-    /// ends as a socket that dropped, and whatever was open on it with
-    /// it.
-    pub async fn close_daemon(&self, id: DaemonId) {
-        let closed = self.dialled.lock().await.remove(&id);
-        if let Some(dialling) = closed {
-            dialling.closer.send_replace(true);
-            self.changes.changed(Kind::Daemons);
-        }
+    /// The remote daemon of the record `id` taken out of what is live,
+    /// for whoever ends it: no use picks a connection of it from now.
+    pub async fn drop_remote(&self, id: DaemonId) -> Option<Arc<Remote>> {
+        self.remotes.lock().await.remove(&id)
+    }
+
+    /// Every remote daemon taken out of what is live: the daemon is
+    /// stopping.
+    pub async fn drain_remotes(&self) -> Vec<Arc<Remote>> {
+        self.remotes.lock().await.drain().map(|(_, remote)| remote).collect()
     }
 
     /// How many connections this daemon has open to the remote
-    /// daemon's record of the ID now.
+    /// daemon's record of the ID now: those of its pool.
     pub async fn daemon_connections(&self, id: DaemonId) -> u64 {
-        self.dialled.lock().await.get(&id).map_or(0, |dialling| dialling.connections)
+        self.remotes.lock().await.get(&id).map_or(0, |remote| remote.pool.size() as u64)
     }
 
     /// How many connections are open to each remote daemon's record,
     /// by ID, a record with none left out: one snapshot, for a list.
     pub async fn connections_to_daemons(&self) -> HashMap<DaemonId, u64> {
-        self.dialled.lock().await.iter().map(|(id, dialling)| (*id, dialling.connections)).collect()
+        self.remotes.lock().await.iter().map(|(id, remote)| (*id, remote.pool.size() as u64)).filter(|(_, connections)| *connections > 0).collect()
     }
-}
-
-/// The connections open to one remote daemon's record: what
-/// [`Live`] keeps for a record while it has any. The rules:
-///
-/// 1. **A count, and nothing else of them.** The connections
-///    themselves are their users' — see
-///    [`Dialled`](crate::daemons::Dialled) — and none is reachable
-///    from here: nothing is looked up to be used again.
-/// 2. **There while the count is above zero.** The entry is made by
-///    the first connection and forgotten with the last.
-/// 3. **One closer for all of them.** Turned `true` when the record
-///    is deleted, which each connection hears and ends on.
-/// 4. **A number of its own.** A connection counts itself out of the
-///    entry it counted into, by this number: one that outlives a
-///    record deleted and made again does not lower the new one's
-///    count.
-#[derive(Debug)]
-struct Dialling {
-    /// Rule 4.
-    number: u64,
-    /// Rule 1: how many are open now.
-    connections: u64,
-    /// Rule 3.
-    closer: watch::Sender<bool>,
 }
 
 /// One operation's hold on a volume, from

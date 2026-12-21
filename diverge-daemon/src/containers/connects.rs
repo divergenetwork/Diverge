@@ -25,7 +25,7 @@ use super::lifecycle::{self, End};
 use super::start::{Starting, connect_failed, unnamed};
 use super::{Ended, Inflight, Key, Site, StartError, ToolHandle, ToolKey, ToolRun, stop};
 use crate::daemon::{Daemon, Kind};
-use crate::daemons::{self, Dialled};
+use crate::daemons;
 use crate::store::tools::{self as tool_records, RemoteTool};
 use crate::store::{self, AgentId, agents};
 
@@ -61,7 +61,8 @@ pub struct HoldNow {
 
 /// One agent's connect to one tool another daemon runs: a `tools
 /// connect` scope on that daemon, opened for this agent and for
-/// nothing else, on a connection dialled for it. The rules:
+/// nothing else, on a connection picked for it from those the
+/// daemon keeps to that one. The rules:
 ///
 /// 1. **One agent's own.** Every agent that lists the tool has its
 ///    own, so the tool is called by each as a caller of its own, on an
@@ -96,8 +97,6 @@ pub struct AgentConnect {
     /// The connect scope on the other daemon: what the tool's MCP
     /// exchanges are put on.
     pub connect: ConnectHandle,
-    /// The connection the scope is on, until it is let go.
-    dialled: Mutex<Option<Dialled>>,
     /// Rule 4: what wants the tool held for this agent, shared with
     /// whoever counts into it — see
     /// [`Live::connect_hold`](crate::daemon::Live::connect_hold).
@@ -135,8 +134,9 @@ impl AgentConnect {
     }
 
     /// Everything of the connect let go, once: the other daemon told
-    /// the connect is over — which ends every hold open on it there —
-    /// the connection let go, and every task of its ended, the holder
+    /// the connect is over — which ends every hold open on it there,
+    /// and its scope, on a connection that goes on carrying whatever
+    /// else is open on it — and every task of its ended, the holder
     /// among them. Never called from one of those tasks, since it
     /// aborts them: one of them that ends the connect hands the end to
     /// a task of its own.
@@ -145,7 +145,6 @@ impl AgentConnect {
             return;
         }
         let _ = self.connect.disconnect().await;
-        drop(self.dialled.lock().await.take());
         for task in self.tasks.lock().await.drain(..) {
             task.abort();
         }
@@ -311,10 +310,11 @@ pub async fn open_now(daemon: &Daemon, tool: ToolKey, agent: AgentId) -> Option<
 /// 1. **One at a time for an agent and a tool**, under their open
 ///    lock, held across the dial: a second open waits, and finds the
 ///    first's connect.
-/// 2. **Dialled for it.** The other daemon is dialled at its record's
-///    address — [`daemons::dial`] — and its `tools connect` opened on
-///    that connection, naming the tool by its template and stating the
-///    agent, relayed along the tool's route where it has one.
+/// 2. **On a connection picked for it.** A connection to the other
+///    daemon is picked — [`daemons::pick`] — and its `tools connect`
+///    opened on it, naming the tool by its template and stating the
+///    agent, relayed along the tool's route where it has one. The
+///    connection is let go once the scope is open on it.
 /// 3. **Kept only while the agent lists the tool.** After the dial,
 ///    under the tool's start lock, the agent's hold on the tool is
 ///    read again under the template's lock: one that is gone — the
@@ -370,15 +370,15 @@ async fn opening(daemon: &Arc<Daemon>, tool: &RemoteTool, agent: AgentId, cause:
         (ConnectedAgent { template: row.template, index: row.index }, record)
     };
     // Rule 2.
-    let dialled = daemons::dial(daemon, &record).await.map_err(StartError::Daemon)?;
+    let picked = daemons::pick(daemon, &record).await.map_err(StartError::Daemon)?;
     let request = connect_request::Frame {
         template: tool.template.clone(),
         agent: Some(named.clone()),
         relay: (!tool.remote.route.is_empty()).then(|| Relay(tool.remote.route.clone())),
     };
-    let (connected, asks) = tools_connect::execute_attended(&dialled.handle, &request)
-        .await
-        .map_err(|error| StartError::Run(connect_failed(&error)))?;
+    let opened = tools_connect::execute_attended(&picked, &request).await;
+    drop(picked);
+    let (connected, asks) = opened.map_err(|error| StartError::Run(connect_failed(&error)))?;
     let told = Told {
         image: connected.image().clone(),
         template: connected.template().to_string(),
@@ -388,7 +388,6 @@ async fn opening(daemon: &Arc<Daemon>, tool: &RemoteTool, agent: AgentId, cause:
         agent,
         named,
         connect: connected,
-        dialled: Mutex::new(Some(dialled)),
         wanted: daemon.live.connect_hold(tool.id, agent).await,
         hold: watch::channel(HoldNow { attempt: 0, state: HoldState::Idle }).0,
         again: Notify::new(),

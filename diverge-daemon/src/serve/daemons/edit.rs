@@ -5,13 +5,15 @@ use diverge_sdk::daemon::endpoints::daemons::edit::server::response::Frame;
 use diverge_sdk::daemon::grant::daemons::Over;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
+use std::sync::Arc;
+
 use crate::daemon::{Daemon, Kind};
 use crate::judge::{self, Standing, Who};
 use crate::serve::reply;
 use crate::store;
 
 /// Answer the request and finish the scope.
-pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon: &Daemon) {
+pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon: &Arc<Daemon>) {
     let answer = match serve(frame, who, daemon).await {
         Ok(answer) => answer,
         Err(error) => Frame::Error(reply::failure(&error)),
@@ -25,9 +27,13 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 /// and its address changed, each where one is given, and the lists
 /// told. What the record reaches and as whom is its ID and never
 /// changes. A new address is where the next connection is dialled:
-/// every connection open to the old one is left as it is, to end
-/// with its own use.
-async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame, store::Error> {
+/// every connection open to the old one is retired — picked for a
+/// new use only where there is no other, and closed once nothing is
+/// open on it — and what is open on one goes on to its own end. An
+/// address taken away is every connection closed; one given to a
+/// record that had none is connections kept from now. See
+/// [`reconcile`](crate::daemons::reconcile).
+async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<Frame, store::Error> {
     let mut tx = daemon.store.begin().await?;
     let Some(standing) = Standing::of(&mut tx, who).await? else {
         return Ok(Frame::Forbidden);
@@ -42,12 +48,18 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     if !judge::daemons::over(&standing, Over::Edit, &reported) {
         return Ok(Frame::Forbidden);
     }
+    let mut record = record;
     if frame.description.is_some() || frame.address.is_some() {
-        let description = frame.description.as_deref().unwrap_or(&record.description);
-        let address = frame.address.as_deref().unwrap_or(&record.address);
-        store::daemons::edit(&mut tx, record.id, description, address).await?;
+        if let Some(description) = frame.description {
+            record.description = description;
+        }
+        if let Some(address) = frame.address {
+            record.address = address;
+        }
+        store::daemons::edit(&mut tx, record.id, &record.description, &record.address).await?;
     }
     tx.commit().await?;
+    crate::daemons::reconcile(daemon, record.id, Some(&record)).await;
     daemon.live.changed(Kind::Daemons);
     Ok(Frame::Edited)
 }

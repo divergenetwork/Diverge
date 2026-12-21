@@ -58,6 +58,15 @@ pub trait Opener<T>: Send + Sync + 'static {
     /// it is made in is read off `pool`, at the moment the connection
     /// is made its peer's own.
     fn open<'a>(&'a self, pool: &'a Arc<Pool<T>>) -> Pin<Box<dyn Future<Output = Result<Opened<T>, String>> + Send + 'a>>;
+
+    /// Whether a connection this opened, carrying `carries`, is still
+    /// one it would open now: asked as the connection enters the
+    /// pool, under the pool's lock. One that is not is closed, and
+    /// the open made again. Yes, for an opener whose connections do
+    /// not go out of date.
+    fn current(&self, _carries: &T) -> bool {
+        true
+    }
 }
 
 /// Why a request was given no connection: the peer is down, in these
@@ -380,7 +389,8 @@ impl<T: Carries> Pool<T> {
     ///    connection that does not agree with those there.
     /// 2. **A connection made in an era that is over is closed, and
     ///    the open made again**: the pool was left with none while it
-    ///    was made, and it is none of the new era's.
+    ///    was made, and it is none of the new era's. So is one its
+    ///    opener would open no more — see [`Opener::current`].
     /// 3. **A pool closed meanwhile takes nothing**: the connection is
     ///    closed.
     pub(super) fn open(self: &Arc<Self>, wanted: Option<oneshot::Sender<Result<Picked, String>>>) {
@@ -399,7 +409,7 @@ impl<T: Carries> Pool<T> {
                         Err("the connections to it were closed".to_string())
                     }
                     // Rule 2.
-                    Ok(opened) if opened.era != pool.era() => {
+                    Ok(opened) if opened.era != pool.era() || pool.opener.as_ref().is_some_and(|opener| !opener.current(&opened.carries)) => {
                         opened.handle.close();
                         drop(state);
                         continue;

@@ -56,7 +56,8 @@
 //! daemon holds, and none by default. Another daemon is a record too,
 //! and is dialled at the address its record names, as a client of
 //! it, [`daemons`] — an identity of this host's one of its accounts
-//! — by a connection made for each use and closed with it: a
+//! — over a [`pool`] of connections kept to it, each use a scope on
+//! one of them: a
 //! request relayed, a tool it holds served by its `tools::connect`,
 //! an image looked for, a volume mounted. No provider carries any of
 //! it. A daemon that reaches this one dials it the same way, and is

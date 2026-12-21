@@ -107,19 +107,12 @@ pub struct Served {
     /// that the stop can nudge it without the daemon in hand; `None`
     /// for a container serve, which reserves nothing.
     pub capacity: Option<Arc<Capacity>>,
-    /// The connection the serve is on, where the volume is another
-    /// daemon's: this mount's own, dialled for it, carrying its
-    /// serve and nothing else — see [`serve_remote`] — and let go
-    /// when the serve is stopped. `None` for every other serve,
-    /// which is on a provider's connection.
-    pub dialled: Mutex<Option<daemons::Dialled>>,
 }
 
 impl Served {
     /// The serve stopped, if it was not already, and the provider
-    /// nudged to say its capacity again, the serve's room given back;
-    /// then the connection it was on let go, where it had one of its
-    /// own.
+    /// nudged to say its capacity again, the serve's room given back.
+    /// The connection it was on is its pool's, and goes on.
     async fn stop(&self) {
         if let Some(serve) = self.serve.lock().await.take() {
             serve.stop().await;
@@ -127,7 +120,6 @@ impl Served {
                 cell.nudge();
             }
         }
-        drop(self.dialled.lock().await.take());
     }
 }
 
@@ -416,7 +408,6 @@ impl Mounts {
                 serve: Mutex::new(Some(Serve::Container(serve))),
                 prefix,
                 capacity: None,
-                dialled: Mutex::new(None),
             };
             mounts.table.write().await.insert(id, served, mount.tool_path.clone(), directory);
         }
@@ -570,7 +561,6 @@ async fn serve_volume(daemon: &Arc<Daemon>, mount: &VolumeFuseMount) -> Result<S
         serve: Mutex::new(Some(Serve::Volume(Arc::new(serve)))),
         prefix: mount.volume_relative_path.clone(),
         capacity,
-        dialled: Mutex::new(None),
     })
 }
 
@@ -578,13 +568,13 @@ async fn serve_volume(daemon: &Arc<Daemon>, mount: &VolumeFuseMount) -> Result<S
 /// that daemon's `volumes fuse_serve`, as a remote tool's connect
 /// is opened. The rules:
 ///
-/// 1. **The record, and a connection of the mount's own.** The
+/// 1. **The record, and a connection picked for the mount.** The
 ///    record `id` names is read; one that is gone is the failure.
-///    The daemon it reaches is dialled at the record's address, as
-///    the account the record names — see [`daemons::dial`] — for
-///    this mount and nothing else: the serve is the one scope on
-///    the connection, which is let go when the serve is stopped.
-///    A connection that ends ends the serve, and the mount is lost
+///    A connection to the daemon it reaches is picked — see
+///    [`daemons::pick`] — and the serve opened on it, one scope
+///    beside whatever else the connection carries: stopping the
+///    serve ends the scope, and the connection goes on. A
+///    connection that ends ends the serve, and the mount is lost
 ///    as any is: see [`Mounts::lost`].
 /// 2. **Relayed along the route.** The serve is asked of that daemon
 ///    with the mount's `route` as the request's `relay`, so each
@@ -607,7 +597,7 @@ async fn serve_remote(daemon: &Arc<Daemon>, mount: &VolumeFuseMount, id: diverge
     let Some(record) = record else {
         return Err(failed("no remote daemon's record has that ID".to_string()));
     };
-    let dialled = daemons::dial(daemon, &record).await.map_err(|error| failed(error.to_string()))?;
+    let picked = daemons::pick(daemon, &record).await.map_err(|error| failed(error.to_string()))?;
     // Rule 2.
     let request = DaemonServeRequest {
         volume: reference::Volume {
@@ -619,13 +609,11 @@ async fn serve_remote(daemon: &Arc<Daemon>, mount: &VolumeFuseMount, id: diverge
         relay: (!mount.route.is_empty()).then(|| Relay(mount.route.clone())),
     };
     // Rule 3.
-    let serve = daemon_serve::execute(&dialled.handle, &request).await.map_err(|error| failed(error.to_string()))?;
+    let serve = daemon_serve::execute(&picked, &request).await.map_err(|error| failed(error.to_string()))?;
     Ok(Served {
         serve: Mutex::new(Some(Serve::Volume(Arc::new(serve)))),
         prefix: mount.volume_relative_path.clone(),
         // Rule 4.
         capacity: None,
-        // Rule 1.
-        dialled: Mutex::new(Some(dialled)),
     })
 }
