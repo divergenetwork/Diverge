@@ -1,6 +1,6 @@
 ---
 name: diverge-config
-description: Configuring and operating a Diverge installation. Load it to choose the config root (`--config`, `DIVERGE_CONFIG`, `~/.diverge`); to read or change any setting of the daemon (`diverge daemon port|idle_seconds|admins|identity|postgres …`), the provider (`diverge provider port|identity|incoming|outgoing|podman|containers|volumes|images|expose …`), the viewer (`diverge viewer port|redial|daemons|default …`) or the CLI itself (`diverge cli daemons …`, `diverge cli default …`); to move or wipe the provider's podman data, a volume store or the image Store; to sign an identity in, list or remove one (`diverge identities login`; the accounts at Diverge's own issuer, `diverge identity.diverge.network …`; `diverge run identities …` on the daemon's host); to start or stop the daemon, the provider or the viewer; or to work out what must be restarted after a change and why a connection or handshake is refused.
+description: Configuring and operating a Diverge installation. Load it to choose the config root (`--config`, `DIVERGE_CONFIG`, `~/.diverge`); to read or change any setting of the daemon (`diverge daemon port|idle_seconds|admins|identity|postgres|connections …`), the provider (`diverge provider port|identity|incoming|outgoing|podman|containers|volumes|images|expose …`), the viewer (`diverge viewer port|redial|daemons|default …`) or the CLI itself (`diverge cli daemons …`, `diverge cli default …`); to move or wipe the provider's podman data, a volume store or the image Store; to sign an identity in, list or remove one (`diverge identities login`; the accounts at Diverge's own issuer, `diverge identity.diverge.network …`; `diverge run identities …` on the daemon's host); to start or stop the daemon, the provider or the viewer; or to work out what must be restarted after a change and why a connection or handshake is refused.
 ---
 
 # Diverge: settings, identities, start and stop
@@ -104,6 +104,48 @@ diverge daemon postgres set remote --url postgres://diverge@db.example.com:5432/
 - Another daemon reaches this one by dialling its `port`, as one of its accounts or administrators. Which
   daemons this one reaches is not a setting: each is a record (`diverge run daemons add`, skill
   `diverge-daemons`).
+
+### connections
+
+How many connections the daemon keeps to one **peer**, and how much one of them carries before it counts
+as full. A peer is an enabled provider on record, or a remote daemon whose record has an address (skill
+`diverge-daemons`). The six settings are the daemon's and hold for every peer alike.
+
+```bash
+diverge daemon connections min get            # 1
+diverge daemon connections min set 2
+diverge daemon connections max get            # 128
+diverge daemon connections max set 16
+diverge daemon connections frames_in get      # 128
+diverge daemon connections frames_in set 256
+diverge daemon connections frames_out get     # 128
+diverge daemon connections frames_out set 256
+diverge daemon connections bytes_in get       # 125000
+diverge daemon connections bytes_in set 250000
+diverge daemon connections bytes_out get      # 125000
+diverge daemon connections bytes_out set 250000
+```
+
+- Each of the six is read and written by itself; a `set` leaves the other five as they are. Every value is
+  a plain integer, `1` or more: `0` is refused.
+- `min`: the fewest connections the daemon keeps open to a peer, whether or not anything uses them.
+  `max`: the most it opens to one. Between the two the daemon decides by itself: it keeps one unused
+  connection ready whenever it can, more while unused ones are being used up, and closes an unused one
+  beyond that after fifteen seconds. While it has no connection to a peer, and for fifteen seconds after
+  the first one is made, each thing it asks of the peer gets a connection of its own, up to `max`.
+- **A `max` below `min` is no error and means `min`**: exactly that many connections. `max get` then
+  prints `min`'s number, which is the one the daemon goes by.
+- `frames_in`, `frames_out`, `bytes_in`, `bytes_out`: what one connection takes in and sends out in one
+  second, in frames and in bytes as they are on the wire, before it counts as full. `125000` bytes is one
+  megabit a second.
+- **The four are targets, not limits.** Nothing is refused, delayed or cut off for being over one. A
+  connection at any of its targets is full, and what the daemon opens next goes on another connection.
+  Lower targets spread the same work over more connections, up to `max`; higher ones over fewer.
+- A provider that dials the daemon (an `incoming` record) opens its own connections. The daemon opens and
+  closes none to it, so `min` and `max` change nothing there; the targets still decide which of its
+  connections new work goes on.
+- The daemon reads all six at its start. A change is `diverge daemon stop`, the `set`, `diverge daemon start`,
+  as for every daemon setting, and nothing else needs a restart.
 
 ## The provider's settings
 
@@ -807,6 +849,8 @@ start it. (Images: skill `diverge-images`.)
 ## Not verified
 
 - No setting command was run while writing this; the behaviour is from the code.
+- What the `connections` settings do to a running daemon — how many connections it keeps to a peer, and
+  where it puts new work — is from the daemon source: no pool has been run live.
 - On Linux the provider must run as root while the CLI and daemon usually do not; whether they should share
   one root is not established.
 - What a daemon or provider does when its `identity` is not signed in, or is signed out — whether it refuses

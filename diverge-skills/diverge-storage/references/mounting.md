@@ -113,19 +113,19 @@ On a template, the provider and its volume mounts are one member, beside `image`
   buffered: what the container sees is the volume as it is.
 - The daemon opens one serve per distinct provider and volume for the container's run. The volume is
   held from the container's start until its run ends; between runs it is free.
-- **A serve that ends ends the run.** If the volume's provider goes, or the connection to the volume's
-  daemon drops at any hop, the container is stopped and the run ends `undeployed` with reason
-  `mount_lost`.
+- **A serve that ends ends the run.** If the connection the serve is on ends, to the volume's provider
+  or to the volume's daemon at any hop, the container is stopped and the run ends `undeployed` with
+  reason `mount_lost`.
 
 ### A volume on another daemon
 
 With `daemon` set, naming the volume takes `relay` over that daemon's record and **nothing else here**:
 no `mount` grant, and no check of the provider, the volume, the path or the mode at the create. At the
-container's start this daemon dials the other daemon at the address its record names, a connection for
-this mount alone, and opens that daemon's `volumes fuse_serve` as the account the record
+container's start this daemon opens that daemon's `volumes fuse_serve`, over one of the connections it
+keeps to the other daemon as the account the record
 names; that account needs `fuse_serve` over the volume **there**. A refusal there is the start's error.
-The connection is held for the length of the mount, and no provider carries it between the two daemons:
-the other daemon must be reachable at that address.
+The serve is held open for the length of the mount, and no provider carries it between the two daemons:
+the other daemon must be reachable at the address its record names.
 The record cannot be deleted while a mount names it. Details and a troubleshooting table are in
 `diverge-daemons`, section 5.
 

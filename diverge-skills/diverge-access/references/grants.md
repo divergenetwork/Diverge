@@ -241,6 +241,8 @@ that lists either does not decode. What the remote daemon then allows
 the account the record names is the remote's own to judge.
 
 `within`: `ids`, `issuers`, `creators`, `connected`, `all_tags`, `any_tags`, `created_from`, `created_to`.
+`connected` is whether this daemon has a connection open to the remote now. It keeps connections open
+whether or not anything uses them, so `connected` reads "reached now", never "in use".
 
 ## accounts
 

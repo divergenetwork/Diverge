@@ -162,7 +162,7 @@ none of it.
   after the template's. With no provider in effect, naming one is an error.
 - `fuse_file_mounts`, `fuse_directory_mounts`: extra files or directories of any provider's volume, served
   live through the daemon, mounted after the template's. A mount that names a `daemon` reaches a volume on
-  another daemon, over a connection this daemon dials to that daemon's address for the mount.
+  another daemon, over one of the connections this daemon keeps to that daemon.
 
 Mount shapes, rules and edit patches are in [references/mounts.md](references/mounts.md). There is no
 environment, entrypoint or port to set: the mounts and the template's arguments are the only provisioning.
@@ -497,7 +497,7 @@ deployed            container is up on a provider (names the provider)
 undeployed          container is down: {"interrupted":false} and no "reason" when it was asked to stop
 ```
 
-- `undeployed` with a `reason` is an unexpected end: `provider_lost`, `provider_disabled`,
+- `undeployed` with a `reason` is an unexpected end: `provider_lost` (the connection the run was on ended, whatever other connections the daemon has to that provider), `provider_disabled`,
   `provider_edited`, `daemon_stopped`, `daemon_died` (the daemon was killed; the entry was written at its next start, so its time is the restart's), `mount_lost` (a FUSE mount lost its serve), `exited` (the container exited by itself) or `failed` (an `error`
   item just before says how). `interrupted: true` means it was working when it went down.
 - `deployed` carries `cause`, what found the container down and started it: `message`, `connect` (an `agents connect` scope opening), `dependency_tool`, `create` (an eager agent was created, and its container started with it), `restart` (an eager agent was started again: after its container ended, or at the daemon's start), or one of `download`, `upload`, `transfer`, `filetree`, `exec`, `terminal`.

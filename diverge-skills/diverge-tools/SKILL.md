@@ -153,12 +153,13 @@ These two members and no others: the entry names no agent on the other daemon.
 - The key is the tool template's id. It is a hash of the template's content, so it is the same on every daemon.
 - **Only a tool that is nobody's in particular there** (its image's `scope` is `template`) is listed from
   another daemon. A tool that is one agent's own runs on that agent's daemon and is reached from no other.
-- Nothing runs here. This daemon dials the other daemon at the address its record names, opens that
-  daemon's `tools connect` on the tool and serves the agent over it. No provider is between the two
-  daemons. The tool must already exist there (some agent there has it): a connect never makes a tool.
-- **One connect per agent.** Each agent that lists the tool has a connect of its own, on a connection of
-  its own. The tool is called by each agent as a caller of its own, on an MCP session of its own; two
-  agents here that list one tool share neither.
+- Nothing runs here. This daemon opens the other daemon's `tools connect` on the tool, over one of the
+  connections it keeps to that daemon at the address its record names, and serves the agent over it. No
+  provider is between the two daemons. The tool must already exist there (some agent there has it): a
+  connect never makes a tool.
+- **One connect per agent.** Each agent that lists the tool has a connect of its own. The tool is called
+  by each agent as a caller of its own, on an MCP session of its own; two agents here that list one tool
+  share neither, though their connects may be on one connection between the two daemons.
 - **Listing connects at once**, whether or not the agent's container runs, and the other daemon starts the
   tool's container if it is down. A tool that cannot be reached (the other daemon does not answer at its
   record's address, or does not admit this daemon's account), is not there, or is not allowed fails the
@@ -318,10 +319,10 @@ that moment. A stream of the tool's notifications is no hold and deploys nothing
 container.
 
 **A held tool that goes down comes back.** A tool whose container ends without being asked to (it exited,
-its provider was lost) while rule 1 or rule 3 holds it is started again at once, its log's `deployed`
-saying `restart`. A start that fails is tried again every five seconds, until the tool is up or neither
-rule holds it: a tool nothing holds is meant to be down, and is left down. An `eager` tool is started
-again the same way for as long as rule 8 holds.
+the connection its run was on was lost) while rule 1 or rule 3 holds it is started again at once, its
+log's `deployed` saying `restart`. A start that fails is tried again every five seconds, until the tool
+is up or neither rule holds it: a tool nothing holds is meant to be down, and is left down. An `eager`
+tool is started again the same way for as long as rule 8 holds.
 
 - `eager`: started when the first agent comes to have it, started again if its container ends while an
   agent has it or a `tools connect` scope is open on it, and started at daemon boot. An image says this
@@ -616,8 +617,9 @@ daemon does the rest.
   grant is checked for the public: anyone with the URL gets through, and the program must decide what the
   public may do. Refuse it by default and allow only what you mean to publish.
 - **An exposure lasts as long as its tool exists**: while an agent has it, declared or listed, or a connect
-  is open on it. If it closes (the provider disconnects), the daemon opens it again as soon as it can, and
-  `get` shows `closed` meanwhile. Another daemon's tool exposes nothing here.
+  is open on it. If it closes (the connection it is on ends, or the provider closes it), the daemon
+  opens it again as soon as it can, and `get` shows `closed` meanwhile. Another daemon's tool exposes
+  nothing here.
 - **No two exposures may be at the same place.** Two entries conflict when they have the same `path` and
   either name the same provider or at least one names none. This holds across every tool that exists. An
   `agents edit` that would conflict fails for that entry, and an agent's registration that would conflict is

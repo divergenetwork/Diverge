@@ -45,12 +45,12 @@ uses the container afterwards is not recorded.
 
 | `reason` | Meaning |
 |---|---|
-| `provider_lost` | The connection to the provider the run was on ended. |
+| `provider_lost` | The connection the run was on ended: one of those the daemon keeps to the run's provider, which may have others open still. |
 | `provider_disabled` | The provider was disabled (`providers disable`). |
-| `provider_edited` | The provider's record was edited so that its `ips` no longer admit the connected provider's source address, which closes the connection. No other edit does. |
+| `provider_edited` | The provider's record was edited so that its `ips` no longer admit the source address of the connection the run was on, which closes that connection. No other edit closes one. |
 | `daemon_stopped` | The daemon stopped. |
 | `daemon_died` | The daemon ended without stopping (killed, or its host went down), so the run's end was never written. The daemon wrote it at its next start, before dialling any provider: any open call or read answered interrupted, `inactive` if it was working, then this `undeployed`. **Its `created` is the restart's time, not when the run really ended.** |
-| `mount_lost` | A FUSE mount of the run's lost its serve: the provider holding the mounted volume went, or the connection to the daemon the volume is on went, at any hop. |
+| `mount_lost` | A FUSE mount of the run's lost its serve: a connection the serve was on ended, to the provider holding the mounted volume or to the daemon the volume is on, at any hop. |
 | `exited` | The container exited on its own. |
 | `failed` | The run's stream failed; the `error` entry kept just before says how. |
 
@@ -116,7 +116,7 @@ The daemon's own record of every exchange it routed into the tool; never the too
 
 | `type` | Meaning | Members |
 |---|---|---|
-| `deployed`, `active`, `inactive`, `undeployed` | The run's life, as above. For another daemon's tool that an agent here lists, `deployed` means a connect this daemon holds to it, for any agent, is open, and `identity` is the identity of the daemon the record names, not a provider's. A connect is open for as long as an agent here lists the tool and the other daemon is reached, so `deployed` is kept when the first agent's connect opens and `undeployed` when the last one closes: with `reason` `provider_lost` where the connection to the other daemon was lost, with none where the last agent lists the tool no more. Neither says whether the tool's container runs on the other daemon. | as above |
+| `deployed`, `active`, `inactive`, `undeployed` | The run's life, as above. For another daemon's tool that an agent here lists, `deployed` means a connect this daemon holds to it, for any agent, is open, and `identity` is the identity of the daemon the record names, not a provider's. A connect is open for as long as an agent here lists the tool and the other daemon is reached, so `deployed` is kept when the first agent's connect opens and `undeployed` when the last one closes: with `reason` `provider_lost` where that connect was lost, the connection it was on to the other daemon having ended, with none where the last agent lists the tool no more. Neither says whether the tool's container runs on the other daemon. | as above |
 | `call` | A `tools/call` routed into the tool. Kept before the tool is asked. | `caller`, `name` (the tool's own name for it, not the prefixed one the agent saw), `arguments` |
 | `call_result` | The tool's answer, whole (an answer the tool marked an error included). | `call` (the call's `logs_index`), `result` (`content`, `structuredContent`, `isError`) |
 | `call_error` | The tool did not answer: it could not be started, or the exchange failed. | `call`, `error` |

@@ -123,8 +123,8 @@ On a create, they are two members, and `provider` is the identity alone:
   the mount. `provider` and `volume_name` then name the volume as that daemon names it. The create checks
   only that you hold `relay` over the record; the volume, its path and its mode are checked by the other
   daemon at the container's start, where the account the record names needs `fuse_serve` over the volume.
-  For the mount, this daemon dials that daemon at the address its record names and holds the connection
-  for the length of the mount; no provider carries the connection between the two daemons.
+  The mount is served over one of the connections this daemon keeps to that daemon, at the address its
+  record names, for the length of the mount; no provider carries it between the two daemons.
   See `diverge-daemons`, section 5.
 
 ## Rules for every mount
@@ -142,9 +142,9 @@ On a create, they are two members, and `provider` is the identity alone:
   answered `{"error":…}`): a mode mismatch, a persistent volume already held, a provider that cannot serve
   the volume, and everything about a volume on another daemon. A create that succeeds is therefore not
   proof that the mounts work: send a message and read the log.
-- **A FUSE mount that loses its serve ends the run.** If the volume's provider goes, or the connection to
-  the volume's daemon drops, the container is stopped and the run ends `undeployed` with reason
-  `mount_lost`.
+- **A FUSE mount that loses its serve ends the run.** If the connection its serve is on ends, to the
+  volume's provider or to the volume's daemon, the container is stopped and the run ends `undeployed`
+  with reason `mount_lost`.
 
 ## Editing mounts
 

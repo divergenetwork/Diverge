@@ -761,8 +761,8 @@ Rules:
 - **Only sources the caller's grants reach are asked**: a provider where a `providers` grant holds `read`
   over it, a remote daemon where a `daemons` grant holds `relay` over its record. See `diverge-access`.
   A remote daemon is asked as the account this daemon holds there, which needs its own grants on that
-  daemon too. It is asked on a connection this daemon dials to its record's address for that question; a
-  remote daemon that cannot be dialled supplies nothing.
+  daemon too. It is asked over one of the connections this daemon keeps to it; a remote daemon that is
+  not reached supplies nothing.
 - **The document is recorded.** Once the daemon has read a document for a digest it keeps it (a digest
   never changes what it ships) and answers `--info` from its record, asking the source nothing. Only a
   document is recorded: a `"missing"` and an `{"error":…}` are asked again. The image must still be

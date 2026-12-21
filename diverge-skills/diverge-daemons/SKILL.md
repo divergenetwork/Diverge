@@ -1,6 +1,6 @@
 ---
 name: diverge-daemons
-description: Connecting a Diverge daemon to providers and to other daemons. Covers provider records (`diverge run providers add|get|list|edit|delete|enable|disable|tag|untag`, incoming vs outgoing direction, ips and address, what an edit does to a live connection, status, capabilities and capacity), remote daemon records (`diverge run daemons add|get|list|edit|delete|tag|untag`, the required `address` a daemon is dialled at, the id as the hash of the two identities, `connections`), how one daemon reaches another (it dials the record's address itself, one connection for each use; the other daemon must be reachable there and must have this daemon's identity as an account), what a delete and an address edit do, the `relay` member every request may carry to have another daemon serve it, giving an agent here a tool that another daemon runs (an entry of the agent's `tools` that names the daemon, set with `diverge run agents edit`), and mounting a volume that is on another daemon. Load it when a provider shows `disconnected`, when adding or changing a provider, when making two daemons talk, when a request should run on another daemon, or when an agent needs a tool or a volume that lives on another daemon.
+description: Connecting a Diverge daemon to providers and to other daemons. Covers provider records (`diverge run providers add|get|list|edit|delete|enable|disable|tag|untag`, incoming vs outgoing direction, ips and address, the pool of connections the daemon keeps to each, what an edit and a disable do to its connections and to the runs on them, status, capabilities and capacity), remote daemon records (`diverge run daemons add|get|list|edit|delete|tag|untag`, the required `address` a daemon is dialled at, the id as the hash of the two identities, `connections`), how one daemon reaches another (it dials the record's address itself and keeps a pool of connections open there, which every use shares; the other daemon must be reachable there and must have this daemon's identity as an account), what a delete and an address edit do, the `relay` member every request may carry to have another daemon serve it, giving an agent here a tool that another daemon runs (an entry of the agent's `tools` that names the daemon, set with `diverge run agents edit`), and mounting a volume that is on another daemon. Load it when a provider shows `disconnected`, when adding or changing a provider, when making two daemons talk, when a request should run on another daemon, or when an agent needs a tool or a volume that lives on another daemon.
 ---
 
 # Diverge daemons: providers, remote daemons, relay, another daemon's tools
@@ -56,7 +56,16 @@ Rules:
 - The other side must agree: the provider's `incoming` setting must list this daemon's identity (and,
   for an incoming provider, its `outgoing` must dial this daemon), and each must have its own `identity` set, signed in
   under its root. The two need not be at the same issuer. See `diverge-config`.
-- The daemon holds at most one connection per provider identity.
+- The daemon keeps a **pool of connections** to each enabled provider, and puts each thing it asks of
+  the provider on the connection with the most room. To an outgoing provider it opens them itself: never
+  fewer than its `connections min` nor more than its `connections max` (settings of the daemon,
+  `diverge-config`), with the unused ones it has no need of closed. An incoming provider opens its own,
+  as many as it will (Diverge's own provider opens one), and the daemon uses every one and opens none.
+  All of them are the one provider.
+- **A container's run is on one of those connections for its whole life.** If that connection is lost
+  the run ends (`undeployed` with `provider_lost`), whether or not other connections to the provider are
+  open, and nothing on another connection is touched. The container is started again as after any
+  unexpected end: on its next use, or at once where it is eager or held.
 
 ### Read: status, capabilities, capacity
 
@@ -70,14 +79,19 @@ diverge run providers list --jq '.added? | {subject: .identity.subject, status: 
 A provider item: `identity`, `direction` (+ `address` or `ips`), `enabled`, `description`, `tags`,
 `created`, `creator`, `status`, `capacity`.
 
-- `status.type` is `disconnected`, `connected` (with `info`), or `different_version` (with `info`).
-- A `disconnected` provider that the daemon dials (an outgoing record) carries `status.reason`: why the last
-  attempt failed, or that the connection ended. Read it first. The daemon retries every five seconds for as
-  long as the record is enabled, so a `reason` that keeps saying the same thing is a problem to fix on the
-  provider's side or the network, not something a restart of the daemon cures.
+- `status.type` is `disconnected`, `connected` (with `info`), or `different_version` (with `info`). It
+  is the provider's, whatever the number of connections: `connected` is at least one connection the
+  daemon uses, `disconnected` is none.
+- A `disconnected` provider carries `status.reason` where the daemon knows one: why its last dial made no
+  connection, or that its last connection ended. It is absent for a disabled provider, and for one no
+  connection was yet made or tried with. Read it first. The daemon dials an outgoing provider again five
+  seconds after a dial that failed, for as long as the record is enabled, so a `reason` that keeps saying
+  the same thing is a problem to fix on the provider's side or the network, not something a restart of
+  the daemon cures.
   `info` is what the provider answered: `version` and `capabilities`. A provider counts as `connected`
-  only once that answer is cached. **`different_version`** means the socket is held but the provider is
-  used for nothing (no container, volume or image) until daemon and provider are the same version.
+  only once that answer is cached. **`different_version`** means one connection is held open, no other
+  is opened, and the provider is used for nothing (no container, volume or image) until daemon and
+  provider are the same version.
 - `capabilities` says which optional parts the provider serves: `containers` (an object, there when it
   runs containers: `platforms`, the platforms it runs, such as `["linux/amd64"]`, and `memory_usage` and
   `disk_usage`, each `true` when it says how much of that a running container is using), `images` (an object:
@@ -125,17 +139,18 @@ other member, `direction` and `address` included, fails to parse.
   record's `address`. A provider reached another way is a `disable`, a `delete` and an `add`.
 - **`ips` belongs to an incoming record.** `ips` (a value or `null`) on an outgoing record is refused with
   an `error`, and nothing changes.
-- **An edit does not close the provider's connection**, and no container stops, with one exception: `ips`
-  that no longer admit the live connection's source IP close that connection.
+- **An edit closes none of the provider's connections**, and no container stops, with one exception:
+  each connection whose source IP the new `ips` no longer admit is closed.
 
 Pitfalls, all of which stop running work:
 
-- **`edit` whose new `ips` no longer admit the connected provider's source address closes that
-  connection.** Every agent and tool container running on it ends (its log's `undeployed` carries
-  `reason: "provider_edited"`). The provider is admitted again when it dials from an admitted IP. No other
-  edit closes the connection.
-- **`disable` takes down every run on the provider** (`reason: "provider_disabled"`), stops the dial and
-  refuses a dial in. `enable` dials or admits it again; containers start again on their next use.
+- **`edit` whose new `ips` no longer admit a connection's source address closes that connection**, and
+  only it. Every agent and tool container whose run is on it ends (its log's `undeployed` carries
+  `reason: "provider_edited"`); the runs on the provider's other connections go on. The provider is
+  admitted again when it dials from an admitted IP. No other edit closes a connection.
+- **`disable` closes every connection to the provider and takes down every run on it**
+  (`reason: "provider_disabled"`), stops the dials and refuses a dial in. `enable` dials or admits it
+  again; containers start again on their next use.
 - **`delete` stops nothing and so refuses to**: it answers `enabled` unless the record is disabled first,
   and `in_use` while any agent, tool or template names the provider or mounts its volumes. Deleting also
   drops the tags the daemon kept on that provider's volumes.
@@ -189,13 +204,13 @@ The record:
   host (`diverge run identities list`) for the record to work; `add` does not check it.
 - **`address`** is a `host:port`, dialled as `ws://host:port/`, or a URL with its own scheme (such as
   `wss://…`), dialled as written. It is the other daemon's host and the port that daemon accepts
-  connections on (`14980` unless that daemon was given another). It is not checked when it is given: a
-  wrong address is found at the record's first use.
-- **`connections`** is how many connections this daemon has open to the remote now: one for each use
-  under way, `0` while there is none. A tool of the remote's that an agent here lists is a use under way
-  for as long as it is listed, so the count stays above zero for as long as any agent here lists one and
-  the remote is reached. The list filter's `connected` is `true` for a count above zero and `false` for
-  zero.
+  connections on (`14980` unless that daemon was given another). It is not checked when it is given, and
+  is dialled from the moment the record has it: a wrong address is a record whose `connections` stays
+  `0`, and the error of whatever uses it.
+- **`connections`** is how many connections this daemon has open to the remote now: those it keeps,
+  whether or not anything uses them. It is `0` while the remote is not reached. It does not count uses:
+  any number of them share one connection. The list filter's `connected` is `true` for a count above
+  zero and `false` for zero, so it says that the remote is reached, not that anything is using it.
 - Grants: `{"daemons":["add"]}`; `get`, `list`, `edit`, `delete`, `relay` over daemons. `relay` is the one
   grant to **use** a remote daemon: relaying a request, giving an agent a tool on it, FUSE-mounting a
   volume on it, and asking it for images
@@ -208,23 +223,34 @@ The record:
 - **The handshake presents the record's `identity` and admits only the record's `daemon`.** Whatever else
   answers at the address is refused: an address says where to dial, never who is there. The connection is
   encrypted after the handshake, with keys only the two daemons hold.
-- **Nothing is dialled at `add`.** Each use of the record dials.
-- **One connection for each use, closed when the use ends.** None is kept for the next use, and none is
-  shared:
+- **It keeps a pool of connections open to the remote**, whether or not anything uses them. It dials
+  from the moment the record has an address and at every start of its own, and again five seconds after
+  a dial that failed, for as long as the record stands. It keeps never fewer than its `connections min`
+  nor more than its `connections max` (settings of the daemon, `diverge-config`), with one unused
+  connection ready whenever it can; an unused one beyond that is closed after fifteen seconds.
+- **Every use shares those connections.** A use is put on the connection with the most room, beside
+  whatever else that connection carries, and ends without closing it:
 
-  | Use | The connection lasts |
+  | Use | It lasts |
   |---|---|
   | a relayed request | for that request |
-  | a tool of the remote's that an agent here lists | one connection for each agent that lists it, for as long as the agent lists the tool, whether or not the agent's container runs and whether the tool is lazy or eager. It is dialled when the tool is listed and at every start of this daemon, and dialled again whenever it is lost |
+  | a tool of the remote's that an agent here lists | one connect for each agent that lists it, for as long as the agent lists the tool, whether or not the agent's container runs and whether the tool is lazy or eager. It is opened when the tool is listed and at every start of this daemon, and opened again whenever it is lost |
   | an image looked for on the remote (`images read`, a push or a run that searches for an image) | while the remote is asked and taken from |
   | a volume on the remote, mounted over FUSE | for the length of the mount |
 
-  Two uses of one record at once are two connections.
+  While this daemon has no connection to the remote, and for fifteen seconds after the first one is made,
+  each use gets a connection of its own, up to `connections max`.
+- **A connection that is lost ends every use that was on it**, each as on a dropped connection, and
+  nothing that was on another.
+- **A use made while the remote is not reached** has a connection dialled for it and waits for that
+  dial. In the five seconds after a dial that failed, or a connection that ended as soon as it was made,
+  nothing is dialled, and the use is answered at once with why.
 - **Nothing is timed.** A dial waits for as long as the network takes to answer or refuse. A connection
   whose other end vanished without closing it is ended by the transport's own keepalive, and what was open
   on it ends as on a dropped connection.
-- **`edit` of the address** changes where the **next** connection is dialled. Connections open when it
-  changes are left as they are.
+- **`edit` of the address** changes where the **next** connection is dialled. The connections dialled at
+  the address before are used only where there is no other, and each is closed once nothing is open on
+  it: what is open on one goes on to its own end.
 - **`delete` closes every connection open to the remote**, and what was running on them ends as on a
   dropped connection. `delete` answers `in_use` while an agent's `tools` lists a tool on that daemon, or
   an agent's or a template's FUSE mount names the record; take those tools from their agents, or take the
@@ -232,7 +258,7 @@ The record:
 
 ### What daemon B needs before A can reach it
 
-1. **B is reachable at the address in A's record.** A opens the connection, so A must be able to reach B's
+1. **B is reachable at the address in A's record.** A opens every connection, so A must be able to reach B's
    host and the port B's daemon accepts connections on. Nothing gets a connection through a NAT or a
    firewall: a daemon that cannot be dialled is not reached. Only the daemon that is reached needs to be
    dialled; B needs no record of A and never dials A for A's uses.
@@ -245,9 +271,10 @@ The record:
    admits that identity.
 
 On B, A is an ordinary client connected as that account. Any number of connections are open as one account
-at once: none is refused for another. While an agent on A lists a tool of B's, the account shows
-`connected` on B all the while. `accounts disconnect` of that account on B closes them all, A's among
-them; A then dials again for each tool its agents list.
+at once: none is refused for another. A keeps its connections to B open whether or not it uses them, so
+the account shows `connected` on B for as long as A reaches it. `accounts disconnect` of that account on B
+closes them all, A's among them, and everything of A's that was on them ends; A then dials again by
+itself, and opens again the connect of each tool its agents list.
 
 ## 3. `relay`: serving a request on another daemon
 
@@ -266,15 +293,17 @@ How it is served:
 1. The daemon that reads a request with `relay` does not serve it. It takes the **first ID** off, finds
    *its own* record of that ID, and checks one thing: the caller holds `relay` over that record
    (`{"daemons":{"actions":["relay"],"within":"any"}}`).
-2. It dials that remote at the record's address, a connection for this request alone, **as the account
-   the record names**, and puts the request there with the first ID removed.
+2. It picks one of the connections it keeps to that remote, each made **as the account the record
+   names**, and puts the request there with the first ID removed, beside whatever else that connection
+   carries.
 3. The remote judges what is left: the next ID, if any, as that account's `relay` over *its* record; and
    finally the request itself, **by that account's roles on the remote**. The remote sees an ordinary
    request from that account and nothing about who originally sent it.
 4. The relaying daemon is a pure conduit: every answer, channel and stream comes back unchanged, so
    streams, `--watch`, uploads, downloads, exec, terminals and MCP connects all work through a relay.
-5. The connection ends with the request: when the remote finishes it, when you cancel it, or when your own
-   connection goes. A request held open (`--watch`, a terminal) keeps its connection for as long.
+5. The relay ends with the request: when the remote finishes it, when you cancel it, or when your own
+   connection goes. The connection between the two daemons stays open. A request held open (`--watch`, a
+   terminal) is on that connection for as long, and ends with `{"error":…}` if the connection is lost.
 
 Consequences:
 
@@ -340,11 +369,12 @@ What to know:
   no such tool, or does not allow it makes that entry fail with `{"error":…}`, and the entry is not kept.
   On an agent whose container runs, the add also waits for the remote to hold the tool, and fails the same
   way if it does not.
-- **One connect per agent and tool.** For each agent that lists the tool, this daemon dials the remote at
-  the record's address, a connection for that agent and that tool alone, as the record's account, and opens
-  that daemon's `tools connect` on the tool, stating the agent by its template and index. Two agents here
-  that list one tool are two connections, two callers to the tool and two MCP sessions in it. A connect
-  that is lost or closed takes down nothing of another agent's.
+- **One connect per agent and tool.** For each agent that lists the tool, this daemon opens that
+  daemon's `tools connect` on the tool, on one of the connections it keeps to the remote as the record's
+  account, stating the agent by its template and index. Two agents here that list one tool are two
+  connects, two callers to the tool and two MCP sessions in it, whether or not the two share a
+  connection. A connect that is closed takes down nothing of another agent's. A connection that is lost
+  ends every connect that was on it, and this daemon opens each of them again.
 - **Open while it is listed.** The agent's connect stays open for as long as the agent lists the tool,
   whether or not the agent's container runs. Nothing closes it for being idle. This daemon opens it again
   when it is lost and at every start of its own; an open that fails, or a connect that ends as soon as it
@@ -427,9 +457,9 @@ or on a tool template, names the remote daemon:
 - **A create by a request checks one thing: `relay` over the `daemon` record.** A tool template that an
   agent's image declares is asked no grant: the record must exist. It does not look at the remote volume,
   its provider, its path or its mode. A wrong name is not the create's error.
-- **At the container's start** this daemon dials the remote at the record's address, a connection for this
-  mount alone, opens the remote's `volumes fuse_serve` of the volume as the account the record names, and
-  forwards every file operation to it. The connection is held for the length of the mount. The remote refuses with its own
+- **At the container's start** this daemon opens the remote's `volumes fuse_serve` of the volume, on one
+  of the connections it keeps to the remote as the account the record names, and forwards every file
+  operation to it. The serve is held open for the length of the mount. The remote refuses with its own
   answers (`forbidden`, `not_found`, `mounted`, `fuse_served`, `held`, a mode mismatch, `unsupported`); any
   of them is the start's error, in the agent's or tool's log.
 - **The account on the remote needs `fuse_serve` over the volume there**:
@@ -437,9 +467,11 @@ or on a tool template, names the remote daemon:
   account at each hop needs `relay` over the next record.
 - While the serve is open the remote counts the volume as in use: `volumes delete` there answers `in_use`
   and the at-rest requests answer `held`.
-- **A lost serve ends the run.** If the connection to the remote daemon ends at any hop, or the remote's
-  provider goes, the container is stopped and the run ends as `undeployed` with reason `mount_lost`. The
-  same holds for a FUSE mount of a local provider's volume whose provider goes.
+- **A lost serve ends the run.** A serve is on one connection at each step of its way: from this daemon
+  to the remote, along the route, and from the last daemon to the volume's provider. If any of those
+  ends, the container is stopped and the run ends as `undeployed` with reason `mount_lost`, whatever
+  other connections are open. The same holds for a FUSE mount of a local provider's volume: its serve is
+  on one of this daemon's connections to that provider.
 - `diverge run volumes fuse-serve` exists as a command so its `request-schema` and `response-schema` can be
   read, but the request itself is refused by the CLI: it holds a scope open and answers a filesystem, which
   a command cannot do. It is what one daemon asks of another.
@@ -470,7 +502,7 @@ ID_B="$(diverge run daemons add --jq '.added // .exists' \
 # --- Relay: A forwards, B serves as ronald.daemon-a's account.
 diverge run info        '{"relay":["'$ID_B'"]}'       # {"info":{"version":"…"}}
 diverge run agents list '{"relay":["'$ID_B'"]}'       # B's agents (or just "listed"); not "forbidden"
-diverge run daemons get '{"id":"'$ID_B'"}' --jq '.found.connections'  # 0: each relay's connection closed with its request
+diverge run daemons get '{"id":"'$ID_B'"}' --jq '.found.connections'  # 1 or more: the connections A keeps open to B, used or not
 
 # --- A tool on B. A tool exists only while an agent has it, so B's own agent "keeper" is given one.
 # The image must be a tool image (its DIVERGE.md says "type":"tool"), here a notebook of your own whose
@@ -490,7 +522,7 @@ diverge run agents message '{"agent":{"name":"echo"},"type":"chat","content":[{"
 diverge run logs '{"of":{"type":"agent","name":"echo"}}'                               # the agent's side
 diverge run logs '{"of":{"type":"tool","template":"'$TPL'","owner":{"daemon":{"daemon":"'$ID_B'"}}}}'    # every call A routed into B's tool
 diverge run tools get '{"tool":{"template":"'$TPL'","owner":{"daemon":{"daemon":"'$ID_B'"}}},"arguments":false}' --jq '.found | {deployed, active, last_deployed}'
-diverge run daemons get '{"id":"'$ID_B'"}' --jq '.found.connections'  # 1 for as long as "echo" lists B's tool and B is reached
+diverge run daemons get '{"id":"'$ID_B'"}' --jq '.found.connections'  # above 0 for as long as B is reached; the connect is on one of them
 diverge run logs '{"of":{"type":"tool","template":"'$TPL'","owner":"template"},"relay":["'$ID_B'"]}'   # B's own log of the tool
 ```
 
@@ -506,21 +538,21 @@ Template and tool bodies are covered in `diverge-tools`; image digests in `diver
 |---|---|
 | Provider record stays `disconnected` | Provider down or wrong `address`; daemon not in the provider's `incoming`; the daemon or the provider has no `identity` set, or it is not signed in; record disabled. |
 | Provider is `different_version` | Daemon and provider builds differ; the provider is held but unused. Reinstall so both match. |
-| Containers died after a provider edit | The edit set `ips` that no longer admit the incoming provider's source address: the connection was closed (`undeployed` with `provider_edited`). No other edit closes it. They start again on next use, once the provider is connected again. |
+| Containers died after a provider edit | The edit set `ips` that no longer admit the source address of a connection the incoming provider dialled in on: each such connection was closed, and the runs on it ended (`undeployed` with `provider_edited`). Runs on connections still admitted went on, and no other edit closes one. They start again on next use, while the provider is connected. |
 | `providers edit` answers a parse error | The body names a member `edit` does not take, such as `direction`, `address`, `enabled` or `tags`. It takes only `identity`, `ips` and `description`. |
 | `daemons add` answers a parse error | The body has no `address`, or lacks `daemon` or `identity`. All three are required. |
 | `daemons edit` answers a parse error | The body names a member `edit` does not take. It takes only `id`, `description` and `address`. |
 | Relayed request answers `{"error":…}` | No record of that ID; the record's address is empty or wrong, or nothing answers there (B down, or not reachable from A's host); the daemon that answers there is not the record's `daemon`; B has no **account** for the identity presented and it is not one of B's administrators; the identity is not signed in on A's host. The error says which: no address, could not be dialled, or the handshake did not complete. |
 | Relayed request answers `"forbidden"` | Caller lacks `relay` over the record on A, or the account on B lacks the grant for the request itself. |
 | A relayed request does not answer | Nothing answers at the address and nothing refuses the connection (a firewall that drops it, for example). The daemon sets no deadline on a dial and waits until the network gives up: end the command, or run it with `--timeout`, and fix the address or the network. |
-| `daemons get` shows `connections` at `0` | No connection to the remote is open. Where no agent here lists a tool on that daemon and no volume on it is mounted, that is the state between relayed requests and says nothing about reachability: test that with a relayed `info`. Where an agent here lists a tool on that daemon, `0` means its connect is down: the remote is not reached, and this daemon dials it again five seconds after each attempt that fails. |
+| `daemons get` shows `connections` at `0` | The remote is not reached: this daemon keeps connections open to it whenever it can. Nothing answers at the record's address, or the address is empty; the daemon that answers there is not the record's `daemon`; it has no account for the record's `identity`; or that identity is not signed in on this host. This daemon dials again five seconds after each attempt that fails. A relayed `info` answers `{"error":…}` with why. |
 | An agent's start, or a message to it, fails naming a tool on another daemon; or adding it answers `partly_edited` with `{"error":…}` | No agent on B has a tool of that template (a connect makes none); the tool there is one agent's own (its image says `"scope":"instance"`), which no other daemon reaches; B's account lacks `connect` over that tool; B could not be dialled at the record's address; B could not start the tool's container, which the start and the message wait for. Check with a relayed `tools get`. |
 | Another daemon's tool shows `deployed` here and is not running on B | Nothing is wrong. `deployed` here means the agent's connect is open. A lazy tool stops on B when it is idle, with the connect open, and B starts it again for the agent's next start, message or call. |
 | A tool on B that messages A's agent is answered `"not_connected"` | A holds no connect to that tool for that agent at that moment: the connect is down (A cannot reach B, or A is still opening it again after a lost connection or a start of either daemon), the agent lists the tool no more, or the only connect open was made by hand. Whether the tool is lazy or eager makes no difference. |
 | `daemons delete` answers `in_use` | An agent's `tools` lists a tool on that daemon, or an agent's or a template's FUSE mount names the record. |
-| A run ends `undeployed` with reason `mount_lost` | A FUSE mount's serve ended under the running container: the connection to the volume's daemon ended at some hop, or the volume's provider went. Make the daemon reachable again and message again. |
+| A run ends `undeployed` with reason `mount_lost` | A FUSE mount's serve ended under the running container: a connection it was on ended, to the volume's daemon at some hop or to the volume's provider. Message again; where the daemon or the provider is not reached, make it reachable first. |
 | A container with a remote FUSE mount fails at start | The account on the remote lacks `fuse_serve` over the volume; wrong provider or volume name there; the volume is in another mode; the remote could not be dialled. Read the start error in the log. |
-| Tools and mounts on a remote ended at once | Its record was deleted: a delete closes every connection open to the remote. Or the account was disconnected, edited or deleted on the remote. This daemon opens the connect of every tool an agent still lists again by itself, and the remote admits and judges it as the account then stands. |
+| Tools and mounts on a remote ended at once | They were on one connection, and it was lost: a lost connection ends everything that was on it. Or the record was deleted: a delete closes every connection open to the remote. Or the account was disconnected, edited or deleted on the remote, which closes them all. This daemon opens the connect of every tool an agent still lists again by itself, and the remote admits and judges it as the account then stands. |
 
 ## Not verified
 
@@ -531,6 +563,9 @@ Template and tool bodies are covered in `diverge-tools`; image digests in `diver
   a volume on another daemon (`volumes fuse_serve`). Everything in
   sections 2 to 6 is from the SDK, the daemon source and the CLI schemas. Expect debugging.
 - Incoming-direction providers have not been run live either.
+- The pool of connections to a provider and to a remote daemon has not been run live: how many are kept,
+  which one a use is put on, what a lost connection ends, and what an address edit does to the connections
+  open are from the daemon source.
 - What `providers edit` does to a live connection is from the SDK's request types and the daemon source;
   no edit has been run against a connected provider.
 - Provider records with an outgoing provider have been run live. The record, status, capabilities and
