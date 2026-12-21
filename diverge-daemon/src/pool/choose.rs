@@ -49,32 +49,54 @@ pub struct Take {
 ///    within [`MARGIN`] of the lowest count as equal, and of them the
 ///    one picked longest ago is taken: a burst goes round the
 ///    connections and does not stack on one.
-/// 2. **Else an empty one**, the one picked longest ago. An empty
-///    connection is not taken while rule 1 has one to give: it would
-///    always read as the most available, and every request would get
-///    a connection of its own.
-/// 3. **Else the lowest load of all**, full or not, one that is not
-///    passed over before one that is: the targets refuse nothing.
-/// 4. **Else a retired one**, by the same order: a connection that
-///    is to be closed is used before a request is refused.
-/// 5. **None**, where there is no connection at all.
+/// 2. **Else an empty one**: see [`empty`]. An empty connection is
+///    not taken while rule 1 has one to give: it would always read as
+///    the most available, and every request would get a connection of
+///    its own.
+/// 3. **Else the lowest load of all that is not passed over**, full
+///    or not: the targets refuse nothing.
+/// 4. **Else one that is passed over: the one handed a request most
+///    recently.** Every connection is silent since it was last handed
+///    something, and the one silent longest is the likeliest to be
+///    dead: a burst that outruns the first answers stacks on the
+///    connection that was live a moment ago, and none of it goes to
+///    one that has said nothing for long.
+/// 5. **Else a retired one**, by rules 3 and 4: a connection that is
+///    to be closed is used before a request is refused.
+/// 6. **None**, where there is no connection at all.
 pub fn regular(seen: &[Seen]) -> Option<Take> {
     // Rule 1.
     if let Some(index) = lowest(seen, |one| one.in_use && !one.passed && !one.retiring && one.load < 1.0) {
         return Some(Take { index, overflow: false });
     }
     // Rule 2.
-    if let Some(index) = lowest(seen, |one| !one.in_use && !one.retiring) {
+    if let Some(index) = empty(seen) {
         let mut used = seen.iter().filter(|one| one.in_use && !one.retiring).peekable();
         let overflow = used.peek().is_some() && used.all(|one| one.load >= 1.0);
         return Some(Take { index, overflow });
     }
-    // Rules 3 and 4.
+    // Rules 3 to 5.
     let index = lowest(seen, |one| !one.retiring && !one.passed)
-        .or_else(|| lowest(seen, |one| !one.retiring))
+        .or_else(|| latest(seen, |one| !one.retiring))
         .or_else(|| lowest(seen, |one| !one.passed))
-        .or_else(|| lowest(seen, |_| true))?;
+        .or_else(|| latest(seen, |_| true))?;
     Some(Take { index, overflow: false })
+}
+
+/// The empty connection a request is given, if there is one that is
+/// not retired. The rules:
+///
+/// 1. **The one used most recently, of those under their target.**
+///    Work that goes on an empty connection goes on the one that is
+///    warm, again and again, so that the others stay empty, are seen
+///    to be surplus, and are closed. Taken in turn instead, every
+///    empty connection would be used a little, and none would ever
+///    have been empty long enough to close.
+/// 2. **Else the lowest load.** An empty connection whose rates have
+///    not yet decayed under a target — it carried much, a moment ago
+///    — is taken only where there is no other.
+pub fn empty(seen: &[Seen]) -> Option<usize> {
+    latest(seen, |one| !one.in_use && !one.retiring && one.load < 1.0).or_else(|| lowest(seen, |one| !one.in_use && !one.retiring))
 }
 
 /// Rule 1's choice among those `wanted` lets through: the lowest
@@ -83,6 +105,11 @@ pub fn regular(seen: &[Seen]) -> Option<Take> {
 fn lowest(seen: &[Seen], wanted: impl Fn(&Seen) -> bool) -> Option<usize> {
     let least = seen.iter().filter(|one| wanted(one)).map(|one| one.load).fold(f64::INFINITY, f64::min);
     seen.iter().enumerate().filter(|(_, one)| wanted(one) && one.load <= least + MARGIN).min_by_key(|(_, one)| one.turn).map(|(index, _)| index)
+}
+
+/// Among those `wanted` lets through, the one picked most recently.
+fn latest(seen: &[Seen], wanted: impl Fn(&Seen) -> bool) -> Option<usize> {
+    seen.iter().enumerate().filter(|(_, one)| wanted(one)).max_by_key(|(_, one)| one.turn).map(|(index, _)| index)
 }
 
 /// What a request does while its pool is in bootstrap.
@@ -102,7 +129,7 @@ pub enum Boot {
 /// The connection a request goes on while its pool is in bootstrap:
 /// its own. The rules, in order:
 ///
-/// 1. **An empty one that is ready**, the one picked longest ago.
+/// 1. **An empty one that is ready**: see [`empty`].
 /// 2. **Else one opened for it**, where the pool may open one —
 ///    `may_open`: it can dial, it is under its most, and it is not in
 ///    its pause.
@@ -110,7 +137,7 @@ pub enum Boot {
 ///    where the pool does not dial.
 /// 4. **Else down.**
 pub fn bootstrap(seen: &[Seen], may_open: bool) -> Boot {
-    if let Some(index) = lowest(seen, |one| !one.in_use && !one.retiring) {
+    if let Some(index) = empty(seen) {
         return Boot::Take(index);
     }
     if may_open {
@@ -239,7 +266,29 @@ mod tests {
     #[test]
     fn the_first_use_of_an_empty_pool_is_no_overflow() {
         let seen = [one(0.0, false, 0), one(0.0, false, 1)];
-        assert_eq!(regular(&seen), Some(Take { index: 0, overflow: false }));
+        assert_eq!(regular(&seen), Some(Take { index: 1, overflow: false }));
+    }
+
+    /// Of several empties the one used most recently is taken, so
+    /// the others stay empty; one still over its target only where
+    /// there is no other.
+    #[test]
+    fn the_warm_empty_one_is_taken_again() {
+        let seen = [one(0.0, false, 2), one(0.1, false, 9), one(0.0, false, 4)];
+        assert_eq!(empty(&seen), Some(1));
+        assert_eq!(empty(&[one(1.5, false, 9), one(0.0, false, 4)]), Some(1));
+        assert_eq!(empty(&[one(1.5, false, 9)]), Some(0));
+        assert_eq!(empty(&[one(0.0, true, 1)]), None);
+    }
+
+    /// Where every connection is silent since it was handed a
+    /// request, the one handed most recently takes the next, and one
+    /// silent for long takes none of it.
+    #[test]
+    fn all_silent_is_the_one_handed_most_recently() {
+        let dead = Seen { passed: true, ..one(0.0, true, 3) };
+        let live = Seen { passed: true, ..one(0.4, true, 11) };
+        assert_eq!(regular(&[dead, live]), Some(Take { index: 1, overflow: false }));
     }
 
     /// A connection handed a request and silent since is passed over

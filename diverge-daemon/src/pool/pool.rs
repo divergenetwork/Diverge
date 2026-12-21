@@ -15,6 +15,16 @@ use super::choose::{self, Boot, Facts, Seen, Take};
 use super::{HALF_LIFE, IDLE, PAUSE, Picked, Picks, Rates, WINDOW};
 use crate::config::Connections;
 
+/// The connection opened for a request, once it has joined: `None`
+/// where its open failed. Never resolves for a request that has none
+/// on its way.
+async fn arrived(own: &mut Option<oneshot::Receiver<Result<Picked, String>>>) -> Option<Picked> {
+    match own {
+        Some(waiting) => waiting.await.ok().and_then(Result::ok),
+        None => std::future::pending().await,
+    }
+}
+
 /// Resolves when the window that closes at `closes` does: never, for
 /// a pool whose window has not begun.
 async fn closed(closes: Option<Instant>) {
@@ -100,6 +110,11 @@ pub struct Pool<T> {
     /// How many times the pool has been left with no connection: its
     /// era. Changed only under the pool's lock, and read without it.
     era: AtomicU64,
+    /// Turned whenever anything a waiting pick decides by may have
+    /// changed — a connection joined or left, an open ended, the pool
+    /// was tended or closed — under the pool's lock: what a pick that
+    /// waits is woken by.
+    waking: watch::Sender<u64>,
 }
 
 /// How a pool stands, as its owner watches it: told whenever any of
@@ -112,8 +127,10 @@ pub struct Standing {
     pub era: u64,
     /// Why it has no connection, or opens none: why its last open
     /// failed or its last connection was lost, or why its owner has
-    /// it open nothing. Nothing, once a connection joins.
+    /// it open nothing. Nothing, while it has a connection.
     pub failure: Option<String>,
+    /// Whether it is closed, for good.
+    pub closed: bool,
 }
 
 /// What a pool keeps under its lock.
@@ -277,6 +294,7 @@ impl<T: Carries> Pool<T> {
             standing: watch::channel(Standing::default()).0,
             stir: Notify::new(),
             era: AtomicU64::new(0),
+            waking: watch::channel(0).0,
         });
         tokio::spawn(super::maintain::maintain(Arc::clone(&pool)));
         pool
@@ -290,70 +308,89 @@ impl<T: Carries> Pool<T> {
     ///    answered at once, and none is opened for the request.
     /// 2. **In bootstrap, the request's own connection is waited
     ///    for**: opened on a task of the pool's own, so a request
-    ///    given up meanwhile leaves the connection to the pool. The
-    ///    wait ends when the connection joins, when its open fails, or
-    ///    when the window closes — the window as it stands, read again
-    ///    whenever the pool's standing changes, since it may begin or
-    ///    begin again while the request waits — and at either of the
-    ///    last two the request shares what there is.
-    /// 3. **Down is said at once**, with why: no connection, and none
-    ///    that may be opened now.
+    ///    given up meanwhile leaves the connection to the pool. One
+    ///    is opened for a request once, and never again.
+    /// 3. **What it waits by is read again whenever the pool
+    ///    changes.** An empty connection that joins meanwhile is
+    ///    taken, and the request's own left to the pool; a window
+    ///    that closes is the request sharing what there is, by rule
+    ///    1; a pool that is closed is the request told so.
+    /// 4. **A request no connection can be opened for waits for the
+    ///    opens under way**, where there is nothing to share: the
+    ///    pool is at its most with every one of them still being
+    ///    made. It shares the first to join.
+    /// 5. **Down is said at once**, with why: no connection, none
+    ///    that may be opened now, and none on its way.
     pub async fn pick(self: &Arc<Self>) -> Result<Picked, Down> {
-        let waiting = {
-            let mut state = self.state.lock().await;
-            if state.closed {
-                return Err(Down("the connections to it were closed".to_string()));
-            }
-            let now = Instant::now();
-            let seen = state.seen(&self.settings);
-            // Rule 1.
-            if !state.bootstrap(now) {
-                return match choose::regular(&seen) {
-                    Some(take) => Ok(state.take(take, now)),
-                    None => Err(state.down()),
-                };
-            }
-            let may_open = self.opener.is_some() && state.may_open(now) && state.entries.len() + state.opening < self.most();
-            match choose::bootstrap(&seen, may_open) {
-                Boot::Take(index) => return Ok(state.take(Take { index, overflow: false }, now)),
-                Boot::Share(take) => return Ok(state.take(take, now)),
-                // Rule 3.
-                Boot::Down => return Err(state.down()),
-                // Rule 2.
-                Boot::Open => {
-                    state.opening += 1;
-                    let (wanted, waiting) = oneshot::channel();
-                    self.open(Some(wanted));
-                    waiting
+        let mut waking = self.waking.subscribe();
+        // The request's own connection, while it is on its way, and
+        // whether one was ever opened for it.
+        let mut own: Option<oneshot::Receiver<Result<Picked, String>>> = None;
+        let mut asked = false;
+        loop {
+            let closes = {
+                let mut state = self.state.lock().await;
+                // Read under the lock, where every change is made: one
+                // made after this is one the wait below hears.
+                waking.borrow_and_update();
+                if state.closed {
+                    return Err(Down("the connections to it were closed".to_string()));
                 }
-            }
-        };
-        let mut standing = self.standing.subscribe();
-        tokio::pin!(waiting);
-        let opened = loop {
-            // The window as it stands: none while the pool has no
-            // connection.
-            standing.borrow_and_update();
-            let closes = self.state.lock().await.first.map(|first| first + WINDOW);
+                let now = Instant::now();
+                let seen = state.seen(&self.settings);
+                // Rule 1.
+                if !state.bootstrap(now) {
+                    return match choose::regular(&seen) {
+                        // One that waited in bootstrap is counted as no
+                        // want of room.
+                        Some(take) => Ok(state.take(Take { overflow: take.overflow && !asked, ..take }, now)),
+                        None => Err(state.down()),
+                    };
+                }
+                let may_open = !asked && self.opener.is_some() && state.may_open(now) && state.entries.len() + state.opening < self.most();
+                match choose::bootstrap(&seen, may_open) {
+                    // Rule 3, and bootstrap's own rule 1.
+                    Boot::Take(index) => return Ok(state.take(Take { index, overflow: false }, now)),
+                    // Rule 2.
+                    Boot::Open => {
+                        state.opening += 1;
+                        let (wanted, waiting) = oneshot::channel();
+                        self.open(Some(wanted));
+                        own = Some(waiting);
+                        asked = true;
+                    }
+                    // None can be opened for it: shared, unless its
+                    // own is on its way still.
+                    Boot::Share(take) => {
+                        if own.is_none() {
+                            return Ok(state.take(take, now));
+                        }
+                    }
+                    // Rules 4 and 5.
+                    Boot::Down => {
+                        if own.is_none() && state.opening == 0 {
+                            return Err(state.down());
+                        }
+                    }
+                }
+                // The window as it stands: none while the pool has no
+                // connection.
+                state.first.map(|first| first + WINDOW)
+            };
             tokio::select! {
-                opened = &mut waiting => break opened.ok(),
-                () = closed(closes) => break None,
-                changed = standing.changed() => {
+                opened = arrived(&mut own) => {
+                    own = None;
+                    if let Some(picked) = opened {
+                        return Ok(picked);
+                    }
+                }
+                () = closed(closes) => {}
+                changed = waking.changed() => {
                     if changed.is_err() {
-                        break None;
+                        return Err(Down("the connections to it were closed".to_string()));
                     }
                 }
             }
-        };
-        if let Some(Ok(picked)) = opened {
-            return Ok(picked);
-        }
-        // Rule 2: what there is, shared.
-        let mut state = self.state.lock().await;
-        let seen = state.seen(&self.settings);
-        match choose::regular(&seen) {
-            Some(take) => Ok(state.take(Take { overflow: false, ..take }, Instant::now())),
-            None => Err(state.down()),
         }
     }
 
@@ -376,7 +413,9 @@ impl<T: Carries> Pool<T> {
             self.era.fetch_add(1, Ordering::Relaxed);
             state.taken.clear();
             state.no_empty_since = None;
-            state.failure.get_or_insert_with(|| "the connection ended".to_string());
+            // Whatever failed while it had connections is said no
+            // more: why it has none is that they ended.
+            state.failure = Some("the connection ended".to_string());
         }
     }
 
@@ -390,7 +429,10 @@ impl<T: Carries> Pool<T> {
     /// 2. **A connection made in an era that is over is closed, and
     ///    the open made again**: the pool was left with none while it
     ///    was made, and it is none of the new era's. So is one its
-    ///    opener would open no more — see [`Opener::current`].
+    ///    opener would open no more — see [`Opener::current`]. Made
+    ///    again only where the pool may open one now: in its pause,
+    ///    or told to open nothing, the open ends there, failed, and
+    ///    begins no pause of its own.
     /// 3. **A pool closed meanwhile takes nothing**: the connection is
     ///    closed.
     pub(super) fn open(self: &Arc<Self>, wanted: Option<oneshot::Sender<Result<Picked, String>>>) {
@@ -411,8 +453,11 @@ impl<T: Carries> Pool<T> {
                     // Rule 2.
                     Ok(opened) if opened.era != pool.era() || pool.opener.as_ref().is_some_and(|opener| !opener.current(&opened.carries)) => {
                         opened.handle.close();
-                        drop(state);
-                        continue;
+                        if state.may_open(Instant::now()) {
+                            drop(state);
+                            continue;
+                        }
+                        Err("every other connection to it was lost while this one was made".to_string())
                     }
                     Ok(opened) => match pool.enter(&mut state, opened) {
                         Ok(index) => {
@@ -520,18 +565,21 @@ impl<T: Carries> Pool<T> {
         let entry = state.entries.remove(index);
         entry.handle.close();
         let now = Instant::now();
-        // Rule 2.
+        // Rule 3.
+        self.emptied(&mut state);
+        // Rule 2, after rule 3: why the pool has none is then this.
         if now.duration_since(entry.joined) < PAUSE {
             state.pause(now, "the connection ended as soon as it was made".to_string());
         }
-        // Rule 3.
-        self.emptied(&mut state);
         self.told(&state);
     }
 
-    /// The owner told how the pool stands, where that changed.
+    /// The owner told how the pool stands, where that changed, and
+    /// every pick that waits woken to decide again.
     fn say(&self, state: &State<T>) {
-        let now = Standing { connections: state.entries.len(), era: self.era(), failure: state.why() };
+        let failure = if state.entries.is_empty() { state.why() } else { None };
+        let now = Standing { connections: state.entries.len(), era: self.era(), failure, closed: state.closed };
+        self.waking.send_modify(|turn| *turn = turn.wrapping_add(1));
         self.standing.send_if_modified(|told| {
             let changed = *told != now;
             if changed {
@@ -575,6 +623,18 @@ impl<T: Carries> Pool<T> {
         self.state.lock().await.entries.first().map(|entry| Arc::clone(&entry.carries))
     }
 
+    /// The same, with the era it is read in: the two in one step, so
+    /// that what is read is that era's.
+    pub async fn first_in_era(&self) -> Option<(u64, Arc<T>)> {
+        let state = self.state.lock().await;
+        state.entries.first().map(|entry| (self.era(), Arc::clone(&entry.carries)))
+    }
+
+    /// Whether the pool is closed, for good.
+    pub fn is_closed(&self) -> bool {
+        self.standing.borrow().closed
+    }
+
     /// The pool opens nothing from now on, for `why`, until
     /// [`unblock`](Self::unblock): what a peer that is there and not
     /// to be used is held by. What is open stays open.
@@ -612,12 +672,14 @@ impl<T: Carries> Pool<T> {
 
     /// Every connection `old` picks out, retired: picked from now on
     /// only where nothing else is there, and closed once it is empty.
+    /// Until then it counts toward the most the pool has, and is
+    /// closed sooner where that leaves no room for the fewest.
     pub async fn retire_where(&self, old: impl Fn(&T) -> bool) {
         let mut state = self.state.lock().await;
         for entry in state.entries.iter_mut().filter(|entry| old(&entry.carries)) {
             entry.retiring = true;
         }
-        self.stir.notify_one();
+        self.told(&state);
     }
 
     /// The pool closed, for good: every connection closed, whatever is
@@ -667,9 +729,30 @@ impl<T: Carries> Pool<T> {
             while state.taken.front().is_some_and(|at| now.duration_since(*at) > HALF_LIFE) {
                 state.taken.pop_front();
             }
+            // A retired connection still in use counts toward the
+            // most, so the pool is never more than that. Where those
+            // leave no room for the fewest, the longest retired are
+            // closed now, whatever is open on them: what was on one
+            // ends as on a connection lost, and is opened again on a
+            // connection that is current.
+            let min = self.settings.min.get() as usize;
+            let retiring = state.entries.iter().filter(|entry| entry.retiring).count();
+            let mut room = self.most().saturating_sub(retiring);
+            if self.opener.is_some() {
+                while room < min {
+                    let Some(index) = state.entries.iter().position(|entry| entry.retiring) else {
+                        break;
+                    };
+                    closing.push(state.entries.remove(index));
+                    room += 1;
+                }
+            }
             let total = state.entries.iter().filter(|entry| !entry.retiring).count();
             let empties = state.entries.iter().filter(|entry| !entry.retiring && entry.empty_since.is_some()).count();
-            if empties == 0 {
+            // Only a pool that has connections, every one in use, has
+            // been without an empty one: one with none is opening its
+            // fewest, and no spare beside them.
+            if total > 0 && empties == 0 {
                 state.no_empty_since.get_or_insert(now);
             } else {
                 state.no_empty_since = None;
@@ -683,8 +766,8 @@ impl<T: Carries> Pool<T> {
                 bootstrap: state.bootstrap(now),
                 may_open: self.opener.is_some() && state.may_open(now),
                 may_close: self.opener.is_some(),
-                min: self.settings.min.get() as usize,
-                most: self.most(),
+                min,
+                most: room,
             });
             // The surplus: of those empty long enough, the longest
             // empty first. Chosen and taken out in this one step, so

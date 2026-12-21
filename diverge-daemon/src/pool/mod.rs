@@ -28,7 +28,10 @@
 //!    [`plan`](choose::plan). One unused connection whenever possible,
 //!    more while empties were being used up, never fewer than `min`
 //!    connections nor more than `max`; an empty one beyond that closed
-//!    once it has been empty for [`IDLE`].
+//!    once it has been empty for [`IDLE`]. What goes on an empty
+//!    connection goes on the one used most recently — see
+//!    [`empty`](choose::empty) — so that the rest stay empty and come
+//!    to be closed.
 //! 5. **A pool with no connection is in bootstrap**, and stays in it
 //!    for [`WINDOW`] after its first connection joins: every request
 //!    gets a connection of its own, opened for it, up to `max` — see
@@ -40,8 +43,10 @@
 //! 6. **A failed open, or a connection lost as soon as it was made,
 //!    begins a pause** of [`PAUSE`], in which the pool opens nothing.
 //!    A request that finds no connection then is told so at once,
-//!    with why. So a peer that is down is dialled once a pause, by
-//!    however many ask.
+//!    with why. Outside the pause a request that finds none has one
+//!    opened for it, as rule 5 says, and waits for it: so a peer
+//!    that is down is dialled by the pool once a pause, and by each
+//!    request that asks between pauses, never by one twice.
 //! 7. **A peer that opens its own connections has a pool that opens
 //!    none**: it meters and balances across what it was given, and
 //!    closes nothing.
