@@ -57,7 +57,8 @@ Rules:
   for an incoming provider, its `outgoing` must dial this daemon), and each must have its own `identity` set, signed in
   under its root. The two need not be at the same issuer. See `diverge-config`.
 - The daemon keeps a **pool of connections** to each enabled provider, and puts each thing it asks of
-  the provider on the connection with the most room. To an outgoing provider it opens them itself: never
+  the provider on one drawn at random, the likelier the more room it has. To an outgoing provider it opens
+  them itself: never
   fewer than its `connections min` nor more than its `connections max` (settings of the daemon,
   `diverge-config`), with the unused ones it has no need of closed. An incoming provider opens its own,
   as many as it will (Diverge's own provider opens one), and the daemon uses every one and opens none.
@@ -228,8 +229,8 @@ The record:
   a dial that failed, for as long as the record stands. It keeps never fewer than its `connections min`
   nor more than its `connections max` (settings of the daemon, `diverge-config`), with one unused
   connection ready whenever it can; an unused one beyond that is closed after fifteen seconds.
-- **Every use shares those connections.** A use is put on the connection with the most room, beside
-  whatever else that connection carries, and ends without closing it:
+- **Every use shares those connections.** A use is put on a connection drawn at random, the likelier the
+  more room it has, beside whatever else that connection carries, and ends without closing it:
 
   | Use | It lasts |
   |---|---|

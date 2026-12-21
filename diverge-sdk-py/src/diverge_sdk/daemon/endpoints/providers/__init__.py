@@ -12,8 +12,9 @@ dials it — and whether it is enabled. The rules:
    direction is the one the connection was made in.
 2. **Any number of connections.** The daemon keeps a pool of
    connections to each provider, between the `min` and the `max` of
-   its `connections` settings, and puts each thing it asks on the one
-   with the most room. To a provider it dials it opens them itself,
+   its `connections` settings, and puts each thing it asks on one drawn
+   at random, the likelier the more room it has. To a provider it dials
+   it opens them itself,
    ahead of need, and closes those left unused; a provider that dials
    the daemon opens as many as it will, and the daemon uses every one.
    All of them are the one provider, which is connected while there is

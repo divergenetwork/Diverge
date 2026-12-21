@@ -32,8 +32,9 @@ and `untag` change their tags. The rules:
    anything uses them, and dials again five seconds after a dial that
    failed. Every relay, every tool of that daemon's an agent has,
    every image looked for there and every volume mounted from there is
-   put on the connection with the most room, beside whatever else it
-   carries, and ends without ending the connection. A connection that
+   put on a connection drawn at random, the likelier the more room it
+   has, beside whatever else it carries, and ends without ending the
+   connection. A connection that
    is lost ends everything that was on it. A record's `connections` is
    how many are open now.
 4. **The address is not checked when it is given.** It is whatever
