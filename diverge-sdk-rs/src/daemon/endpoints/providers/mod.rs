@@ -11,14 +11,21 @@
 //!    establishes the provider's identity, and the daemon works with a
 //!    provider only when that identity has an enabled record whose
 //!    direction is the one the connection was made in.
-//! 2. **One connection.** The daemon holds at most one connection per
-//!    provider identity at a time.
+//! 2. **Any number of connections.** The daemon keeps a pool of
+//!    connections to each provider, between the `min` and the `max`
+//!    of its `connections` settings, and puts each thing it asks on
+//!    the one with the most room. To a provider it dials it opens
+//!    them itself, ahead of need, and closes those left unused; a
+//!    provider that dials the daemon opens as many as it will, and
+//!    the daemon uses every one. All of them are the one provider,
+//!    which is connected while there is at least one.
 //! 3. **Changes take effect at once.** [`add`] dials an outgoing
-//!    provider; [`edit`] closes the connection only when the
-//!    record's `ips` no longer admit its source address; [`enable`]
-//!    dials or admits it again; [`disable`] stops the dial, refuses a
-//!    dial in, closes the connection, and takes down every run on it,
-//!    each run's log keeping the reason.
+//!    provider; [`edit`] closes a connection only when the
+//!    record's `ips` no longer admit its source address, and takes
+//!    down the runs on that connection alone; [`enable`]
+//!    dials or admits it again; [`disable`] stops the dials, refuses a
+//!    dial in, closes every connection, and takes down every run on
+//!    the provider, each run's log keeping the reason.
 //! 4. **A delete stops nothing.** [`delete`] forgets only a disabled
 //!    provider that no agent, tool or template is pinned to or mounts the volumes
 //!    of; its volumes' tags go with it.

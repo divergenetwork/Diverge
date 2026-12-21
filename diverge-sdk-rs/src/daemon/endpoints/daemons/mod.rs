@@ -28,16 +28,25 @@
 //!    else. No provider is asked, and none carries the connection. A
 //!    remote that is not dialled at its address is not reached: a
 //!    daemon that is to be reached is one that can be dialled.
-//! 3. **A connection for each use.** Every relay, every tool of that
-//!    daemon's an agent has, every image looked for there and every
-//!    volume mounted from there dials a connection of its own, which
-//!    ends with what it was dialled for. None is kept for another use,
-//!    and none is shared. A record's `connections` is how many are
-//!    open now.
+//! 3. **A pool of connections, kept.** For every record with an
+//!    address the daemon keeps connections open to the remote,
+//!    between the `min` and the `max` of its `connections` settings,
+//!    whether or not anything uses them, and dials again five
+//!    seconds after a dial that failed. Every relay, every tool of
+//!    that daemon's an agent has, every image looked for there and
+//!    every volume mounted from there is put on the connection with
+//!    the most room, beside whatever else it carries, and ends
+//!    without ending the connection. A connection that is lost ends
+//!    everything that was on it. A record's `connections` is how
+//!    many are open now.
 //! 4. **The address is not checked when it is given.** It is whatever
 //!    the caller wrote — `host:port`, or a URL with a scheme of its
-//!    own — and is first used when the record first is. One that is
-//!    empty, or that nothing answers at, is the remote not reached.
+//!    own — and is dialled from the moment the record has it. One
+//!    that is empty, or that nothing answers at, is the remote not
+//!    reached: a record with no connection. An address that is
+//!    edited is where the next connection is dialled, and the
+//!    connections dialled at the one before are closed once nothing
+//!    is open on them.
 
 mod daemon;
 mod id;

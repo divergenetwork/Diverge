@@ -1,15 +1,17 @@
-//! Where the daemon stands with a provider: no connection, one it
-//! uses, or one it holds open and never uses.
+//! Where the daemon stands with a provider: no connection, at least
+//! one it uses, or one it holds open and never uses.
 
 use serde::{Deserialize, Serialize};
 
 use crate::provider::endpoints::info::server::response::Frame as Info;
 
 /// The daemon's standing with one provider, as a list or a get
-/// reports it: no connection; a connection the daemon uses, with
-/// what the provider answered the daemon's `info` ask; or a
-/// connection the daemon holds open and never uses, the provider
-/// having answered a version that is not the daemon's own.
+/// reports it: no connection; at least one connection the daemon
+/// uses, with what the provider answered the daemon's `info` ask;
+/// or a connection the daemon holds open and never uses, the
+/// provider having answered a version that is not the daemon's own.
+/// The daemon keeps any number of connections to a provider, and
+/// the standing is the provider's, whatever their number.
 ///
 /// # The info is the whole of what the daemon knows
 ///
@@ -18,10 +20,12 @@ use crate::provider::endpoints::info::server::response::Frame as Info;
 /// [`Frame`](crate::provider::endpoints::info::server::response::Frame)
 /// — asked once per connection and cached for the connection's
 /// life. A provider's capabilities may differ by the identity it is
-/// asked as, and a connection is one identity, so what is cached is
-/// what this daemon, as this identity, is held out. The daemon asks
+/// asked as, and every connection is the one identity, so what is
+/// cached is what this daemon, as this identity, is held out: every
+/// connection of a provider answers the same, and the daemon uses
+/// none that answers otherwise beside the rest. The daemon asks
 /// a provider nothing its cached capabilities exclude, and a provider
-/// counts as connected only once the answer is cached: a socket the
+/// counts as connected only once an answer is cached: a socket the
 /// daemon is still asking on reads as `disconnected`.
 ///
 /// # A different version is a socket kept and nothing more
@@ -29,14 +33,14 @@ use crate::provider::endpoints::info::server::response::Frame as Info;
 /// A provider whose `version` is not the daemon's is used for
 /// nothing — no container, no volume, no image, no daemon reached
 /// through it — for as long as the versions differ; the daemon keeps
-/// the socket so the provider is not dialled again and again, and
-/// reports it so, with the answer that says why.
+/// one socket so the provider is not dialled again and again, opens
+/// no other meanwhile, and reports it so, with the answer that says
+/// why.
 ///
 /// # On the wire
 ///
 /// An object tagged by `type`: `{"type":"disconnected"}`, with a
-/// `reason` beside it where the daemon dials the provider and its
-/// last dial failed,
+/// `reason` beside it where the daemon knows one,
 /// `{"type":"connected","info":{…}}`,
 /// `{"type":"different_version","info":{…}}`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -45,11 +49,12 @@ use crate::provider::endpoints::info::server::response::Frame as Info;
 pub enum Status {
     /// The daemon holds no connection to the provider.
     Disconnected {
-        /// Why not, for a provider the daemon dials: what ended its
-        /// last connection, or why its last dial did not make one, in
-        /// the daemon's words. Absent for a provider that dials the
-        /// daemon, and for one not dialled yet. The daemon dials again
-        /// every five seconds whatever it says.
+        /// Why not, in the daemon's words: why its last dial did not
+        /// make a connection, or that its last connection ended.
+        /// Absent for a provider no connection was yet made or tried
+        /// with, and for one that is disabled. A provider the daemon
+        /// dials is dialled again five seconds after a dial that
+        /// failed, whatever it says.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         reason: Option<String>,
     },
