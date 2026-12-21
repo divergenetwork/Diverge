@@ -1,9 +1,11 @@
 // A call's card: what was asked, a mark, and the answer beneath. And
-// a log's sections: a run of commands, errors or notifications, framed
-// once, one card or row each.
+// a log's sections: a run of commands, errors, notifications or
+// structured decisions, framed once, one card or row each.
 
+import type { daemon, shared } from "@diverge/sdk";
 import { agoElement } from "./ago";
 import { jsonBlock } from "./json";
+import { contentElement } from "./media";
 
 /**
  * A card's parts: the card, its mark, what was asked, and where the
@@ -20,6 +22,8 @@ const ICONS = {
   prompt: ["M4 17l6-6-6-6", "M12 19h8"],
   /** A notification's: a bell. */
   bell: ["M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9", "M10.3 21a1.94 1.94 0 0 0 3.4 0"],
+  /** A structured decision's: three bars rising, a rank. */
+  rank: ["M6 20v-4", "M12 20V10", "M18 20V4"],
 };
 
 /** A mark, in the words' colour. */
@@ -134,7 +138,7 @@ export function answer(card: Card, drawn: HTMLElement[], failed: boolean): void 
 }
 
 /** What a section holds. */
-export type SectionKind = "commands" | "errors" | "notifications";
+export type SectionKind = "commands" | "errors" | "notifications" | "decisions";
 
 /** The longest quiet, in milliseconds, inside one section: an item later than this after the last starts a new one. */
 export const SECTION_GAP = 5 * 60 * 1000;
@@ -251,4 +255,140 @@ export function notificationCard(from: string, bad = false): NotificationCard {
     name.textContent = first === undefined ? from : `${from} · ${first.trim()}`;
   };
   return { card, body, summarize };
+}
+
+/** A content block, loosely: what `contentElement` draws. */
+type Block = { type: string } & Record<string, unknown>;
+
+/** One question of a structured decision. */
+type Question = shared.containers.structured_decisions.Question;
+
+/** One question's answer, as the agent's log keeps it. */
+type Answer = daemon.agent_log.Answer;
+
+/** The text of the first text block among `blocks`, or the empty string. */
+function firstText(blocks: readonly Block[]): string {
+  const text = blocks.find((block) => block.type === "text" && typeof block.text === "string");
+  return text ? (text.text as string) : "";
+}
+
+/** A number as a person reads it: at most four places, none trailing. */
+function amount(value: number): string {
+  return String(Number(value.toFixed(4)));
+}
+
+/** A probability as a percentage, to a whole one. */
+function percent(value: number): string {
+  return `${Math.round(value * 100)}%`;
+}
+
+/**
+ * A structured decision's card, closed until opened: its rank, who
+ * asked, and the first line of what was asked; opened, the content
+ * and each question. Its answers are drawn beneath it by `decide`.
+ */
+export function decisionCard(asker: string, content: readonly Block[], questions: readonly Question[]): Card {
+  const card = document.createElement("details");
+  card.className = "call decision";
+  const head = document.createElement("summary");
+  const status = document.createElement("span");
+  status.className = "status";
+  status.append(icon("rank"));
+  const title = document.createElement("span");
+  title.className = "call-name";
+  title.textContent = asker;
+  const asked = document.createElement("span");
+  asked.className = "asked";
+  asked.textContent = line(firstText(content), 120);
+  const answered = document.createElement("span");
+  answered.className = "answered";
+  head.append(status, title, asked, answered);
+  const args = document.createElement("div");
+  args.className = "args";
+  for (const block of content) args.append(contentElement(block));
+  for (const question of questions) args.append(questionElement(question));
+  const response = document.createElement("div");
+  response.className = "response";
+  response.hidden = true;
+  card.append(head, args, response);
+  return { card, status, args, response, asked, answered };
+}
+
+/** One question: its id and kind, what it asks, and its options or levels. */
+function questionElement(question: Question): HTMLElement {
+  const el = document.createElement("div");
+  el.className = "decision-question";
+  const head = document.createElement("div");
+  head.className = "decision-head";
+  head.textContent = `${question.id} · ${question.type}`;
+  el.append(head);
+  for (const block of question.instructions as Block[]) el.append(contentElement(block));
+  if (question.type === "choice") {
+    const list = document.createElement("ul");
+    for (const option of question.options) {
+      const item = document.createElement("li");
+      const said = option.description ? firstText(option.description as Block[]) : "";
+      item.textContent = said === "" ? option.value : `${option.value} — ${line(said, 120)}`;
+      list.append(item);
+    }
+    el.append(list);
+  } else if (question.type === "score") {
+    const list = document.createElement("ol");
+    list.start = 0;
+    for (const level of question.levels) {
+      const item = document.createElement("li");
+      item.textContent = line(firstText(level as Block[]), 120);
+      list.append(item);
+    }
+    el.append(list);
+  }
+  return el;
+}
+
+/** One answer in a line: a noul's number, a choice's choice, a score's score. */
+function answerWords(answer: Answer): string {
+  if ("noul" in answer) return amount(answer.noul);
+  if ("choice" in answer) return answer.choice;
+  return amount(answer.score);
+}
+
+/** The probabilities an answer came of, in a line: each option's, or each level's by its place. */
+function probabilities(answer: Answer): string {
+  if ("choice" in answer) return Object.entries(answer.probabilities).map(([value, p]) => `${value} ${percent(p)}`).join(" · ");
+  if ("score" in answer) return answer.probabilities.map((p, at) => `${at}: ${percent(p)}`).join(" · ");
+  return "";
+}
+
+/** Every question's answer, a row each: the question's id, the answer, and what it came of. */
+export function answersElement(decisions: Readonly<Record<string, Answer>>): HTMLElement {
+  const el = document.createElement("div");
+  el.className = "decision-answers";
+  for (const [id, answer] of Object.entries(decisions)) {
+    const row = document.createElement("div");
+    row.className = "decision-answer";
+    const name = document.createElement("span");
+    name.className = "decision-head";
+    name.textContent = id;
+    const value = document.createElement("span");
+    value.textContent = answerWords(answer);
+    row.append(name, value);
+    const of = probabilities(answer);
+    if (of !== "") {
+      const came = document.createElement("span");
+      came.className = "decision-of";
+      came.textContent = of;
+      row.append(came);
+    }
+    el.append(row);
+  }
+  return el;
+}
+
+/** A decision's answers drawn into its card, marked answered, and said in a line closed. */
+export function decide(card: Card, decisions: Readonly<Record<string, Answer>>): void {
+  card.response.replaceChildren(answersElement(decisions));
+  card.response.hidden = false;
+  card.card.classList.add("done");
+  const said = Object.entries(decisions).map(([id, answer]) => `${id}: ${answerWords(answer)}`).join(", ");
+  if (card.answered) card.answered.textContent = said === "" ? "" : `→ ${line(said, 80)}`;
 }

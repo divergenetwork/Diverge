@@ -714,6 +714,7 @@
 
 /* A section: a run of commands, errors or notifications within one stretch of time, with when it began, each a card closed until opened. Sections stand where every message stands, no further in: their colour is on the label and the cards; their edge is every message's. Errors take the danger roles; notifications the notice, the theme's heads-up yellow. */
 .sheet .message.section.commands .label { color: var(--accent); }
+.sheet .message.section.decisions .label { color: var(--decision); }
 .sheet .message.section.errors .label { color: var(--bad); }
 .sheet .call.error {
   border-color: var(--line-bad);
@@ -967,6 +968,61 @@
 .sheet .call.tool .args::before { content: "arguments"; }
 .sheet .call.tool .response::before { content: "result"; }
 .sheet .call.command .args::before { content: "request"; }
+
+/* A structured decision: a rank and the decision's muted green mark it out, as a tool call's slate does. The rank is dim until answered, green once it is. Closed, the line says who asked, what, and what came back; opened, the content and each question, and the answers beneath. */
+.sheet .call.decision {
+  border-color: var(--line-decision);
+  background: var(--decision-soft);
+}
+.sheet .call.decision .status {
+  display: inline-flex;
+  width: auto;
+  color: var(--text-3);
+}
+.sheet .call.decision.done .status { color: var(--decision); }
+.sheet .call.decision .call-name { flex: none; }
+.sheet .call.decision .asked,
+.sheet .call.decision .answered {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+.sheet .call.decision .asked { flex: 1 1 auto; }
+.sheet .call.decision .answered {
+  flex: 0 1 auto;
+  max-width: 40%;
+}
+.sheet .call.decision[open] .asked,
+.sheet .call.decision[open] .answered { display: none; }
+.sheet .call.decision .args::before { content: "decision"; }
+.sheet .call.decision .response::before { content: "answers"; }
+.sheet .decision-question { margin-top: var(--space-2); }
+.sheet .decision-question ul,
+.sheet .decision-question ol { margin: var(--space-1) 0 0; padding-left: var(--space-5); }
+.sheet .decision-head {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+}
+.sheet .decision-answer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+.sheet .decision-of {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+/* Answers no decision shown asked for: alone in the section, on the decision's colours, as a tool response with no call is a message of its own. */
+.sheet .section > .blocks > .decision-answers {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line-decision);
+  background: var(--decision-soft);
+}
 
 .sheet .json {
   white-space: pre-wrap;

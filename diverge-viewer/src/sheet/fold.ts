@@ -2,12 +2,18 @@
 
 import type { daemon } from "@diverge/sdk";
 import { agoElement } from "./ago";
-import { type Card, Section, type SectionKind, answer, argumentsLine, commandCard, errorCard, errorCount, notificationCard, serverPrefix, toolCallCard } from "./card";
+import { type Card, Section, type SectionKind, answer, answersElement, argumentsLine, commandCard, decide, decisionCard, errorCard, errorCount, notificationCard, serverPrefix, toolCallCard } from "./card";
 import { jsonBlock } from "./json";
 import { audioElement, contentElement, imageElement, resourceElement, textElement } from "./media";
 import { anonymous, sender } from "./sender";
 
 type Item = daemon.agent_log.ItemWrapper;
+/** The log's place and time, beside an item's own members. */
+type Kept = { logs_index: number; created: string };
+/** A structured decision, as the log keeps it. */
+type Decided = Kept & daemon.agent_log.UserStructuredDecisions;
+/** A decision's answers, as the log keeps them. */
+type Answered = Kept & daemon.agent_log.StructuredDecisionsResponse;
 type Creator = daemon.creator.Creator;
 
 /** A user part, loosely: its type, its inbox key — absent where it has no sender — and its members. */
@@ -89,11 +95,11 @@ type Open = { role: string; blocks: HTMLElement };
  *    unexpectedly — is an error (rule 8) saying why and whether it was
  *    interrupted. `active` and `inactive` draw nothing and close
  *    nothing: they only light and dim the sheet's live dot.
- * 8. Commands, errors and notifications are sections (`Section`):
- *    consecutive items of one kind within one stretch of time — none
- *    more than `SECTION_GAP` after the last — are one framed run, with
- *    when it began at its head. Anything drawn of another kind, or an
- *    item later than that, starts another.
+ * 8. Commands, errors, notifications and structured decisions are
+ *    sections (`Section`): consecutive items of one kind within one
+ *    stretch of time — none more than `SECTION_GAP` after the last —
+ *    are one framed run, with when it began at its head. Anything drawn
+ *    of another kind, or an item later than that, starts another.
  *    - A command — a request the agent put to the daemon — is a card
  *      titled by its path over its request, ✓ when the daemon let it
  *      through, ✕ and red when it refused.
@@ -104,6 +110,13 @@ type Open = { role: string; blocks: HTMLElement };
  *    - A notification — the agent loop's own word on its run — is a
  *      card naming the agent loop and its first line, closed; opened,
  *      all of it; red when fatal.
+ *    - A structured decision is a card with a rank, who asked, and the
+ *      first line of what was asked, closed; opened, its content and
+ *      each question. Its answers go into its card, matched by the
+ *      log's `id`, wherever they come, as a tool response goes into
+ *      its call's; the open message stays open. Answers whose decision
+ *      the log has not shown are drawn alone, in a decisions section,
+ *      as a tool response with no call is a message of its own.
  * 6. A chunk made inside a tool call is drawn as if it were not.
  * 7. Growing blocks are drawn again at most once an animation frame,
  *    only those that grew.
@@ -114,6 +127,8 @@ export class Fold {
   /** Rule 8: the open section. */
   private section: Section | null = null;
   private readonly calls = new Map<string, Call>();
+  /** Rule 8: each structured decision's card, by the log's `id` for it. */
+  private readonly decisions = new Map<number, Card>();
   /** Rule 8: each error's card, by its `logs_index`. */
   private readonly errors = new Map<number, HTMLElement>();
   private readonly names = new Map<string, string>();
@@ -128,6 +143,10 @@ export class Fold {
 
   /** One item of the log, in order. */
   push(item: Item): void {
+    // Rule 8: a structured decision carries a sender and a key too, so it is caught before a user part is.
+    // The log reads either as its own kind, ahead of a chunk's.
+    if (item.type === "user_structured_decisions") return this.decision(item as Decided);
+    if (item.type === "structured_decisions_response") return this.answers(item as Answered);
     // A user part is the one item with a sender and an inbox key; a tool response's loose members are never one.
     if ("sender" in item && "key" in item && item.type.startsWith("user_")) return this.user(item, item.sender as Creator);
     // Rule 4: a user part with no sender is anonymous's.
@@ -239,6 +258,25 @@ export class Fold {
     const part = item as unknown as Part;
     if (part.type === "user_text_content") this.appendText("text", typeof part.text === "string" ? part.text : "", part.key ?? null);
     else this.place(partElement(part));
+  }
+
+  /** Rule 8: a structured decision's card, in a decisions section, held by its id. */
+  private decision(item: Decided): void {
+    const from = item.sender ? sender(item.sender, this.images) : anonymous;
+    const content = item.content as ({ type: string } & Record<string, unknown>)[];
+    const card = decisionCard(from.label, content, item.questions);
+    this.decisions.set(item.id, card);
+    this.inSection("decisions", item.created).add(card.card, item.created);
+  }
+
+  /** Rule 8: a decision's answers, into its card; with no card held, alone in a decisions section. */
+  private answers(item: Answered): void {
+    const card = this.decisions.get(item.id);
+    if (card) {
+      decide(card, item.decisions);
+      return;
+    }
+    this.inSection("decisions", item.created).add(answersElement(item.decisions), item.created);
   }
 
   /** Rule 8: the open section if it takes an item of `kind` made at `created`, else a new one, closing whatever was open. */

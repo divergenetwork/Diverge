@@ -562,10 +562,13 @@ Older entries are loaded 25 at a time as you scroll up.
     theme's yellow, a card each with a bell, closed until opened, showing its
     first line; red when fatal.
 - **Refusals:** the model's refusals are shown in red.
-- **Structured decisions:** a decision put to the agent and the
-  agent's answers each show as a plain card of their contents, with
-  the id the log gave them. The world sends chat only; it has no way
-  to put a decision.
+- **Structured decisions:** a section of their own in a muted green,
+  each decision a card with a rank: who asked and the first line of
+  what was asked, closed; opened, the content and each question, and
+  the agent's answers beneath once they come, however many decisions
+  it is answering at once. Answers to no decision shown stand alone in
+  the section. The world sends chat only; it has no way to put a
+  decision.
 
 ### Messaging an agent
 
