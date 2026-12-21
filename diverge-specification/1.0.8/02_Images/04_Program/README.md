@@ -102,8 +102,8 @@ declares.
   string in the proxy's words.
 - **Not asked again.** The proxy does not send a request a second
   time because it did not reach the program, except as
-  [Enqueue](../06_Agent/02_Enqueue/#the-status) states of the
-  messages of a queue.
+  [Enqueue](../06_Agent/02_Enqueue/#the-status) states of what a
+  queue holds.
 - **At the registration.** A registration that does not reach the
   program is a registration the program refused. This part prescribes
   no interval between the start of a container and its registration.

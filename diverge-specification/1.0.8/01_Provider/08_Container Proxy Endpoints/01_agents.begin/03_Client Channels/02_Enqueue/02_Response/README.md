@@ -17,14 +17,13 @@ files:
   the batch. The server answers no message of a batch apart from the
   others.
 - **Delivered.** The byte `0` states that the program of the agent
-  holds every message of the batch: the `/run` that carried it answered with a
-  `2xx` status, or the `/enqueue` that carried it to the loop in
-  flight answered with the status `204`. The proxy does not wait for
-  a turn. For a structured decision, the byte `0` states that the
-  `/run` the server started on it answered with a `2xx` status; the
-  server sends it no earlier, and so sends it only after every
-  request of a lower index has been handed over and the run before it
-  has ended. The byte `1` is not sent.
+  holds every message of the batch, or the structured decision: the
+  `/run` that carried it answered with a `2xx` status, or the
+  `/enqueue` that carried it to the loop in flight answered with the
+  status `204`. The proxy does not wait for a turn. The server sends
+  it no earlier, and so sends it only after every request of a lower
+  index has been handed over, and after a run of the other kind that
+  was open has ended. The byte `1` is not sent.
 - **The error.** The byte `2` states that the container refused the
   batch's content — at the start of a loop, or at the delivery of a
   queued batch to the loop in flight — or that a loop the batch

@@ -49,6 +49,10 @@ or exactly `autonomous`.
 - **Exactly one.** The body carries exactly one decision, and no
   message. [Structured Decisions](../04_Structured%20Decisions/)
   states its members and its answer.
+- **Decisions join it.** Further structured decisions that reach the
+  proxy while the loop runs are handed to it by
+  [`POST /enqueue`](../02_Enqueue/), one decision to each request. No
+  chat message joins it.
 
 ### A run of the program's own
 
@@ -88,7 +92,8 @@ events, of the media type `text/event-stream`.
   each under its message's `key`; for a structured decision, the
   decision, as one chunk. The program sends them before any other
   chunk. A run of the program's own carried nothing, and no chunk
-  reports it.
+  reports it. What a `POST /enqueue` hands the loop later is reported
+  when the loop takes it.
 - **The end of the stream is the end of the loop.** The program ends
   the stream when the loop has ended, and not before. The proxy
   reports the loop as ended when the stream ends, however it ends.

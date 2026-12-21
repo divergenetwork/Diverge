@@ -15,8 +15,8 @@ not the image's, and the life of one container of the image.
   The `type` of the image's [document](../02_Document/) states which,
   and nothing else states it.
 - **An agent image.** A container of an agent image runs an agent: a
-  program that is handed messages, or exactly one structured
-  decision, and reports what it does as a stream of chunks.
+  program that is handed chat messages or structured decisions, and
+  reports what it does as a stream of chunks.
   [Agent](../06_Agent/) defines it.
 - **A tool image.** A container of a tool image runs a server of the
   [Model Context Protocol](https://modelcontextprotocol.io/specification/2025-11-25),

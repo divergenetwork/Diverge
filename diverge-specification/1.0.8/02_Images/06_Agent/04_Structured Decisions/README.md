@@ -1,5 +1,5 @@
 ---
-summary: 'A structured decision is content and one or more questions, each a choice, a score or a noul; a loop that one starts sends the decision back as its first chunk, answers every question at once in exactly one structured_decisions_response chunk, each answer a number or probabilities and nothing made of them, and ends.'
+summary: 'A structured decision is content and one or more questions, each a choice, a score or a noul; a loop that one starts sends each decision back as a chunk as it takes it, takes further decisions by POST /enqueue and no chat message, answers each decision in exactly one structured_decisions_response chunk that carries its key, each answer a number or probabilities and nothing made of them, and ends when no decision is left.'
 files:
   structured_decisions: diverge-sdk-rs/src/shared/containers/structured_decisions/mod.rs
   decision: diverge-sdk-rs/src/shared/containers/structured_decisions/decision.rs
@@ -26,13 +26,15 @@ of the answers.
   makes none.
 - **A program that makes none refuses one.** A program that makes
   none and is handed a decision refuses the
-  [`POST /run`](../01_Run/#the-status) that carries it, with a status
-  in the range `400` to `499`.
+  [`POST /run`](../01_Run/#the-status) or the
+  [`POST /enqueue`](../02_Enqueue/#the-status) that carries it, with a
+  status in the range `400` to `499`.
 
 ## The decision
 
-A decision is the body of a `POST /run` whose `type` is
-`structured_decisions`. Besides `type` it has exactly three members.
+A decision is the body of a `POST /run` or of a `POST /enqueue` whose
+`type` is `structured_decisions`. Besides `type` it has exactly three
+members.
 
 | Member | Value | States |
 |--------|-------|--------|
@@ -86,41 +88,65 @@ entitled to rely on them of that caller.
 ## The loop a decision starts
 
 A loop that a structured decision starts is not a turn of a
-conversation. It is one question and its answer.
+conversation. It is questions and their answers: the decision that
+started it, and every decision the proxy hands it after.
 
 1. **The decision, back.** The first chunk of the stream is exactly
    one chunk whose `type` is `user_structured_decisions`, with the
    `key`, the `content` and the `questions` of the decision as the
    request stated them.
-2. **Whatever else the program says.** The program may send
+2. **Further decisions.** The proxy hands the loop further decisions
+   by [`POST /enqueue`](../02_Enqueue/), one decision to each request.
+   The program sends exactly one chunk whose `type` is
+   `user_structured_decisions` for each when it takes it, as for the
+   first.
+3. **Whatever else the program says.** The program may send
    reasoning and notifications, as in any other loop.
-3. **The answers.** The program sends exactly one chunk whose `type`
-   is `structured_decisions_response`.
-4. **The end.** The program ends the stream.
+4. **The answers.** The program sends exactly one chunk whose `type`
+   is `structured_decisions_response` for each decision it takes,
+   carrying that decision's `key`. The program may answer several
+   decisions at once, and may answer them in any order.
+5. **The end.** The last look of the loop, as
+   [Enqueue](../02_Enqueue/#the-queue) states it, closes the loop once
+   every decision taken is answered and none is queued, and the
+   program ends the stream.
 
-- **Nothing joins it.** The proxy sends the program no
-  [`POST /enqueue`](../02_Enqueue/) while such a loop runs, and hands
-  the program nothing further until the stream has ended.
-- **It waits for the program to be idle.** The proxy starts such a
-  loop only when no loop runs. A loop that the program asked for by
-  [`POST /autonomous`](../06_Autonomous/) is a loop that runs, and the
+- **Only decisions join it.** The proxy sends such a loop no chat
+  message. A chat message waits for the loop to end, and everything
+  the proxy holds after it waits with it.
+- **It waits for any other loop to end.** The proxy starts such a
+  loop only when no loop runs, and hands a decision by
+  `POST /enqueue` only to such a loop. A loop that chat messages
+  started, or that the program asked for by
+  [`POST /autonomous`](../06_Autonomous/), is a loop that runs, and the
   decision waits for its end.
+- **One at a time, where the program chooses.** A program that
+  answers one decision at a time answers the `POST /enqueue` that
+  carries the next decision once it has answered the decision before
+  it, as [Enqueue](../02_Enqueue/#the-status) states. The proxy sends
+  nothing further while a request is unanswered.
 - **It goes before a run of the program's own.** Where no loop runs,
   the proxy holds a decision, and the program has asked for a run of
   its own, the proxy starts the loop on the decision first. The run
   of the program's own begins after that loop ends.
 - **A loop that fails.** A loop that cannot answer says so in a
   [notification chunk](../03_Chunks/#the-run) whose `is_fatal` is
-  `true`, sends no `structured_decisions_response`, and ends the
-  stream.
+  `true`, sends no `structured_decisions_response` for a decision it
+  has not answered, and ends the stream.
 
 ## The answers
 
 The chunk whose `type` is `structured_decisions_response` has the
-member `decisions`: one JSON object, with exactly one member for each
-question of the decision. The name of each member is the `id` of a
-question. The value of each member is the answer to that question, in
-the form of the question's `type`.
+member `key` and the member `decisions`.
+
+- **`key`.** A string: the `key` of the decision the chunk answers,
+  as the decision carried it. The member is what ties the answers to
+  their decision. A chunk with no `key`, or with a `key` that no
+  decision taken and not yet answered carried, answers no decision.
+- **`decisions`.** One JSON object, with exactly one member for each
+  question of the decision. The name of each member is the `id` of a
+  question. The value of each member is the answer to that question,
+  in the form of the question's `type`.
 
 | The question's `type` | The answer |
 |-----------------------|------------|

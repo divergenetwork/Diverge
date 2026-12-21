@@ -19,8 +19,9 @@ files:
   holds every message of the batch: the loop the batch started took
   it, or the program accepted it into its own queue while a loop ran,
   and takes it at its next seam. For a structured decision, the byte
-  `0` states that the run the proxy started on it has begun. The byte
-  `1` is not sent.
+  `0` states that the run the proxy started on it has begun, or that
+  the program accepted it into the queue of a run that a structured
+  decision started. The byte `1` is not sent.
 - **A loop ending.** A loop that ends with the batch still waiting
   does not lose it: the batch starts the next loop. The byte `2`
   states that the container refused the batch's content, at the

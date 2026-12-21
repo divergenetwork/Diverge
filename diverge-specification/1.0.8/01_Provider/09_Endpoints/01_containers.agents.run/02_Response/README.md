@@ -167,11 +167,15 @@ follows the finish.
   started on no message, and no user part begins it. A structured decision of the client's lands as
   exactly one chunk, of type `user_structured_decisions`, which
   carries the decision's `key`, `content` and `questions` as the
-  enqueue gave them, and is the first chunk the server sends of the
-  run that the decision started. A chunk of type
-  `structured_decisions_response` carries the agent's answers in its
-  member `decisions`, an object with one member for each question the
-  program answered, named by the question's `id`. The server relays
+  enqueue gave them: the first chunk the server sends of the run that
+  the decision started, or a chunk of that run sent where the program
+  took a decision enqueued onto it. A chunk of type
+  `structured_decisions_response` carries the agent's answers to one
+  decision: in its member `key`, the key of the decision it answers,
+  and in its member `decisions`, an object with one member for each
+  question the program answered, named by the question's `id`. The
+  answers to several decisions of one run may come in any order. A
+  chunk with no `key` answers no decision. The server relays
   both as the proxy sent them and reads neither. A message's user
   parts mark it landing, and a
   `notification` chunk whose `is_fatal` is `true` marks a loop that

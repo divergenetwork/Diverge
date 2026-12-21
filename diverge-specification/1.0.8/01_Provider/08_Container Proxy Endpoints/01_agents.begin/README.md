@@ -44,7 +44,8 @@ states nothing about the client beyond the order
    the client sends on an [enqueue](03_Client%20Channels/02_Enqueue/)
    channel, or on the program's own
    [`POST /autonomous`](../../../02_Images/06_Agent/06_Autonomous/),
-   and on nothing else; only such a message joins a loop's queue. The
+   and on nothing else; only such a message or structured decision
+   joins a loop's queue, each joining only a loop of its own kind. The
    server sends
    `Active` when a loop begins, each chunk the agent produces as one
    response, in the order produced, and `Inactive` when the loop

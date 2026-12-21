@@ -1,5 +1,5 @@
 ---
-summary: 'An agent image is an image whose document states the type agent and a mode, lazy or eager; its program answers the registration, POST /run, which starts exactly one loop and answers it as a stream of chunks, and POST /enqueue, which hands a running loop further messages, and may ask the proxy for a run of its own by POST /autonomous; at most one loop runs at a time.'
+summary: 'An agent image is an image whose document states the type agent and a mode, lazy or eager; its program answers the registration, POST /run, which starts exactly one loop and answers it as a stream of chunks, and POST /enqueue, which hands a running loop one further item of its own kind, chat messages or a structured decision, and may ask the proxy for a run of its own by POST /autonomous; at most one loop runs at a time.'
 files:
   agent: diverge-sdk-rs/src/container_proxy/inside/agent/mod.rs
 ---
@@ -28,7 +28,7 @@ image, and the rules that hold across its requests.
 |-----------------|------|---------------------|------------|
 | `POST /register` | the registration | `2xx` with what it declares, or a refusal | [Registration](../04_Program/01_Registration/) |
 | `POST /run` | chat messages, exactly one structured decision, or nothing, a run the program asked for itself | `2xx` as a stream of chunks, or a refusal | [Run](01_Run/) |
-| `POST /enqueue` | chat messages, while a loop runs | `204`, `409`, or a refusal | [Enqueue](02_Enqueue/) |
+| `POST /enqueue` | chat messages, while a loop that chat messages or the program started runs; or exactly one structured decision, while a loop that a structured decision started runs | `204`, `409`, or a refusal | [Enqueue](02_Enqueue/) |
 
 - **No MCP server, no frontend and no API.** The proxy sends an
   agent's program no request at `/mcp`, beneath `/frontend` or
@@ -85,7 +85,9 @@ image, and the rules that hold across its requests.
   conversation. Further messages join it while it runs, by
   `POST /enqueue`.
 - **A structured decision.** A loop that a structured decision starts
-  answers that decision and ends. Nothing joins it:
+  answers that decision, and every further decision the proxy hands it
+  by `POST /enqueue`, and ends when no decision is left. No chat
+  message joins it, and no decision joins a loop of another kind:
   [Structured Decisions](04_Structured%20Decisions/) states it.
 - **A run of its own.** A loop that the program asked for by
   [`POST /autonomous`](06_Autonomous/) is given nothing. It works from
@@ -112,11 +114,14 @@ rules, and by no other.
 4. A message is delivered at most once. A message the program has
    answered as delivered is never sent to the program again.
 
-- **The program answers once it has the messages.** The program
-  answers a `POST /run` with its `2xx`, and a `POST /enqueue` with
-  its `204`, once it has taken the messages, and before the work of
-  the turn they start. The program does not delay either answer for
-  the answer of a model, or for anything else the turn does.
+- **The program answers once it has the item.** The program answers
+  a `POST /run` with its `2xx`, and a `POST /enqueue` with its `204`,
+  once it has taken what the request carries, and before the work of
+  the turn it starts. The program does not delay either answer for
+  the answer of a model, or for anything else the turn does. A
+  program that answers one structured decision at a time answers a
+  `POST /enqueue` that carries a decision once it has answered the
+  decision before it, as [Enqueue](02_Enqueue/#the-status) states.
 - **Nothing withdraws a message.** A message the program has answered
   as delivered is the program's. No request of the proxy takes it
   back.

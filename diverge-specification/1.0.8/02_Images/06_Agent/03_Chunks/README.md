@@ -94,8 +94,8 @@ fifteen kinds, the order of a stream, and what a chunk carries under
 
 | `type` | The chunk is | Members besides `type` |
 |--------|--------------|------------------------|
-| `user_structured_decisions` | the decision a loop started on | `key`, `content` and `questions`, as the decision stated them |
-| `structured_decisions_response` | the answers to that decision | `decisions`, a JSON object |
+| `user_structured_decisions` | a decision the loop takes: the one it started on, or one handed to it later | `key`, `content` and `questions`, as the decision stated them |
+| `structured_decisions_response` | the answers to one decision | `key`, the key of the decision answered, and `decisions`, a JSON object |
 
 [Structured Decisions](../04_Structured%20Decisions/) states both.
 
@@ -126,6 +126,11 @@ fifteen kinds, the order of a stream, and what a chunk carries under
 - **Messages taken later.** The user parts of the messages a loop
   takes from its queue are sent at the point in the stream at which
   the loop took them.
+- **Decisions taken later.** The `user_structured_decisions` chunk of
+  a decision a loop takes from its queue is sent at the point in the
+  stream at which the loop took it. The answers to a decision follow
+  its `user_structured_decisions` chunk, and the answers to several
+  decisions may come in any order.
 - **Nothing after the end.** The program sends no chunk after it has
   ended the stream.
 

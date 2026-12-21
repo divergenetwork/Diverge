@@ -64,7 +64,7 @@ the request, the answer, and when the loop begins.
   they are to a loop that chat messages started.
 - **A decision waits for it.** A structured decision that reaches the
   proxy while the loop runs waits for the loop to end, as it waits
-  for every loop.
+  for every loop that a structured decision did not start.
 - **A refusal.** A program that answers the `POST /run` with a status
   outside the range `200` to `299` has run no loop, as
   [Run](../01_Run/#the-status) states.

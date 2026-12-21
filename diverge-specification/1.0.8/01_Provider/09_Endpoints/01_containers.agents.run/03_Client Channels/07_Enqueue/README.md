@@ -20,10 +20,11 @@ reply is the main stream of the scope, as
   states the sequence.
 - **Two kinds.** A request is a batch of chat messages or exactly one
   structured decision, as its `type` states. The paragraph above
-  states what a batch of chat messages does. A structured decision is
-  handed to the program alone, when the program has no run open, and
-  nothing is handed to the program until the run it started has
-  ended, as the proxy's
+  states what a batch of chat messages does. A structured decision
+  starts a run when the program has no run open, and is placed in the
+  queue of a run that a structured decision started; it waits for any
+  other run to end, and a batch of chat messages waits in the same way
+  for a run that a structured decision started, as the proxy's
   [enqueue](../../../../08_Container%20Proxy%20Endpoints/01_agents.begin/03_Client%20Channels/02_Enqueue/)
   channel states.
 - **Order.** The server never splits a batch and never reorders its
