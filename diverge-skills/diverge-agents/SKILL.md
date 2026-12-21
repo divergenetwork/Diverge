@@ -504,7 +504,8 @@ undeployed          container is down: {"interrupted":false} and no "reason" whe
   `dependency_tool` means a tool of this agent's that mounts its files was deployed while the agent was
   down; that tool holds the agent's container up for
   as long as the tool is up.
-- A run that never came up keeps an `error` item and no `deployed`.
+- A run that never came up keeps an `error` item and no `deployed`. An eager agent that keeps failing to
+  start keeps one `error` whose `count` rises with each try (see `diverge-logs`).
 - A `command` item (`path`, `request`, `allowed`) is one request the agent's own container put to the
   daemon. It makes the agent neither active nor inactive.
 - Each user part carries `sender` (who sent the message) and `key` (which message it belongs to). One the

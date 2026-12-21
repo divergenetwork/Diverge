@@ -101,7 +101,7 @@ connection):
 | `assistant_refusal` | The model declining. | `text` |
 | `tool_response` | A tool call's result. | `id` (the call's `id`), `content`, `structuredContent`, `isError` |
 | `notification` | Something about the run itself. | `message`, `is_fatal` |
-| `error` | The run that would not start, or the message the agent refused, in the words the daemon received. | `error`: an arbitrary JSON value |
+| `error` | The run that would not start, or the message the agent refused, in the words the daemon received. The same error again with nothing between is counted on this entry rather than kept as a new one. | `error`: an arbitrary JSON value; `count`: how many times in a row, `1` for once; `latest`: when the last of them happened (`created` is the first) |
 | `command` | A request the agent's own container put to the daemon. Makes the agent neither active nor inactive. | `path`, `request`, `allowed` |
 
 - The six assistant types and `tool_response` may carry `parent_tool_call_id`: absent, the main thread;
@@ -128,7 +128,7 @@ The daemon's own record of every exchange it routed into the tool; never the too
 | `read_error` | The tool did not answer, or answered with an error. An agent's read is asked of each served tool in turn; each one asked keeps its own `read`, and each that did not hold the resource its own `read_error`. | `read`, `error` |
 | `read_interrupted` | The read was still open when the run went down. | `read` |
 | `notification` | One notification the tool sent, as MCP JSON. | `to` (the caller whose session it was sent on), `notification` (`method`, `params`) |
-| `error` | An error of the daemon's own, met keeping the tool. Never an ask's answer. | `error` |
+| `error` | An error of the daemon's own, met keeping the tool. Never an ask's answer. Counted as an agent's `error` is. | `error`, `count`, `latest` |
 | `command` | A request the tool's own container put to the daemon. | `path`, `request`, `allowed` |
 
 - Every `call` and `read` is answered exactly once in the log, by the entry whose `call` / `read` equals

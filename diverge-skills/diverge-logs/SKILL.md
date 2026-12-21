@@ -107,7 +107,7 @@ Every entry has `logs_index`, `created` and `type`. The common ones:
 | `user_structured_decisions` | A structured decision that landed, whole. | `id` (the log's number for it), `key`, `content`, `questions`, `sender` |
 | `structured_decisions_response` | The agent's answers to one. | `id`, `decisions`: question id → `{"noul":n}`, `{"choice":value,"probabilities":{value:n}}` or `{"score":n,"probabilities":[n…]}`. `choice` (highest probability, alphabetically first on a tie) and `score` (sum of probability × level position, first level 0) are the daemon's, computed as the item is written |
 | `notification` | Something about the run itself. | `message`, `is_fatal` |
-| `error` | A run that would not start, or a message the agent refused. | `error` (free-form) |
+| `error` | A run that would not start, or a message the agent refused. The same error several times in a row is one entry. | `error` (free-form), `count`, `latest` |
 
 Also `user_image_content`, `user_audio_content`, `user_resource`, `user_resource_link`,
 `assistant_image_content`, `assistant_audio_content`. The complete tables for all three logs, with every
@@ -118,6 +118,15 @@ Reading rules:
 - A run reads `deployed`, then `active … inactive` stretches, then `undeployed`. An `undeployed` with no
   `reason` was expected (idle timeout after `idle_seconds`, or a delete); the agent starts again on its
   next message. A run that never came up leaves an `error` and no `deployed`.
+- **Repeated errors are one entry.** An error the same as the entry right before it (also an error, the
+  same `error` member for member) is not a new entry: that entry's `count` goes up by one and its `latest`
+  becomes the time of this one. Its `created` stays the first time, and that is what `created_from` and
+  `created_to` filter on. Anything else in between starts a new entry with `count` 1. An eager agent that
+  cannot start retries every 5 seconds, so expect one `error` with a large `count`, not thousands of
+  entries.
+- **A watch can send an entry again.** While you watch a log (`"watch":true`, or `agents message` with
+  `watch`), that repeated `error` is sent again, whole, with the same `logs_index`, each time its `count`
+  rises. Keep the later one in the earlier one's place. It does not count toward `count`.
 - Only `user_*` entries carry `sender`: `{"type":"client","identity":{…}}` for an account or
   administrator (with `"via":[…]` where the message was relayed here for others: see `diverge-daemons`), `{"type":"agent",…}` or `{"type":"tool",…}` for a message sent through the daemon. A tool
   another daemon runs, which the agent lists, is a sender too: `{"type":"tool","template":…,"owner":{"daemon":{…}}}`.
@@ -141,7 +150,7 @@ Reading rules:
 (`caller`, `name`, `arguments`) answered exactly once by `call_result` (`call` = the call's `logs_index`,
 `result`), `call_error` (`call`, `error`) or `call_interrupted` (`call`); `read` (`caller`, `uri`) answered
 by `read_result`, `read_error` or `read_interrupted` (each with `read`); `notification` (`to`,
-`notification`); `error` (the daemon's own); `command` (a request the tool's container put to the daemon:
+`notification`); `error` (the daemon's own; `count` and `latest` as an agent's); `command` (a request the tool's container put to the daemon:
 `path`, `request`, `allowed`). `caller` is `{"kind":"agent","template":…,"index":…,"name":…,"image":…}`,
 `{"kind":"client","identity":{…},"scope":…}` (with `"agent":{"template":…,"index":…}` beside them where
 another daemon connected for one of its agents) or
