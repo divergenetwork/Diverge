@@ -172,10 +172,11 @@
 //! the capability for its mode allows, through [`hold`].
 //!
 //! [`capacity`](diverge_sdk::provider::endpoints::capacity) asks for
-//! four numbers, through a [`capacity_reporter`]: how much the caller
+//! five numbers, through a [`capacity_reporter`]: how much the caller
 //! may still use of the volume stores, the client image store, the
-//! memory cap and the overlay cap, as of now — what the provider
-//! counts, which this crate cannot.
+//! memory cap, the containers' overlay cap and the FUSE serves'
+//! overlay cap, as of now — what the provider counts, which this
+//! crate cannot.
 //!
 //! [`proxy`] faces the other way: not something a provider supplies,
 //! but the one thing this crate dials — the proxy inside a container,

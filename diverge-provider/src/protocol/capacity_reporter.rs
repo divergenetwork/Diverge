@@ -8,9 +8,10 @@ use diverge_sdk::provider::endpoints::capacity::server::response::Frame;
 /// Answers one question: how much may this caller still use.
 ///
 /// [`capacity`](diverge_sdk::provider::endpoints::capacity) is the
-/// whole of what it serves: the four numbers of its [`Frame`] — the
+/// whole of what it serves: the five numbers of its [`Frame`] — the
 /// room for a new volume, the room in the client image store, the
-/// memory and the overlay disk a container run could still reserve —
+/// memory and the overlay disk a container run could still reserve,
+/// and the overlay disk a FUSE serve of an ephemeral volume could —
 /// each the most of its resource THIS caller could use up as of the
 /// instant of the answer, as the provider allots it.
 ///
@@ -39,6 +40,6 @@ pub trait CapacityReporter: Send + Sync {
     /// answers nothing, which the wire reads as a request not served.
     type Error;
 
-    /// The four numbers, for `client_identity`, as of now.
+    /// The five numbers, for `client_identity`, as of now.
     fn capacity(&self, client_identity: &Identity) -> impl Future<Output = Result<Frame, Self::Error>> + Send;
 }

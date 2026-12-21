@@ -43,7 +43,7 @@ impl CapacityReporter {
 impl capacity_reporter::CapacityReporter for CapacityReporter {
     type Error = Error;
 
-    /// The four numbers, the two stores measured beside each other:
+    /// The five numbers, the two stores measured beside each other:
     /// `volumes_disk` is what `volumes::create_capacity` answers, the
     /// most room any one store has; `images_disk` is the store's
     /// capacity less what its ownerships hold, or `0` with no Store;
