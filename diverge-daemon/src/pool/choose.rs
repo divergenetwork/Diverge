@@ -40,40 +40,58 @@ pub struct Take {
     pub overflow: bool,
 }
 
-/// The connection a request goes on once the pool has locked in. The
-/// rules, in order:
+/// The connection a request goes on once the pool has locked in.
+/// `draw` is a number drawn uniformly from `0` up to `1`, which is
+/// what rule 1 falls on. The rules, in order:
 ///
-/// 1. **The lowest load in use, under its target.** Among the
+/// 1. **A draw, weighted by room.** The candidates are the
 ///    connections something is open on that are neither full, nor
-///    passed over, nor retired, the one with the lowest load. Those
-///    within [`MARGIN`] of the lowest count as equal, and of them the
-///    one picked longest ago is taken: a burst goes round the
-///    connections and does not stack on one.
-/// 2. **Else an empty one**: see [`empty`]. An empty connection is
-///    not taken while rule 1 has one to give: it would always read as
-///    the most available, and every request would get a connection of
-///    its own.
-/// 3. **Else the lowest load of all that is not passed over**, full
+///    passed over, nor retired, and the one empty connection
+///    [`empty`] gives. Each is drawn with a weight of the room it has,
+///    one less its load, so the more room a connection has the
+///    likelier it is: an idle one, with the most, is the likeliest.
+///    Loads are measured once a [`TICK`], so a burst that arrives
+///    before they move sees the same weights throughout, and is
+///    spread across the candidates rather than stacked on one.
+/// 2. **One empty connection, and only one, is drawn from.** The rest
+///    stay empty, are seen to be surplus, and are closed: were every
+///    empty one drawn from, a light and steady use would touch each
+///    of them and none would ever be closed.
+/// 3. **Else that empty one, its room or none**: an empty connection
+///    whose rates have not decayed under a target, where nothing has
+///    room.
+/// 4. **Else the lowest load of all that is not passed over**, full
 ///    or not: the targets refuse nothing.
-/// 4. **Else one that is passed over: the one handed a request most
+/// 5. **Else one that is passed over: the one handed a request most
 ///    recently.** Every connection is silent since it was last handed
 ///    something, and the one silent longest is the likeliest to be
 ///    dead: a burst that outruns the first answers stacks on the
 ///    connection that was live a moment ago, and none of it goes to
 ///    one that has said nothing for long.
-/// 5. **Else a retired one**, by rules 3 and 4: a connection that is
+/// 6. **Else a retired one**, by rules 4 and 5: a connection that is
 ///    to be closed is used before a request is refused.
-/// 6. **None**, where there is no connection at all.
-pub fn regular(seen: &[Seen]) -> Option<Take> {
-    // Rule 1.
-    if let Some(index) = lowest(seen, |one| one.in_use && !one.passed && !one.retiring && one.load < 1.0) {
-        return Some(Take { index, overflow: false });
+/// 7. **None**, where there is no connection at all.
+///
+/// An empty connection taken is for want of room — what the pool
+/// counts to know how many empties to keep ready — only where there
+/// were connections in use and every one of them was full.
+pub fn regular(seen: &[Seen], draw: f64) -> Option<Take> {
+    let spare = empty(seen);
+    let mut used = seen.iter().filter(|one| one.in_use && !one.retiring).peekable();
+    let full = used.peek().is_some() && used.all(|one| one.load >= 1.0);
+    // Rules 1 and 2.
+    let candidates: Vec<(usize, f64)> = seen
+        .iter()
+        .enumerate()
+        .filter(|(index, one)| (one.in_use && !one.passed && !one.retiring && one.load < 1.0) || Some(*index) == spare)
+        .map(|(index, one)| (index, (1.0 - one.load).max(0.0)))
+        .collect();
+    if let Some(index) = weighted(&candidates, draw) {
+        return Some(Take { index, overflow: Some(index) == spare && full });
     }
-    // Rule 2.
-    if let Some(index) = empty(seen) {
-        let mut used = seen.iter().filter(|one| one.in_use && !one.retiring).peekable();
-        let overflow = used.peek().is_some() && used.all(|one| one.load >= 1.0);
-        return Some(Take { index, overflow });
+    // Rule 3.
+    if let Some(index) = spare {
+        return Some(Take { index, overflow: full });
     }
     // Rules 3 to 5.
     let index = lowest(seen, |one| !one.retiring && !one.passed)
@@ -81,6 +99,26 @@ pub fn regular(seen: &[Seen]) -> Option<Take> {
         .or_else(|| lowest(seen, |one| !one.passed))
         .or_else(|| latest(seen, |_| true))?;
     Some(Take { index, overflow: false })
+}
+
+/// Of `candidates`, each a connection's place and its weight, the one
+/// `draw` falls on: each takes a share of the range from `0` up to `1`
+/// in proportion to its weight, in the order given. `None` where they
+/// weigh nothing together.
+fn weighted(candidates: &[(usize, f64)], draw: f64) -> Option<usize> {
+    let total: f64 = candidates.iter().map(|(_, weight)| weight).sum();
+    if total <= 0.0 {
+        return None;
+    }
+    let mut at = draw.clamp(0.0, 1.0) * total;
+    for &(index, weight) in candidates {
+        if weight > 0.0 && at < weight {
+            return Some(index);
+        }
+        at -= weight;
+    }
+    // A draw at the very top falls on the last that weighs anything.
+    candidates.iter().rev().find(|(_, weight)| *weight > 0.0).map(|&(index, _)| index)
 }
 
 /// The empty connection a request is given, if there is one that is
@@ -133,17 +171,17 @@ pub enum Boot {
 /// 2. **Else one opened for it**, where the pool may open one —
 ///    `may_open`: it can dial, it is under its most, and it is not in
 ///    its pause.
-/// 3. **Else shared**, by the rules of [`regular`]: at the most, or
-///    where the pool does not dial.
+/// 3. **Else shared**, by the rules of [`regular`] on `draw`: at the
+///    most, or where the pool does not dial.
 /// 4. **Else down.**
-pub fn bootstrap(seen: &[Seen], may_open: bool) -> Boot {
+pub fn bootstrap(seen: &[Seen], may_open: bool, draw: f64) -> Boot {
     if let Some(index) = empty(seen) {
         return Boot::Take(index);
     }
     if may_open {
         return Boot::Open;
     }
-    match regular(seen) {
+    match regular(seen, draw) {
         Some(take) => Boot::Share(Take { overflow: false, ..take }),
         None => Boot::Down,
     }
@@ -240,18 +278,27 @@ mod tests {
         Seen { load, in_use, passed: false, retiring: false, turn }
     }
 
-    /// The lowest load in use is taken before an empty connection.
+    /// Each candidate takes a share of the draw in proportion to its
+    /// room: here 0.4, 0.8 and the empty one's 1.0, of 2.2.
     #[test]
-    fn the_lowest_load_in_use_before_an_empty_one() {
+    fn the_draw_is_weighted_by_room() {
         let seen = [one(0.6, true, 1), one(0.2, true, 2), one(0.0, false, 0)];
-        assert_eq!(regular(&seen), Some(Take { index: 1, overflow: false }));
+        assert_eq!(regular(&seen, 0.0), Some(Take { index: 0, overflow: false }));
+        assert_eq!(regular(&seen, 0.18), Some(Take { index: 0, overflow: false }));
+        assert_eq!(regular(&seen, 0.19), Some(Take { index: 1, overflow: false }));
+        assert_eq!(regular(&seen, 0.54), Some(Take { index: 1, overflow: false }));
+        assert_eq!(regular(&seen, 0.55), Some(Take { index: 2, overflow: false }));
+        assert_eq!(regular(&seen, 1.0), Some(Take { index: 2, overflow: false }));
     }
 
-    /// Connections within the margin of the lowest go round.
+    /// A full connection is never drawn, and only the warm empty one
+    /// of several is.
     #[test]
-    fn near_ties_go_to_the_one_picked_longest_ago() {
-        let seen = [one(0.30, true, 9), one(0.32, true, 3), one(0.50, true, 1)];
-        assert_eq!(regular(&seen), Some(Take { index: 1, overflow: false }));
+    fn the_full_and_the_surplus_are_not_drawn() {
+        let seen = [one(1.2, true, 1), one(0.0, false, 2), one(0.0, false, 7)];
+        for draw in [0.0, 0.5, 0.99] {
+            assert_eq!(regular(&seen, draw), Some(Take { index: 2, overflow: true }));
+        }
     }
 
     /// An empty connection is taken once every one in use is full, and
@@ -259,14 +306,22 @@ mod tests {
     #[test]
     fn an_empty_one_when_every_one_in_use_is_full() {
         let seen = [one(1.4, true, 1), one(1.0, true, 2), one(0.0, false, 0)];
-        assert_eq!(regular(&seen), Some(Take { index: 2, overflow: true }));
+        assert_eq!(regular(&seen, 0.3), Some(Take { index: 2, overflow: true }));
+    }
+
+    /// An empty one still over its target is taken where nothing has
+    /// room.
+    #[test]
+    fn an_empty_one_over_its_target_where_nothing_has_room() {
+        let seen = [one(1.4, true, 1), one(1.1, false, 0)];
+        assert_eq!(regular(&seen, 0.3), Some(Take { index: 1, overflow: true }));
     }
 
     /// The first request of a pool with only empties is no overflow.
     #[test]
     fn the_first_use_of_an_empty_pool_is_no_overflow() {
         let seen = [one(0.0, false, 0), one(0.0, false, 1)];
-        assert_eq!(regular(&seen), Some(Take { index: 1, overflow: false }));
+        assert_eq!(regular(&seen, 0.0), Some(Take { index: 1, overflow: false }));
     }
 
     /// Of several empties the one used most recently is taken, so
@@ -288,7 +343,7 @@ mod tests {
     fn all_silent_is_the_one_handed_most_recently() {
         let dead = Seen { passed: true, ..one(0.0, true, 3) };
         let live = Seen { passed: true, ..one(0.4, true, 11) };
-        assert_eq!(regular(&[dead, live]), Some(Take { index: 1, overflow: false }));
+        assert_eq!(regular(&[dead, live], 0.5), Some(Take { index: 1, overflow: false }));
     }
 
     /// A connection handed a request and silent since is passed over
@@ -297,12 +352,12 @@ mod tests {
     fn a_silent_connection_is_passed_over() {
         let silent = Seen { passed: true, ..one(0.0, true, 0) };
         let seen = [silent, one(0.7, true, 5)];
-        assert_eq!(regular(&seen), Some(Take { index: 1, overflow: false }));
+        assert_eq!(regular(&seen, 0.0), Some(Take { index: 1, overflow: false }));
         // An empty one taken in its place is not taken for want of
         // room.
-        assert_eq!(regular(&[silent, one(0.0, false, 3)]), Some(Take { index: 1, overflow: false }));
+        assert_eq!(regular(&[silent, one(0.0, false, 3)], 0.0), Some(Take { index: 1, overflow: false }));
         // And taken where nothing else is there.
-        assert_eq!(regular(&[silent]), Some(Take { index: 0, overflow: false }));
+        assert_eq!(regular(&[silent], 0.0), Some(Take { index: 0, overflow: false }));
     }
 
     /// With every connection full and none empty, the lowest load
@@ -310,27 +365,27 @@ mod tests {
     #[test]
     fn full_everywhere_is_the_lowest_load() {
         let seen = [one(3.0, true, 1), one(1.5, true, 2)];
-        assert_eq!(regular(&seen), Some(Take { index: 1, overflow: false }));
+        assert_eq!(regular(&seen, 0.5), Some(Take { index: 1, overflow: false }));
     }
 
     /// A retired connection is the last resort, and no pool is none.
     #[test]
     fn a_retired_one_last_and_none_for_none() {
         let retired = Seen { retiring: true, ..one(0.0, true, 0) };
-        assert_eq!(regular(&[retired, one(2.0, true, 1)]), Some(Take { index: 1, overflow: false }));
-        assert_eq!(regular(&[retired]), Some(Take { index: 0, overflow: false }));
-        assert_eq!(regular(&[]), None);
+        assert_eq!(regular(&[retired, one(2.0, true, 1)], 0.5), Some(Take { index: 1, overflow: false }));
+        assert_eq!(regular(&[retired], 0.5), Some(Take { index: 0, overflow: false }));
+        assert_eq!(regular(&[], 0.5), None);
     }
 
     /// In bootstrap a request takes an empty connection, else opens
     /// its own, else shares, else is down.
     #[test]
     fn bootstrap_is_a_connection_of_ones_own() {
-        assert_eq!(bootstrap(&[one(0.1, true, 1), one(0.0, false, 0)], true), Boot::Take(1));
-        assert_eq!(bootstrap(&[one(0.1, true, 1)], true), Boot::Open);
-        assert_eq!(bootstrap(&[one(0.1, true, 1)], false), Boot::Share(Take { index: 0, overflow: false }));
-        assert_eq!(bootstrap(&[], true), Boot::Open);
-        assert_eq!(bootstrap(&[], false), Boot::Down);
+        assert_eq!(bootstrap(&[one(0.1, true, 1), one(0.0, false, 0)], true, 0.5), Boot::Take(1));
+        assert_eq!(bootstrap(&[one(0.1, true, 1)], true, 0.5), Boot::Open);
+        assert_eq!(bootstrap(&[one(0.1, true, 1)], false, 0.5), Boot::Share(Take { index: 0, overflow: false }));
+        assert_eq!(bootstrap(&[], true, 0.5), Boot::Open);
+        assert_eq!(bootstrap(&[], false, 0.5), Boot::Down);
     }
 
     fn facts() -> Facts {

@@ -18,12 +18,13 @@
 //!    [`Rates`]. Its load is the worst of its four rates against the
 //!    daemon's targets, which are soft: a full connection is one new
 //!    work is sent elsewhere from, and nothing is refused or slowed.
-//! 3. **A request goes where there is most room**: see
-//!    [`regular`](choose::regular). The lowest load in use and under
-//!    target, near-ties to the one picked longest ago; an empty
-//!    connection only when none in use has room; a connection handed
-//!    a request and silent since passed over, which is what keeps one
-//!    that died from being handed everything.
+//! 3. **A request is drawn a connection, weighted by room**: see
+//!    [`regular`](choose::regular). Of the connections in use and
+//!    under target, and the one ready empty connection, each is as
+//!    likely as it has room, so an idle one is the likeliest and a
+//!    burst is spread rather than stacked; a connection handed a
+//!    request and silent since is passed over, which is what keeps
+//!    one that died from being handed everything.
 //! 4. **Empties are kept ready, and the surplus dropped**: see
 //!    [`plan`](choose::plan). One unused connection whenever possible,
 //!    more while empties were being used up, never fewer than `min`
@@ -107,6 +108,7 @@ pub const IDLE: Duration = Duration::from_secs(15);
 pub const TICK: Duration = Duration::from_secs(1);
 
 /// How near the lowest load a connection's load is to count as equal
-/// to it, as a fraction of a target: among equals, the one picked
-/// longest ago is taken.
+/// to it, as a fraction of a target, where every connection is full
+/// and the lowest load is taken: among equals, the one picked longest
+/// ago.
 pub const MARGIN: f64 = 0.05;

@@ -15,6 +15,12 @@ use super::choose::{self, Boot, Facts, Seen, Take};
 use super::{HALF_LIFE, IDLE, PAUSE, Picked, Picks, Rates, WINDOW};
 use crate::config::Connections;
 
+/// A number drawn uniformly from `0` up to `1`: what a pick's weighted
+/// draw falls on — see [`regular`](choose::regular).
+fn draw() -> f64 {
+    rand::random_range(0.0..1.0)
+}
+
 /// The connection opened for a request, once it has joined: `None`
 /// where its open failed. Never resolves for a request that has none
 /// on its way.
@@ -341,7 +347,7 @@ impl<T: Carries> Pool<T> {
                 let seen = state.seen(&self.settings);
                 // Rule 1.
                 if !state.bootstrap(now) {
-                    return match choose::regular(&seen) {
+                    return match choose::regular(&seen, draw()) {
                         // One that waited in bootstrap is counted as no
                         // want of room.
                         Some(take) => Ok(state.take(Take { overflow: take.overflow && !asked, ..take }, now)),
@@ -349,7 +355,7 @@ impl<T: Carries> Pool<T> {
                     };
                 }
                 let may_open = !asked && self.opener.is_some() && state.may_open(now) && state.entries.len() + state.opening < self.most();
-                match choose::bootstrap(&seen, may_open) {
+                match choose::bootstrap(&seen, may_open, draw()) {
                     // Rule 3, and bootstrap's own rule 1.
                     Boot::Take(index) => return Ok(state.take(Take { index, overflow: false }, now)),
                     // Rule 2.
