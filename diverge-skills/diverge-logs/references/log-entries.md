@@ -82,6 +82,8 @@ with no `sender` and no `key`.
 connection):
 
 - `{"type":"client","identity":{"issuer":…,"subject":…}}`: an account or administrator, with `agents message`.
+  It carries `"via":[{"issuer":…,"subject":…},…]` where the message was relayed here: the clients it was
+  relayed for, furthest first.
 - `{"type":"agent","template":…,"index":…,"name":…}`: another agent, through the daemon.
 - `{"type":"tool","template":…,"owner":…}`: a tool, through the daemon. A tool another daemon runs, which
   this agent lists, is a sender too, its `owner` `{"daemon":{"daemon":"<daemon record id>",…}}`: it sent

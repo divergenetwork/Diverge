@@ -381,7 +381,9 @@ call is routed by the text before the first `_`.
   there the same way: `{"kind":"agent",…}`, `{"kind":"client",…}` or `{"kind":"tool",…}`. The daemon sets
   these; values sent from outside are replaced. A `client` that is another daemon connected for one of its
   agents also carries `"agent":{"template":…,"index":…}`: the agent the connect is held for, as that
-  account stated it.
+  account stated it. A `client` whose request was relayed here through other daemons also carries
+  `"via":[{"issuer":…,"subject":…},…]`, the clients it was relayed for, furthest first: two agents with
+  the same `identity` and `agent` are two agents where their `via` differ.
 
 To see exactly what an agent has, list as the agent: `diverge run agents connect list-tools '{"agent":…}'`.
 
@@ -581,7 +583,7 @@ sent, whose value is JSON saying who it is:
 - A `client`'s and a `tool`'s `scope` is new for each request; an `agent` has none and is the same caller
   as on its MCP calls.
 - A `client` here never carries `agent`: that member comes only on MCP calls over a `tools connect` that
-  stated one.
+  stated one. It carries `via` where the request was relayed here.
 - `name` is absent where the agent has none. A program decides for itself whom it serves: a frontend made for
   people may refuse a caller that is not a `client`.
 - A fourth form, `{"kind":"public","scope":"<uuid>"}`, is a request that came through a public URL: see

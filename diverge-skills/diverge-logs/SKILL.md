@@ -119,7 +119,7 @@ Reading rules:
   `reason` was expected (idle timeout after `idle_seconds`, or a delete); the agent starts again on its
   next message. A run that never came up leaves an `error` and no `deployed`.
 - Only `user_*` entries carry `sender`: `{"type":"client","identity":{…}}` for an account or
-  administrator, `{"type":"agent",…}` or `{"type":"tool",…}` for a message sent through the daemon. A tool
+  administrator (with `"via":[…]` where the message was relayed here for others: see `diverge-daemons`), `{"type":"agent",…}` or `{"type":"tool",…}` for a message sent through the daemon. A tool
   another daemon runs, which the agent lists, is a sender too: `{"type":"tool","template":…,"owner":{"daemon":{…}}}`.
 - A `user_*` entry has `key` and `sender` together, or neither: one the program emitted with no key, or
   under a key of no message enqueued on that run, is kept with neither.

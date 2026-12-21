@@ -37,7 +37,8 @@ Every body may also carry `relay` (see the `diverge-daemons` skill).
      edited or deleted (`"administrator"`). To stop it being an administrator, take it out of `admins`.
 4. **Admin status is local to one daemon.** Being an administrator of daemon A gives nothing on daemon B.
    A request relayed to B is served as whatever the presented identity is **on B**: a stored account there,
-   or one of B's own administrators.
+   or one of B's own administrators. Its `via` (whom it was relayed for: see `diverge-daemons`) is shown
+   with that account wherever B says who asked, and changes no grant: B judges the account alone.
 5. **A role holds grants; an account holds roles.** A role holds no roles. An account with no role may do
    nothing (it can still connect, and `info` needs no grant). A role's edit takes effect at each holder's
    next request.

@@ -298,20 +298,30 @@ How it is served:
    (`{"daemons":{"actions":["relay"],"within":"any"}}`).
 2. It picks one of the connections it keeps to that remote, each made **as the account the record
    names**, and puts the request there with the first ID removed, beside whatever else that connection
-   carries.
-3. The remote judges what is left: the next ID, if any, as that account's `relay` over *its* record; and
-   finally the request itself, **by that account's roles on the remote**. The remote sees an ordinary
-   request from that account and nothing about who originally sent it.
-4. The relaying daemon is a pure conduit: every answer, channel and stream comes back unchanged, so
+   carries. It adds **who it relays for** — your identity, as its handshake established it — to the end of
+   the request's `via` (see below).
+3. **In the order you sent them.** The requests it reads off your connection for one remote are put there
+   in the order it read them, so messages you send an agent through a relay reach it in the order you
+   sent them, however many daemons are between.
+4. The remote judges what is left: the next ID, if any, as that account's `relay` over *its* record; and
+   finally the request itself, **by that account's roles on the remote**. The remote sees a request from
+   that account, with `via` naming whom it was relayed for.
+5. The relaying daemon is a pure conduit: every answer, channel and stream comes back unchanged, so
    streams, `--watch`, uploads, downloads, exec, terminals and MCP connects all work through a relay.
-5. The relay ends with the request: when the remote finishes it, when you cancel it, or when your own
+6. The relay ends with the request: when the remote finishes it, when you cancel it, or when your own
    connection goes. The connection between the two daemons stays open. A request held open (`--watch`, a
    terminal) is on that connection for as long, and ends with `{"error":…}` if the connection is lost.
 
 Consequences:
 
 - **Your identity on the remote is the record's `identity`, not you.** Things created through a relay have
-  that account as their creator there. Being an administrator on A means nothing on B.
+  that account as their creator there, with `via` naming you. Being an administrator on A means nothing on B.
+- **`via`** is a member every request may carry beside `relay`: the identities a request was asked for,
+  furthest first. Each daemon that relays a request adds the account it read it from; the daemon that
+  serves it adds nothing. A request you send to A and relay through B to C is read at C as B's, with
+  `"via":[<you>]`. It is shown wherever the daemon says who asked (log senders, creators, the caller a tool
+  is told of) and changes no grant: the request is judged as the account alone. You rarely write it
+  yourself; what you write stands behind your own account and nobody else's.
 - A refusal looks like the request's own answer: `"forbidden"` (no `relay` grant here, or the remote
   account lacks the grant for the request) or `{"error":…}` (no record of that ID, the record has no address,
   the remote could not be dialled there, the handshake did not complete, or the connection was lost

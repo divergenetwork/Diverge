@@ -102,6 +102,7 @@ and API request. A tool reads the caller from there and from nowhere else; the R
 {"kind":"agent","image":{…},"template":"<agent template id>","index":3,"name":"echo"}
 {"kind":"client","identity":{"issuer":"…","subject":"…"},"scope":"<uuid>"}
 {"kind":"client","identity":{"issuer":"…","subject":"…"},"scope":"<uuid>","agent":{"template":"<agent template id>","index":2}}
+{"kind":"client","identity":{"issuer":"…","subject":"…"},"via":[{"issuer":"…","subject":"…"}],"scope":"<uuid>","agent":{"template":"<agent template id>","index":2}}
 {"kind":"tool","tool":{"kind":"tool","image":{…},"template":"<id>","owner":"template"},"scope":"<uuid>"}
 {"kind":"public","scope":"<uuid>"}
 ```
@@ -114,25 +115,31 @@ and API request. A tool reads the caller from there and from nowhere else; the R
   such agent has a connect of its own, so a `scope` and an MCP session of its own.
 - **`agent` is the account's word, not the daemon's.** The daemon vouches for `identity`, which the
   handshake established, and for no more than that the account stated `agent` when it opened the connect.
+- **`via` is who the account connected for.** A connect relayed to this daemon through others is the last
+  daemon's account, and each daemon along the way added the client it relayed for, furthest first. So
+  `identity` B with `"via":[A]` is A's agent, reached through B; `identity` B with no `via` is B's own. Like
+  `agent`, it is the account's word.
 - `agent` is absent over a connect that stated none, on a frontend request and on an API request.
-- **Know such an agent by `identity`, `agent.template` and `agent.index`**, never by `scope`. Those three
+- **Know such an agent by `identity`, `via`, `agent.template` and `agent.index`**, never by `scope`. Those
   stay the same for as long as the agent exists, across every reconnect; a `scope` is one connect's, and
-  differs each time the connect is opened. No name is told.
+  differs each time the connect is opened. No name is told. An absent `via` and an empty one are the same.
 - Only an image whose `DIVERGE.md` says `"scope":"template"` is reached from another daemon.
 
 ### Messaging the agent a connect is held for
 
 A tool may ask the agent behind such a caller something. Its program puts an `agents message` request to
-its own daemon, as it puts any request, with `account` the caller's `identity` and `agent` the caller's
-`agent`:
+its own daemon, as it puts any request, with `account` the caller's `identity` — and the caller's `via`
+inside it, where the caller has one — and `agent` the caller's `agent`:
 
 ```json
 {"account":{"issuer":"…","subject":"…"},"agent":{"template":"<agent template id>","index":2},
  "type":"chat","content":[{"type":"text","text":"your build finished"}],"watch":true}
+{"account":{"issuer":"…","subject":"…","via":[{"issuer":"…","subject":"…"}]},"agent":{"template":"<agent template id>","index":2},
+ "type":"chat","content":[{"type":"text","text":"your build finished"}]}
 ```
 
-- The tool's daemon sends it over the connect that account holds to this tool for that agent (the newest,
-  where two are open). The agent's daemon serves it as any message for that agent: the same checks of its
+- The tool's daemon sends it over the connect that account holds to this tool for that agent, with that
+  `via` (the newest, where two are open). The agent's daemon serves it as any message for that agent: the same checks of its
   content, the same place in the agent's order, the same answers, watched or not. It starts the agent's
   container if it is down, and the sender in the agent's log is the tool.
 - **It takes no permission.** The program declares no grant for it and none is judged on either daemon:
