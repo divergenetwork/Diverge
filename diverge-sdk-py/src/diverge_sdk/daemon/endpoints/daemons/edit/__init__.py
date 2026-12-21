@@ -4,7 +4,9 @@ account there — is its `DaemonId` and never changes; reaching another
 daemon is a delete and an add. An address that changes is where the
 next connection is dialled: a connection dialled at the one before
 carries what is open on it to its end, is used for something new only
-where there is no other, and is closed once nothing is open on it.
+where there is no other, and is closed once nothing is open on it — or
+at once, where the `max` of the daemon's `connections` leaves no room
+for another beside it.
 
 Split by who SENDS, as everywhere else. A client asks — so the
 question is in `client` — and the daemon answers, so the answer is in

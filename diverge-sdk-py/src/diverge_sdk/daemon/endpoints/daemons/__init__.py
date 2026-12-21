@@ -42,7 +42,9 @@ and `untag` change their tags. The rules:
    empty, or that nothing answers at, is the remote not reached: a
    record with no connection. An address that is edited is where the
    next connection is dialled, and the connections dialled at the one
-   before are closed once nothing is open on them."""
+   before are closed once nothing is open on them — or at once, where
+   the `max` of the daemon's `connections` leaves no room for others
+   beside them."""
 
 from typing import TYPE_CHECKING
 

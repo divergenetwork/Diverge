@@ -46,7 +46,8 @@
 //!    reached: a record with no connection. An address that is
 //!    edited is where the next connection is dialled, and the
 //!    connections dialled at the one before are closed once nothing
-//!    is open on them.
+//!    is open on them — or at once, where the `max` of the daemon's
+//!    `connections` leaves no room for others beside them.
 
 mod daemon;
 mod id;

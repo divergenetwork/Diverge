@@ -250,7 +250,9 @@ The record:
   on it ends as on a dropped connection.
 - **`edit` of the address** changes where the **next** connection is dialled. The connections dialled at
   the address before are used only where there is no other, and each is closed once nothing is open on
-  it: what is open on one goes on to its own end.
+  it: what is open on one goes on to its own end. They count toward `connections max` meanwhile: where
+  that leaves no room for a connection at the new address, they are closed at once, and what was on
+  them ends as on a dropped connection.
 - **`delete` closes every connection open to the remote**, and what was running on them ends as on a
   dropped connection. `delete` answers `in_use` while an agent's `tools` lists a tool on that daemon, or
   an agent's or a template's FUSE mount names the record; take those tools from their agents, or take the

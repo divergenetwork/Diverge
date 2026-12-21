@@ -29,7 +29,8 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 /// changes. A new address is where the next connection is dialled:
 /// every connection open to the old one is retired — picked for a
 /// new use only where there is no other, and closed once nothing is
-/// open on it — and what is open on one goes on to its own end. An
+/// open on it, or at once where the daemon's `max` leaves no room for
+/// another beside it — and what is open on one goes on to its own end. An
 /// address taken away is every connection closed; one given to a
 /// record that had none is connections kept from now. See
 /// [`reconcile`](crate::daemons::reconcile).

@@ -52,7 +52,9 @@ impl Carries for Reach {
 /// 3. **The record's address is where connections are dialled.** An
 ///    edit of it is where the next is dialled, and the connections
 ///    dialled at the address before are retired: picked only where
-///    there is no other, and closed once nothing is open on them.
+///    there is no other, and closed once nothing is open on them —
+///    or at once, where they leave no room under the most for the
+///    fewest at the address the record has.
 /// 4. **The lists are told** whenever how the pool stands changes:
 ///    the record's `connections` is the pool's count.
 pub struct Remote {
