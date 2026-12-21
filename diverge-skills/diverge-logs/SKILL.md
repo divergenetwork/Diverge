@@ -226,7 +226,7 @@ Leaves with `--watch`:
 - Lists: `accounts list`, `roles list`, `agents list`, `agents templates list`, `tools list`,
   `tools templates list`,
   `providers list`, `daemons list`, `volumes list`, `postgres list`, `postgres compartments list`,
-  `events list`. The three lists that return templates (`agents templates list`,
+  `events list`, `requests list`. The three lists that return templates (`agents templates list`,
   `tools templates list`, `tools list`) need a body stating `arguments`, for example
   `'{"arguments":false}'`.
 - Filetrees: `agents filetree`, `tools filetree` (they end at the
