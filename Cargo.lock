@@ -1161,7 +1161,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-cli"
-version = "1.0.7"
+version = "1.0.8"
 dependencies = [
  "bytes",
  "clap",
@@ -1189,7 +1189,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-container-proxy"
-version = "1.0.7"
+version = "1.0.8"
 dependencies = [
  "axum",
  "bytes",
@@ -1207,7 +1207,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-daemon"
-version = "1.0.7"
+version = "1.0.8"
 dependencies = [
  "arc-swap",
  "axum",
@@ -1240,7 +1240,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-postgres"
-version = "1.0.7"
+version = "1.0.8"
 dependencies = [
  "diverge-sdk",
  "futures-util",
@@ -1253,7 +1253,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-provider"
-version = "1.0.7"
+version = "1.0.8"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -1286,7 +1286,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-sdk"
-version = "1.0.7"
+version = "1.0.8"
 dependencies = [
  "aes-gcm",
  "axum",
@@ -1324,7 +1324,7 @@ dependencies = [
 
 [[package]]
 name = "diverge-viewer"
-version = "1.0.7"
+version = "1.0.8"
 dependencies = [
  "arboard",
  "axum",

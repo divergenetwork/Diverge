@@ -1,6 +1,6 @@
 [package]
 name = "diverge-provider"
-version = "1.0.7"
+version = "1.0.8"
 edition = "2024"
 authors = ["Diverge <admin@diverge.network>"]
 description = "The reference provider of the Diverge provider protocol — the server half for any provider, and one provider built on it"
@@ -25,7 +25,7 @@ path = "src/main.rs"
 # this crate is published: the version is this crate's own, always,
 # and version.sh keeps it so. The wire, the frames and the clients;
 # the server half is this crate's `protocol`.
-diverge-sdk = { path = "../diverge-sdk-rs", version = "=1.0.7", features = ["identities"] }
+diverge-sdk = { path = "../diverge-sdk-rs", version = "=1.0.8", features = ["identities"] }
 # The volume cache: one lock per identity and per name, so callers
 # of different volumes never wait on each other.
 dashmap = "6.2.1"
