@@ -9,8 +9,8 @@ __all__ = ["Created"]
 
 
 class Created(Model):
-    """The request exists: listeners are being sent it."""
+    """The request exists: the parties it is made of list it."""
 
     id: RequestId
-    """What it is known by, drawn at random by the daemon: what each listener
-    is sent it under."""
+    """What it is known by, drawn at random by the daemon: what each party
+    lists it under, and answers it by."""

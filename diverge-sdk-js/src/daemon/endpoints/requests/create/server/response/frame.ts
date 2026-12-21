@@ -4,13 +4,11 @@ import { z } from "zod";
 import { DecodeError, jsonOf, splitTag } from "../../../../../../wire/decode.js";
 import { Error } from "../../../../../../shared/error.js";
 import { Created } from "./created.js";
-import { Delivered } from "./delivered.js";
 import { Responded } from "./responded.js";
 
 /**
  * What becomes of a request, or the one refusal that ends the create.
- * `created`, first; zero or more `delivered`, one for each listener
- * sent it, as each is; then `responded` and the finish — or, where the
+ * `created`, first; then `responded` and the finish — or, where the
  * caller took the request back or went, the finish with no `responded`
  * before it. A create that is refused is exactly one of `forbidden`,
  * `no_recipient` and `error`, with nothing before it, then the finish.
@@ -18,9 +16,7 @@ import { Responded } from "./responded.js";
 export const Frame = z.union([
   /** The request exists. Tag `0`. */
   z.strictObject({ created: Created }),
-  /** A listener was sent it. Tag `1`. */
-  z.strictObject({ delivered: Delivered }),
-  /** It was answered. Tag `2`. */
+  /** It was answered. Tag `2`; tag `1` is retired, and once said that a listener was sent it. */
   z.strictObject({ responded: Responded }),
   /** The caller holds no `request` grant: over accounts, over agents, or over tools. Tag `3`. */
   z.literal("forbidden"),
@@ -41,8 +37,6 @@ export function decode(bytes: Uint8Array): Frame {
   switch (tag) {
     case 0:
       return { created: Created.parse(jsonOf(rest)) };
-    case 1:
-      return { delivered: Delivered.parse(jsonOf(rest)) };
     case 2:
       return { responded: Responded.parse(jsonOf(rest)) };
     case 3:

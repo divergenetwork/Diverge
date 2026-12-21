@@ -12,22 +12,15 @@ from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
 
 from .created import Created
-from .delivered import Delivered
 from .responded import Responded
 
-__all__ = ["Frame", "FRAME", "CreatedVariant", "DeliveredVariant", "RespondedVariant", "ErrorVariant", "encode", "decode"]
+__all__ = ["Frame", "FRAME", "CreatedVariant", "RespondedVariant", "ErrorVariant", "encode", "decode"]
 
 
 class CreatedVariant(Strict):
     """The request exists. Tag `0`."""
 
     created: Created
-
-
-class DeliveredVariant(Strict):
-    """A listener was sent it. Tag `1`."""
-
-    delivered: Delivered
 
 
 class RespondedVariant(Strict):
@@ -42,12 +35,11 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = CreatedVariant | DeliveredVariant | RespondedVariant | Literal["forbidden"] | Literal["no_recipient"] | ErrorVariant
+Frame = CreatedVariant | RespondedVariant | Literal["forbidden"] | Literal["no_recipient"] | ErrorVariant
 """What becomes of a request, or the one refusal that ends the create.
 
-A create is a stream with an end: `Created`, first; zero or more
-`Delivered`, one for each listener sent it, as each is; then
-`Responded` and the finish — or, where the caller took the request
+A create is a stream with an end: `Created`, first; then `Responded`
+and the finish — or, where the caller took the request
 back or went, the finish with no `Responded` before it. A create that
 is refused is exactly one of `Forbidden`, `NoRecipient` and `Error`,
 with nothing before it, then the finish.
@@ -64,7 +56,6 @@ is the tag byte and the payload, never this."""
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 
 CREATED = 0
-DELIVERED = 1
 RESPONDED = 2
 FORBIDDEN = 3
 NO_RECIPIENT = 4
@@ -75,8 +66,6 @@ def encode(frame: Frame) -> bytes:
     """A tag, then the variant's own JSON, if it has any."""
     if isinstance(frame, CreatedVariant):
         return tagged(CREATED, json(frame.created))
-    if isinstance(frame, DeliveredVariant):
-        return tagged(DELIVERED, json(frame.delivered))
     if isinstance(frame, RespondedVariant):
         return tagged(RESPONDED, json(frame.responded))
     if isinstance(frame, ErrorVariant):
@@ -92,8 +81,6 @@ def decode(data: bytes) -> Frame:
     tag, rest = split_tag(data)
     if tag == CREATED:
         return CreatedVariant(created=parse(Created, rest))
-    if tag == DELIVERED:
-        return DeliveredVariant(delivered=parse(Delivered, rest))
     if tag == RESPONDED:
         return RespondedVariant(responded=parse(Responded, rest))
     if tag == FORBIDDEN:

@@ -23,11 +23,11 @@ class Frame(Model):
 
     request: ContentBlocks
     """The request: its content, in order, as a chat message's is. The daemon
-    reads none of it, and every listener is sent it as it is."""
+    reads none of it, and every party it is made of lists it as it is."""
     respondable: bool
-    """Whether the request takes an answer. `True`: any listener it is sent
-    to may answer it, and the first answer the daemon takes ends it.
-    `False`: no listener's answer to it is taken, and it stands until the
+    """Whether the request takes an answer. `True`: any party it is made of
+    may answer it, and the first answer the daemon takes ends it.
+    `False`: no answer to it is taken, and it stands until the
     caller takes it back or the caller's scope ends. Every create states
     it: there is no default, and a request without it is not read."""
     to: To

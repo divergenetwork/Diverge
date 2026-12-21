@@ -10,6 +10,7 @@ __all__ = ["cancels"]
 
 _CANCELS: dict[int, str] = {
     3: "diverge_sdk.daemon.endpoints.agents.message",
+    4: "diverge_sdk.daemon.endpoints.requests.list",
     5: "diverge_sdk.daemon.endpoints.agents.list",
     11: "diverge_sdk.daemon.endpoints.agents.templates.list",
     27: "diverge_sdk.daemon.endpoints.tools.templates.list",
@@ -43,7 +44,6 @@ _CANCELS: dict[int, str] = {
     159: "diverge_sdk.daemon.endpoints.images.list",
     160: "diverge_sdk.daemon.endpoints.images.push",
     164: "diverge_sdk.daemon.endpoints.images.publish",
-    165: "diverge_sdk.daemon.endpoints.requests.listen",
     166: "diverge_sdk.daemon.endpoints.requests.create",
     167: "diverge_sdk.daemon.endpoints.images.merge",
     128: "diverge_sdk.daemon.endpoints.identities.login",

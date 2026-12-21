@@ -20,39 +20,30 @@
 //!    is made of, or the answer is
 //!    [`NoRecipient`](server::response::Frame::NoRecipient): `all`
 //!    with nothing the grants reach, as much as names that name
-//!    nothing. Whether any of them is listening is not asked: a
-//!    request made of parties that are not listening is created, and
-//!    waits.
+//!    nothing. Whether any of them is listing is not asked.
 //! 4. **Created.** [`Created`](server::response::Frame::Created) is
-//!    the first response, with the id the daemon drew for it.
-//! 5. **Delivered, once each.** Every listener the request is made of
-//!    is sent it: those listening now, at once, and each that comes
-//!    to listen after, when it does. Each is one
-//!    [`Delivered`](server::response::Frame::Delivered), naming whom,
-//!    and no listener is named twice. A listener is judged as it is
-//!    sent the request, by the caller's grants as they were at the
-//!    create: one it is not made of, or the grants do not reach, is
-//!    sent nothing.
-//! 6. **Answered**, where it takes an answer: the request's
+//!    the first response, with the id the daemon drew for it. From
+//!    then until it ends, the request is in the
+//!    [`list`](super::list) of every party it is made of, each judged
+//!    as it lists, by the caller's grants as they were at the create.
+//! 5. **Answered**, where it takes an answer: the request's
 //!    [`respondable`](client::request::Frame::respondable) is
-//!    `true`. The first listener whose answer the daemon takes
-//!    ends the request:
+//!    `true`. The first answer the daemon takes, by
+//!    [`respond`](super::respond), ends the request:
 //!    [`Responded`](server::response::Frame::Responded), the answer
-//!    and who gave it, then the finish. Every other listener it was
-//!    sent to is told it is withdrawn.
-//! 7. **Taken back.** The caller's
+//!    and who gave it, then the finish. It is removed from every list.
+//! 6. **Taken back.** The caller's
 //!    [`Cancel`](client::channel_request::Frame::Cancel), or its
-//!    connection ending, withdraws the request from every listener it
-//!    was sent to, and the scope finishes with no answer. A request
-//!    nobody answers is waited on for as long as its scope is open:
-//!    the daemon sets no time on it.
-//! 8. **One that takes no answer ends only by rule 7.** A request
-//!    whose `respondable` is `false` is created and delivered as
-//!    any other, by rules 1 to 5. No listener's answer to it is
-//!    taken, so there is never a
+//!    connection ending, ends the request — it is removed from every
+//!    list — and the scope finishes with no answer. A request nobody
+//!    answers is waited on for as long as its scope is open: the
+//!    daemon sets no time on it.
+//! 7. **One that takes no answer ends only by rule 6.** A request
+//!    whose `respondable` is `false` is created and listed as any
+//!    other. No answer to it is taken, so there is never a
 //!    [`Responded`](server::response::Frame::Responded): its stream
-//!    is `Created`, its `Delivered`s, and the finish that follows
-//!    the caller taking it back.
+//!    is `Created`, and the finish that follows the caller taking it
+//!    back.
 //!
 //! Split by who SENDS, as everywhere else: the request, the channel
 //! and the executor are in [`client`]; the answers in [`server`].

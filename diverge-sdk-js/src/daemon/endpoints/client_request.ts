@@ -102,7 +102,8 @@ import * as identities_get from "./identities/get/client/request/index.js";
 import * as images_get from "./images/get/client/request/index.js";
 import * as images_delete from "./images/delete/client/request/index.js";
 import * as images_publish from "./images/publish/client/request/index.js";
-import * as requests_listen from "./requests/listen/client/request/index.js";
+import * as requests_list from "./requests/list/client/request/index.js";
+import * as requests_respond from "./requests/respond/client/request/index.js";
 import * as requests_create from "./requests/create/client/request/index.js";
 import * as images_merge from "./images/merge/client/request/index.js";
 import * as postgres_compartments_list from "./postgres/compartments/list/client/request/index.js";
@@ -144,6 +145,8 @@ export type ClientRequest =
   | { readonly kind: "agents_delete"; readonly frame: agents_delete.Frame }
   /** Tag `3`. Ask an agent something: a chat message, or a structured decision. */
   | { readonly kind: "agents_message"; readonly frame: agents_message.Frame }
+  /** Tag `4`. List the requests made of the caller, and keep the list. */
+  | { readonly kind: "requests_list"; readonly frame: requests_list.Frame }
   /** Tag `5`. List the caller's agents, narrowed, and keep the list. */
   | { readonly kind: "agents_list"; readonly frame: agents_list.Frame }
   /** Tag `6`. Change an agent. */
@@ -164,6 +167,8 @@ export type ClientRequest =
   | { readonly kind: "agents_templates_tag"; readonly frame: agents_templates_tag.Frame }
   /** Tag `14`. Take tags off a template. */
   | { readonly kind: "agents_templates_untag"; readonly frame: agents_templates_untag.Frame }
+  /** Tag `15`. Answer a request made of the caller. */
+  | { readonly kind: "requests_respond"; readonly frame: requests_respond.Frame }
   /** Tag `25`. Make a tool template. */
   | { readonly kind: "tools_templates_create"; readonly frame: tools_templates_create.Frame }
   /** Tag `26`. Get one tool template by id. */
@@ -336,8 +341,6 @@ export type ClientRequest =
   | { readonly kind: "images_delete"; readonly frame: images_delete.Frame }
   /** Tag `164`. Publish one or more images to a registry as one image. */
   | { readonly kind: "images_publish"; readonly frame: images_publish.Frame }
-  /** Tag `165`. Hear the requests made of the caller, and answer them. */
-  | { readonly kind: "requests_listen"; readonly frame: requests_listen.Frame }
   /** Tag `166`. Make a request of others, and wait for its answer. */
   | { readonly kind: "requests_create"; readonly frame: requests_create.Frame }
   /** Tag `167`. Make one image of one or more, in the daemon's Store on a provider. */
@@ -383,6 +386,7 @@ const TABLE: readonly Row[] = [
   { tag: 1, kind: "agents_get", path: "agents/get", request: agents_get },
   { tag: 2, kind: "agents_delete", path: "agents/delete", request: agents_delete },
   { tag: 3, kind: "agents_message", path: "agents/message", request: agents_message },
+  { tag: 4, kind: "requests_list", path: "requests/list", request: requests_list },
   { tag: 5, kind: "agents_list", path: "agents/list", request: agents_list },
   { tag: 6, kind: "agents_edit", path: "agents/edit", request: agents_edit },
   { tag: 7, kind: "agents_tag", path: "agents/tag", request: agents_tag },
@@ -393,6 +397,7 @@ const TABLE: readonly Row[] = [
   { tag: 12, kind: "agents_templates_delete", path: "agents/templates/delete", request: agents_templates_delete },
   { tag: 13, kind: "agents_templates_tag", path: "agents/templates/tag", request: agents_templates_tag },
   { tag: 14, kind: "agents_templates_untag", path: "agents/templates/untag", request: agents_templates_untag },
+  { tag: 15, kind: "requests_respond", path: "requests/respond", request: requests_respond },
   { tag: 25, kind: "tools_templates_create", path: "tools/templates/create", request: tools_templates_create },
   { tag: 26, kind: "tools_templates_get", path: "tools/templates/get", request: tools_templates_get },
   { tag: 27, kind: "tools_templates_list", path: "tools/templates/list", request: tools_templates_list },
@@ -479,7 +484,6 @@ const TABLE: readonly Row[] = [
   { tag: 162, kind: "images_get", path: "images/get", request: images_get },
   { tag: 163, kind: "images_delete", path: "images/delete", request: images_delete },
   { tag: 164, kind: "images_publish", path: "images/publish", request: images_publish },
-  { tag: 165, kind: "requests_listen", path: "requests/listen", request: requests_listen },
   { tag: 166, kind: "requests_create", path: "requests/create", request: requests_create },
   { tag: 167, kind: "images_merge", path: "images/merge", request: images_merge },
   { tag: 168, kind: "postgres_compartments_list", path: "postgres/compartments/list", request: postgres_compartments_list },

@@ -3,7 +3,7 @@
 use serde::Serialize;
 use std::fmt;
 
-use super::{Created, Delivered, Responded};
+use super::{Created, Responded};
 use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 use crate::shared::error::Error;
@@ -11,9 +11,8 @@ use crate::shared::error::Error;
 /// What becomes of a request, or the one refusal that ends the create.
 ///
 /// A create is a stream with an end: [`Created`](Self::Created),
-/// first; zero or more [`Delivered`](Self::Delivered), one for each
-/// listener sent it, as each is; then
-/// [`Responded`](Self::Responded) and the finish — or, where the
+/// first; then [`Responded`](Self::Responded) and the finish — or,
+/// where the
 /// caller took the request back or went, the finish with no
 /// `Responded` before it. A create that is refused is exactly one of
 /// [`Forbidden`](Self::Forbidden), [`NoRecipient`](Self::NoRecipient) and
@@ -33,9 +32,8 @@ use crate::shared::error::Error;
 pub enum Frame {
     /// The request exists. Tag `0`.
     Created(Created),
-    /// A listener was sent it. Tag `1`.
-    Delivered(Delivered),
-    /// It was answered. Tag `2`.
+    /// It was answered. Tag `2`; tag `1` is retired, and once said that
+    /// a listener was sent it.
     Responded(Responded),
     /// The caller holds no `request` grant: over accounts, over
     /// agents, or over tools. Tag `3`.
@@ -50,9 +48,6 @@ pub enum Frame {
 
 /// Tag for [`Frame::Created`].
 const CREATED: u8 = 0;
-
-/// Tag for [`Frame::Delivered`].
-const DELIVERED: u8 = 1;
 
 /// Tag for [`Frame::Responded`].
 const RESPONDED: u8 = 2;
@@ -84,10 +79,6 @@ impl Encode for Frame {
                 out.extend_from_slice(&[CREATED]);
                 serde_json::to_writer(out, value)
             }
-            Frame::Delivered(value) => {
-                out.extend_from_slice(&[DELIVERED]);
-                serde_json::to_writer(out, value)
-            }
             Frame::Responded(value) => {
                 out.extend_from_slice(&[RESPONDED]);
                 serde_json::to_writer(out, value)
@@ -111,7 +102,6 @@ impl Decode<'_> for Frame {
         let (tag, rest) = bytes.split_first().ok_or(FrameError::Empty)?;
         match *tag {
             CREATED => serde_json::from_slice(rest).map(Frame::Created).map_err(FrameError::Body),
-            DELIVERED => serde_json::from_slice(rest).map(Frame::Delivered).map_err(FrameError::Body),
             RESPONDED => serde_json::from_slice(rest).map(Frame::Responded).map_err(FrameError::Body),
             FORBIDDEN => Ok(Frame::Forbidden),
             NO_RECIPIENT => Ok(Frame::NoRecipient),
@@ -126,7 +116,7 @@ impl Decode<'_> for Frame {
 pub enum FrameError {
     /// No bytes at all, so not even a tag.
     Empty,
-    /// A tag that is none of this frame's six.
+    /// A tag that is none of this frame's five.
     UnknownTag(u8),
     /// What the tag promised did not parse.
     Body(serde_json::Error),

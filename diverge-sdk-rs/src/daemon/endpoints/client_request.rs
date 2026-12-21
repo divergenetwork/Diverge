@@ -36,6 +36,9 @@ pub enum ClientRequest<'a> {
     /// Tag `3`. Ask an agent something: a chat message, or a
     /// structured decision.
     AgentsMessage(agents::message::client::request::Frame),
+    /// Tag `4`. List the requests made of the caller, and keep the
+    /// list.
+    RequestsList(requests::list::client::request::Frame),
     /// Tag `5`. List the caller's agents, narrowed, and keep the list.
     AgentsList(agents::list::client::request::Frame),
     /// Tag `6`. Change an agent.
@@ -56,6 +59,8 @@ pub enum ClientRequest<'a> {
     AgentsTemplatesTag(agents::templates::tag::client::request::Frame),
     /// Tag `14`. Take tags off a template.
     AgentsTemplatesUntag(agents::templates::untag::client::request::Frame),
+    /// Tag `15`. Answer a request made of the caller.
+    RequestsRespond(requests::respond::client::request::Frame),
     /// Tag `25`. Make a tool template.
     ToolsTemplatesCreate(tools::templates::create::client::request::Frame),
     /// Tag `26`. Get one tool template by id.
@@ -232,9 +237,6 @@ pub enum ClientRequest<'a> {
     /// Tag `164`. Publish one or more images to a registry as one
     /// image.
     ImagesPublish(images::publish::client::request::Frame),
-    /// Tag `165`. Hear the requests made of the caller, and answer
-    /// them.
-    RequestsListen(requests::listen::client::request::Frame),
     /// Tag `166`. Make a request of others, and wait for its answer.
     RequestsCreate(requests::create::client::request::Frame),
     /// Tag `167`. Make one image of one or more, in the daemon's Store
@@ -286,6 +288,7 @@ impl Encode for ClientRequest<'_> {
             ClientRequest::AgentsGet(frame) => frame.encode(out),
             ClientRequest::AgentsDelete(frame) => frame.encode(out),
             ClientRequest::AgentsMessage(frame) => frame.encode(out),
+            ClientRequest::RequestsList(frame) => frame.encode(out),
             ClientRequest::AgentsList(frame) => frame.encode(out),
             ClientRequest::AgentsEdit(frame) => frame.encode(out),
             ClientRequest::AgentsTag(frame) => frame.encode(out),
@@ -296,6 +299,7 @@ impl Encode for ClientRequest<'_> {
             ClientRequest::AgentsTemplatesDelete(frame) => frame.encode(out),
             ClientRequest::AgentsTemplatesTag(frame) => frame.encode(out),
             ClientRequest::AgentsTemplatesUntag(frame) => frame.encode(out),
+            ClientRequest::RequestsRespond(frame) => frame.encode(out),
             ClientRequest::ToolsTemplatesCreate(frame) => frame.encode(out),
             ClientRequest::ToolsTemplatesGet(frame) => frame.encode(out),
             ClientRequest::ToolsTemplatesList(frame) => frame.encode(out),
@@ -381,7 +385,6 @@ impl Encode for ClientRequest<'_> {
             ClientRequest::ImagesGet(frame) => frame.encode(out),
             ClientRequest::ImagesDelete(frame) => frame.encode(out),
             ClientRequest::ImagesPublish(frame) => frame.encode(out),
-            ClientRequest::RequestsListen(frame) => frame.encode(out),
             ClientRequest::RequestsCreate(frame) => frame.encode(out),
             ClientRequest::ImagesMerge(frame) => frame.encode(out),
             ClientRequest::IdentitiesLogin(frame) => frame.encode(out),
@@ -433,6 +436,9 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
             3 => agents::message::client::request::Frame::decode(bytes)
                 .map(ClientRequest::AgentsMessage)
                 .ok(),
+            4 => requests::list::client::request::Frame::decode(bytes)
+                .map(ClientRequest::RequestsList)
+                .ok(),
             5 => agents::list::client::request::Frame::decode(bytes)
                 .map(ClientRequest::AgentsList)
                 .ok(),
@@ -462,6 +468,9 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
                 .ok(),
             14 => agents::templates::untag::client::request::Frame::decode(bytes)
                 .map(ClientRequest::AgentsTemplatesUntag)
+                .ok(),
+            15 => requests::respond::client::request::Frame::decode(bytes)
+                .map(ClientRequest::RequestsRespond)
                 .ok(),
             25 => tools::templates::create::client::request::Frame::decode(bytes)
                 .map(ClientRequest::ToolsTemplatesCreate)
@@ -718,9 +727,6 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
             164 => images::publish::client::request::Frame::decode(bytes)
                 .map(ClientRequest::ImagesPublish)
                 .ok(),
-            165 => requests::listen::client::request::Frame::decode(bytes)
-                .map(ClientRequest::RequestsListen)
-                .ok(),
             166 => requests::create::client::request::Frame::decode(bytes)
                 .map(ClientRequest::RequestsCreate)
                 .ok(),
@@ -779,6 +785,7 @@ impl fmt::Display for ClientRequest<'_> {
             ClientRequest::AgentsGet(_) => f.write_str("agents get"),
             ClientRequest::AgentsDelete(_) => f.write_str("agents delete"),
             ClientRequest::AgentsMessage(_) => f.write_str("agents message"),
+            ClientRequest::RequestsList(_) => f.write_str("requests list"),
             ClientRequest::AgentsList(_) => f.write_str("agents list"),
             ClientRequest::AgentsEdit(_) => f.write_str("agents edit"),
             ClientRequest::AgentsTag(_) => f.write_str("agents tag"),
@@ -789,6 +796,7 @@ impl fmt::Display for ClientRequest<'_> {
             ClientRequest::AgentsTemplatesDelete(_) => f.write_str("agents templates delete"),
             ClientRequest::AgentsTemplatesTag(_) => f.write_str("agents templates tag"),
             ClientRequest::AgentsTemplatesUntag(_) => f.write_str("agents templates untag"),
+            ClientRequest::RequestsRespond(_) => f.write_str("requests respond"),
             ClientRequest::ToolsTemplatesCreate(_) => f.write_str("tools templates create"),
             ClientRequest::ToolsTemplatesGet(_) => f.write_str("tools templates get"),
             ClientRequest::ToolsTemplatesList(_) => f.write_str("tools templates list"),
@@ -874,7 +882,6 @@ impl fmt::Display for ClientRequest<'_> {
             ClientRequest::ImagesGet(_) => f.write_str("images get"),
             ClientRequest::ImagesDelete(_) => f.write_str("images delete"),
             ClientRequest::ImagesPublish(_) => f.write_str("images publish"),
-            ClientRequest::RequestsListen(_) => f.write_str("requests listen"),
             ClientRequest::RequestsCreate(_) => f.write_str("requests create"),
             ClientRequest::ImagesMerge(_) => f.write_str("images merge"),
             ClientRequest::IdentitiesLogin(_) => f.write_str("identities login"),
@@ -906,6 +913,7 @@ pub fn tag(path: &str) -> Option<u8> {
         "agents/get" => Some(1),
         "agents/delete" => Some(2),
         "agents/message" => Some(3),
+        "requests/list" => Some(4),
         "agents/list" => Some(5),
         "agents/edit" => Some(6),
         "agents/tag" => Some(7),
@@ -916,6 +924,7 @@ pub fn tag(path: &str) -> Option<u8> {
         "agents/templates/delete" => Some(12),
         "agents/templates/tag" => Some(13),
         "agents/templates/untag" => Some(14),
+        "requests/respond" => Some(15),
         "tools/templates/create" => Some(25),
         "tools/templates/get" => Some(26),
         "tools/templates/list" => Some(27),
@@ -1001,7 +1010,6 @@ pub fn tag(path: &str) -> Option<u8> {
         "images/get" => Some(162),
         "images/delete" => Some(163),
         "images/publish" => Some(164),
-        "requests/listen" => Some(165),
         "requests/create" => Some(166),
         "images/merge" => Some(167),
         "identities/login" => Some(128),
@@ -1030,6 +1038,7 @@ impl ClientRequest<'_> {
             ClientRequest::AgentsGet(_) => "agents/get",
             ClientRequest::AgentsDelete(_) => "agents/delete",
             ClientRequest::AgentsMessage(_) => "agents/message",
+            ClientRequest::RequestsList(_) => "requests/list",
             ClientRequest::AgentsList(_) => "agents/list",
             ClientRequest::AgentsEdit(_) => "agents/edit",
             ClientRequest::AgentsTag(_) => "agents/tag",
@@ -1040,6 +1049,7 @@ impl ClientRequest<'_> {
             ClientRequest::AgentsTemplatesDelete(_) => "agents/templates/delete",
             ClientRequest::AgentsTemplatesTag(_) => "agents/templates/tag",
             ClientRequest::AgentsTemplatesUntag(_) => "agents/templates/untag",
+            ClientRequest::RequestsRespond(_) => "requests/respond",
             ClientRequest::ToolsTemplatesCreate(_) => "tools/templates/create",
             ClientRequest::ToolsTemplatesGet(_) => "tools/templates/get",
             ClientRequest::ToolsTemplatesList(_) => "tools/templates/list",
@@ -1125,7 +1135,6 @@ impl ClientRequest<'_> {
             ClientRequest::ImagesGet(_) => "images/get",
             ClientRequest::ImagesDelete(_) => "images/delete",
             ClientRequest::ImagesPublish(_) => "images/publish",
-            ClientRequest::RequestsListen(_) => "requests/listen",
             ClientRequest::RequestsCreate(_) => "requests/create",
             ClientRequest::ImagesMerge(_) => "images/merge",
             ClientRequest::IdentitiesLogin(_) => "identities/login",
@@ -1166,6 +1175,7 @@ pub fn cancels(payload: &[u8]) -> crate::wire::cancel::Cancels {
     };
     match *tag {
         3 => agents::message::client::channel_request::CANCELS,
+        4 => requests::list::client::channel_request::CANCELS,
         5 => agents::list::client::channel_request::CANCELS,
         11 => agents::templates::list::client::channel_request::CANCELS,
         27 => tools::templates::list::client::channel_request::CANCELS,
@@ -1199,7 +1209,6 @@ pub fn cancels(payload: &[u8]) -> crate::wire::cancel::Cancels {
         159 => images::list::client::channel_request::CANCELS,
         160 => images::push::client::channel_request::CANCELS,
         164 => images::publish::client::channel_request::CANCELS,
-        165 => requests::listen::client::channel_request::CANCELS,
         166 => requests::create::client::channel_request::CANCELS,
         167 => images::merge::client::channel_request::CANCELS,
         128 => identities::login::client::channel_request::CANCELS,

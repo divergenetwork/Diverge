@@ -40,7 +40,7 @@ import { CANCELS as volumes_fuse_serve } from "./volumes/fuse_serve/client/chann
 import { CANCELS as images_list } from "./images/list/client/channel_request/frame.js";
 import { CANCELS as images_push } from "./images/push/client/channel_request/frame.js";
 import { CANCELS as images_publish } from "./images/publish/client/channel_request/frame.js";
-import { CANCELS as requests_listen } from "./requests/listen/client/channel_request/frame.js";
+import { CANCELS as requests_list } from "./requests/list/client/channel_request/frame.js";
 import { CANCELS as requests_create } from "./requests/create/client/channel_request/frame.js";
 import { CANCELS as images_merge } from "./images/merge/client/channel_request/frame.js";
 import { CANCELS as postgres_compartments_list } from "./postgres/compartments/list/client/channel_request/frame.js";
@@ -58,6 +58,8 @@ export function cancels(payload: Uint8Array): Cancels {
   switch (payload[0]) {
     case 3:
       return agents_message;
+    case 4:
+      return requests_list;
     case 5:
       return agents_list;
     case 11:
@@ -134,8 +136,6 @@ export function cancels(payload: Uint8Array): Cancels {
       return images_push;
     case 164:
       return images_publish;
-    case 165:
-      return requests_listen;
     case 166:
       return requests_create;
     case 167:

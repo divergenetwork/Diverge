@@ -16,6 +16,7 @@ Kind = Literal[
     "agents_get",
     "agents_delete",
     "agents_message",
+    "requests_list",
     "agents_list",
     "agents_edit",
     "agents_tag",
@@ -26,6 +27,7 @@ Kind = Literal[
     "agents_templates_delete",
     "agents_templates_tag",
     "agents_templates_untag",
+    "requests_respond",
     "tools_templates_create",
     "tools_templates_get",
     "tools_templates_list",
@@ -112,7 +114,6 @@ Kind = Literal[
     "images_get",
     "images_delete",
     "images_publish",
-    "requests_listen",
     "requests_create",
     "images_merge",
     "postgres_compartments_list",
@@ -135,6 +136,7 @@ Kind = Literal[
 - `agents_get`: Tag `1`. Get one agent.
 - `agents_delete`: Tag `2`. Delete an agent.
 - `agents_message`: Tag `3`. Ask an agent something: a chat message, or a structured decision.
+- `requests_list`: Tag `4`. List the requests made of the caller, and keep the list.
 - `agents_list`: Tag `5`. List the caller's agents, narrowed, and keep the list.
 - `agents_edit`: Tag `6`. Change an agent.
 - `agents_tag`: Tag `7`. Put tags on an agent.
@@ -145,6 +147,7 @@ Kind = Literal[
 - `agents_templates_delete`: Tag `12`. Delete a template by id.
 - `agents_templates_tag`: Tag `13`. Put tags on a template.
 - `agents_templates_untag`: Tag `14`. Take tags off a template.
+- `requests_respond`: Tag `15`. Answer a request made of the caller.
 - `tools_templates_create`: Tag `25`. Make a tool template.
 - `tools_templates_get`: Tag `26`. Get one tool template by id.
 - `tools_templates_list`: Tag `27`. List the caller's tool templates, narrowed, and keep the list.
@@ -231,7 +234,6 @@ Kind = Literal[
 - `images_get`: Tag `162`. Get one image in a Store of the daemon's.
 - `images_delete`: Tag `163`. Delete an image in a Store of the daemon's, or some of its platforms.
 - `images_publish`: Tag `164`. Publish one or more images to a registry as one image.
-- `requests_listen`: Tag `165`. Hear the requests made of the caller, and answer them.
 - `requests_create`: Tag `166`. Make a request of others, and wait for its answer.
 - `images_merge`: Tag `167`. Make one image of one or more, in the daemon's Store on a provider.
 - `postgres_compartments_list`: Tag `168`. List the database's compartments, narrowed.
@@ -269,6 +271,7 @@ _TABLE: tuple[_Row, ...] = (
     _Row(1, "agents_get", "agents/get", "agents get", "diverge_sdk.daemon.endpoints.agents.get"),
     _Row(2, "agents_delete", "agents/delete", "agents delete", "diverge_sdk.daemon.endpoints.agents.delete"),
     _Row(3, "agents_message", "agents/message", "agents message", "diverge_sdk.daemon.endpoints.agents.message"),
+    _Row(4, "requests_list", "requests/list", "requests list", "diverge_sdk.daemon.endpoints.requests.list"),
     _Row(5, "agents_list", "agents/list", "agents list", "diverge_sdk.daemon.endpoints.agents.list"),
     _Row(6, "agents_edit", "agents/edit", "agents edit", "diverge_sdk.daemon.endpoints.agents.edit"),
     _Row(7, "agents_tag", "agents/tag", "agents tag", "diverge_sdk.daemon.endpoints.agents.tag"),
@@ -279,6 +282,7 @@ _TABLE: tuple[_Row, ...] = (
     _Row(12, "agents_templates_delete", "agents/templates/delete", "agents templates delete", "diverge_sdk.daemon.endpoints.agents.templates.delete"),
     _Row(13, "agents_templates_tag", "agents/templates/tag", "agents templates tag", "diverge_sdk.daemon.endpoints.agents.templates.tag"),
     _Row(14, "agents_templates_untag", "agents/templates/untag", "agents templates untag", "diverge_sdk.daemon.endpoints.agents.templates.untag"),
+    _Row(15, "requests_respond", "requests/respond", "requests respond", "diverge_sdk.daemon.endpoints.requests.respond"),
     _Row(25, "tools_templates_create", "tools/templates/create", "tools templates create", "diverge_sdk.daemon.endpoints.tools.templates.create"),
     _Row(26, "tools_templates_get", "tools/templates/get", "tools templates get", "diverge_sdk.daemon.endpoints.tools.templates.get"),
     _Row(27, "tools_templates_list", "tools/templates/list", "tools templates list", "diverge_sdk.daemon.endpoints.tools.templates.list"),
@@ -365,7 +369,6 @@ _TABLE: tuple[_Row, ...] = (
     _Row(162, "images_get", "images/get", "images get", "diverge_sdk.daemon.endpoints.images.get"),
     _Row(163, "images_delete", "images/delete", "images delete", "diverge_sdk.daemon.endpoints.images.delete"),
     _Row(164, "images_publish", "images/publish", "images publish", "diverge_sdk.daemon.endpoints.images.publish"),
-    _Row(165, "requests_listen", "requests/listen", "requests listen", "diverge_sdk.daemon.endpoints.requests.listen"),
     _Row(166, "requests_create", "requests/create", "requests create", "diverge_sdk.daemon.endpoints.requests.create"),
     _Row(167, "images_merge", "images/merge", "images merge", "diverge_sdk.daemon.endpoints.images.merge"),
     _Row(168, "postgres_compartments_list", "postgres/compartments/list", "postgres compartments list", "diverge_sdk.daemon.endpoints.postgres.compartments.list"),

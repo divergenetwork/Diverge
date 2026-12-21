@@ -27,8 +27,8 @@ which finishes.
 Carries nothing, and it is the scope's cancel, as `cancel` states one:
 it needs no room, the daemon acts on it where it arrives, and this
 channel is answered with a bare finish. What follows is the scope's
-finish: the request is withdrawn from every listener it was sent to,
-and the scope finishes with no answer. A cancel that arrives after an
+finish: the request is removed from every list it was in, and the
+scope finishes with no answer. A cancel that arrives after an
 answer was taken changes nothing: the answer precedes the finish. A
 second cancel changes nothing either."""
 

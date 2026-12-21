@@ -15,9 +15,9 @@ class Responded(Model):
     """The one answer the request got."""
 
     response: ContentBlocks
-    """The answer: its content, in order, as the listener wrote it. The
-    daemon reads none of it."""
+    """The answer: its content, in order, as the party that answered wrote
+    it. The daemon reads none of it."""
     from_: Creator = Field(alias="from")
     """Who answered: an account, by its identity, or an agent or a tool, as
     the daemon names a party — see `Creator`. One of those the request was
-    delivered to."""
+    made of."""

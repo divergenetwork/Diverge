@@ -32,7 +32,7 @@ telling one request from another.
 | `1` | `agents.get` |
 | `2` | `agents.delete` |
 | `3` | `agents.message` |
-| `4` | unused |
+| `4` | `requests.list` |
 | `5` | `agents.list` |
 | `6` | `agents.edit` |
 | `7` | `agents.tag` |
@@ -43,7 +43,7 @@ telling one request from another.
 | `12` | `agents.templates.delete` |
 | `13` | `agents.templates.tag` |
 | `14` | `agents.templates.untag` |
-| `15` | unused |
+| `15` | `requests.respond` |
 | `16` | unused |
 | `17` | unused |
 | `18` | unused |
@@ -192,7 +192,7 @@ telling one request from another.
 | `162` | `images.get` |
 | `163` | `images.delete` |
 | `164` | `images.publish` |
-| `165` | `requests.listen` |
+| `165` | unused |
 | `166` | `requests.create` |
 | `167` | `images.merge` |
 | `168` | `postgres.compartments.list` |
@@ -219,13 +219,15 @@ tool template's tools were once deleted by a request of their
 own, `103` to `108` where a vault's keys were once kept, `123`
 where an agent once had a frontend, and every value a tool once
 took as a record of its own, attached and detached by request, or
-as another daemon's held here: `15` to `17`, `19` to `24`, `62` to
+as another daemon's held here: `16`, `17`, `19` to `24`, `62` to
 `64`, `77`, `101`, `102`, `116`, `119`, `121`, `146` to `156`,
 `173`, `179`, `180`, `183` and `184`. A tool is one family now,
 `tools`, and it kept the values its requests had. `125`, `143`
 and `144` stand empty where a provider's daemons were once listed,
 listened to and sent a message: a daemon dials another itself, and
-nothing is carried between daemons by a provider. Every one of them carries the optional
+nothing is carried between daemons by a provider. `165` stands
+empty where the requests made of a party were once heard, and
+answered, on one held listen. Every one of them carries the optional
 member `relay` - see `Relay` - by
 which a daemon serves it on another daemon, as an account it holds
 there, as a conduit; the member is taken out before the request

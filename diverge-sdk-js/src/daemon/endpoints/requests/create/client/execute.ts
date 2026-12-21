@@ -14,7 +14,7 @@ export { OpenError } from "../../../../../daemon/client/error.js";
 
 /**
  * Make the request, and hand back the stream of what becomes of it —
- * `created`, each `delivered`, then `responded` — and the cancel that
+ * `created`, then `responded` — and the cancel that
  * takes it back from everyone it was sent to.
  */
 export function execute(handle: Handle, frame: request.Frame): Promise<[stream.ExecuteStream<response.Frame>, Cancel]> {
