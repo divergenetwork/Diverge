@@ -407,6 +407,20 @@ impl<T: Carries> Pool<T> {
         self.settings.most().get() as usize
     }
 
+    /// The connection numbered `number`, lent as [`pick`](Self::pick)
+    /// lends one, where it is still the pool's, retired or not: what a
+    /// use that must follow another on the one connection asks for.
+    /// `None` where it has left, or the pool is closed. It never waits,
+    /// and opens nothing.
+    pub async fn pick_number(&self, number: u64) -> Option<Picked> {
+        let mut state = self.state.lock().await;
+        if state.closed {
+            return None;
+        }
+        let index = state.entries.iter().position(|entry| entry.number == number)?;
+        Some(state.take(Take { index, overflow: false }, Instant::now()))
+    }
+
     /// The pool's era: how many times it has been left with no
     /// connection. Rule 8 of [`pool`](super).
     pub fn era(&self) -> u64 {

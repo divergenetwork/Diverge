@@ -28,16 +28,22 @@ use crate::judge::Who;
 /// none, since the daemon it is relayed to orders it; and nothing
 /// else has one.
 ///
+/// `relayed` is the place of a request that carries a relay in the
+/// line of the daemon it is relayed to, taken as it was read — see
+/// [`Relays`](relay::Relays) — so that it is handed on in the order
+/// this connection read it, and read there in that order; nothing
+/// else has one.
+///
 /// One arm per request of the wire, so that a request added to the
 /// SDK is a request this cannot compile without. Every one of the
 /// requests has a handler. A payload that is no request at all is
 /// finished with nothing before it, which is what the wire means by a
 /// request that was not served.
-pub async fn dispatch(scope: ScopeHandle, payload: &[u8], arrival: Option<Arrival>, who: Who, daemon: &Arc<Daemon>) {
+pub async fn dispatch(scope: ScopeHandle, payload: &[u8], arrival: Option<Arrival>, relayed: Option<relay::Place>, who: Who, daemon: &Arc<Daemon>) {
     let request = ClientRequest::decode(payload).unwrap_or_else(|never| match never {});
     crate::commands::record(&scope, &request, payload, &who, daemon).await;
     if let Some((relay, bytes)) = relay::peel(payload) {
-        return relay::serve(scope, &request, bytes, relay, who, daemon).await;
+        return relay::serve(scope, &request, bytes, relay, relayed, who, daemon).await;
     }
     match request {
         ClientRequest::AgentsCreate(frame) => agents::create::handle(scope, frame, who, daemon).await,

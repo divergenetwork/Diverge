@@ -7,7 +7,7 @@ use diverge_sdk::daemon::endpoints::daemons::DaemonId;
 use diverge_sdk::daemon::grant::daemons::Over;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
-use super::conduit;
+use super::{Place, conduit};
 use crate::daemon::Daemon;
 use crate::daemons;
 use crate::pool::Picked;
@@ -35,9 +35,16 @@ use crate::store;
 /// outlives it. A client that leaves or cancels is the remote's
 /// scope let go, which sends the remote the request's own cancel:
 /// see [`conduit::run`].
-pub async fn serve(scope: ScopeHandle, request: &ClientRequest<'_>, bytes: Vec<u8>, first: DaemonId, who: Who, daemon: &Arc<Daemon>) {
+///
+/// `place` is the request's place in the line of the daemon it is
+/// relayed to, taken as it was read: it is judged beside every other,
+/// and handed on in its turn, on the connection its line rides — see
+/// [`Relays`](super::Relays). `None` hands it on as soon as it is
+/// judged.
+pub async fn serve(scope: ScopeHandle, request: &ClientRequest<'_>, bytes: Vec<u8>, first: DaemonId, place: Option<Place>, who: Who, daemon: &Arc<Daemon>) {
     let scope = Arc::new(scope);
-    let outcome = judge_and_connect(first, who, daemon).await;
+    let mut place = place;
+    let outcome = judge_and_connect(first, who, daemon, place.as_mut()).await;
     let picked = match outcome {
         Ok(picked) => picked,
         Err(Refusal::Forbidden) => {
@@ -49,7 +56,7 @@ pub async fn serve(scope: ScopeHandle, request: &ClientRequest<'_>, bytes: Vec<u
             return;
         }
     };
-    match conduit::run(Arc::clone(&scope), &picked, &bytes).await {
+    match conduit::run(Arc::clone(&scope), &picked, &bytes, place.as_mut()).await {
         // The client gone first is answered with nothing: nobody reads
         // its scope, whose drop finishes it.
         Ok(conduit::End::Finished) | Ok(conduit::End::Left) => {}
@@ -75,8 +82,8 @@ enum Refusal {
 }
 
 /// The caller judged and a connection picked: the one every frame of
-/// the relay rides.
-async fn judge_and_connect(first: DaemonId, who: Who, daemon: &Arc<Daemon>) -> Result<Picked, Refusal> {
+/// the relay rides — in the request's turn, where it has a place.
+async fn judge_and_connect(first: DaemonId, who: Who, daemon: &Arc<Daemon>, place: Option<&mut Place>) -> Result<Picked, Refusal> {
     let record = {
         let mut conn = daemon.store.acquire().await.map_err(|error| Refusal::Error(error.to_string()))?;
         let Some(standing) = Standing::of(&mut conn, who).await.map_err(|error| Refusal::Error(error.to_string()))? else {
@@ -94,7 +101,14 @@ async fn judge_and_connect(first: DaemonId, who: Who, daemon: &Arc<Daemon>) -> R
         }
         record
     };
-    daemons::pick(daemon, &record).await.map_err(|fail| Refusal::Error(fail.to_string()))
+    let picked = match place {
+        Some(place) => {
+            place.turn().await;
+            place.pick(daemon, &record).await
+        }
+        None => daemons::pick(daemon, &record).await,
+    };
+    picked.map_err(|fail| Refusal::Error(fail.to_string()))
 }
 
 /// The one answer and the finish; or the finish alone, for a request

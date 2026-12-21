@@ -14,6 +14,7 @@ use tokio::task::JoinSet;
 
 use super::agents::message::arrive;
 use super::dispatch;
+use super::relay::Relays;
 use crate::containers::Inflight;
 use crate::daemon::{Connected, Daemon};
 use crate::store::AccountId;
@@ -117,6 +118,9 @@ pub async fn client(connection: Connection, who: Who, daemon: Arc<Daemon>, held:
         None => (None, tokio::sync::watch::channel(false).1),
     };
     let mut scopes = JoinSet::new();
+    // The relayed requests this connection reads, handed on in the
+    // order they were read: see `Relays`.
+    let relays = Relays::default();
     loop {
         let received = tokio::select! {
             received = session.next() => received,
@@ -131,6 +135,7 @@ pub async fn client(connection: Connection, who: Who, daemon: Arc<Daemon>, held:
             break;
         };
         let arrival = arrive(&daemon, &who, &payload).await;
+        let relayed = relays.place(&payload).await;
         let daemon = Arc::clone(&daemon);
         let who = who.clone();
         // A tool's own scope holds the tool's run for the scope's
@@ -140,7 +145,7 @@ pub async fn client(connection: Connection, who: Who, daemon: Arc<Daemon>, held:
         let using = held.as_ref().map(|held| held.scopes.enter_use(held.touched.clone()));
         scopes.spawn(async move {
             let _using = using;
-            dispatch(scope, &payload, arrival, who, &daemon).await;
+            dispatch(scope, &payload, arrival, relayed, who, &daemon).await;
         });
     }
     drop(session);

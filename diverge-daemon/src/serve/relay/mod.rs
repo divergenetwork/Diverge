@@ -22,9 +22,11 @@
 //! through this module and not through the file it lives in.
 
 mod conduit;
+mod order;
 mod peel;
 mod serve;
 
 pub use conduit::*;
+pub use order::*;
 pub use peel::*;
 pub use serve::*;

@@ -40,6 +40,13 @@ pub async fn pick(daemon: &Arc<Daemon>, record: &Record) -> Result<Picked, Fail>
     remote.pool.pick().await.map_err(|down| Fail::Down(down.0))
 }
 
+/// The connection numbered `number` to the remote daemon of `record`,
+/// where it is still open: see [`Pool::pick_number`](crate::pool::Pool::pick_number).
+/// `None` where it has left, or the record's daemon is kept no more.
+pub async fn pick_number(daemon: &Arc<Daemon>, record: &Record, number: u64) -> Option<Picked> {
+    daemon.live.remote(record.id).await?.pool.pick_number(number).await
+}
+
 /// Begin every remote daemon a record with an address names: what the
 /// daemon does once at start.
 pub async fn start_all(daemon: &Arc<Daemon>) -> Result<(), store::Error> {

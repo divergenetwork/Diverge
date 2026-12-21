@@ -10,6 +10,8 @@ use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 use tokio::sync::{Mutex, oneshot};
 use tokio::task::JoinSet;
 
+use super::Place;
+
 /// Put `bytes` on `handle` as a request of its own, and carry the
 /// exchange between the client's scope and the remote's until the
 /// remote finishes: every response the remote sends is sent on the
@@ -28,8 +30,17 @@ use tokio::task::JoinSet;
 /// requests — is [`End::Left`]: the remote's scope is let go, which
 /// sends the remote its cancel, and the conduit ends with nothing
 /// left carrying. Nothing is sent to the client in any of these.
-pub async fn run(scope: Arc<ScopeHandle>, handle: &Handle, bytes: &[u8]) -> Result<End, SendError> {
+///
+/// `place`, the request's place in its line where it has one, is told
+/// when the request is on the connection, which lets the next in its
+/// line go, and when the remote first answers it, by which the remote
+/// has read it: see [`Relays`](super::Relays). An exchange that ends
+/// first leaves the rest to the place's drop.
+pub async fn run(scope: Arc<ScopeHandle>, handle: &Handle, bytes: &[u8], mut place: Option<&mut Place>) -> Result<End, SendError> {
     let mut remote = handle.send_request(bytes).await?;
+    if let Some(place) = place.as_deref_mut() {
+        place.sent();
+    }
     let tasks = Arc::new(Mutex::new(JoinSet::new()));
     // Resolves once the client's side is over, however it ended: its
     // sender is dropped with the task.
@@ -46,6 +57,9 @@ pub async fn run(scope: Arc<ScopeHandle>, handle: &Handle, bytes: &[u8]) -> Resu
                 let Some(frame) = frame else {
                     break;
                 };
+                if let Some(place) = place.as_deref_mut() {
+                    place.answered().await;
+                }
                 match ServerFrame::decode(&frame) {
                     Ok(ServerFrame::Response { payload, .. }) => scope.send_response(payload).await,
                     Ok(ServerFrame::ResponseFinish { .. }) => {

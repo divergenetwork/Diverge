@@ -44,7 +44,9 @@ pub mod watch;
 ///    read here — [`Addressee`] — and nothing of its content.
 /// 2. **Not one relayed on.** A message that carries a `relay` is
 ///    ordered by the daemon it is relayed to, and is given no place
-///    here.
+///    here: it is handed on in the order it was read — see
+///    [`Relays`](crate::serve::relay::Relays) — and read there in
+///    that order.
 /// 3. **An agent of this daemon's** is not yet known: the request is
 ///    kept with what it wrote, until its lookups say which agent that
 ///    is.
