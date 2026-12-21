@@ -15,7 +15,9 @@ import { DaemonId } from "../../../id.js";
  * does not parse.
  *
  * An address changed is where the next connection is dialled. A
- * connection open when it changes is left as it is.
+ * connection dialled at the one before carries what is open on it to
+ * its end, is used for something new only where there is no other,
+ * and is closed once nothing is open on it.
  */
 export const Frame = z.strictObject({
   /** The record, by its ID. */

@@ -5,7 +5,7 @@ import { json, tagged } from "../../../../../../wire/encode.js";
 import { Identity } from "../../../../../../shared/identity.js";
 import { Relay } from "../../../../../../shared/relay.js";
 
-/** Ask the daemon to stop working with a provider, by its identity: its dial stopped, a dial in refused, its connection closed, every run on it taken down as `provider_disabled`. */
+/** Ask the daemon to stop working with a provider, by its identity: its dial stopped, a dial in refused, every connection to it closed, every run on it taken down as `provider_disabled`. */
 export const Frame = z.object({
   /** The provider, by the identity its token establishes. */
   identity: Identity,

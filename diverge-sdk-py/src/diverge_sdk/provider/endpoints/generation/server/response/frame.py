@@ -16,19 +16,19 @@ __all__ = ["Stale", "StaleVariant", "Frame", "FRAME", "encode", "decode"]
 
 
 class Stale(Model):
-    """What a stale statement is answered with: the identity's
-    generation, which the one stated is less than:
+    """What a stale statement is answered with: the generation it was
+    compared with, which the one stated is less than:
     `{"generation":"1766200000000000"}`."""
 
     generation: Generation
-    """The identity's generation: the greatest any of its connections is
+    """The greatest generation any other connection of the identity is
     in."""
 
 
 class StaleVariant(Strict):
-    """The generation stated is less than the identity's. Tag `1`. Sent
-    first and alone; the finish follows it, and the provider ends the
-    connection."""
+    """The generation stated is less than that of another connection of
+    the identity. Tag `1`. Sent first and alone; the finish follows it,
+    and the provider ends the connection."""
 
     stale: Stale
 
@@ -43,8 +43,9 @@ first and alone, and the finish follows it.
 
 | the scope | means |
 |-----------|-------|
-| current, then a finish | the connection is in the generation it stated, which is the identity's; every connection of the identity in a lesser one is ended |
-| stale, then a finish | the identity's generation is greater; the provider ends the connection |"""
+| current, then a finish | the connection is in the generation it stated; every other connection of the identity in a lesser one is told to end |
+| stale, then a finish | another connection of the identity is in a greater generation; the provider ends the connection |
+| a finish alone | the connection is ending already, and nothing was judged |"""
 
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 

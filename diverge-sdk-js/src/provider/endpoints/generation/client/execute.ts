@@ -10,13 +10,14 @@ export type Kinds = "stale";
 
 /**
  * A generation that was not taken: the absence of an answer, or
- * `stale` — the generation stated is less than the identity's, which
- * `refusal` is, a `Generation`. The provider ends the connection.
+ * `stale` — the generation stated is less than that of another
+ * connection of the identity, which `refusal` is, a `Generation`. The
+ * provider ends the connection.
  */
 export const ExecuteError = base.ExecuteError;
 export type ExecuteError = base.ExecuteError<Kinds>;
 
-/** Nothing for `current`, or the refusal with the identity's generation. */
+/** Nothing for `current`, or the refusal with the generation the statement was compared with. */
 const settle: base.Settle<response.Frame, void, Kinds> = (frame) => {
   if (frame === "current") {
     return { value: undefined };
@@ -29,17 +30,17 @@ const settle: base.Settle<response.Frame, void, Kinds> = (frame) => {
  * the provider to take it: resolving is the provider's `current`.
  *
  * A stale one is an error: the `stale` `ExecuteError` is the
- * provider's `stale`. The identity has a connection in a greater
- * generation, which the error carries as its `refusal`, and the
- * provider ends this connection. A caller that still means to be
+ * provider's `stale`. Another connection of the identity is in a
+ * greater generation, which the error carries as its `refusal`, and
+ * the provider ends this connection. A caller that still means to be
  * served states a greater one on its next.
  *
  * It reads one frame and leaves, as `info` does: one request, one
  * answer, no channel, and the finish that follows the answer is never
  * read. There is no timeout: a provider that never answers is waited
  * on until the connection ends, which is `closed`. A provider that
- * finishes the scope without answering does not know the request,
- * which is `unanswered`.
+ * finishes the scope without answering does not know the request, or
+ * the connection is one it is ending: either is `unanswered`.
  */
 export function execute(handle: Handle, frame: request.Frame): Promise<void> {
   return base.execute(handle, frame, request.encode, response.decode, settle);

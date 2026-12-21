@@ -11,7 +11,9 @@ import { Relay } from "../../../../../../shared/relay.js";
  * the hash of the two identities — see `DaemonId` — and the answer
  * carries it. A record of that ID already there is answered with it
  * and left as it is, its address with it: an address is changed by an
- * edit. Nothing is dialled at the add: each use of the record dials.
+ * edit. The daemon dials the address from the moment the record is
+ * kept, and keeps connections to it open for whatever uses the
+ * record: the answer waits for none.
  */
 export const Frame = z.object({
   /** What it is, in the caller's words. Absent, none. */

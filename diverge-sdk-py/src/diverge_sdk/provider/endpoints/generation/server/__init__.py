@@ -1,7 +1,7 @@
 """The server side of a generation request: what a provider sends.
 
 `response` is the whole of it. A provider answers whether the generation
-stated is the identity's current one, and is done; it opens no
+stated is taken, and is done; it opens no
 channel."""
 
 from typing import TYPE_CHECKING

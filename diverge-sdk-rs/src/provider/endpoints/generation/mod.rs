@@ -10,7 +10,7 @@
 //! still held by connections nobody is at the other end of. A
 //! generation is how the client says so. One question, one answer:
 //! the client states a [`Generation`], the provider answers whether
-//! it is the identity's current one, and the scope finishes.
+//! it is taken, and the scope finishes.
 //!
 //! # The rules
 //!

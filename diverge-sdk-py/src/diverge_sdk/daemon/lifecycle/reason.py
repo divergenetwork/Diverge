@@ -20,12 +20,14 @@ Reason = Literal[
 says. Exactly one per unexpected end; an expected end carries none.
 Snake case on the wire.
 
-- `provider_lost`: the connection to the provider the run was deployed
-  on ended.
-- `provider_disabled`: the provider was disabled, and its connection
+- `provider_lost`: the connection the run was on ended: one of those
+  the daemon keeps to the run's provider, whether or not it has others
+  to that provider still.
+- `provider_disabled`: the provider was disabled, and every connection
+  to it closed.
+- `provider_edited`: the provider's record was edited so that it no
+  longer admits the connection the run was on, and that connection
   closed.
-- `provider_edited`: the provider's record was edited, and its
-  connection closed.
 - `daemon_stopped`: the daemon stopped.
 - `daemon_died`: the daemon ended without stopping, so the run's end was
   kept at its next start, and stamped then.

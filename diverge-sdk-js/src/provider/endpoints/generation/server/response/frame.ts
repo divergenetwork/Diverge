@@ -6,12 +6,12 @@ import { json, tagged } from "../../../../../wire/encode.js";
 import { Generation } from "../../generation.js";
 
 /**
- * What a stale statement is answered with: the identity's generation,
- * which the one stated is less than:
+ * What a stale statement is answered with: the generation it was
+ * compared with, which the one stated is less than:
  * `{"generation":"1766200000000000"}`.
  */
 export const Stale = z.object({
-  /** The identity's generation: the greatest any of its connections is in. */
+  /** The greatest generation any other connection of the identity is in. */
   generation: Generation,
 });
 export type Stale = z.infer<typeof Stale>;
@@ -23,13 +23,14 @@ export type Stale = z.infer<typeof Stale>;
  *
  * | the scope | means |
  * |-----------|-------|
- * | current, then a finish | the connection is in the generation it stated, which is the identity's; every connection of the identity in a lesser one is ended |
- * | stale, then a finish | the identity's generation is greater; the provider ends the connection |
+ * | current, then a finish | the connection is in the generation it stated; every other connection of the identity in a lesser one is told to end |
+ * | stale, then a finish | another connection of the identity is in a greater generation; the provider ends the connection |
+ * | a finish alone | the connection is ending already, and nothing was judged |
  */
 export const Frame = z.union([
   /** The generation stated is taken. Tag `0`. Carries nothing. Sent first and alone, and the finish follows it. */
   z.literal("current"),
-  /** The generation stated is less than the identity's. Tag `1`. Sent first and alone; the finish follows it, and the provider ends the connection. */
+  /** The generation stated is less than that of another connection of the identity. Tag `1`. Sent first and alone; the finish follows it, and the provider ends the connection. */
   z.strictObject({ stale: Stale }),
 ]);
 export type Frame = z.infer<typeof Frame>;

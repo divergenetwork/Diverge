@@ -4,13 +4,17 @@ import { z } from "zod";
 
 /**
  * Why a run ended without anyone asking it to, as its `undeployed`
- * says: the provider's connection ended, the provider was disabled or
- * its record edited, the daemon stopped, the daemon ended without
- * stopping and kept the run's end at its next start, the container
- * exited on its own, the run's stream failed — the `error` kept before says how —
- * or a FUSE mount of the run's lost its serve: the provider that
- * holds the mounted volume went, or the connection to the daemon the
- * volume is on went, at any hop.
+ * says: the connection the run was on ended, one of those the daemon
+ * keeps to the run's provider, whether or not it has others to that
+ * provider still; the provider was disabled, and every connection to
+ * it closed; the provider's record was edited so that it no longer
+ * admits the connection the run was on, and that connection closed;
+ * the daemon stopped; the daemon ended without stopping and kept the
+ * run's end at its next start; the container exited on its own; the
+ * run's stream failed — the `error` kept before says how; or a FUSE
+ * mount of the run's lost its serve: the connection the serve was on
+ * ended — to the provider that holds the mounted volume, or to the
+ * daemon the volume is on, at any hop.
  */
 export const Reason = z.enum(["provider_lost", "provider_disabled", "provider_edited", "daemon_stopped", "daemon_died", "exited", "failed", "mount_lost"]);
 export type Reason = z.infer<typeof Reason>;
