@@ -14,8 +14,9 @@ use crate::shared::relay::Relay;
 /// [`DaemonId::of`](crate::daemon::endpoints::daemons::DaemonId::of) —
 /// and the answer carries it. A record of that ID already there is
 /// answered with it and left as it is, its address with it: an
-/// address is changed by an edit. Nothing is dialled now: each use
-/// of the record dials.
+/// address is changed by an edit. The daemon dials the address from
+/// the moment the record is kept, and keeps connections to it open
+/// for whatever uses the record: the answer waits for none.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Frame {

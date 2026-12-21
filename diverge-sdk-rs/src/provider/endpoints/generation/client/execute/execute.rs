@@ -17,10 +17,10 @@ use crate::wire::frame;
 /// # A stale one is an error
 ///
 /// [`ExecuteError::Stale`] is the provider's
-/// [`Stale`](response::Frame::Stale): the identity has a connection
-/// in a greater generation, which the error carries, and the provider
-/// ends this connection. A caller that still means to be served
-/// states a greater one on its next.
+/// [`Stale`](response::Frame::Stale): another connection of the
+/// identity is in a greater generation, which the error carries, and
+/// the provider ends this connection. A caller that still means to be
+/// served states a greater one on its next.
 ///
 /// # It reads one frame and leaves
 ///
@@ -58,14 +58,15 @@ pub enum ExecuteError {
     /// The connection ended before an answer arrived.
     Closed,
     /// The provider finished the scope without answering: it does not
-    /// know the request.
+    /// know the request, or the connection is one it is ending.
     Unanswered,
     /// What came back was not a frame.
     Frame(frame::FrameError),
     /// The answer did not parse.
     Response(response::FrameError),
-    /// The generation stated is less than the identity's, which this
-    /// is. The provider ends the connection.
+    /// The generation stated is less than that of another connection
+    /// of the identity, which this is. The provider ends the
+    /// connection.
     Stale(Generation),
 }
 

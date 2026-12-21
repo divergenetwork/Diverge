@@ -9,11 +9,14 @@ use serde::{Deserialize, Serialize};
 #[derive(schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Reason {
-    /// The connection to the provider the run was deployed on ended.
+    /// The connection the run was on ended: one of those the daemon
+    /// keeps to the run's provider, whether or not it has others to
+    /// that provider still.
     ProviderLost,
-    /// The provider was disabled, and its connection closed.
+    /// The provider was disabled, and every connection to it closed.
     ProviderDisabled,
-    /// The provider's record was edited, and its connection closed.
+    /// The provider's record was edited so that it no longer admits
+    /// the connection the run was on, and that connection closed.
     ProviderEdited,
     /// The daemon stopped.
     DaemonStopped,
@@ -28,9 +31,10 @@ pub enum Reason {
     /// The run's stream failed; the `error` item kept before this one
     /// says how.
     Failed,
-    /// A FUSE mount of the run's lost its serve: the provider that
-    /// holds the mounted volume went, or the connection to the daemon
-    /// the volume is on went, at any hop. The container could no
-    /// longer read or write what it mounted, so the run was ended.
+    /// A FUSE mount of the run's lost its serve: the connection the
+    /// serve was on ended — to the provider that holds the mounted
+    /// volume, or to the daemon the volume is on, at any hop. The
+    /// container could no longer read or write what it mounted, so
+    /// the run was ended.
     MountLost,
 }

@@ -36,7 +36,7 @@ pub enum Daemon {
     /// Read or write how many connections the daemon keeps to one
     /// peer — a provider, or another daemon — and how much one of
     /// them carries before it counts as full. The daemon reads
-    /// these at its start and acts on none of them yet.
+    /// these at its start.
     #[command(subcommand)]
     Connections(Connections),
 }

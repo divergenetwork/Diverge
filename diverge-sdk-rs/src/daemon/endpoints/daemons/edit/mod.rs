@@ -1,9 +1,11 @@
 //! Changing a remote daemon's record: its description and its address,
 //! and nothing else. What it reaches and as whom — the remote, and our
 //! account there — is its [`DaemonId`](super::DaemonId) and never
-//! changes; reaching another daemon is a delete and an add. A
-//! connection open to it is left as it is, and the next is dialled at
-//! the address it has then.
+//! changes; reaching another daemon is a delete and an add. An
+//! address that changes is where the next connection is dialled: a
+//! connection dialled at the one before carries what is open on it to
+//! its end, is used for something new only where there is no other,
+//! and is closed once nothing is open on it.
 //!
 //! Split by who SENDS, as everywhere else. A client asks — so the
 //! question is in [`client`] — and the daemon answers, so the answer is

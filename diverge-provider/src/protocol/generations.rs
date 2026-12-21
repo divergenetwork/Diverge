@@ -19,9 +19,10 @@ use tokio::sync::{Mutex, watch};
 ///    joins once its handshake is done — [`join`](Self::join) — and
 ///    leaves when it ends — [`leave`](Self::leave). Joining ends
 ///    nothing: a connection is in no generation until it states one.
-/// 2. **An identity's generation is the greatest any of its
-///    connections is in.** Nothing else is kept: with the last
-///    connection in a generation gone, the identity has none.
+/// 2. **A statement is held to the identity's other connections**:
+///    to the greatest generation any other of them is in. Nothing
+///    else is kept: with no other connection in a generation, there
+///    is nothing to hold a statement to.
 /// 3. **A statement is judged and applied in one step** —
 ///    [`state`](Self::state), under the one lock — so of two
 ///    statements at once one is first, and the other is judged by
@@ -30,6 +31,10 @@ use tokio::sync::{Mutex, watch};
 ///    told so, with why, and whoever serves it ends it:
 ///    [`Member::ended`]. It is in no generation from the telling on,
 ///    so it counts for nothing while it winds down.
+/// 5. **Nothing is taken from a connection that is ending**: one a
+///    greater generation ended, or one answered stale, which is told
+///    to end only once its answer is written. A statement on either
+///    is [`Stated::Ended`].
 #[derive(Debug, Default)]
 pub struct Generations {
     /// Every connection being served, by its identity.
@@ -46,6 +51,8 @@ struct Entry {
     /// The generation it is in: the last it stated, where that was
     /// taken.
     generation: Option<Generation>,
+    /// Whether it stated a stale one: rule 5 of [`Generations`].
+    stale: bool,
     /// What tells it to end.
     ended: Arc<watch::Sender<Option<Ended>>>,
 }
@@ -114,12 +121,12 @@ pub enum Stated {
     /// other connection of the identity in a lesser one is told to
     /// end.
     Current,
-    /// Less than the identity's generation, which this is: the
-    /// connection is in no generation, and is the one to end once it
-    /// is answered.
+    /// Less than the generation of another connection of the
+    /// identity, which this is: the connection is in no generation,
+    /// and is the one to end once it is answered.
     Stale(Generation),
-    /// The connection was told to end already, or has left: nothing of
-    /// it is taken, and there is nobody to answer.
+    /// The connection is ending — told to end, answered stale, or
+    /// gone: nothing of it is taken, and nothing is answered.
     Ended,
 }
 
@@ -129,11 +136,11 @@ impl Generations {
     pub async fn join(&self, identity: &Identity) -> Member {
         let id = self.next.fetch_add(1, Ordering::Relaxed);
         let ended = Arc::new(watch::channel(None).0);
-        self.members.lock().await.entry(identity.clone()).or_default().push(Entry { id, generation: None, ended: Arc::clone(&ended) });
+        self.members.lock().await.entry(identity.clone()).or_default().push(Entry { id, generation: None, stale: false, ended: Arc::clone(&ended) });
         Member { identity: identity.clone(), id, ended }
     }
 
-    /// The connection of `member` states `generation`: rules 3 to 5 of
+    /// The connection of `member` states `generation`: rules 2 to 7 of
     /// the [request](diverge_sdk::provider::endpoints::generation),
     /// in one step.
     pub async fn state(&self, member: &Member, generation: Generation) -> Stated {
@@ -141,19 +148,21 @@ impl Generations {
         let Some(entries) = members.get_mut(&member.identity) else {
             return Stated::Ended;
         };
-        if !entries.iter().any(|entry| entry.id == member.id && entry.ended.borrow().is_none()) {
+        // Rule 5 of the record.
+        if !entries.iter().any(|entry| entry.id == member.id && !entry.stale && entry.ended.borrow().is_none()) {
             return Stated::Ended;
         }
-        // The identity's generation, as every other connection of it
-        // leaves it.
+        // What the statement is held to: rule 2 of the record.
         let current = entries.iter().filter(|entry| entry.id != member.id).filter_map(|entry| entry.generation.as_ref()).max();
         if let Some(current) = current
             && generation < *current
         {
             let current = current.clone();
-            // In no generation meanwhile: what it was in is let go.
+            // In no generation from here, and stating no more: what
+            // it was in is let go.
             for entry in entries.iter_mut().filter(|entry| entry.id == member.id) {
                 entry.generation = None;
+                entry.stale = true;
             }
             return Stated::Stale(current);
         }
@@ -242,6 +251,10 @@ mod tests {
         let late = generations.join(&daemon()).await;
         assert_eq!(generations.state(&new, of("6")).await, Stated::Current);
         assert_eq!(generations.state(&late, of("5")).await, Stated::Stale(of("6")));
+        assert_eq!(told(&new).await, None);
+        // Answered stale, it states nothing more: a greater one from
+        // it ends nothing.
+        assert_eq!(generations.state(&late, of("9")).await, Stated::Ended);
         assert_eq!(told(&new).await, None);
     }
 

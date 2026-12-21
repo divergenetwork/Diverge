@@ -19,7 +19,7 @@ use crate::protocol::generations::{Ended, Member, Stated};
 /// 3. **Stale is `Stale`, the finish, and the connection's end**, in
 ///    that order: the connection of `member` is told to end only once
 ///    both are written, so the client reads why.
-/// 4. **A connection ended already is not answered**: the scope
+/// 4. **A connection that is ending is not answered**: the scope
 ///    finishes with nothing before it.
 pub async fn handle(scope: ScopeHandle, stated: Stated, member: Member) {
     let answer = match stated {
