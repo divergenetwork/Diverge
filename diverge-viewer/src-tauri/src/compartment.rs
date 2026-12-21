@@ -326,7 +326,7 @@ pub struct Opened {
 
 /// Rule 1: a connection, logged in and held to the timeout.
 async fn open(handle: &Handle, compartment: Compartment, relay: Option<Relay>) -> Result<Session, String> {
-    let (answers, connection) = execute::execute(handle, &request::Frame { compartment, relay }).await.map_err(|error| error.to_string())?;
+    let (answers, connection) = execute::execute(handle, &request::Frame { compartment, relay, via: None }).await.map_err(|error| error.to_string())?;
     let mut session = Session { answers, connection, buffer: BytesMut::new(), gone: None };
     let mut buffer = BytesMut::new();
     frontend::startup_message([("client_encoding", "UTF8"), ("application_name", "diverge-viewer")], &mut buffer).map_err(|error| error.to_string())?;

@@ -215,7 +215,7 @@ async fn send(app: &AppHandle, target: &Target, relay: &Option<Relay>, head: Hea
     match target {
         Target::Tool(tool) => {
             use tools::frontend::{client::execute, client::request, server::response::Frame};
-            let request = request::Frame { tool: tool.clone(), head, relay: relay.clone() };
+            let request = request::Frame { tool: tool.clone(), head, relay: relay.clone(), via: None };
             let (stream, writer) = execute::execute(&handle, &request).await.map_err(|error| error.to_string())?;
             let said = stream.map(|item| match item {
                 Ok(Frame::Head(head)) => Said::Head(head),
