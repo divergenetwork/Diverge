@@ -14,7 +14,7 @@ use crate::shared::containers::structured_decisions::Answer;
 /// Its `key` is the decision's it answers, as the decision carried it:
 /// what ties the two, since a run a decision started takes more
 /// decisions, and the program answers them in any order. With no
-/// `key`, or one no decision of the run carried, it answers none, and
+/// `key`, or one no unanswered decision carried, it answers none, and
 /// the daemon's log keeps it as answers no decision asked for: see
 /// [`agent_log`](crate::daemon::agent_log).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
