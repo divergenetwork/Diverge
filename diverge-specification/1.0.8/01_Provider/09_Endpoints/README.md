@@ -1,5 +1,5 @@
 ---
-summary: 'A request’s payload begins with one tag byte designating the endpoint; twenty-six endpoints are defined, the tag values 24 to 29 designate none, and a request the server cannot read is answered by a bare response finish.'
+summary: 'A request’s payload begins with one tag byte designating the endpoint; twenty-seven endpoints are defined, the tag values 25 to 29 designate none, and a request the server cannot read is answered by a bare response finish.'
 files:
   source: diverge-sdk-rs/src/shared/containers/response/source.rs
 ---
@@ -35,7 +35,7 @@ endpoint's request content, in the form the endpoint defines.
 | `21` | [images.read](22_images.read/) |
 | `22` | [info](23_info/) |
 | `23` | [capacity](24_capacity/) |
-| `24` | unused |
+| `24` | [generation](25_generation/) |
 | `25` | unused |
 | `26` | unused |
 | `27` | unused |
@@ -44,7 +44,7 @@ endpoint's request content, in the form the endpoint defines.
 | `30` | [expose.url](31_expose.url/) |
 | `31` | [expose.run](32_expose.run/) |
 
-The table defines exactly twenty-six endpoints. The tag values are
+The table defines exactly twenty-seven endpoints. The tag values are
 normative as tabulated. Each endpoint has its own
 section. Every section of this layer states requirements of the
 server only: a sentence describing what the client sends states the
@@ -55,10 +55,9 @@ input the server serves, and imposes no requirement on the client.
   or content that does not conform to the endpoint's form — is
   answered by a response finish with no response preceding it. The
   scope opens and closes; the client observes an unanswered request.
-- **The unused values.** The six tag values `24`, `25`, `26`, `27`,
-  `28` and `29` designate no endpoint. A request whose payload begins
-  with one of the six is a request whose tag the server does not
-  define.
+- **The unused values.** The five tag values `25`, `26`, `27`, `28`
+  and `29` designate no endpoint. A request whose payload begins with
+  one of the five is a request whose tag the server does not define.
 - **A value is an endpoint's for good.** The tag value of an endpoint
   never changes. The addition of an endpoint changes the tag value of
   no other endpoint, and the removal of an endpoint changes the tag
