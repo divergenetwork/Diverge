@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use diverge_sdk::daemon::creator::Creator;
+use diverge_sdk::daemon::endpoints::agents::message::client::request::Account;
 use diverge_sdk::daemon::endpoints::tools::connect::client::channel_request;
 use diverge_sdk::daemon::endpoints::tools::connect::client::request;
 use diverge_sdk::daemon::endpoints::tools::connect::server::channel_response::hold;
@@ -154,7 +155,7 @@ async fn serve(scope: &Arc<ScopeHandle>, frame: request::Frame, who: Who, daemon
     // Rule 1a.
     let caller = Arc::new(match (caller, frame.agent) {
         (caller, None) => caller,
-        (Caller::Client { identity, scope, .. }, Some(agent)) => Caller::Client { identity, scope, agent: Some(agent) },
+        (Caller::Client { identity, via, scope, .. }, Some(agent)) => Caller::Client { identity, via, scope, agent: Some(agent) },
         (_, Some(_)) => {
             reply::reply(scope, &Frame::Error(reply::failure(&"only an account's connect states the agent it is held for"))).await;
             return Ok(());
@@ -200,8 +201,9 @@ async fn serve(scope: &Arc<ScopeHandle>, frame: request::Frame, who: Who, daemon
     drop(run);
     // Rule 1a: from its `Connected` on. The tool's holds are there
     // while the scope is counted in them.
-    if let Caller::Client { identity, scope: id, agent: Some(agent) } = &*caller {
-        daemon.live.holds(tool.id).await.attended.attend(identity.clone(), agent.clone(), id.clone(), scope).await;
+    if let Caller::Client { identity, via, scope: id, agent: Some(agent) } = &*caller {
+        let account = Account { identity: identity.clone(), via: via.clone() };
+        daemon.live.holds(tool.id).await.attended.attend(&account, agent.clone(), id.clone(), scope).await;
     }
     let mut tasks = JoinSet::new();
     loop {
@@ -307,8 +309,9 @@ impl Drop for Scoped {
 /// 5. **The tool's holds forgotten** where they hold nothing more.
 async fn closed(daemon: Arc<Daemon>, tool: ToolKey, caller: Arc<Caller>, template: String, counted: Guard) {
     // Rule 1.
-    if let Caller::Client { identity, scope: id, agent: Some(agent) } = &*caller {
-        daemon.live.holds(tool).await.attended.leave(identity, agent, id).await;
+    if let Caller::Client { identity, via, scope: id, agent: Some(agent) } = &*caller {
+        let account = Account { identity: identity.clone(), via: via.clone() };
+        daemon.live.holds(tool).await.attended.leave(&account, agent, id).await;
     }
     // Rule 2.
     if !matches!(*caller, Caller::Agent(_))

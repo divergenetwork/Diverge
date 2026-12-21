@@ -412,7 +412,7 @@ async fn asks(daemon: &Arc<Daemon>, image: &Image, reach: &Reach, ignore: &[Iden
         asking.push(
             async move {
                 let picked = daemons::pick(&daemon, &record).await.ok()?;
-                let frame = daemon_request::Frame { image, platforms, ignore: passed.to_vec(), relay: None };
+                let frame = daemon_request::Frame { image, platforms, ignore: passed.to_vec(), relay: None, via: None };
                 let scope = daemon_execute::execute(&picked, &frame).await.ok()?;
                 Some(Source { holder: Holder::Daemon(record.id), scope })
             }

@@ -607,6 +607,9 @@ async fn serve_remote(daemon: &Arc<Daemon>, mount: &VolumeFuseMount, id: diverge
         mode: mount.volume_mode,
         overlay_disk: mount.overlay_disk,
         relay: (!mount.route.is_empty()).then(|| Relay(mount.route.clone())),
+        // The daemon asks for itself; a daemon along the route adds
+        // whom it relays for.
+        via: None,
     };
     // Rule 3.
     let serve = daemon_serve::execute(&picked, &request).await.map_err(|error| failed(error.to_string()))?;

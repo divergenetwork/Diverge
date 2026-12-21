@@ -41,6 +41,8 @@ use crate::judge::Who;
 /// request that was not served.
 pub async fn dispatch(scope: ScopeHandle, payload: &[u8], arrival: Option<Arrival>, relayed: Option<relay::Place>, who: Who, daemon: &Arc<Daemon>) {
     let request = ClientRequest::decode(payload).unwrap_or_else(|never| match never {});
+    // Whom the client asks for: part of who asks this request.
+    let who = who.asking(relay::via(payload));
     crate::commands::record(&scope, &request, payload, &who, daemon).await;
     if let Some((relay, bytes)) = relay::peel(payload) {
         return relay::serve(scope, &request, bytes, relay, relayed, who, daemon).await;

@@ -5,6 +5,7 @@ use std::collections::HashSet;
 use diverge_sdk::daemon::creator::{Client, Creator};
 use diverge_sdk::daemon::grant::{self, Grant};
 use diverge_sdk::shared::Identity;
+use diverge_sdk::shared::via::Via;
 use sqlx::PgConnection;
 
 use super::{Container, Who};
@@ -82,11 +83,20 @@ pub struct Standing {
 }
 
 impl Standing {
+    /// Whom a client asks for: its creator's `via`; `None` for a
+    /// container, and for a client asking for itself.
+    pub fn via(&self) -> Option<Via> {
+        match &self.creator {
+            Creator::Client(client) => client.via.clone(),
+            _ => None,
+        }
+    }
+
     /// A standing that holds nothing within `attached`: an account's,
-    /// or an administrator's.
-    fn unattached(identity: Identity, grants: Vec<Grant>, admin: bool) -> Standing {
+    /// or an administrator's, asking for whom `via` states.
+    fn unattached(identity: Identity, via: Via, grants: Vec<Grant>, admin: bool) -> Standing {
         Standing {
-            creator: Creator::Client(Client { identity: identity.clone() }),
+            creator: Creator::Client(Client { identity: identity.clone(), via: (!via.0.is_empty()).then_some(via) }),
             identity: Some(identity),
             grants,
             attached: grant::Attached::default(),
@@ -106,7 +116,7 @@ impl Standing {
     /// to it read fresh.
     pub async fn of(conn: &mut PgConnection, who: Who) -> Result<Option<Standing>, store::Error> {
         match who {
-            Who::Account(id) => Ok(store::of_account(conn, id).await?.map(|(identity, grants)| Standing::unattached(identity, grants, false))),
+            Who::Account(id, via) => Ok(store::of_account(conn, id).await?.map(|(identity, grants)| Standing::unattached(identity, via, grants, false))),
             Who::Container(declared) => {
                 let mut standing = Standing {
                     identity: None,
@@ -144,7 +154,7 @@ impl Standing {
                 }
                 Ok(Some(standing))
             }
-            Who::Admin(identity) => Ok(Some(Standing::unattached(identity, Vec::new(), true))),
+            Who::Admin(identity, via) => Ok(Some(Standing::unattached(identity, via, Vec::new(), true))),
         }
     }
 

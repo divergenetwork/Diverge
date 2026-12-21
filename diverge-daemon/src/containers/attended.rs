@@ -3,13 +3,16 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Weak};
 
+use diverge_sdk::daemon::endpoints::agents::message::client::request::Account;
 use diverge_sdk::shared::Identity;
 use diverge_sdk::shared::mcp::attestation::ConnectedAgent;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 use tokio::sync::Mutex;
 
 /// The connect scopes open on one tool that stated the agent they
-/// are held for, by the account that opened each and that agent:
+/// are held for, by the account that opened each — its identity and
+/// its `via`, so the agents of two clients behind one relaying account
+/// are two — and that agent:
 /// what a message the tool sends an account's agent is put on — see
 /// [`forward`](crate::serve::agents::message::forward). One per
 /// tool, in its [`Holds`](super::Holds): a scope outlives the tool's
@@ -30,7 +33,16 @@ use tokio::sync::Mutex;
 ///    it: nothing here keeps a scope that its handler let go.
 #[derive(Debug, Default)]
 pub struct Attended {
-    held: Mutex<HashMap<(Identity, ConnectedAgent), Attending>>,
+    held: Mutex<HashMap<Key, Attending>>,
+}
+
+/// What a connect is held for: the account's identity, its `via` —
+/// absent and empty alike — and the agent.
+type Key = (Identity, Vec<Identity>, ConnectedAgent);
+
+/// The key of `account`'s `agent`.
+fn key(account: &Account, agent: &ConnectedAgent) -> Key {
+    (account.identity.clone(), account.chain().to_vec(), agent.clone())
 }
 
 /// One connect held for an agent.
@@ -50,22 +62,21 @@ impl Attended {
 
     /// The connect `scope`, of the id `id`, is held for `account`'s
     /// `agent` from now: rule 2.
-    pub async fn attend(&self, account: Identity, agent: ConnectedAgent, id: String, scope: &Arc<ScopeHandle>) {
-        self.held.lock().await.insert((account, agent), Attending { id, scope: Arc::downgrade(scope) });
+    pub async fn attend(&self, account: &Account, agent: ConnectedAgent, id: String, scope: &Arc<ScopeHandle>) {
+        self.held.lock().await.insert(key(account, &agent), Attending { id, scope: Arc::downgrade(scope) });
     }
 
     /// The connect of the id `id` is over: rule 3.
-    pub async fn leave(&self, account: &Identity, agent: &ConnectedAgent, id: &str) {
+    pub async fn leave(&self, account: &Account, agent: &ConnectedAgent, id: &str) {
         let mut held = self.held.lock().await;
-        let key = (account.clone(), agent.clone());
+        let key = key(account, agent);
         if held.get(&key).is_some_and(|attending| attending.id == id) {
             held.remove(&key);
         }
     }
 
     /// The connect held for `account`'s `agent` now, if one is open.
-    pub async fn held_for(&self, account: &Identity, agent: &ConnectedAgent) -> Option<Arc<ScopeHandle>> {
-        let key = (account.clone(), agent.clone());
-        self.held.lock().await.get(&key).and_then(|attending| attending.scope.upgrade())
+    pub async fn held_for(&self, account: &Account, agent: &ConnectedAgent) -> Option<Arc<ScopeHandle>> {
+        self.held.lock().await.get(&key(account, agent)).and_then(|attending| attending.scope.upgrade())
     }
 }

@@ -89,8 +89,8 @@ answer!(diverge_sdk::daemon::endpoints::tools::api::server::response::Frame, NoA
 pub async fn caller(daemon: &Daemon, who: &Who, standing: &Standing) -> Result<Caller, String> {
     match who {
         // Rule 1.
-        Who::Account(_) | Who::Admin(_) => match &standing.identity {
-            Some(identity) => Ok(Caller::Client { identity: identity.clone(), scope: uuid::Uuid::new_v4().to_string(), agent: None }),
+        Who::Account(..) | Who::Admin(..) => match &standing.identity {
+            Some(identity) => Ok(Caller::Client { identity: identity.clone(), via: standing.via(), scope: uuid::Uuid::new_v4().to_string(), agent: None }),
             None => Err("the requester has no identity".to_string()),
         },
         Who::Container(declared) => match declared.container {

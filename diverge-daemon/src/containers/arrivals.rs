@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 use diverge_sdk::daemon::reference;
-use diverge_sdk::shared::Identity;
+use diverge_sdk::daemon::endpoints::agents::message::client::request::Account;
 use diverge_sdk::shared::mcp::attestation::ConnectedAgent;
 use tokio::sync::{Mutex, RwLock, RwLockReadGuard, RwLockWriteGuard, watch};
 
@@ -67,8 +67,10 @@ pub enum Target {
     Connected {
         /// The tool that asks.
         tool: ToolId,
-        /// The account.
-        account: Identity,
+        /// The account, with its `via`: absent where it has none, so
+        /// one account's agent is one target however its `via` was
+        /// written.
+        account: Account,
         /// Its agent.
         agent: ConnectedAgent,
     },

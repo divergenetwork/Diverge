@@ -3,12 +3,11 @@
 use std::sync::Arc;
 
 use diverge_sdk::daemon::creator::{Client, Creator};
-use diverge_sdk::daemon::endpoints::agents::message::client::request;
+use diverge_sdk::daemon::endpoints::agents::message::client::request::{self, Account};
 use diverge_sdk::daemon::endpoints::agents::message::server::response::Frame;
 use diverge_sdk::daemon::endpoints::logs::server::response::Entry;
 use diverge_sdk::daemon::endpoints::tools::connect::server::channel_request;
 use diverge_sdk::daemon::reference;
-use diverge_sdk::shared::Identity;
 use diverge_sdk::shared::mcp::attestation::ConnectedAgent;
 use diverge_sdk::wire::decode::Decode as _;
 use diverge_sdk::wire::encode::{Encode as _, Writer};
@@ -79,7 +78,8 @@ pub fn connected(agent: &reference::Agent) -> Option<ConnectedAgent> {
 ///    own, to the channel's end. Nothing more is passed on.
 /// 8. **The sender is the tool, the receiver the account**, in the
 ///    events' graph.
-pub async fn serve(scope: &ScopeHandle, frame: request::Frame, account: Identity, arrival: Option<Arrival>, who: Who, daemon: &Arc<Daemon>) {
+pub async fn serve(scope: &ScopeHandle, frame: request::Frame, account: Account, arrival: Option<Arrival>, who: Who, daemon: &Arc<Daemon>) {
+    let account = normal(account);
     // Rules 1 and 2. A request these refuse was given no place.
     let Some(tool) = asking_tool(&who) else {
         return reply::reply(scope, &Frame::Forbidden).await;
@@ -132,7 +132,7 @@ pub async fn serve(scope: &ScopeHandle, frame: request::Frame, account: Identity
         return;
     };
     // Rule 8.
-    events::record(daemon, &sender, &Creator::Client(Client { identity: account })).await;
+    events::record(daemon, &sender, &Creator::Client(Client { identity: account.identity, via: account.via })).await;
     carry(scope, &connect, channel, id, watched).await;
 }
 
@@ -140,10 +140,16 @@ pub async fn serve(scope: &ScopeHandle, frame: request::Frame, account: Identity
 /// the order of the asking tool's requests for that agent — rule 4 of
 /// [`serve`]. `None` for one `serve` refuses before it looks for a
 /// connect: not a tool's own container, or an agent named by name.
-pub async fn arrive(daemon: &Arc<Daemon>, who: &Who, account: Identity, agent: &reference::Agent) -> Option<Arrival> {
+pub async fn arrive(daemon: &Arc<Daemon>, who: &Who, account: Account, agent: &reference::Agent) -> Option<Arrival> {
     let tool = asking_tool(who)?;
     let agent = connected(agent)?;
-    Some(daemon.live.arrivals.known(Target::Connected { tool, account, agent }).await)
+    Some(daemon.live.arrivals.known(Target::Connected { tool, account: normal(account), agent }).await)
+}
+
+/// `account` with an empty `via` taken for none: one account's agent
+/// is one agent however its `via` was written.
+fn normal(account: Account) -> Account {
+    Account { identity: account.identity, via: account.via.filter(|via| !via.0.is_empty()) }
 }
 
 /// The asking tool as a sender: its container's standing, read now.

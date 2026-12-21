@@ -375,6 +375,9 @@ async fn opening(daemon: &Arc<Daemon>, tool: &RemoteTool, agent: AgentId, cause:
         template: tool.template.clone(),
         agent: Some(named.clone()),
         relay: (!tool.remote.route.is_empty()).then(|| Relay(tool.remote.route.clone())),
+        // The daemon asks for itself; a daemon along the route adds
+        // whom it relays for.
+        via: None,
     };
     let opened = tools_connect::execute_attended(&picked, &request).await;
     drop(picked);
