@@ -2,7 +2,7 @@
 
 import type { daemon } from "@diverge/sdk";
 import { agoElement } from "./ago";
-import { type Card, Section, type SectionKind, answer, argumentsLine, commandCard, errorCard, notificationCard, serverPrefix, toolCallCard } from "./card";
+import { type Card, Section, type SectionKind, answer, argumentsLine, commandCard, errorCard, errorCount, notificationCard, serverPrefix, toolCallCard } from "./card";
 import { jsonBlock } from "./json";
 import { audioElement, contentElement, imageElement, resourceElement, textElement } from "./media";
 import { anonymous, sender } from "./sender";
@@ -98,6 +98,9 @@ type Open = { role: string; blocks: HTMLElement };
  *      titled by its path over its request, ✓ when the daemon let it
  *      through, ✕ and red when it refused.
  *    - An error is a card saying it in words, closed; opened, its JSON.
+ *      An error the log kept several times in a row says how many
+ *      after the words, `×count`; sent again as it is counted, its
+ *      card's count is set in place (`again`).
  *    - A notification — the agent loop's own word on its run — is a
  *      card naming the agent loop and its first line, closed; opened,
  *      all of it; red when fatal.
@@ -111,6 +114,8 @@ export class Fold {
   /** Rule 8: the open section. */
   private section: Section | null = null;
   private readonly calls = new Map<string, Call>();
+  /** Rule 8: each error's card, by its `logs_index`. */
+  private readonly errors = new Map<number, HTMLElement>();
   private readonly names = new Map<string, string>();
   private readonly dirty = new Set<Growing>();
   private frame: number | null = null;
@@ -180,10 +185,13 @@ export class Fold {
         // Rule 5.
         this.active(item.type === "active");
         break;
-      case "error":
+      case "error": {
         // Rule 8.
-        this.inSection("errors", item.created).add(errorCard("error", item.error), item.created);
+        const card = errorCard("error", item.error, item.count);
+        this.errors.set(item.logs_index, card);
+        this.inSection("errors", item.created).add(card, item.created);
         break;
+      }
       case "command":
         // Rule 8.
         this.inSection("commands", item.created).add(commandCard(item), item.created);
@@ -204,6 +212,15 @@ export class Fold {
         this.place(jsonBlock(item));
         this.close();
     }
+  }
+
+  /** Rule 8: an item sent again, as it now is, drawn in place; whether it could be. Only an error's count changes. */
+  again(item: Item): boolean {
+    if (item.type !== "error") return false;
+    const card = this.errors.get(item.logs_index);
+    if (!card) return false;
+    errorCount(card, item.count);
+    return true;
   }
 
   /** A line of the sheet's own, outside any message: the log ended, was refused, or failed. */

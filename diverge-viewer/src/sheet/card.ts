@@ -203,13 +203,29 @@ export function errorWords(error: unknown): string {
   return JSON.stringify(error);
 }
 
-/** An error's card: what it is in words, closed; opened, the whole of it. */
-export function errorCard(label: string, error: unknown): HTMLElement {
+/**
+ * An error's card: what it is in words, closed; opened, the whole of
+ * it. `count` is how many times in a row the log kept it, said after
+ * the words as `×count` where it is more than one (`errorCount`).
+ */
+export function errorCard(label: string, error: unknown, count = 1): HTMLElement {
   const card = callCard(label === "error" ? errorWords(error) : `${label} · ${errorWords(error)}`);
   card.card.classList.add("error");
   card.status.textContent = "!";
+  const times = document.createElement("span");
+  times.className = "count";
+  card.card.querySelector("summary")?.append(times);
   card.args.replaceChildren(jsonBlock(error));
+  errorCount(card.card, count);
   return card.card;
+}
+
+/** An error's card told how many times in a row the log kept it: `×count`, or nothing for once. */
+export function errorCount(card: HTMLElement, count: number): void {
+  const times = card.querySelector<HTMLElement>(":scope > summary > .count");
+  if (!times) return;
+  times.hidden = count <= 1;
+  times.textContent = count > 1 ? `×${count}` : "";
 }
 
 /** A notification's card: who it is from and its first line, closed; opened, the whole of it. */

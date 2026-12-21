@@ -2,7 +2,7 @@
 
 import type { daemon, shared } from "@diverge/sdk";
 import { agoElement } from "./ago";
-import { type Card, Section, type SectionKind, answer, argumentsLine, callCard, commandCard, errorCard, toolCallCard } from "./card";
+import { type Card, Section, type SectionKind, answer, argumentsLine, callCard, commandCard, errorCard, errorCount, toolCallCard } from "./card";
 import { jsonBlock } from "./json";
 import { contentElement } from "./media";
 import { caller } from "./sender";
@@ -36,7 +36,9 @@ type Open = { key: string; blocks: HTMLElement; section?: Section };
  *    (`Section`): consecutive errors within one stretch of time are
  *    one framed run, with when it began at its head, each saying the
  *    error in words, closed; opened, its JSON. It closes the open
- *    message.
+ *    message. An error the log kept several times in a row says how
+ *    many after the words, `×count`; sent again as it is counted, its
+ *    card's count is set in place (`again`).
  * 6. `active` and `inactive` draw nothing and close nothing: they only
  *    light and dim the sheet's live dot. `deployed` draws nothing; an
  *    `undeployed` with a reason — the run ended unexpectedly — is an
@@ -55,6 +57,8 @@ type Open = { key: string; blocks: HTMLElement; section?: Section };
 export class ToolFold {
   private open: Open | null = null;
   private readonly cards = new Map<number, Card>();
+  /** Rule 5: each error's card, by its `logs_index`. */
+  private readonly errors = new Map<number, HTMLElement>();
 
   constructor(
     private readonly body: HTMLElement,
@@ -107,10 +111,13 @@ export class ToolFold {
         this.join(item, item.to).append(block);
         break;
       }
-      case "error":
+      case "error": {
         // Rule 5.
-        this.section("errors", item.created).add(errorCard("error", item.error), item.created);
+        const card = errorCard("error", item.error, item.count);
+        this.errors.set(item.logs_index, card);
+        this.section("errors", item.created).add(card, item.created);
         break;
+      }
       case "command":
         // Rule 8.
         this.section("commands", item.created).add(commandCard(item), item.created);
@@ -128,6 +135,15 @@ export class ToolFold {
         if (item.reason !== undefined) this.section("errors", item.created).add(errorCard("stopped", { reason: item.reason, interrupted: item.interrupted }), item.created);
         break;
     }
+  }
+
+  /** Rule 5: an item sent again, as it now is, drawn in place; whether it could be. Only an error's count changes. */
+  again(item: Item): boolean {
+    if (item.type !== "error") return false;
+    const card = this.errors.get(item.logs_index);
+    if (!card) return false;
+    errorCount(card, item.count);
+    return true;
   }
 
   /** A line of the sheet's own, outside any message: the log ended, was refused, or failed. */

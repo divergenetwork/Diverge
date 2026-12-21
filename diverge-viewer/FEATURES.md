@@ -554,7 +554,9 @@ Older entries are loaded 25 at a time as you scroll up.
     daemon, a card each with a prompt (`>_`): grey when the daemon let
     it through, red when it refused.
   - **Errors:** on the theme's danger colours, a card each, saying the
-    error in a line; opened, the whole of it. A run that ended
+    error in a line; opened, the whole of it. The same error kept many
+    times in a row is one card, `×N` at its end, the count rising live
+    as it happens again; its time is the first. A run that ended
     unexpectedly is one too.
   - **Notifications:** the agent loop's own word on its run, in the
     theme's yellow, a card each with a bell, closed until opened, showing its

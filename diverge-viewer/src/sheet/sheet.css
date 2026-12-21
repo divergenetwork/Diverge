@@ -729,6 +729,14 @@
 }
 .sheet .call.error[open] .call-name,
 .sheet .call.notification[open] .call-name { white-space: normal; }
+/* How many times in a row the log kept the error: after its words, in the danger colour, never cut. */
+.sheet .call.error .count {
+  flex: none;
+  margin-left: auto;
+  color: var(--bad);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
 .sheet .message.section.notifications .label { color: var(--notice); }
 .sheet .call.notification {
   border-color: var(--line-notice);
