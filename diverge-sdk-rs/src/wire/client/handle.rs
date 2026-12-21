@@ -183,7 +183,7 @@ impl Handle {
     ///
     /// The payload is written as given, tag and all. This layer does
     /// not know what a request says and does not need to — see
-    /// [`ClientRequest`](crate::provider::endpoints::ClientRequest) for the thirty-two
+    /// [`ClientRequest`](crate::provider::endpoints::ClientRequest) for what
     /// it could be, and [`endpoints`](crate::provider::endpoints) for what each
     /// one means.
     ///
