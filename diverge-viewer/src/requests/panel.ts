@@ -33,15 +33,16 @@ const FLASH = 1600;
  *    the board of the tab it came in on knows it (`namesOf`), and by
  *    the start of its template's id only where that board knows no
  *    name for it. ✕ puts one aside without
- *    answering it. Under the list, each tab whose listening does not
- *    stand says why, once.
+ *    answering it. Under the list, each tab whose list of requests does
+ *    not stand says why, once.
  * 3. A request that comes in flashes the panel, and asks for the
  *    window's attention where the window is not the one in use.
  * 4. Clicking a request opens it in a sheet along the bottom: who made
  *    it and its tab, what it says, drawn as a log draws content, and a
  *    box to answer in. Enter sends; Shift+Enter breaks the line. Sent,
  *    the sheet says whether the answer was taken, and closes when it
- *    was. A request withdrawn while it is open closes its sheet, and
+ *    was. A request taken back, or answered elsewhere, while it is open
+ *    closes its sheet, and
  *    says so. A link in what it says is relative to the daemon the
  *    request came from: its body says which board that is
  *    (`data-board`, the request's tab).
@@ -188,8 +189,8 @@ export function requests(): void {
       close();
       return;
     }
-    // Not taken: someone answered first, or it was withdrawn. The sheet stays to say so.
-    note.textContent = "not delivered: the request was answered or withdrawn first";
+    // Not taken: someone answered first, or it was taken back. The sheet stays to say so.
+    note.textContent = "not taken: the request was answered or taken back first";
     send.disabled = true;
   };
   text.addEventListener("input", ready);
@@ -266,9 +267,9 @@ export function requests(): void {
     }
     said.textContent = lines.join("\n");
     said.hidden = lines.length === 0;
-    // Rule 4: the one open was withdrawn, or answered elsewhere.
+    // Rule 4: the one open was taken back, or answered elsewhere.
     if (shown !== null && !all.some((r) => r.key === shown) && !sheet.hidden && note.textContent === "") {
-      note.textContent = "this request was withdrawn";
+      note.textContent = "this request is no longer pending";
       send.disabled = true;
     }
     ready();

@@ -1,5 +1,5 @@
-// The requests made of us, on every daemon a tab shows: listened for,
-// kept while they stand, and answered.
+// The requests made of us, on every daemon a tab shows: listed and
+// followed, kept while they stand, and answered.
 
 import { daemon } from "@diverge/sdk";
 import { handle, relayed, type Route } from "../lib/wire";
@@ -20,20 +20,20 @@ export type Asked = {
   label: string;
   from: From;
   request: Block[];
-  /** Whether it takes an answer. A daemon made before requests said so says nothing of it, and every request of such a daemon takes one: said by none, it is `true`. */
+  /** Whether it takes an answer. */
   respondable: boolean;
   at: Date;
   /** An answer is on its way. */
   answering: boolean;
 };
 
-/** How a tab's listening stands: listening, or why it is not. */
+/** How a tab's list stands: followed, or why it is not. */
 export type Hearing = { kind: "listening" } | { kind: "failed"; why: string };
 
-/** How long after a listen ends the next is opened, in milliseconds: the pause the daemon's own dials take. */
+/** How long after a list ends the next is opened, in milliseconds: the pause the daemon's own dials take. */
 const AGAIN = 5000;
 
-type Listener = { label: string; route: Route; stopped: boolean; responder: { respond(id: string, response: Block[]): Promise<string>; cancel(): Promise<void> } | null };
+type Listener = { label: string; route: Route; stopped: boolean; cancel: { cancel(): Promise<void> } | null };
 
 const listeners = new Map<string, Listener>();
 const asked = new Map<string, Asked>();
@@ -52,10 +52,10 @@ const say = () => {
 /** Every request standing, newest first. */
 export const standing = (): Asked[] => [...asked.values()].sort((a, b) => b.at.getTime() - a.at.getTime());
 
-/** How each open tab's listening stands, by the tab's key. */
+/** How each open tab's list stands, by the tab's key. */
 export const heard = (): ReadonlyMap<string, Hearing> => hearing;
 
-/** Be told whenever the requests standing, or how a tab's listening stands, change; returns how to stop. */
+/** Be told whenever the requests standing, or how a tab's list stands, change; returns how to stop. */
 export function watch(changed: () => void): () => void {
   told.add(changed);
   return () => told.delete(changed);
@@ -91,68 +91,84 @@ const drop = (tab: string) => {
 };
 
 /**
- * Listen for the requests made of us on the daemon `route` reaches, for
- * the tab `tab`, named `label`.
+ * Follow the requests made of us on the daemon `route` reaches, for the
+ * tab `tab`, named `label`: its `requests list`, kept open.
  *
  * The rules:
  *
- * 1. One listen for each tab open, on the daemon it shows: Home on our
- *    own, a daemon's tab through its route. A daemon gives an account
- *    as many listens as it opens, so a tab's listen is its own
- *    whoever else listens as us there — another tab that reaches
- *    the same daemon, another viewer, the command line — and each of
- *    them is sent the same requests. Two tabs that reach one daemon
- *    as one account each show a request made of it; answered on
- *    one, it is withdrawn on the other.
- * 2. Each request heard is kept and told (`arriving`); each withdrawn
- *    is dropped, whether or not it was kept.
- * 3. A listen that ends — refused, or its connection gone — is opened
- *    again `AGAIN` later, for as long as the tab is open. What it had
- *    heard is dropped when it ends: the daemon tells it again what
- *    still stands.
- * 4. `unlisten` cancels the listen and drops what it heard.
+ * 1. One list for each tab open, on the daemon it shows: Home on our
+ *    own, a daemon's tab through its route. Every list of a party is
+ *    sent the same requests, whoever else lists as us there — another
+ *    tab that reaches the same daemon, another viewer, the command
+ *    line — so two tabs that reach one daemon as one account each show
+ *    a request made of it; answered on one, it is removed on the other.
+ * 2. Each request added is kept, and told (`arriving`) the first time;
+ *    each changed is kept as it now is; each removed is dropped.
+ * 3. A list that ends — refused, or its connection gone — is opened
+ *    again `AGAIN` later, for as long as the tab is open. What it held
+ *    is kept meanwhile, and the next list says again what still
+ *    stands: what it does not tell before its `listed` is dropped
+ *    there.
+ * 4. `unlisten` cancels the list and drops what it held.
  */
 export function listen(tab: string, label: string, route: Route): void {
   if (listeners.has(tab)) return;
-  const listener: Listener = { label, route, stopped: false, responder: null };
+  const listener: Listener = { label, route, stopped: false, cancel: null };
   listeners.set(tab, listener);
+  const list = daemon.endpoints.requests.list;
   void (async () => {
     while (!listener.stopped) {
-      let why = "the listen ended";
+      let why = "the list ended";
+      // Rule 3: the ids told again before `listed`.
+      const told = new Set<string>();
+      let listed = false;
       try {
-        const [stream, responder] = await daemon.endpoints.requests.listen.client.execute(handle, { ...relayed(route) });
-        listener.responder = responder;
+        const [stream, cancel] = await list.client.execute(handle, { ...relayed(route) });
+        listener.cancel = cancel;
         if (listener.stopped) {
-          await responder.cancel();
+          await cancel.cancel();
           return;
         }
-        hearing.set(tab, { kind: "listening" });
-        say();
         for await (const frame of stream) {
           if (listener.stopped) return;
           if (frame === "forbidden") {
-            why = "this account may not listen here";
-          } else if ("error" in frame) {
-            why = "the daemon could not open the listen";
-          } else if ("request" in frame) {
-            // Rule 2.
-            const key = `${tab} ${frame.request.id}`;
-            const request: Asked = { key, id: frame.request.id, tab, label, from: frame.request.from, request: frame.request.request as Block[], respondable: frame.request.respondable ?? true, at: new Date(), answering: false };
-            asked.set(key, request);
-            say();
-            for (const arrived of came) arrived(request);
-          } else {
-            asked.delete(`${tab} ${frame.withdrawn.id}`);
-            say();
+            why = "this account may not list requests here";
+            continue;
           }
+          if (typeof frame === "object" && "error" in frame) {
+            why = "the daemon could not list the requests";
+            continue;
+          }
+          const change = list.server.response.change(frame);
+          if (change === null) continue;
+          if (change.kind === "listed") {
+            // Rule 3.
+            listed = true;
+            for (const [key, request] of asked) if (request.tab === tab && !told.has(request.id)) asked.delete(key);
+            hearing.set(tab, { kind: "listening" });
+            say();
+            continue;
+          }
+          const key = `${tab} ${change.item.id}`;
+          if (change.kind === "removed") {
+            asked.delete(key);
+            say();
+            continue;
+          }
+          // Rule 2.
+          if (!listed) told.add(change.item.id);
+          const had = asked.get(key);
+          const request: Asked = { key, id: change.item.id, tab, label, from: change.item.from, request: change.item.request as Block[], respondable: change.item.respondable, at: new Date(change.item.created), answering: had?.answering ?? false };
+          asked.set(key, request);
+          say();
+          if (had === undefined) for (const arrived of came) arrived(request);
         }
       } catch (error) {
         why = error instanceof Error ? error.message : String(error);
       }
       if (listener.stopped) return;
       // Rule 3.
-      listener.responder = null;
-      drop(tab);
+      listener.cancel = null;
       hearing.set(tab, { kind: "failed", why });
       say();
       await new Promise((resolve) => setTimeout(resolve, AGAIN));
@@ -165,7 +181,7 @@ export function unlisten(tab: string): void {
   const listener = listeners.get(tab);
   if (!listener) return;
   listener.stopped = true;
-  void listener.responder?.cancel().catch(() => undefined);
+  void listener.cancel?.cancel().catch(() => undefined);
   listeners.delete(tab);
   hearing.delete(tab);
   named.delete(tab);
@@ -179,26 +195,34 @@ export function dismiss(key: string): void {
 }
 
 /**
- * Answer the request `key` with `text`: whether the answer was taken.
+ * Answer the request `key` with `text` (`requests respond`, on the
+ * daemon its tab shows): whether the answer was taken.
  *
  * Taken, the request is ours and is dropped. Not taken — another
- * answered first, or it was withdrawn — it is dropped all the same:
+ * answered first, or it was taken back — it is dropped all the same:
  * there is nothing left to answer. An answer that could not be put
  * leaves the request standing, and says why. A request that takes no
  * answer is given none: nothing is put, and it stands.
  */
 export async function answer(key: string, text: string): Promise<{ taken: boolean } | { failed: string }> {
   const request = asked.get(key);
-  const responder = request ? listeners.get(request.tab)?.responder : null;
-  if (!request || !responder) return { failed: "the request is no longer standing" };
+  const listener = request ? listeners.get(request.tab) : undefined;
+  if (!request || !listener) return { failed: "the request is no longer standing" };
   if (!request.respondable) return { failed: "the request takes no answer" };
   request.answering = true;
   say();
   try {
-    const delivery = await responder.respond(request.id, [{ type: "text", text }]);
-    asked.delete(key);
+    const answered = await daemon.endpoints.requests.respond.client.execute(handle, { id: request.id, response: [{ type: "text", text }], ...relayed(listener.route) });
+    if (answered === "responded" || answered === "not_found") {
+      asked.delete(key);
+      say();
+      return { taken: answered === "responded" };
+    }
+    request.answering = false;
     say();
-    return { taken: delivery === "delivered" };
+    if (answered === "not_respondable") return { failed: "the request takes no answer" };
+    if (answered === "forbidden") return { failed: "this account may not answer here" };
+    return { failed: "the daemon could not take the answer" };
   } catch (error) {
     request.answering = false;
     say();

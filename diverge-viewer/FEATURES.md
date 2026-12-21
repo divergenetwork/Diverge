@@ -327,11 +327,11 @@ The keys are not printed.
   subject, an agent by its name, and a tool by its image's name, as
   the board of the tab it came in on knows it. A tool that board has no
   name for is shown by the start of its template's id.
-- Each open tab listens on the daemon it shows: Home on your own, a
-  daemon's tab on that daemon. Closing a tab stops its listening.
-- A daemon gives an account as many listens as it opens, so every
-  tab hears, whoever else is listening as you: another tab, another
-  viewer, the command line. Each of them is shown the same requests.
+- Each open tab keeps the list of requests made of you on the daemon
+  it shows: Home on your own, a daemon's tab on that daemon. Closing a
+  tab stops its list. A list that drops is opened again by itself.
+- Every list of yours is shown the same requests, whoever else lists
+  as you: another tab, another viewer, the command line.
   If two tabs reach the same daemon as the same account, a request
   made of you is listed once for each; answer it on one and it
   leaves the other.
