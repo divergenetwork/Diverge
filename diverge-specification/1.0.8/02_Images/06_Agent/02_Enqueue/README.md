@@ -95,6 +95,11 @@ whose member `type` is exactly `chat` or exactly
   answer.** The proxy treats the request as it treats a `409`: no
   message is delivered, the proxy keeps the item, and it starts the
   next loop.
+- **The loop ends first.** Where the stream of the loop ends while a
+  `POST /enqueue` to it is unanswered, the proxy abandons the request
+  and treats it as it treats a `409`. The program need not answer a
+  request it holds once its loop has ended. The proxy reads no answer
+  that the program sends after the end of the stream.
 - **All or none.** A `POST /enqueue` is accepted whole or refused
   whole. The program does not accept some of its messages and refuse
   others.

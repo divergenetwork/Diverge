@@ -59,6 +59,9 @@ says in reply is the main stream of the scope, as
 - **A call the program holds.** The program may answer an
   `/enqueue` once it can take what it carries, and not at once. While
   a call is unanswered, the server sends the program nothing further.
+  Where the run's response body ends while an `/enqueue` is
+  unanswered, the server abandons the call, returns what it carried to
+  the front of the queue, and starts the next run on it.
 - **A client that sends at once.** A client may open an enqueue
   channel before the channel before it is answered. The order in
   which the program is handed the requests is the order of their
