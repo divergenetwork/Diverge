@@ -26,7 +26,7 @@ use tokio::task::JoinSet;
 use super::{reaches, resolve};
 use crate::containers::lifecycle::{Answer, Ask, End};
 use crate::containers::{self, AskError, Guard, StartError, ToolKey, ToolRun, tool_log};
-use crate::daemon::Daemon;
+use crate::daemon::{Daemon, Kind};
 use crate::judge::{self, Standing, Who};
 use crate::serve::reply;
 use crate::store;
@@ -211,6 +211,11 @@ async fn serve(scope: &Arc<ScopeHandle>, frame: request::Frame, who: Who, daemon
         _ => String::new(),
     };
     let attendance = daemon.live.holds(tool.id).await.attended.attend(&identity, &agent, id, scope).await;
+    // The agent is connected to the tool from now: every list of the
+    // agents accounts hold is told, where it was not before.
+    if attendance.first {
+        daemon.live.changed(Kind::AccountsAgents);
+    }
     let mut end = attendance.end;
     let mut tasks = JoinSet::new();
     loop {
@@ -323,7 +328,11 @@ impl Drop for Scoped {
 async fn closed(daemon: Arc<Daemon>, tool: ToolKey, caller: Arc<Caller>, template: String, counted: Guard) {
     // Rule 1.
     if let Caller::Client { identity, scope: id, agent: Some(agent) } = &*caller {
-        daemon.live.holds(tool).await.attended.leave(identity, agent, id).await;
+        // The agent connected to the tool no more, where this was the
+        // last: every list of the agents accounts hold is told.
+        if daemon.live.holds(tool).await.attended.leave(identity, agent, id).await {
+            daemon.live.changed(Kind::AccountsAgents);
+        }
     }
     // Rule 2.
     if !matches!(*caller, Caller::Agent(_))

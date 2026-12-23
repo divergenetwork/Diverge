@@ -302,7 +302,7 @@ async fn attempt(daemon: &Arc<Daemon>, pair: &Pair) -> Result<Option<chrono::Dat
     };
     let request = get::client::request::Frame { account: None, agent: agent.clone(), relay: relay.clone() };
     let held = match get::client::execute::execute(&picked, &request).await.map_err(|error| error.to_string())? {
-        get::server::response::Frame::Found(held) => held.tools,
+        get::server::response::Frame::Found(held) => held.tools.into_keys().collect::<Vec<String>>(),
         get::server::response::Frame::NotFound => return Err("the daemon lost the agent as it was made".to_string()),
         get::server::response::Frame::Forbidden => return Err("the daemon does not allow this daemon to read the agent".to_string()),
         get::server::response::Frame::Error(error) => return Err(format!("the daemon could not read the agent: {}", error.0)),

@@ -3,7 +3,7 @@
 
 use chrono::{DateTime, Utc};
 use diverge_sdk::daemon::creator::Creator;
-use diverge_sdk::daemon::endpoints::accounts::agents::list::server::response::Agent;
+use diverge_sdk::daemon::endpoints::accounts::agents::list::server::response::{Agent, Attached};
 use diverge_sdk::shared::Identity;
 use diverge_sdk::shared::mcp::attestation::AccountAgent;
 use sqlx::types::Json;
@@ -34,12 +34,13 @@ pub struct Held {
 }
 
 impl Held {
-    /// As a list reports it.
-    pub fn report(&self) -> Agent {
+    /// As a list reports it, `connected` saying of each tool attached
+    /// whether a connect for the agent is open on it.
+    pub fn report(&self, connected: impl Fn(ToolId) -> bool) -> Agent {
         Agent {
             identity: self.holder.clone(),
             agent: self.agent.clone(),
-            tools: self.tools.iter().map(|(_, template)| template.clone()).collect(),
+            tools: self.tools.iter().map(|(tool, template)| (template.clone(), Attached { connected: connected(*tool) })).collect(),
             expires: self.expires,
             tags: self.tags.clone(),
             created: self.created,
@@ -226,4 +227,16 @@ pub async fn expired(conn: &mut PgConnection, now: DateTime<Utc>) -> Result<Vec<
 pub async fn next_expiry(conn: &mut PgConnection) -> Result<Option<DateTime<Utc>>, Error> {
     let row = sqlx::query("SELECT min(expires) AS next FROM diverge.accounts_agents").fetch_one(&mut *conn).await?;
     Ok(row.try_get("next")?)
+}
+
+/// Which of `held`'s tools a connect for the agent is open on now:
+/// what [`Held::report`] is given.
+pub async fn connected(daemon: &crate::daemon::Daemon, held: &Held) -> std::collections::HashSet<ToolId> {
+    let mut open = std::collections::HashSet::new();
+    for (tool, _) in &held.tools {
+        if daemon.live.tool_connected_for(*tool, &held.holder, &held.agent).await {
+            open.insert(*tool);
+        }
+    }
+    open
 }

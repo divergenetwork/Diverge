@@ -83,7 +83,8 @@ impl Source for Listed<'_> {
                 if !reached || !test(self.filter, &one) {
                     continue;
                 }
-                listed.push(((one.holder.clone(), one.agent.clone()), one.report()));
+                let open = accounts_agents::connected(self.daemon, &one).await;
+                listed.push(((one.holder.clone(), one.agent.clone()), one.report(|tool| open.contains(&tool))));
             }
             Ok(listed)
         }

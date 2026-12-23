@@ -37,5 +37,6 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
     let Some(held) = accounts_agents::find(&mut tx, &holder, &frame.agent, false).await? else {
         return Ok(Frame::NotFound);
     };
-    Ok(Frame::Found(held.report()))
+    let open = accounts_agents::connected(daemon, &held).await;
+    Ok(Frame::Found(held.report(|tool| open.contains(&tool))))
 }

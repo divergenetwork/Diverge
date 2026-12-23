@@ -845,6 +845,17 @@ impl Live {
         Arc::clone(self.holds.lock().await.entry(key).or_default())
     }
 
+    /// Whether one or more connects for `account`'s `agent` is open on
+    /// the tool now, read without making the tool an entry: one with
+    /// none has no connect open.
+    pub async fn tool_connected_for(&self, key: ToolKey, account: &diverge_sdk::shared::Identity, agent: &diverge_sdk::shared::mcp::attestation::AccountAgent) -> bool {
+        let holds = self.holds.lock().await.get(&key).cloned();
+        match holds {
+            Some(holds) => holds.attended.open(account, agent).await,
+            None => false,
+        }
+    }
+
     /// One agent the tool is served to — in setup past its
     /// registration, with a message on its way, or active — holds it
     /// from now on, until the guard is dropped: counted in under the lock the entry

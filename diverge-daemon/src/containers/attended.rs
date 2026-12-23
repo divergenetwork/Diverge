@@ -37,6 +37,12 @@ use super::Inflight;
 ///    account's agent holds the tool now.
 /// 6. **Held weakly.** The scope is its handler's, and is finished by
 ///    it: nothing here keeps a scope that its handler let go.
+/// 7. **Whether one is open.** An account's agent is connected to the
+///    tool while one or more of its connects is here:
+///    [`open`](Attended::open). [`attend`](Attended::attend) says
+///    whether it opened the first, and [`leave`](Attended::leave)
+///    whether it closed the last, so whoever keeps a list of it is
+///    told only when that changes.
 #[derive(Debug, Default)]
 pub struct Attended {
     held: Mutex<HashMap<Key, Vec<Attending>>>,
@@ -65,6 +71,9 @@ pub struct Attendance {
     pub end: watch::Receiver<bool>,
     /// Where each hold on the connect is counted while it holds: rule 5.
     pub holds: Arc<Inflight>,
+    /// Whether this is the first connect open for the account's agent:
+    /// rule 7.
+    pub first: bool,
 }
 
 impl Attended {
@@ -79,20 +88,35 @@ impl Attended {
         let (end, ended) = watch::channel(false);
         let holds = Arc::new(Inflight::new());
         let entry = Attending { id, scope: Arc::downgrade(scope), end, holds: Arc::clone(&holds) };
-        self.held.lock().await.entry((account.clone(), agent.clone())).or_default().push(entry);
-        Attendance { end: ended, holds }
+        let mut held = self.held.lock().await;
+        let entries = held.entry((account.clone(), agent.clone())).or_default();
+        let first = entries.is_empty();
+        entries.push(entry);
+        Attendance { end: ended, holds, first }
     }
 
-    /// The connect of the id `id` is over: rule 3.
-    pub async fn leave(&self, account: &Identity, agent: &AccountAgent, id: &str) {
+    /// The connect of the id `id` is over: rule 3. Whether it was the
+    /// last open for the account's agent: rule 7.
+    pub async fn leave(&self, account: &Identity, agent: &AccountAgent, id: &str) -> bool {
         let mut held = self.held.lock().await;
         let key = (account.clone(), agent.clone());
-        if let Some(entries) = held.get_mut(&key) {
-            entries.retain(|attending| attending.id != id);
-            if entries.is_empty() {
-                held.remove(&key);
-            }
+        let Some(entries) = held.get_mut(&key) else {
+            return false;
+        };
+        let before = entries.len();
+        entries.retain(|attending| attending.id != id);
+        let left = entries.len() < before;
+        if entries.is_empty() {
+            held.remove(&key);
+            return left;
         }
+        false
+    }
+
+    /// Whether one or more connects for `account`'s `agent` is open:
+    /// rule 7.
+    pub async fn open(&self, account: &Identity, agent: &AccountAgent) -> bool {
+        self.held.lock().await.get(&(account.clone(), agent.clone())).is_some_and(|entries| !entries.is_empty())
     }
 
     /// The connect for `account`'s `agent` a message is put on now, if
