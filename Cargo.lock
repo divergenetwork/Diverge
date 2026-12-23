@@ -1160,12 +1160,45 @@ dependencies = [
 ]
 
 [[package]]
+name = "diverge-civilization"
+version = "1.0.9"
+dependencies = [
+ "arc-swap",
+ "axum",
+ "bytes",
+ "chrono",
+ "diverge-sdk",
+ "fallible-iterator",
+ "futures-util",
+ "hex",
+ "percent-encoding",
+ "postgres-protocol",
+ "rand 0.10.4",
+ "rmcp",
+ "rustls",
+ "rustls-pki-types",
+ "serde",
+ "serde_json",
+ "serde_path_to_error",
+ "serde_yaml_ng",
+ "sha2 0.11.1",
+ "socket2",
+ "sqlx",
+ "tokio",
+ "tokio-rustls",
+ "tokio-tungstenite 0.30.0",
+ "url",
+ "uuid",
+ "webpki-roots 1.0.12",
+]
+
+[[package]]
 name = "diverge-cli"
 version = "1.0.9"
 dependencies = [
  "bytes",
  "clap",
- "diverge-daemon",
+ "diverge-civilization",
  "diverge-provider",
  "diverge-sdk",
  "flate2",
@@ -1203,39 +1236,6 @@ dependencies = [
  "rmcp",
  "serde_json",
  "tokio",
-]
-
-[[package]]
-name = "diverge-daemon"
-version = "1.0.9"
-dependencies = [
- "arc-swap",
- "axum",
- "bytes",
- "chrono",
- "diverge-sdk",
- "fallible-iterator",
- "futures-util",
- "hex",
- "percent-encoding",
- "postgres-protocol",
- "rand 0.10.4",
- "rmcp",
- "rustls",
- "rustls-pki-types",
- "serde",
- "serde_json",
- "serde_path_to_error",
- "serde_yaml_ng",
- "sha2 0.11.1",
- "socket2",
- "sqlx",
- "tokio",
- "tokio-rustls",
- "tokio-tungstenite 0.30.0",
- "url",
- "uuid",
- "webpki-roots 1.0.12",
 ]
 
 [[package]]
