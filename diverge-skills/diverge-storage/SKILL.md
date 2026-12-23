@@ -1,6 +1,6 @@
 ---
 name: diverge-storage
-description: Storage in Diverge through the `diverge` CLI — volumes (`diverge run volumes create|get|list|edit|delete|stat|tag|untag|filetree|download|upload|transfer`; modes persistent/ephemeral/read_only, sizes in bytes and the provider's 4 MiB floor, stored vs fixed volumes, mounting a volume into an agent or tool as a volume mount or a FUSE mount, what the provider's volume capabilities mean, `held` and `in_use` answers), and postgres (`diverge run postgres get|list` and `diverge run postgres compartments list|get|tag|untag|create|connect|delete`; the one Postgres server the daemon serves, each compartment a database of its own on it, the three compartments every container reaches, one per scope `instance`, `template` or `image`, the owner `admin` and the roles a program makes in a compartment and grants rights to, computing a role's real name with `role_name`, which of them are shared, how each is removed, listing open container connections). Load it when you create or resize a volume, put files into or take files out of a volume, mount storage into a container, debug a start error about a volume, or need to know where a container's database is.
+description: Storage in Diverge through the `diverge` CLI — volumes (`diverge run volumes create|get|list|edit|delete|stat|tag|untag|filetree|download|upload|transfer`; modes persistent/ephemeral/read_only, sizes in bytes and the provider's 4 MiB floor, stored vs fixed volumes, mounting a volume into an agent or tool as a volume mount or a FUSE mount, what the provider's volume capabilities mean, `held` and `in_use` answers), and postgres (`diverge run postgres get|list` and `diverge run postgres compartments list|get|tag|untag|create|connect|delete`; the one Postgres server the civilization serves, each compartment a database of its own on it, the three compartments every container reaches, one per scope `instance`, `template` or `image`, the owner `admin` and the roles a program makes in a compartment and grants rights to, computing a role's real name with `role_name`, which of them are shared, how each is removed, listing open container connections). Load it when you create or resize a volume, put files into or take files out of a volume, mount storage into a container, debug a start error about a volume, or need to know where a container's database is.
 ---
 
 # Diverge storage: volumes, postgres
@@ -9,14 +9,14 @@ Two kinds of state outlive a container:
 
 - A **volume** is a directory a *provider* keeps on its disk, mounted into containers. It belongs to
   the provider, is named by `{provider, name}`, and outlives every container and connection.
-- **Postgres** is the one Postgres server the *daemon* serves into its containers. Each container
+- **Postgres** is the one Postgres server the *civilization* serves into its containers. Each container
   reaches three compartments on it with no credential: its own, its template's and its image's. Each
   compartment is a database of its own.
 
 Every command is `diverge run <family> <leaf> [BODY]`, the body one JSON object. `request-schema` and
 `response-schema` beneath any leaf print the exact shapes and dial nothing. Global flags
-(`--daemon`, `--account`, `--jq`, `--timeout`) go right after `run`. Every body also accepts `relay`
-(see `diverge-daemons`). Every leaf can answer `"forbidden"` (no grant; see `diverge-access`) and
+(`--civilization`, `--account`, `--jq`, `--timeout`) go right after `run`. Every body also accepts `relay`
+(see `diverge-civilizations`). Every leaf can answer `"forbidden"` (no grant; see `diverge-access`) and
 `{"error":…}`.
 
 Two shapes recur:
@@ -26,7 +26,7 @@ Two shapes recur:
 {"provider": {"issuer": "https://identity.diverge.network", "subject": "ronald.provider"}, "name": "data"}  // a volume reference
 ```
 
-Get a provider's identity from `diverge run providers list` (see `diverge-daemons`). Paths inside a
+Get a provider's identity from `diverge run providers list` (see `diverge-civilizations`). Paths inside a
 volume or a container are **arrays of components** (`["site","index.html"]`), never strings; no
 component is empty, `.` or `..`, or holds `/`.
 
@@ -64,7 +64,7 @@ filesystem's journal. A too-small size comes back as `{"error":…}`.
 
 **At rest, or held.** A volume is read, written, walked, resized and deleted only *at rest*. While a
 running container has it, or while a download, upload, transfer or FUSE serve is on it, those requests
-answer `"held"`: wait and ask again. Agents are stopped after the daemon's `idle_seconds` (default 10) of
+answer `"held"`: wait and ask again. Agents are stopped after the civilization's `idle_seconds` (default 10) of
 disuse, so a volume an idle agent mounted frees itself shortly.
 
 ## Create
@@ -160,7 +160,7 @@ diverge run volumes delete '{"volume":{"provider":{…},"name":"data"}}'
 ```
 
 Irreversible: the content is gone. Answers: `"deleted"`, `"not_found"`, `"in_use"`, `"forbidden"`,
-`{"error":…}`. **`in_use`** means some agent or tool of the daemon's names the volume in its mounts —
+`{"error":…}`. **`in_use`** means some agent or tool of the civilization's names the volume in its mounts —
 whether or not it is running — or an agent template or tool template names it, whether or not anything
 was made from that template, or a download, upload, transfer or FUSE serve is on it now. Find the mounters with
 `volumes get` (`agents`, `tools`), take the volume out of an agent's own mounts (an edit of the agent)
@@ -168,7 +168,7 @@ or delete the agent, and ask again. A template's mounts cannot be edited: a volu
 only by deleting the template (`volumes get` does not list templates; look in the template lists). A
 tool's mounts are its tool template's: a volume a tool names is freed only by deleting that tool template,
 which is possible once no agent has a tool of it. A tool template that an agent's image declared stays on
-the daemon until you delete it, and holds its volumes until then. To get space back and keep the name,
+the civilization until you delete it, and holds its volumes until then. To get space back and keep the name,
 delete and create. Grant: `delete`.
 
 ## Tag, untag
@@ -178,7 +178,7 @@ diverge run volumes tag   '{"volume":{…},"tags":["prod","team-a"]}'     # "tag
 diverge run volumes untag '{"volume":{…},"tags":["team-a"]}'            # "untagged"
 ```
 
-Tags are the daemon's, kept beside the provider's listing and dropped when the provider stops listing
+Tags are the civilization's, kept beside the provider's listing and dropped when the provider stops listing
 the volume. Tagging a tag already there, or removing one not there, is not a failure. Tags are what
 grants narrow by (`within`), so tag volumes you want to delegate. Answers also include `"not_found"`.
 Grant: the tagging shape, `{"volumes":{"actions":["tag","untag"],"within":"any","tags":"any"}}`.
@@ -252,7 +252,7 @@ declares is asked no grant. Two ways:
 
    On a template the two are one member: `"provider":{"identity":{…},"volume_mounts":[…]}`.
 
-2. **FUSE mount** — a file or a directory of *any* provider's volume, served live across the daemon:
+2. **FUSE mount** — a file or a directory of *any* provider's volume, served live across the civilization:
 
    ```json
    {"template":"<id>","name":"worker",
@@ -265,8 +265,8 @@ declares is asked no grant. Two ways:
 Key rules: `volume_mode` must equal the volume's actual mode or the start fails; `overlay_disk` is
 required for an `ephemeral` FUSE mount and forbidden otherwise; no mount path may be the root or lie
 inside another mount; a persistent volume cannot be FUSE-served while a container mounts it or
-another serve holds it; a FUSE mount with `"daemon":"<record id>"` reaches a volume on another daemon,
-over one of the connections this daemon keeps to that daemon,
+another serve holds it; a FUSE mount with `"civilization":"<record id>"` reaches a volume on another civilization,
+over one of the connections this civilization keeps to that civilization,
 judged here only by `relay` over that record; a FUSE mount whose serve is lost ends the run
 (`mount_lost`). Full rules, the capability flags and every start error are in
 [references/mounting.md](references/mounting.md). The agent create and edit commands are in
@@ -276,15 +276,15 @@ judged here only by `relay` over that record; a FUSE mount whose serve is lost e
 
 # Postgres
 
-The daemon serves exactly **one** Postgres server into its containers, and keeps its own records on
-it too. Which server is the daemon's `postgres` setting (`diverge daemon postgres get`: `local`, a
-Postgres the daemon runs beside itself, the default; or `remote`, one it dials), read at start.
+The civilization serves exactly **one** Postgres server into its containers, and keeps its own records on
+it too. Which server is the civilization's `postgres` setting (`diverge civilization postgres get`: `local`, a
+Postgres the civilization runs beside itself, the default; or `remote`, one it dials), read at start.
 Nothing on the wire changes it; see `diverge-config`.
 
 What a container sees: its own proxy listens for Postgres on three loopback ports, one per **scope**,
 **no password**. The **port** the driver dials picks the scope: `81` is `instance`, `82` is
 `template`, `83` is `image`. The **user** picks the role (see Roles below): `admin` is the owner.
-The URL has no path; a database name the driver sends anyway is read by no one. The daemon
+The URL has no path; a database name the driver sends anyway is read by no one. The civilization
 authenticates toward the real database for it.
 
 ```
@@ -293,9 +293,9 @@ postgres://admin@127.0.0.1:82?sslmode=disable
 postgres://admin@127.0.0.1:83?sslmode=disable
 ```
 
-Each scope reaches one **compartment**: a Postgres database on the daemon's server, its owner role,
+Each scope reaches one **compartment**: a Postgres database on the civilization's server, its owner role,
 and any roles of its own the program makes. The database and the owner role share the compartment's
-name, `d` and 25 base-36 characters, which the daemon and the program both compute from the
+name, `d` and 25 base-36 characters, which the civilization and the program both compute from the
 compartment (see Roles below).
 
 - The owner owns its database, every schema and every object in it, including the `public` schema.
@@ -436,7 +436,7 @@ A compartment is named by one JSON object, its one member saying which of the th
 | `{"template":{"kind":"agent"\|"tool","template":"<id>"}}` | a template's: an agent template's or a tool template's |
 | `{"image":{"digest":"sha256:…"}}` | an image's |
 
-The daemon always answers an agent by template and index, a tool's owning agent included. A list filter and a grant's
+The civilization always answers an agent by template and index, a tool's owning agent included. A list filter and a grant's
 `within` match that form only.
 
 ```bash
@@ -542,15 +542,15 @@ has no tags, so a grant that reaches by tag alone allows no `create`.
 | `postgres` | — | bare array: `get`, `list` | — |
 | `postgres_compartments` | — | `get`, `list`, `delete`, `create`, `connect` | `tag`, `untag` |
 
-`mount` (volumes) is not a command: it is what naming a volume in a mount takes. `fuse_serve` (volumes) is what **another daemon's account** holds here
+`mount` (volumes) is not a command: it is what naming a volume in a mount takes. `fuse_serve` (volumes) is what **another civilization's account** holds here
 so that its containers can FUSE-mount the volume; `diverge run volumes fuse-serve` exists only for its
 schemas, and the CLI refuses to put the request. Admins hold everything. Shapes, `within` and diagnosing
 `forbidden` are in `diverge-access`.
 
 ## Not verified
 
-- No request was run live while writing this (the daemon was down); answers are from the SDK's
-  response types, the daemon's handlers and the CLI's `response-schema`.
+- No request was run live while writing this (the civilization was down); answers are from the SDK's
+  response types, the civilization's handlers and the CLI's `response-schema`.
 - The largest size a volume may have (a resize refuses sizes whose 4 KiB block count exceeds 32
   bits, about 16 TiB; whether create applies the same bound was not traced).
 

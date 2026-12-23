@@ -8,7 +8,7 @@ description: Container images in Diverge — what an image reference is (`{diges
 An image is an OCI container image whose program speaks Diverge's inside-container contract: an agent
 loop (it takes messages and answers them) or a tool (an MCP server). Diverge never names an image by
 tag. A template names it by **manifest digest**, plus a list of **references** that say where the bytes
-may be fetched. The daemon keeps no record of images; it reaches one through a provider or a remote daemon
+may be fetched. The civilization keeps no record of images; it reaches one through a provider or a remote civilization
 that can supply it.
 
 This skill covers: the image reference, where a provider finds an image, building one into the
@@ -44,7 +44,7 @@ Every place that names an image (an agent template, a tool template, an agent im
 A run names no platform. The provider runs the platform of the image that it can run
 (`capabilities.containers.platforms`), and refuses an image that has none of them.
 
-Before the daemon asks a provider to run a container, it checks the provider's capabilities
+Before the civilization asks a provider to run a container, it checks the provider's capabilities
 (`images.registries`, visible inside a connected record's `status` in `diverge run providers list`,
 under its `info`'s `capabilities`). A provider passes when
 **some reference of the image names a registry that provider lists**. The default provider lists
@@ -53,21 +53,21 @@ under its `info`'s `capabilities`). A provider passes when
 - An image with **no references** fails this test ("the image names no registry").
 - An image whose references name only unlisted registries fails it ("the provider pulls from no
   registry the image's references name").
-- When no connected provider passes, the daemon falls back to asking whether a provider's Store or a
-  remote daemon holds the image. An image built with `diverge run images build` is in the Store and is
+- When no connected provider passes, the civilization falls back to asking whether a provider's Store or a
+  remote civilization holds the image. An image built with `diverge run images build` is in the Store and is
   found this way.
 
 So an image is named one of two ways: by its digest alone, when it was built into the Store with
 `diverge run images build`; or by its digest plus a reference naming a listed registry that really
 serves it. An image that exists only in a provider's local cache, built or loaded behind the provider's
-back, is not an image the daemon can read: `images read` does not hold it, so it has no readable
+back, is not an image the civilization can read: `images read` does not hold it, so it has no readable
 `DIVERGE.md`, and an agent or tool cannot be created from it.
 
 ## Where a provider gets an image
 
 For a run, the provider looks in this order and takes the first that has the digest:
 
-1. **The caller's Store.** A digest the calling daemon owns in the provider's image Store (one built
+1. **The caller's Store.** A digest the calling civilization owns in the provider's image Store (one built
    or pushed on that provider through the provider protocol). Answered as source `store`.
 2. **The provider's podman cache, then a listed registry.** If podman already holds an image with
    that digest under a name that does **not** start with `127.0.0.1:`, it is run as it is with nothing
@@ -75,17 +75,17 @@ For a run, the provider looks in this order and takes the first that has the dig
    at once (`<registry>/<name>@<digest>`, anonymously: the provider holds no registry credential) and the
    first that serves it is pulled. References naming unlisted registries are ignored. Answered as
    source `{"registry":{"reference":"…"}}`.
-3. **The caller.** The provider asks the daemon whether it holds the image; the daemon may supply it
-   from another provider's Store or a remote daemon over OCI channels, and must then pass a nonce
+3. **The caller.** The provider asks the civilization whether it holds the image; the civilization may supply it
+   from another provider's Store or a remote civilization over OCI channels, and must then pass a nonce
    proof. Answered as source `client`; a failed proof fails the run.
 4. Otherwise the image cannot be supplied and the start fails.
 
-A registry is preferred to the caller, and the caller's Store to both. The provider tells the daemon
+A registry is preferred to the caller, and the caller's Store to both. The provider tells the civilization
 which source answered; no CLI answer reports it, so read it off the order above.
 
 ## Building an image
 
-`diverge run images build` builds an image from a Containerfile on a provider, into the daemon's Store
+`diverge run images build` builds an image from a Containerfile on a provider, into the civilization's Store
 there. This is the only way to build one: the provider's container runtime is the provider's own, and
 an image put into it by any other means is not in the Store.
 
@@ -154,8 +154,8 @@ Otherwise create a volume and upload the source to it (`diverge-files`).
 
 - **A Containerfile sees only its context.** One that copies from several folders needs a context that
   holds them all, such as the root of a workspace whose crates it copies.
-- **The Store is the daemon's.** An image built here runs for this daemon on that provider with nothing
-  pulled. Another daemon does not see it.
+- **The Store is the civilization's.** An image built here runs for this civilization on that provider with nothing
+  pulled. Another civilization does not see it.
 - **Rebuild images whenever the inside-container contract changes** (the SDK's
   `container_proxy::inside`, the container proxy, or the loop crate). An image built against an older
   contract deploys but misbehaves against the current proxy (refused enqueues, a channel that finishes
@@ -164,7 +164,7 @@ Otherwise create a volume and upload the source to it (`diverge-files`).
 - **A tool's MCP server must name itself.** A tool whose server gives no `serverInfo.name` does not start
   (see "A tool's MCP server must name itself" below).
 
-Then use the digest in a template (see `diverge-agents` / `diverge-tools`). An image the daemon holds in
+Then use the digest in a template (see `diverge-agents` / `diverge-tools`). An image the civilization holds in
 a Store is found by its digest, so it needs no `references`:
 
 ```json
@@ -174,7 +174,7 @@ a Store is found by its digest, so it needs no `references`:
  "arguments":{"python":"[{\"type\":\"assistant_text_content\",\"text\":\"hello\"}]"}}
 ```
 
-## Listing the daemon's Stores: `diverge run images list`
+## Listing the civilization's Stores: `diverge run images list`
 
 ```bash
 diverge run images list                                    # every image the grant reaches, then "listed"
@@ -193,11 +193,11 @@ diverge run images list --watch                            # stays open: added /
   "manifest_platforms":[…],"platforms":[…],"references"?:[…]}}`, then `"listed"`. With `--watch`,
   `{"changed":…}` (a platform added, a reference recorded) and `{"removed":…}`
   follow as they happen. Other answers: `"forbidden"`, `{"error":…}`.
-- **`manifest_platforms`** is every platform the image is for; **`platforms`** is the ones the daemon
+- **`manifest_platforms`** is every platform the image is for; **`platforms`** is the ones the civilization
   holds on that provider. The two equal, the image is whole there. Fewer held, push the missing ones
   (below). `references` is where the image was published from that provider, absent until it is.
-- What is listed is what the **daemon** owns on each provider: images built with `images build` or pushed
-  with `images push`. It is not the provider's pull cache, and not another daemon's Store.
+- What is listed is what the **civilization** owns on each provider: images built with `images build` or pushed
+  with `images push`. It is not the provider's pull cache, and not another civilization's Store.
 - A provider that is not connected, that has no Store (its `images` are not enabled), or whose
   listing is not whole yet contributes nothing; it appears when it is.
 - Grant: `list` over images, reaching the provider.
@@ -209,13 +209,13 @@ diverge run images push '{
   "provider": {"issuer":"…","subject":"ronald.provider"},
   "platforms": ["linux/amd64","linux/arm64"],
   "image": {"digest":"sha256:…","references":[{"registry":"ghcr.io","name":"acme/worker"}]},
-  "source": "daemon"
+  "source": "civilization"
 }'
 # {"added":{"platforms":["linux/amd64","linux/arm64"],"bytes":123456789,"source":{"registry":{"reference":"ghcr.io/acme/worker@sha256:…"}}}}
 # {"pushed":{"digest":"sha256:…","bytes":123456789,"source":{"registry":{"reference":"ghcr.io/acme/worker@sha256:…"}},"platforms":["linux/amd64","linux/arm64"]}}
 ```
 
-Puts an image into the daemon's Store on a provider without building it.
+Puts an image into the civilization's Store on a provider without building it.
 
 **`platforms` is required**: one or more, each `os/architecture`. Those platforms of the image are what
 the provider takes.
@@ -223,12 +223,12 @@ the provider takes.
 - Every platform named must be one the image has (its `manifest_platforms`). If one is not, the push ends
   `"platform_not_found"` and nothing is added: it is all of them or none.
 - A provider holds a platform it cannot run. Pushing `linux/arm64` to an amd64 provider is fine.
-- Pushing a digest the daemon already owns there adds the platforms it lacked and answers `{"pushed":…}`.
+- Pushing a digest the civilization already owns there adds the platforms it lacked and answers `{"pushed":…}`.
   This is how an image held in part becomes whole.
 
 Where it comes from, in order:
 
-1. The daemon already owns the digest there with every platform named: `{"exists":{"digest":…}}`, nothing
+1. The civilization already owns the digest there with every platform named: `{"exists":{"digest":…}}`, nothing
    moves.
 2. A reference names a registry that provider lists, and the registry serves the digest: the provider
    fetches it. `source` is `{"registry":{"reference":…}}`.
@@ -239,15 +239,15 @@ Where it comes from, in order:
 
 | `source` | The bytes come from |
 |---|---|
-| `"daemon"` | Wherever the daemon finds the image. It asks every connected provider and every remote daemon it has a record of, all at once, which platforms each can supply. |
+| `"civilization"` | Wherever the civilization finds the image. It asks every connected provider and every remote civilization it has a record of, all at once, which platforms each can supply. |
 | `"client"` | The client that sent the request, which must hold the bytes |
 
 Neither needs a grant beyond `push`.
 
-**With `"daemon"`, the platforms can come from different places.** One provider holding `linux/amd64` and a
-remote daemon holding `linux/arm64` together satisfy a push of both:
+**With `"civilization"`, the platforms can come from different places.** One provider holding `linux/amd64` and a
+remote civilization holding `linux/arm64` together satisfy a push of both:
 
-- The daemon looks first and moves nothing until every platform named has a source. A platform nobody
+- The civilization looks first and moves nothing until every platform named has a source. A platform nobody
   holds ends the push `"unavailable"` with nothing added.
 - Then each source's platforms are pushed at the same time, each from its own source.
 - Each group that lands prints one `{"added":{"platforms":[…],"bytes":N,"source":…}}` line as it lands.
@@ -258,10 +258,10 @@ remote daemon holding `linux/arm64` together satisfy a push of both:
 **The CLI refuses `"source":"client"`** before dialing anything (`not supported from the command line`): the
 `diverge` program holds no image bytes. A client that has the bytes pushes through the SDK (`images.push`
 with a store that answers the asks). In the answer, `pushed.source` is the *provider's* word for where it
-got the image, so a push the daemon sourced still reads `"client"` there: the daemon was the provider's
+got the image, so a push the civilization sourced still reads `"client"` there: the civilization was the provider's
 client.
 
-A client that does not answer, a daemon that finds no source for a platform named, or a source that stops
+A client that does not answer, a civilization that finds no source for a platform named, or a source that stops
 part way ends the push `"unavailable"`.
 
 Last line, one of: `{"pushed":…}` (with `platforms`, every one named), `{"exists":…}`, `"insufficient_capacity"` (the Store is full),
@@ -283,7 +283,7 @@ diverge run images delete '{"provider":{…},"digest":"sha256:…","platforms":[
 # "deleted"
 ```
 
-Takes an image out of the daemon's Store on a provider. It cannot be undone; build or push the image
+Takes an image out of the civilization's Store on a provider. It cannot be undone; build or push the image
 again to have it back.
 
 - **No `platforms`, the whole image goes.** With `platforms`, only those go.
@@ -297,13 +297,13 @@ again to have it back.
 - **In use.** If a container is running the image, the whole image and the platform that provider runs
   cannot be deleted: `"in_use"`, nothing changed. Stop the container and ask again. A platform the provider
   does not run can still be deleted.
-- Only the daemon's own image is deleted. Another daemon's image of the same digest on that provider is
+- Only the civilization's own image is deleted. Another civilization's image of the same digest on that provider is
   untouched.
 - A template that names a deleted digest is not told. At its next run the image is found again from
   another source, or the run fails there.
 
 One line, one of: `"deleted"`, `"in_use"`, `"platform_not_held"`, `"not_found"` (no such provider, or
-the daemon owns no image of that digest there), `"unsupported"` (the provider has no Store),
+the civilization owns no image of that digest there), `"unsupported"` (the provider has no Store),
 `"forbidden"`, `{"error":…}` (the provider is not connected, among others).
 
 Grant: `delete` over images, reaching the provider.
@@ -312,7 +312,7 @@ Grant: `delete` over images, reaching the provider.
 
 Two images built for two platforms are two different images, each with its own digest. A push cannot join
 them: a push names one digest. `images merge` makes one new multi-platform image out of several, in the
-daemon's Store on a provider, without sending it anywhere.
+civilization's Store on a provider, without sending it anywhere.
 
 ```bash
 # An amd64 image built on one provider and an arm64 image built on another, joined on the first.
@@ -332,14 +332,14 @@ diverge run images merge '{
 - **`images`** (required, one or more): each a `digest`, and optionally the `platforms` taken of it. With
   `platforms` left out, every platform that image has is taken.
 - **Where the images come from is not yours to say.** Whatever the provider's Store lacks is fetched from
-  wherever the daemon finds it: every provider it is connected to, and every remote daemon it has a record
+  wherever the civilization finds it: every provider it is connected to, and every remote civilization it has a record
   of. An image already in that provider's Store is not fetched.
 - **The last line is the result.**
   - `{"merged":{"digest":…,"created":…}}`: the image is in the Store; the digest is what a template names.
-    `"created":false` means the daemon already owned that exact image there.
+    `"created":false` means the civilization already owned that exact image there.
     The same images merged on any provider give the same digest.
   - `"unavailable"`: an image named, or a platform taken of it, was found on no source. Check the digest,
-    that the provider holding it is connected or the daemon holding it answers at its record's address,
+    that the provider holding it is connected or the civilization holding it answers at its record's address,
     and that it holds that platform
     (`diverge run images list`).
   - `"platform_repeated"`: two entries take the same platform. One image holds a platform once: name
@@ -379,7 +379,7 @@ diverge run images publish '{
 ```
 
 Sends one or more images to a registry as one image. The images do not have to be on any one provider,
-or on any provider you name: the daemon gathers them.
+or on any provider you name: the civilization gathers them.
 
 | member | required | what it is |
 |---|---|---|
@@ -387,16 +387,16 @@ or on any provider you name: the daemon gathers them.
 | `reference` | yes | `{"registry":…,"name":…}`: the registry host and the repository path. No tag here |
 | `tags` | no | tags to put on it. None, and it is published by digest alone |
 | `credential` | no | `{"username":…,"password":…}`; the password is whatever the registry takes: a password, a token. Absent, the registry is asked as nobody |
-| `provider` | no | the provider to do it on. Absent, the daemon picks |
+| `provider` | no | the provider to do it on. Absent, the civilization picks |
 
-What the daemon does, in order:
+What the civilization does, in order:
 
 1. **Works out the platforms.** A part with no `platforms` takes all its image has. A platform named by
    two parts ends the request `"platform_repeated"` before anything moves.
 2. **Picks a provider** (unless you named one): connected, with a Store, that lists the target registry,
    and reached by your `publish` grant. Among those, the one already holding the most of what is needed.
-3. **Brings in what that provider lacks**, from any provider or remote daemon that has it, every part at
-   the same time. This is the same as `images push` with `"source":"daemon"`.
+3. **Brings in what that provider lacks**, from any provider or remote civilization that has it, every part at
+   the same time. This is the same as `images push` with `"source":"civilization"`.
 4. **Merges**, unless the request is exactly one image taking all its platforms. A merge makes a new
    image with a new digest; the same parts give the same digest every time.
 5. **Publishes** it with the tags and the credential.
@@ -416,11 +416,11 @@ Last line when it works:
 {"published":{"provider":{"issuer":"…","subject":"…"},"digest":"sha256:…","created":true,"reference":{"registry":"ghcr.io","name":"acme/worker"},"tags":["1.4"]}}
 ```
 
-- **`provider`** is where it was done, and where the image now is in the daemon's Store.
+- **`provider`** is where it was done, and where the image now is in the civilization's Store.
 - **`digest`** is what the registry holds: the image's own digest when one whole image was published,
   the merged digest otherwise. Use this digest in templates.
 - **`created`** says whether this request made that image on the provider (`true`) or it was already in
-  the daemon's Store there (`false`).
+  the civilization's Store there (`false`).
 
 Other last lines: `"forbidden"`, `"not_found"` (the provider named is unknown), `"no_provider"` (nobody
 reachable can do it), `"registry_unlisted"` and `"unsupported"` (the provider named does not use that
@@ -431,11 +431,11 @@ write there), `{"error":…}`.
 
 Things to know:
 
-- **What was brought in stays** in the daemon's Store on that provider, after a success and after a
+- **What was brought in stays** in the civilization's Store on that provider, after a success and after a
   failure. Remove it with `images delete` if you do not want it.
 - **A failure part way does not undo** the `added` and `merged` lines before it. Running the same request
   again picks up from there: what is already held is not moved again.
-- **The credential is not kept.** It is passed to the provider for that one publish. The daemon's record
+- **The credential is not kept.** It is passed to the provider for that one publish. The civilization's record
   of the request has the password replaced.
 - A publish cannot be cancelled.
 
@@ -547,7 +547,7 @@ parse.
 There is no `icons` member: an `icons` in the frontmatter is an unknown member, and an error.
 
 An image whose document breaks a rule has no document as far as a provider is concerned: `--info`
-answers `{"error":…}`, and the daemon refuses to create an agent or a tool from it. The daemon also
+answers `{"error":…}`, and the civilization refuses to create an agent or a tool from it. The civilization also
 refuses an agent made from a tool's image, and a tool made from an agent's image.
 
 **Size limit: 1048576 bytes (2^20) per file.** It applies to `DIVERGE.md` and to each icon, each by
@@ -563,7 +563,7 @@ What each member means:
   inside the image to every provider and registry, and nothing outside the image can set or change it.
   To change it, change the file and build a new image. The body beneath the frontmatter is the long
   account of the same image.
-- `schema` — what the template's `arguments` value may be. The daemon and the provider carry
+- `schema` — what the template's `arguments` value may be. The civilization and the provider carry
   `arguments` to the program unread; the program validates them at its registration, so arguments
   that break the schema surface as a start error in the agent's or tool's log, not at
   `templates create`.
@@ -576,10 +576,10 @@ What each member means:
     `diverge-tools` for the list of holds). An open `tools connect` scope holds no lazy tool.
   - An agent's: `lazy`: the agent's container runs while something holds it (a message, an
     `agents connect`, a file operation, a command or terminal, a run its own program asked for) and is
-    stopped once the daemon's idle time passes with nothing holding it. This is every agent before
+    stopped once the civilization's idle time passes with nothing holding it. This is every agent before
     agents stated a mode. `eager`: the container is kept running for as long as the agent exists:
     started when the agent is made, started again whenever it ends, and started at every start of the
-    daemon. The idle time never stops it. Being kept running is not being active: the agent is active
+    civilization. The idle time never stops it. Being kept running is not being active: the agent is active
     only while a run is in progress, so an eager agent that is to work on its own asks for a run of its
     own (`POST /autonomous`, below).
 - `scope` — a tool's image only, and required. Whose a tool made from the image is, and so how far it is
@@ -588,7 +588,7 @@ What each member means:
   tool of the image, however an agent came to have it. It does not decide
   what the tool's databases are (see `postgres` in `diverge-storage`), except that a `template` tool has
   no `instance` database. Only a `template` tool is served to `tools connect`, so only a `template` tool
-  is one an agent on another daemon can list (`diverge-tools`, `diverge-daemons`).
+  is one an agent on another civilization can list (`diverge-tools`, `diverge-civilizations`).
 - `frontend` — a tool's image only. `true` when the program serves a web UI beneath `/frontend` (see the
   `frontend` commands in `diverge-tools`). To look like the rest of Diverge in the person's
   theme, the page links `<link rel="stylesheet" href="/diverge/theme.css">` and
@@ -600,19 +600,19 @@ What each member means:
   missing, so a page keeps fallback values of its own. Not taking them is allowed: the page is its
   maker's.
 - `api` — a tool's image only. `true` when the program answers plain HTTP beneath `/api`, for a caller
-  that already knows its protocol: an agent or another tool over its daemon connection, or a person with
+  that already knows its protocol: an agent or another tool over its civilization connection, or a person with
   the CLI (see the `api` commands in `diverge-tools`). A frontend is pages for a person; an API is
   whatever HTTP the program speaks. A program may have both, either or neither. Nothing outside `/frontend`
   and `/api` is reachable from outside the container.
 - **Who is calling.** Every frontend request and every API request reaches the program with the header
-  `diverge.network`, set by the daemon in place of any the caller sent: JSON saying whether the caller is
+  `diverge.network`, set by the civilization in place of any the caller sent: JSON saying whether the caller is
   a `client` (an account), an `agent`, a `tool`, or `public` (a request through a public URL the tool is
   exposed at, which no grant was checked for). The four forms are in `diverge-tools`. The program
   decides whom it serves, and should refuse `public` unless it means to publish.
 - **Icons are files, not members.** An image ships up to three, each optional, each by a fixed name in the
   same `.diverge` folder: `icon.svg` (an SVG), `icon-512.png` (a PNG of exactly 512×512), `icon-64.png`
   (a PNG of exactly 64×64). The file being there is the whole declaration. A provider answers each on
-  its own channel of an `images::read` scope (`icon_svg`, `icon_512`, `icon_64`), and so does the daemon,
+  its own channel of an `images::read` scope (`icon_svg`, `icon_512`, `icon_64`), and so does the civilization,
   which keeps each icon it has read by digest as it keeps the document.
   `diverge run images read '<body>' --icon svg|512|64 --out <path>` writes one to a file and prints
   `{"path":…,"bytes":N}`, or `"missing"`, `"too_large"` or `{"error":…}`.
@@ -636,12 +636,12 @@ What each member means:
   checked: `templates create` takes any image.
 - **Both are enforced** on `agents message`: `chat` for a request of type `chat`, and
   `structured_decisions` for one of type `structured_decisions` (see `diverge-agents`). A request for a mode the image says
-  `false` to is refused by the daemon and never reaches the container.
+  `false` to is refused by the civilization and never reaches the container.
 - **A program is told who it is.** Its `POST /register` body carries its `arguments`, its `template` (the
   id), its `image`, its `kind` (`"agent"` or `"tool"`), and which record of that template it is:
   `"index": N` for an agent, `"owner": "template"` or `"owner": {"agent":{"template":…,"index":…}}` for a
   tool. A tool has no index. The template and that member are the record's own name in anything the
-  program asks of the daemon, so an agent can name the tools it owns:
+  program asks of the civilization, so an agent can name the tools it owns:
   `{"template":"<tool template id>","owner":{"agent":{"template":"<its template>","index":<its index>}}}`.
 - **A tool's MCP server must name itself.** As soon as a tool's program has answered its registration,
   the container's proxy asks the program's MCP server its name: one `initialize`, with no caller, read for
@@ -670,7 +670,7 @@ What each member means:
   finds nothing queued, as a chat run does. Its answers are probabilities only — `{"noul":n}`,
   `{"probabilities":{"<option value>":n,…}}` for a choice, `{"probabilities":[n,…]}` for a score, one per
   level in order. It names no `choice` and states no `score`: a `score` member makes the chunk malformed,
-  and the daemon computes both for the log.
+  and the civilization computes both for the log.
 - **A run of its own: `POST /autonomous`.** An agent's program asks the proxy for a run with nothing
   given by `POST http://127.0.0.1:80/autonomous`, no body (the Rust SDK's `Client::autonomous()`). The
   proxy answers `204` and posts the program's `/run` with `{"type":"autonomous"}`: at once if no run is in
@@ -682,7 +682,7 @@ What each member means:
 - **Echo what you take.** A program says a request back as it takes it up: a chat message as its user
   parts, a decision as its `user_structured_decisions` chunk, each under the `key` it was handed (and a
   decision's answer carries that key again). The echo
-  is how the daemon logs the request with its sender, and how a sender watching (`"watch":true`) finds its
+  is how the civilization logs the request with its sender, and how a sender watching (`"watch":true`) finds its
   request in the log. A request accepted and never echoed is answered `"dropped"` to a watcher.
   A user part's `key` is optional: leave it out for a part that is of no message this run was handed, such
   as one that went into an earlier run. Such a part, and one under a key this run was not handed, is logged
@@ -690,10 +690,10 @@ What each member means:
 - The body states, in prose, the tools the image serves and which of its arguments carry a credential.
   Read it before writing a template.
 
-## `diverge run images read`: can the daemon supply an image, and one ask of it
+## `diverge run images read`: can the civilization supply an image, and one ask of it
 
 When: you have a digest and need the image's `DIVERGE.md` (its type, its argument schema, the memory and disk it needs, its mode, a tool's scope),
-or you need to know whether any source the daemon reaches can supply the image at all. It is the one way
+or you need to know whether any source the civilization reaches can supply the image at all. It is the one way
 to an image's document. Its manifests, blobs and possession proof are on the same command and are rarely
 needed by hand: they are how providers move images between each other.
 
@@ -718,7 +718,7 @@ diverge run images read --blob sha256:… --out layer.bin '{"image":{…}}'
 diverge run images read --prove-nonce <64 hex chars> [--platform sha256:…] '{"image":{…}}'
 ```
 
-Body: `image` (required), `platforms` (optional: the platforms wanted, each `os/architecture`), `ignore` (optional list of `{issuer, subject}` identities of remote daemons
+Body: `image` (required), `platforms` (optional: the platforms wanted, each `os/architecture`), `ignore` (optional list of `{issuer, subject}` identities of remote civilizations
 not to ask), `relay` (optional). The body is required here; there is no `{}` default that makes sense.
 Run `diverge run images read request-schema` for the exact shape. Flags, at most one ask per invocation:
 
@@ -730,7 +730,7 @@ Run `diverge run images read request-schema` for the exact shape. Flags, at most
 | `--prove-nonce <HEX>` | prints the proof over the image under that 64-hex-character nonce |
 | `--platform <DIGEST>` | only with `--prove-nonce`: which manifest of an image index is meant |
 
-Lines printed: first the daemon's answer; after a `{"held":…}`, any further `{"held":…}` lines and then
+Lines printed: first the civilization's answer; after a `{"held":…}`, any further `{"held":…}` lines and then
 `"settled"`; then (only when an ask was given) the ask's answer. So `--info` prints `{"held":…}`,
 `"settled"` and the document; the `--jq` filters above skip all but the last.
 
@@ -738,18 +738,18 @@ Lines printed: first the daemon's answer; after a `{"held":…}`, any further `{
 
 - Each `{"held":{"platforms":[…]}}` is what one source added: platforms you asked for that no earlier line
   carried. No platform appears twice, and none you did not ask for.
-- `"settled"` means the daemon has stopped looking. Add up the `held` lines: if every platform you named is
-  there, the image can be supplied whole; if some are missing, nobody the daemon reaches holds them.
-- The daemon stops the moment every platform is found, without waiting for slower sources.
+- `"settled"` means the civilization has stopped looking. Add up the `held` lines: if every platform you named is
+  there, the image can be supplied whole; if some are missing, nobody the civilization reaches holds them.
+- The civilization stops the moment every platform is found, without waiting for slower sources.
 - With no `platforms` in the body, any platform will do: one `{"held":…}` listing everything the first
   source holds, then `"settled"`.
 
 | line | meaning |
 |---|---|
 | `{"held":{"platforms":[…]}}` | a source can supply these platforms; the scope is served through every source found |
-| `"settled"` | the daemon looks no further; no `held` line follows |
-| `"not_found"` | no source the daemon asked holds any platform wanted |
-| `"forbidden"` | the account holds neither `read` over any provider nor `relay` over any remote daemon record |
+| `"settled"` | the civilization looks no further; no `held` line follows |
+| `"not_found"` | no source the civilization asked holds any platform wanted |
+| `"forbidden"` | the account holds neither `read` over any provider nor `relay` over any remote civilization record |
 | `{"error":…}` | a failure; after a `held`, the source could not read the document, or it is not one |
 | `{"info":{"type":"agent","name":…,"description":"…","schema":{…},"memory":N,"disk":N,"chat":{…},"mode":"lazy","body":"…"}}` | the document, parsed (`type` is `agent` or `tool`; `mode` in both; `scope` in a tool's; `frontend` and `api` only in a tool's, `chat` and `structured_decisions` only in an agent's, each absent when false) |
 | `"missing"` | the image ships no `/.diverge/DIVERGE.md` |
@@ -760,33 +760,33 @@ Lines printed: first the daemon's answer; after a `{"held":…}`, any further `{
 
 Rules:
 
-- **The daemon holds no image itself.** It opens the question on every connected provider that keeps a
-  Store or lists a registry, and on every remote daemon it records, all at once. Each source that adds a
+- **The civilization holds no image itself.** It opens the question on every connected provider that keeps a
+  Store or lists a registry, and on every remote civilization it records, all at once. Each source that adds a
   platform wanted is kept; the rest are cancelled as soon as every platform is found.
-- **A provider holds an image by the rules it deploys one by**: the image is in the asking daemon's
+- **A provider holds an image by the rules it deploys one by**: the image is in the asking civilization's
   Store there, or a registry the provider lists serves it under one of the image's references. An image
   that is only in a provider's cache is not held, and has no readable document.
 - **Only sources the caller's grants reach are asked**: a provider where a `providers` grant holds `read`
-  over it, a remote daemon where a `daemons` grant holds `relay` over its record. See `diverge-access`.
-  A remote daemon is asked as the account this daemon holds there, which needs its own grants on that
-  daemon too. It is asked over one of the connections this daemon keeps to it; a remote daemon that is
+  over it, a remote civilization where a `civilizations` grant holds `relay` over its record. See `diverge-access`.
+  A remote civilization is asked as the account this civilization holds there, which needs its own grants on that
+  civilization too. It is asked over one of the connections this civilization keeps to it; a remote civilization that is
   not reached supplies nothing.
-- **The document is recorded.** Once the daemon has read a document for a digest it keeps it (a digest
+- **The document is recorded.** Once the civilization has read a document for a digest it keeps it (a digest
   never changes what it ships) and answers `--info` from its record, asking the source nothing. Only a
   document is recorded: a `"missing"` and an `{"error":…}` are asked again. The image must still be
   held somewhere for the scope to open.
 - **No container is asked.** A document is read out of the image, never from a running container of it.
 - **`agents create`, a declared tool's deployment and an `agents edit` that lists a tool read the document
-  themselves**, from the record or from any source the daemon reaches, whatever the caller's grants,
+  themselves**, from the record or from any source the civilization reaches, whatever the caller's grants,
   and refuse an image with none. The first create of a new image can take as long as a provider needs
   to pull it.
-- A remote daemon in `ignore`, or the daemon itself, is never asked, so rings of daemons end. Leave
+- A remote civilization in `ignore`, or the civilization itself, is never asked, so rings of civilizations end. Leave
   `ignore` out.
 - The CLI cancels the scope after the one ask; each invocation is a fresh question.
 
-Grant: `read` over providers and `relay` over daemons, for example
+Grant: `read` over providers and `relay` over civilizations, for example
 `{"providers":{"actions":["read"],"within":"any"}}`. There is no grant over images for it, and no `read`
-over daemons: `relay` is the one grant to use a remote daemon.
+over civilizations: `relay` is the one grant to use a remote civilization.
 
 ## Agent and tool images at the registry
 
@@ -838,13 +838,13 @@ one). The image's `DIVERGE.md` says which.
 - Anyone who may see the template's arguments sees the credential. A template comes back without its
   `arguments` unless the request says `"arguments": true` and the account holds the `arguments` grant
   over it (`diverge-agents`, `diverge-tools`, `diverge-access`). Give that grant narrowly.
-- The daemon's command log replaces a created template's `arguments` with `"[redacted]"`.
+- The civilization's command log replaces a created template's `arguments` with `"[redacted]"`.
 - The arguments are in the template's hash: a new credential is a new template and a new agent.
 - Never echo or log a credential; build the body from a file rather than typing the value into a command.
 
 ### How dependencies work for an image (summary)
 
-An agent's program declares tool templates when its container registers: a list the daemon deploys and
+An agent's program declares tool templates when its container registers: a list the civilization deploys and
 serves to the agent as MCP servers. Which tools they are is the image's own, written into its program or
 taken from its arguments, as its `DIVERGE.md` says. Each is an ordinary tool template, the same one
 `diverge run tools templates create` would make, with the same id. Each entry is
@@ -857,20 +857,20 @@ dependency needs is a member of its own `arguments`. Details and lifecycle are i
 | symptom | cause and fix |
 |---|---|
 | Start error "the provider pulls from no registry the image's references name" or "the image names no registry" | The image body has no `references` entry naming a registry the provider lists. Add one (`docker.io` for the default provider). |
-| Start error saying the image is unavailable | The digest is not in the daemon's Store on that provider and no listed registry serves it. Build it with `diverge run images build` on that provider and use the digest it prints. |
+| Start error saying the image is unavailable | The digest is not in the civilization's Store on that provider and no listed registry serves it. Build it with `diverge run images build` on that provider and use the digest it prints. |
 | The image deploys but its program misbehaves against the proxy | The image predates the current inside-container contract. Rebuild it from current source. |
 | Start error naming an argument, or saying a credential is missing or empty | The template's `arguments` lack the credential member the image requires (see the image's `DIVERGE.md`). Make a new template that carries it (a new template id) and a new agent from it. |
-| `images read` answers `"not_found"` for a local image | No connected provider has the image in the daemon's Store or serves it from a listed registry, and no remote daemon holds it. An image only in a provider's cache does not count. Build it on a connected provider with `diverge run images build`. |
+| `images read` answers `"not_found"` for a local image | No connected provider has the image in the civilization's Store or serves it from a listed registry, and no remote civilization holds it. An image only in a provider's cache does not count. Build it on a connected provider with `diverge run images build`. |
 | A rebuilt image has the same tag but templates still run the old one | Templates name digests. A rebuild is a new digest: make a new template with it. |
 
 ## Not verified
 
-- `images list`, `images get` and `images push` are from the SDK, the daemon's handlers and the CLI; none
+- `images list`, `images get` and `images push` are from the SDK, the civilization's handlers and the CLI; none
   has been run live. A push whose bytes a client supplies has no caller in this repository; a push fed
-  from a provider or a daemon is the daemon's own piping, and has not been run either.
-- The provider protocol also has `images::stat` over the caller's Store, which the daemon does not
+  from a provider or a civilization is the civilization's own piping, and has not been run either.
+- The provider protocol also has `images::stat` over the caller's Store, which the civilization does not
   expose: the Containerfile an image was built from cannot be read back from the CLI.
-- Running a container from a Store image whose template names no `references` is from the daemon's
+- Running a container from a Store image whose template names no `references` is from the civilization's
   code (it asks who holds the digest when no registry matches), not run live.
 - macOS and Linux build commands are from code and the setup report, not run live.
 

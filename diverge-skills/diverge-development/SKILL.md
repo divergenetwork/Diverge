@@ -6,7 +6,7 @@ description: Making an agent or a tool of your own for Diverge and releasing it,
 # Developing an agent or a tool for Diverge
 
 An agent or a tool is a program in a container image. This skill is the whole path from an empty folder to
-an image anyone's daemon can run:
+an image anyone's civilization can run:
 
 1. Read a working example.
 2. Write the program: an HTTP server that answers the container contract.
@@ -79,10 +79,10 @@ Rules:
   until it is free: nothing else is sent meanwhile. Ending the run while holding one is fine: the proxy
   drops the call when the run's stream ends and starts the next run on it.
 - **Both members of the answer may be left out.** `dependencies` are the tool images an agent's program
-  asks the daemon to deploy for it; a tool's are ignored. `permissions` are the grants the program holds
-  when it asks the daemon for things. Ask for none you do not use.
+  asks the civilization to deploy for it; a tool's are ignored. `permissions` are the grants the program holds
+  when it asks the civilization for things. Ask for none you do not use.
 - **Nothing reaches the program, and nothing it asks is served, before it has answered `/register`.**
-  A program that asks the daemon something and holds its answer to `/register` for the reply waits on
+  A program that asks the civilization something and holds its answer to `/register` for the reply waits on
   itself.
 - **An MCP session must not end for being idle.** MCP server libraries often end a session after some
   minutes of silence or one that is slow to begin. The proxy keeps one session for the container's life, so
@@ -90,7 +90,7 @@ Rules:
 - **An agent echoes what it takes.** The first chunks of a run are the messages' user parts, each under the
   `key` it was handed. See `/.diverge/DIVERGE.md` in `diverge-images` for a run's bodies and chunks.
 
-What the program may ask in return is on the proxy, at `http://127.0.0.1:80`: the daemon's whole protocol,
+What the program may ask in return is on the proxy, at `http://127.0.0.1:80`: the civilization's whole protocol,
 the tools an agent is served, Postgres, and an agent's own run. The SDKs speak both sides, so use one
 rather than writing the wire by hand: [`diverge-sdk`](https://crates.io/crates/diverge-sdk) for Rust
 (`diverge_sdk::container_proxy::inside`) and [`@diverge/sdk`](https://www.npmjs.com/package/@diverge/sdk)
@@ -99,7 +99,7 @@ Diverge the image is built for (step 9).
 
 ### Who is calling a tool
 
-The daemon states who is calling on every request a tool receives, and replaces whatever the caller sent
+The civilization states who is calling on every request a tool receives, and replaces whatever the caller sent
 there: under `diverge.network` in the params' `_meta` of the four MCP requests (`tools/list`,
 `resources/list`, `tools/call`, `resources/read`), and in the `diverge.network` header of every frontend
 and API request. A tool reads the caller from there and from nowhere else; the Rust SDK reads it with
@@ -109,71 +109,71 @@ and API request. A tool reads the caller from there and from nowhere else; the R
 {"kind":"agent","image":{…},"template":"<agent template id>","index":3,"name":"echo"}
 {"kind":"client","identity":{"issuer":"…","subject":"…"},"scope":"<uuid>"}
 {"kind":"client","identity":{"issuer":"…","subject":"…"},"scope":"<uuid>",
- "agent":{"daemon_issuer":"…","daemon_subject":"…","template":"<agent template id>","index":2}}
+ "agent":{"civilization_issuer":"…","civilization_subject":"…","template":"<agent template id>","index":2}}
 {"kind":"tool","tool":{"kind":"tool","image":{…},"template":"<id>","owner":"template"},"scope":"<uuid>"}
 {"kind":"public","scope":"<uuid>"}
 ```
 
-- `agent`: an agent of the daemon that runs the tool. It has no `scope`, and is one caller however it comes.
-- `client`: an account (or administrator) of that daemon's, over `tools connect`, `tools frontend` or
+- `agent`: an agent of the civilization that runs the tool. It has no `scope`, and is one caller however it comes.
+- `client`: an account (or administrator) of that civilization's, over `tools connect`, `tools frontend` or
   `tools api`. `tool`: another tool's container, over a frontend or an API request. `public`: a request
   through a public URL, never an MCP call.
 - **Every `client` over a connect carries `agent`.** A connect is always for an agent the account holds on
-  the tool's daemon (`accounts agents`), with the tool attached: its daemon's identity (`daemon_issuer`,
-  `daemon_subject`), and its template and index there. A daemon whose agent lists the tool holds that agent
+  the tool's civilization (`accounts agents`), with the tool attached: its civilization's identity (`civilization_issuer`,
+  `civilization_subject`), and its template and index there. A civilization whose agent lists the tool holds that agent
   there and connects for it; each such agent has a connect of its own, so a `scope` and an MCP session of
   its own.
-- **The daemon vouches that the account holds `agent`**, with this tool attached, and for `identity`, which
+- **The civilization vouches that the account holds `agent`**, with this tool attached, and for `identity`, which
   the handshake established. The four members of `agent` are what the account said of it.
 - `agent` is absent on a frontend request and on an API request.
 - **Know such an agent by `identity` and `agent`**, never by `scope`. Those stay the same for as long as
   the agent exists, across every reconnect; a `scope` is one connect's, and differs each time the connect
   is opened. No name is told.
-- Only an image whose `DIVERGE.md` says `"scope":"template"` is reached from another daemon.
+- Only an image whose `DIVERGE.md` says `"scope":"template"` is reached from another civilization.
 
 ### Messaging the agent a connect is held for
 
 A tool may ask the agent behind such a caller something. Its program puts an `agents message` request to
-its own daemon, as it puts any request, with `account` the caller's `identity` and `agent` the caller's
+its own civilization, as it puts any request, with `account` the caller's `identity` and `agent` the caller's
 `agent`, all four members:
 
 ```json
 {"account":{"issuer":"…","subject":"…"},
- "agent":{"daemon_issuer":"…","daemon_subject":"…","template":"<agent template id>","index":2},
+ "agent":{"civilization_issuer":"…","civilization_subject":"…","template":"<agent template id>","index":2},
  "type":"chat","content":[{"type":"text","text":"your build finished"}],"watch":true}
 ```
 
-- The tool's daemon sends it over the connect that account holds to this tool for that agent (the newest,
-  where two are open). The agent's daemon serves it as any message for that agent: the same checks of its
+- The tool's civilization sends it over the connect that account holds to this tool for that agent (the newest,
+  where two are open). The agent's civilization serves it as any message for that agent: the same checks of its
   content, the same place in the agent's order, the same answers, watched or not. It starts the agent's
   container if it is down, and the sender in the agent's log is the tool.
-- **It takes no permission.** The program declares no grant for it and none is judged on either daemon:
+- **It takes no permission.** The program declares no grant for it and none is judged on either civilization:
   the agent's record listing the tool is what allows it.
 - **`agent` is by its four members.** With `account`, a name or a bare template and index is
   `{"error":…}`.
-- **`"not_connected"`**: no connect is held on this tool for that account's agent. The agent's daemon is
-  not connected at that moment (it cannot reach this daemon, or it is still opening its connect again
-  after a lost connection or a start of either daemon), or the agent lists the tool no more. Nothing was
+- **`"not_connected"`**: no connect is held on this tool for that account's agent. The agent's civilization is
+  not connected at that moment (it cannot reach this civilization, or it is still opening its connect again
+  after a lost connection or a start of either civilization), or the agent lists the tool no more. Nothing was
   sent to anyone.
 - **`"forbidden"`**: a request that names `account` and does not come from a tool's own container.
-- **It works whenever the tool itself is running.** The agent's daemon keeps that agent's connect open for
+- **It works whenever the tool itself is running.** The agent's civilization keeps that agent's connect open for
   as long as the agent lists the tool, whether or not the agent's container runs and whatever the image's
   `mode`, and opens it again when it is lost. What the image's `mode` decides is when the tool's own
   container runs, and so when it can send:
   - `"mode":"lazy"`: the container runs only while something holds or uses it, and is stopped the
-    daemon's idle time after the last of that. Among what holds it: an agent that has the tool is starting,
-    has a message on its way or is active (another daemon's agent holds it the same way, through its
-    daemon); a list, a call or a read in flight; a scope its own program has open on the daemon, a watched
+    civilization's idle time after the last of that. Among what holds it: an agent that has the tool is starting,
+    has a message on its way or is active (another civilization's agent holds it the same way, through its
+    civilization); a list, a call or a read in flight; a scope its own program has open on the civilization, a watched
     message among them. A lazy tool can send only while it runs.
   - `"mode":"eager"`: the container runs for as long as any agent has the tool or any connect is open on
-    it, so for as long as another daemon's agent lists it and that daemon is connected. An image that must
+    it, so for as long as another civilization's agent lists it and that civilization is connected. An image that must
     reach its agents at any time says `"mode":"eager"`.
-- **An open connect does not keep a lazy tool running, and neither do notifications.** Another daemon's
+- **An open connect does not keep a lazy tool running, and neither do notifications.** Another civilization's
   connect stays open while the tool is stopped. Whoever reads the tool's notifications holds nothing by
   reading them: that stream starts no tool, and ends when the container does.
 - If the connect ends before the outcome is known, the answer is `{"error":…}`, and the message may have
   reached the agent all the same. Nothing takes a message back.
-- An agent of the tool's own daemon calls as `kind: agent` and is messaged without `account`, under a
+- An agent of the tool's own civilization calls as `kind: agent` and is messaged without `account`, under a
   `message` grant the program declares (`{"agents":{"actions":["message"],"within":"attached"}}`).
 
 ## 3. The `.diverge` folder and the Containerfile
@@ -202,7 +202,7 @@ What it does, each MCP tool it serves, which arguments carry a credential, and h
 - A tool's members: `type`, `name`, `description`, `schema`, `memory`, `disk`, `mode` (`lazy` or `eager`),
   `scope` (`instance` or `template`), and optionally `frontend` and `api`.
 - **A tool's `mode` says when its container runs.** `lazy`: only while something holds or uses it, and it
-  is stopped the daemon's idle time after the last of that. `eager`: for as long as any agent has the tool
+  is stopped the civilization's idle time after the last of that. `eager`: for as long as any agent has the tool
   or any `tools connect` scope is open on it. An open `tools connect` scope does not keep a lazy tool
   running, and a stream of its notifications does not either. A program that keeps state in memory between
   calls, or must send when nobody is calling it, says `eager`. Every hold is listed in `diverge-tools`.
@@ -260,14 +260,14 @@ curl -sS -X POST http://127.0.0.1:18080/mcp -H 'Content-Type: application/json' 
 - Send arguments the schema refuses and see that `/register` refuses them, with a message a person can act
   on.
 - For an agent, use `"kind":"agent"` and `"index":0` in place of `"owner"`, then `POST /run` and read the stream.
-- What the program asks of the proxy (the daemon, Postgres, an agent's tools) is not there on your machine.
+- What the program asks of the proxy (the civilization, Postgres, an agent's tools) is not there on your machine.
   A program that touches the proxy only when a tool is called can be tested this far; the rest is step 6.
 
 ## 5. Build the image with the CLI
 
-`diverge run images build` builds a Containerfile on a provider, into the daemon's Store there, and answers
+`diverge run images build` builds a Containerfile on a provider, into the civilization's Store there, and answers
 the digest. It is the only build an installation can run an image from: an image put into the provider's
-container runtime any other way cannot be read by the daemon.
+container runtime any other way cannot be read by the civilization.
 
 **The provider must build.** In `diverge run providers list`, a connected provider's
 `capabilities.images.store.build.platforms` names what it builds for. No `store`, or no `build`: see
@@ -331,7 +331,7 @@ diverge run images read --info --jq '.info? // empty | del(.body)' "{\"image\":{
 
 ## 6. Test the image with the CLI
 
-An image in the daemon's Store is named by its digest alone. It needs no `references` until it is published.
+An image in the civilization's Store is named by its digest alone. It needs no `references` until it is published.
 
 ### A tool
 
@@ -401,7 +401,7 @@ diverge run logs '{"of":{"type":"agent","name":"my-agent-test"}}'
 | what you see | what it means |
 |---|---|
 | `{"error":…}` on the first exchange or message, naming the arguments | `/register` refused them: the template's `arguments` break the schema, or the program's check and the schema disagree |
-| `{"error":…}` saying the image is unavailable, or `"not_found"` from `images read` | the digest is not in the daemon's Store on a connected provider: it was built somewhere else, or not by `images build` |
+| `{"error":…}` saying the image is unavailable, or `"not_found"` from `images read` | the digest is not in the civilization's Store on a connected provider: it was built somewhere else, or not by `images build` |
 | the create is refused for the image's document | `DIVERGE.md` is invalid, or its `type` is not the family's: an agent image made into a tool, or the reverse |
 | calls work at first and fail once the tool has been quiet for some minutes | the MCP server's session timeouts are on (step 2) |
 | `{"error":…}` on start that names no argument | the program was not there to answer `/register`: check that it listens on `127.0.0.1` at `PORT`, and that it does not end. The tool's or agent's log has the error. |

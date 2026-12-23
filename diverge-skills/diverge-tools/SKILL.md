@@ -1,13 +1,13 @@
 ---
 name: diverge-tools
-description: Diverge tools (MCP-server containers served to agents) through `diverge run tools` — tool templates (`tools templates create|get|list|delete|tag|untag`, `extra_memory`, `extra_disk`, mounts, `expose`, the required `arguments` choice on `get` and `list`), how an agent comes to have a tool (its image declares the template, or its record lists it — `diverge run agents edit` with a JSON Patch on `/tools/<tool template id>`), adding and taking a tool while the agent runs, per-tool failures (`partly_edited`, `active`), a tool's owner and the image's `mode` (lazy or eager) and `scope` (instance or template), why a tool exists only while something has it, another daemon's tool as a `tools` entry, `tools get|list|tag|untag`, how an agent sees a tool's MCP tools (the prefix is the tool server's own name), `tools connect list-tools|call-tool|list-resources|read-resource`, tool logs, a tool's permissions, and tool files/exec/terminal/frontend/api/usage (`filetree|download|upload|transfer|exec|terminal|frontend|api|memory-usage|disk-usage`; `frontend` is a website for people, `api` is plain HTTP for a caller that knows the protocol; both are a tool's alone). Load it when asked to give an agent a tool, take one away, make a tool template, inspect or debug a tool, or find a tool image to use (the registry's tools, https://diverge.network/registry/tools).
+description: Diverge tools (MCP-server containers served to agents) through `diverge run tools` — tool templates (`tools templates create|get|list|delete|tag|untag`, `extra_memory`, `extra_disk`, mounts, `expose`, the required `arguments` choice on `get` and `list`), how an agent comes to have a tool (its image declares the template, or its record lists it — `diverge run agents edit` with a JSON Patch on `/tools/<tool template id>`), adding and taking a tool while the agent runs, per-tool failures (`partly_edited`, `active`), a tool's owner and the image's `mode` (lazy or eager) and `scope` (instance or template), why a tool exists only while something has it, another civilization's tool as a `tools` entry, `tools get|list|tag|untag`, how an agent sees a tool's MCP tools (the prefix is the tool server's own name), `tools connect list-tools|call-tool|list-resources|read-resource`, tool logs, a tool's permissions, and tool files/exec/terminal/frontend/api/usage (`filetree|download|upload|transfer|exec|terminal|frontend|api|memory-usage|disk-usage`; `frontend` is a website for people, `api` is plain HTTP for a caller that knows the protocol; both are a tool's alone). Load it when asked to give an agent a tool, take one away, make a tool template, inspect or debug a tool, or find a tool image to use (the registry's tools, https://diverge.network/registry/tools).
 ---
 
 # Diverge tools
 
-A **tool** is a container running an MCP server. The daemon runs it and serves its MCP tools and resources
-to agents: an agent's program sees one merged tool list, and the daemon routes each call to the container
-that serves it. A tool never calls an agent's tools; it may ask the daemon for things (for example to message
+A **tool** is a container running an MCP server. The civilization runs it and serves its MCP tools and resources
+to agents: an agent's program sees one merged tool list, and the civilization routes each call to the container
+that serves it. A tool never calls an agent's tools; it may ask the civilization for things (for example to message
 an agent) within the permissions its own program declares.
 
 There is **one family of tools**, `diverge run tools …`. Three things to keep straight:
@@ -23,7 +23,7 @@ deleted at once when nothing has it any more. To give an agent a tool you change
 
 Every command is `diverge run <family> <leaf> '<JSON body>'`, one compact JSON line per answer. Run
 `<leaf> request-schema` / `<leaf> response-schema` for exact shapes. Every body may carry `relay`
-(`diverge-daemons`). Agents and agent templates are in `diverge-agents`; images and each image's
+(`diverge-civilizations`). Agents and agent templates are in `diverge-agents`; images and each image's
 `DIVERGE.md` are in `diverge-images`.
 
 There is one kind of tool **image**: its `DIVERGE.md` says `"type":"tool"`. The image states a `mode` and a
@@ -37,7 +37,7 @@ There is one kind of tool **image**: its `DIVERGE.md` says `"type":"tool"`. The 
 |---|---|
 | `{"agent":{"name":"alice"}}` or `{"agent":{"template":"<agent template id>","index":1}}` | the image's `scope` is `instance`: one tool per agent, that agent's own |
 | `"template"` | the image's `scope` is `template`: one tool for every agent that has the template; nobody's in particular |
-| `{"daemon":{"daemon":"<daemon record id>"}}`, optionally with `"route":[…]` | another daemon's tool that an agent here lists (see below) |
+| `{"civilization":{"civilization":"<civilization record id>"}}`, optionally with `"route":[…]` | another civilization's tool that an agent here lists (see below) |
 
 - You do not choose the owner. The image's `scope` decides it; you only have to name it correctly.
 - A wrong template id, or an owner the template has no tool under, answers `"not_found"`.
@@ -75,8 +75,8 @@ diverge run agents edit "{\"agent\":{\"name\":\"echo\"},\"patch\":[{\"op\":\"rem
 
 An agent's record has `tools`: an object keyed by **tool template id**. The value says where the tool runs:
 
-- `{}`: a tool of this daemon.
-- `{"daemon":"<daemon record id>"}`, optionally with `"route":[…]`: another daemon's tool.
+- `{}`: a tool of this civilization.
+- `{"civilization":"<civilization record id>"}`, optionally with `"route":[…]`: another civilization's tool.
 
 One tool per template id per agent. `tools` is changed only by `agents edit`; `agents create` cannot set it,
 and an agent template carries no tools. What the agent's image declares is separate: `agents get` shows it
@@ -86,11 +86,11 @@ as `dependencies` (a list of template ids), and no edit changes it.
 |---|---|
 | `{"op":"add","path":"/tools/<id>","value":{}}` | lists the template: the agent has the tool |
 | `{"op":"remove","path":"/tools/<id>"}` | lists it no more |
-| `{"op":"replace","path":"/tools/<id>","value":{"daemon":"…"}}` | takes the entry as it was and adds it as it now is |
+| `{"op":"replace","path":"/tools/<id>","value":{"civilization":"…"}}` | takes the entry as it was and adds it as it now is |
 
 **Adding** (`"value":{}`):
 
-- The template must already exist on the daemon, or that entry fails with `"not_found"`. Create it first.
+- The template must already exist on the civilization, or that entry fails with `"not_found"`. Create it first.
 - The template is checked as an image's declaration of it is: its image must be a tool image, and it may
   mount the agent's files only where the image says `"mode":"lazy"` and `"scope":"instance"`.
 - The tool is found or made under the owner the image's `scope` gives it.
@@ -123,8 +123,8 @@ taken, then every entry added, each by itself:
 |---|---|
 | `"active"` | the entry was to be taken and the agent is in the middle of a call or read into that tool |
 | `"forbidden"` | no grant you hold allows this over this template and this agent together |
-| `"not_found"` | the entry was to be added and no tool template has that id (or, for another daemon's tool, the daemon named is no record here) |
-| `{"error":…}` | the tool could not be made or deployed, or another daemon's tool could not be connected to, in the daemon's own words |
+| `"not_found"` | the entry was to be added and no tool template has that id (or, for another civilization's tool, the civilization named is no record here) |
+| `{"error":…}` | the tool could not be made or deployed, or another civilization's tool could not be connected to, in the civilization's own words |
 
 `"partly_edited"` means every change **not** named in `failed` was made and stays made. Fix the named ones
 and send only those again.
@@ -133,79 +133,79 @@ and send only those again.
 (to take) and reaches **both** the template and the agent. A patch that changes only `tools` needs no `edit`
 over the agent. See `diverge-access`.
 
-### Another daemon's tool
+### Another civilization's tool
 
-An agent here can have a tool that another daemon runs. List it with a value that names the daemon:
+An agent here can have a tool that another civilization runs. List it with a value that names the civilization:
 
 ```bash
 diverge run agents edit '{"agent":{"name":"echo"},"patch":[
-  {"op":"add","path":"/tools/<tool template id on the other daemon>","value":{"daemon":"3kTq9ZbW1xY"}}
+  {"op":"add","path":"/tools/<tool template id on the other civilization>","value":{"civilization":"3kTq9ZbW1xY"}}
 ]}'
 ```
 
 | member | meaning |
 |---|---|
-| `daemon` | the id of **this** daemon's record of the other daemon (`diverge run daemons list`, in `diverge-daemons`) |
-| `route` | optional: further daemon record ids, each a record of the daemon before it, for a tool beyond the first daemon |
+| `civilization` | the id of **this** civilization's record of the other civilization (`diverge run civilizations list`, in `diverge-civilizations`) |
+| `route` | optional: further civilization record ids, each a record of the civilization before it, for a tool beyond the first civilization |
 
-These two members and no others: the entry names no agent on the other daemon.
+These two members and no others: the entry names no agent on the other civilization.
 
-- The key is the tool template's id. It is a hash of the template's content, so it is the same on every daemon.
+- The key is the tool template's id. It is a hash of the template's content, so it is the same on every civilization.
 - **Only a tool that is nobody's in particular there** (its image's `scope` is `template`) is listed from
-  another daemon. A tool that is one agent's own runs on that agent's daemon and is reached from no other.
-- Nothing runs here. This daemon opens the other daemon's `tools connect` on the tool, over one of the
-  connections it keeps to that daemon at the address its record names, and serves the agent over it. No
-  provider is between the two daemons.
-- **The other daemon holds the agent.** Listing first makes the agent one of this daemon's account's
-  `accounts agents` there (or renews it), with exactly the tools of that daemon and route the agent lists
+  another civilization. A tool that is one agent's own runs on that agent's civilization and is reached from no other.
+- Nothing runs here. This civilization opens the other civilization's `tools connect` on the tool, over one of the
+  connections it keeps to that civilization at the address its record names, and serves the agent over it. No
+  provider is between the two civilizations.
+- **The other civilization holds the agent.** Listing first makes the agent one of this civilization's account's
+  `accounts agents` there (or renews it), with exactly the tools of that civilization and route the agent lists
   attached — which makes the tool there if nothing had it. If that fails, the entry fails. Taking a tool off
   detaches it there, and taking the last deletes the agent there; either may fail and still go through,
   tried again later. The state of this is on the agent's list item as `external` (skill `diverge-agents`),
-  and the other daemon's lease is renewed every 24 hours. The account needs the `agents_create`,
+  and the other civilization's lease is renewed every 24 hours. The account needs the `agents_create`,
   `agents_renew`, `agents_get`, `agents_attach`, `agents_detach` and `agents_delete` actions over itself
   there (`{"self":true}`, skill `diverge-access`) and `connect` over the tool.
 - **One connect per agent.** Each agent that lists the tool has a connect of its own. The tool is called
   by each agent as a caller of its own, on an MCP session of its own; two agents here that list one tool
-  share neither, though their connects may be on one connection between the two daemons.
-- **Listing connects at once**, whether or not the agent's container runs, and the other daemon starts the
-  tool's container if it is down. A tool that cannot be reached (the other daemon does not answer at its
-  record's address, or does not admit this daemon's account), is not there, or is not allowed fails the
+  share neither, though their connects may be on one connection between the two civilizations.
+- **Listing connects at once**, whether or not the agent's container runs, and the other civilization starts the
+  tool's container if it is down. A tool that cannot be reached (the other civilization does not answer at its
+  record's address, or does not admit this civilization's account), is not there, or is not allowed fails the
   entry with `{"error":…}`, and the entry is not kept.
 - **The connect stays open for as long as the agent lists the tool**, whether or not the agent's container
-  runs, and whether the tool is lazy or eager. Nothing closes it for being idle. This daemon opens it
+  runs, and whether the tool is lazy or eager. Nothing closes it for being idle. This civilization opens it
   again when it is lost, and at every start of its own; an open that fails, or a connect that ends as soon
   as it opened, is tried again after five seconds.
 - **An open connect does not keep a lazy tool running.** Opening one starts the tool once; after that the
-  tool stops on the other daemon's own `idle_seconds` with the connect still open. So a listed lazy tool
-  runs for a short while at each start of either daemon and after each lost connection, and stops again.
-- **The tool is held exactly while a tool of this daemon's would be held for that agent**: the agent is
+  tool stops on the other civilization's own `idle_seconds` with the connect still open. So a listed lazy tool
+  runs for a short while at each start of either civilization and after each lost connection, and stops again.
+- **The tool is held exactly while a tool of this civilization's would be held for that agent**: the agent is
   starting (from its registration on), has a message on its way, or is active. At those moments this
-  daemon asks the other daemon, over the agent's connect, to hold the tool, and the other daemon starts
-  the tool if it is down. When they are over this daemon lets the hold go, and the tool stops on the other
-  daemon's idle time. An exchange in flight holds the tool there by itself. If the tool's container ends
-  while it is held, this daemon asks again at once, which starts it again; a start that fails there is
+  civilization asks the other civilization, over the agent's connect, to hold the tool, and the other civilization starts
+  the tool if it is down. When they are over this civilization lets the hold go, and the tool stops on the other
+  civilization's idle time. An exchange in flight holds the tool there by itself. If the tool's container ends
+  while it is held, this civilization asks again at once, which starts it again; a start that fails there is
   tried again every five seconds for as long as the agent still holds its tools.
-- **This daemon is not told the tool's `mode`**, and holds a lazy tool and an eager one the same way. An
-  eager tool is kept running by its own daemon for as long as any connect is open on it: so for as long as
-  an agent here lists it and the other daemon is reached.
+- **This civilization is not told the tool's `mode`**, and holds a lazy tool and an eager one the same way. An
+  eager tool is kept running by its own civilization for as long as any connect is open on it: so for as long as
+  an agent here lists it and the other civilization is reached.
 - **An agent's start waits for the tool to be held.** The start of an agent that lists it, and a message
-  for such an agent that is already up, wait for the other daemon to answer that the tool runs and is
-  held, as they wait for a tool of this daemon's to be deployed. If the other daemon cannot be reached or
+  for such an agent that is already up, wait for the other civilization to answer that the tool runs and is
+  held, as they wait for a tool of this civilization's to be deployed. If the other civilization cannot be reached or
   cannot start the tool, the start or the message fails with that reason. Listing the tool on an agent
   whose container runs waits the same way, and the entry fails if the tool is not held.
 - **The tool may message the agent at any time the tool itself runs**, whether or not the agent's container
   does: the agent's connect is open all the while. Over it the tool can send that agent a chat message or
   a structured decision and watch it, which starts the agent if it is down. No grant is asked for it on
-  either daemon: listing the tool on the agent is what allows it.
-- It shows in `tools get` and `tools list` here with owner `{"daemon":{…}}` and `scope` `"template"`. It
-  has no `mode` here. `deployed` means a connect this daemon holds to it, for any agent, is open: that is
-  for as long as an agent here lists it and the other daemon is reached, and it does not say that the
+  either civilization: listing the tool on the agent is what allows it.
+- It shows in `tools get` and `tools list` here with owner `{"civilization":{…}}` and `scope` `"template"`. It
+  has no `mode` here. `deployed` means a connect this civilization holds to it, for any agent, is open: that is
+  for as long as an agent here lists it and the other civilization is reached, and it does not say that the
   tool's container runs there. It has a log here. It has no tags, no `template`, `run`, `permissions` or
   `exposures` here, and none of the container leaves work on it (files, `exec`, `terminal`, `frontend`,
-  `api`, usage): the container is the other daemon's.
+  `api`, usage): the container is the other civilization's.
 - Grants: the attach grant must reach it by `"within":"any"` or by a filter naming only its id in `ids`, and
-  you also need `relay` over the daemon's record. The account this daemon uses there needs `connect` over
-  the tool. See `diverge-access` and `diverge-daemons`.
+  you also need `relay` over the civilization's record. The account this civilization uses there needs `connect` over
+  the tool. See `diverge-access` and `diverge-civilizations`.
 
 ## Tool templates
 
@@ -227,7 +227,7 @@ A tool template is one JSON object:
   members omitted, image references dropped). Change any member and it is a different template, so a
   different tool with different data.
 - **A template is made two ways and is the same template either way:** `tools templates create`, or an
-  agent's image declaring it when its container registers (which makes it if the daemon has none). Creating
+  agent's image declaring it when its container registers (which makes it if the civilization has none). Creating
   one that exists answers `{"exists":"<id>"}`.
 - A template cannot be edited.
 - **Nothing cleans a template up.** It stays until you delete it, however it was made. The delete answers
@@ -255,7 +255,7 @@ credentials: say `false` unless you need them. The same holds for `tools get` an
 ## Declared tools (dependencies)
 
 An agent's **image** can declare tool templates itself: its program answers its registration with a list of
-them, and the daemon makes each template (if it has none), makes or joins each tool, and deploys them
+them, and the civilization makes each template (if it has none), makes or joins each tool, and deploys them
 before the agent's first turn. Which templates an image declares is its own, written into its program or
 taken from its arguments; its `DIVERGE.md` says. One entry of the list:
 
@@ -296,7 +296,7 @@ When none holds, the tool is deleted at once. A tool an agent owns (`scope: "ins
 own `instance` database. The template stays. **No tool runs without something having it.**
 
 Deleting an agent deletes the tools it owns and any other tool it had that nothing else has, and closes
-its connects to other daemons' tools. The delete answers `"active"` while such a tool has a call or a read
+its connects to other civilizations' tools. The delete answers `"active"` while such a tool has a call or a read
 unanswered.
 
 **Deployed and undeployed.** A tool's container is **deployed** by the first thing that uses it, the start
@@ -310,12 +310,12 @@ holding it lets go. What **holds** a tool:
 2. An MCP exchange in flight into it: a call, a read, a tools list or a resources list, from an agent's
    container, as an agent, or on a `tools connect` scope.
 3. A **hold** asked for on a `tools connect` scope, from its answer until it is cancelled, the scope ends,
-   or the tool's container ends under it. Another daemon asks for one for an agent of its own that lists
+   or the tool's container ends under it. Another civilization asks for one for an agent of its own that lists
    the tool, at exactly the moments of rule 1. The open scope itself holds no lazy tool.
 4. A `filetree` watch, a `download`, an `upload` or a `transfer` in progress.
 5. An `exec` in progress, or an open `terminal`.
 6. A `frontend` or an `api` request in progress.
-7. Any scope the tool's own program has open on its daemon connection, an endless stream included. A tool
+7. Any scope the tool's own program has open on its civilization connection, an endless stream included. A tool
    that wants to go idle closes its streams.
 8. `eager` only: any agent that has it, running or not, or any `tools connect` scope open on it.
 
@@ -332,7 +332,7 @@ is up or neither rule holds it: a tool nothing holds is meant to be down, and is
 tool is started again the same way for as long as rule 8 holds.
 
 - `eager`: started when the first agent comes to have it, started again if its container ends while an
-  agent has it or a `tools connect` scope is open on it, and started at daemon boot. An image says this
+  agent has it or a `tools connect` scope is open on it, and started at civilization boot. An image says this
   when its tool holds live state between calls (open sockets, timers).
 - An `instance` tool has its own idle time. It can go down while its agent's container is up and idle, and
   the next message for the agent brings it back before it is delivered.
@@ -340,7 +340,7 @@ tool is started again the same way for as long as rule 8 holds.
   container if it is down, it holds that container up for as long as it is up itself, and it goes down
   when that container does.
 - A tool that will not deploy fails the agent's start, whatever it is: declared or listed, of either scope
-  and mode, another daemon's. The message (or the file operation or connect that asked for the start)
+  and mode, another civilization's. The message (or the file operation or connect that asked for the start)
   answers `{"error":…}` and the agent's log keeps an `error` naming the tool.
 
 `scope` decides how far the **container** is shared, not the data. Every tool reaches three databases
@@ -374,7 +374,7 @@ call is routed by the text before the first `_`.
   `initialize` with, folded: lowercased, every character outside `[a-z0-9]` made `-`, runs of `-` made one,
   none leading or trailing (`"My Notes"` → `my-notes`).
 - **There is no fallback.** A tool whose server gives no name, or a name with no letter or digit in it,
-  does not start. You cannot choose or rename a prefix from the daemon; it is the image's.
+  does not start. You cannot choose or rename a prefix from the civilization; it is the image's.
 - Two tools an agent has whose names fold alike: the first keeps the name, the next get `name-2`, `name-3`,
   in the order the agent came to have the tools.
 - A prefix is assigned when the tool's container is first found up for the agent's container, and kept
@@ -385,25 +385,25 @@ call is routed by the text before the first `_`.
 - Resources are not renamed: a read is by URI.
 - Each listed tool, resource and result carries who serves it under `_meta` → `diverge.network`:
   `{"kind":"tool","image":…,"template":"<id>","owner":…}`. Each request reaching a tool carries the caller
-  there the same way: `{"kind":"agent",…}`, `{"kind":"client",…}` or `{"kind":"tool",…}`. The daemon sets
+  there the same way: `{"kind":"agent",…}`, `{"kind":"client",…}` or `{"kind":"tool",…}`. The civilization sets
   these; values sent from outside are replaced. A `client` over a `tools connect` also carries
-  `"agent":{"daemon_issuer":…,"daemon_subject":…,"template":…,"index":…}`: the agent the connect is for,
-  one the account holds on this daemon with the tool attached (`accounts agents`, skill `diverge-access`).
+  `"agent":{"civilization_issuer":…,"civilization_subject":…,"template":…,"index":…}`: the agent the connect is for,
+  one the account holds on this civilization with the tool attached (`accounts agents`, skill `diverge-access`).
 
 To see exactly what an agent has, list as the agent: `diverge run agents connect list-tools '{"agent":…}'`.
 
 ## `tools connect`: MCP straight into one tool
 
-This is the scope another daemon uses to reach a tool here. From the CLI it runs one MCP exchange against
+This is the scope another civilization uses to reach a tool here. From the CLI it runs one MCP exchange against
 the tool's own server, unprefixed, as the client. **Only an account (or administrator) connects**, and
-every connect is for an agent the account holds on this daemon with the tool attached: create one, attach
+every connect is for an agent the account holds on this civilization with the tool attached: create one, attach
 the tool, then connect (`accounts agents`, skill `diverge-access`). The body names the tool by its template
 and that agent by its four members:
 
 ```bash
-diverge run accounts agents create '{"daemon_issuer":"<issuer>","daemon_subject":"<subject>","template":"<agent template id>","index":1}'
-diverge run accounts agents attach '{"daemon_issuer":"<issuer>","daemon_subject":"<subject>","template":"<agent template id>","index":1,"tool":"<tool template id>"}'
-T='{"template":"<tool template id>","agent":{"daemon_issuer":"<issuer>","daemon_subject":"<subject>","template":"<agent template id>","index":1}}'
+diverge run accounts agents create '{"civilization_issuer":"<issuer>","civilization_subject":"<subject>","template":"<agent template id>","index":1}'
+diverge run accounts agents attach '{"civilization_issuer":"<issuer>","civilization_subject":"<subject>","template":"<agent template id>","index":1,"tool":"<tool template id>"}'
+T='{"template":"<tool template id>","agent":{"civilization_issuer":"<issuer>","civilization_subject":"<subject>","template":"<agent template id>","index":1}}'
 diverge run tools connect list-tools     "$T"
 diverge run tools connect call-tool --name send_message --arguments '{"text":"hi"}' "$T"
 diverge run tools connect list-resources "$T"
@@ -414,7 +414,7 @@ diverge run tools connect read-resource --uri '<uri>' "$T"
   `scope` is `template`, lazy or eager. The body names no owner.
 - **An agent's own tool is served to no connect.** A template whose image's `scope` is `instance` answers
   `"not_found"`. Reach such a tool as its agent, with `diverge run agents connect …`.
-- Never another daemon's tool (`"not_found"`).
+- Never another civilization's tool (`"not_found"`).
 - **It never makes a tool.** A template nothing has (no agent declares or lists it, no account's agent has
   it attached) answers `"not_found"`, whether or not the template exists.
 - **`"not_attached"`**: the agent named is not one your account holds here with this tool attached.
@@ -429,7 +429,7 @@ diverge run tools connect read-resource --uri '<uri>' "$T"
   a lazy tool running over a scope is a **hold** asked for on it. A hold is answered once the tool runs,
   the tool started for it if it was down, and lasts until whoever asked cancels it, the scope ends, or the
   tool's container ends under it; whoever still wants the tool held then asks again, which starts it. A
-  daemon asks for one over the connect of an agent of its own, while that agent holds its tools. **The CLI
+  civilization asks for one over the connect of an agent of its own, while that agent holds its tools. **The CLI
   carries no hold.**
 - An **eager** tool is kept running for as long as any scope is open on it, as by an agent that has it. A
   hold on it is answered and kept, and changes nothing.
@@ -441,7 +441,7 @@ diverge run tools connect read-resource --uri '<uri>' "$T"
 - The tool sees the caller as `kind: client` (your account's identity), not as an agent. A tool may refuse
   that: a tool whose MCP tools are for agents only refuses a client over a connect. To call a tool
   **as an agent**, use `diverge run agents connect call-tool` with the prefixed name.
-- **`agent`** is required: the agent the connect is for, by its four members. A daemon whose agent lists the
+- **`agent`** is required: the agent the connect is for, by its four members. A civilization whose agent lists the
   tool holds that agent here and connects for it. The tool is told it on every call (`"agent":{…}` in the
   caller, beside `identity` and `scope`), and may message that agent over the connect. A connect made from
   the CLI delivers no such message: the tool is answered `"not_connected"`.
@@ -452,7 +452,7 @@ diverge run tools connect read-resource --uri '<uri>' "$T"
 
 ## Tool logs
 
-The daemon keeps a log per tool of every call and read it routed into it. Read it with the root `logs`
+The civilization keeps a log per tool of every call and read it routed into it. Read it with the root `logs`
 command (`diverge-logs` has every filter):
 
 ```bash
@@ -464,12 +464,12 @@ diverge run logs '{"of":{"type":"tool","template":"<id>","owner":"template"},"wa
 Item types: the lifecycle `deployed`, `active`, `inactive`, `undeployed` (as for an agent; a tool is
 `active` while a call or read is in flight); `call` then `call_result`, `call_error` or `call_interrupted`;
 `read` then `read_result`, `read_error` or `read_interrupted`; `notification`; `error`; `command`. Each call
-records the caller the daemon attested. A tool's log is readable whether or not it runs, another daemon's
+records the caller the civilization attested. A tool's log is readable whether or not it runs, another civilization's
 tool included. Needs the `logs` grant over the tool.
 
 ## A tool's permissions
 
-A tool's program declares, each time its container starts, what it may ask of the daemon: a list of grants.
+A tool's program declares, each time its container starts, what it may ask of the civilization: a list of grants.
 For every kind a grant reaches `"any"`, exactly the records it lists, or by tags, and never two of those in
 one grant. A tool's program has these words besides:
 
@@ -486,16 +486,16 @@ Tagging grants take the same reaches and name the tags they may touch:
 `[{"agents":{"actions":["tag","untag"],"within":"attached","tags":["at:hall"]}}]`.
 
 - A list names records by what names each once and for all: `{"agents":[{"template":"<id>","index":<n>}, …]}`,
-  `{"tools":[{"template":"<id>","owner":"template"}]}`, `{"ids":["<daemon id>"]}` for remote daemons, and so
+  `{"tools":[{"template":"<id>","owner":"template"}]}`, `{"ids":["<civilization id>"]}` for remote civilizations, and so
   on. The member for each kind is in the `diverge-access` skill's grants reference.
 - A list is never fixed in the image. It is for a tool whose arguments name records: the program declares the
   records its arguments gave it, so the list differs from one tool to the next.
 - "These records, or anything tagged so" is two grants.
 - You do not set these; the image does. They are reported as `permissions` on the tool's list item after its
   first start (absent before, or when it declares none).
-- The daemon holds the tool to exactly those. A tool that messages an agent that does not have it is
+- The civilization holds the tool to exactly those. A tool that messages an agent that does not have it is
   refused. An action held only within `"attached"` is held at all only while some agent has the tool.
-- **Another daemon's agent takes no grant.** A tool that another daemon's agent lists may message that
+- **Another civilization's agent takes no grant.** A tool that another civilization's agent lists may message that
   agent over the connect held for it (`agents message` with `account`; see `diverge-development`). The
   listing is the permission, and no declared grant is read for it. A requester that is not a tool's own
   container and names `account` is answered `"forbidden"`.
@@ -505,8 +505,8 @@ Tagging grants take the same reaches and name the tags they may touch:
   caller is this tool. `tools connect` is for accounts alone: a container is answered `"forbidden"`.
 - The program is told which record it is when it registers: its template's id and its `owner` (`"template"`,
   or `{"agent":{"template":…,"index":…}}`), with `"kind":"tool"`.
-- Every request a tool puts to the daemon is kept in the tool's own log as a `command` item: the request's
-  path and body and `allowed` (`false` exactly when the daemon answered `forbidden`). Read these to see why a
+- Every request a tool puts to the civilization is kept in the tool's own log as a `command` item: the request's
+  path and body and `allowed` (`false` exactly when the civilization answered `forbidden`). Read these to see why a
   tool could not reach an agent.
 
 ## Files, exec, terminal, frontend, api
@@ -535,7 +535,7 @@ echo '{"q":"hello"}' | diverge run tools api '{"tool":{"template":"<id>","owner"
   `"no_destination"`, and nothing is started for it.
 - Grants: `download`, `upload`, `transfer`, `filetree`, `exec` (also `terminal`), `frontend`, `api`, each over
   `tools`.
-- Another daemon's tool has none of these here: its files and container are on the other daemon.
+- Another civilization's tool has none of these here: its files and container are on the other civilization.
 
 ### memory-usage, disk-usage
 
@@ -577,12 +577,12 @@ They work the same way. One command is one HTTP request:
   `"no_api"`, `{"error":…}`.
 - Each deploys a tool that is down and holds it up while the request is in progress. Neither makes the
   tool active.
-- An agent has neither. Another daemon's tool has neither here.
+- An agent has neither. Another civilization's tool has neither here.
 - At the registry, `diverge/messenger` has a frontend, `diverge/notes` has an API, and
   `ronald/grok-bot-unofficial-tool` has both: each image's page says which.
 
 **Who is calling.** Any requester the grants reach may call either: an account, an agent's container, a
-tool's container. The daemon sets one header on the request, `diverge.network`, replacing any the caller
+tool's container. The civilization sets one header on the request, `diverge.network`, replacing any the caller
 sent, whose value is JSON saying who it is:
 
 ```json
@@ -603,7 +603,7 @@ sent, whose value is JSON saying who it is:
 
 A tool can be reached from outside Diverge, by anyone with the URL, through a provider that has `expose`
 turned on (`diverge-config`). You say what to expose with an `expose` list on the **tool template**; the
-daemon does the rest.
+civilization does the rest.
 
 ```json
 "expose": [
@@ -615,22 +615,22 @@ daemon does the rest.
 | member | meaning |
 |---|---|
 | `door` | `"frontend"` or `"api"`. The image's `DIVERGE.md` must declare that door, or every request is refused. |
-| `provider` | optional: the provider that serves the URL. Absent, the daemon picks once: the tool's own provider if it exposes, else one at random among the connected providers that do. It keeps that pick while the provider stays connected; if the provider goes, or the daemon restarts, it picks again and the URL changes. Name the provider when the URL must not move. |
-| `path` | optional: the last part of the URL (letters, digits, `-`, `.`, `_`, `~`; one segment). Absent, the daemon derives a fixed 32-character one from the tool (its template and its owner), the same after every restart. |
+| `provider` | optional: the provider that serves the URL. Absent, the civilization picks once: the tool's own provider if it exposes, else one at random among the connected providers that do. It keeps that pick while the provider stays connected; if the provider goes, or the civilization restarts, it picks again and the URL changes. Name the provider when the URL must not move. |
+| `path` | optional: the last part of the URL (letters, digits, `-`, `.`, `_`, `~`; one segment). Absent, the civilization derives a fixed 32-character one from the tool (its template and its owner), the same after every restart. |
 
 - `expose` is part of the template, so part of its id, and cannot be changed: another list is another
   template. It is the same member whether you create the template or an agent's image declares it.
-- The URL is `<the provider's URL for this daemon>/<path>`, and everything beneath it. `tools get` and
+- The URL is `<the provider's URL for this civilization>/<path>`, and everything beneath it. `tools get` and
   `tools list` show it: each tool has `exposures`, one per entry, with `door`, `provider`, `path`, and either
   `url` or `closed` (a sentence saying why it is not open).
 - **The exposure does not depend on the tool running.** A request to the URL starts the tool if it is down,
-  exactly as a `frontend` or `api` request through the daemon does, and holds it up while the request lasts.
+  exactly as a `frontend` or `api` request through the civilization does, and holds it up while the request lasts.
 - **The program sees the caller `{"kind":"public","scope":"<uuid>"}`** in the `diverge.network` header. No
   grant is checked for the public: anyone with the URL gets through, and the program must decide what the
   public may do. Refuse it by default and allow only what you mean to publish.
 - **An exposure lasts as long as its tool exists**: while an agent has it, declared or listed, or a connect
-  is open on it. If it closes (the connection it is on ends, or the provider closes it), the daemon
-  opens it again as soon as it can, and `get` shows `closed` meanwhile. Another daemon's tool exposes
+  is open on it. If it closes (the connection it is on ends, or the provider closes it), the civilization
+  opens it again as soon as it can, and `get` shows `closed` meanwhile. Another civilization's tool exposes
   nothing here.
 - **No two exposures may be at the same place.** Two entries conflict when they have the same `path` and
   either name the same provider or at least one names none. This holds across every tool that exists. An
@@ -647,11 +647,11 @@ daemon does the rest.
     any tool it has has a closed exposure.
   - A tool already running when its exposure closes keeps running, and running agents keep using it. Only
     new starts fail until the exposure is open again.
-  - After the daemon restarts, tools that expose, and the agents that use them, cannot start until a
+  - After the civilization restarts, tools that expose, and the agents that use them, cannot start until a
     provider that exposes has connected.
 - A tool finds its own URL with a `get` of itself: its program is told its template id and its owner when it
   registers, and declares `{"tools":{"actions":["get"],"within":"self"}}` to be allowed to.
-- Requests through an exposure go: caller, provider, daemon, the tool's provider, tool. The daemon must be
+- Requests through an exposure go: caller, provider, civilization, the tool's provider, tool. The civilization must be
   connected to the exposing provider for the URL to work.
 
 ## Tool images at the registry
@@ -685,8 +685,8 @@ Which shape for which need:
 | something that must keep running between agent runs | an image that says `eager` (`diverge/background`) |
 | a tool an agent always needs | have the agent's image declare it |
 | a tool you pick per agent at runtime, or add and take while the agent runs | list it on the agent with `agents edit` |
-| a tool that lives on another daemon | list it on the agent with a `{"daemon":…}` value (above, and `diverge-daemons`) |
-| a tool that agents on other daemons will list | an image that says `scope: "template"`: no other is reached from another daemon |
+| a tool that lives on another civilization | list it on the agent with a `{"civilization":…}` value (above, and `diverge-civilizations`) |
+| a tool that agents on other civilizations will list | an image that says `scope: "template"`: no other is reached from another civilization |
 
 ## Pitfalls
 
@@ -698,7 +698,7 @@ Which shape for which need:
   tool stops when idle with the connect open. A `tools connect` command keeps nothing running at all.
 - **A tool's MCP server must name itself.** A server with no `serverInfo.name` fails the tool's start.
 - The names an agent's prompt relies on are `<the tool server's name>_<tool>`. They do not come from the
-  template's id, and not from anything you name on the daemon.
+  template's id, and not from anything you name on the civilization.
 - A changed argument in a declared dependency is a new tool with empty `instance` and `template` data; the
   old tool is deleted when nothing has it.
 - Deleting order: take the tool from every agent (and stop declaring it) → delete the tool template. The
@@ -722,9 +722,9 @@ Which shape for which need:
 ## Not verified
 
 - `tools terminal`, `frontend`, `api` and the container leaves were not run live while writing this;
-  behaviour is from the CLI, SDK and daemon source.
-- Giving an agent another daemon's tool was not run live between two daemons, and neither was a tool
-  messaging another daemon's agent over the connect held for it, a hold asked for on a connect, or a lazy
+  behaviour is from the CLI, SDK and civilization source.
+- Giving an agent another civilization's tool was not run live between two civilizations, and neither was a tool
+  messaging another civilization's agent over the connect held for it, a hold asked for on a connect, or a lazy
   tool stopping with a connect open on it.
 
 ## When this task is done

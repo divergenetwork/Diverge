@@ -18,7 +18,7 @@ resize) are in `diverge-storage`.
   template's, in order, then its own. An edit can add to and remove from the container's own; it cannot
   reach the template's.
 - **The provider in effect** is the template's if it names one, else the container's own, else none (the
-  daemon picks one at each start).
+  civilization picks one at each start).
 - A create or an edit that names a `provider`, for a template that already names one, is an error.
 - A template that names a provider or a mount is checked when it is created, exactly as a create's own are:
   every volume must exist then, and you need `mount` over each.
@@ -30,8 +30,8 @@ resize) are in `diverge-storage`.
 | | volume mount | FUSE mount |
 |---|---|---|
 | where it is stated | `provider.volume_mounts` on a template, `volume_mounts` on a create | `fuse_file_mounts` / `fuse_directory_mounts` on either |
-| whose volume | only the provider in effect for the container | any provider the daemon knows, or a volume on another daemon; each mount names its own |
-| how it is served | mounted directly by that provider | every read and write is forwarded by the daemon to the volume's provider, live, nothing buffered |
+| whose volume | only the provider in effect for the container | any provider the civilization knows, or a volume on another civilization; each mount names its own |
+| how it is served | mounted directly by that provider | every read and write is forwarded by the civilization to the volume's provider, live, nothing buffered |
 | cost | none | one round trip per file operation |
 | pins the container | yes, to that provider | no |
 | granularity | the volume or a subdirectory | one file, or one directory tree |
@@ -66,8 +66,8 @@ On a create, they are two members, and `provider` is the identity alone:
 ]
 ```
 
-- The identity is the provider as the daemon knows it, `{"issuer","subject"}` (see `diverge run providers
-  list`, `diverge-daemons`). A provider the daemon does not know is the create's error.
+- The identity is the provider as the civilization knows it, `{"issuer","subject"}` (see `diverge run providers
+  list`, `diverge-civilizations`). A provider the civilization does not know is the create's error.
 - On a create, a provider with no volume mounts fixes where the container runs and mounts nothing. On a
   template that is refused: a template names a provider only together with at least one volume mount.
 - A create's `volume_mounts` are volumes of the provider in effect, so they work with a template's
@@ -83,8 +83,8 @@ On a create, they are two members, and `provider` is the identity alone:
   refuses the start if the room is not there. A write past it fails inside the container with "no space
   left"; `0` makes the volume unwritable.
 - `container_path`: components from the container's root. Never the root (`[]` is refused).
-- With no provider on the template or the agent, the daemon chooses a provider at each start and the agent
-  mounts no volume. Its state is then only its conversation, which the daemon keeps.
+- With no provider on the template or the agent, the civilization chooses a provider at each start and the agent
+  mounts no volume. Its state is then only its conversation, which the civilization keeps.
 
 ## FUSE mounts
 
@@ -119,13 +119,13 @@ On a create, they are two members, and `provider` is the identity alone:
   A program that saves by writing a temporary file and renaming it over the original fails at the rename:
   give it a **directory mount** instead.
 - A `read_only` volume is served read-only; writes fail inside the container as a read-only filesystem.
-- **A volume on another daemon**: add `"daemon": "<record id>"` (and optionally `"route": ["<id>", …]`) to
-  the mount. `provider` and `volume_name` then name the volume as that daemon names it. The create checks
+- **A volume on another civilization**: add `"civilization": "<record id>"` (and optionally `"route": ["<id>", …]`) to
+  the mount. `provider` and `volume_name` then name the volume as that civilization names it. The create checks
   only that you hold `relay` over the record; the volume, its path and its mode are checked by the other
-  daemon at the container's start, where the account the record names needs `fuse_serve` over the volume.
-  The mount is served over one of the connections this daemon keeps to that daemon, at the address its
-  record names, for the length of the mount; no provider carries it between the two daemons.
-  See `diverge-daemons`, section 5.
+  civilization at the container's start, where the account the record names needs `fuse_serve` over the volume.
+  The mount is served over one of the connections this civilization keeps to that civilization, at the address its
+  record names, for the length of the mount; no provider carries it between the two civilizations.
+  See `diverge-civilizations`, section 5.
 
 ## Rules for every mount
 
@@ -136,14 +136,14 @@ On a create, they are two members, and `provider` is the identity alone:
   refuses to read, write, walk, resize or delete it through the volume endpoints. Between runs it is free.
 - Any number of containers may mount one `ephemeral` or `read_only` volume at once. A `persistent` volume has
   one holder at a time: a second agent that mounts it fails at its start while the first runs.
-- What the create refuses: a provider the daemon does not know, a FUSE mount whose volume or volume path
+- What the create refuses: a provider the civilization does not know, a FUSE mount whose volume or volume path
   does not exist or is the wrong kind, `overlay_disk` present or absent the wrong way round, overlapping
   container paths. What only a start reveals (kept in the agent's log as an `error`, with the message
   answered `{"error":…}`): a mode mismatch, a persistent volume already held, a provider that cannot serve
-  the volume, and everything about a volume on another daemon. A create that succeeds is therefore not
+  the volume, and everything about a volume on another civilization. A create that succeeds is therefore not
   proof that the mounts work: send a message and read the log.
 - **A FUSE mount that loses its serve ends the run.** If the connection its serve is on ends, to the
-  volume's provider or to the volume's daemon, the container is stopped and the run ends `undeployed`
+  volume's provider or to the volume's civilization, the container is stopped and the run ends `undeployed`
   with reason `mount_lost`.
 
 ## Editing mounts

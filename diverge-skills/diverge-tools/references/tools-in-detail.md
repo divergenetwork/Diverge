@@ -1,6 +1,6 @@
 # Tools in detail
 
-A tool is one **tool template** under one **owner**. Nothing on the daemon's wire creates, edits or deletes
+A tool is one **tool template** under one **owner**. Nothing on the civilization's wire creates, edits or deletes
 a tool: an agent comes to have it, and the tool exists for as long as something has it.
 
 ## The tool template
@@ -36,11 +36,11 @@ with `"extra_memory":134217728` its container's memory limit is the sum of the i
 
 | member | meaning |
 |---|---|
-| `image` | digest and references, as in any template. References are not in the id. The image must ship a valid `DIVERGE.md` that the daemon can read, and that document's `type` must be `tool`; otherwise a registration that declares it fails (the agent does not start), and an `agents edit` that lists it fails for that entry. `tools templates create` does not read the image. |
+| `image` | digest and references, as in any template. References are not in the id. The image must ship a valid `DIVERGE.md` that the civilization can read, and that document's `type` must be `tool`; otherwise a registration that declares it fails (the agent does not start), and an `agents edit` that lists it fails for that entry. `tools templates create` does not read the image. |
 | `extra_memory`, `extra_disk` | bytes, required: what the container gets beyond the `memory` and `disk` its image's document says it needs. The limit is the sum. `0` is what the image needs and no more. |
 | `arguments` | handed to the tool's program verbatim; the tool image's `DIVERGE.md` gives the schema. A credential the tool needs is a member of them. |
-| `provider` | optional: `{"identity":{"issuer","subject"},"volume_mounts":[…]}`, the one provider the tool runs on and that provider's volumes mounted in it, shaped as on an agent template. `volume_mounts` must not be empty. Absent, the daemon picks a provider at each start. Allowed for any mode and scope. |
-| `fuse_file_mounts`, `fuse_directory_mounts` | optional: files or directories of any provider's **volume**, served live through the daemon, shaped as on an agent template (`provider`, `volume_name`, `volume_relative_path`, `volume_mode`, `container_path`, and `overlay_disk` for an ephemeral volume). Allowed for any mode and scope. |
+| `provider` | optional: `{"identity":{"issuer","subject"},"volume_mounts":[…]}`, the one provider the tool runs on and that provider's volumes mounted in it, shaped as on an agent template. `volume_mounts` must not be empty. Absent, the civilization picks a provider at each start. Allowed for any mode and scope. |
+| `fuse_file_mounts`, `fuse_directory_mounts` | optional: files or directories of any provider's **volume**, served live through the civilization, shaped as on an agent template (`provider`, `volume_name`, `volume_relative_path`, `volume_mode`, `container_path`, and `overlay_disk` for an ephemeral volume). Allowed for any mode and scope. |
 | `expose` | optional: `[{"door":"frontend"\|"api","provider"?:{…},"path"?:"…"}]`, public URLs for the tool's frontend or API (see `expose` in the main file). Open while the tool exists; the tool's list item shows them under `exposures`. Allowed for any mode and scope. |
 | `agent_fuse_file_mounts`, `agent_fuse_directory_mounts` | optional. Allowed only where the tool image's document says `"mode":"lazy"` and `"scope":"instance"`; a template that names a mount of an image of any other mode or scope is refused where an agent comes to have it. Each `{"agent_path":[…],"tool_path":[…]}`: a file or a directory of the **agent's** container served live into the tool's container. Nothing is copied; both containers see the same path while both run. Neither path may be the root. |
 
@@ -54,7 +54,7 @@ provider, every mount and every exposure included. Declaring the same template t
 refused.
 
 **Volumes of a tool template.** What a **declared** template's `provider`, `fuse_file_mounts` and
-`fuse_directory_mounts` name is checked when the agent registers: the provider must be one the daemon knows
+`fuse_directory_mounts` name is checked when the agent registers: the provider must be one the civilization knows
 and each volume must exist, or the registration fails and the agent does not start (the reason is in its
 log). No `mount` grant is asked for a declaration. `tools templates create` checks the same things at once
 (an unknown provider or a missing volume answers `{"error":…}`) and does need `mount` over each volume it
@@ -72,10 +72,10 @@ FUSE serve ends the tool's run (`mount_lost`).
 | `eager` + `instance` | agent | `{"agent":{…}}` | when that agent comes to have it; held while it does |
 | `eager` + `template` | tool template | `"template"` | when the first agent comes to have it; held while any does, or while a `tools connect` scope is open on it |
 
-A third owner, `{"daemon":{"daemon":"<daemon record id>","route":[…]}}` (`route` optional), is another
-daemon's tool that an agent here lists. It has no `mode` here: how that daemon keeps the tool running is
-that daemon's to know, and this daemon holds the tool the same way whichever it is. Its `scope` is always
-`"template"`: only a tool that is nobody's in particular there is listed from another daemon, so the owner
+A third owner, `{"civilization":{"civilization":"<civilization record id>","route":[…]}}` (`route` optional), is another
+civilization's tool that an agent here lists. It has no `mode` here: how that civilization keeps the tool running is
+that civilization's to know, and this civilization holds the tool the same way whichever it is. Its `scope` is always
+`"template"`: only a tool that is nobody's in particular there is listed from another civilization, so the owner
 names no agent there.
 
 What a tool keeps in Postgres does not follow its scope. Its program dials the port of a database, as every
@@ -94,10 +94,10 @@ container does (see `postgres` in `diverge-storage`):
 - Every tool is undeployed `idle_seconds` after nothing holds it, by the one list of holds in the skill's
   `SKILL.md`. An agent merely having it holds an eager tool and no other, and so does a `tools connect`
   scope merely being open on it. An eager tool whose container ends is started again while any agent has
-  it or any such scope is open on it, and at every daemon start while an agent has it.
-- Another daemon's tool is held from here as a tool of this daemon's is: while an agent that lists it is
-  starting, has a message on its way, or is active, this daemon asks the other daemon to hold it, over
-  that agent's connect, and lets the hold go after. The tool then stops on the other daemon's
+  it or any such scope is open on it, and at every civilization start while an agent has it.
+- Another civilization's tool is held from here as a tool of this civilization's is: while an agent that lists it is
+  starting, has a message on its way, or is active, this civilization asks the other civilization to hold it, over
+  that agent's connect, and lets the hold go after. The tool then stops on the other civilization's
   `idle_seconds`, with the connect still open.
 - An `instance` tool can go down while its agent's container is up and idle; the next message for
   the agent brings it back before it is delivered. One that mounts its agent's files holds that container
@@ -118,14 +118,14 @@ answers `"forbidden"`, and a `list` answers `"forbidden"` unless the grant reach
 |---|---|
 | `id` | the tool template's id |
 | `owner` | as above |
-| `mode`, `scope` | what the tool image's document says: `"lazy"` or `"eager"`, and `"instance"` or `"template"`. Members of the item itself, not of its `template`. Another daemon's tool has no `mode`, and its `scope` is always `"template"` |
+| `mode`, `scope` | what the tool image's document says: `"lazy"` or `"eager"`, and `"instance"` or `"template"`. Members of the item itself, not of its `template`. Another civilization's tool has no `mode`, and its `scope` is always `"template"` |
 | `created`, `creator` | when the tool was made, and who made it: the agent whose registration first declared the template under this owner, or whoever's edit first listed it |
 | `tags` | the tool's own tags (not the template's, not in the hash); absent when none |
-| `template` | the template; its `arguments` only when the request said `"arguments": true`. Absent for another daemon's tool |
+| `template` | the template; its `arguments` only when the request said `"arguments": true`. Absent for another civilization's tool |
 | `agents` | the agents that have it now, each `{"agent":{template,index,name},"declared":"<time>","listed":<bool>}`. `declared` is when the agent's registration last declared it, absent where its image does not. Absent when no agent has it (a tool only a connect keeps) |
 | `active`, `last_active` | a call or read in flight; when that last changed |
-| `deployed`, `last_deployed` | container up; when that last changed. For another daemon's tool: a connect this daemon holds to it, for any agent, is open, which one is for as long as an agent here lists the tool and the other daemon is reached. It does not say that the container runs there |
-| `run` | `{"provider":{…},"id":"<container id>"}` while its container is up; absent otherwise, and for another daemon's tool |
+| `deployed`, `last_deployed` | container up; when that last changed. For another civilization's tool: a connect this civilization holds to it, for any agent, is open, which one is for as long as an agent here lists the tool and the other civilization is reached. It does not say that the container runs there |
+| `run` | `{"provider":{…},"id":"<container id>"}` while its container is up; absent otherwise, and for another civilization's tool |
 | `permissions` | the grants its program declared at its last start; absent when none or never started |
 | `exposures` | one per `expose` entry of its template: `door`, `provider`, `path`, and `url` or `closed`; absent when none |
 
@@ -139,9 +139,9 @@ All optional except `arguments`; lists match any one of, except where noted.
 |---|---|
 | `tools` | exactly these tools, each `{"template":"<id>","owner":"template"}` or `{"template":"<id>","owner":{"agent":{"template":…,"index":…}}}` |
 | `ids` | of any of these tool template ids |
-| `owners` | owned by any of these (`{"agent":…}`, `"template"`, `{"daemon":{…}}`) |
+| `owners` | owned by any of these (`{"agent":…}`, `"template"`, `{"civilization":{…}}`) |
 | `creators` | made by any of these |
-| `modes` | `"lazy"`, `"eager"`. Another daemon's tool has no `mode` and matches neither |
+| `modes` | `"lazy"`, `"eager"`. Another civilization's tool has no `mode` and matches neither |
 | `scopes` | `"instance"`, `"template"` |
 | `declared` | `true`: some agent's last registration declared it; `false`: none did |
 | `listed` | `true`: some agent's record lists it; `false`: none does |
@@ -167,14 +167,14 @@ There is no `tools delete`. A tool is deleted when nothing has it.
   declarations from its arguments, an agent made from a template whose arguments leave it out), or the agent
   must be deleted.
 - **An agent's delete** deletes the tools it owns and any other tool it had that nothing else has, and
-  closes its connects to other daemons' tools. It answers `"active"` while such a tool has a call or a read
+  closes its connects to other civilizations' tools. It answers `"active"` while such a tool has a call or a read
   unanswered.
 - An `instance` tool's `instance` database goes with the tool. Nothing brings it back: an agent that comes
   to have the same template again gets a new tool with an empty `instance` database.
 - The tool **template** stays through all of this, with its `template` database. Delete it by hand,
   `diverge run tools templates delete '{"id":"<id>"}'`: `"in_use"` while any tool is made from it. Deleting
   the template removes its `template` database, and is the only thing that does.
-- At its start the daemon removes every tool no agent has: a connect scope does not survive a restart.
+- At its start the civilization removes every tool no agent has: a connect scope does not survive a restart.
 
 ## Operating on a tool
 

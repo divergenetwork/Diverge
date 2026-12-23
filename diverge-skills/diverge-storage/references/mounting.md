@@ -20,8 +20,8 @@ There are two kinds of mount. Choose by where the volume lives and what you need
 | | volume mount | FUSE mount |
 |---|---|---|
 | stated in | `provider.volume_mounts` on a template; `volume_mounts` on a create | `fuse_file_mounts`, `fuse_directory_mounts` on either |
-| which volumes | only volumes of the **one provider the container runs on** (the template's, or the container's own where the template names none) | a file or a directory of **any** provider's volume, or of a volume on **another daemon** |
-| how it is served | the provider mounts the volume's filesystem directly | every read, write, listing, rename is one ask, forwarded by the daemon to the volume's provider |
+| which volumes | only volumes of the **one provider the container runs on** (the template's, or the container's own where the template names none) | a file or a directory of **any** provider's volume, or of a volume on **another civilization** |
+| how it is served | the provider mounts the volume's filesystem directly | every read, write, listing, rename is one ask, forwarded by the civilization to the volume's provider |
 | cost | native filesystem speed | a round trip per operation |
 | typical use | data, workspaces, caches | a credential file or directory a vendor CLI rewrites; state shared across providers |
 
@@ -54,7 +54,7 @@ On a template, the provider and its volume mounts are one member, beside `image`
 
 | member | meaning |
 |---|---|
-| `provider` | the one provider the container runs on, as `diverge run providers list` reports it: `{"issuer","subject"}` on a create, `{"identity":{…},"volume_mounts":[…]}` on a template. A provider the daemon does not know is the create's error. A create that names one, for a template that already names one, is an error |
+| `provider` | the one provider the container runs on, as `diverge run providers list` reports it: `{"issuer","subject"}` on a create, `{"identity":{…},"volume_mounts":[…]}` on a template. A provider the civilization does not know is the create's error. A create that names one, for a template that already names one, is an error |
 | `volume_name` | a volume of **that** provider, by the name its listing gives |
 | `volume_relative_path` | components from the volume's root; `[]` mounts the volume itself, anything else a subdirectory |
 | `volume_mode` | the mode the mount **expects** the volume to be in (`persistent`, `ephemeral`, `read_only`). It does not set the mode |
@@ -66,7 +66,7 @@ On a template, the provider and its volume mounts are one member, beside `image`
   volume mount.
 - A template's volumes must exist when the template is created, and the template holds them from then on:
   `volumes delete` answers `"in_use"` until the template itself is deleted.
-- With no provider on the template or the create, the daemon chooses a provider at each start (the one
+- With no provider on the template or the create, the civilization chooses a provider at each start (the one
   with the most room first), and the container can have no volume mount: naming one is an error.
 - A create's `volume_mounts` are volumes of whichever provider is in effect, the template's included.
 - A container's own provider can be changed by an edit while it is not running, when the template names
@@ -95,9 +95,9 @@ On a template, the provider and its volume mounts are one member, beside `image`
 
 | member | meaning |
 |---|---|
-| `daemon` | optional. The ID of this daemon's record of a **remote daemon** the volume is on. Absent, the volume is a provider's of this daemon's own |
-| `route` | optional, only with `daemon`. Further remote-daemon records beyond `daemon`, each on the daemon before; the volume is on the last |
-| `provider` | the provider that holds the volume (each mount may name a different one; it may be the provider the container runs on). With `daemon`, a provider of that daemon's, not checked here |
+| `civilization` | optional. The ID of this civilization's record of a **remote civilization** the volume is on. Absent, the volume is a provider's of this civilization's own |
+| `route` | optional, only with `civilization`. Further remote-civilization records beyond `civilization`, each on the civilization before; the volume is on the last |
+| `provider` | the provider that holds the volume (each mount may name a different one; it may be the provider the container runs on). With `civilization`, a provider of that civilization's, not checked here |
 | `volume_name` | the volume, by its listed name. A name the provider holds no volume by is the create's error |
 | `volume_relative_path` | where in the volume. A file mount names an existing **regular file**, a directory mount an existing **directory**; anything else is the create's error |
 | `volume_mode` | the mode the mount expects, as for a volume mount |
@@ -111,23 +111,23 @@ On a template, the provider and its volume mounts are one member, beside `image`
   Only its root is fixed.
 - The mount point is made if absent, with every missing parent directory. Nothing is copied in or
   buffered: what the container sees is the volume as it is.
-- The daemon opens one serve per distinct provider and volume for the container's run. The volume is
+- The civilization opens one serve per distinct provider and volume for the container's run. The volume is
   held from the container's start until its run ends; between runs it is free.
 - **A serve that ends ends the run.** If the connection the serve is on ends, to the volume's provider
-  or to the volume's daemon at any hop, the container is stopped and the run ends `undeployed` with
+  or to the volume's civilization at any hop, the container is stopped and the run ends `undeployed` with
   reason `mount_lost`.
 
-### A volume on another daemon
+### A volume on another civilization
 
-With `daemon` set, naming the volume takes `relay` over that daemon's record and **nothing else here**:
+With `civilization` set, naming the volume takes `relay` over that civilization's record and **nothing else here**:
 no `mount` grant, and no check of the provider, the volume, the path or the mode at the create. At the
-container's start this daemon opens that daemon's `volumes fuse_serve`, over one of the connections it
-keeps to the other daemon as the account the record
+container's start this civilization opens that civilization's `volumes fuse_serve`, over one of the connections it
+keeps to the other civilization as the account the record
 names; that account needs `fuse_serve` over the volume **there**. A refusal there is the start's error.
-The serve is held open for the length of the mount, and no provider carries it between the two daemons:
-the other daemon must be reachable at the address its record names.
+The serve is held open for the length of the mount, and no provider carries it between the two civilizations:
+the other civilization must be reachable at the address its record names.
 The record cannot be deleted while a mount names it. Details and a troubleshooting table are in
-`diverge-daemons`, section 5.
+`diverge-civilizations`, section 5.
 
 ## Rules for every mount
 
@@ -142,7 +142,7 @@ The record cannot be deleted while a mount names it. Details and a troubleshooti
   the container or the serve (`ephemeral`), refused as a read-only filesystem (`read_only`).
 - A volume is not deleted while any agent or tool names it in a mount, running or not, or while an agent
   template or a tool template names it (`volumes delete` answers `in_use`).
-- While a container runs with a volume, or while a `volumes fuse_serve` of it is open (another daemon's
+- While a container runs with a volume, or while a `volumes fuse_serve` of it is open (another civilization's
   container mounting from it), `volumes stat`, `edit`, `filetree`, `download`, `upload` and `transfer` on
   that volume answer `held`, and `volumes delete` answers `in_use`.
 
@@ -172,7 +172,7 @@ The most a mode allows, whatever the provider:
 
 So a persistent volume can be shared by many containers on its own provider as volume mounts (one
 filesystem, every writer visible to the others), but has at most **one** FUSE serve and never a
-serve beside a running container. Since the daemon opens one serve per container run, two running
+serve beside a running container. Since the civilization opens one serve per container run, two running
 containers cannot both FUSE-mount one persistent volume; use an ephemeral or read-only volume, or a
 volume mount on the volume's own provider.
 
@@ -225,6 +225,6 @@ diverge run volumes filetree "{\"volume\":{\"provider\":$P,\"name\":\"ws-alice\"
 
 - The exact wording of each start error as it appears in a log; the causes above are the provider's
   refusal variants (`VolumeMode`, `VolumeHeld`, `VolumeMounted`, `VolumeFuseServed`,
-  `VolumeMountUnsupported`) and the daemon's capability checks.
+  `VolumeMountUnsupported`) and the civilization's capability checks.
 - Which capability flags the stock provider reports for each mode on each platform; read them from
   `providers list` rather than assuming.
