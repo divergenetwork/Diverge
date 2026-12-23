@@ -2,11 +2,11 @@
 
 use std::fmt::Display;
 
-use diverge_sdk::daemon::endpoints::tools::connect::client::execute::{
+use diverge_sdk::civilization::endpoints::tools::connect::client::execute::{
     self, ExecuteError, ExecuteHandle,
 };
-use diverge_sdk::daemon::endpoints::tools::connect::client::request;
-use diverge_sdk::daemon::endpoints::agents::connect::client::{execute as agent_execute, request as agent_request};
+use diverge_sdk::civilization::endpoints::tools::connect::client::request;
+use diverge_sdk::civilization::endpoints::agents::connect::client::{execute as agent_execute, request as agent_request};
 use diverge_sdk::wire::client::handle::Handle;
 use serde::Serialize;
 
@@ -14,7 +14,7 @@ use super::Answer;
 use crate::run::{Emitter, Error};
 
 /// What a connect leaf prints, one line: the connect's own answer when
-/// the daemon refuses it, or the exchange's result as the MCP result's
+/// the civilization refuses it, or the exchange's result as the MCP result's
 /// own JSON, bare — untagged, so the line is the one or the other as
 /// it is.
 #[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
@@ -28,7 +28,7 @@ pub enum Line<T> {
 
 /// The tool connected to, the one `exchange` put through the scope,
 /// its result printed as a [`Line`], and the scope disconnected and
-/// waited to its end. A connect the daemon refuses — no such tool,
+/// waited to its end. A connect the civilization refuses — no such tool,
 /// forbidden, or its own error — is printed as the answer it is, and
 /// the run ends there. Which exchange, and with what, is the leaf's:
 /// the shape holds the scope around it.
@@ -51,7 +51,7 @@ where
         Err(ExecuteError::Forbidden) => {
             return emit(emitter, Line::<T>::Answer(Answer::Forbidden)).await;
         }
-        Err(ExecuteError::Daemon(error)) => {
+        Err(ExecuteError::Civilization(error)) => {
             return emit(emitter, Line::<T>::Answer(Answer::Error(error))).await;
         }
         Err(ExecuteError::Closed | ExecuteError::Send(_)) => return Err(Error::Rejected),
@@ -85,7 +85,7 @@ where
         Err(agent_execute::ExecuteError::Forbidden) => {
             return emit(emitter, Line::<T>::Answer(Answer::Forbidden)).await;
         }
-        Err(agent_execute::ExecuteError::Daemon(error)) => {
+        Err(agent_execute::ExecuteError::Civilization(error)) => {
             return emit(emitter, Line::<T>::Answer(Answer::Error(error))).await;
         }
         Err(agent_execute::ExecuteError::Closed | agent_execute::ExecuteError::Send(_)) => return Err(Error::Rejected),

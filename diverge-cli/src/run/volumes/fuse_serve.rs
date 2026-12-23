@@ -1,14 +1,14 @@
 //! `diverge run volumes fuse-serve`: a volume served over FUSE through
-//! the daemon, as
-//! [`fuse_serve`](diverge_sdk::daemon::endpoints::volumes::fuse_serve)
+//! the civilization, as
+//! [`fuse_serve`](diverge_sdk::civilization::endpoints::volumes::fuse_serve)
 //! states it — a request this program states and does not put.
 
 use clap::Args;
-use diverge_sdk::daemon::endpoints::volumes::fuse_serve::{client::request, server::response};
+use diverge_sdk::civilization::endpoints::volumes::fuse_serve::{client::request, server::response};
 
 use crate::run::{Below, Emitter, Error, Target, body, request_schema, response_schema};
 
-/// A volume served over FUSE through the daemon. Not supported from
+/// A volume served over FUSE through the civilization. Not supported from
 /// the command line: see [`run`].
 #[derive(Debug, Clone, PartialEq, Eq, Args)]
 #[command(subcommand_negates_reqs = true, args_conflicts_with_subcommands = true)]
@@ -16,7 +16,7 @@ pub struct Arguments {
     /// What the request carries, as a JSON object: see
     /// [`request::Frame`] — the volume, the mode it is meant to be in,
     /// and the size of an ephemeral volume's layer; `relay` among its
-    /// members has another daemon serve it. Read, and never put.
+    /// members has another civilization serve it. Read, and never put.
     #[arg(value_name = "BODY")]
     pub body: Option<String>,
     /// What is beneath the request: `request-schema`, the JSON Schema
@@ -38,9 +38,9 @@ pub struct Arguments {
 ///    write and listing a mount makes, one channel each, for as long
 ///    as something is mounted from it. A command that prints lines and
 ///    exits has nothing to mount and nothing to answer with, so the
-///    request is refused with an error that says so, and the daemon is
-///    not dialled. It is here because every request of the daemon's
-///    has a leaf; it is for a daemon mounting a volume of another's.
+///    request is refused with an error that says so, and the civilization is
+///    not dialled. It is here because every request of the civilization's
+///    has a leaf; it is for a civilization mounting a volume of another's.
 pub async fn run(arguments: Arguments, _target: &Target<'_>, emitter: &mut Emitter) -> Result<(), Error> {
     // Rule 1.
     match arguments.below {
@@ -56,6 +56,6 @@ pub async fn run(arguments: Arguments, _target: &Target<'_>, emitter: &mut Emitt
     let _request: request::Frame = body(arguments.body.as_deref())?;
     // Rule 3.
     Err(Error::Unsupported(
-        "volumes fuse-serve holds a scope open and answers a filesystem's reads and writes on it, which a command cannot do; it is what one daemon asks of another to mount a volume from it",
+        "volumes fuse-serve holds a scope open and answers a filesystem's reads and writes on it, which a command cannot do; it is what one civilization asks of another to mount a volume from it",
     ))
 }

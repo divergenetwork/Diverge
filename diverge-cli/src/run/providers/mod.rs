@@ -1,7 +1,7 @@
 //! `diverge run providers …`.
 //!
 //! The requests over providers — the records of the providers the
-//! daemon works with. One file per
+//! civilization works with. One file per
 //! request, one folder per family within: the tree of files is the tree
 //! of subcommands.
 

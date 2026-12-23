@@ -1,18 +1,17 @@
-//! `diverge run daemons get`: getting one remote daemon, as
-//! [`get`](diverge_sdk::daemon::endpoints::daemons::get)
-//! states it.
+//! `diverge run civilizations add`: adding a remote civilization's record: one account of ours on it, as
+//! [`add`](diverge_sdk::civilization::endpoints::civilizations::add) states it.
 
 use clap::Args;
-use diverge_sdk::daemon::endpoints::daemons::get::{client::request, server::response};
+use diverge_sdk::civilization::endpoints::civilizations::add::{client::request, server::response};
 
 use crate::run::{Below, Emitter, Error, Target, body, request_schema, response_schema, shape};
 
-/// Getting one remote daemon.
+/// Adding a remote civilization's record: one account of ours on it.
 #[derive(Debug, Clone, PartialEq, Eq, Args)]
 #[command(subcommand_negates_reqs = true, args_conflicts_with_subcommands = true)]
 pub struct Arguments {
     /// What the request carries, as a JSON object: see
-    /// [`request::Frame`]; `relay` among its members has another daemon
+    /// [`request::Frame`]; `relay` among its members has another civilization
     /// serve it. Absent, `{}`.
     #[arg(value_name = "BODY")]
     pub body: Option<String>,
@@ -31,15 +30,10 @@ pub async fn run(
 ) -> Result<(), Error> {
     match arguments.below {
         Some(Below::RequestSchema(_)) => {
-            return request_schema::<request::Frame>("diverge run daemons get", emitter)
-                .await;
+            return request_schema::<request::Frame>("diverge run civilizations add", emitter).await;
         }
         Some(Below::ResponseSchema(_)) => {
-            return response_schema::<response::Frame>(
-                "diverge run daemons get",
-                emitter,
-            )
-            .await;
+            return response_schema::<response::Frame>("diverge run civilizations add", emitter).await;
         }
         None => {}
     }

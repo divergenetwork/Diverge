@@ -7,8 +7,8 @@ use super::Error;
 /// One of the four documents in the root.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Which {
-    /// The daemon's.
-    Daemon,
+    /// The civilization's.
+    Civilization,
     /// The provider's.
     Provider,
     /// The viewer's.
@@ -21,7 +21,7 @@ impl Which {
     /// The file's name in the root.
     pub fn file(self) -> &'static str {
         match self {
-            Which::Daemon => "daemon.yaml",
+            Which::Civilization => "civilization.yaml",
             Which::Provider => "provider.yaml",
             Which::Viewer => "viewer.yaml",
             Which::Cli => "cli.yaml",
@@ -32,7 +32,7 @@ impl Which {
     /// the type's built-in default, as JSON.
     pub fn default(self) -> Result<Value, Error> {
         let value = match self {
-            Which::Daemon => serde_json::to_value(diverge_daemon::config::Config::default()),
+            Which::Civilization => serde_json::to_value(diverge_civilization::config::Config::default()),
             Which::Provider => serde_json::to_value(diverge_provider::config::Config::default()),
             Which::Viewer => serde_json::to_value(crate::config::Viewer::default()),
             Which::Cli => serde_json::to_value(crate::config::Config::default()),
@@ -48,7 +48,7 @@ impl Which {
     pub fn retired(self) -> &'static [&'static str] {
         match self {
             Which::Provider => &diverge_provider::config::RETIRED,
-            Which::Daemon | Which::Viewer | Which::Cli => &[],
+            Which::Civilization | Which::Viewer | Which::Cli => &[],
         }
     }
 }

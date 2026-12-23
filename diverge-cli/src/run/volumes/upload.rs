@@ -1,11 +1,11 @@
 //! `diverge run volumes upload`: uploading files into a volume, as
-//! [`upload`](diverge_sdk::daemon::endpoints::volumes::upload) states
+//! [`upload`](diverge_sdk::civilization::endpoints::volumes::upload) states
 //! it.
 
 use std::path::PathBuf;
 
 use clap::Args;
-use diverge_sdk::daemon::endpoints::volumes::upload::{
+use diverge_sdk::civilization::endpoints::volumes::upload::{
     client::execute, client::request, server::response,
 };
 use diverge_sdk::wire::client::handle::Handle;
@@ -34,7 +34,7 @@ pub struct Arguments {
 #[derive(Debug, Clone, PartialEq, Eq, Args)]
 pub struct Regular {
     /// What the request carries, as a JSON object: see
-    /// [`request::Frame`]; `relay` among its members has another daemon
+    /// [`request::Frame`]; `relay` among its members has another civilization
     /// serve it. Absent, `{}`.
     #[arg(value_name = "BODY")]
     pub body: Option<String>,
@@ -44,7 +44,7 @@ pub struct Regular {
     pub local: PathBuf,
 }
 
-/// The request put, every file the daemon asks for read from under
+/// The request put, every file the civilization asks for read from under
 /// the local path, and the answer printed.
 pub async fn run(
     arguments: Arguments,

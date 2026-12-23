@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use bytes::Bytes;
-use diverge_sdk::daemon::client::stream::{ExecuteStream, OpenError};
+use diverge_sdk::civilization::client::stream::{ExecuteStream, OpenError};
 use diverge_sdk::wire::client::handle::Handle;
 use futures_util::StreamExt as _;
 use serde::Serialize;
@@ -41,7 +41,7 @@ pub trait Downloaded {
     fn chunk(self) -> Result<(Vec<String>, Bytes), Self::Answer>;
 }
 
-/// What a download leaf prints, one line: an answer of the daemon's,
+/// What a download leaf prints, one line: an answer of the civilization's,
 /// `A`, as it comes, or — once the stream has finished — one file
 /// written, its path and its size. Untagged, so the line is the one
 /// or the other as it is: `"not_found"`, `{"error":…}`,
@@ -54,7 +54,7 @@ pub enum Line<A> {
     Answer(A),
     /// One file written under the local path.
     Written {
-        /// The file's path, as components, as the daemon named it.
+        /// The file's path, as components, as the civilization named it.
         path: Vec<String>,
         /// How many bytes it holds.
         bytes: u64,

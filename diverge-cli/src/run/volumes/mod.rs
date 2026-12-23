@@ -26,7 +26,7 @@ pub mod upload;
 /// The requests over volumes.
 #[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
 pub enum Volumes {
-    /// A volume served over FUSE through the daemon: stated here, and
+    /// A volume served over FUSE through the civilization: stated here, and
     /// not supported from the command line.
     FuseServe(fuse_serve::Arguments),
     /// Creating a volume on a provider.

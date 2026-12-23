@@ -1,9 +1,9 @@
 //! `diverge run tools connect …`.
 //!
-//! Serving a tool the daemon runs, one that is nobody's in particular,
-//! to a client or to another daemon: the scope that daemon's agents
-//! reach the tool through, over the daemon connection,
-//! as [`connect`](diverge_sdk::daemon::endpoints::tools::connect) states it. A command line holds the scope for
+//! Serving a tool the civilization runs, one that is nobody's in particular,
+//! to a client or to another civilization: the scope that civilization's agents
+//! reach the tool through, over the civilization connection,
+//! as [`connect`](diverge_sdk::civilization::endpoints::tools::connect) states it. A command line holds the scope for
 //! exactly one of the unary MCP exchanges it carries, and that exchange
 //! is the subcommand: the tool connected to, the exchange put, its
 //! result printed, and the scope disconnected. The exchange starts

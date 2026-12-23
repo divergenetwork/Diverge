@@ -38,8 +38,8 @@ pub enum Agents {
     Create(create::Arguments),
     /// Deleting an agent by name.
     Delete(delete::Arguments),
-    /// Deleting this daemon's record of an agent held on another
-    /// daemon, and asking that daemon once to delete it there.
+    /// Deleting this civilization's record of an agent held on another
+    /// civilization, and asking that civilization once to delete it there.
     DeleteExternal(delete_external::Arguments),
     /// Downloading a file or a directory out of an agent.
     #[cfg(feature = "host")]

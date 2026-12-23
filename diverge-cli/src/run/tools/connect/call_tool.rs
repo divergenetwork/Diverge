@@ -1,9 +1,9 @@
 //! `diverge run tools connect call-tool`: one call of one of
 //! the connected tool's MCP tools, through the scope
-//! [`connect`](diverge_sdk::daemon::endpoints::tools::connect) states.
+//! [`connect`](diverge_sdk::civilization::endpoints::tools::connect) states.
 
 use clap::Args;
-use diverge_sdk::daemon::endpoints::tools::connect::client::request;
+use diverge_sdk::civilization::endpoints::tools::connect::client::request;
 use rmcp::model::{CallToolRequestParams, CallToolResult, JsonObject};
 
 use crate::run::{

@@ -1,7 +1,7 @@
 //! `diverge run accounts agents …`.
 //!
-//! The requests over the agents accounts hold: another daemon's agents,
-//! which an account reaches this daemon's tools for. One file per
+//! The requests over the agents accounts hold: another civilization's agents,
+//! which an account reaches this civilization's tools for. One file per
 //! request.
 
 use clap::Subcommand;

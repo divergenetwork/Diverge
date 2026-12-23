@@ -1,9 +1,9 @@
 //! `diverge run images build`: an image built on a provider from a
-//! Containerfile, into the daemon's Store there, as
-//! [`build`](diverge_sdk::daemon::endpoints::images::build) states it.
+//! Containerfile, into the civilization's Store there, as
+//! [`build`](diverge_sdk::civilization::endpoints::images::build) states it.
 
 use clap::Args;
-use diverge_sdk::daemon::endpoints::images::build::{client::request, server::response};
+use diverge_sdk::civilization::endpoints::images::build::{client::request, server::response};
 
 use crate::run::{Below, Emitter, Error, Target, body, request_schema, response_schema, shape};
 
@@ -15,7 +15,7 @@ pub struct Arguments {
     /// [`request::Frame`] — the provider, the Containerfile's text,
     /// the platforms to build for, and the context, a
     /// directory of a volume on that provider; `relay` among its
-    /// members has another daemon serve it. Absent, `{}`.
+    /// members has another civilization serve it. Absent, `{}`.
     #[arg(value_name = "BODY")]
     pub body: Option<String>,
     /// What is beneath the request: `request-schema`, the JSON Schema
@@ -26,7 +26,7 @@ pub struct Arguments {
 }
 
 /// The request put, and every answer printed as it comes, to the
-/// daemon's finish: a line for each line the build says, then the one
+/// civilization's finish: a line for each line the build says, then the one
 /// line that ends it — the image built, with its digest, or why there
 /// is none. The stream ends by itself, so nothing here cuts it.
 pub async fn run(

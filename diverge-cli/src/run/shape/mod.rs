@@ -1,7 +1,7 @@
 //! The exchange shapes, each run generically over an endpoint's own
 //! request and answer types.
 //!
-//! The daemon's wire has five shapes of exchange — one answer, a
+//! The civilization's wire has five shapes of exchange — one answer, a
 //! stream, a pending answer, an upload with content channels, and the
 //! MCP connect scope — and every endpoint is one of them.
 //! [`one_shot`], [`stream`] (with a [`Stop`] that ends a list at its
@@ -14,7 +14,7 @@
 //! implementation per endpoint, since those endpoints' executors are
 //! not one function. A failure is the executor's own, in its words,
 //! but for the one every shape tells apart: the connection closing
-//! with no answer, which is how the daemon refuses an identity —
+//! with no answer, which is how the civilization refuses an identity —
 //! [`exchange`] names it.
 //!
 //! Its own files are flattened into it, so everything is named

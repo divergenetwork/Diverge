@@ -1,5 +1,5 @@
 //! `diverge run requests`: the requests over requests, as
-//! [`requests`](diverge_sdk::daemon::endpoints::requests) states them.
+//! [`requests`](diverge_sdk::civilization::endpoints::requests) states them.
 
 use clap::Subcommand;
 

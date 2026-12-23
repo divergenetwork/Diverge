@@ -1,4 +1,4 @@
-//! What `diverge daemon` takes.
+//! What `diverge civilization` takes.
 
 use std::num::{NonZeroU32, NonZeroU64};
 
@@ -6,51 +6,51 @@ use clap::Subcommand;
 
 use super::Lifecycle;
 
-/// The daemon on this host: started, stopped, or one setting of it
+/// The civilization on this host: started, stopped, or one setting of it
 /// — its port, its idle seconds,
 /// its administrators, its identity, its Postgres, its connections
 /// — read or written
 /// by itself. The settings are not worked on whole: there is no
-/// `daemon config`.
+/// `civilization config`.
 #[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
-pub enum Daemon {
-    /// Start or stop the daemon: see [`lifecycle`](crate::lifecycle).
+pub enum Civilization {
+    /// Start or stop the civilization: see [`lifecycle`](crate::lifecycle).
     #[command(flatten)]
     Lifecycle(Lifecycle),
-    /// Read or write the TCP port the daemon accepts the protocol on.
+    /// Read or write the TCP port the civilization accepts the protocol on.
     #[command(subcommand)]
     Port(Port),
     /// Read or write how many seconds a container lies unused before
-    /// the daemon ends its run.
+    /// the civilization ends its run.
     #[command(name = "idle_seconds", subcommand)]
     IdleSeconds(IdleSeconds),
-    /// List the daemon's administrators, add one, or delete one.
+    /// List the civilization's administrators, add one, or delete one.
     #[command(subcommand)]
     Admins(Admins),
-    /// Read or write who the daemon is.
+    /// Read or write who the civilization is.
     #[command(subcommand)]
     Identity(Identity),
-    /// Read or write which database the daemon runs on.
+    /// Read or write which database the civilization runs on.
     #[command(subcommand)]
     Postgres(Postgres),
-    /// Read or write how many connections the daemon keeps to one
-    /// peer — a provider, or another daemon — and how much one of
-    /// them carries before it counts as full. The daemon reads
+    /// Read or write how many connections the civilization keeps to one
+    /// peer — a provider, or another civilization — and how much one of
+    /// them carries before it counts as full. The civilization reads
     /// these at its start.
     #[command(subcommand)]
     Connections(Connections),
 }
 
-/// The settings of the daemon's `connections`, each a command beneath
-/// `diverge daemon connections`, named as the section names it: see
+/// The settings of the civilization's `connections`, each a command beneath
+/// `diverge civilization connections`, named as the section names it: see
 /// [`setting`](crate::cli::setting).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Subcommand)]
 pub enum Connections {
-    /// Read or write the fewest connections the daemon keeps open to
+    /// Read or write the fewest connections the civilization keeps open to
     /// one peer, `connections.min`.
     #[command(subcommand)]
     Min(Count),
-    /// Read or write the most connections the daemon opens to one
+    /// Read or write the most connections the civilization opens to one
     /// peer, `connections.max`. One written less than `min` means
     /// `min`: that many connections, and never another number.
     #[command(subcommand)]
@@ -73,16 +73,16 @@ pub enum Connections {
     BytesOut(PerSecond),
 }
 
-/// What is done to a number of connections, the daemon's
+/// What is done to a number of connections, the civilization's
 /// `connections.min` or `connections.max`: see
 /// [`setting`](crate::cli::setting).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Subcommand)]
 pub enum Count {
-    /// Print the number, as the daemon reads it: the default where
+    /// Print the number, as the civilization reads it: the default where
     /// none was set, and for `max` never less than `min`.
     Get,
-    /// Write the number. Refused while the daemon is running on the
-    /// root: stop the daemon first.
+    /// Write the number. Refused while the civilization is running on the
+    /// root: stop the civilization first.
     Set {
         /// The number of connections: `1` or more.
         #[arg(value_name = "COUNT")]
@@ -90,16 +90,16 @@ pub enum Count {
     },
 }
 
-/// What is done to one of the daemon's four targets for a
+/// What is done to one of the civilization's four targets for a
 /// connection, each a number for one second: see
 /// [`setting`](crate::cli::setting).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Subcommand)]
 pub enum PerSecond {
-    /// Print the number, as the daemon reads it: the default where
+    /// Print the number, as the civilization reads it: the default where
     /// none was set.
     Get,
-    /// Write the number. Refused while the daemon is running on the
-    /// root: stop the daemon first.
+    /// Write the number. Refused while the civilization is running on the
+    /// root: stop the civilization first.
     Set {
         /// How many in one second: a plain integer, `1` or more.
         /// `125000` bytes is one megabit a second.
@@ -108,7 +108,7 @@ pub enum PerSecond {
     },
 }
 
-/// What is done to the daemon's `postgres`: see
+/// What is done to the civilization's `postgres`: see
 /// [`setting`](crate::cli::setting).
 #[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
 pub enum Postgres {
@@ -118,8 +118,8 @@ pub enum Postgres {
     /// password is never printed.
     Get,
     /// Write which database, whole: the kind, and what that kind
-    /// takes. Refused while the daemon is running on the root: stop
-    /// the daemon first.
+    /// takes. Refused while the civilization is running on the root: stop
+    /// the civilization first.
     #[command(subcommand)]
     Set(PostgresKind),
 }
@@ -129,27 +129,27 @@ pub enum Postgres {
 /// of one kind cannot be given to the other.
 #[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
 pub enum PostgresKind {
-    /// A Postgres the daemon runs itself, under the root.
+    /// A Postgres the civilization runs itself, under the root.
     Local {
         /// The most connections the cluster accepts at once. Absent,
         /// the default, 8192 — not what was set before.
         #[arg(long, value_name = "COUNT")]
         max_connections: Option<u32>,
     },
-    /// A Postgres the daemon dials.
+    /// A Postgres the civilization dials.
     Remote {
         /// Where to dial and as whom, as a Postgres URL with no
         /// password: `postgres://user@host:port/database`.
         #[arg(long)]
         url: String,
-        /// The password. Absent, the daemon dials with none — not
+        /// The password. Absent, the civilization dials with none — not
         /// with the one set before.
         #[arg(long)]
         password: Option<String>,
     },
 }
 
-/// What is done to a program's `identity`, the daemon's or the
+/// What is done to a program's `identity`, the civilization's or the
 /// provider's: see [`setting`](crate::cli::setting).
 #[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
 pub enum Identity {
@@ -170,7 +170,7 @@ pub enum Identity {
     },
 }
 
-/// What is done to the daemon's `admins`: see
+/// What is done to the civilization's `admins`: see
 /// [`setting`](crate::cli::setting).
 #[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
 pub enum Admins {
@@ -178,8 +178,8 @@ pub enum Admins {
     /// were added: `{"index":0,"issuer":"…","subject":"…"}`. The index is
     /// what `delete` takes.
     Get,
-    /// Add an administrator, after the last. Refused while the daemon
-    /// is running on the root: stop the daemon first. Refused where
+    /// Add an administrator, after the last. Refused while the civilization
+    /// is running on the root: stop the civilization first. Refused where
     /// the identity is an administrator already.
     Add {
         /// The identity's issuer, exactly as its discovery document
@@ -190,8 +190,8 @@ pub enum Admins {
         #[arg(long)]
         subject: String,
     },
-    /// Delete the administrator at an index. Refused while the daemon
-    /// is running on the root: stop the daemon first. Every
+    /// Delete the administrator at an index. Refused while the civilization
+    /// is running on the root: stop the civilization first. Every
     /// administrator after it moves one index down.
     Delete {
         /// The administrator's index, as `get` prints it: `0` is the
@@ -201,7 +201,7 @@ pub enum Admins {
     },
 }
 
-/// What is done to a program's `port`, the daemon's or the
+/// What is done to a program's `port`, the civilization's or the
 /// provider's: see [`setting`](crate::cli::setting).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Subcommand)]
 pub enum Port {
@@ -217,15 +217,15 @@ pub enum Port {
     },
 }
 
-/// What is done to the daemon's `idle_seconds`: see
+/// What is done to the civilization's `idle_seconds`: see
 /// [`setting`](crate::cli::setting).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Subcommand)]
 pub enum IdleSeconds {
-    /// Print the number of seconds, as the daemon reads it: the
+    /// Print the number of seconds, as the civilization reads it: the
     /// default where none was set.
     Get,
-    /// Write the number of seconds. Refused while the daemon is
-    /// running on the root: stop the daemon first.
+    /// Write the number of seconds. Refused while the civilization is
+    /// running on the root: stop the civilization first.
     Set {
         /// The number of seconds.
         #[arg(value_name = "SECONDS")]

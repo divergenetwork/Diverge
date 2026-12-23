@@ -1,17 +1,17 @@
-//! `diverge run agents delete-external`: deleting this daemon's record of an agent held on another daemon, as
-//! [`delete_external`](diverge_sdk::daemon::endpoints::agents::delete_external) states it.
+//! `diverge run agents delete-external`: deleting this civilization's record of an agent held on another civilization, as
+//! [`delete_external`](diverge_sdk::civilization::endpoints::agents::delete_external) states it.
 
 use clap::Args;
-use diverge_sdk::daemon::endpoints::agents::delete_external::{client::request, server::response};
+use diverge_sdk::civilization::endpoints::agents::delete_external::{client::request, server::response};
 
 use crate::run::{Below, Emitter, Error, Target, body, request_schema, response_schema, shape};
 
-/// Deleting this daemon's record of an agent held on another daemon.
+/// Deleting this civilization's record of an agent held on another civilization.
 #[derive(Debug, Clone, PartialEq, Eq, Args)]
 #[command(subcommand_negates_reqs = true, args_conflicts_with_subcommands = true)]
 pub struct Arguments {
     /// What the request carries, as a JSON object: see
-    /// [`request::Frame`]; `relay` among its members has another daemon
+    /// [`request::Frame`]; `relay` among its members has another civilization
     /// serve it. Absent, `{}`.
     #[arg(value_name = "BODY")]
     pub body: Option<String>,

@@ -354,7 +354,7 @@ pub enum Stores {
 /// of it. With no index, the list is worked on — `get`, `add`,
 /// `delete`. With a volume's index first, one setting of that volume
 /// is — `diverge provider volumes fixed 0 authorized get`. The shape
-/// of [`Daemons`](super::Daemons), the CLI's other list whose items
+/// of [`Civilizations`](super::Civilizations), the CLI's other list whose items
 /// hold a list.
 #[derive(Debug, Clone, PartialEq, Eq, Args)]
 pub struct Fixed {

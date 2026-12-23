@@ -1,10 +1,10 @@
 //! `diverge run requests create`: a request made of others, waited on
 //! to its answer, as
-//! [`create`](diverge_sdk::daemon::endpoints::requests::create) states
+//! [`create`](diverge_sdk::civilization::endpoints::requests::create) states
 //! it.
 
 use clap::Args;
-use diverge_sdk::daemon::endpoints::requests::create::{client::request, server::response};
+use diverge_sdk::civilization::endpoints::requests::create::{client::request, server::response};
 
 use crate::run::{Below, Emitter, Error, Target, body, request_schema, response_schema, shape};
 
@@ -19,7 +19,7 @@ pub struct Arguments {
     /// this command is ended; and `to`, whom it is made of: the
     /// string `all`, or `{"only": {…}}` naming accounts, agents
     /// and tools, each by itself or by a tag; `relay`
-    /// among its members has another daemon serve it.
+    /// among its members has another civilization serve it.
     #[arg(value_name = "BODY")]
     pub body: Option<String>,
     /// What is beneath the request: `request-schema`, the JSON Schema
@@ -30,7 +30,7 @@ pub struct Arguments {
 }
 
 /// The request put, and every answer printed as it comes, to the
-/// daemon's finish: `created`, with the request's id; then `responded`,
+/// civilization's finish: `created`, with the request's id; then `responded`,
 /// the answer and who gave it — or the one line that refuses it. The
 /// command waits for as long as nobody answers; ending it takes the
 /// request back, out of every list. A request that takes no

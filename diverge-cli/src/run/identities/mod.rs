@@ -1,6 +1,6 @@
 //! `diverge run identities …`.
 //!
-//! The requests over the daemon's host's identities: listed, each with
+//! The requests over the civilization's host's identities: listed, each with
 //! its tags; one of them got; their tags put on and taken off; and one signed in there. Not `diverge identities`, which works on this host's own. One file per request:
 //! the tree of files is the tree of subcommands.
 
@@ -15,18 +15,18 @@ pub mod login;
 pub mod tag;
 pub mod untag;
 
-/// The requests over the daemon's host's identities.
+/// The requests over the civilization's host's identities.
 #[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
 pub enum Identities {
-    /// Getting one of the daemon's host's identities, with its tags.
+    /// Getting one of the civilization's host's identities, with its tags.
     Get(get::Arguments),
-    /// Listing the daemon's host's identities, each with its tags.
+    /// Listing the civilization's host's identities, each with its tags.
     List(list::Arguments),
     /// Putting tags on an identity.
     Tag(tag::Arguments),
     /// Taking tags off an identity.
     Untag(untag::Arguments),
-    /// Signing an identity in on the daemon's host: the code printed,
+    /// Signing an identity in on the civilization's host: the code printed,
     /// and approved in a browser here or anywhere.
     #[cfg(feature = "host")]
     Login(login::Arguments),
