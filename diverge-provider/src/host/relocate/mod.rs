@@ -14,12 +14,14 @@
 //! beside it and from outside it:
 //!
 //! - **Linux.** The path is podman's graphroot. Its database records
-//!   the graphroot, and podman rewrites the record by itself only
-//!   while the database holds no container, pod or volume; it refuses
-//!   to run otherwise, and a container's own record holds more
-//!   absolute paths besides. So a store that holds any is refused,
-//!   as is one with a mount still under it — see [`linux`]. Nothing
-//!   else names the path: the layers' links are relative.
+//!   the graphroot and its static directory, and podman refuses to run
+//!   where they are not where it is told; a container's own record
+//!   holds more absolute paths besides. So a store whose database holds
+//!   any container, pod or volume is refused, as is one with a mount
+//!   still under it, and the database of one that holds none is
+//!   dropped before the move, to be made again in place — see
+//!   [`linux`]. Nothing else names the path: the layers' links are
+//!   relative.
 //! - **macOS.** Podman is given the path as both its data home and
 //!   its configuration home, so the machine's disk, EFI store, SSH key,
 //!   description and connections all lie under it and move with it;
@@ -44,7 +46,8 @@
 //!    under the old path is stopped if it runs, whoever left it
 //!    running; on Windows every WSL distribution whose disk is under
 //!    the old path is terminated. On Linux a mount under the path, or
-//!    a container, pod or volume in the store, is refused.
+//!    a container, pod or volume in the store, is refused, and the
+//!    store's database, which then holds nothing, is dropped.
 //! 5. **A move is a rename.** Where the two paths are on one
 //!    filesystem every entry is renamed and no byte is copied, however
 //!    large. Whether they are is asked of the filesystem, by renaming

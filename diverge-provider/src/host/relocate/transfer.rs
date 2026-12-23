@@ -143,6 +143,7 @@ async fn carried(transfer: &mut Transfer, olds: &[String], resumed: bool, podman
         #[cfg(target_os = "linux")]
         if podman {
             super::linux::fit(&old).await?;
+            super::linux::forget(&old).await?;
         }
         #[cfg(not(target_os = "linux"))]
         if podman {
