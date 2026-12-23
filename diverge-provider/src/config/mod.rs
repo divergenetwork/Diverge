@@ -34,7 +34,7 @@
 //!   subject: provider-1
 //! incoming:
 //!   - issuer: https://auth.example.com
-//!     subject: daemon-1
+//!     subject: civilization-1
 //! outgoing:
 //!   - address: hub.example.com:7000
 //!     identity:

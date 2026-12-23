@@ -196,8 +196,8 @@ mod tests {
 
     use super::*;
 
-    fn daemon() -> Identity {
-        Identity { issuer: "https://identity.diverge.network".into(), subject: "ronald.daemon".into() }
+    fn civilization() -> Identity {
+        Identity { issuer: "https://identity.diverge.network".into(), subject: "ronald.civilization".into() }
     }
 
     fn of(digits: &str) -> Generation {
@@ -211,8 +211,8 @@ mod tests {
     #[tokio::test]
     async fn a_second_connection_ends_nothing() {
         let generations = Generations::default();
-        let one = generations.join(&daemon()).await;
-        let two = generations.join(&daemon()).await;
+        let one = generations.join(&civilization()).await;
+        let two = generations.join(&civilization()).await;
         assert_eq!(told(&one).await, None);
         assert_eq!(told(&two).await, None);
     }
@@ -220,8 +220,8 @@ mod tests {
     #[tokio::test]
     async fn an_equal_generation_joins() {
         let generations = Generations::default();
-        let one = generations.join(&daemon()).await;
-        let two = generations.join(&daemon()).await;
+        let one = generations.join(&civilization()).await;
+        let two = generations.join(&civilization()).await;
         assert_eq!(generations.state(&one, of("5")).await, Stated::Current);
         assert_eq!(generations.state(&two, of("5")).await, Stated::Current);
         assert_eq!(told(&one).await, None);
@@ -231,9 +231,9 @@ mod tests {
     #[tokio::test]
     async fn a_greater_generation_ends_the_lesser() {
         let generations = Generations::default();
-        let old = generations.join(&daemon()).await;
-        let unstated = generations.join(&daemon()).await;
-        let new = generations.join(&daemon()).await;
+        let old = generations.join(&civilization()).await;
+        let unstated = generations.join(&civilization()).await;
+        let new = generations.join(&civilization()).await;
         assert_eq!(generations.state(&old, of("5")).await, Stated::Current);
         assert_eq!(generations.state(&new, of("6")).await, Stated::Current);
         assert_eq!(told(&old).await, Some(Ended::Superseded));
@@ -247,8 +247,8 @@ mod tests {
     #[tokio::test]
     async fn a_lesser_generation_is_stale() {
         let generations = Generations::default();
-        let new = generations.join(&daemon()).await;
-        let late = generations.join(&daemon()).await;
+        let new = generations.join(&civilization()).await;
+        let late = generations.join(&civilization()).await;
         assert_eq!(generations.state(&new, of("6")).await, Stated::Current);
         assert_eq!(generations.state(&late, of("5")).await, Stated::Stale(of("6")));
         assert_eq!(told(&new).await, None);
@@ -261,10 +261,10 @@ mod tests {
     #[tokio::test]
     async fn the_generation_goes_with_its_last_connection() {
         let generations = Generations::default();
-        let new = generations.join(&daemon()).await;
+        let new = generations.join(&civilization()).await;
         assert_eq!(generations.state(&new, of("6")).await, Stated::Current);
         generations.leave(&new).await;
-        let next = generations.join(&daemon()).await;
+        let next = generations.join(&civilization()).await;
         assert_eq!(generations.state(&next, of("5")).await, Stated::Current);
         assert!(generations.members.lock().await.len() == 1);
     }
@@ -272,7 +272,7 @@ mod tests {
     #[tokio::test]
     async fn another_identity_is_untouched() {
         let generations = Generations::default();
-        let one = generations.join(&daemon()).await;
+        let one = generations.join(&civilization()).await;
         let other = Identity { issuer: "https://identity.diverge.network".into(), subject: "ronald.other".into() };
         let two = generations.join(&other).await;
         assert_eq!(generations.state(&one, of("5")).await, Stated::Current);

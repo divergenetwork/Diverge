@@ -1,9 +1,9 @@
-//! The daemon, from the inside: the WebSocket at `/daemon`, each
+//! The civilization, from the inside: the WebSocket at `/civilization`, each
 //! connection announced and then carried.
 //!
-//! The proxy is the daemon to a container, an agent's or a tool's. A program that dials
-//! `ws://127.0.0.1:80/daemon` gets a connection that is one ask on the
-//! begin scope — `Daemon`, with an id the proxy minted — and, once the
+//! The proxy is the civilization to a container, an agent's or a tool's. A program that dials
+//! `ws://127.0.0.1:80/civilization` gets a connection that is one ask on the
+//! begin scope — `Civilization`, with an id the proxy minted — and, once the
 //! server opens its half, a conduit: the program's client frames out
 //! as responses on the server's channel, the ask's frames in as
 //! messages to the program, nothing parsed beyond the one check that a
@@ -14,7 +14,7 @@
 //!
 //! A program may dial any number of times. Each socket is announced
 //! under an id of its own, carried by a pair of channels of its own,
-//! and answered by a daemon session of its own, so the scopes and
+//! and answered by a civilization session of its own, so the scopes and
 //! channels the program mints inside one connection never meet
 //! another's. Nothing is shared between two connections but the begin
 //! scope they are announced on.
@@ -25,7 +25,7 @@ use std::sync::Arc;
 use axum::extract::State;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::response::{IntoResponse, Response};
-use diverge_sdk::shared::containers::daemon;
+use diverge_sdk::shared::containers::civilization;
 use diverge_sdk::wire::decode::Decode as _;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 use futures_util::{SinkExt as _, StreamExt as _};
@@ -47,19 +47,19 @@ pub async fn serve(State(proxy): State<Arc<Proxy>>, upgrade: WebSocketUpgrade) -
 /// the channel to the connection waiting for it. An id nobody waits
 /// on is a channel this end cannot serve, finished with nothing.
 pub async fn attach(proxy: Arc<Proxy>, scope: Arc<ScopeHandle>, channel: u32, connection_id: u32) {
-    if !proxy.daemons.pair(connection_id, channel).await {
+    if !proxy.civilizations.pair(connection_id, channel).await {
         scope.send_channel_response_finish(channel).await;
     }
 }
 
-/// One daemon connection, announced and then carried.
+/// One civilization connection, announced and then carried.
 ///
 /// # Announced before anything is read
 ///
 /// The id is registered, the ask goes out, and nothing is read from
 /// the socket until the server's half arrives — so a program that
 /// writes its first request the instant it connects cannot have it
-/// dropped for want of somewhere to put it. The daemon protocol is
+/// dropped for want of somewhere to put it. The civilization protocol is
 /// client-first, so the ask says nothing before that first request is
 /// carried; a frame that arrives early all the same is kept for the
 /// writer, in order, and written before any other.
@@ -85,9 +85,9 @@ pub async fn attach(proxy: Arc<Proxy>, scope: Arc<ScopeHandle>, channel: u32, co
 /// A frame crosses as the bytes it arrived as. This end decodes each
 /// of the program's frames once, and only far enough to know it is one
 /// — a frame shorter than its header, of a type the wire does not
-/// have, or an `Auth`, which a daemon connection inside a container
+/// have, or an `Auth`, which a civilization connection inside a container
 /// never carries — and a frame that is none ends the connection rather
-/// than being guessed at. What the daemon says is not decoded at all:
+/// than being guessed at. What the civilization says is not decoded at all:
 /// the program's own wire reads it.
 async fn connection(socket: WebSocket, proxy: Arc<Proxy>) {
     // The begin scope is waited for: a connection dialled before the
@@ -98,18 +98,18 @@ async fn connection(socket: WebSocket, proxy: Arc<Proxy>) {
     if proxy.begun().await.is_none() {
         return;
     }
-    let (id, half) = proxy.daemons.announce().await;
+    let (id, half) = proxy.civilizations.announce().await;
     let Ok((begun, mut channel)) = ask::open(
         &proxy,
-        Own::Daemon(daemon::request::Daemon { connection_id: id }),
+        Own::Civilization(civilization::request::Civilization { connection_id: id }),
     )
     .await
     else {
-        proxy.daemons.forget(id).await;
+        proxy.civilizations.forget(id).await;
         return;
     };
 
-    // Frames the daemon says before the half is open — the protocol is
+    // Frames the civilization says before the half is open — the protocol is
     // client-first, so none is expected — are kept for the writer.
     let mut early = Vec::new();
     let mut half = pin!(half);
@@ -118,7 +118,7 @@ async fn connection(socket: WebSocket, proxy: Arc<Proxy>) {
             paired = &mut half => match paired {
                 Ok(channel) => break channel,
                 Err(_) => {
-                    proxy.daemons.forget(id).await;
+                    proxy.civilizations.forget(id).await;
                     return;
                 }
             },
@@ -127,7 +127,7 @@ async fn connection(socket: WebSocket, proxy: Arc<Proxy>) {
                 // The ask ended before the half came: the caller
                 // declined the connection, or the run is over.
                 Some(Answer::Finish) | None => {
-                    proxy.daemons.forget(id).await;
+                    proxy.civilizations.forget(id).await;
                     return;
                 }
             },
@@ -169,7 +169,7 @@ async fn connection(socket: WebSocket, proxy: Arc<Proxy>) {
             // reader ignores them the same way.
             _ => continue,
         };
-        if daemon::client::Frame::decode(&bytes).is_err() {
+        if civilization::client::Frame::decode(&bytes).is_err() {
             break;
         }
         begun.scope.send_channel_response(server_channel, &bytes).await;

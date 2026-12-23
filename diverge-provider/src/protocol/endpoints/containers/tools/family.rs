@@ -31,7 +31,7 @@ use diverge_sdk::shared::containers::response::{
 };
 use diverge_sdk::shared::permission::Grant;
 use diverge_sdk::shared::containers::{dependencies, fuse, oci, postgres, registration};
-use diverge_sdk::shared::containers::daemon;
+use diverge_sdk::shared::containers::civilization;
 use diverge_sdk::shared::error::Error;
 use diverge_sdk::shared::filetree as tree;
 
@@ -56,7 +56,7 @@ impl Family for Tools {
                 id: request.id,
                 destination: request.destination,
             },
-            channel_request::Frame::Daemon(request) => Opened::Daemon(request.connection_id),
+            channel_request::Frame::Civilization(request) => Opened::Civilization(request.connection_id),
             channel_request::Frame::Postgres(request) => Opened::Postgres(request.connection_id),
             channel_request::Frame::FuseMount(request) => Opened::FuseMount(request),
             channel_request::Frame::Exec(request) => Opened::Exec(request),
@@ -238,12 +238,12 @@ impl Runs for Tools {
 }
 
 /// The proxy's ask as this family's frame: none, as it came. A
-/// database connection and a daemon connection are re-asked under
+/// database connection and a civilization connection are re-asked under
 /// this end's own id, see `Own`, and a tool call outward is nothing a
 /// tool container's proxy opens, this wire having no frame for one.
 fn relayed(ask: &Ask) -> Option<ask::Frame<'_>> {
     match ask {
-        Ask::Postgres(_) | Ask::Daemon(_) => None,
+        Ask::Postgres(_) | Ask::Civilization(_) => None,
         Ask::McpListTools(_)
         | Ask::McpListResources(_)
         | Ask::McpCallTool(_)
@@ -292,7 +292,7 @@ impl<'a> From<Own<'a>> for ask::Frame<'a> {
                 image: image.clone(),
             }),
             Own::OciProve(request) => ask::Frame::OciProve(request.clone()),
-            Own::Daemon(connection_id) => ask::Frame::Daemon(daemon::request::Daemon { connection_id }),
+            Own::Civilization(connection_id) => ask::Frame::Civilization(civilization::request::Civilization { connection_id }),
             Own::Postgres(connection_id, scope) => ask::Frame::Postgres(postgres::request::Connect { connection_id, scope }),
         }
     }

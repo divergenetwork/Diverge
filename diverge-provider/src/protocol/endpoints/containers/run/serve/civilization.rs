@@ -1,4 +1,4 @@
-//! The caller's half of a daemon connection, answered from the proxy.
+//! The caller's half of a civilization connection, answered from the proxy.
 
 use std::sync::Arc;
 
@@ -11,7 +11,7 @@ use super::super::run::Run;
 /// proxy.
 ///
 /// The caller quotes the id this end announced on
-/// [`relay::daemon`](super::super::relay::daemon)'s channel;
+/// [`relay::civilization`](super::super::relay::civilization)'s channel;
 /// [`Pairs::take`](super::super::pairs::Pairs::take) turns it back into
 /// the proxy's own id, which opens the matching half toward the proxy.
 /// What comes back on it is every client frame the program sent, in
@@ -29,9 +29,9 @@ use super::super::run::Run;
 /// nothing before it, which is what the wire means by a channel that
 /// could not be served. Nothing waits for an announcement that may
 /// never come.
-pub(crate) async fn daemon(run: Arc<Run>, channel: u32, caller_id: u32) {
-    if let Some(proxy_id) = run.daemons.take(caller_id).await
-        && let Ok(mut program) = run.begin.daemon(proxy_id).await
+pub(crate) async fn civilization(run: Arc<Run>, channel: u32, caller_id: u32) {
+    if let Some(proxy_id) = run.civilizations.take(caller_id).await
+        && let Ok(mut program) = run.begin.civilization(proxy_id).await
     {
         loop {
             let frame = tokio::select! {

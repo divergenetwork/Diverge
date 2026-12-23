@@ -52,8 +52,8 @@ pub struct Proxy {
     /// The FUSE mounts made so far.
     pub mounts: Mounts,
     /// The database connections announced and not yet paired.
-    /// The daemon connections announced and not yet paired.
-    pub daemons: Pairs,
+    /// The civilization connections announced and not yet paired.
+    pub civilizations: Pairs,
     pub pairs: Pairs,
     /// The MCP sessions the resident notifications stream addresses.
     pub peers: Peers,
@@ -73,7 +73,7 @@ impl Proxy {
             sessions: Sessions::default(),
             activity: Activity::new(),
             mounts: Mounts::new(),
-            daemons: Pairs::new(),
+            civilizations: Pairs::new(),
             pairs: Pairs::new(),
             peers: Peers::new(),
             gate: Gate::new(),

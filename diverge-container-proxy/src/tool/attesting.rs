@@ -19,7 +19,7 @@ use rmcp::transport::Transport;
 ///    `notifications/cancelled`, whatever rmcp itself sends — carries
 ///    the caller under `diverge.network` in its `_meta`, set in place
 ///    of whatever was there, every other member kept. A request the
-///    daemon stamped already carries the same caller still.
+///    civilization stamped already carries the same caller still.
 /// 2. **Nothing added.** The stamp goes on what is sent already: no
 ///    request, notification or member is sent for it.
 /// 3. **An answer is not stamped.** What the proxy answers the
