@@ -11,6 +11,7 @@ use crate::run::{Emitter, Error, Target};
 pub mod connect;
 pub mod create;
 pub mod delete;
+pub mod delete_external;
 #[cfg(feature = "host")]
 pub mod download;
 pub mod edit;
@@ -37,6 +38,9 @@ pub enum Agents {
     Create(create::Arguments),
     /// Deleting an agent by name.
     Delete(delete::Arguments),
+    /// Deleting this daemon's record of an agent held on another
+    /// daemon, and asking that daemon once to delete it there.
+    DeleteExternal(delete_external::Arguments),
     /// Downloading a file or a directory out of an agent.
     #[cfg(feature = "host")]
     Download(download::Arguments),
@@ -85,6 +89,7 @@ pub async fn run(command: Agents, target: &Target<'_>, emitter: &mut Emitter) ->
     match command {
         Agents::Create(arguments) => create::run(arguments, target, emitter).await,
         Agents::Delete(arguments) => delete::run(arguments, target, emitter).await,
+        Agents::DeleteExternal(arguments) => delete_external::run(arguments, target, emitter).await,
         #[cfg(feature = "host")]
         Agents::Download(arguments) => download::run(arguments, target, emitter).await,
         Agents::Edit(arguments) => edit::run(arguments, target, emitter).await,

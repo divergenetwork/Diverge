@@ -7,6 +7,7 @@ use clap::Subcommand;
 
 use crate::run::{Emitter, Error, Target};
 
+pub mod agents;
 pub mod create;
 pub mod delete;
 pub mod disconnect;
@@ -19,6 +20,10 @@ pub mod untag;
 /// The requests over accounts.
 #[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
 pub enum Accounts {
+    /// The agents accounts hold: another daemon's agents, which an
+    /// account reaches this daemon's tools for.
+    #[command(subcommand)]
+    Agents(agents::Agents),
     /// Creating an account.
     Create(create::Arguments),
     /// Deleting an account.
@@ -44,6 +49,7 @@ pub async fn run(
     emitter: &mut Emitter,
 ) -> Result<(), Error> {
     match command {
+        Accounts::Agents(command) => agents::run(command, target, emitter).await,
         Accounts::Create(arguments) => create::run(arguments, target, emitter).await,
         Accounts::Delete(arguments) => delete::run(arguments, target, emitter).await,
         Accounts::Disconnect(arguments) => disconnect::run(arguments, target, emitter).await,
