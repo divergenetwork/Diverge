@@ -913,6 +913,43 @@ impl ToolRun {
         self.touched.send_replace(Instant::now());
     }
 
+    /// Claim the run for a use: touched, under the lock its end is
+    /// said under, unless an end has been said already — then `false`,
+    /// the run being taken down, and the use is to wait for it to be
+    /// [`gone`](Self::gone) and start the tool again. With
+    /// [`end_if_idle`](Self::end_if_idle), the one gate between a use
+    /// and the idle clock: a run is either claimed before its clock
+    /// decides, which then sees the touch and counts again, or ended
+    /// before the use claims it, which then starts a new run.
+    pub async fn claim(&self) -> bool {
+        let ending = self.ending.lock().await;
+        if ending.is_some() {
+            return false;
+        }
+        self.touch();
+        true
+    }
+
+    /// Say the run ends for want of use, under the lock a
+    /// [`claim`](Self::claim) is made under, where `idle` — read under
+    /// it — says nothing holds or has used it since: whether it was
+    /// said. An end said already stands, and is not said again.
+    pub async fn end_if_idle(&self, idle: impl FnOnce() -> bool) -> bool {
+        let mut ending = self.ending.lock().await;
+        if ending.is_some() || !idle() {
+            return false;
+        }
+        *ending = Some(End::Expected);
+        true
+    }
+
+    /// Wait until the run is gone (see `ended`): at once for one that
+    /// is. It is out of the live set by then.
+    pub async fn gone(&self) {
+        let mut ended = self.ended.subscribe();
+        let _ = ended.wait_for(|ended| *ended).await;
+    }
+
     /// Say how the run is ending, unless someone has already: the first
     /// word stands.
     pub async fn end_as(&self, end: End) {

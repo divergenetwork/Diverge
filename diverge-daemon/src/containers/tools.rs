@@ -19,7 +19,12 @@ use crate::store::{AgentId, agents};
 /// [`Inflight`](super::Inflight) guard, a file use, an agent's hold. The
 /// rules, by what the tool is:
 ///
-/// 1. **Running.** The run live under its row is the answer, touched.
+/// 1. **Running.** The run live under its row is the answer, claimed:
+///    touched under the gate its idle clock decides under — see
+///    [`ToolRun::claim`](super::ToolRun::claim).
+/// 1a. **Ending.** A run live under its row whose end is said already —
+///    its idle clock ran out as this use came — is waited for until it
+///    is gone, and the tool is then started again by the rules below.
 /// 2. **Gone.** A row that is not on record is
 ///    [`StartError::Gone`], and so is a tool of one agent whose agent
 ///    is not on record.
@@ -59,8 +64,13 @@ pub async fn use_tool_as(daemon: &Arc<Daemon>, id: ToolKey, user: Option<AgentId
     if let Some(run) = daemon.live.tool_run(id).await
         && !matches!(run.handle, ToolHandle::Connected(_))
     {
-        run.touch();
-        return Ok(run);
+        if run.claim().await {
+            return Ok(run);
+        }
+        // Rule 1a: a run being taken down — its idle clock ran out
+        // as this use came — is waited out, and the tool started
+        // again below, so the use is put to a run that stays.
+        run.gone().await;
     }
     // Rules 2 and 3.
     let found = {

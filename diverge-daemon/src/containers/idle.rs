@@ -238,8 +238,11 @@ pub async fn idle_tool(daemon: Arc<Daemon>, run: Arc<ToolRun>) {
         let deadline = last.max(released) + daemon.idle;
         tokio::select! {
             () = tokio::time::sleep_until(tokio::time::Instant::from_std(deadline)) => {
-                if !holds.any() && *touched.borrow() == last {
-                    run.end_as(End::Expected).await;
+                // Decided under the gate a use claims the run under:
+                // a use that claimed it first is a touch seen here, and
+                // one that comes after finds the run ending and starts
+                // it again — see `ToolRun::claim`.
+                if run.end_if_idle(|| !holds.any() && *touched.borrow() == last).await {
                     run.handle.stop().await;
                     return;
                 }
