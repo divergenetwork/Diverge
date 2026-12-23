@@ -1,6 +1,6 @@
 // An agent's or a tool's template, shown as JSON.
 
-import { daemon } from "@diverge/sdk";
+import { civilization } from "@diverge/sdk";
 import { handle, relayed, type Route } from "../lib/wire";
 import type { Template } from "../world/model";
 import { jsonBlock } from "./json";
@@ -12,8 +12,8 @@ type Answer = { found: { template: unknown } } | "not_found" | "forbidden" | { e
 function get(template: Template, withArguments: boolean, route: Route): Promise<Answer> {
   const frame = { id: template.id, arguments: withArguments, ...relayed(route) };
   return template.kind === "agent"
-    ? daemon.endpoints.agents.templates.get.client.execute(handle, frame)
-    : daemon.endpoints.tools.templates.get.client.execute(handle, frame);
+    ? civilization.endpoints.agents.templates.get.client.execute(handle, frame)
+    : civilization.endpoints.tools.templates.get.client.execute(handle, frame);
 }
 
 /**
@@ -22,7 +22,7 @@ function get(template: Template, withArguments: boolean, route: Route): Promise<
  *
  * The rules:
  *
- * 1. It is asked of the daemon the route reaches, by its id, once: the
+ * 1. It is asked of the civilization the route reaches, by its id, once: the
  *    first time the tab is shown. A template's id is the hash of the
  *    template, so what the id names never changes, and nothing is
  *    followed.
@@ -84,9 +84,9 @@ export class TemplatePane {
       const without = answer === "forbidden";
       if (without) answer = await get(template, false, route);
       if (this.gone) return;
-      if (answer === "not_found") return this.say("This template is not on the daemon.");
+      if (answer === "not_found") return this.say("This template is not on the civilization.");
       if (answer === "forbidden") return this.say("This account may not read the template.");
-      if ("error" in answer) return this.say("The daemon could not read the template.");
+      if ("error" in answer) return this.say("The civilization could not read the template.");
       // Rule 3.
       this.body.replaceChildren(...(without ? [this.line("Shown without its arguments: this account may not read them.")] : []), jsonBlock(answer.found.template));
     } catch (error) {

@@ -2,7 +2,7 @@
 // a log's sections: a run of commands, errors, notifications or
 // structured decisions, framed once, one card or row each.
 
-import type { daemon, shared } from "@diverge/sdk";
+import type { civilization, shared } from "@diverge/sdk";
 import { agoElement } from "./ago";
 import { jsonBlock } from "./json";
 import { contentElement } from "./media";
@@ -183,7 +183,7 @@ export class Section {
   }
 }
 
-/** A command a log holds: a request put to the daemon, and whether it let it through. */
+/** A command a log holds: a request put to the civilization, and whether it let it through. */
 export type Command = { path: string; request: unknown; allowed: boolean };
 
 /** A command's card: a prompt, its path over its request; grey when let through, red when refused. */
@@ -264,7 +264,7 @@ type Block = { type: string } & Record<string, unknown>;
 type Question = shared.containers.structured_decisions.Question;
 
 /** One question's answer, as the agent's log keeps it. */
-type Answer = daemon.agent_log.Answer;
+type Answer = civilization.agent_log.Answer;
 
 /** The text of the first text block among `blocks`, or the empty string. */
 function firstText(blocks: readonly Block[]): string {

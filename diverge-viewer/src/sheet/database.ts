@@ -4,7 +4,7 @@ import { PostgreSQL, type SQLNamespace, sql } from "@codemirror/lang-sql";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { Compartment as Configurable, EditorSelection, Prec } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
-import { daemon } from "@diverge/sdk";
+import { civilization } from "@diverge/sdk";
 import { tags } from "@lezer/highlight";
 import { invoke } from "@tauri-apps/api/core";
 import { basicSetup } from "codemirror";
@@ -102,7 +102,7 @@ function valueKind(type: string): string {
 /** A name as SQL writes it: quoted, every quote doubled. */
 const quoted = (name: string) => `"${name.replaceAll('"', '""')}"`;
 
-/** The most characters of a value a table's preview asks for: a value can be megabytes, and every byte crosses the daemon. */
+/** The most characters of a value a table's preview asks for: a value can be megabytes, and every byte crosses the civilization. */
 const PREVIEW_CHARS = 2000;
 
 /** Types short by nature, previewed whole. */
@@ -253,7 +253,7 @@ export class DatabasePane {
     refresh.title = "Read the tree again";
     refresh.addEventListener("click", () => void this.loadTree());
     head.append(scope, name, shared, this.state, refresh);
-    void daemon.endpoints.postgres.compartments.name(listed.compartment).then((named) => {
+    void civilization.endpoints.postgres.compartments.name(listed.compartment).then((named) => {
       name.textContent = named;
     });
     // Rule 2.

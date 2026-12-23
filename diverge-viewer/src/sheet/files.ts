@@ -83,7 +83,7 @@ const keyOf = (path: string[]) => path.join("\0");
  *    land. Outside the pane, or while the pane is not shown, nothing
  *    is aimed at.
  * 11. Transfers run in the strip (`strip`), which outlives the sheet.
- *    Reads and transfers alike are served on the daemon `route`
+ *    Reads and transfers alike are served on the civilization `route`
  *    reaches.
  * 12. Clicking a row, or right-clicking it, selects it: one row at a
  *    time, held lit more strongly than the pointer's light, through

@@ -21,26 +21,26 @@ const HEIGHT = 40;
 const LEAST = 20;
 const MOST = 90;
 
-/** What the sheet is opened on: the entity, the tools' image names by template id — what a tool that sent a message is called — and the route to the daemon it is on. */
+/** What the sheet is opened on: the entity, the tools' image names by template id — what a tool that sent a message is called — and the route to the civilization it is on. */
 export type Opened = { entity: Entity; images: Map<string, string>; route: Route };
 
 /** The sheet's tabs: seven an entity has or not, and one for each of its container's compartments that exists. */
-export type Tab = "logs" | "template" | "files" | "console" | "frontend" | "daemon" | "capacity" | "db-instance" | "db-template" | "db-image";
+export type Tab = "logs" | "template" | "files" | "console" | "frontend" | "civilization" | "capacity" | "db-instance" | "db-template" | "db-image";
 
 /** Every tab, in the order the header shows them. */
-const TABS = ["logs", "template", "files", "console", "frontend", "daemon", "capacity", "db-instance", "db-template", "db-image"] as const;
+const TABS = ["logs", "template", "files", "console", "frontend", "civilization", "capacity", "db-instance", "db-template", "db-image"] as const;
 
 /** A compartment's tab, by its scope. */
 const DB: Record<Scope, Tab> = { instance: "db-instance", template: "db-template", image: "db-image" };
 
 /**
  * The tabs an entity has, in order: logs with a log, a template for
- * an agent or a tool of this daemon, a filesystem with
- * files, a console with a container, a frontend with one, a daemon
- * tab for a daemon, and a capacity tab for a provider. Another
- * daemon's tool has its log alone: its files and its container are
- * that daemon's. A provider has its capacity alone: no log, no files, no
- * container of its own; a daemon has its own tab alone.
+ * an agent or a tool of this civilization, a filesystem with
+ * files, a console with a container, a frontend with one, a civilization
+ * tab for a civilization, and a capacity tab for a provider. Another
+ * civilization's tool has its log alone: its files and its container are
+ * that civilization's. A provider has its capacity alone: no log, no files, no
+ * container of its own; a civilization has its own tab alone.
  */
 export function tabsOf(entity: Entity): Tab[] {
   const tabs: Tab[] = [];
@@ -49,12 +49,12 @@ export function tabsOf(entity: Entity): Tab[] {
   if (entity.files) tabs.push("files");
   if (container(entity)) tabs.push("console");
   if (entity.frontend) tabs.push("frontend");
-  if (entity.daemon) tabs.push("daemon");
+  if (entity.civilization) tabs.push("civilization");
   if (entity.capacity) tabs.push("capacity");
   return tabs;
 }
 
-/** The entity's container, when it runs in one here: an agent or a tool of this daemon — never a volume. */
+/** The entity's container, when it runs in one here: an agent or a tool of this civilization — never a volume. */
 function container(entity: Entity): Container | null {
   return entity.files && !("volume" in entity.files) ? entity.files : null;
 }
@@ -68,7 +68,7 @@ const short = (template: string, index: number) => `${template.slice(0, 8)} #${i
 /**
  * The header's second line: an agent's template and index; a tool's
  * template and whose it is — the agent it is for, `template` for
- * nobody in particular, or the daemon another daemon's tool is from.
+ * nobody in particular, or the civilization another civilization's tool is from.
  */
 function subline(subject: Subject): string {
   switch (subject.type) {
@@ -81,7 +81,7 @@ function subline(subject: Subject): string {
       return subject.name;
     case "tool": {
       const owner = subject.owner;
-      const whose = owner === "template" ? "template" : away(owner) ? `from ${owner.daemon.daemon}` : "template" in owner.agent ? short(owner.agent.template, owner.agent.index) : owner.agent.name;
+      const whose = owner === "template" ? "template" : away(owner) ? `from ${owner.civilization.civilization}` : "template" in owner.agent ? short(owner.agent.template, owner.agent.index) : owner.agent.name;
       return `${subject.template.slice(0, 8)} · ${whose}`;
     }
   }
@@ -95,39 +95,39 @@ function subline(subject: Subject): string {
  * 1. It lies along the bottom of the window, the full width, `HEIGHT`
  *    hundredths tall; its handle drags it between `LEAST` and `MOST`.
  * 2. Its header names the entity (`subline`; else, a provider's or a
- *    daemon's, its `line` — a provider's direction and where the
- *    daemon stands with it, a daemon's account there and whether
- *    the daemon is connected to it; else its detail), and
+ *    civilization's, its `line` — a provider's direction and where the
+ *    civilization stands with it, a civilization's account there and whether
+ *    the civilization is connected to it; else its detail), and
  *    its green dot, lit exactly while its node on the board is bright
  *    (`bright`, then `told`): an agent or a tool deployed, an account,
- *    a provider or a daemon connected, a volume mounted into a
+ *    a provider or a civilization connected, a volume mounted into a
  *    deployed container;
- *    its tabs, `logs`, `template`, `filesystem`, `console`, `frontend`, `daemon` and `capacity`, those it has, shown
+ *    its tabs, `logs`, `template`, `filesystem`, `console`, `frontend`, `civilization` and `capacity`, those it has, shown
  *    however many it has, one among them; the fill button; and ✕, which
  *    closes it and tells `closed`.
  * 3. An entity with a log (`subject`) has the logs tab, an agent or a
- *    tool of this daemon (`template`) the template tab, one with files
+ *    tool of this civilization (`template`) the template tab, one with files
  *    (`files`) the filesystem tab, one with a container (an agent or a
- *    tool of this daemon — never another daemon's tool, whose
- *    container is that daemon's) the console tab, a tool whose
- *    image declares a frontend (`frontend`) the frontend tab — never an agent, which has none — a daemon
- *    (`daemon`) the daemon tab alone, a provider (`capacity`) the
+ *    tool of this civilization — never another civilization's tool, whose
+ *    container is that civilization's) the console tab, a tool whose
+ *    image declares a frontend (`frontend`) the frontend tab — never an agent, which has none — a civilization
+ *    (`civilization`) the civilization tab alone, a provider (`capacity`) the
  *    capacity tab alone (`tabsOf`). It opens on
  *    the tab last chosen (`chosen`) if it has it, else on the first it
  *    has. A tab's read starts the first time it is shown and runs until
  *    the sheet closes; closing stops every one and empties every one.
  *    Opening while open closes first. Every read is served on the
- *    daemon the opened route reaches (`Opened.route`), as the board's
+ *    civilization the opened route reaches (`Opened.route`), as the board's
  *    own lists are. A link pressed opens on the tab it names, or
  *    turns the open sheet to it (`choose`), and that tab is the one
  *    last chosen from then on. The sheet says which board it is of
  *    (`data-board`), so a link in what it draws is read against that
- *    board's daemon.
+ *    board's civilization.
  * 4. The logs tab holds the log (`History`, over the root `logs`
  *    read): its last entries first, every new one as it is kept, and
  *    the ones before a batch at a time as it is scrolled to its top,
  *    one load at a time — drawn by
- *    `Fold` for an agent, `ToolFold` for a tool — this daemon's or
+ *    `Fold` for an agent, `ToolFold` for a tool — this civilization's or
  *    another's — or an account (whose log is commands
  *    alone), each entry unwrapped from its kind. A line at its top
  *    (`earlier`) says a batch is on its way, or could not be had. It is held at its bottom while the opening read comes in: it
@@ -150,9 +150,9 @@ function subline(subject: Subject): string {
  *    tab with it, its handle hidden; pressed again (⤡) it is back at
  *    the height it was dragged to. Closing ends the fill, so the next
  *    sheet opens along the bottom.
- * 10. The daemon tab is one button, "Open <name>": pressing it tells
- *    `opening` the daemon's record's ID and its name, and the board
- *    opens that daemon's own tab of the window.
+ * 10. The civilization tab is one button, "Open <name>": pressing it tells
+ *    `opening` the civilization's record's ID and its name, and the board
+ *    opens that civilization's own tab of the window.
  * 11. `dispose` closes the sheet and takes it out of the page: what a
  *    board does as its tab of the window closes.
  * 12. An agent's logs tab holds its `Composer` too: the box that writes
@@ -161,7 +161,7 @@ function subline(subject: Subject): string {
  *    It is made on open, with the opened route and the agent, and
  *    disposed of on close or a swap; the messages stay in the outbox,
  *    and show again when the agent's sheet next opens.
- * 13. The capacity tab is `CapacityPane`: what the daemon could still
+ * 13. The capacity tab is `CapacityPane`: what the civilization could still
  *    use on the provider, as its list last had it. The board hands
  *    the sheet each later one the list brings (`capacity`), which the
  *    open provider's pane follows; one for any other node is dropped.
@@ -255,7 +255,7 @@ export class Sheet {
       files: tab("files", "filesystem"),
       console: tab("console", "console"),
       frontend: tab("frontend", "frontend"),
-      daemon: tab("daemon", "daemon"),
+      civilization: tab("civilization", "civilization"),
       capacity: tab("capacity", "capacity"),
       "db-instance": tab("db-instance", "db · instance"),
       "db-template": tab("db-template", "db · template"),
@@ -305,12 +305,12 @@ export class Sheet {
     this.site.className = "frontend";
     // Rule 10.
     this.door = document.createElement("div");
-    this.door.className = "daemon";
+    this.door.className = "civilization";
     this.enter = document.createElement("button");
     this.enter.type = "button";
     this.enter.addEventListener("click", () => {
       const entity = this.opened?.entity;
-      if (entity?.daemon) this.opening(entity.daemon.id, entity.label);
+      if (entity?.civilization) this.opening(entity.civilization.id, entity.label);
     });
     this.door.append(this.enter);
     // Rule 13.
@@ -486,7 +486,7 @@ export class Sheet {
     this.pane.hidden = which !== "files";
     this.shell.hidden = which !== "console";
     this.site.hidden = which !== "frontend";
-    this.door.hidden = which !== "daemon";
+    this.door.hidden = which !== "civilization";
     this.room.hidden = which !== "capacity";
     const { subject, files } = opened.entity;
     const { route } = opened;
@@ -503,7 +503,7 @@ export class Sheet {
     const site = opened.entity.frontend;
     if (which === "frontend" && site && !this.frontend) this.frontend = new FrontendPane(this.site, site, route);
     // Rule 10.
-    if (which === "daemon") this.enter.textContent = `Open ${opened.entity.label}`;
+    if (which === "civilization") this.enter.textContent = `Open ${opened.entity.label}`;
     // Rule 13.
     const capacity = opened.entity.capacity;
     if (which === "capacity" && capacity && !this.meter) this.meter = new CapacityPane(this.room, capacity);

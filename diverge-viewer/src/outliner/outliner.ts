@@ -34,7 +34,7 @@ const GROUPS: [string, Kind[]][] = [
   ["accounts", ["account"]],
   ["agents", ["agent"]],
   ["tools", ["tool"]],
-  ["daemons", ["daemon"]],
+  ["civilizations", ["civilization"]],
   ["volumes", ["volume"]],
   ["providers", ["provider"]],
 ];
@@ -64,14 +64,14 @@ export function flipLine(registry: Phaser.Data.DataManager, type: EdgeType): voi
 
 /**
  * What the world has to say, or `null` when nothing. While it waits
- * for the daemon: that it is waiting, drawn with moving dots, and why
+ * for the civilization: that it is waiting, drawn with moving dots, and why
  * the last try failed, if one did, drawn beneath it as a failure.
  */
 type Said = { waiting: boolean; text: string; failure: string | null };
 
 function words(status: Status | undefined): Said | null {
   if (status === undefined) return null;
-  if (status.kind === "waiting") return { waiting: true, text: "Waiting for the daemon", failure: status.reason };
+  if (status.kind === "waiting") return { waiting: true, text: "Waiting for the civilization", failure: status.reason };
   return status.forbidden.length === 0 ? null : { waiting: false, text: `Not allowed to list: ${status.forbidden.join(", ")}`, failure: null };
 }
 
@@ -145,7 +145,7 @@ type Stood = { form: Form; docked: boolean; left: number | null; top: number; ed
  * 9. It is drawn again only when something it shows has changed — the
  *    nodes, their names and brightness, the open one, what is shown,
  *    the counts, its form and folds — and its list keeps where it was
- *    scrolled, so a busy daemon neither scrolls it back nor drops the
+ *    scrolled, so a busy civilization neither scrolls it back nor drops the
  *    row under the mouse.
  */
 export function outliner(game: Phaser.Game): void {

@@ -43,7 +43,7 @@ const FLASH = 1600;
  *    the sheet says whether the answer was taken, and closes when it
  *    was. A request taken back, or answered elsewhere, while it is open
  *    closes its sheet, and
- *    says so. A link in what it says is relative to the daemon the
+ *    says so. A link in what it says is relative to the civilization the
  *    request came from: its body says which board that is
  *    (`data-board`, the request's tab).
  * 6. A request that takes no answer (`respondable`) opens the same

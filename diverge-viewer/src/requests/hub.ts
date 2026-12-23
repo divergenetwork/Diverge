@@ -1,14 +1,14 @@
-// The requests made of us, on every daemon a tab shows: listed and
+// The requests made of us, on every civilization a tab shows: listed and
 // followed, kept while they stand, and answered.
 
-import { daemon } from "@diverge/sdk";
+import { civilization } from "@diverge/sdk";
 import { handle, relayed, type Route } from "../lib/wire";
 
 /** A content block, as a request and an answer carry them. */
 export type Block = { type: string } & Record<string, unknown>;
 
-/** Who made a request, as the daemon names a party. */
-export type From = daemon.creator.Creator;
+/** Who made a request, as the civilization names a party. */
+export type From = civilization.creator.Creator;
 
 /** One request standing: which tab it came in on, who made it, what it says, and when it came. */
 export type Asked = {
@@ -30,7 +30,7 @@ export type Asked = {
 /** How a tab's list stands: followed, or why it is not. */
 export type Hearing = { kind: "listening" } | { kind: "failed"; why: string };
 
-/** How long after a list ends the next is opened, in milliseconds: the pause the daemon's own dials take. */
+/** How long after a list ends the next is opened, in milliseconds: the pause the civilization's own dials take. */
 const AGAIN = 5000;
 
 type Listener = { label: string; route: Route; stopped: boolean; cancel: { cancel(): Promise<void> } | null };
@@ -91,16 +91,16 @@ const drop = (tab: string) => {
 };
 
 /**
- * Follow the requests made of us on the daemon `route` reaches, for the
+ * Follow the requests made of us on the civilization `route` reaches, for the
  * tab `tab`, named `label`: its `requests list`, kept open.
  *
  * The rules:
  *
- * 1. One list for each tab open, on the daemon it shows: Home on our
- *    own, a daemon's tab through its route. Every list of a party is
+ * 1. One list for each tab open, on the civilization it shows: Home on our
+ *    own, a civilization's tab through its route. Every list of a party is
  *    sent the same requests, whoever else lists as us there — another
- *    tab that reaches the same daemon, another viewer, the command
- *    line — so two tabs that reach one daemon as one account each show
+ *    tab that reaches the same civilization, another viewer, the command
+ *    line — so two tabs that reach one civilization as one account each show
  *    a request made of it; answered on one, it is removed on the other.
  * 2. Each request added is kept, and told (`arriving`) the first time;
  *    each changed is kept as it now is; each removed is dropped.
@@ -115,7 +115,7 @@ export function listen(tab: string, label: string, route: Route): void {
   if (listeners.has(tab)) return;
   const listener: Listener = { label, route, stopped: false, cancel: null };
   listeners.set(tab, listener);
-  const list = daemon.endpoints.requests.list;
+  const list = civilization.endpoints.requests.list;
   void (async () => {
     while (!listener.stopped) {
       let why = "the list ended";
@@ -136,7 +136,7 @@ export function listen(tab: string, label: string, route: Route): void {
             continue;
           }
           if (typeof frame === "object" && "error" in frame) {
-            why = "the daemon could not list the requests";
+            why = "the civilization could not list the requests";
             continue;
           }
           const change = list.server.response.change(frame);
@@ -189,14 +189,14 @@ export function unlisten(tab: string): void {
   say();
 }
 
-/** A request put aside: gone from the list, and not answered. The daemon still holds it for whoever else it was made of. */
+/** A request put aside: gone from the list, and not answered. The civilization still holds it for whoever else it was made of. */
 export function dismiss(key: string): void {
   if (asked.delete(key)) say();
 }
 
 /**
  * Answer the request `key` with `text` (`requests respond`, on the
- * daemon its tab shows): whether the answer was taken.
+ * civilization its tab shows): whether the answer was taken.
  *
  * Taken, the request is ours and is dropped. Not taken — another
  * answered first, or it was taken back — it is dropped all the same:
@@ -212,7 +212,7 @@ export async function answer(key: string, text: string): Promise<{ taken: boolea
   request.answering = true;
   say();
   try {
-    const answered = await daemon.endpoints.requests.respond.client.execute(handle, { id: request.id, response: [{ type: "text", text }], ...relayed(listener.route) });
+    const answered = await civilization.endpoints.requests.respond.client.execute(handle, { id: request.id, response: [{ type: "text", text }], ...relayed(listener.route) });
     if (answered === "responded" || answered === "not_found") {
       asked.delete(key);
       say();
@@ -222,7 +222,7 @@ export async function answer(key: string, text: string): Promise<{ taken: boolea
     say();
     if (answered === "not_respondable") return { failed: "the request takes no answer" };
     if (answered === "forbidden") return { failed: "this account may not answer here" };
-    return { failed: "the daemon could not take the answer" };
+    return { failed: "the civilization could not take the answer" };
   } catch (error) {
     request.answering = false;
     say();

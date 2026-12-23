@@ -201,13 +201,13 @@
   background: var(--bg);
 }
 
-/* Rule 10: the daemon tab, its one button, which opens the daemon's own tab of the window: the action that goes ahead. */
-.sheet .daemon {
+/* Rule 10: the civilization tab, its one button, which opens the civilization's own tab of the window: the action that goes ahead. */
+.sheet .civilization {
   flex: 1;
   min-height: 0;
   padding: var(--space-4);
 }
-.sheet .daemon[hidden] {
+.sheet .civilization[hidden] {
   display: none;
 }
 
@@ -291,8 +291,8 @@
   color: var(--text-3);
 }
 
-/* The primary button: open the daemon, send. The accent filled, lighter under the mouse. */
-.sheet .daemon button,
+/* The primary button: open the civilization, send. The accent filled, lighter under the mouse. */
+.sheet .civilization button,
 .sheet .composer .send {
   flex: none;
   height: var(--control);
@@ -305,9 +305,9 @@
   line-height: 1.2;
   cursor: pointer;
 }
-:root:not([data-input="keys"]) .sheet .daemon button:hover,
+:root:not([data-input="keys"]) .sheet .civilization button:hover,
 :root:not([data-input="keys"]) .sheet .composer .send:hover:not(:disabled),
-.sheet .daemon button:focus-visible,
+.sheet .civilization button:focus-visible,
 .sheet .composer .send:focus-visible {
   border-color: var(--accent-hover);
   background: var(--accent-hover);
@@ -921,7 +921,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-/* A command: a prompt, grey when the daemon let it through, bad when it refused. */
+/* A command: a prompt, grey when the civilization let it through, bad when it refused. */
 .sheet .call.command.done .status { color: var(--text-2); }
 .sheet .call.command.failed .status { color: var(--bad); }
 

@@ -16,7 +16,7 @@ export const DETAIL = 4;
 const STROKE = 2;
 
 /** How far from a node's middle a line to it stops: its shape's reach. */
-export const REACH: Record<Form, number> = { account: 17, agent: 20, template_tool: 18, daemon_tool: 18, agent_tool: 13, volume: 15, provider: 19, daemon: 16 };
+export const REACH: Record<Form, number> = { account: 17, agent: 20, template_tool: 18, civilization_tool: 18, agent_tool: 13, volume: 15, provider: 19, civilization: 16 };
 
 /** Each texture's key: a form's shape bright, or faint. */
 export const nodeKey = (form: Form, bright = true) => `grid-${form}${bright ? "" : "-faint"}`;
@@ -35,7 +35,7 @@ const arc = (r: number, a: number, b: number, steps = 24) => Array.from({ length
 /** A squashed arc: the cylinder's top and foot, flattened to `squash` and lifted by `dy`. */
 const flat = (r: number, a: number, b: number, squash: number, dy: number) => arc(r, a, b).map((p) => new Phaser.Math.Vector2(p.x, C + (p.y - C) * squash + dy));
 
-/** Each form's outline. A tool's three: nobody's in particular, another daemon's, one agent's own. */
+/** Each form's outline. A tool's three: nobody's in particular, another civilization's, one agent's own. */
 const SHAPES: Record<Form, Shape> = {
   agent: [
     { points: polygon(6, 20, -Math.PI / 2), closed: true },
@@ -46,7 +46,7 @@ const SHAPES: Record<Form, Shape> = {
     { points: [v(-7, 0), v(7, 0)], closed: false },
   ],
   // The tool's diamond, held by a link: two rings through each other.
-  daemon_tool: [
+  civilization_tool: [
     { points: polygon(4, 19, -Math.PI / 2), closed: true },
     { points: arc(4.5, 0, 2 * Math.PI, 16).map((p) => new Phaser.Math.Vector2(p.x - 3.5, p.y)), closed: true },
     { points: arc(4.5, 0, 2 * Math.PI, 16).map((p) => new Phaser.Math.Vector2(p.x + 3.5, p.y)), closed: true },
@@ -71,8 +71,8 @@ const SHAPES: Record<Form, Shape> = {
     { points: [v(-6, 0), v(-2, 0)], closed: false },
     { points: [v(-6, 11), v(-2, 11)], closed: false },
   ],
-  // A globe: its ring, its meridian, its equator and two parallels — another daemon, far off.
-  daemon: [
+  // A globe: its ring, its meridian, its equator and two parallels — another civilization, far off.
+  civilization: [
     { points: arc(16, 0, 2 * Math.PI), closed: true },
     { points: arc(16, 0, 2 * Math.PI).map((p) => new Phaser.Math.Vector2(C + (p.x - C) * 0.42, p.y)), closed: true },
     { points: [v(-16, 0), v(16, 0)], closed: false },

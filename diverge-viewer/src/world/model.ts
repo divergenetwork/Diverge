@@ -1,50 +1,50 @@
 // What the world shows: every account, agent, tool, volume, provider
-// and daemon, and who has sent to whom.
+// and civilization, and who has sent to whom.
 
-import { daemon, provider, type shared } from "@diverge/sdk";
+import { civilization, provider, type shared } from "@diverge/sdk";
 import type { Snapshot } from "./snapshot";
 
 /** The six kinds of entity. */
-export type Kind = "account" | "agent" | "tool" | "volume" | "provider" | "daemon";
+export type Kind = "account" | "agent" | "tool" | "volume" | "provider" | "civilization";
 
 /** Whose log an entity is: what the root `logs` read names. */
-export type Subject = daemon.endpoints.logs.client.request.Subject;
+export type Subject = civilization.endpoints.logs.client.request.Subject;
 
 /**
  * Whose files an entity's are: a container's — an agent's, a tool's —
  * or a volume's, as each family's `filetree` names it.
  */
 export type Files =
-  | { agent: daemon.reference.Agent }
-  | { tool: daemon.reference.Tool }
-  | { volume: daemon.reference.Volume };
+  | { agent: civilization.reference.Agent }
+  | { tool: civilization.reference.Tool }
+  | { volume: civilization.reference.Volume };
 
 /**
  * One entity: its key, its kind, the name on its plate, a longer
  * line of detail, an agent's template and index, and — a listed agent's or
  * tool's — whose log it is, and — a listed agent's, a tool's of this
- * daemon or a volume's — whose files. Another daemon's tool's files
- * are that daemon's, and none are here. A provider's or a
- * daemon's `line` is the sheet's second line, where no log names it: a
- * provider's direction and where the daemon stands with it, a
- * daemon's account there and whether the daemon is connected to it. A
- * daemon's `daemon` is its record's ID: the hop a route to it takes. A
+ * civilization or a volume's — whose files. Another civilization's tool's files
+ * are that civilization's, and none are here. A provider's or a
+ * civilization's `line` is the sheet's second line, where no log names it: a
+ * provider's direction and where the civilization stands with it, a
+ * civilization's account there and whether the civilization is connected to it. A
+ * civilization's `civilization` is its record's ID: the hop a route to it takes. A
  * tool's `owner` is whose it is, which decides the shape it is drawn
  * in (`formOf`).
  */
-export type Entity = { key: string; kind: Kind; label: string; detail: string; agent?: { template: string; index: number }; owner?: daemon.key.Owner; subject?: Subject; template?: Template; files?: Files; frontend?: Frontend; compartments?: Compartment[]; live?: Live; line?: string; daemon?: { id: string }; capacity?: Capacity };
+export type Entity = { key: string; kind: Kind; label: string; detail: string; agent?: { template: string; index: number }; owner?: civilization.key.Owner; subject?: Subject; template?: Template; files?: Files; frontend?: Frontend; compartments?: Compartment[]; live?: Live; line?: string; civilization?: { id: string }; capacity?: Capacity };
 
-/** The template a listed agent, or a tool of this daemon, was made from: whose family's it is, and its id. Another daemon's tool has none here: this daemon knows nothing of what it is made from. */
+/** The template a listed agent, or a tool of this civilization, was made from: whose family's it is, and its id. Another civilization's tool has none here: this civilization knows nothing of what it is made from. */
 export type Template = { kind: "agent" | "tool"; id: string };
 
 /** One of the Postgres compartments a container reaches: its own (`instance`), its template's, or its image's. */
-export type Compartment = daemon.endpoints.postgres.compartments.Compartment;
+export type Compartment = civilization.endpoints.postgres.compartments.Compartment;
 
 /**
  * The shape an entity is drawn in: its kind, for everything but a
  * tool; for a tool, one of three, by whose it is.
  */
-export type Form = Exclude<Kind, "tool"> | "template_tool" | "agent_tool" | "daemon_tool";
+export type Form = Exclude<Kind, "tool"> | "template_tool" | "agent_tool" | "civilization_tool";
 
 /**
  * An entity's form.
@@ -55,7 +55,7 @@ export type Form = Exclude<Kind, "tool"> | "template_tool" | "agent_tool" | "dae
  * 2. A tool is still one kind — one chip, one section, one column, one
  *    colour — and only its shape goes by its owner: nobody's in
  *    particular (`template`), `template_tool`; one agent's own,
- *    `agent_tool`; another daemon's, `daemon_tool`.
+ *    `agent_tool`; another civilization's, `civilization_tool`.
  * 3. A tool's owner is part of what names it, so its form never
  *    changes for its life. A tool known only from an event carries the
  *    owner its party names, and is formed the same way.
@@ -66,19 +66,19 @@ export function formOf(entity: Pick<Entity, "kind" | "owner">): Form {
   // Rule 2.
   const owner = entity.owner;
   if (owner === undefined || owner === "template") return "template_tool";
-  return away(owner) ? "daemon_tool" : "agent_tool";
+  return away(owner) ? "civilization_tool" : "agent_tool";
 }
 
 /** The kind a form is of: a tool's three forms are the one kind. */
-export const kindOf = (form: Form): Kind => (form === "template_tool" || form === "agent_tool" || form === "daemon_tool" ? "tool" : form);
+export const kindOf = (form: Form): Kind => (form === "template_tool" || form === "agent_tool" || form === "civilization_tool" ? "tool" : form);
 
 /** The form a kind is shown by where one mark stands for the whole kind — a chip, a section's head: a tool's is the one nobody in particular owns. */
 export const kindForm = (kind: Kind): Form => (kind === "tool" ? "template_tool" : kind);
 
 /**
- * A provider's capacity, as its list has it now: whether the daemon
+ * A provider's capacity, as its list has it now: whether the civilization
  * is connected to it; the four amounts the provider last said the
- * daemon could still use, absent until it has answered once and
+ * civilization could still use, absent until it has answered once and
  * whenever it is not connected; and which of them mean anything —
  * `offers`, by what the provider's capabilities hold out: volumes
  * with a volume mode, images with a Store, containers with containers,
@@ -91,28 +91,28 @@ export type Capacity = {
   offers: { volumes: boolean; images: boolean; containers: boolean; fuse: boolean };
 };
 
-/** Whose frontend an entity serves: a tool's, as the daemon's `frontend` names it. An agent has none. */
-export type Frontend = { tool: daemon.reference.Tool };
+/** Whose frontend an entity serves: a tool's, as the civilization's `frontend` names it. An agent has none. */
+export type Frontend = { tool: civilization.reference.Tool };
 
 /**
  * Whether a listed entity is live, as its list says: an agent or a
  * tool `active` (working — a loop, a call or a read in flight), an
- * account, a provider or a daemon `connected`; and when that
+ * account, a provider or a civilization `connected`; and when that
  * last changed.
  */
 export type Live = { kind: "active" | "connected"; on: boolean; at?: string };
 
-type Account = daemon.endpoints.accounts.list.server.response.Account;
-type Agent = daemon.endpoints.agents.list.server.response.Agent;
+type Account = civilization.endpoints.accounts.list.server.response.Account;
+type Agent = civilization.endpoints.agents.list.server.response.Agent;
 
 /**
  * The agents among an agents list's items. What is left of an agent
- * deleted here that another daemon still holds — an item of kind
+ * deleted here that another civilization still holds — an item of kind
  * `deleted` — is no node of the board.
  */
-export const presentAgents = (items: readonly daemon.endpoints.agents.list.server.response.Item[]): Agent[] =>
+export const presentAgents = (items: readonly civilization.endpoints.agents.list.server.response.Item[]): Agent[] =>
   items.flatMap((item) => {
-    const agent = daemon.endpoints.agents.list.server.response.agent(item);
+    const agent = civilization.endpoints.agents.list.server.response.agent(item);
     return agent ? [agent] : [];
   });
 
@@ -121,36 +121,36 @@ export const presentAgents = (items: readonly daemon.endpoints.agents.list.serve
  * deleted agent left out: nothing is told of one, as no node is made
  * of one.
  */
-export function agentChange(frame: daemon.endpoints.agents.list.server.response.Frame): shared.listing.Change<Agent> | null {
-  const change = daemon.endpoints.agents.list.server.response.change(frame);
+export function agentChange(frame: civilization.endpoints.agents.list.server.response.Frame): shared.listing.Change<Agent> | null {
+  const change = civilization.endpoints.agents.list.server.response.change(frame);
   if (change === null || change.kind === "listed") return change;
-  const agent = daemon.endpoints.agents.list.server.response.agent(change.item);
+  const agent = civilization.endpoints.agents.list.server.response.agent(change.item);
   return agent ? { kind: change.kind, item: agent } : null;
 }
-type Tool = daemon.endpoints.tools.list.server.response.Listed;
-type Provider = daemon.endpoints.providers.list.server.response.Provider;
-type Daemon = daemon.endpoints.daemons.list.server.response.Daemon;
+type Tool = civilization.endpoints.tools.list.server.response.Listed;
+type Provider = civilization.endpoints.providers.list.server.response.Provider;
+type Civilization = civilization.endpoints.civilizations.list.server.response.Civilization;
 
 /** Whose a tool is, as a list answers it (`key.Owner`) or as a request names it (`reference.Owner`). */
-export type Owner = daemon.key.Owner | daemon.reference.Owner;
+export type Owner = civilization.key.Owner | civilization.reference.Owner;
 
 /** An agent as one string: its template and index, a name beside them left off; or, one named by name alone, that name. */
-const agentId = (agent: daemon.key.Agent | daemon.reference.Agent) => ("template" in agent ? `${agent.template}:${agent.index}` : `name:${agent.name}`);
+const agentId = (agent: civilization.key.Agent | civilization.reference.Agent) => ("template" in agent ? `${agent.template}:${agent.index}` : `name:${agent.name}`);
 
 /**
  * Whose a tool is, as one string: the agent, `template`, or the other
- * daemon — its ID, and each daemon of the way beyond it after a `.`.
+ * civilization — its ID, and each civilization of the way beyond it after a `.`.
  * A route absent is the empty one it is.
  */
 export function ownerId(owner: Owner): string {
   if (owner === "template") return "template";
   if ("agent" in owner) return `agent:${agentId(owner.agent)}`;
-  const { daemon, route } = owner.daemon;
-  return `daemon:${[daemon, ...(route ?? [])].join(".")}`;
+  const { civilization, route } = owner.civilization;
+  return `civilization:${[civilization, ...(route ?? [])].join(".")}`;
 }
 
-/** Whether the tool is another daemon's: one that daemon runs, held here over its connect. */
-export const away = (owner: Owner): owner is { daemon: daemon.reference.Remote } => owner !== "template" && "daemon" in owner;
+/** Whether the tool is another civilization's: one that civilization runs, held here over its connect. */
+export const away = (owner: Owner): owner is { civilization: civilization.reference.Remote } => owner !== "template" && "civilization" in owner;
 
 /** The keys the lists' items are drawn under, one per kind, as `model` makes them. */
 export const accountKey = (a: Account) => `account:${a.identity.issuer}:${a.identity.subject}`;
@@ -162,21 +162,21 @@ export const volumeKey = (v: Volume) => `volume:${v.provider.issuer}:${v.provide
 /** A provider's key, by its identity alone: what a deployment's `provider` names it by, as its record does. */
 export const providerAt = (identity: { issuer: string; subject: string }) => `provider:${identity.issuer}:${identity.subject}`;
 export const providerKey = (p: Provider) => providerAt(p.identity);
-/** A daemon's key, by its record's ID: what the owner of another daemon's tool names it by. */
-export const daemonAt = (id: string) => `daemon:${id}`;
-export const daemonKey = (d: Daemon) => daemonAt(d.id);
+/** A civilization's key, by its record's ID: what the owner of another civilization's tool names it by. */
+export const civilizationAt = (id: string) => `civilization:${id}`;
+export const civilizationKey = (d: Civilization) => civilizationAt(d.id);
 
 /** An account's live state: connected. */
 export const accountLive = (a: Account): Live => ({ kind: "connected", on: a.connected, at: a.last_connected });
 /** An agent's or a tool's live state: active. */
 export const activeLive = (x: { active: boolean; last_active?: string }): Live => ({ kind: "active", on: x.active, at: x.last_active });
-/** A provider's live state: connected — a connection the daemon uses; one held open at a different version is not. */
+/** A provider's live state: connected — a connection the civilization uses; one held open at a different version is not. */
 export const providerLive = (p: Provider): Live => ({ kind: "connected", on: p.status.type === "connected" });
-/** A daemon's live state: connected — the daemon has one connection or more open to it now. */
-export const daemonLive = (d: Daemon): Live => ({ kind: "connected", on: d.connections > 0 });
+/** A civilization's live state: connected — the civilization has one connection or more open to it now. */
+export const civilizationLive = (d: Civilization): Live => ({ kind: "connected", on: d.connections > 0 });
 
-/** How many connections the daemon has open to a daemon now, in words: `no connections`, `1 connection`, `3 connections`. */
-export const connectionsOf = (d: Daemon): string => (d.connections === 0 ? "no connections" : d.connections === 1 ? "1 connection" : `${d.connections} connections`);
+/** How many connections the civilization has open to a civilization now, in words: `no connections`, `1 connection`, `3 connections`. */
+export const connectionsOf = (d: Civilization): string => (d.connections === 0 ? "no connections" : d.connections === 1 ? "1 connection" : `${d.connections} connections`);
 
 /**
  * Two entities joined: `a` before `b` by key, and which ways something
@@ -191,11 +191,11 @@ export type Pair = { a: string; b: string; ab: boolean; ba: boolean; mount?: boo
  */
 export type Model = { entities: Entity[]; pairs: Pair[]; images: Map<string, string> };
 
-type Party = daemon.endpoints.events.Party;
-type Volume = daemon.endpoints.volumes.list.server.response.Volume;
+type Party = civilization.endpoints.events.Party;
+type Volume = civilization.endpoints.volumes.list.server.response.Volume;
 
 /** A tool's owner, as a request names it: the list's key, an agent's name left off. */
-function ownerRef(owner: daemon.key.Owner): daemon.reference.Owner {
+function ownerRef(owner: civilization.key.Owner): civilization.reference.Owner {
   if (owner === "template" || away(owner)) return owner;
   return { agent: { template: owner.agent.template, index: owner.agent.index } };
 }
@@ -210,10 +210,10 @@ const short = (template: string, index: number) => `${template.slice(0, 8)} #${i
 /** A tool's template, as a label: its id's first eight characters. A tool has no index. */
 const brief = (template: string) => template.slice(0, 8);
 
-/** Whose a tool is, in a word or two: the agent, by its name or its template and index; `template`; or the daemon it is from. */
-function whose(owner: daemon.key.Owner): string {
+/** Whose a tool is, in a word or two: the agent, by its name or its template and index; `template`; or the civilization it is from. */
+function whose(owner: civilization.key.Owner): string {
   if (owner === "template") return "template";
-  if (away(owner)) return `from ${owner.daemon.daemon}`;
+  if (away(owner)) return `from ${owner.civilization.civilization}`;
   return owner.agent.name ?? short(owner.agent.template, owner.agent.index);
 }
 
@@ -242,17 +242,17 @@ function partyEntity(party: Party): Entity {
  *
  * 1. It is named by its image's name (`imageNames`) where the image
  *    said one, else by its template's first eight characters. Another
- *    daemon's tool has no image here, and is named by those characters.
+ *    civilization's tool has no image here, and is named by those characters.
  *    Nothing of its run names it: a name does not change as a tool
  *    starts and stops.
  * 2. Its log is the `tool` subject of its template and its owner,
- *    another daemon's tool's too: every call and read this daemon
+ *    another civilization's tool's too: every call and read this civilization
  *    routed into it.
- * 3. A tool of this daemon has files — its container's — and, where
- *    its image declares one, a frontend. Another daemon's has neither:
- *    its image, its files and its container are that daemon's.
+ * 3. A tool of this civilization has files — its container's — and, where
+ *    its image declares one, a frontend. Another civilization's has neither:
+ *    its image, its files and its container are that civilization's.
  * 4. It carries its owner, which its shape goes by (`formOf`).
- * 5. A tool of this daemon names the Postgres compartments it reaches:
+ * 5. A tool of this civilization names the Postgres compartments it reaches:
  *    its own where an agent owns it (a tool nobody in particular owns
  *    has none), its template's, and its image's.
  */
@@ -275,13 +275,13 @@ function toolEntity(snapshot: Snapshot, tool: Tool): Entity {
   return { key: toolKey(tool), kind: "tool", label, detail, owner: tool.owner, subject, template: { kind: "tool", id: tool.id }, files: { tool: reference }, frontend, compartments };
 }
 
-/** Where the daemon stands with a provider, in a word or two. */
+/** Where the civilization stands with a provider, in a word or two. */
 const STANDING: Record<Provider["status"]["type"], string> = { disconnected: "disconnected", connected: "connected", different_version: "a different version" };
 
 /**
- * The entity a provider is — the record the daemon keeps of one: named
+ * The entity a provider is — the record the civilization keeps of one: named
  * by its description, else by its subject; its line its direction —
- * outgoing to its address, or incoming — and where the daemon stands
+ * outgoing to its address, or incoming — and where the civilization stands
  * with it. It has no log, no files and no container of its own; what
  * it has is its `capacity`.
  */
@@ -303,16 +303,16 @@ function providerEntity(p: Provider): Entity {
 }
 
 /**
- * The entity a daemon is — the record the daemon keeps of one
- * account of ours on another daemon: named by its description, else by
+ * The entity a civilization is — the record the civilization keeps of one
+ * account of ours on another civilization: named by its description, else by
  * the remote's subject; its line our account there and how many
- * connections the daemon has open to it; its record's ID, which a route to it
+ * connections the civilization has open to it; its record's ID, which a route to it
  * takes. It has no log, no files and no container here.
  */
-function daemonEntity(d: Daemon): Entity {
-  const { issuer, subject } = d.daemon;
+function civilizationEntity(d: Civilization): Entity {
+  const { issuer, subject } = d.civilization;
   const line = `as ${d.identity.subject} · ${connectionsOf(d)}`;
-  return { key: daemonKey(d), kind: "daemon", label: d.description || subject, detail: `${issuer} ${subject} — ${line}`, line, daemon: { id: d.id } };
+  return { key: civilizationKey(d), kind: "civilization", label: d.description || subject, detail: `${issuer} ${subject} — ${line}`, line, civilization: { id: d.id } };
 }
 
 /**
@@ -324,7 +324,7 @@ function daemonEntity(d: Daemon): Entity {
  *    with its live state (`Live`). A tool is named by its image's name
  *    (`imageNames`) where the image said one (`toolEntity`); each
  *    carries whose log it is (`Subject`), and an agent or a tool of
- *    this daemon whose files (`Files`). Another daemon's tool has no
+ *    this civilization whose files (`Files`). Another civilization's tool has no
  *    files here.
  * 2. An event's party that no list holds is an entity too, made from
  *    the event, and carries no subject: its log is not asked for.
@@ -338,9 +338,9 @@ function daemonEntity(d: Daemon): Entity {
  *    pair of its own, never merged with the events between the two.
  * 6. Every listed provider is an entity, with its live state —
  *    connected — and no subject, files or container (`providerEntity`).
- * 7. Every listed daemon is an entity, with its live state —
+ * 7. Every listed civilization is an entity, with its live state —
  *    connected — its record's ID, and no subject, files or container
- *    (`daemonEntity`).
+ *    (`civilizationEntity`).
  */
 export function model(snapshot: Snapshot): Model {
   const entities = new Map<string, Entity>();
@@ -350,7 +350,7 @@ export function model(snapshot: Snapshot): Model {
   // Rule 1.
   for (const a of snapshot.accounts) {
     const { issuer, subject } = a.identity;
-    // An administrator the daemon's configuration names reads its log as the `admin` subject.
+    // An administrator the civilization's configuration names reads its log as the `admin` subject.
     const of: Subject = { type: a.admin ? "admin" : "account", issuer, subject };
     put({ key: accountKey(a), kind: "account", label: subject, detail: `${subject} at ${issuer}${a.admin ? " — admin" : ""}`, subject: of, live: accountLive(a) });
   }
@@ -371,7 +371,7 @@ export function model(snapshot: Snapshot): Model {
   // Rule 6.
   for (const p of snapshot.providers) put({ ...providerEntity(p), live: providerLive(p) });
   // Rule 7.
-  for (const d of snapshot.daemons) put({ ...daemonEntity(d), live: daemonLive(d) });
+  for (const d of snapshot.civilizations) put({ ...civilizationEntity(d), live: civilizationLive(d) });
   // Rules 2 to 4.
   const pairs = new Map<string, Pair>();
   for (const event of snapshot.events) {

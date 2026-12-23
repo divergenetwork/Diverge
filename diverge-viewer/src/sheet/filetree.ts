@@ -1,7 +1,7 @@
 // Reading one entity's files: a container's tree, watched live, or a
 // volume's, asked once.
 
-import { daemon, shared } from "@diverge/sdk";
+import { civilization, shared } from "@diverge/sdk";
 import { handle, type Route, relayed } from "../lib/wire";
 import type { Files } from "../world/model";
 import type { Following } from "./log";
@@ -10,16 +10,16 @@ import type { Following } from "./log";
 export type Root = shared.filetree.response.Root;
 
 /** A frame of a container's watch, as the two families answer it alike. */
-type Watched = daemon.endpoints.agents.filetree.server.response.Frame;
+type Watched = civilization.endpoints.agents.filetree.server.response.Frame;
 
-/** Open a container's watch, by the family the entity is of, on the daemon `route` reaches. */
+/** Open a container's watch, by the family the entity is of, on the civilization `route` reaches. */
 function open(files: Exclude<Files, { volume: unknown }>, route: Route) {
-  if ("agent" in files) return daemon.endpoints.agents.filetree.client.execute(handle, { agent: files.agent, ...relayed(route) });
-  return daemon.endpoints.tools.filetree.client.execute(handle, { tool: files.tool, ...relayed(route) });
+  if ("agent" in files) return civilization.endpoints.agents.filetree.client.execute(handle, { agent: files.agent, ...relayed(route) });
+  return civilization.endpoints.tools.filetree.client.execute(handle, { tool: files.tool, ...relayed(route) });
 }
 
 /**
- * Read `files`, on the daemon `route` reaches.
+ * Read `files`, on the civilization `route` reaches.
  *
  * The rules:
  *
@@ -33,7 +33,7 @@ function open(files: Exclude<Files, { volume: unknown }>, route: Route) {
  * 3. `not_found`, `not_directory`, `held`, `forbidden`, an error, a
  *    watch that ends and a connection that fails each end the read,
  *    said once to `ended` in words, with whether it failed: a refusal,
- *    a read the daemon could not make, a root that is no directory, or
+ *    a read the civilization could not make, a root that is no directory, or
  *    an error failed; a volume or container not there, one held, or a
  *    container that stopped is a state, not a failure. A volume's
  *    answer ends nothing.
@@ -53,7 +53,7 @@ export function readTree(files: Files, route: Route, changed: (root: Root, touch
     const giving = new AbortController();
     void (async () => {
       try {
-        const answer = await daemon.endpoints.volumes.filetree.client.execute(handle, { volume: files.volume, path: [], ...relayed(route) }, giving.signal);
+        const answer = await civilization.endpoints.volumes.filetree.client.execute(handle, { volume: files.volume, path: [], ...relayed(route) }, giving.signal);
         if (stopped) return;
         if (typeof answer === "object" && "tree" in answer) return changed(new shared.filetree.response.Root(answer.tree), []);
         // Rule 3.
@@ -61,7 +61,7 @@ export function readTree(files: Files, route: Route, changed: (root: Root, touch
         if (answer === "not_directory") return ended("the volume's root is not a directory", true);
         if (answer === "held") return ended("in use by a running container, or a transfer", false);
         if (answer === "forbidden") return ended("this account may not read the volume", true);
-        ended("the daemon could not read the volume", true);
+        ended("the civilization could not read the volume", true);
       } catch (error) {
         fail(error);
       }
@@ -89,7 +89,7 @@ export function readTree(files: Files, route: Route, changed: (root: Root, touch
         // Rule 3.
         if (frame === "not_found") return ended("not found", false);
         if (frame === "forbidden") return ended("this account may not read the files", true);
-        if ("error" in frame) return ended("the daemon could not read the files", true);
+        if ("error" in frame) return ended("the civilization could not read the files", true);
         const f = frame.filetree;
         root.update(f);
         changed(root, f.type === "inserted" || f.type === "modified" ? [f.path] : []);
