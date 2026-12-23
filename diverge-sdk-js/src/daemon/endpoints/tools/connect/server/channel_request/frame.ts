@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { DecodeError, jsonOf, splitTag } from "../../../../../../wire/decode.js";
 import { json, tagged } from "../../../../../../wire/encode.js";
-import { ConnectedAgent } from "../../../../../../shared/mcp/attestation/connected.js";
+import { AccountAgent } from "../../../../../../shared/mcp/attestation/account_agent.js";
 import * as request from "../../../../agents/message/client/request/message.js";
 
 /**
@@ -34,7 +34,7 @@ export const Message = z.intersection(
       /** The message, among everything this connect carries: rule 4. */
       id: z.string(),
       /** Whom it is for: rule 2. */
-      agent: ConnectedAgent,
+      agent: AccountAgent,
     }),
     /** What is asked: its `type`, and that kind's members. */
     request.Message,

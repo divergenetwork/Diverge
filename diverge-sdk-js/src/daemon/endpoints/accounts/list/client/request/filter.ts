@@ -4,7 +4,7 @@ import { z } from "zod";
 import { UtcDateTime } from "../../../../../time.js";
 import { Creator } from "../../../../../creator/creator.js";
 import { Identity } from "../../../../../../shared/identity.js";
-import { skipEmpty } from "../../../../../../wire/encode.js";
+import { skipEmpty, skipFalse } from "../../../../../../wire/encode.js";
 
 /**
  * The filter over accounts: every member optional, and every one given
@@ -17,6 +17,13 @@ import { skipEmpty } from "../../../../../../wire/encode.js";
 export const Filter = z.object({
   /** Any one of these identities. */
   identities: skipEmpty(z.array(Identity)),
+  /**
+   * `true`: only the account the request is served for. As a grant's
+   * `within`, the account that holds the grant — so a role may allow
+   * each account what it does to itself and to the agents it holds,
+   * and nothing over any other. Absent, `false`, and every account.
+   */
+  self: skipFalse(z.boolean()),
   /** Holding any one of these roles, by name. */
   roles: skipEmpty(z.array(z.string())),
   /** Whether a client is connected as it now: `true`, or none, `false`; absent, either. */

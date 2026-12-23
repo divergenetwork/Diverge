@@ -31,6 +31,16 @@ import * as accounts_delete from "./accounts/delete/client/request/index.js";
 import * as accounts_edit from "./accounts/edit/client/request/index.js";
 import * as accounts_tag from "./accounts/tag/client/request/index.js";
 import * as accounts_untag from "./accounts/untag/client/request/index.js";
+import * as accounts_agents_list from "./accounts/agents/list/client/request/index.js";
+import * as accounts_agents_get from "./accounts/agents/get/client/request/index.js";
+import * as accounts_agents_create from "./accounts/agents/create/client/request/index.js";
+import * as accounts_agents_renew from "./accounts/agents/renew/client/request/index.js";
+import * as accounts_agents_delete from "./accounts/agents/delete/client/request/index.js";
+import * as accounts_agents_tag from "./accounts/agents/tag/client/request/index.js";
+import * as accounts_agents_untag from "./accounts/agents/untag/client/request/index.js";
+import * as accounts_agents_attach from "./accounts/agents/attach/client/request/index.js";
+import * as accounts_agents_detach from "./accounts/agents/detach/client/request/index.js";
+import * as agents_delete_external from "./agents/delete_external/client/request/index.js";
 import * as roles_create from "./roles/create/client/request/index.js";
 import * as roles_get from "./roles/get/client/request/index.js";
 import * as roles_list from "./roles/list/client/request/index.js";
@@ -199,6 +209,26 @@ export type ClientRequest =
   | { readonly kind: "accounts_tag"; readonly frame: accounts_tag.Frame }
   /** Tag `51`. Take tags off an account. */
   | { readonly kind: "accounts_untag"; readonly frame: accounts_untag.Frame }
+  /** Tag `185`. List the agents accounts hold, narrowed, and keep the list. */
+  | { readonly kind: "accounts_agents_list"; readonly frame: accounts_agents_list.Frame }
+  /** Tag `186`. Get one agent an account holds. */
+  | { readonly kind: "accounts_agents_get"; readonly frame: accounts_agents_get.Frame }
+  /** Tag `187`. Hold an agent for an account, or renew it. */
+  | { readonly kind: "accounts_agents_create"; readonly frame: accounts_agents_create.Frame }
+  /** Tag `188`. Renew an agent an account holds. */
+  | { readonly kind: "accounts_agents_renew"; readonly frame: accounts_agents_renew.Frame }
+  /** Tag `189`. Delete an agent an account holds. */
+  | { readonly kind: "accounts_agents_delete"; readonly frame: accounts_agents_delete.Frame }
+  /** Tag `190`. Put tags on an agent an account holds. */
+  | { readonly kind: "accounts_agents_tag"; readonly frame: accounts_agents_tag.Frame }
+  /** Tag `191`. Take tags off an agent an account holds. */
+  | { readonly kind: "accounts_agents_untag"; readonly frame: accounts_agents_untag.Frame }
+  /** Tag `192`. Attach a tool to an agent an account holds. */
+  | { readonly kind: "accounts_agents_attach"; readonly frame: accounts_agents_attach.Frame }
+  /** Tag `193`. Detach a tool from an agent an account holds. */
+  | { readonly kind: "accounts_agents_detach"; readonly frame: accounts_agents_detach.Frame }
+  /** Tag `194`. Delete a record of an agent held on another daemon. */
+  | { readonly kind: "agents_delete_external"; readonly frame: agents_delete_external.Frame }
   /** Tag `52`. Create a role. */
   | { readonly kind: "roles_create"; readonly frame: roles_create.Frame }
   /** Tag `53`. Get one role. */
@@ -413,6 +443,16 @@ const TABLE: readonly Row[] = [
   { tag: 49, kind: "accounts_edit", path: "accounts/edit", request: accounts_edit },
   { tag: 50, kind: "accounts_tag", path: "accounts/tag", request: accounts_tag },
   { tag: 51, kind: "accounts_untag", path: "accounts/untag", request: accounts_untag },
+  { tag: 185, kind: "accounts_agents_list", path: "accounts/agents/list", request: accounts_agents_list },
+  { tag: 186, kind: "accounts_agents_get", path: "accounts/agents/get", request: accounts_agents_get },
+  { tag: 187, kind: "accounts_agents_create", path: "accounts/agents/create", request: accounts_agents_create },
+  { tag: 188, kind: "accounts_agents_renew", path: "accounts/agents/renew", request: accounts_agents_renew },
+  { tag: 189, kind: "accounts_agents_delete", path: "accounts/agents/delete", request: accounts_agents_delete },
+  { tag: 190, kind: "accounts_agents_tag", path: "accounts/agents/tag", request: accounts_agents_tag },
+  { tag: 191, kind: "accounts_agents_untag", path: "accounts/agents/untag", request: accounts_agents_untag },
+  { tag: 192, kind: "accounts_agents_attach", path: "accounts/agents/attach", request: accounts_agents_attach },
+  { tag: 193, kind: "accounts_agents_detach", path: "accounts/agents/detach", request: accounts_agents_detach },
+  { tag: 194, kind: "agents_delete_external", path: "agents/delete_external", request: agents_delete_external },
   { tag: 52, kind: "roles_create", path: "roles/create", request: roles_create },
   { tag: 53, kind: "roles_get", path: "roles/get", request: roles_get },
   { tag: 54, kind: "roles_list", path: "roles/list", request: roles_list },

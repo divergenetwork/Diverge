@@ -14,8 +14,8 @@ import { DaemonId } from "../daemon/endpoints/daemons/id.js";
  * may relay to that record — the daemons grant's `relay` reaching it, and
  * nothing else — and puts the request on a connection to the remote, one
  * of those it keeps to the record, as the account the record names, with
- * the rest as its `relay` and the client it read the request from added to
- * its `via` (see `Via`), carrying every frame both ways until the remote
+ * the rest as its `relay`, nothing of the client it read the request from
+ * going with it, carrying every frame both ways until the remote
  * finishes. The requests a daemon reads off one connection for one remote
  * are put there in the order it read them, and read there in that order.
  * The remote's scope ends with the request: when the remote finishes it,

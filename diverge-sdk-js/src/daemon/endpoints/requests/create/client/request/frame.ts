@@ -4,7 +4,6 @@ import { z } from "zod";
 import { ContentBlockSchema } from "../../../../../../shared/mcp/rmcp.js";
 import { json, tagged } from "../../../../../../wire/encode.js";
 import { Relay } from "../../../../../../shared/relay.js";
-import { Via } from "../../../../../../shared/via.js";
 import { To } from "./to.js";
 
 /** Make a request of others, and wait for the one answer it gets. */
@@ -17,8 +16,6 @@ export const Frame = z.object({
   to: To,
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
-  /** Asked for others: see `Via`. Absent, the account asks for itself. */
-  via: Via.optional(),
 });
 export type Frame = z.infer<typeof Frame>;
 

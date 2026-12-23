@@ -8,14 +8,15 @@ import { Asks, refuse } from "./asks.js";
 import { ExecuteHandle } from "./execute_handle.js";
 
 /** Why a connect did not hand back a handle. */
-export type ConnectErrorKind = "send" | "request" | "closed" | "frame" | "unanswered" | "misrouted" | "response" | "not_found" | "forbidden" | "daemon";
+export type ConnectErrorKind = "send" | "request" | "closed" | "frame" | "unanswered" | "misrouted" | "response" | "not_found" | "not_attached" | "forbidden" | "daemon";
 
 /**
  * A connect that did not connect: the machinery failing as a
  * one-answer exchange's can, or the daemon's answer that is not
- * `connected` — no tool is the one named, forbidden, or the
- * daemon's failure, whose value is the `cause`. The last three are
- * what the daemon said; the rest, the absence of an answer.
+ * `connected` — no tool is the one named, the agent named does not
+ * have it attached, forbidden, or the daemon's failure, whose value
+ * is the `cause`. The last four are what the daemon said; the rest,
+ * the absence of an answer.
  */
 export class ConnectError extends Error {
   /** Which. */
@@ -35,10 +36,11 @@ export class ConnectError extends Error {
  * name — else the `ConnectError` saying why not.
  *
  * What the daemon asks on the connect is answered here, on a task of
- * its own, as a connect held for no agent answers it: every message
- * `not_connected`, every cancel nothing. So a connect made by hand
- * takes no message, and the daemon's asks never go untaken. A caller
- * that holds the connect for an agent uses `executeAttended`.
+ * its own, as a caller that serves no message answers it: every
+ * message `not_connected`, every cancel nothing. So a connect made by
+ * hand takes no message, and the daemon's asks never go untaken. A
+ * caller that delivers the messages to the agent the connect is for
+ * uses `executeAttended`.
  */
 export async function execute(handle: Handle, frame: request.Frame): Promise<ExecuteHandle> {
   const [tool, asks] = await executeAttended(handle, frame);

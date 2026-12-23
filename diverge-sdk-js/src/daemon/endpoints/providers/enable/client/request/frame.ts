@@ -4,7 +4,6 @@ import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";
 import { Identity } from "../../../../../../shared/identity.js";
 import { Relay } from "../../../../../../shared/relay.js";
-import { Via } from "../../../../../../shared/via.js";
 
 /** Ask the daemon to work with a provider again, by its identity: dialled again when outgoing, admitted again when incoming. */
 export const Frame = z.object({
@@ -12,8 +11,6 @@ export const Frame = z.object({
   identity: Identity,
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
-  /** Asked for others: see `Via`. Absent, the account asks for itself. */
-  via: Via.optional(),
 });
 export type Frame = z.infer<typeof Frame>;
 

@@ -138,7 +138,7 @@ export class Answers {
 }
 
 /**
- * Answer every ask on a connect that is held for no agent: a message
+ * Answer every ask on a connect whose caller serves no message: a message
  * with `not_connected`, a cancel with nothing, each then finished.
  * What `execute` runs for a connect made by hand, so that the
  * daemon's asks are always taken and always answered. Each ask is

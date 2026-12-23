@@ -9,8 +9,8 @@
 // of its parties is deleted, and at no other time. What passed is not
 // said: the receiver's kind implies it, a message for an agent, a
 // call or a read for a tool, and for an account a message a tool of
-// this daemon's sent to the agent of that account's a connect to it
-// is held for. `list` is the one request.
+// this daemon's sent over a connect the account holds to it, for the
+// agent the connect is for. `list` is the one request.
 
 export * from "./event.js";
 export * from "./party.js";

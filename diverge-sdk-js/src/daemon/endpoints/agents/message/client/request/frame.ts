@@ -2,10 +2,8 @@
 
 import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";
-import { Account } from "./account.js";
+import { Account, Recipient } from "./account.js";
 import { Relay } from "../../../../../../shared/relay.js";
-import { Via } from "../../../../../../shared/via.js";
-import { Agent } from "../../../../../../daemon/reference/agent.js";
 import { Message } from "./message.js";
 
 /**
@@ -22,17 +20,18 @@ export const Frame = z.intersection(
   z.intersection(
     z.object({
       /**
-       * The agent: by name, or by template and index. With `account`,
-       * an agent of that account's, by its template and its index
-       * there: a name is refused.
+       * The agent: one of this daemon's, by its name, as its create
+       * gave it, or by its template and its index, which name it once
+       * and for all. With `account`, an agent that account holds here,
+       * by its four members, as the caller attestation names it. See
+       * `Recipient`.
        */
-      agent: Agent,
+      agent: Recipient,
       /**
        * The account whose agent `agent` is: another daemon's agent,
        * which that daemon holds a connect to the asking tool for, named
-       * as the caller attestation names that client — its identity, and
-       * its `via` where the connect came with one: see `Account`. Only a
-       * tool's own container names one — see "An agent of another
+       * as the caller attestation names that client — its identity: see
+       * `Account`. Only a tool's own container names one — see "An agent of another
        * daemon's" in `agents.message`. Absent, the agent is this
        * daemon's.
        */
@@ -49,8 +48,6 @@ export const Frame = z.intersection(
     watch: z.boolean().optional(),
     /** Served by another daemon: see `Relay`. Absent, served here. */
     relay: Relay.optional(),
-    /** Asked for others: see `Via`. Absent, the account asks for itself. */
-    via: Via.optional(),
   }),
 );
 export type Frame = z.infer<typeof Frame>;

@@ -5,7 +5,6 @@ import { json, tagged } from "../../../../../../wire/encode.js";
 import { Identity } from "../../../../../agent_log/identity.js";
 import { Image } from "../../../../../../shared/containers/request/image.js";
 import { Relay } from "../../../../../../shared/relay.js";
-import { Via } from "../../../../../../shared/via.js";
 import { Source } from "./source.js";
 
 /**
@@ -28,8 +27,6 @@ export const Frame = z.object({
   /** The platforms to hold of the image; every one must be a platform the image has: one or more, each once, each `os/architecture` such as `linux/amd64`. Required. */
   platforms: z.array(z.string()).min(1),
   relay: Relay.optional(),
-  /** Asked for others: see `Via`. Absent, the account asks for itself. */
-  via: Via.optional(),
 });
 export type Frame = z.infer<typeof Frame>;
 

@@ -7,6 +7,7 @@ import { CANCELS as agents_templates_list } from "./agents/templates/list/client
 import { CANCELS as tools_templates_list } from "./tools/templates/list/client/channel_request/frame.js";
 import { CANCELS as providers_list } from "./providers/list/client/channel_request/frame.js";
 import { CANCELS as accounts_list } from "./accounts/list/client/channel_request/frame.js";
+import { CANCELS as accounts_agents_list } from "./accounts/agents/list/client/channel_request/frame.js";
 import { CANCELS as roles_list } from "./roles/list/client/channel_request/frame.js";
 import { CANCELS as agents_download } from "./agents/download/client/channel_request/frame.js";
 import { CANCELS as agents_upload } from "./agents/upload/client/channel_request/frame.js";
@@ -70,6 +71,8 @@ export function cancels(payload: Uint8Array): Cancels {
       return providers_list;
     case 47:
       return accounts_list;
+    case 185:
+      return accounts_agents_list;
     case 54:
       return roles_list;
     case 59:

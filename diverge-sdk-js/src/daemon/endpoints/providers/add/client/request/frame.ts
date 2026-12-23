@@ -5,7 +5,6 @@ import { json, tagged, skipEmpty } from "../../../../../../wire/encode.js";
 import { Direction } from "../../../direction.js";
 import { Identity } from "../../../../../../shared/identity.js";
 import { Relay } from "../../../../../../shared/relay.js";
-import { Via } from "../../../../../../shared/via.js";
 
 /**
  * Ask the daemon to keep a provider's record, and to work with it from
@@ -28,8 +27,6 @@ export const Frame = z.intersection(
     tags: skipEmpty(z.array(z.string())),
     /** Served by another daemon: see `Relay`. Absent, served here. */
     relay: Relay.optional(),
-    /** Asked for others: see `Via`. Absent, the account asks for itself. */
-    via: Via.optional(),
   }),
 );
 export type Frame = z.infer<typeof Frame>;

@@ -5,7 +5,6 @@ import { json, tagged } from "../../../../../../wire/encode.js";
 import { Ip } from "../../../ip.js";
 import { Identity } from "../../../../../../shared/identity.js";
 import { Relay } from "../../../../../../shared/relay.js";
-import { Via } from "../../../../../../shared/via.js";
 
 /**
  * Ask the daemon to change a provider's record, by its identity. The
@@ -40,8 +39,6 @@ export const Frame = z.strictObject({
   description: z.string().optional(),
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
-  /** Asked for others: see `Via`. Absent, the account asks for itself. */
-  via: Via.optional(),
 });
 export type Frame = z.infer<typeof Frame>;
 

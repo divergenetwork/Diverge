@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { DecodeError, jsonOf, splitTag } from "../../../../../../wire/decode.js";
 import { Error } from "../../../../../../shared/error.js";
-import { Agent } from "../../../../../../daemon/endpoints/agents/list/server/response/agent.js";
+import { Item } from "../../../../../../daemon/endpoints/agents/list/server/response/agent.js";
 
 /**
  * A get's answer: the agent as a list would report it, no agent is
@@ -11,7 +11,7 @@ import { Agent } from "../../../../../../daemon/endpoints/agents/list/server/res
  */
 export const Frame = z.union([
   /** The agent, as the list reports it. Tag `0`. */
-  z.strictObject({ found: Agent }),
+  z.strictObject({ found: Item }),
   /** No agent is the one named. Tag `1`. */
   z.literal("not_found"),
   /** The account the request is served for holds no grant allowing it; nothing changed. Tag `2`. */
@@ -36,7 +36,7 @@ export function decode(bytes: Uint8Array): Frame {
   const [tag, rest] = splitTag(bytes);
   switch (tag) {
     case FOUND:
-      return { found: Agent.parse(jsonOf(rest)) };
+      return { found: Item.parse(jsonOf(rest)) };
     case NOT_FOUND:
       return "not_found";
     case FORBIDDEN:

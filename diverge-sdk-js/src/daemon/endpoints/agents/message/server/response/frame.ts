@@ -67,10 +67,10 @@ export const Frame = z.union([
    */
   z.literal("dropped"),
   /**
-   * The request names an account's agent, and no daemon holds a
-   * connect to the asking tool for that account's agent: none is
-   * open, the one open is held for no agent, or it is held for
-   * another. Nothing was sent to anyone. Alone, then the finish.
+   * The request names an account's agent, and no connect to the
+   * asking tool is open for that account's agent, or the daemon that
+   * holds it serves no message on it. Nothing was sent to anyone.
+   * Alone, then the finish.
    * Tag `8`.
    */
   z.literal("not_connected"),

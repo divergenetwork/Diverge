@@ -7,7 +7,8 @@ import { Connected } from "./connected.js";
 
 /**
  * A connect's answer: the tool is connected, no tool is the one
- * named, forbidden, or a failure. Exactly one, first, and nothing
+ * named, the agent named does not have it attached, forbidden, or a
+ * failure. Exactly one, first, and nothing
  * follows it on the scope for its life: what follows comes on the
  * channels the client opens. The finish is the client's disconnect,
  * or the client's connection ending. The tool's run ending does not
@@ -18,6 +19,11 @@ export const Frame = z.union([
   z.strictObject({ connected: Connected }),
   /** No tool of the caller's is the one named; nothing changed. Tag `1`. */
   z.literal("not_found"),
+  /**
+   * The agent named is none the account holds with this tool attached
+   * — see `accounts.agents`; nothing changed. Tag `4`.
+   */
+  z.literal("not_attached"),
   /** The account the request is served for holds no grant allowing it; nothing changed. Tag `2`. */
   z.literal("forbidden"),
   /** A failure. See `shared.error.Error` for why it says so little. Tag `3`. */
@@ -29,6 +35,7 @@ const CONNECTED = 0;
 const NOT_FOUND = 1;
 const FORBIDDEN = 2;
 const ERROR = 3;
+const NOT_ATTACHED = 4;
 
 /**
  * A frame out of its payload: the tag byte, then the variant's own
@@ -45,6 +52,8 @@ export function decode(bytes: Uint8Array): Frame {
       return "not_found";
     case FORBIDDEN:
       return "forbidden";
+    case NOT_ATTACHED:
+      return "not_attached";
     case ERROR:
       return { error: Error.parse(jsonOf(rest)) };
     default:

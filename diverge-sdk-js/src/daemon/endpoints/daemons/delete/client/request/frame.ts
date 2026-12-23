@@ -3,7 +3,6 @@
 import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";
 import { Relay } from "../../../../../../shared/relay.js";
-import { Via } from "../../../../../../shared/via.js";
 import { DaemonId } from "../../../id.js";
 
 /** Ask the daemon to delete a record, by its ID. Refused while something names it as the daemon it is on — a tool of that daemon's an agent lists, or a FUSE mount of a volume there, an agent's or a template's: those are taken first. Every connection open to it is closed. */
@@ -12,8 +11,6 @@ export const Frame = z.object({
   id: DaemonId,
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
-  /** Asked for others: see `Via`. Absent, the account asks for itself. */
-  via: Via.optional(),
 });
 export type Frame = z.infer<typeof Frame>;
 

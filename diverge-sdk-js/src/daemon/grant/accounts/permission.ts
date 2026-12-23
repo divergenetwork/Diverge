@@ -22,13 +22,13 @@ export const Permission = z.union([
     /** The actions. */
     actions: z.array(Over),
     /** How far: `"any"`, or the filter as a test. */
-    within: within(only(Filter, ["identities"])),
+    within: within(only(Filter, ["identities", "self"])),
   }),
   z.strictObject({
     /** `tag`, `untag`, or both. */
     actions: z.array(Tagging),
     /** How far: `"any"`, or the filter as a test. */
-    within: within(only(Filter, ["identities"])),
+    within: within(only(Filter, ["identities", "self"])),
     /** Which tags: `"any"`, or only these. */
     tags: within(z.array(z.string())),
   }),

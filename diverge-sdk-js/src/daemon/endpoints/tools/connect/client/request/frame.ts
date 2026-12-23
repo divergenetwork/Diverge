@@ -2,47 +2,29 @@
 
 import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";
-import { ConnectedAgent } from "../../../../../../shared/mcp/attestation/connected.js";
+import { AccountAgent } from "../../../../../../shared/mcp/attestation/account_agent.js";
 import { Relay } from "../../../../../../shared/relay.js";
-import { Via } from "../../../../../../shared/via.js";
 
 /**
- * Ask the daemon to serve a tool: start its container if it does not
- * run, and answer the tool's MCP exchanges on this scope. The scope
- * keeps no lazy tool running: a hold asked for on it does. The tool is
- * named by its template alone: the one of that template that is
- * nobody's in particular. A tool that is one agent's own is served to
- * no connect, another daemon's tool is not served on, and a connect
- * makes no tool: each is `not_found`. The open scope does not keep a
- * lazy tool running: a hold on it does, and an eager tool is held by
- * the scope itself.
- * Any requester the grants reach may open one: an account, an agent's
- * container or a tool's.
- * Every exchange is stamped with the `Caller` as the daemon attests
- * whoever opened the scope: an account as a `client`, an agent's
- * container as the `agent` it is, a tool's container as a `tool`. A
- * client's and a tool's scope is one MCP session in each run of the
- * tool it is served by, closed when the scope ends, or gone with
- * that run; an agent's is the session its own calls into the tool
- * ride, which the scope's end does not close.
+ * Ask the daemon to serve a tool to an agent the account holds there:
+ * start its container if it does not run, and answer the tool's MCP
+ * exchanges on this scope. The scope keeps no lazy tool running: a
+ * hold asked for on it does. The tool is named by its template alone:
+ * the one of that template that is nobody's in particular.
  */
 export const Frame = z.object({
   /** The tool template the tool was made from, by id. */
   template: z.string(),
   /**
-   * The agent of the caller's this connect is held for, by its
-   * template and its index on the caller's own daemon: what a daemon
-   * states when it opens a connect for one of its agents. The tool is
-   * told it, as the account's word, on every call — see
-   * `ConnectedAgent` — and may ask that agent something over this
-   * connect. Absent for a connect made for no agent, which is asked
-   * nothing. Only an account's connect states one.
+   * The agent this connect is for: one the account holds on this
+   * daemon, by its four members — see `AccountAgent` and
+   * `accounts.agents` — with this tool attached. The account's own: no
+   * member names another account. The tool is told it on every call,
+   * and may ask that agent something over this connect.
    */
-  agent: ConnectedAgent.optional(),
+  agent: AccountAgent,
   /** Served by another daemon: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
-  /** Asked for others: see `Via`. Absent, the account asks for itself. */
-  via: Via.optional(),
 });
 export type Frame = z.infer<typeof Frame>;
 
