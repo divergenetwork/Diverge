@@ -5,11 +5,11 @@ files:
   request: diverge-sdk-rs/src/shared/containers/registration/request/request.rs
   template: diverge-sdk-rs/src/shared/containers/dependencies/template.rs
   mount: diverge-sdk-rs/src/shared/containers/dependencies/mount.rs
-  provider: diverge-sdk-rs/src/daemon/endpoints/agents/create/client/request/provider.rs
-  volume_mount: diverge-sdk-rs/src/daemon/endpoints/agents/create/client/request/volume_mount.rs
-  fuse_mount: diverge-sdk-rs/src/daemon/endpoints/agents/create/client/request/fuse_mount.rs
-  expose: diverge-sdk-rs/src/daemon/expose/expose.rs
-  door: diverge-sdk-rs/src/daemon/expose/door.rs
+  provider: diverge-sdk-rs/src/civilization/endpoints/agents/create/client/request/provider.rs
+  volume_mount: diverge-sdk-rs/src/civilization/endpoints/agents/create/client/request/volume_mount.rs
+  fuse_mount: diverge-sdk-rs/src/civilization/endpoints/agents/create/client/request/fuse_mount.rs
+  expose: diverge-sdk-rs/src/civilization/expose/expose.rs
+  door: diverge-sdk-rs/src/civilization/expose/door.rs
 ---
 
 ```text
@@ -63,7 +63,7 @@ files:
   `fuse_directory_mounts` is an object of `provider`, an identity;
   `volume_name`; `volume_relative_path`; `volume_mode`;
   `overlay_disk`; and `container_path`, each as a member of
-  `volume_mounts` states it; and of `daemon`, a string, and `route`,
+  `volume_mounts` states it; and of `civilization`, a string, and `route`,
   an array of strings, each absent when the volume is the client's
   own. Each names a file or a directory of a volume served live at a
   path of the tool container.
@@ -120,31 +120,31 @@ and by `diverge-sdk-rs/src/shared/containers/dependencies/mount.rs`:
 {{ mount }}
 ```
 
-and by `diverge-sdk-rs/src/daemon/endpoints/agents/create/client/request/provider.rs`:
+and by `diverge-sdk-rs/src/civilization/endpoints/agents/create/client/request/provider.rs`:
 
 ```rust
 {{ provider }}
 ```
 
-and by `diverge-sdk-rs/src/daemon/endpoints/agents/create/client/request/volume_mount.rs`:
+and by `diverge-sdk-rs/src/civilization/endpoints/agents/create/client/request/volume_mount.rs`:
 
 ```rust
 {{ volume_mount }}
 ```
 
-and by `diverge-sdk-rs/src/daemon/endpoints/agents/create/client/request/fuse_mount.rs`:
+and by `diverge-sdk-rs/src/civilization/endpoints/agents/create/client/request/fuse_mount.rs`:
 
 ```rust
 {{ fuse_mount }}
 ```
 
-and by `diverge-sdk-rs/src/daemon/expose/expose.rs`:
+and by `diverge-sdk-rs/src/civilization/expose/expose.rs`:
 
 ```rust
 {{ expose }}
 ```
 
-and by `diverge-sdk-rs/src/daemon/expose/door.rs`:
+and by `diverge-sdk-rs/src/civilization/expose/door.rs`:
 
 ```rust
 {{ door }}

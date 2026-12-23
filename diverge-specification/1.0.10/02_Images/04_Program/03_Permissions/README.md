@@ -1,5 +1,5 @@
 ---
-summary: 'A program declares, in the answer to its registration, zero or more grants: each exactly one JSON object of exactly one member, named for one of fourteen kinds, whose value states the actions held and how far they reach; the grants are every permission the program holds over the daemon for the life of its container.'
+summary: 'A program declares, in the answer to its registration, zero or more grants: each exactly one JSON object of exactly one member, named for one of fourteen kinds, whose value states the actions held and how far they reach; the grants are every permission the program holds over the civilization for the life of its container.'
 files:
   permission: diverge-sdk-rs/src/shared/permission/mod.rs
   grant: diverge-sdk-rs/src/shared/permission/grant.rs
@@ -17,7 +17,7 @@ files:
   tools_templates_attach: diverge-sdk-rs/src/shared/permission/tools_templates/attach.rs
 ---
 
-A **permission** is what a program may ask of the daemon. A program
+A **permission** is what a program may ask of the civilization. A program
 declares its permissions as an array of **grants**, in the member
 `permissions` of the answer to its
 [registration](../01_Registration/#the-answer). This section states
@@ -30,15 +30,15 @@ gives an agent a tool.
 - **Either type.** The program of an agent container and the program
   of a tool container each declare permissions, in the same form.
 - **The whole of it.** The grants a program declares are every
-  permission the program holds over the daemon for the life of its
+  permission the program holds over the civilization for the life of its
   container. The program holds no permission it did not declare.
 - **None declared, none held.** A program that declares no grant
-  holds no permission. Every request of the daemon that a permission
+  holds no permission. Every request of the civilization that a permission
   judges is refused to that program.
-- **Requests that no permission judges.** A request of the daemon
+- **Requests that no permission judges.** A request of the civilization
   that no permission judges is served to a program whatever the
   program declared. Which requests those are is defined by the
-  `daemon` module of the reference crate.
+  `civilization` module of the reference crate.
 - **Grants only add.** No grant takes from another. A program that is
   to reach two sets of records declares one grant for each.
 - **Fixed at the registration.** A declaration is made once for a
@@ -46,7 +46,7 @@ gives an agent a tool.
 - **Relayed unread.** The proxy and the provider's server carry the
   array to the caller as the program wrote it, and read none of it.
 - **What an action permits is not defined here.** Which request of
-  the daemon each action permits is defined by the `daemon` module of
+  the civilization each action permits is defined by the `civilization` module of
   the reference crate, as [Images](../../#not-defined) states. This
   section defines the form of a declaration and what each reach
   names.
@@ -93,7 +93,7 @@ permission, in exactly one of the following shapes.
 | `tools` | none | `get`, `list`, `arguments`, `download`, `upload`, `transfer`, `filetree`, `exec`, `frontend`, `api`, `connect`, `logs`, `request`, `usage` | yes | `tools` |
 | `tools_templates` | `create` | `get`, `arguments`, `delete`, `list` | yes | `ids` |
 | `providers` | `add` | `get`, `list`, `read`, `edit`, `delete`, `enable`, `disable` | yes | `identities` |
-| `daemons` | `add` | `get`, `list`, `edit`, `delete`, `relay` | yes | `ids` |
+| `civilizations` | `add` | `get`, `list`, `edit`, `delete`, `relay` | yes | `ids` |
 | `accounts` | `create` | `get`, `list`, `delete`, `edit`, `logs`, `disconnect`, `request` | yes | `identities` |
 | `roles` | `create` | `get`, `list`, `delete`, `edit`, `grant` | yes | `names` |
 | `volumes` | `create` | `get`, `list`, `delete`, `edit`, `stat`, `download`, `upload`, `transfer`, `mount`, `filetree`, `fuse_serve` | yes | `volumes` |
@@ -156,7 +156,7 @@ two.
 | `agents` | an object of exactly two members: `template`, a string, and `index`, an unsigned whole number |
 | `tools` | an object of exactly two members: `template`, a string, the id of a tool template, and `owner`, which is exactly the string `template` or an object of exactly one member, `agent`, an agent as a list of `agents` names one |
 | `ids`, of `agents_templates` and of `tools_templates` | a string: the id of a template |
-| `ids`, of `daemons` | the id of the caller's record of another daemon |
+| `ids`, of `civilizations` | the id of the caller's record of another civilization |
 | `names`, of `roles` | a string: the name of a role |
 | `volumes` | an object of exactly two members: `provider`, an identity, and `name`, a string |
 | `compartments` | a compartment of the caller's Postgres server, as the reference crate defines one |
@@ -165,10 +165,10 @@ two.
 - **A listed owner names no agent by name.** The `agent` of a listed
   `owner` has exactly the members `template` and `index`. An object
   that has the member `name` besides does not decode. A tool that
-  another daemon runs is not listed: no form of a listed `owner`
-  names another daemon.
+  another civilization runs is not listed: no form of a listed `owner`
+  names another civilization.
 - **A list is the arguments', never the image's.** A record is one
-  daemon's: an id, an index or a name that means nothing on another.
+  civilization's: an id, an index or a name that means nothing on another.
   An image that is run by more than one caller therefore declares no
   list of its own choosing. A program whose arguments name records
   reads them from the `arguments` of its registration and declares a
@@ -201,11 +201,11 @@ grant.
   the two. For a tool whose image states the `scope` `instance`, that
   is the one agent that owns the tool.
 - **The tools an agent has.** Every tool the agent declares and every
-  tool its record lists. A tool that another daemon runs and that the
+  tool its record lists. A tool that another civilization runs and that the
   agent's record lists is among them.
-- **Another daemon's tool has no template with the caller.** Over
+- **Another civilization's tool has no template with the caller.** Over
   `tools_templates`, `attached` reaches the template of no tool that
-  another daemon runs.
+  another civilization runs.
 - **`attached` never includes the holder.** A container is not
   attached to itself. A program that is to reach what is attached to
   it and itself declares one grant for each.
@@ -245,13 +245,13 @@ states who may change which tools the record of an agent lists.
   reaches what `attached` over `tools_templates` reaches. `attached`
   as the `agents` reaches what `attached` over `agents` reaches.
   `self` as the `agents` reaches what `self` over `agents` reaches.
-- **Another daemon's tool.** A tool that another daemon runs has no
+- **Another civilization's tool.** A tool that another civilization runs has no
   template with the caller. An attaching grant reaches it where its
   `within` is the string `any`, or is an object of the one member
   `ids` whose array holds the id of the tool's template. A reach by
   tags and the word `attached` reach no such tool. Listing such a
-  tool takes, besides, the action `relay` of the kind `daemons` over
-  the caller's record of that daemon.
+  tool takes, besides, the action `relay` of the kind `civilizations` over
+  the caller's record of that civilization.
 
 ## An example
 

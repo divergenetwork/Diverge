@@ -100,7 +100,7 @@ program listens on.
 - **ASCII.** Every character of the value that is not ASCII is
   written as an escape of the form `\uXXXX`, so that the value is a
   valid value of an HTTP header and is read as the same JSON.
-- **Who sets it.** The daemon that serves the tool sets the header,
+- **Who sets it.** The civilization that serves the tool sets the header,
   in place of any header of that name the caller sent.
 - **The program is entitled to rely on it.** The program may decide
   what a caller sees and may do by the header. It relies on no other

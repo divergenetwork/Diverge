@@ -6,7 +6,7 @@ files:
   meta: diverge-sdk-rs/src/shared/mcp/meta.rs
   tool: diverge-sdk-rs/src/shared/mcp/attestation/tool.rs
   response: diverge-sdk-rs/src/shared/mcp/attestation/response.rs
-  owner: diverge-sdk-rs/src/daemon/key/owner.rs
+  owner: diverge-sdk-rs/src/civilization/key/owner.rs
   prefix: diverge-sdk-rs/src/shared/mcp/prefix.rs
 ---
 
@@ -52,7 +52,7 @@ notifications that [The notifications](#the-notifications) states.
   has: every tool its program declared at its latest registration,
   and every tool its record lists, as
   [Dependencies](../../04_Program/02_Dependencies/#what-a-registration-does)
-  states the two. A tool that another daemon runs and that the
+  states the two. A tool that another civilization runs and that the
   agent's record lists is among them. A tool the agent has both ways
   is served once.
 - **Relayed as sent.** The proxy relays the parameters of each
@@ -187,24 +187,24 @@ the character `_`, and the name the tool server gave that tool:
   string `template`, for a tool that is no one agent's; the object
   `{"agent":{"template":<id>,"index":<number>}}`, with the member
   `name` besides where the agent has a name, for a tool that is the
-  one agent's; or the object `{"daemon":{…}}`, for a tool that
-  another daemon runs.
-- **A tool that another daemon runs.** The object under `daemon` has
-  the member `daemon`, the id of the caller's record of the daemon
+  one agent's; or the object `{"civilization":{…}}`, for a tool that
+  another civilization runs.
+- **A tool that another civilization runs.** The object under `civilization` has
+  the member `civilization`, the id of the caller's record of the civilization
   that runs the tool, and the member `route`, an array of the ids of
-  the records the connection is relayed along beyond that daemon,
+  the records the connection is relayed along beyond that civilization,
   absent when it is empty. The object has no other member. The
-  `image` and the `template` of such a tool are those the daemon that
+  `image` and the `template` of such a tool are those the civilization that
   runs it stated when the caller connected to the tool. The value is
-  the caller's own, and replaces whatever the other daemon set under
+  the caller's own, and replaces whatever the other civilization set under
   the key.
-- **No agent of the other daemon is named.** No member of the object
-  under `daemon` names an agent of the daemon that runs the tool. A
-  tool that another daemon runs is no one agent's on that daemon: its
+- **No agent of the other civilization is named.** No member of the object
+  under `civilization` names an agent of the civilization that runs the tool. A
+  tool that another civilization runs is no one agent's on that civilization: its
   image states the `scope` `template`. A tool that is the one agent's
-  runs on that agent's daemon, and no other daemon reaches it.
+  runs on that agent's civilization, and no other civilization reaches it.
 - **One connection for each agent.** For each agent whose record
-  lists a tool that another daemon runs, the caller opens a
+  lists a tool that another civilization runs, the caller opens a
   connection to that tool that is that agent's own. No two agents
   share a connection.
 - **No name and no index.** The value has no member `name` of the
@@ -243,7 +243,7 @@ How a program reads it is defined by `diverge-sdk-rs/src/shared/mcp/attestation/
 {{ response }}
 ```
 
-The `owner` is defined by `diverge-sdk-rs/src/daemon/key/owner.rs`:
+The `owner` is defined by `diverge-sdk-rs/src/civilization/key/owner.rs`:
 
 ```rust
 {{ owner }}

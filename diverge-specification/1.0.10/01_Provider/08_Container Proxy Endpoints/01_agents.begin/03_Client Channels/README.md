@@ -1,5 +1,5 @@
 ---
-summary: 'The channels the client opens on an agent container’s begin scope, by tag: its half of a database connection, the queue, and its half of a daemon connection.'
+summary: 'The channels the client opens on an agent container’s begin scope, by tag: its half of a database connection, the queue, and its half of a civilization connection.'
 files:
   frame: diverge-sdk-rs/src/container_proxy/outside/endpoints/agents/begin/client/channel_request/frame.rs
 ---
@@ -16,7 +16,7 @@ by a channel response finish that no channel response precedes.
 | `2` | [enqueue](02_Enqueue/) |
 | `3` | unused |
 | `4` | unused |
-| `5` | [daemon](03_Daemon/) |
+| `5` | [civilization](03_Civilization/) |
 
 The channel request is defined by `diverge-sdk-rs/src/container_proxy/outside/endpoints/agents/begin/client/channel_request/frame.rs`:
 

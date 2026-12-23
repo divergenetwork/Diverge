@@ -11,7 +11,7 @@ files:
 ```
 
 - **The session.** The member `session` is the caller whose MCP
-  session the channel closes, as the daemon attests it: the object the
+  session the channel closes, as the civilization attests it: the object the
   key `diverge.network` holds on a request's `_meta`, an agent, a
   client or a tool. Two callers are one session when their agents
   have one template and one index, their clients one issuer, one

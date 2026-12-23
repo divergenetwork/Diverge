@@ -13,7 +13,7 @@ The **registration** is the request `POST /register`. The proxy sends
 it to the program of every container exactly once, before any other
 request. It hands the program what the container was made with, and
 the program answers with what it depends on and what it may ask of
-the daemon. This section states the request, the answer, the status,
+the civilization. This section states the request, the answer, the status,
 and what follows the answer.
 
 ## The request
@@ -83,7 +83,7 @@ Exactly one of the members `index` and `owner` is present, beside
 - **The record's own name.** The `template` and the `index` of an
   agent, and the `template` and the `owner` of a tool, together name
   the record the container is of. A program names itself by them in
-  whatever it asks of the daemon.
+  whatever it asks of the civilization.
 
 ### The image
 
@@ -111,7 +111,7 @@ range `200` to `299` and a body that is exactly one JSON object.
 | `permissions` | an array of grants, as [Permissions](../03_Permissions/) defines one | the program holds no permission |
 
 - **Both are optional.** The object `{}` is a complete answer: the
-  program depends on nothing and may ask the daemon for nothing.
+  program depends on nothing and may ask the civilization for nothing.
 - **An empty array is an absent member.** A member whose value is an
   empty array states what its absence states.
 - **`dependencies` is an agent's.** The order of the array is the
@@ -119,9 +119,9 @@ range `200` to `299` and a body that is exactly one JSON object.
   a tool container does not carry the member on: a tool's program
   that answers with dependencies has declared none.
 - **`permissions` is either type's.** The array is every permission
-  the program holds over the daemon for the life of the container. A
+  the program holds over the civilization for the life of the container. A
   program that answers with no permission is refused every request
-  of the daemon that a permission judges, as
+  of the civilization that a permission judges, as
   [Permissions](../03_Permissions/#the-declaration) states.
 - **Fixed for the life of the container.** The answer is given once.
   Nothing the program sends afterwards adds to it, removes from it or
@@ -179,7 +179,7 @@ range `200` to `299` and a body that is exactly one JSON object.
   connection is answered, is never answered. Such an image does not
   conform.
 
-**Remark.** A caller that is the reference daemon serves nothing a
+**Remark.** A caller that is the reference civilization serves nothing a
 program asks of it until the registration is complete: until the
 permissions are held and every dependency is on record and deployed.
 A request the program makes of a dependency it declared a moment

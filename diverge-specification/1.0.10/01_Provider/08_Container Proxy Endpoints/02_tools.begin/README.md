@@ -76,12 +76,12 @@ beyond the order [Connection](../../07_Container%20Proxy/01_Connection/) provide
   connection.
 - **Both directions.** The server opens channels on this scope for
   everything the container asks of the world outside it — its
-  database connections, its daemon connections — and the
+  database connections, its civilization connections — and the
   client opens channels on it for the
   four MCP exchanges into the container's own MCP server and its
   notifications, the cancel of a notifications channel, the close
   of a caller's MCP session, and its half of each database
-  connection and of each daemon connection.
+  connection and of each civilization connection.
 - **No tool call outward.** A tool container makes no tool call
   outward: the server opens no MCP channel on this scope, and
   answers the container's program with an error when it calls.

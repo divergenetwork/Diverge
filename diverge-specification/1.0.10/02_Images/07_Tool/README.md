@@ -54,8 +54,8 @@ across everything its program serves.
 
 ## What the program may dial
 
-- **The daemon and Postgres.** A tool's program may open connections
-  to the [daemon](../05_Proxy/02_Daemon/), under the
+- **The civilization and Postgres.** A tool's program may open connections
+  to the [civilization](../05_Proxy/02_Civilization/), under the
   [permissions](../04_Program/03_Permissions/) it declared, and to
   [Postgres](../05_Proxy/03_Postgres/).
 - **No tool call outward.** A tool's program calls no tool. The

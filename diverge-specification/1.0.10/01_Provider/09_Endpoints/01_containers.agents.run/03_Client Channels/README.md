@@ -26,7 +26,7 @@ The client opens each of these channels on the scope, as [Channels](../../../03_
 | `15` | [terminal-resize](13_Terminal%20Resize/) |
 | `16` | [terminal-close](14_Terminal%20Close/) |
 | `17` | unused |
-| `18` | [daemon](15_Daemon/) |
+| `18` | [civilization](15_Civilization/) |
 | `19` | [filetree-cancel](16_Filetree%20Cancel/) |
 | `20` | [read-cancel](17_Read%20Cancel/) |
 | `21` | [exec-cancel](18_Exec%20Cancel/) |
