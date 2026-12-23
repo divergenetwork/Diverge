@@ -1,7 +1,7 @@
 // What the world shows: every account, agent, tool, volume, provider
 // and daemon, and who has sent to whom.
 
-import { type daemon, provider } from "@diverge/sdk";
+import { daemon, provider, type shared } from "@diverge/sdk";
 import type { Snapshot } from "./snapshot";
 
 /** The six kinds of entity. */
@@ -104,6 +104,29 @@ export type Live = { kind: "active" | "connected"; on: boolean; at?: string };
 
 type Account = daemon.endpoints.accounts.list.server.response.Account;
 type Agent = daemon.endpoints.agents.list.server.response.Agent;
+
+/**
+ * The agents among an agents list's items. What is left of an agent
+ * deleted here that another daemon still holds — an item of kind
+ * `deleted` — is no node of the board.
+ */
+export const presentAgents = (items: readonly daemon.endpoints.agents.list.server.response.Item[]): Agent[] =>
+  items.flatMap((item) => {
+    const agent = daemon.endpoints.agents.list.server.response.agent(item);
+    return agent ? [agent] : [];
+  });
+
+/**
+ * An agents list's change as an agent's, with what is left of a
+ * deleted agent left out: nothing is told of one, as no node is made
+ * of one.
+ */
+export function agentChange(frame: daemon.endpoints.agents.list.server.response.Frame): shared.listing.Change<Agent> | null {
+  const change = daemon.endpoints.agents.list.server.response.change(frame);
+  if (change === null || change.kind === "listed") return change;
+  const agent = daemon.endpoints.agents.list.server.response.agent(change.item);
+  return agent ? { kind: change.kind, item: agent } : null;
+}
 type Tool = daemon.endpoints.tools.list.server.response.Listed;
 type Provider = daemon.endpoints.providers.list.server.response.Provider;
 type Daemon = daemon.endpoints.daemons.list.server.response.Daemon;

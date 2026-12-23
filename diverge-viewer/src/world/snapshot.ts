@@ -5,6 +5,7 @@
 import { daemon, shared } from "@diverge/sdk";
 import { handle } from "../lib/wire";
 import { imageInfo } from "./names";
+import { presentAgents } from "./model";
 
 type Account = daemon.endpoints.accounts.list.server.response.Account;
 type Agent = daemon.endpoints.agents.list.server.response.Agent;
@@ -116,7 +117,7 @@ export async function snapshot(): Promise<Snapshot> {
   const info = await imageInfo(images, []);
   return {
     accounts: a.items,
-    agents: g.items,
+    agents: presentAgents(g.items),
     tools: t.items,
     agentTemplates: q.items,
     events: e.items,

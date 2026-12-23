@@ -3,7 +3,7 @@
 
 import { daemon, shared } from "@diverge/sdk";
 import { handle } from "../lib/wire";
-import { type Live, accountKey, accountLive, activeLive, agentKey, daemonKey, daemonLive, providerKey, providerLive, toolKey } from "./model";
+import { type Live, accountKey, accountLive, activeLive, agentChange, agentKey, daemonKey, daemonLive, providerKey, providerLive, toolKey } from "./model";
 
 /** One volume, as the volumes list states it. */
 export type Volume = daemon.endpoints.volumes.list.server.response.Volume;
@@ -121,7 +121,7 @@ export function watch(told: Told, volume: (item: Volume, gone: boolean) => void)
   const e = daemon.endpoints;
   const deployed = (x: { deployed: boolean }) => x.deployed;
   tell({ open: () => e.accounts.list.client.execute(handle, {}), change: e.accounts.list.server.response.change, key: accountKey, live: accountLive, deployed: (a) => a.connected }, told, k);
-  tell({ open: () => e.agents.list.client.execute(handle, {}), change: e.agents.list.server.response.change, key: agentKey, live: activeLive, deployed }, told, k);
+  tell({ open: () => e.agents.list.client.execute(handle, {}), change: agentChange, key: agentKey, live: activeLive, deployed }, told, k);
   // Another daemon's tool is deployed while the daemon holds that daemon's connect on it.
   tell({ open: () => e.tools.list.client.execute(handle, { arguments: false }), change: e.tools.list.server.response.change, key: toolKey, live: activeLive, deployed }, told, k);
   // A provider is lit while the daemon holds a connection it uses: `connected`, and nothing else.

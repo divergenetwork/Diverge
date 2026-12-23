@@ -6,6 +6,7 @@ import { daemon, shared } from "@diverge/sdk";
 import { handle, type Route, relayed } from "../lib/wire";
 import { askImages } from "./names";
 import type { Snapshot } from "./snapshot";
+import { presentAgents } from "./model";
 import type { Watching } from "./watch";
 
 type Event = daemon.endpoints.events.Event;
@@ -112,7 +113,7 @@ export function follow(route: Route, changed: (world: Snapshot) => void, event: 
   /** The world as it stands. */
   const world = (): Snapshot => ({
     accounts: [...accounts.listing.items],
-    agents: [...agents.listing.items],
+    agents: presentAgents(agents.listing.items),
     tools: [...tools.listing.items],
     agentTemplates: [...agentTemplates.listing.items],
     events: [...events.listing.items],
