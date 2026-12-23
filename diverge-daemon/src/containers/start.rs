@@ -47,7 +47,13 @@ pub async fn agent(daemon: &Arc<Daemon>, agent: &Agent, cause: Cause) -> Result<
     let started = tokio::spawn(async move {
         let _starting = Starting::hold(&daemon, Key::Agent(agent.id)).await;
         if let Some(run) = daemon.live.agent_run(agent.id).await {
-            return Ok(run);
+            if run.claim().await {
+                return Ok(run);
+            }
+            // A run the idle clock has marked ending, as this use came,
+            // is waited out, and the agent started again: the use is
+            // put to a run that stays.
+            run.gone().await;
         }
         match start_agent(&daemon, &agent, cause).await {
             Ok(run) => Ok(run),

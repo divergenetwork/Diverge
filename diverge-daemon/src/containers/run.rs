@@ -341,6 +341,22 @@ impl AgentRun {
         self.touched.send_replace(Instant::now());
     }
 
+    /// Claim the run for a use: touched under its [`Gate`], unless the
+    /// idle clock — or a lost mount — has marked it ending — then
+    /// `false`, and the use is to wait for it to be
+    /// [`gone`](Self::gone) and start the agent again. The clock's last
+    /// look is taken under the same gate, so a run is either claimed
+    /// before it looks, which then sees the touch and counts again, or
+    /// marked ending before the use claims it.
+    pub async fn claim(&self) -> bool {
+        let gate = self.gate.lock().await;
+        if gate.ending {
+            return false;
+        }
+        self.touch();
+        true
+    }
+
     /// Say how the run is ending, unless someone has already: the first
     /// word stands.
     pub async fn end_as(&self, end: End) {
