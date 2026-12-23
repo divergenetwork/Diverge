@@ -1,6 +1,6 @@
 [package]
 name = "diverge-cli"
-version = "1.0.8"
+version = "1.0.9"
 edition = "2024"
 authors = ["Diverge <admin@diverge.network>"]
 description = "The Diverge CLI — the daemon's client as a program: its daemons and accounts from one `cli.yaml`, every request of the daemon's wire from the command line"
@@ -47,12 +47,12 @@ host = [
 # By its path in the workspace, and by its version on crates.io, where
 # this crate is published: the version is this crate's own, always,
 # and version.sh keeps it so.
-diverge-sdk = { path = "../diverge-sdk-rs", version = "=1.0.8" }
+diverge-sdk = { path = "../diverge-sdk-rs", version = "=1.0.9" }
 # The daemon's and the provider's documents as Rust, so an edit of
 # `daemon.yaml` or `provider.yaml` is refused by the type its program
 # reads it with; by path and by version, as the SDK is.
-diverge-daemon = { path = "../diverge-daemon", version = "=1.0.8", optional = true }
-diverge-provider = { path = "../diverge-provider", version = "=1.0.8", optional = true }
+diverge-daemon = { path = "../diverge-daemon", version = "=1.0.9", optional = true }
+diverge-provider = { path = "../diverge-provider", version = "=1.0.9", optional = true }
 # The browser an `identity.diverge.network accounts login` opens at
 # the provider's page.
 webbrowser = { version = "=1.2.7", optional = true }
