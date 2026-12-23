@@ -37,4 +37,10 @@ pub enum Reason {
     /// container could no longer read or write what it mounted, so
     /// the run was ended.
     MountLost,
+    /// Another daemon's tool only: the daemon that runs it ended the
+    /// connect it was reached by — the tool detached there from the
+    /// agent the connect was for, that agent deleted there or its
+    /// lease run out, or a daemon relaying the connect lost the way —
+    /// while the connection under it stayed.
+    ConnectEnded,
 }

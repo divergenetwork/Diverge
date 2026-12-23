@@ -14,7 +14,11 @@ import { z } from "zod";
  * run's stream failed — the `error` kept before says how; or a FUSE
  * mount of the run's lost its serve: the connection the serve was on
  * ended — to the provider that holds the mounted volume, or to the
- * daemon the volume is on, at any hop.
+ * daemon the volume is on, at any hop; or, for another daemon's tool
+ * alone, the daemon that runs it ended the connect it was reached by —
+ * the tool detached there from the agent the connect was for, that
+ * agent deleted there or its lease run out, or a daemon relaying the
+ * connect lost the way — while the connection under it stayed.
  */
-export const Reason = z.enum(["provider_lost", "provider_disabled", "provider_edited", "daemon_stopped", "daemon_died", "exited", "failed", "mount_lost"]);
+export const Reason = z.enum(["provider_lost", "provider_disabled", "provider_edited", "daemon_stopped", "daemon_died", "exited", "failed", "mount_lost", "connect_ended"]);
 export type Reason = z.infer<typeof Reason>;

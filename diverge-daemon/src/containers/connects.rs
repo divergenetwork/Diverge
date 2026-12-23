@@ -432,13 +432,18 @@ async fn opening(daemon: &Arc<Daemon>, tool: &RemoteTool, agent: AgentId, cause:
             let (daemon, run, connect) = (Arc::clone(daemon), Arc::clone(&run), Arc::clone(&connect));
             tokio::spawn(async move {
                 // The other daemon ends no connect for its tool's run
-                // ending: one that ends unasked was lost, by its
-                // finish — a relay that lost the way — or by the
-                // connection going.
-                let _ = connect.connect.wait().await;
+                // ending: one that ends unasked was ended there, by its
+                // finish — the tool detached there from the agent, that
+                // agent deleted there or its lease run out, a relay
+                // that lost the way — or was lost, the connection
+                // going.
+                let reason = match connect.connect.wait().await {
+                    tools_connect::End::Finished => diverge_sdk::daemon::lifecycle::Reason::ConnectEnded,
+                    tools_connect::End::Closed => Ended::Closed.reason(),
+                };
                 // The end is never taken in one of the connect's own
                 // tasks, since it aborts every one of them.
-                tokio::spawn(async move { close(&daemon, &run, &connect, End::Unexpected(Ended::Closed.reason())).await });
+                tokio::spawn(async move { close(&daemon, &run, &connect, End::Unexpected(reason)).await });
             })
         };
         tasks.push(waiter.abort_handle());
