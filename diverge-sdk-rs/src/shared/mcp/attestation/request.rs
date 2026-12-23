@@ -12,9 +12,11 @@ use crate::shared::mcp::KEY;
 /// identity the daemon authorized it as.
 ///
 /// For tools in tool containers alone: it is the params' `_meta` of
-/// the four requests — `list_tools`, `list_resources`, `call_tool`,
-/// `read_resource` — that carry this, and nothing an agent container
-/// receives does. A `_meta` without [`KEY`] is [`Error::Missing`];
+/// every request and every notification of a caller's session that
+/// carries this — `server/discover`, `initialize`,
+/// `subscriptions/listen`, `list_tools`, `list_resources`,
+/// `call_tool`, `read_resource`, the notifications — and nothing an
+/// agent container receives does. A `_meta` without [`KEY`] is [`Error::Missing`];
 /// one whose value is not a caller — a tool's kind, or not the type —
 /// is [`Error::Invalid`].
 pub fn request(meta: &MetaObject) -> Result<Caller, Error> {

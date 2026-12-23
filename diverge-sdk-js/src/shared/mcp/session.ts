@@ -6,8 +6,10 @@
 // else on `2025-11-25` — for a server that answers no
 // `server/discover`, and for one whose notifications travel only on a
 // `2025-11-25` session's stream — by an `initialize` whose `_meta`
-// carries the caller under `KEY`. On either, each of the four
-// exchanges carries the caller under the key. So every exchange the
+// carries the caller under `KEY`. On either, every request and every
+// notification the session sends — its `server/discover`, its
+// `subscriptions/listen`, the four exchanges, its notifications —
+// carries the caller under the key. So every exchange the
 // caller's side sends toward a tool container names its session: the
 // `Caller`, as the daemon attests it. The rules:
 //

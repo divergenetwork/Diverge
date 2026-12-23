@@ -7,8 +7,9 @@ by a `server/discover` and with no `initialize`, or else on
 one whose notifications travel only on a `2025-11-25` session's
 stream) by an `initialize` whose `_meta` carries the caller under
 `KEY`, so the server knows from that session's first message who is on
-the other end. On either, each of the four exchanges carries the
-caller under the key, and whatever the server sends on a session (a
+the other end. On either, every request and every notification the
+session sends (its `server/discover`, its `subscriptions/listen`, the
+four exchanges, its notifications) carries the caller under the key, and whatever the server sends on a session (a
 notification) reaches that caller alone. So every exchange the
 caller's side sends toward a tool container names its session: the
 `Caller`, as the daemon attests it.

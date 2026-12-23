@@ -25,8 +25,9 @@
 //! attests it as its own stamp, replacing whatever that daemon
 //! stamped. A stamp from outside is never trusted, either way.
 //!
-//! The two sides read differently. A tool container receives the
-//! four requests, each carrying the caller: [`request`] reads a
+//! The two sides read differently. A tool container receives every
+//! request and every notification of a caller's session carrying
+//! that caller: [`request`] reads a
 //! request's `_meta` as the [`Caller`], and is for tools in tool
 //! containers alone. An agent container receives the answers — the
 //! result of a call and of a read, each entry of a list, each

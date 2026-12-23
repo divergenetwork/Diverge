@@ -19,8 +19,9 @@ daemon's tool (its image, its template) the daemon that runs it told
 once, in the answer that opened the connect, and this daemon attests it
 as its own stamp. A stamp from outside is never trusted, either way.
 
-The two sides read differently. A tool container receives the four
-requests, each carrying the caller: `request` reads a request's
+The two sides read differently. A tool container receives every
+request and every notification of a caller's session carrying that
+caller: `request` reads a request's
 `_meta` as the `Caller`. An agent container receives the answers, each
 carrying the answering tool: `response` reads an answer's `_meta` as
 the `Tool`. Either read refuses a `_meta` the daemon did not attest

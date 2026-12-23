@@ -50,7 +50,10 @@
 //! outside client puts over a connect, the serving daemon sets the
 //! caller too — `kind` `client`: the identity it established at the
 //! handshake, and nothing the client said of itself — before the
-//! exchange reaches the tool. On what
+//! exchange reaches the tool. Everything else the tool's server is
+//! sent on a caller's session — its `server/discover` or its
+//! `initialize`, its `subscriptions/listen`, its notifications — the
+//! tool container's proxy stamps with the same caller. On what
 //! a tool container's own server answers — the result of a call and
 //! of a read, each tool and each resource of a list, and each
 //! notification — the daemon sets the tool as it relays the answer

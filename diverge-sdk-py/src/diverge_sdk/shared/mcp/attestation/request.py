@@ -32,9 +32,11 @@ def request(meta: Mapping[str, Any]) -> AgentVariant | Client | ToolVariant | Pu
     harness, with its image, or the caller from outside, by the identity
     the daemon authorized it as.
 
-    For tools in tool containers alone: it is the params' `_meta` of the
-    four requests (`list_tools`, `list_resources`, `call_tool`,
-    `read_resource`) that carry this, and nothing an agent container
+    For tools in tool containers alone: it is the params' `_meta` of
+    every request and every notification of a caller's session that
+    carries this (`server/discover`, `initialize`,
+    `subscriptions/listen`, `list_tools`, `list_resources`, `call_tool`,
+    `read_resource`, the notifications), and nothing an agent container
     receives does. A `_meta` without `KEY` is `Error` `missing`; one
     whose value is not a caller (a tool's kind, or not the type) is
     `invalid`."""

@@ -85,9 +85,11 @@ class Public(Model):
 
 
 Caller = Annotated[AgentVariant | Client | ToolVariant | Public, Field(discriminator="kind")]
-"""The caller, as the daemon attests it on the `_meta` of the four
-requests a tool receives (`list_tools`, `list_resources`, `call_tool`,
-`read_resource`) and on the `diverge.network` header of every frontend
+"""The caller, as the daemon attests it on the `_meta` of every request
+and every notification a tool's server receives on that caller's
+session (`server/discover` or `initialize`, `subscriptions/listen`,
+`list_tools`, `list_resources`, `call_tool`, `read_resource`, and every
+notification the session sends) and on the `diverge.network` header of every frontend
 request and every API request (see `header`). Tagged `kind`, four
 kinds, one for each kind of requester a daemon has. The rules:
 
