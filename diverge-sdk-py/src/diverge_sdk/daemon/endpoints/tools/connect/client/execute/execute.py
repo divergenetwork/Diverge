@@ -19,7 +19,7 @@ from .execute_handle import ExecuteHandle
 __all__ = ["execute", "execute_attended", "ExecuteError", "ExecuteErrorKind"]
 
 ExecuteErrorKind = Literal[
-    "send", "request", "closed", "frame", "unanswered", "misrouted", "response", "not_found", "forbidden", "daemon"
+    "send", "request", "closed", "frame", "unanswered", "misrouted", "response", "not_found", "not_attached", "forbidden", "daemon"
 ]
 """Why a connect did not connect."""
 
@@ -32,6 +32,7 @@ _SAYS: dict[ExecuteErrorKind, str] = {
     "misrouted": "a frame arrived that does not belong on the main stream",
     "response": "tools connect answer did not parse",
     "not_found": "no tool is the one named",
+    "not_attached": "the agent named does not have the tool attached",
     "forbidden": "the account is not allowed to connect to the tool",
     "daemon": "the daemon could not serve the tool",
 }
@@ -46,9 +47,10 @@ class ExecuteError(Exception):
     back was not a frame (`frame`); the scope finished without an answer
     (`unanswered`); a frame arrived that does not belong on the main
     stream (`misrouted`); the response did not parse (`response`). The
-    last three are the daemon saying so itself, and they are the only
+    last four are the daemon saying so itself, and they are the only
     ones that mean the exchange worked: no tool is the one named
-    (`not_found`), the account is not allowed (`forbidden`), or the
+    (`not_found`), the agent named does not have it attached
+    (`not_attached`), the account is not allowed (`forbidden`), or the
     daemon could not serve the tool, a container that would not start
     (`daemon`, its error in `error`). The parser's or the
     sender's own error is the cause."""
@@ -76,10 +78,11 @@ async def execute(handle: Handle, frame: request.Frame) -> ExecuteHandle:
     else the `ExecuteError` saying why it is not.
 
     What the daemon asks on the connect is answered here, on a task of
-    its own, as a connect held for no agent answers it: every message
-    `not_connected`, every cancel nothing. So a connect made by hand
-    takes no message, and the daemon's asks never go untaken. A caller
-    that holds the connect for an agent uses `execute_attended`."""
+    its own, as a caller that serves no message answers it: every
+    message `not_connected`, every cancel nothing. So a connect made by
+    hand takes no message, and the daemon's asks never go untaken. A
+    caller that delivers the messages to the agent the connect is for
+    uses `execute_attended`."""
     tool, asks = await execute_attended(handle, frame)
     task = asyncio.get_running_loop().create_task(refuse(asks))
     _refusing.add(task)

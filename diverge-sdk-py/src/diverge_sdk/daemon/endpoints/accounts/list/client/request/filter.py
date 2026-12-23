@@ -14,6 +14,12 @@ from diverge_sdk.shared.permission.within import mixed
 __all__ = ["Filter"]
 
 
+def _not(value: bool) -> bool:
+    """`skip_serializing_if = "std::ops::Not::not"`: skipped when
+    false."""
+    return not value
+
+
 class Filter(Model):
     """The filter over accounts: every member optional, and every one
     given a condition an account passes or does not. In a list request
@@ -30,6 +36,12 @@ class Filter(Model):
 
     identities: list[Identity] = Field(default_factory=list[Identity], exclude_if=is_empty)
     """Any one of these identities."""
+    own: bool = Field(default=False, alias="self", exclude_if=_not)
+    """`True`: only the account the request is served for. As a grant's
+    `within`, the account that holds the grant, so a role may allow each
+    account what it does to itself and to the agents it holds, and
+    nothing over any other. Absent, `False`, and every account. `self`
+    on the wire."""
     roles: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Holding any one of these roles, by name."""
     connected: bool | None = Field(default=None, exclude_if=is_none)
@@ -50,7 +62,7 @@ class Filter(Model):
     """The latest `created` to list, inclusive; absent, no latest."""
 
     def mixed(self) -> str | None:
-        """As a grant's `within`: `identities` names records, and
-        `all_tags` and `any_tags` are the tags. Every other member
+        """As a grant's `within`: `identities` and `self` name records,
+        and `all_tags` and `any_tags` are the tags. Every other member
         narrows. See `shared.permission.Only`."""
-        return mixed([bool(self.identities)], bool(self.all_tags) or bool(self.any_tags))
+        return mixed([bool(self.identities), self.own], bool(self.all_tags) or bool(self.any_tags))

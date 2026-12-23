@@ -2,18 +2,19 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Literal
 
-from pydantic import AfterValidator, Field
+from pydantic import AfterValidator, Field, TypeAdapter
 
 from diverge_sdk.daemon._time import UtcDateTime
 from diverge_sdk._model import Model, by_key, is_empty, is_none
 from diverge_sdk.daemon.agent_log import Provider
 from diverge_sdk.daemon.creator import Creator
 from diverge_sdk.daemon.endpoints.agents.edit.client.request.listing import Listing
+from diverge_sdk.daemon.endpoints.daemons.id import DaemonId
 from diverge_sdk.shared.permission.grant import Grant
 
-__all__ = ["Agent", "key"]
+__all__ = ["Agent", "Deleted", "External", "Item", "ITEM", "AgentItem", "DeletedItem", "key"]
 
 
 class Agent(Model):
@@ -87,9 +88,97 @@ class Agent(Model):
     tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Its tags, sorted bytewise: what `tag` put on it and `untag` has
     not taken off. Absent when empty."""
+    external: list[External] = Field(default_factory=list["External"], exclude_if=is_empty)
+    """Where it is held on other daemons: one `External` for each daemon
+    and route it lists a tool of, or still owes a delete. Absent when
+    empty."""
 
 
-def key(agent: Agent) -> tuple[str, int]:
+class Deleted(Model):
+    """An agent deleted here that is still held on another daemon: what is
+    left of it until each of its `External` records is done with."""
+
+    template: str
+    """The template it was made from, by id."""
+    index: Annotated[int, Field(ge=0, le=0xFFFF_FFFF_FFFF_FFFF)]
+    """Its number among the agents made from that template."""
+    external: list[External]
+    """Where it is still held, each owing a delete. Never empty: an item
+    with none left is removed."""
+
+
+class External(Model):
+    """This daemon's record of an agent held on another daemon, by this
+    daemon's account there, as one of that account's `accounts agents`
+    (`daemon.endpoints.accounts.agents`). The daemon keeps it in step
+    with the agent: held, with exactly the tools of that daemon and route
+    the agent lists, while it lists any, and deleted once it lists none.
+    The rules:
+
+    1. **In step, or pending.** `pending` is whether the other daemon is
+       still to be brought in step: a sync that failed, which the daemon
+       tries again, waiting 5 seconds after the first failure and twice
+       as long after each that follows, to 5 minutes; and at every start
+       of the agent and of the daemon.
+    2. **Renewed.** A record in step is renewed at the daemon's start and
+       every 24 hours after. One whose lease ends before it is renewed is
+       dropped here as it is there; the next sync makes it again where
+       the agent still lists a tool of that daemon."""
+
+    daemon: DaemonId
+    """The daemon record the agent is held through."""
+    route: list[DaemonId] = Field(default_factory=list[DaemonId], exclude_if=is_empty)
+    """The route beyond it, as the agent's tool entries name it. Absent
+    when empty."""
+    expires: UtcDateTime | None = Field(default=None, exclude_if=is_none)
+    """When its lease there ends, as that daemon last answered. Absent
+    before the first answer."""
+    pending: bool
+    """Whether the other daemon is still to be brought in step: rule 1."""
+    error: str | None = Field(default=None, exclude_if=is_none)
+    """Why the last attempt failed, in words, while `pending`. Absent
+    otherwise."""
+
+
+class _AgentKind(Model):
+    kind: Literal["agent"] = "agent"
+
+
+class _DeletedKind(Model):
+    kind: Literal["deleted"] = "deleted"
+
+
+class AgentItem(Agent, _AgentKind):
+    """An agent: `{"kind":"agent",...}`, the members of `Agent` beside
+    the tag. The Rust's `Item::Agent`."""
+
+    def agent(self) -> AgentItem:
+        """The agent, where the item is one that is not deleted: this
+        one."""
+        return self
+
+
+class DeletedItem(Deleted, _DeletedKind):
+    """An agent deleted, still held elsewhere: `{"kind":"deleted",...}`,
+    the members of `Deleted` beside the tag. The Rust's
+    `Item::Deleted`."""
+
+    def agent(self) -> None:
+        """The agent, where the item is one that is not deleted: none
+        here."""
+        return None
+
+
+Item = Annotated[AgentItem | DeletedItem, Field(discriminator="kind")]
+"""One item of an agents list or get: an agent, or what is left of one
+deleted that is still held elsewhere. Tagged `kind`:
+`{"kind":"agent",...}` or `{"kind":"deleted",...}`."""
+
+ITEM: TypeAdapter[AgentItem | DeletedItem] = TypeAdapter(Item)
+
+
+def key(item: AgentItem | DeletedItem) -> tuple[str, int]:
     """Keyed by the template and the index, which together name the
-    agent once and for all; the name is not in it."""
-    return (agent.template, agent.index)
+    agent once and for all; the name is not in it. A deleted agent's
+    index is never given again, so the two kinds never share a key."""
+    return (item.template, item.index)

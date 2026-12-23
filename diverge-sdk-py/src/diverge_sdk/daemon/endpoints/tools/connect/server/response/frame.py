@@ -54,18 +54,21 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Connected | Literal["not_found", "forbidden"] | ErrorVariant
+Frame = Connected | Literal["not_found", "not_attached", "forbidden"] | ErrorVariant
 """A connect's answer: the tool is connected, no tool is the one named,
-forbidden, or a failure.
+the agent named does not have it attached, forbidden, or a failure.
 
 `connected` is first and once, and the scope stays open after it for
 the channels; the finish is the client's disconnect, or the client's
 connection ending. The tool's run ending does not end the scope. Or the
-scope is exactly one `not_found`, `forbidden` or `error`, then the
-finish. A payload leads with one byte saying which (`0` connected, `1`
-not_found, `2` forbidden, `3` error) and `connected` and the error carry
-JSON after it. `not_found` is an ANSWER: the daemon looked, and no tool
-of the caller's is the one named. `forbidden` is an answer every
+scope is exactly one `not_found`, `not_attached`, `forbidden` or
+`error`, then the finish. A payload leads with one byte saying which
+(`0` connected, `1` not_found, `2` forbidden, `3` error, `4`
+not_attached) and `connected` and the error carry JSON after it.
+`not_found` is an ANSWER: the daemon looked, and no tool of the
+caller's is the one named. `not_attached` is one too: the agent named
+is none the account holds with this tool attached (see
+`daemon.endpoints.accounts.agents`); nothing changed. `forbidden` is an answer every
 endpoint has: see `daemon.grant`. As JSON:
 `{"connected":{"image":...,"template":...,"name":...}}`,
 `"not_found"`, `{"error":...}`; the wire is the tag byte and the
@@ -77,6 +80,7 @@ CONNECTED = 0
 NOT_FOUND = 1
 FORBIDDEN = 2
 ERROR = 3
+NOT_ATTACHED = 4
 
 
 def encode(frame: Frame) -> bytes:
@@ -85,7 +89,7 @@ def encode(frame: Frame) -> bytes:
         return tagged(CONNECTED, json(frame.connected))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
-    return tagged(NOT_FOUND if frame == "not_found" else FORBIDDEN)
+    return tagged({"not_found": NOT_FOUND, "not_attached": NOT_ATTACHED, "forbidden": FORBIDDEN}[frame])
 
 
 def decode(data: bytes) -> Frame:
@@ -98,6 +102,8 @@ def decode(data: bytes) -> Frame:
         return "not_found"
     if tag == FORBIDDEN:
         return "forbidden"
+    if tag == NOT_ATTACHED:
+        return "not_attached"
     if tag == ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     raise DecodeError("unexpected_tag", tag)

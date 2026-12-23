@@ -8,7 +8,6 @@ from pydantic import Field
 
 from diverge_sdk._model import is_none
 from diverge_sdk.shared.relay import Relay
-from diverge_sdk.shared.via import Via
 
 from .filter import Filter
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
@@ -41,8 +40,6 @@ class Frame(Filter):
     `0` is a list of nothing, told whole at once. Absent, no cap."""
     relay: Relay | None = Field(default=None, exclude_if=is_none)
     """Served by another daemon: see `Relay`. Absent, served here."""
-    via: Via | None = Field(default=None, exclude_if=is_none)
-    """Asked for others: see `Via`. Absent, the account asks for itself."""
 
 
 TAG = 11

@@ -9,9 +9,8 @@ The caller is who the daemon established, never who the request says:
 from inside the harness, the `Agent` whose container sent the call,
 with its image and its key (`agent`); from outside, a client reaching
 the tool over a connect, by the identity the daemon established at
-its handshake and, where its connect stated one, the agent of the
-account's the connect is held for, which is the account's word and
-is carried as such (`client`). The tool is this daemon's
+its handshake and the agent the connect is for, one the account holds
+there with the tool attached (`client`). The tool is this daemon's
 own word on everything the tool answers: its `kind` `tool`, with the
 image its container was made from, the template it was made from and
 whose it is; a tool this daemon runs and a tool another daemon runs one
@@ -28,10 +27,10 @@ the `Tool`. Either read refuses a `_meta` the daemon did not attest
 that way, with the `Error`.
 """
 
+from .account_agent import *  # noqa: F403
 from .agent import *  # noqa: F403
 from .attested import *  # noqa: F403
 from .caller import *  # noqa: F403
-from .connected import *  # noqa: F403
 from .error import *  # noqa: F403
 from .request import *  # noqa: F403
 from .response import *  # noqa: F403

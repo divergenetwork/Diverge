@@ -1,0 +1,22 @@
+"""Renewing an agent an account holds.
+
+One request, one answer. A client names the agent, and the account where
+it is not the client's own; the daemon sets its lease to end seven days
+from now and answers when, or that the account holds no such agent,
+forbidden, or that it failed, and the scope finishes.
+
+Split by who SENDS, as everywhere else. A client asks, so the question
+is in `client`, and the daemon answers, so the answer is in `server`."""
+
+from typing import TYPE_CHECKING
+
+from diverge_sdk._lazy import submodules
+
+if TYPE_CHECKING:
+    from . import (
+        client as client,
+        server as server,
+    )
+
+if not TYPE_CHECKING:
+    __getattr__, __dir__ = submodules(__name__, ('client', 'server', ))

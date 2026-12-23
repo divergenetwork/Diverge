@@ -6,11 +6,12 @@ from typing import Literal
 
 __all__ = ["Over"]
 
-Over = Literal["get", "delete", "edit", "message", "logs", "list", "download", "upload", "transfer", "filetree", "exec", "connect", "request", "usage"]
+Over = Literal["get", "delete", "edit", "message", "logs", "list", "download", "upload", "transfer", "filetree", "exec", "connect", "request", "usage", "delete_external"]
 """The actions over agents that exist, which a grant reaches as far as its
 `within` says. Snake case on the wire: `"get"`, `"delete"`, `"edit"`,
 `"message"`, `"logs"`, `"list"`, `"download"`, `"upload"`, `"transfer"`,
-`"filetree"`, `"exec"`, `"connect"`, `"request"`, `"usage"`.
+`"filetree"`, `"exec"`, `"connect"`, `"request"`, `"usage"`,
+`"delete_external"`.
 
 - `get`: Get one, as `agents.get` does.
 - `delete`: Delete one, as `agents.delete` does.
@@ -25,4 +26,5 @@ Over = Literal["get", "delete", "edit", "message", "logs", "list", "download", "
 - `exec`: Run a command in one's container - any program it holds, as the container's own user - as `agents.exec` does.
 - `connect`: Run MCP exchanges as one - list and call its tools, list and read its resources, as its own container would - as `agents.connect` does: the scope deploys its container and holds it up while it is open, and makes it neither active nor busy.
 - `request`: Make a request of them, as `requests.create` does: a request is made of an agent it addresses - by itself, by a tag, or as one of all - only where the grant reaches it.
-- `usage`: Ask how much memory one's container is using, and how much of its own disk, as `agents.memory_usage` and `agents.disk_usage` do."""
+- `usage`: Ask how much memory one's container is using, and how much of its own disk, as `agents.memory_usage` and `agents.disk_usage` do.
+- `delete_external`: Delete this daemon's record of one held on another daemon, as `agents.delete_external` does. A record outlives the agent it is of, and is reached by the agent's template alone once the agent is deleted."""

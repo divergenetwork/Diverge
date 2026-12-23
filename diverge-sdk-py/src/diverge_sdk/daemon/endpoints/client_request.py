@@ -43,6 +43,16 @@ Kind = Literal[
     "accounts_edit",
     "accounts_tag",
     "accounts_untag",
+    "accounts_agents_list",
+    "accounts_agents_get",
+    "accounts_agents_create",
+    "accounts_agents_renew",
+    "accounts_agents_delete",
+    "accounts_agents_tag",
+    "accounts_agents_untag",
+    "accounts_agents_attach",
+    "accounts_agents_detach",
+    "agents_delete_external",
     "roles_create",
     "roles_get",
     "roles_list",
@@ -163,6 +173,16 @@ Kind = Literal[
 - `accounts_edit`: Tag `49`. Change an account.
 - `accounts_tag`: Tag `50`. Put tags on an account.
 - `accounts_untag`: Tag `51`. Take tags off an account.
+- `accounts_agents_list`: Tag `185`. List the agents accounts hold, narrowed, and keep the list.
+- `accounts_agents_get`: Tag `186`. Get one agent an account holds.
+- `accounts_agents_create`: Tag `187`. Hold an agent for an account, or renew it.
+- `accounts_agents_renew`: Tag `188`. Renew an agent an account holds.
+- `accounts_agents_delete`: Tag `189`. Delete an agent an account holds.
+- `accounts_agents_tag`: Tag `190`. Put tags on an agent an account holds.
+- `accounts_agents_untag`: Tag `191`. Take tags off an agent an account holds.
+- `accounts_agents_attach`: Tag `192`. Attach a tool to an agent an account holds.
+- `accounts_agents_detach`: Tag `193`. Detach a tool from an agent an account holds.
+- `agents_delete_external`: Tag `194`. Delete a record of an agent held on another daemon.
 - `roles_create`: Tag `52`. Create a role.
 - `roles_get`: Tag `53`. Get one role.
 - `roles_list`: Tag `54`. List the roles, narrowed, and keep the list.
@@ -298,6 +318,16 @@ _TABLE: tuple[_Row, ...] = (
     _Row(49, "accounts_edit", "accounts/edit", "accounts edit", "diverge_sdk.daemon.endpoints.accounts.edit"),
     _Row(50, "accounts_tag", "accounts/tag", "accounts tag", "diverge_sdk.daemon.endpoints.accounts.tag"),
     _Row(51, "accounts_untag", "accounts/untag", "accounts untag", "diverge_sdk.daemon.endpoints.accounts.untag"),
+    _Row(185, "accounts_agents_list", "accounts/agents/list", "accounts agents list", "diverge_sdk.daemon.endpoints.accounts.agents.list"),
+    _Row(186, "accounts_agents_get", "accounts/agents/get", "accounts agents get", "diverge_sdk.daemon.endpoints.accounts.agents.get"),
+    _Row(187, "accounts_agents_create", "accounts/agents/create", "accounts agents create", "diverge_sdk.daemon.endpoints.accounts.agents.create"),
+    _Row(188, "accounts_agents_renew", "accounts/agents/renew", "accounts agents renew", "diverge_sdk.daemon.endpoints.accounts.agents.renew"),
+    _Row(189, "accounts_agents_delete", "accounts/agents/delete", "accounts agents delete", "diverge_sdk.daemon.endpoints.accounts.agents.delete"),
+    _Row(190, "accounts_agents_tag", "accounts/agents/tag", "accounts agents tag", "diverge_sdk.daemon.endpoints.accounts.agents.tag"),
+    _Row(191, "accounts_agents_untag", "accounts/agents/untag", "accounts agents untag", "diverge_sdk.daemon.endpoints.accounts.agents.untag"),
+    _Row(192, "accounts_agents_attach", "accounts/agents/attach", "accounts agents attach", "diverge_sdk.daemon.endpoints.accounts.agents.attach"),
+    _Row(193, "accounts_agents_detach", "accounts/agents/detach", "accounts agents detach", "diverge_sdk.daemon.endpoints.accounts.agents.detach"),
+    _Row(194, "agents_delete_external", "agents/delete_external", "agents delete_external", "diverge_sdk.daemon.endpoints.agents.delete_external"),
     _Row(52, "roles_create", "roles/create", "roles create", "diverge_sdk.daemon.endpoints.roles.create"),
     _Row(53, "roles_get", "roles/get", "roles get", "diverge_sdk.daemon.endpoints.roles.get"),
     _Row(54, "roles_list", "roles/list", "roles list", "diverge_sdk.daemon.endpoints.roles.list"),

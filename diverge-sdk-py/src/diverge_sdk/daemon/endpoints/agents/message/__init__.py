@@ -74,14 +74,16 @@ A tool another daemon's agent lists is reached by that daemon over a
 `tools.connect` (`daemon.endpoints.tools.connect`) it holds for that
 agent, and the tool is told so: every call's
 `shared.mcp.attestation.Caller` carries the account's `identity` and
-the `agent` the connect is held for. A request with `account` asks that
-agent something. The rules:
+the `agent` the connect is for: one the account holds on the tool's
+daemon (see `daemon.endpoints.accounts.agents`). A request with
+`account` asks that agent something. The rules:
 
 1. **The tool's own container asks.** Any other requester naming an
    `account` is `forbidden`.
-2. **By template and index.** With `account`, `agent` names the agent
-   as the account does (the two members of the caller's `agent`) and a
-   name is the request's error.
+2. **By its four members.** With `account`, `agent` names the agent as
+   the caller's `agent` does (`daemon_issuer`, `daemon_subject`,
+   `template` and `index`) and any other form is the request's error.
+   Without `account`, the four-member form is the request's error.
 3. **Over that agent's connect.** The request goes to the daemon that
    holds a connect to the asking tool for that account's agent, over
    that connect, and is served there as a request for that agent is:
@@ -93,8 +95,7 @@ agent something. The rules:
    reaches an agent that is not running, and starts it.
 4. **No such connect** is `not_connected` (see
    `server.response.Frame`): none is open on the asking tool for that
-   account's agent. A connect that states no agent (one made by hand)
-   takes no request.
+   account's agent.
 5. **The sender is the tool.** The agent's log names the tool as the
    daemon that has the agent names it: by its template, and the daemon
    it is on.

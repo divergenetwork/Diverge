@@ -9,7 +9,6 @@ from diverge_sdk.shared.containers.request.image import Image
 from diverge_sdk.shared.identity import Identity
 from diverge_sdk.shared.platform import Some
 from diverge_sdk.shared.relay import Relay
-from diverge_sdk.shared.via import Via
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
 
@@ -37,8 +36,6 @@ class Frame(Model):
     told to ignore, and its own. Absent, none."""
     relay: Relay | None = Field(default=None, exclude_if=is_none)
     """Served by another daemon: see `Relay`. Absent, served here."""
-    via: Via | None = Field(default=None, exclude_if=is_none)
-    """Asked for others: see `Via`. Absent, the account asks for itself."""
 
 
 TAG = 145

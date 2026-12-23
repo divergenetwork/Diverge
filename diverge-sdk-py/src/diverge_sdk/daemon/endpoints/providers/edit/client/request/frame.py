@@ -9,7 +9,6 @@ from diverge_sdk.daemon.endpoints.providers.ip import Ip
 from diverge_sdk.shared.identity import Identity
 from diverge_sdk.shared.nullable import MISSING, Nullable
 from diverge_sdk.shared.relay import Relay
-from diverge_sdk.shared.via import Via
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
 
@@ -50,8 +49,6 @@ class Frame(Strict):
     """The description — the operator's note — in place of the record's."""
     relay: Relay | None = Field(default=None, exclude_if=is_none)
     """Served by another daemon: see `Relay`. Absent, served here."""
-    via: Via | None = Field(default=None, exclude_if=is_none)
-    """Asked for others: see `Via`. Absent, the account asks for itself."""
 
 
 TAG = 137

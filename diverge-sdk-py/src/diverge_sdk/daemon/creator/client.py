@@ -2,11 +2,8 @@
 
 from __future__ import annotations
 
-from pydantic import Field
-
-from diverge_sdk._model import Model, is_none
+from diverge_sdk._model import Model
 from diverge_sdk.shared.identity import Identity
-from diverge_sdk.shared.via import Via
 
 __all__ = ["Client"]
 
@@ -19,6 +16,3 @@ class Client(Model):
     identity: Identity
     """The account the create was served for: its identity, see
     `accounts`."""
-    via: Via | None = Field(default=None, exclude_if=is_none)
-    """Whom the account asked for, where the request came with a `via`:
-    see `Via`. Absent, itself."""

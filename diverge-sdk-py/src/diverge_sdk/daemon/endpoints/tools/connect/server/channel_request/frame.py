@@ -10,7 +10,7 @@ from diverge_sdk._model import Model, Strict, is_none
 from diverge_sdk.daemon.endpoints.agents.message.client.request import message as request
 from diverge_sdk.shared.containers._content import ContentBlocks
 from diverge_sdk.shared.containers.structured_decisions.question import Question
-from diverge_sdk.shared.mcp.attestation.connected import ConnectedAgent
+from diverge_sdk.shared.mcp.attestation.account_agent import AccountAgent
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
 
@@ -38,7 +38,7 @@ class ChatMessage(Model):
     id: str
     """The message, among everything this connect carries: rule 4 of
     `Message`."""
-    agent: ConnectedAgent
+    agent: AccountAgent
     """Whom it is for: rule 2 of `Message`."""
     type: Literal["chat"] = "chat"
     content: ContentBlocks
@@ -60,7 +60,7 @@ class StructuredDecisionsMessage(Model):
     id: str
     """The message, among everything this connect carries: rule 4 of
     `Message`."""
-    agent: ConnectedAgent
+    agent: AccountAgent
     """Whom it is for: rule 2 of `Message`."""
     type: Literal["structured_decisions"] = "structured_decisions"
     content: ContentBlocks
@@ -106,7 +106,7 @@ MESSAGE: TypeAdapter[ChatMessage | StructuredDecisionsMessage] = TypeAdapter(Mes
 
 def of(
     id: str,  # noqa: A002 - the Rust's member
-    agent: ConnectedAgent,
+    agent: AccountAgent,
     message: request.Message,
     watch: bool | None = None,
 ) -> ChatMessage | StructuredDecisionsMessage:

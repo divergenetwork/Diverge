@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 from diverge_sdk._model import Model
-from diverge_sdk.daemon import reference
 from diverge_sdk.shared.relay import Relay
 from diverge_sdk.wire.decode import DecodeError, parse
 
-from .account import Account
+from .account import Account, Recipient
 from .frame import TAG
 
 __all__ = ["Addressee"]
@@ -27,11 +26,10 @@ class Addressee(Model):
     2. **Nothing else is kept.** The message, its content and `watch`
        are passed over, not parsed."""
 
-    agent: reference.Agent
+    agent: Recipient
     """The agent, as the request names it."""
     account: Account | None = None
-    """The account the agent is another daemon's agent of, when the
-    request names one."""
+    """The account that holds the agent, when the request names one."""
     relay: Relay | None = None
     """The daemons the request is relayed along, when it names any."""
 

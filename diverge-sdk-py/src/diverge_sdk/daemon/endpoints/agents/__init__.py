@@ -36,6 +36,7 @@ if TYPE_CHECKING:
         connect as connect,
         create as create,
         delete as delete,
+        delete_external as delete_external,
         disk_usage as disk_usage,
         download as download,
         edit as edit,
@@ -54,4 +55,4 @@ if TYPE_CHECKING:
     )
 
 if not TYPE_CHECKING:
-    __getattr__, __dir__ = submodules(__name__, ('connect', 'create', 'delete', 'disk_usage', 'download', 'edit', 'exec', 'filetree', 'get', 'list', 'memory_usage', 'message', 'tag', 'templates', 'terminal', 'transfer', 'untag', 'upload', ))
+    __getattr__, __dir__ = submodules(__name__, ('connect', 'create', 'delete', 'delete_external', 'disk_usage', 'download', 'edit', 'exec', 'filetree', 'get', 'list', 'memory_usage', 'message', 'tag', 'templates', 'terminal', 'transfer', 'untag', 'upload', ))

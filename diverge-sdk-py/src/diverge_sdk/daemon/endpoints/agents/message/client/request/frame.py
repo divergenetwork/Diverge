@@ -7,15 +7,13 @@ from typing import Annotated, Literal
 from pydantic import Field, TypeAdapter
 
 from diverge_sdk._model import Model, is_none
-from diverge_sdk.daemon import reference
 from diverge_sdk.shared.containers._content import ContentBlocks
 from diverge_sdk.shared.containers.structured_decisions.question import Question
 from diverge_sdk.shared.relay import Relay
-from diverge_sdk.shared.via import Via
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
 
-from .account import Account
+from .account import Account, Recipient
 from .message import Chat, Message, StructuredDecisions
 
 __all__ = ["Frame", "FRAME", "ChatFrame", "StructuredDecisionsFrame", "of", "TAG", "encode", "decode"]
@@ -26,15 +24,16 @@ class ChatFrame(Model):
     then the message's `type` and members, flattened, then the frame's
     own."""
 
-    agent: reference.Agent
-    """The agent: by its name, as its create gave it, or by its template
-    and its index, which name it once and for all. See
-    `reference.Agent`. With `account`, an agent of that account's, by
-    its template and its index there: a name is refused."""
+    agent: Recipient
+    """The agent: one of this daemon's, by its name, as its create gave
+    it, or by its template and its index, which name it once and for
+    all. With `account`, an agent that account holds here, by its four
+    members, as the caller attestation names it. See `Recipient`."""
     account: Account | None = Field(default=None, exclude_if=is_none)
     """The account whose agent `agent` is: another daemon's agent, which
-    that daemon holds a connect to the asking tool for. Only a tool's
-    own container names one: see "An agent of another daemon's" in
+    that daemon holds a connect to the asking tool for, named as the
+    caller attestation names that client, its identity: see `Account`.
+    Only a tool's own container names one: see "An agent of another daemon's" in
     `daemon.endpoints.agents.message`. Absent, the agent is this
     daemon's."""
     type: Literal["chat"] = "chat"
@@ -46,8 +45,6 @@ class ChatFrame(Model):
     or `False`, the answer is the request's fate alone."""
     relay: Relay | None = Field(default=None, exclude_if=is_none)
     """Served by another daemon: see `Relay`. Absent, served here."""
-    via: Via | None = Field(default=None, exclude_if=is_none)
-    """Asked for others: see `Via`. Absent, the account asks for itself."""
 
     @property
     def message(self) -> Chat:
@@ -60,8 +57,8 @@ class StructuredDecisionsFrame(Model):
     agent, then the message's `type` and members, flattened, then the
     frame's own."""
 
-    agent: reference.Agent
-    """The agent: see `reference.Agent`, and `ChatFrame.agent` for what
+    agent: Recipient
+    """The agent: see `Recipient`, and `ChatFrame.agent` for what
     `account` makes of it."""
     account: Account | None = Field(default=None, exclude_if=is_none)
     """The account whose agent `agent` is: see `ChatFrame.account`."""
@@ -74,8 +71,6 @@ class StructuredDecisionsFrame(Model):
     """Whether to watch: see `ChatFrame.watch`."""
     relay: Relay | None = Field(default=None, exclude_if=is_none)
     """Served by another daemon: see `Relay`. Absent, served here."""
-    via: Via | None = Field(default=None, exclude_if=is_none)
-    """Asked for others: see `Via`. Absent, the account asks for itself."""
 
     @property
     def message(self) -> StructuredDecisions:
@@ -99,18 +94,17 @@ FRAME: TypeAdapter[ChatFrame | StructuredDecisionsFrame] = TypeAdapter(Frame)
 
 
 def of(
-    agent: reference.Agent,
+    agent: Recipient,
     message: Message,
     watch: bool | None = None,
     relay: Relay | None = None,
     account: Account | None = None,
-    via: Via | None = None,
 ) -> ChatFrame | StructuredDecisionsFrame:
     """The frame that asks `agent` `message`: the Rust's struct, built
     from its members. With `account`, `agent` is an agent of that
     account's: see `ChatFrame.account`."""
     if isinstance(message, Chat):
-        return ChatFrame(agent=agent, account=account, content=message.content, watch=watch, relay=relay, via=via)
+        return ChatFrame(agent=agent, account=account, content=message.content, watch=watch, relay=relay)
     return StructuredDecisionsFrame(
         agent=agent,
         account=account,
@@ -118,7 +112,6 @@ def of(
         questions=message.questions,
         watch=watch,
         relay=relay,
-        via=via,
     )
 
 

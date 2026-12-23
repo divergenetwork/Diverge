@@ -1,7 +1,7 @@
 """Performing a tools connect: `execute` opens the scope and reads the
 one answer; what it hands back is an `ExecuteHandle`, the scope held,
 with every channel a client may open on it as a method. It answers what
-the daemon asks on the connect as a connect held for no agent does.
+the daemon asks on the connect as a caller that serves no message does.
 `execute_attended` hands those asks back instead, as `Asks`: what a
 daemon that holds the connect for an agent serves."""
 

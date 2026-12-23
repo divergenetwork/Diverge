@@ -108,10 +108,9 @@ accepted and never echoed: the run it was delivered into is over, and
 the log kept nothing of it. It will not be echoed later.
 
 `not_connected` is the answer to a request that names an account's
-agent where no daemon holds a connect to the asking tool for that
-account's agent: none is open, the one open is held for no agent, or it
-is held for another. Nothing was sent to anyone. Alone, then the
-finish. Tag `8`.
+agent where no connect to the asking tool is open for that account's
+agent, or the daemon that holds it serves no message on it. Nothing was
+sent to anyone. Alone, then the finish. Tag `8`.
 
 WHAT THE AGENT'S IMAGE SAYS: `no_chat` or `no_structured_decisions`
 where the image states `false` to the request's kind (or leaves it
