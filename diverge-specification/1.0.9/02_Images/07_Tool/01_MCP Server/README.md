@@ -1,5 +1,5 @@
 ---
-summary: 'Every tool’s program is an MCP server over Streamable HTTP at /mcp on its own port; the proxy is its only client, asks the server its name with exactly one server/discover on 2026-07-28, or else exactly one initialize on 2025-11-25, of no caller, when the program has registered, and opens one session for each caller, on 2026-07-28 where the server supports it and else on 2025-11-25, on which each of the four exchanges, and on 2025-11-25 the initialize, states that caller under the _meta member diverge.network; four exchanges reach the server, and what the server sends on a session reaches that session’s caller alone.'
+summary: 'Every tool’s program is an MCP server over Streamable HTTP at /mcp on its own port; the proxy is its only client, asks the server its name with exactly one server/discover on 2026-07-28, or else exactly one initialize on 2025-11-25, of no caller, when the program has registered, and opens one session for each caller, on 2026-07-28 where the server supports it and else on 2025-11-25, on which every request and every notification the proxy sends states that caller under the _meta member diverge.network; four exchanges reach the server, and what the server sends on a session reaches that session’s caller alone.'
 files:
   tool: diverge-sdk-rs/src/container_proxy/inside/tool/mod.rs
   session: diverge-sdk-rs/src/shared/mcp/session.rs
@@ -107,10 +107,16 @@ protocol version `2026-07-28`, or else the member `name` of the
   sends no `initialize` on it. A server that does not answer that
   `server/discover` on `2026-07-28` is dialled by an `initialize` that
   asks for the protocol version `2025-11-25`.
-- **The caller on `2026-07-28`.** A session on `2026-07-28` has no
-  `initialize`. Each of the four exchanges on it carries the caller
-  under the `_meta` member `diverge.network` of its parameters, as
-  [The exchanges](#the-exchanges) states.
+- **Every message of a session states its caller.** Every request
+  and every notification the proxy sends on a caller's session, on
+  either protocol version, carries the caller the session is for under
+  the `_meta` member `diverge.network` of its parameters, as
+  [The caller](#the-caller) states one: `server/discover`,
+  `initialize`, `subscriptions/listen`, the four exchanges,
+  `notifications/initialized` and `notifications/cancelled` among
+  them. The proxy sends no request and no notification in order to
+  state the caller. A response the proxy sends to a request of the
+  server states no caller.
 - **`initialize` states the caller on `2025-11-25`.** The `initialize`
   request that opens a session on `2025-11-25` carries, under the
   `_meta` member `diverge.network` of its parameters, the caller the
@@ -209,13 +215,15 @@ object. Its member `kind` states which of three it is.
 
 - **Never `public`.** A caller whose `kind` is `public` reaches a
   program through a [door](../02_Frontend/#the-caller) only. No
-  session of the server is for one, and no request of the four
-  states one.
-- **Who sets it.** The caller the proxy states on `initialize` is the
-  caller the daemon named for the session. The caller on each of the
-  four requests is set by the daemon before the request reaches the
-  provider. The proxy sets nothing else under `_meta`, on any
-  request, in either direction.
+  session of the server is for one, and no request and no
+  notification of a session states one.
+- **Who sets it.** The caller on each of the four requests is set by
+  the daemon before the request reaches the provider. The caller on
+  every other request and every notification of a session is the
+  caller the daemon named for the session, and the proxy states it;
+  the proxy states the same caller on the four requests again. The
+  proxy sets nothing else under `_meta`, on any message, in either
+  direction.
 - **Whatever arrived is replaced.** A value that a caller itself
   wrote under the key is replaced by the daemon. Every other member
   of `_meta` reaches the server as it was sent.

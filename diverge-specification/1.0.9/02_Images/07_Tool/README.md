@@ -71,11 +71,11 @@ across everything its program serves.
   agent that has the tool, and every other caller that reaches it.
   The program is not told by any request of this part that an agent
   has come to have the tool, or has it no more.
-- **Who is calling is stated on every request.** Every request that
-  reaches the program states its caller, as the page of each states:
-  on each request of an MCP session, on the `initialize` of a session
-  on the protocol version `2025-11-25`, and in a header of each
-  request through a door.
+- **Who is calling is stated on every message.** Every request and
+  every notification that reaches the program states its caller, as
+  the page of each states:
+  on each request and each notification of an MCP session, on either
+  protocol version, and in a header of each request through a door.
 - **The caller is attested, and not claimed.** What states the caller
   is set by the party that established who the caller is. A program
   is entitled to rely on it, and relies on nothing a caller says of
