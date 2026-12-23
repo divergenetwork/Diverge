@@ -172,8 +172,9 @@ impl Service<RoleClient> for Handler {
 
     /// The `initialize` a legacy session opens with: 2025-11-25 (rule 4
     /// of [`version`]), the caller under `_meta`, as the daemon attested
-    /// it. On 2026-07-28 there is no `initialize`: the daemon attests the
-    /// caller on every request.
+    /// it. The session's transport stamps the same caller on every
+    /// request and notification it sends, this one among them, on
+    /// either version: see [`Attesting`](super::Attesting).
     fn get_info(&self) -> ClientConfig {
         let mut info = ClientConfig::default().with_protocol_version(version::LEGACY);
         attest_request(&mut info, &self.caller);

@@ -23,14 +23,20 @@
 //! 4. **2025-11-25** is the `initialize` handshake the client's own
 //!    [`get_info`](rmcp::Service::get_info) asks for; a server that
 //!    answers an older version is spoken to on that.
+//! 5. **A caller's session is attested whole.** Every request and
+//!    notification sent on it, on either version, carries the caller:
+//!    see [`Attesting`]. The probe of a legacy stream states the
+//!    caller on its `initialize`, as the session's own does.
 
 use std::time::Duration;
 
-use diverge_sdk::shared::mcp::attest_request;
+use diverge_sdk::shared::mcp::{KEY, attest_request};
 use diverge_sdk::shared::mcp::attestation::Caller;
 use rmcp::model::{ClientConfig, ErrorCode, ProtocolVersion, ServerCapabilities, SubscriptionFilter};
 use rmcp::service::{RunningService, Subscription};
 use rmcp::transport::StreamableHttpClientTransport;
+
+use super::Attesting;
 use rmcp::{ClientLifecycleMode, RoleClient, Service, ServiceError, ServiceExt as _, serve_client_with_lifecycle};
 
 /// The legacy version a session falls back to: rule 4.
@@ -71,15 +77,28 @@ pub fn advertised(capabilities: &ServerCapabilities) -> Option<SubscriptionFilte
 /// is who the legacy probe introduces, as the session's own
 /// `initialize` would. The error is the last dial's, in words.
 pub async fn dial<S: Service<RoleClient> + Clone>(url: &str, service: S, caller: Option<&Caller>) -> Result<Dialled<S>, String> {
-    let modern = serve_client_with_lifecycle(
-        service.clone(),
-        StreamableHttpClientTransport::from_uri(url.to_string()),
-        ClientLifecycleMode::Discover { preferred_versions: vec![ProtocolVersion::V_2026_07_28] },
-    )
-    .await;
+    let modern = match caller {
+        // Rule 5.
+        Some(caller) => {
+            serve_client_with_lifecycle(
+                service.clone(),
+                Attesting::new(StreamableHttpClientTransport::from_uri(url.to_string()), caller),
+                ClientLifecycleMode::Discover { preferred_versions: vec![ProtocolVersion::V_2026_07_28] },
+            )
+            .await
+        }
+        None => {
+            serve_client_with_lifecycle(
+                service.clone(),
+                StreamableHttpClientTransport::from_uri(url.to_string()),
+                ClientLifecycleMode::Discover { preferred_versions: vec![ProtocolVersion::V_2026_07_28] },
+            )
+            .await
+        }
+    };
     let Ok(client) = modern else {
         // Rule 1: no 2026-07-28 here.
-        return legacy(url, service).await;
+        return legacy(url, service, caller).await;
     };
     let Some(filter) = client.peer_info().and_then(|info| advertised(&info.capabilities)) else {
         return Ok(Dialled { client, listening: None });
@@ -90,7 +109,7 @@ pub async fn dial<S: Service<RoleClient> + Clone>(url: &str, service: S, caller:
             // Rule 3.
             if legacy_stream(url, caller).await {
                 client.cancellation_token().cancel();
-                legacy(url, service).await
+                legacy(url, service, caller).await
             } else {
                 Ok(Dialled { client, listening: None })
             }
@@ -100,9 +119,14 @@ pub async fn dial<S: Service<RoleClient> + Clone>(url: &str, service: S, caller:
 }
 
 /// The `initialize` handshake, on the version `service` asks for: rule
-/// 4.
-async fn legacy<S: Service<RoleClient>>(url: &str, service: S) -> Result<Dialled<S>, String> {
-    let client = service.serve(StreamableHttpClientTransport::from_uri(url.to_string())).await.map_err(|error| error.to_string())?;
+/// 4. Everything sent on it attested where it is a caller's: rule 5.
+async fn legacy<S: Service<RoleClient>>(url: &str, service: S, caller: Option<&Caller>) -> Result<Dialled<S>, String> {
+    let transport = StreamableHttpClientTransport::from_uri(url.to_string());
+    let client = match caller {
+        Some(caller) => service.serve(Attesting::new(transport, caller)).await,
+        None => service.serve(transport).await,
+    }
+    .map_err(|error| error.to_string())?;
     Ok(Dialled { client, listening: None })
 }
 
@@ -126,7 +150,10 @@ async fn legacy_stream(url: &str, caller: Option<&Caller>) -> bool {
     };
     drop(answer);
     let version = LEGACY.to_string();
-    let initialized = serde_json::json!({ "jsonrpc": "2.0", "method": "notifications/initialized" });
+    let initialized = match caller {
+        Some(caller) => serde_json::json!({ "jsonrpc": "2.0", "method": "notifications/initialized", "params": { "_meta": { KEY: caller } } }),
+        None => serde_json::json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }),
+    };
     let _ = http.post(url).header("accept", accept).header("mcp-session-id", &session).header("mcp-protocol-version", &version).json(&initialized).timeout(PROBE).send().await;
     let open = http
         .get(url)

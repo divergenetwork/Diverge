@@ -43,6 +43,7 @@
 //! close, which reaches no server.
 
 mod activity;
+mod attesting;
 mod call_tool;
 mod client;
 mod close_session;
@@ -56,6 +57,7 @@ mod sessions;
 mod version;
 
 pub use activity::*;
+pub use attesting::*;
 pub use call_tool::*;
 pub use client::*;
 pub use close_session::*;
