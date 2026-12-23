@@ -41,8 +41,6 @@ use crate::judge::Who;
 /// request that was not served.
 pub async fn dispatch(scope: ScopeHandle, payload: &[u8], arrival: Option<Arrival>, relayed: Option<relay::Place>, who: Who, daemon: &Arc<Daemon>) {
     let request = ClientRequest::decode(payload).unwrap_or_else(|never| match never {});
-    // Whom the client asks for: part of who asks this request.
-    let who = who.asking(relay::via(payload));
     crate::commands::record(&scope, &request, payload, &who, daemon).await;
     if let Some((relay, bytes)) = relay::peel(payload) {
         return relay::serve(scope, &request, bytes, relay, relayed, who, daemon).await;
@@ -78,6 +76,16 @@ pub async fn dispatch(scope: ScopeHandle, payload: &[u8], arrival: Option<Arriva
         ClientRequest::AccountsEdit(frame) => accounts::edit::handle(scope, frame, who, daemon).await,
         ClientRequest::AccountsTag(frame) => accounts::tag::handle(scope, frame, who, daemon).await,
         ClientRequest::AccountsUntag(frame) => accounts::untag::handle(scope, frame, who, daemon).await,
+        ClientRequest::AccountsAgentsList(frame) => accounts::agents::list::handle(scope, frame, who, daemon).await,
+        ClientRequest::AccountsAgentsGet(frame) => accounts::agents::get::handle(scope, frame, who, daemon).await,
+        ClientRequest::AccountsAgentsCreate(frame) => accounts::agents::create::handle(scope, frame, who, daemon).await,
+        ClientRequest::AccountsAgentsRenew(frame) => accounts::agents::renew::handle(scope, frame, who, daemon).await,
+        ClientRequest::AccountsAgentsDelete(frame) => accounts::agents::delete::handle(scope, frame, who, daemon).await,
+        ClientRequest::AccountsAgentsTag(frame) => accounts::agents::tag::handle(scope, frame, who, daemon).await,
+        ClientRequest::AccountsAgentsUntag(frame) => accounts::agents::untag::handle(scope, frame, who, daemon).await,
+        ClientRequest::AccountsAgentsAttach(frame) => accounts::agents::attach::handle(scope, frame, who, daemon).await,
+        ClientRequest::AccountsAgentsDetach(frame) => accounts::agents::detach::handle(scope, frame, who, daemon).await,
+        ClientRequest::AgentsDeleteExternal(frame) => agents::delete_external::handle(scope, frame, who, daemon).await,
         ClientRequest::RolesCreate(frame) => roles::create::handle(scope, frame, who, daemon).await,
         ClientRequest::RolesGet(frame) => roles::get::handle(scope, frame, who, daemon).await,
         ClientRequest::RolesList(frame) => roles::list::handle(scope, frame, who, daemon).await,

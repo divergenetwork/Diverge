@@ -107,6 +107,7 @@ pub mod images;
 pub mod integrity;
 pub mod database;
 pub mod exposures;
+pub mod externals;
 pub mod judge;
 pub mod logs;
 pub mod pool;

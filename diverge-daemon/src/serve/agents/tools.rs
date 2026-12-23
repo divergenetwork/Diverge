@@ -131,8 +131,12 @@ pub async fn take(change: &Change<'_>, template: &str, listing: &Listing) -> Res
     }
     // The agent's own connect to another daemon's tool goes with the
     // listing, whether or not the agent runs.
-    if let Listing::Remote(_) = listing {
+    // The other daemon is brought in step: the tool detached from the
+    // agent there, or the agent deleted there if it was the last. A
+    // sync that fails is tried again, and the take stands.
+    if let Listing::Remote(remote) = listing {
         containers::connects::forsake(daemon, tool, agent.id).await;
+        crate::externals::soon(daemon, crate::externals::Pair { template: agent.template.clone(), index: agent.index, remote: remote.clone() });
     }
     let gone = reaped.contains(&tool);
     containers::gone(daemon, reaped).await;
@@ -189,6 +193,17 @@ pub async fn add(change: &Change<'_>, template: &str, listing: &Listing) -> Resu
         Listing::Remote(remote) => there(change, template, remote).await?,
     };
     let _ = (standing, state);
+    // Rule 3a: the other daemon holds the agent with the tool
+    // attached, or the listing fails; whatever a failed sync left there
+    // is brought back in step afterwards.
+    if let Listing::Remote(remote) = listing {
+        let pair = crate::externals::Pair { template: agent.template.clone(), index: agent.index, remote: remote.clone() };
+        if let Err(why) = crate::externals::sync(daemon, &pair).await {
+            undo(change, template, tool).await;
+            crate::externals::soon(daemon, pair);
+            return Err(ToolRefusal::Error(reply::failure(&why)));
+        }
+    }
     // Rule 4.
     crate::exposures::sync(daemon).await;
     if let Err(why) = daemon.exposures.green(tool).await {

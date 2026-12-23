@@ -5,8 +5,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 use diverge_sdk::daemon::reference;
-use diverge_sdk::daemon::endpoints::agents::message::client::request::Account;
-use diverge_sdk::shared::mcp::attestation::ConnectedAgent;
+use diverge_sdk::shared::Identity;
+use diverge_sdk::shared::mcp::attestation::AccountAgent;
 use tokio::sync::{Mutex, RwLock, RwLockReadGuard, RwLockWriteGuard, watch};
 
 use crate::store::agents::Agent;
@@ -61,18 +61,16 @@ impl Spellings {
 pub enum Target {
     /// An agent of this daemon's: the order it takes its requests in.
     Agent(AgentId),
-    /// An account's agent, which a connect open on a tool of this
-    /// daemon's is held for: the order that tool's requests for it are
+    /// An agent an account holds, which a connect open on a tool of
+    /// this daemon's is for: the order that tool's requests for it are
     /// sent over the connect in.
     Connected {
         /// The tool that asks.
         tool: ToolId,
-        /// The account, with its `via`: absent where it has none, so
-        /// one account's agent is one target however its `via` was
-        /// written.
-        account: Account,
+        /// The account, by identity.
+        account: Identity,
         /// Its agent.
-        agent: ConnectedAgent,
+        agent: AccountAgent,
     },
 }
 

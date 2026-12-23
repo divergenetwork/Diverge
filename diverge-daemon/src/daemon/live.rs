@@ -153,6 +153,9 @@ pub struct Live {
     /// Every agent's connect to a tool of another daemon's, kept
     /// open: see [`keep`](crate::containers::connects::keep).
     pub kept_connects: Mutex<HashMap<(ToolKey, AgentId), crate::containers::connects::Kept>>,
+    /// The syncs of this daemon's agents as other daemons hold them:
+    /// see [`externals`](crate::externals).
+    pub externals: crate::externals::Externals,
     /// Every request for an agent that has been read and is not yet
     /// admitted, and the order they are admitted in: see
     /// [`Arrivals`](crate::containers::Arrivals).

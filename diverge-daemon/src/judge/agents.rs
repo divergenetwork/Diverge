@@ -106,3 +106,44 @@ fn covers(scope: &Within<Vec<String>>, tags: &[String]) -> bool {
         Within::Only(allowed) => tags.iter().all(|tag| allowed.contains(tag)),
     }
 }
+
+/// Whether the standing may do `action` over an agent deleted that is
+/// still held on another daemon — of `template`, numbered `index` —
+/// which has no record of its own left to be judged by. The rules:
+///
+/// 1. **An administrator may.**
+/// 2. **A grant reaches it** where its `within` is `"any"`, or a
+///    filter that names nothing of an agent but [`deleted`] passes:
+///    its template and its index, and nothing a deleted agent no
+///    longer has.
+pub fn over_deleted(standing: &Standing, action: Over, template: &str, index: u64) -> bool {
+    if standing.admin() {
+        return true;
+    }
+    standing.agents().any(|permission| match permission {
+        Permission::Over { actions, within } => actions.contains(&action) && match within {
+            Within::Any => true,
+            Within::Only(filter) => deleted(filter, template, index),
+        },
+        _ => false,
+    })
+}
+
+/// Whether a deleted agent — of `template`, numbered `index` — passes
+/// `filter`: its `agents` and `templates` name it, where given, and no
+/// member it cannot pass is given — a name, a creator, whether it
+/// runs, a tool, a tag, when it was made.
+pub fn deleted(filter: &Filter, template: &str, index: u64) -> bool {
+    let named = filter.agents.is_empty() || filter.agents.iter().any(|key| key.template == template && key.index == index);
+    let of = filter.templates.is_empty() || filter.templates.iter().any(|one| one == template);
+    let narrowed = !filter.names.is_empty()
+        || !filter.creators.is_empty()
+        || filter.active.is_some()
+        || filter.deployed.is_some()
+        || !filter.tool_templates.is_empty()
+        || !filter.all_tags.is_empty()
+        || !filter.any_tags.is_empty()
+        || filter.created_from.is_some()
+        || filter.created_to.is_some();
+    named && of && !narrowed
+}

@@ -55,8 +55,10 @@ pub use schema::*;
 pub use store::*;
 
 pub mod accounts;
+pub mod accounts_agents;
 pub mod admins;
 pub mod agents;
+pub mod agents_external;
 pub mod agents_templates;
 pub mod counters;
 pub mod daemons;

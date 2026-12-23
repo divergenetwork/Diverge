@@ -13,7 +13,7 @@ use diverge_sdk::daemon::endpoints::tools::connect::client::{execute as tools_co
 use diverge_sdk::daemon::key;
 use diverge_sdk::daemon::lifecycle::Cause;
 use diverge_sdk::shared::containers::request::Image;
-use diverge_sdk::shared::mcp::attestation::{self, ConnectedAgent};
+use diverge_sdk::shared::mcp::attestation::{self, AccountAgent};
 use diverge_sdk::shared::mcp::prefix::fold;
 use diverge_sdk::shared::relay::Relay;
 use tokio::sync::{Mutex, Notify, watch};
@@ -68,8 +68,13 @@ pub struct HoldNow {
 ///    own, so the tool is called by each as a caller of its own, on an
 ///    MCP session of its own, and what the tool asks an agent comes on
 ///    that agent's connect.
-/// 2. **It says whose.** The connect's request states the agent, by
-///    its template and index, which is how the tool names it back.
+/// 2. **It says whose.** The connect's request names the agent as the
+///    other daemon holds it — this daemon's identity, the agent's
+///    template and index — which is how the tool names it back. The
+///    other daemon serves it only while it holds the agent with the
+///    tool attached, which this daemon keeps it doing: see
+///    [`externals`](crate::externals). A connect refused as not
+///    attached starts a sync, and its supervisor asks again.
 /// 3. **Open for as long as the agent lists the tool.** Every connect
 ///    has its supervisor — see [`keep`] — which opens it again when it
 ///    is lost. Nothing closes one for want of use: an open connect
@@ -93,7 +98,7 @@ pub struct AgentConnect {
     /// The agent.
     pub agent: AgentId,
     /// The agent as the connect stated it: rule 2.
-    pub named: ConnectedAgent,
+    pub named: AccountAgent,
     /// The connect scope on the other daemon: what the tool's MCP
     /// exchanges are put on.
     pub connect: ConnectHandle,
@@ -367,21 +372,34 @@ async fn opening(daemon: &Arc<Daemon>, tool: &RemoteTool, agent: AgentId, cause:
             return Err(StartError::Gone);
         };
         let record = store::daemons::by_id(&mut conn, tool.remote.daemon, false).await?.ok_or(StartError::NoDaemon(tool.remote.daemon))?;
-        (ConnectedAgent { template: row.template, index: row.index }, record)
+        // The agent as the other daemon holds it: this daemon's own
+        // identity, and the agent's template and index here.
+        let Some(own) = daemon.authenticator.own() else {
+            return Err(StartError::Remote("this daemon has no identity of its own to name its agent by".to_string()));
+        };
+        (AccountAgent { daemon_issuer: own.issuer.clone(), daemon_subject: own.subject.clone(), template: row.template, index: row.index }, record)
     };
     // Rule 2.
     let picked = daemons::pick(daemon, &record).await.map_err(StartError::Daemon)?;
     let request = connect_request::Frame {
         template: tool.template.clone(),
-        agent: Some(named.clone()),
+        agent: named.clone(),
         relay: (!tool.remote.route.is_empty()).then(|| Relay(tool.remote.route.clone())),
-        // The daemon asks for itself; a daemon along the route adds
-        // whom it relays for.
-        via: None,
     };
     let opened = tools_connect::execute_attended(&picked, &request).await;
     drop(picked);
-    let (connected, asks) = opened.map_err(|error| StartError::Remote(connect_failed(&error)))?;
+    let (connected, asks) = match opened {
+        Ok(opened) => opened,
+        Err(error) => {
+            // The other daemon does not hold the agent with the tool
+            // attached: it is brought in step, and the connect's
+            // supervisor asks again.
+            if matches!(error, tools_connect::ExecuteError::NotAttached) {
+                crate::externals::soon(daemon, crate::externals::Pair { template: named.template.clone(), index: named.index, remote: tool.remote.clone() });
+            }
+            return Err(StartError::Remote(connect_failed(&error)));
+        }
+    };
     let told = Told {
         image: connected.image().clone(),
         template: connected.template().to_string(),

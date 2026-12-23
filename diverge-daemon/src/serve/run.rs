@@ -143,6 +143,11 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
         postgres.stop().await;
         return Err(Error::Store(error));
     }
+    // The leases of the agents accounts hold, run out as they end.
+    tokio::spawn(crate::serve::accounts::agents::leases::keep(Arc::clone(&daemon)));
+    // This daemon's agents as other daemons hold them, synced now and
+    // renewed every 24 hours.
+    tokio::spawn(crate::externals::keep(Arc::clone(&daemon)));
     let listening = pin!(listen(config.port, daemon.stop.subscribe(), Arc::clone(&daemon)));
     let signal = pin!(shutdown());
     let outcome = match future::select(listening, signal).await {

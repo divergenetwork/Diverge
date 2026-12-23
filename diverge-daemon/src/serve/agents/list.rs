@@ -3,7 +3,9 @@
 use std::future::Future;
 
 use diverge_sdk::daemon::endpoints::agents::list::client::request::{self, Filter};
-use diverge_sdk::daemon::endpoints::agents::list::server::response::{Agent, Frame};
+use std::collections::BTreeMap;
+
+use diverge_sdk::daemon::endpoints::agents::list::server::response::{Deleted, External, Frame, Item};
 use diverge_sdk::daemon::grant::agents::Over;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
@@ -13,7 +15,7 @@ use crate::judge::{self, Standing, Who, filter};
 use crate::logs;
 use crate::serve::stream::{self, Source};
 use crate::serve::reply;
-use crate::store::{AgentId, agents};
+use crate::store::{agents, agents_external};
 
 /// Send the list and its changes, then finish the scope.
 pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon: &Daemon) {
@@ -61,16 +63,23 @@ struct Listed<'a> {
 }
 
 impl Source for Listed<'_> {
-    type Key = AgentId;
-    type Item = Agent;
+    type Key = (String, u64);
+    type Item = Item;
     type Error = Failure;
 
-    fn read(&self) -> impl Future<Output = Result<Vec<(AgentId, Agent)>, Failure>> + Send {
+    /// Every agent, each with where it is held on other daemons; then
+    /// every agent deleted that is still held somewhere, as a
+    /// [`Deleted`], judged by its template and its index alone.
+    fn read(&self) -> impl Future<Output = Result<Vec<((String, u64), Item)>, Failure>> + Send {
         async move {
-            let all = {
+            let (all, records) = {
                 let mut conn = self.daemon.store.acquire().await?;
-                agents::all(&mut conn).await?
+                (agents::all(&mut conn).await?, agents_external::all(&mut conn).await?)
             };
+            let mut external: BTreeMap<(String, u64), Vec<External>> = BTreeMap::new();
+            for record in &records {
+                external.entry((record.template.clone(), record.index)).or_default().push(record.report());
+            }
             let states = self.daemon.live.agent_states().await;
             let mut listed = Vec::new();
             for agent in &all {
@@ -79,7 +88,21 @@ impl Source for Listed<'_> {
                     continue;
                 }
                 let logs_index = logs::count(&self.daemon.logs, agent.id).await?;
-                listed.push((agent.id, agent.report(state.active, state.deployed, logs_index)));
+                let key = (agent.template.clone(), agent.index);
+                let held = external.remove(&key).unwrap_or_default();
+                listed.push((key, Item::Agent(agent.report(state.active, state.deployed, logs_index, held))));
+            }
+            // What is left is of agents that are gone, or that this
+            // caller may not list: only the gone are items.
+            let present: std::collections::HashSet<(String, u64)> = all.iter().map(|agent| (agent.template.clone(), agent.index)).collect();
+            for ((template, index), held) in external {
+                if present.contains(&(template.clone(), index)) {
+                    continue;
+                }
+                if !judge::agents::over_deleted(self.standing, Over::List, &template, index) || !judge::agents::deleted(self.filter, &template, index) {
+                    continue;
+                }
+                listed.push(((template.clone(), index), Item::Deleted(Deleted { template, index, external: held })));
             }
             Ok(listed)
         }

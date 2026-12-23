@@ -109,7 +109,9 @@ pub async fn of_agent(conn: &mut PgConnection, agent: AgentId) -> Result<Vec<Too
 /// The template of every tool no agent has, each once: what a reaping
 /// at the daemon's start looks at.
 pub async fn unheld_templates(conn: &mut PgConnection) -> Result<Vec<String>, Error> {
-    Ok(sqlx::query_scalar("SELECT DISTINCT t.template FROM diverge.tools t WHERE NOT EXISTS (SELECT 1 FROM diverge.tools_holds h WHERE h.tool = t.id)")
+    Ok(sqlx::query_scalar(
+        "SELECT DISTINCT t.template FROM diverge.tools t WHERE NOT EXISTS (SELECT 1 FROM diverge.tools_holds h WHERE h.tool = t.id)          AND NOT EXISTS (SELECT 1 FROM diverge.accounts_agents_tools a WHERE a.tool = t.id)",
+    )
         .fetch_all(&mut *conn)
         .await?)
 }

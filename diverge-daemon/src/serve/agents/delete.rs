@@ -123,6 +123,9 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<
     for key in &had {
         containers::connects::forsake(daemon, *key, agent.id).await;
     }
+    // The agent as other daemons hold it deleted there, each record
+    // kept until that is done, or until its delete_external.
+    crate::externals::agent(daemon, &agent.template, agent.index).await;
     let left: Vec<containers::ToolKey> = had.into_iter().filter(|key| !removed.contains(key)).collect();
     containers::gone(daemon, removed).await;
     // The agent's own compartment, where no tool's went with it.

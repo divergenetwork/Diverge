@@ -94,20 +94,20 @@ pub struct Held {
 pub async fn client(connection: Connection, who: Who, daemon: Arc<Daemon>, held: Option<Held>) {
     let mut session = Session::new(connection, diverge_sdk::daemon::endpoints::cancels);
     match &who {
-        Who::Account(account, _) => {
+        Who::Account(account) => {
             if daemon.live.enter(*account).await {
                 connected_at(&daemon, *account).await;
             }
         }
-        Who::Admin(identity, _) => daemon.live.enter_admin(identity).await,
+        Who::Admin(identity) => daemon.live.enter_admin(identity).await,
         Who::Container(_) => {}
     }
     // The connection's closer: an account's and an administrator's may
     // be told to close — see `accounts disconnect` — and a container's
     // has none.
     let connected = match &who {
-        Who::Account(account, _) => Some(Connected::Account(*account)),
-        Who::Admin(identity, _) => Some(Connected::Admin(identity.clone())),
+        Who::Account(account) => Some(Connected::Account(*account)),
+        Who::Admin(identity) => Some(Connected::Admin(identity.clone())),
         Who::Container(_) => None,
     };
     let (key, mut closing) = match &connected {
@@ -154,12 +154,12 @@ pub async fn client(connection: Connection, who: Who, daemon: Arc<Daemon>, held:
         daemon.live.close(connected, key).await;
     }
     match &who {
-        Who::Account(account, _) => {
+        Who::Account(account) => {
             if daemon.live.leave(*account).await {
                 connected_at(&daemon, *account).await;
             }
         }
-        Who::Admin(identity, _) => daemon.live.leave_admin(identity).await,
+        Who::Admin(identity) => daemon.live.leave_admin(identity).await,
         Who::Container(_) => {}
     }
 }

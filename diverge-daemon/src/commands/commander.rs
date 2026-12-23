@@ -29,8 +29,8 @@ impl Commander {
     /// be hashed has no book.
     pub fn of(who: &Who) -> Option<Commander> {
         match who {
-            Who::Account(id, _) => Some(Commander::Account(*id)),
-            Who::Admin(identity, _) => hash::identity_key(identity).ok().map(|key| Commander::Admin(AdminKey(key))),
+            Who::Account(id) => Some(Commander::Account(*id)),
+            Who::Admin(identity) => hash::identity_key(identity).ok().map(|key| Commander::Admin(AdminKey(key))),
             Who::Container(declared) => Some(match declared.container {
                 Container::Tool(tool) => Commander::Tool(tool),
                 Container::Agent(agent) => Commander::Agent(agent),

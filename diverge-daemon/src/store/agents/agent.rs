@@ -82,8 +82,9 @@ impl Agent {
     }
 
     /// The agent as a list reports it, given whether a loop runs in it
-    /// now, whether its container is up, and how long its log is.
-    pub fn report(&self, active: bool, deployed: bool, logs_index: u64) -> response::Agent {
+    /// now, whether its container is up, how long its log is, and
+    /// where it is held on other daemons.
+    pub fn report(&self, active: bool, deployed: bool, logs_index: u64, external: Vec<response::External>) -> response::Agent {
         response::Agent {
             name: self.name.clone(),
             template: self.template.clone(),
@@ -100,6 +101,7 @@ impl Agent {
             dependencies: self.dependencies.clone(),
             permissions: self.permissions.clone(),
             tags: self.tags.clone(),
+            external,
         }
     }
 }

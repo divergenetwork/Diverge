@@ -181,6 +181,9 @@ async fn start_agent(daemon: &Arc<Daemon>, agent: &Agent, cause: Cause) -> Resul
         }
         (template, listed)
     };
+    // This agent as other daemons hold it brought in step before it is
+    // served their tools: see `externals::ready`.
+    crate::externals::ready(daemon, &agent.template, agent.index).await;
     // The template's provider and mounts, and the agent's own after
     // them.
     let effective = Effective::of_agent(&template.template, agent);
@@ -385,6 +388,7 @@ pub(super) fn unnamed(name: &str) -> String {
 pub(super) fn connect_failed(error: &tools_connect::ExecuteError) -> String {
     match error {
         tools_connect::ExecuteError::NotFound => "the daemon named has no such tool".to_string(),
+        tools_connect::ExecuteError::NotAttached => "the daemon named does not hold the agent with the tool attached".to_string(),
         tools_connect::ExecuteError::Forbidden => "the daemon named does not allow this daemon to connect to the tool".to_string(),
         tools_connect::ExecuteError::Daemon(error) => format!("the daemon named could not serve the tool: {}", error.0),
         error => format!("the connect on the daemon named failed: {error}"),

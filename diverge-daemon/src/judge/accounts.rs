@@ -48,7 +48,7 @@ pub fn over(standing: &Standing, action: Over, account: &Account, connected: boo
         return true;
     }
     standing.accounts().any(|permission| match permission {
-        Permission::Over { actions, within } => actions.contains(&action) && reaches(within, account, connected),
+        Permission::Over { actions, within } => actions.contains(&action) && reaches(within, account, connected, standing.identity.as_ref()),
         _ => false,
     })
 }
@@ -67,7 +67,7 @@ pub fn over_admin(standing: &Standing, action: Over, identity: &Identity, tags: 
             actions.contains(&action)
                 && match within {
                     Within::Any => true,
-                    Within::Only(filter) => filter::accounts::test_admin(filter, identity, tags, connected),
+                    Within::Only(filter) => filter::accounts::test_admin(filter, identity, tags, connected, standing.identity.as_ref()),
                 }
         }
         _ => false,
@@ -91,7 +91,7 @@ pub fn tagging_admin(standing: &Standing, action: Tagging, identity: &Identity, 
             actions.contains(&action)
                 && match within {
                     Within::Any => true,
-                    Within::Only(filter) => filter::accounts::test_admin(filter, identity, now, connected),
+                    Within::Only(filter) => filter::accounts::test_admin(filter, identity, now, connected, standing.identity.as_ref()),
                 }
                 && covers(scope, tags)
         }
@@ -122,16 +122,16 @@ pub fn tagging(standing: &Standing, action: Tagging, account: &Account, connecte
             actions,
             within,
             tags: scope,
-        } => actions.contains(&action) && reaches(within, account, connected) && covers(scope, tags),
+        } => actions.contains(&action) && reaches(within, account, connected, standing.identity.as_ref()) && covers(scope, tags),
         _ => false,
     })
 }
 
 /// Whether a grant's `within` reaches the account.
-fn reaches(within: &Within<diverge_sdk::daemon::endpoints::accounts::list::client::request::Filter>, account: &Account, connected: bool) -> bool {
+fn reaches(within: &Within<diverge_sdk::daemon::endpoints::accounts::list::client::request::Filter>, account: &Account, connected: bool, asker: Option<&Identity>) -> bool {
     match within {
         Within::Any => true,
-        Within::Only(filter) => filter::accounts::test(filter, account, connected),
+        Within::Only(filter) => filter::accounts::test(filter, account, connected, asker),
     }
 }
 

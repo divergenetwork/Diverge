@@ -14,16 +14,17 @@ use crate::store::{self, agents, tools};
 /// tool is followed by. The caller commits, and then tells [`gone`].
 /// The rules:
 ///
-/// 1. **A tool is had three ways.** An agent's last registration
+/// 1. **A tool is had four ways.** An agent's last registration
 ///    declared it; an agent's record lists it — each a hold of that
-///    agent's on record; or a connect scope is open on it, counted on
-///    the tool while the daemon runs. A tool had none of the three
-///    ways is removed. No request removes one, and nothing else does
+///    agent's on record; an agent an account holds has it attached;
+///    or a connect scope is open on it, counted on the tool while the
+///    daemon runs. A tool had none of the four ways is removed. No request removes one, and nothing else does
 ///    but its owning agent's delete.
 /// 2. **Under the template's lock.** Every template is locked first,
 ///    in the one order — [`lock_all`](tools::lock_all) — and each
 ///    tool's holds and its connects are read under it. What makes a
-///    tool, what gives an agent one and what opens a connect on one
+///    tool, what gives an agent one, what attaches one to an agent an
+///    account holds and what opens a connect on one
 ///    all take the same lock before they count themselves in, so a
 ///    tool is either had before it is looked at here, or gone before
 ///    anything can come to have it.
@@ -71,9 +72,11 @@ pub async fn reap(daemon: &Daemon, conn: &mut PgConnection, templates: &[String]
     Ok(removed)
 }
 
-/// Rule 1 of [`reap`]: whether anything has the tool.
+/// Rule 1 of [`reap`]: whether anything has the tool — an agent that
+/// declares or lists it, an agent an account holds with it attached,
+/// or an open connect.
 async fn had(daemon: &Daemon, conn: &mut PgConnection, tool: ToolKey) -> Result<bool, store::Error> {
-    Ok(tools::holds::held(conn, tool).await? || daemon.live.tool_connected(tool).await)
+    Ok(tools::holds::held(conn, tool).await? || store::accounts_agents::has(conn, tool).await? || daemon.live.tool_connected(tool).await)
 }
 
 /// What follows a [`reap`] whose transaction committed, `removed`

@@ -70,14 +70,13 @@ macro_rules! answer {
 answer!(diverge_sdk::daemon::endpoints::tools::frontend::server::response::Frame, NoFrontend);
 answer!(diverge_sdk::daemon::endpoints::tools::api::server::response::Frame, NoApi);
 
-/// Who is calling, as the request through a door is stamped with it
-/// and a connect's exchanges are: the daemon's own word for whoever
-/// put the request. The rules:
+/// Who is calling, as the request through a door is stamped with it:
+/// the daemon's own word for whoever put the request. A connect
+/// stamps its own, a client's alone. The rules:
 ///
 /// 1. **An account, or an administrator.** A `client`: the identity
 ///    its handshake established, and a scope id minted here, for this
-///    one scope. The agent of its own a connect is held for is the
-///    connect's to add, from its request: none is said here.
+///    one scope.
 /// 2. **An agent's container.** The `agent` its own MCP calls are
 ///    stamped with, taken from its run: the same caller, with no
 ///    scope, so a tool knows the agent as one whichever way it comes.
@@ -90,7 +89,7 @@ pub async fn caller(daemon: &Daemon, who: &Who, standing: &Standing) -> Result<C
     match who {
         // Rule 1.
         Who::Account(..) | Who::Admin(..) => match &standing.identity {
-            Some(identity) => Ok(Caller::Client { identity: identity.clone(), via: standing.via(), scope: uuid::Uuid::new_v4().to_string(), agent: None }),
+            Some(identity) => Ok(Caller::Client { identity: identity.clone(), scope: uuid::Uuid::new_v4().to_string(), agent: None }),
             None => Err("the requester has no identity".to_string()),
         },
         Who::Container(declared) => match declared.container {

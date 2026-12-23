@@ -78,7 +78,7 @@ impl Source for Listed<'_> {
                 .iter()
                 .map(|account| (account, connected.contains(&account.id)))
                 .filter(|(account, connected)| judge::accounts::over(self.standing, Over::List, account, *connected))
-                .filter(|(account, connected)| filter::accounts::test(self.filter, account, *connected))
+                .filter(|(account, connected)| filter::accounts::test(self.filter, account, *connected, self.standing.identity.as_ref()))
                 .map(|(account, connected)| {
                     // Admins rule 2: a stored account is no
                     // administrator, whatever the configuration names.

@@ -544,6 +544,59 @@ CREATE TABLE IF NOT EXISTS diverge.tools_holds (
 );
 CREATE INDEX IF NOT EXISTS tools_holds_agent ON diverge.tools_holds (agent);
 
+-- The agents accounts hold here: another daemon's agents, each named
+-- by the identity of the daemon it is of and its template and index
+-- there, which together are its id among one identity's. Kept by the
+-- identity that holds it, issuer and subject, so an administrator,
+-- which has no account row, holds agents too; an account's are
+-- deleted with the account by its delete. `expires` is when its lease
+-- ends: seven days after it was made or last renewed, and the row is
+-- deleted then.
+CREATE TABLE IF NOT EXISTS diverge.accounts_agents (
+    id             BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    issuer         TEXT NOT NULL,
+    subject        TEXT NOT NULL,
+    daemon_issuer  TEXT NOT NULL,
+    daemon_subject TEXT NOT NULL,
+    template       TEXT NOT NULL,
+    index          BIGINT NOT NULL,
+    expires        TIMESTAMPTZ NOT NULL,
+    tags           TEXT[] NOT NULL DEFAULT '{}',
+    created        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    creator        JSONB NOT NULL,
+    UNIQUE (issuer, subject, daemon_issuer, daemon_subject, template, index)
+);
+CREATE INDEX IF NOT EXISTS accounts_agents_expires ON diverge.accounts_agents (expires);
+
+-- The tools attached to an agent an account holds: each a tool of
+-- this daemon's that is nobody's in particular, had while it is
+-- attached, as a tool an agent lists is had.
+CREATE TABLE IF NOT EXISTS diverge.accounts_agents_tools (
+    agent BIGINT NOT NULL REFERENCES diverge.accounts_agents(id) ON DELETE CASCADE,
+    tool  BIGINT NOT NULL REFERENCES diverge.tools(id) ON DELETE RESTRICT,
+    PRIMARY KEY (agent, tool)
+);
+CREATE INDEX IF NOT EXISTS accounts_agents_tools_tool ON diverge.accounts_agents_tools (tool);
+
+-- This daemon's agents as other daemons hold them: one row for each
+-- agent and each daemon and route it lists a tool of, or still owes a
+-- delete. Kept by the agent's template and index, never its row, so a
+-- row outlives the agent it is of until the other daemon is brought
+-- in step. `expires` is when the lease there ends, as that daemon
+-- last answered; `pending` whether it is still to be brought in step,
+-- with `error` the last attempt's failure.
+CREATE TABLE IF NOT EXISTS diverge.agents_external (
+    template TEXT NOT NULL,
+    index    BIGINT NOT NULL,
+    daemon   BIGINT NOT NULL REFERENCES diverge.daemons(id) ON DELETE RESTRICT,
+    route    BIGINT[] NOT NULL DEFAULT '{}',
+    expires  TIMESTAMPTZ,
+    pending  BOOLEAN NOT NULL DEFAULT true,
+    error    TEXT,
+    PRIMARY KEY (template, index, daemon, route)
+);
+CREATE INDEX IF NOT EXISTS agents_external_daemon ON diverge.agents_external (daemon);
+
 -- The tags on the host's identities: an identity is a file under the
 -- root's identities/, never a record, so its tags are kept here by its
 -- issuer and its subject, one row per tagged identity.

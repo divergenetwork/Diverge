@@ -5,7 +5,6 @@ use std::sync::Arc;
 use diverge_sdk::daemon::endpoints::ClientRequest;
 use diverge_sdk::daemon::endpoints::daemons::DaemonId;
 use diverge_sdk::daemon::grant::daemons::Over;
-use diverge_sdk::shared::Identity;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use super::{Place, conduit};
@@ -46,7 +45,7 @@ pub async fn serve(scope: ScopeHandle, request: &ClientRequest<'_>, bytes: Vec<u
     let scope = Arc::new(scope);
     let mut place = place;
     let outcome = judge_and_connect(first, who, daemon, place.as_mut()).await;
-    let (picked, client) = match outcome {
+    let picked = match outcome {
         Ok(judged) => judged,
         Err(Refusal::Forbidden) => {
             answer(&scope, request.forbidden()).await;
@@ -56,12 +55,6 @@ pub async fn serve(scope: ScopeHandle, request: &ClientRequest<'_>, bytes: Vec<u
             answer(&scope, request.error(reply::failure(&error))).await;
             return;
         }
-    };
-    // Whom this daemon relays for, added to the request's `via`: rule
-    // 1 of `Via`. A container's request adds nothing.
-    let bytes = match &client {
-        Some(client) => super::vouch(bytes, client),
-        None => bytes,
     };
     match conduit::run(Arc::clone(&scope), &picked, &bytes, place.as_mut()).await {
         // The client gone first is answered with nothing: nobody reads
@@ -89,10 +82,9 @@ enum Refusal {
 }
 
 /// The caller judged and a connection picked: the one every frame of
-/// the relay rides — in the request's turn, where it has a place —
-/// and the caller's identity, where it is a client's.
-async fn judge_and_connect(first: DaemonId, who: Who, daemon: &Arc<Daemon>, place: Option<&mut Place>) -> Result<(Picked, Option<Identity>), Refusal> {
-    let (record, client) = {
+/// the relay rides — in the request's turn, where it has a place.
+async fn judge_and_connect(first: DaemonId, who: Who, daemon: &Arc<Daemon>, place: Option<&mut Place>) -> Result<Picked, Refusal> {
+    let record = {
         let mut conn = daemon.store.acquire().await.map_err(|error| Refusal::Error(error.to_string()))?;
         let Some(standing) = Standing::of(&mut conn, who).await.map_err(|error| Refusal::Error(error.to_string()))? else {
             return Err(Refusal::Forbidden);
@@ -107,8 +99,7 @@ async fn judge_and_connect(first: DaemonId, who: Who, daemon: &Arc<Daemon>, plac
         if !judge::daemons::over(&standing, Over::Relay, &reported) {
             return Err(Refusal::Forbidden);
         }
-        // A client's identity; a container has none.
-        (record, standing.identity.clone())
+        record
     };
     let picked = match place {
         Some(place) => {
@@ -117,7 +108,7 @@ async fn judge_and_connect(first: DaemonId, who: Who, daemon: &Arc<Daemon>, plac
         }
         None => daemons::pick(daemon, &record).await,
     };
-    picked.map(|picked| (picked, client)).map_err(|fail| Refusal::Error(fail.to_string()))
+    picked.map_err(|fail| Refusal::Error(fail.to_string()))
 }
 
 /// The one answer and the finish; or the finish alone, for a request

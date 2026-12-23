@@ -2,6 +2,8 @@
 
 use diverge_sdk::daemon::endpoints::agents::get::client::request;
 use diverge_sdk::daemon::endpoints::agents::get::server::response::Frame;
+use diverge_sdk::daemon::endpoints::agents::list::server::response::{Deleted, Item};
+use diverge_sdk::daemon::reference;
 use diverge_sdk::daemon::grant::agents::Over;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
@@ -10,7 +12,7 @@ use crate::daemon::Daemon;
 use crate::judge::{self, Standing, Who};
 use crate::logs;
 use crate::serve::reply;
-use crate::store::agents;
+use crate::store::{agents, agents_external};
 
 /// Answer the get and finish the scope.
 pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon: &Daemon) {
@@ -34,13 +36,26 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
         return Ok(Frame::Forbidden);
     }
     let Some(agent) = agents::by_reference(&mut conn, &frame.agent, false).await? else {
-        return Ok(Frame::NotFound);
+        // An agent deleted that is still held on another daemon is an
+        // item of its own, named by its template and its index.
+        let reference::Agent::TemplateIndex { template, index } = &frame.agent else {
+            return Ok(Frame::NotFound);
+        };
+        let external = agents_external::of_agent(&mut conn, template, *index).await?;
+        if external.is_empty() {
+            return Ok(Frame::NotFound);
+        }
+        if !judge::agents::over_deleted(&standing, Over::Get, template, *index) {
+            return Ok(Frame::Forbidden);
+        }
+        return Ok(Frame::Found(Item::Deleted(Deleted { template: template.clone(), index: *index, external: external.iter().map(agents_external::Record::report).collect() })));
     };
+    let external = agents_external::of_agent(&mut conn, &agent.template, agent.index).await?;
     let state = state(daemon, agent.id).await;
     if !judge::agents::over(&standing, Over::Get, &agent, state) {
         return Ok(Frame::Forbidden);
     }
     drop(conn);
     let logs_index = logs::count(&daemon.logs, agent.id).await?;
-    Ok(Frame::Found(agent.report(state.active, state.deployed, logs_index)))
+    Ok(Frame::Found(Item::Agent(agent.report(state.active, state.deployed, logs_index, external.iter().map(agents_external::Record::report).collect()))))
 }

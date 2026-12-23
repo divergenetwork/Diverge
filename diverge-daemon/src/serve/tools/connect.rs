@@ -4,7 +4,6 @@
 use std::sync::Arc;
 
 use diverge_sdk::daemon::creator::Creator;
-use diverge_sdk::daemon::endpoints::agents::message::client::request::Account;
 use diverge_sdk::daemon::endpoints::tools::connect::client::channel_request;
 use diverge_sdk::daemon::endpoints::tools::connect::client::request;
 use diverge_sdk::daemon::endpoints::tools::connect::server::channel_response::hold;
@@ -29,7 +28,7 @@ use crate::containers::lifecycle::{Answer, Ask, End};
 use crate::containers::{self, AskError, Guard, StartError, ToolKey, ToolRun, tool_log};
 use crate::daemon::Daemon;
 use crate::judge::{self, Standing, Who};
-use crate::serve::{files, reply};
+use crate::serve::reply;
 use crate::store;
 
 /// Answer the connect, serve its channels until the client
@@ -88,14 +87,22 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 ///    another connect keeps: a template with no such tool is
 ///    `NotFound`, one whose tools are each one agent's own among
 ///    them.
-/// 1a. **The agent it is held for.** A connect whose request states
-///    an `agent` is an account's, held for that agent of the
-///    account's: the caller every exchange is stamped with carries
-///    it, as the account's word, and from its `Connected` to its end
-///    the scope is the one the tool's messages to that account's
-///    agent are put on — see [`Attended`](containers::Attended). A
-///    container's connect that states one is the `Error`: its
-///    caller is this daemon's own word, whole.
+/// 1b. **Only a client.** An account, or an administrator. An agent's
+///    container and a tool's are `Forbidden`.
+/// 1c. **For an attached agent.** The request's `agent` is one the
+///    caller holds — see
+///    [`accounts agents`](diverge_sdk::daemon::endpoints::accounts::agents)
+///    — with this tool attached, checked under the template's lock
+///    that a detach and a delete take too. Any other is `NotAttached`.
+/// 1d. **The agent it is for.** The caller every exchange is stamped
+///    with carries the agent, and from its `Connected` to its end the
+///    scope is the one the tool's messages to that account's agent are
+///    put on — see [`Attended`](containers::Attended) — and each hold
+///    asked for on it is counted there while it holds.
+/// 1e. **Ended from outside.** A detach of the tool from that agent, a
+///    delete of the agent or its lease running out ends the scope, as
+///    a disconnect does: every exchange and hold on it ends, and a
+///    message in flight over it is its sender's error.
 /// 2. **Counted before it is started.** The scope is counted on the
 ///    tool under its template's lock, with the tool's row read again
 ///    there: from then the tool is had, by this scope, and a removal
@@ -110,12 +117,17 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 ///
 /// Every exchange is put to the tool stamped with the caller as this
 /// daemon authorized the connection — an account by the identity its
-/// handshake established, an agent's container or a tool's by what
-/// its run attests, and nothing the client said of itself, in place
-/// of anything the client stamped — and answered by the tool's server
+/// handshake established and the agent it holds that the connect is
+/// for, and nothing the client said of itself, in place of anything
+/// the client stamped — and answered by the tool's server
 /// on a task of its own, each answer attested as this daemon's own
 /// tool, in place of anything the tool's server put.
 async fn serve(scope: &Arc<ScopeHandle>, frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<(), store::Error> {
+    // Rule 1b: only a client connects.
+    if matches!(who, Who::Container(_)) {
+        reply::reply(scope, &Frame::Forbidden).await;
+        return Ok(());
+    }
     let mut conn = daemon.store.acquire().await?;
     let Some(standing) = Standing::of(&mut conn, who.clone()).await? else {
         reply::reply(scope, &Frame::Forbidden).await;
@@ -139,28 +151,16 @@ async fn serve(scope: &Arc<ScopeHandle>, frame: request::Frame, who: Who, daemon
         return Ok(());
     }
     scope.allowed().await;
-    // Whoever asks is attested as what it is — an account, an agent's
-    // container or a tool's: see [`files::caller`]. A client's and a
-    // tool's carry a scope id minted fresh, so one connect scope is
-    // one MCP session in each run of the tool it is served by; an
-    // agent's is the agent's own caller, and so its own session with
-    // the tool.
-    let caller = match files::caller(daemon, &who, &standing).await {
-        Ok(caller) => caller,
-        Err(error) => {
-            reply::reply(scope, &Frame::Error(reply::failure(&error))).await;
-            return Ok(());
-        }
+    // The client is attested by the identity its handshake
+    // established, with a scope id minted fresh, so one connect scope
+    // is one MCP session in each run of the tool it is served by, and
+    // the agent the connect is for: see [`files::caller`].
+    let Some(identity) = standing.identity.clone() else {
+        reply::reply(scope, &Frame::Forbidden).await;
+        return Ok(());
     };
-    // Rule 1a.
-    let caller = Arc::new(match (caller, frame.agent) {
-        (caller, None) => caller,
-        (Caller::Client { identity, via, scope, .. }, Some(agent)) => Caller::Client { identity, via, scope, agent: Some(agent) },
-        (_, Some(_)) => {
-            reply::reply(scope, &Frame::Error(reply::failure(&"only an account's connect states the agent it is held for"))).await;
-            return Ok(());
-        }
-    });
+    let agent = frame.agent;
+    let caller = Arc::new(Caller::Client { identity: identity.clone(), scope: uuid::Uuid::new_v4().to_string(), agent: Some(agent.clone()) });
     let template = tool.template.clone();
     // Rule 2.
     let counted = {
@@ -168,6 +168,11 @@ async fn serve(scope: &Arc<ScopeHandle>, frame: request::Frame, who: Who, daemon
         store::tools::lock(&mut tx, &template).await?;
         if store::tools::by_id(&mut tx, tool.id, false).await?.is_none() {
             reply::reply(scope, &Frame::NotFound).await;
+            return Ok(());
+        }
+        // Rule 1c: under the lock a detach and a delete take too.
+        if !store::accounts_agents::attached(&mut tx, &identity, &agent, tool.id).await? {
+            reply::reply(scope, &Frame::NotAttached).await;
             return Ok(());
         }
         let counted = daemon.live.connect_tool(tool.id).await;
@@ -199,15 +204,23 @@ async fn serve(scope: &Arc<ScopeHandle>, frame: request::Frame, who: Who, daemon
     .await;
     // The scope's rule 1: nothing of that run is kept.
     drop(run);
-    // Rule 1a: from its `Connected` on. The tool's holds are there
+    // Rule 1d: from its `Connected` on. The tool's holds are there
     // while the scope is counted in them.
-    if let Caller::Client { identity, via, scope: id, agent: Some(agent) } = &*caller {
-        let account = Account { identity: identity.clone(), via: via.clone() };
-        daemon.live.holds(tool.id).await.attended.attend(&account, agent.clone(), id.clone(), scope).await;
-    }
+    let id = match &*caller {
+        Caller::Client { scope: id, .. } => id.clone(),
+        _ => String::new(),
+    };
+    let attendance = daemon.live.holds(tool.id).await.attended.attend(&identity, &agent, id, scope).await;
+    let mut end = attendance.end;
     let mut tasks = JoinSet::new();
     loop {
         tokio::select! {
+            // Rule 1e: a detach, a delete or a lease run out ends it.
+            changed = end.changed() => {
+                if changed.is_err() || *end.borrow() {
+                    break;
+                }
+            }
             request = scope.recv_channel_request() => {
                 let Some(bytes) = request else {
                     break;
@@ -218,7 +231,7 @@ async fn serve(scope: &Arc<ScopeHandle>, frame: request::Frame, who: Who, daemon
                 match channel_request::Frame::decode(payload) {
                     Ok(channel_request::Frame::Disconnect) => break,
                     Ok(ask) => {
-                        tasks.spawn(answer(Arc::clone(daemon), Arc::clone(scope), tool.id, Arc::clone(&caller), Arc::clone(&sender), channel, ask));
+                        tasks.spawn(answer(Arc::clone(daemon), Arc::clone(scope), tool.id, Arc::clone(&caller), Arc::clone(&sender), Arc::clone(&attendance.holds), channel, ask));
                     }
                     Err(_) => scope.send_channel_response_finish(channel).await,
                 }
@@ -309,9 +322,8 @@ impl Drop for Scoped {
 /// 5. **The tool's holds forgotten** where they hold nothing more.
 async fn closed(daemon: Arc<Daemon>, tool: ToolKey, caller: Arc<Caller>, template: String, counted: Guard) {
     // Rule 1.
-    if let Caller::Client { identity, via, scope: id, agent: Some(agent) } = &*caller {
-        let account = Account { identity: identity.clone(), via: via.clone() };
-        daemon.live.holds(tool).await.attended.leave(&account, agent, id).await;
+    if let Caller::Client { identity, scope: id, agent: Some(agent) } = &*caller {
+        daemon.live.holds(tool).await.attended.leave(identity, agent, id).await;
     }
     // Rule 2.
     if !matches!(*caller, Caller::Agent(_))
@@ -408,9 +420,11 @@ impl Drop for Held {
 /// 5. **The finish is sent however it ends.** One sent for a channel
 ///    the client cancelled sends nothing, and is what lets the
 ///    channel's room go.
-async fn held(daemon: &Arc<Daemon>, scope: &ScopeHandle, tool: ToolKey, channel: u32) {
-    // Rule 1.
+async fn held(daemon: &Arc<Daemon>, scope: &ScopeHandle, tool: ToolKey, holds: &Arc<containers::Inflight>, channel: u32) {
+    // Rule 1, counted on the connect's own entry too, so a detach or a
+    // delete of its agent is refused while it holds.
     let held = Held::take(daemon, tool).await;
+    let _holding = holds.enter();
     // Rules 2 and 3.
     let started = tokio::select! {
         started = containers::use_tool(daemon, tool, Cause::Connect) => Some(started),
@@ -512,11 +526,11 @@ async fn put(daemon: &Arc<Daemon>, tool: ToolKey, caller: &Caller) -> Result<(Ar
 /// and a read are on the graph, each one event from `sender` — the
 /// account the connect is served for, as a client — to the tool,
 /// however the tool answers; a listing is not.
-async fn answer(daemon: Arc<Daemon>, scope: Arc<ScopeHandle>, tool: ToolKey, caller: Arc<Caller>, sender: Arc<Creator>, channel: u32, ask: channel_request::Frame) {
+async fn answer(daemon: Arc<Daemon>, scope: Arc<ScopeHandle>, tool: ToolKey, caller: Arc<Caller>, sender: Arc<Creator>, holds: Arc<containers::Inflight>, channel: u32, ask: channel_request::Frame) {
     match ask {
         // None reaches here: the wire acts on each where it arrives.
         channel_request::Frame::Disconnect | channel_request::Frame::McpNotificationsCancel(_) | channel_request::Frame::HoldCancel(_) => {}
-        channel_request::Frame::Hold => held(&daemon, &scope, tool, channel).await,
+        channel_request::Frame::Hold => held(&daemon, &scope, tool, &holds, channel).await,
         channel_request::Frame::McpNotifications(_) => notifications(&daemon, &scope, tool, &caller, channel).await,
         channel_request::Frame::McpListTools(request) => {
             let frame = match put(&daemon, tool, &caller).await {

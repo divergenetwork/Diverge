@@ -66,7 +66,7 @@ pub async fn entries(daemon: &Daemon, standing: &Standing, action: Over, filter:
         .filter(|identity| !rows.iter().any(|row| &row.identity == *identity))
         .map(|identity| (identity, tags.remove(identity).unwrap_or_default(), connected.contains(identity)))
         .filter(|(identity, tags, connected)| judge::accounts::over_admin(standing, action, identity, tags, *connected))
-        .filter(|(identity, tags, connected)| filter.is_none_or(|filter| filter::accounts::test_admin(filter, identity, tags, *connected)))
+        .filter(|(identity, tags, connected)| filter.is_none_or(|filter| filter::accounts::test_admin(filter, identity, tags, *connected, standing.identity.as_ref())))
         .collect::<Vec<_>>();
     let mut entries = Vec::new();
     for (identity, tags, connected) in admitted {

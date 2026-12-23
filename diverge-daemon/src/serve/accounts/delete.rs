@@ -1,5 +1,7 @@
 //! Deleting an account.
 
+use std::sync::Arc;
+
 use diverge_sdk::daemon::endpoints::accounts::delete::client::request;
 use diverge_sdk::daemon::endpoints::accounts::delete::server::response::Frame;
 use diverge_sdk::daemon::grant::accounts::Over;
@@ -10,10 +12,11 @@ use crate::logs;
 use crate::daemon::{Connected, Daemon, Kind};
 use crate::judge::{self, Standing, Who};
 use crate::serve::reply;
-use crate::store::{self, accounts};
+use crate::containers;
+use crate::store::{self, accounts, accounts_agents};
 
 /// Answer the delete and finish the scope.
-pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon: &Daemon) {
+pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon: &Arc<Daemon>) {
     let answer = match serve(frame, who, daemon).await {
         Ok(answer) => answer,
         Err(error) => Frame::Error(reply::failure(&error)),
@@ -24,9 +27,11 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, daemon:
 
 /// `Forbidden` with no `delete` grant at all; `NotFound`; `Forbidden`
 /// for an account the grants do not reach; else the account gone, its
-/// holdings of roles with it, what it created keeping its creator, and
-/// every connection a client had as it closed.
-async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame, store::Error> {
+/// holdings of roles with it, the agents it holds with it — every
+/// connect for them ended and their tools looked at — what it created
+/// keeping its creator, and every connection a client had as it
+/// closed.
+async fn serve(frame: request::Frame, who: Who, daemon: &Arc<Daemon>) -> Result<Frame, store::Error> {
     let mut tx = daemon.store.begin().await?;
     let Some(standing) = Standing::of(&mut tx, who).await? else {
         return Ok(Frame::Forbidden);
@@ -51,8 +56,27 @@ async fn serve(frame: request::Frame, who: Who, daemon: &Daemon) -> Result<Frame
     if !judge::accounts::over(&standing, Over::Delete, &account, connected) {
         return Ok(Frame::Forbidden);
     }
+    // The agents it holds, under the lock of every one of their tools'
+    // templates.
+    let held = accounts_agents::of_holder(&mut tx, &account.identity).await?;
+    let mut templates: Vec<String> = held.iter().flat_map(|one| one.tools.iter().map(|(_, template)| template.clone())).collect();
+    templates.sort();
+    templates.dedup();
+    store::tools::lock_all(&mut tx, &templates).await?;
+    for one in &held {
+        accounts_agents::delete(&mut tx, one.id).await?;
+    }
     accounts::delete(&mut tx, account.id).await?;
     tx.commit().await?;
+    for one in &held {
+        let tools: Vec<_> = one.tools.iter().map(|(tool, _)| *tool).collect();
+        crate::serve::accounts::agents::end(daemon, &one.holder, &one.agent, &tools).await;
+    }
+    if !held.is_empty() {
+        containers::reap_now(daemon, &templates).await;
+        daemon.live.changed(Kind::AccountsAgents);
+        daemon.live.changed(Kind::Tools);
+    }
     daemon.live.disconnect(&Connected::Account(account.id)).await;
     // Its command log goes with it; a log that cannot be removed is
     // left where it lies, the account gone either way.

@@ -12,7 +12,7 @@
 use std::sync::Arc;
 
 use diverge_sdk::daemon::creator::Creator;
-use diverge_sdk::daemon::endpoints::agents::message::client::request::{self, Addressee};
+use diverge_sdk::daemon::endpoints::agents::message::client::request::{self, Addressee, Recipient};
 use diverge_sdk::daemon::endpoints::agents::message::server::response::Frame;
 use diverge_sdk::daemon::grant::agents::Over;
 use diverge_sdk::daemon::reference;
@@ -64,8 +64,12 @@ pub async fn arrive(daemon: &Arc<Daemon>, who: &Who, payload: &[u8]) -> Option<A
     if let Some(account) = addressee.account {
         return forward::arrive(daemon, who, account, &addressee.agent).await;
     }
-    // Rule 3.
-    Some(daemon.live.arrivals.unresolved(Written::of(&addressee.agent)).await)
+    // Rule 3. An agent named by the four members of an account's is
+    // the request's error, and given no place.
+    match &addressee.agent {
+        Recipient::Here(agent) => Some(daemon.live.arrivals.unresolved(Written::of(agent)).await),
+        Recipient::Held(_) => None,
+    }
 }
 
 /// Serve the request and finish the scope. `arrival` is the request's
@@ -114,7 +118,12 @@ async fn serve(scope: &ScopeHandle, mut frame: request::Frame, arrival: Option<A
     let Some(mut arrival) = arrival else {
         return reply::reply(scope, &Frame::Error(reply::failure(&"the message could not be given its place in the agent's order"))).await;
     };
-    let (agent, sender, document) = match judged(scope, &frame.agent, who, daemon, &mut arrival).await {
+    let Recipient::Here(named) = &frame.agent else {
+        arrival.leave().await;
+        return reply::reply(scope, &Frame::Error(reply::failure(&"an agent of this daemon's is named by its name, or by its template and its index; the four members name an account's agent, beside `account`"))).await;
+    };
+    let named = named.clone();
+    let (agent, sender, document) = match judged(scope, &named, who, daemon, &mut arrival).await {
         Ok(judged) => judged,
         Err(refused) => {
             // Rule 4.

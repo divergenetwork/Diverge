@@ -7,7 +7,6 @@ use std::sync::Arc;
 
 use diverge_sdk::identities::{Identities, Own};
 use diverge_sdk::shared::Identity;
-use diverge_sdk::shared::via::Via;
 use diverge_sdk::wire::handshake::{Authenticator, Judged, Peer, Presented};
 use futures_util::future::BoxFuture;
 use super::Who;
@@ -152,9 +151,9 @@ impl DaemonAuthenticator {
     pub async fn account(&self, identity: &Identity) -> Result<Option<Admitted>, store::Error> {
         let mut conn = self.store.acquire().await?;
         if let Some(account) = accounts::by_identity(&mut conn, identity, false).await? {
-            return Ok(Some(Admitted::Client(Who::Account(account.id, Via::default()))));
+            return Ok(Some(Admitted::Client(Who::Account(account.id))));
         }
-        Ok(self.admins.contains(identity).then(|| Admitted::Client(Who::Admin(identity.clone(), Via::default()))))
+        Ok(self.admins.contains(identity).then(|| Admitted::Client(Who::Admin(identity.clone()))))
     }
 
     /// The identity this daemon is, if its configuration names one:
