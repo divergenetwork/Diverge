@@ -1,5 +1,5 @@
 ---
-summary: 'What a provider implements at revision 1.0.10: the Diverge Provider Protocol, which its server speaks with a caller, and the external interface of the container proxy, which its server speaks with the proxy inside every container it runs.'
+summary: 'What a provider implements at revision 1.1.0: the Diverge Provider Protocol, which its server speaks with a caller, and the external interface of the container proxy, which its server speaks with the proxy inside every container it runs.'
 ---
 
 This part of the specification defines what a provider implements. A

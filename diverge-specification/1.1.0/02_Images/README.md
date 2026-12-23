@@ -1,5 +1,5 @@
 ---
-summary: 'What an image is at revision 1.0.10: the files an image holds, the HTTP server its program is, what the container proxy asks of that server, and what the program asks of the container proxy; an image conforms if, and only if, it satisfies every requirement of this part that applies to an image of its type.'
+summary: 'What an image is at revision 1.1.0: the files an image holds, the HTTP server its program is, what the container proxy asks of that server, and what the program asks of the container proxy; an image conforms if, and only if, it satisfies every requirement of this part that applies to an image of its type.'
 ---
 
 This part of the specification defines what an image is. It is the
