@@ -112,17 +112,22 @@ async fn serve(scope: &ScopeHandle, mut frame: request::Frame, arrival: Option<A
     if let Some(account) = frame.account.take() {
         return forward::serve(scope, frame, account, arrival, who, daemon).await;
     }
+    // An agent named by an account's four members, with no `account`,
+    // is the request's error, said before anything else: it was given
+    // no place, since it names no agent of this daemon's.
+    let Recipient::Here(named) = &frame.agent else {
+        if let Some(mut arrival) = arrival {
+            arrival.leave().await;
+        }
+        return reply::reply(scope, &Frame::Error(reply::failure(&"an agent of this daemon's is named by its name, or by its template and its index; the four members name an account's agent, beside `account`"))).await;
+    };
+    let named = named.clone();
     // A message is given its place as it is read: one that reaches
     // here with none was not read as one there, and is not admitted
     // out of order.
     let Some(mut arrival) = arrival else {
         return reply::reply(scope, &Frame::Error(reply::failure(&"the message could not be given its place in the agent's order"))).await;
     };
-    let Recipient::Here(named) = &frame.agent else {
-        arrival.leave().await;
-        return reply::reply(scope, &Frame::Error(reply::failure(&"an agent of this daemon's is named by its name, or by its template and its index; the four members name an account's agent, beside `account`"))).await;
-    };
-    let named = named.clone();
     let (agent, sender, document) = match judged(scope, &named, who, daemon, &mut arrival).await {
         Ok(judged) => judged,
         Err(refused) => {
