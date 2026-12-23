@@ -4,11 +4,8 @@ use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 use serde::{Deserialize, Serialize};
 use crate::shared::relay::Relay;
-use crate::shared::via::Via;
 
-use crate::daemon::reference;
-
-use super::{Account, Message};
+use super::{Account, Message, Recipient};
 
 /// Ask the daemon to ask an agent something.
 ///
@@ -20,16 +17,16 @@ use super::{Account, Message};
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Frame {
-    /// The agent: by its name, as its create gave it, or by its
-    /// template and its index, which name it once and for all. See
-    /// [`reference::Agent`]. With `account`, an agent of that
-    /// account's, by its template and its index there: a name is
-    /// refused.
-    pub agent: reference::Agent,
+    /// The agent: one of this daemon's, by its name, as its create
+    /// gave it, or by its template and its index, which name it once
+    /// and for all. With `account`, an agent that account holds here,
+    /// by its four members, as the caller attestation names it. See
+    /// [`Recipient`].
+    pub agent: Recipient,
     /// The account whose agent `agent` is: another daemon's agent,
     /// which that daemon holds a connect to the asking tool for, named
-    /// as the caller attestation names that client — its identity, and
-    /// its `via` where the connect came with one: see [`Account`].
+    /// as the caller attestation names that client — its identity:
+    /// see [`Account`].
     /// Only a tool's own container names one — see
     /// [an agent of another daemon's](crate::daemon::endpoints::agents::message#an-agent-of-another-daemons).
     /// Absent, the agent is this daemon's.
@@ -47,9 +44,6 @@ pub struct Frame {
     /// Served by another daemon: see [`Relay`]. Absent, served here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub relay: Option<Relay>,
-    /// Asked for others: see [`Via`]. Absent, the account asks for itself.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub via: Option<Via>,
 }
 
 /// This frame's tag among the scope-opening requests.

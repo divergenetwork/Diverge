@@ -7,7 +7,6 @@ use serde::{Deserialize, Deserializer, Serialize};
 use crate::daemon::agent_log::Identity;
 use crate::shared::containers::request::Reference;
 use crate::shared::relay::Relay;
-use crate::shared::via::Via;
 
 use super::{Credential, Part};
 
@@ -46,9 +45,6 @@ pub struct Frame {
     /// Served by another daemon: see [`Relay`]. Absent, served here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub relay: Option<Relay>,
-    /// Asked for others: see [`Via`]. Absent, the account asks for itself.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub via: Option<Via>,
 }
 
 /// One or more parts: a list that is empty does not parse.

@@ -82,6 +82,11 @@ pub enum Frame {
     /// No tool of the caller's is the one named; nothing changed. Tag
     /// `1`.
     NotFound,
+    /// The agent named is none the account holds with this tool
+    /// attached — see
+    /// [`accounts agents`](crate::daemon::endpoints::accounts::agents);
+    /// nothing changed. Tag `4`.
+    NotAttached,
     /// The account the request is served for holds no grant allowing
     /// it; nothing changed. Tag `2`.
     Forbidden,
@@ -105,6 +110,9 @@ const FORBIDDEN: u8 = 2;
 /// Tag for [`Frame::Error`].
 const ERROR: u8 = 3;
 
+/// Tag for [`Frame::NotAttached`].
+const NOT_ATTACHED: u8 = 4;
+
 /// A tag, and — for the error alone — that variant's own JSON.
 impl Encode for Frame {
     /// The ordinary JSON failure. The bare answers cannot fail.
@@ -124,6 +132,10 @@ impl Encode for Frame {
             }
             Frame::Forbidden => {
                 out.extend_from_slice(&[FORBIDDEN]);
+                Ok(())
+            }
+            Frame::NotAttached => {
+                out.extend_from_slice(&[NOT_ATTACHED]);
                 Ok(())
             }
             Frame::Error(error) => {
@@ -151,6 +163,7 @@ impl Decode<'_> for Frame {
                 .map_err(FrameError::Connected),
             NOT_FOUND => Ok(Frame::NotFound),
             FORBIDDEN => Ok(Frame::Forbidden),
+            NOT_ATTACHED => Ok(Frame::NotAttached),
             ERROR => Error::decode(rest).map(Frame::Error).map_err(FrameError::Error),
             tag => Err(FrameError::UnknownTag(tag)),
         }

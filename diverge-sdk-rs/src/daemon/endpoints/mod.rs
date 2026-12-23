@@ -212,8 +212,18 @@
 //! | `182` | [`tools::disk_usage`] |
 //! | `183` | unused |
 //! | `184` | unused |
+//! | `185` | [`accounts::agents::list`] |
+//! | `186` | [`accounts::agents::get`] |
+//! | `187` | [`accounts::agents::create`] |
+//! | `188` | [`accounts::agents::renew`] |
+//! | `189` | [`accounts::agents::delete`] |
+//! | `190` | [`accounts::agents::tag`] |
+//! | `191` | [`accounts::agents::untag`] |
+//! | `192` | [`accounts::agents::attach`] |
+//! | `193` | [`accounts::agents::detach`] |
+//! | `194` | [`agents::delete_external`] |
 //!
-//! One hundred and eighty-four, so far, the value `110` standing empty
+//! One hundred and ninety-four, so far, the value `110` standing empty
 //! where an image's document was once its own request, `91` where a
 //! tool template's tools were once deleted by a request of their
 //! own, `103` to `108` where a vault's keys were once kept, `123`

@@ -34,6 +34,7 @@
 pub mod connect;
 pub mod create;
 pub mod delete;
+pub mod delete_external;
 pub mod download;
 pub mod edit;
 pub mod exec;

@@ -8,7 +8,7 @@ use crate::wire::encode::{Encode, Writer};
 use crate::shared::error::Error;
 use crate::shared::listing::Change;
 
-use super::Agent;
+use super::Item;
 
 /// A list's answer: an agent added, changed or removed, the word that
 /// the list is whole, forbidden, or a failure.
@@ -29,7 +29,7 @@ use super::Agent;
 /// the finish. A payload leads with one byte saying which — `0` for
 /// `Added`, `1` for `Changed`, `2` for `Removed`, `3` for `Listed`,
 /// `4` for `Forbidden`, `5` for `Error` — and the rest is that
-/// variant's own JSON: one [`Agent`](super::Agent) for the first three,
+/// variant's own JSON: one [`Item`](super::Item) for the first three,
 /// the error for the last, nothing for the others.
 ///
 /// # A finish with nothing is an answer
@@ -64,13 +64,13 @@ use super::Agent;
 pub enum Frame {
     /// One agent that matches, as the daemon holds it, listed now and
     /// not before. Tag `0`.
-    Added(Agent),
+    Added(Item),
     /// One agent listed already, as it is now, differing from what was
     /// last sent. Tag `1`.
-    Changed(Agent),
+    Changed(Item),
     /// One agent listed already, matching no more: as it was last
     /// sent. Tag `2`.
-    Removed(Agent),
+    Removed(Item),
     /// Every agent that matched when the scope opened has been sent.
     /// Tag `3`.
     ///
@@ -166,7 +166,7 @@ impl Frame {
     /// [`Listing::push`](crate::shared::listing::Listing::push) — or
     /// the frame itself where it tells a listing nothing: forbidden, or a failure,
     /// the answers that end the scope.
-    pub fn change(self) -> Result<Change<Agent>, Frame> {
+    pub fn change(self) -> Result<Change<Item>, Frame> {
         match self {
             Frame::Added(item) => Ok(Change::Added(item)),
             Frame::Changed(item) => Ok(Change::Changed(item)),
@@ -179,8 +179,8 @@ impl Frame {
 
 /// Every change has a frame: what a server sends for what its
 /// listing tells.
-impl From<Change<Agent>> for Frame {
-    fn from(change: Change<Agent>) -> Frame {
+impl From<Change<Item>> for Frame {
+    fn from(change: Change<Item>) -> Frame {
         match change {
             Change::Added(item) => Frame::Added(item),
             Change::Changed(item) => Frame::Changed(item),

@@ -168,10 +168,10 @@ pub enum Frame {
     /// The agent's program accepted the request and its run kept
     /// nothing of it: sent to a request that watches, alone. Tag `7`.
     Dropped,
-    /// The request names an account's agent, and no daemon holds a
-    /// connect to the asking tool for that account's agent: none is
-    /// open, the one open is held for no agent, or it is held for
-    /// another. Nothing was sent to anyone. Alone, then the finish.
+    /// The request names an account's agent, and no connect to the
+    /// asking tool is open for that account's agent, or the daemon
+    /// that holds it serves no message on it. Nothing was sent to
+    /// anyone. Alone, then the finish.
     /// Tag `8`.
     NotConnected,
 }

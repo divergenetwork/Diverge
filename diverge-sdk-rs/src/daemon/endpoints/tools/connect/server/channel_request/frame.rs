@@ -5,7 +5,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::daemon::endpoints::agents::message::client::request;
-use crate::shared::mcp::attestation::ConnectedAgent;
+use crate::shared::mcp::attestation::AccountAgent;
 use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 
@@ -54,7 +54,7 @@ pub struct Message {
     /// The message, among everything this connect carries: rule 4.
     pub id: String,
     /// Whom it is for: rule 2.
-    pub agent: ConnectedAgent,
+    pub agent: AccountAgent,
     /// What is asked: its `type`, and that kind's members.
     #[serde(flatten)]
     pub message: request::Message,

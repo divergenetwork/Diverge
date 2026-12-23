@@ -4,7 +4,6 @@ use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 use serde::{Deserialize, Serialize};
 use crate::shared::relay::Relay;
-use crate::shared::via::Via;
 
 use crate::daemon::endpoints::accounts::Reference;
 /// Ask the daemon to put tags on an account: see [`Reference`]. A tag
@@ -20,9 +19,6 @@ pub struct Frame {
     /// Served by another daemon: see [`Relay`]. Absent, served here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub relay: Option<Relay>,
-    /// Asked for others: see [`Via`]. Absent, the account asks for itself.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub via: Option<Via>,
 }
 
 /// This frame's tag among the scope-opening requests.

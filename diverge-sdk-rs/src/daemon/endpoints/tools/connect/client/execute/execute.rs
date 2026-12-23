@@ -18,11 +18,11 @@ use crate::wire::frame;
 /// server's name — else why it is not.
 ///
 /// What the daemon asks on the connect is answered here, on a task
-/// of its own, as a connect held for no agent answers it: every
+/// of its own, as a caller that serves no message answers it: every
 /// message `NotConnected`, every cancel nothing. So a connect made
 /// by hand takes no message, and the daemon's asks never go
-/// untaken. A caller that holds the connect for an agent uses
-/// [`execute_attended`].
+/// untaken. A caller that delivers the messages to the agent the
+/// connect is for uses [`execute_attended`].
 pub async fn execute(handle: &Handle, request: &request::Frame) -> Result<ExecuteHandle, ExecuteError> {
     let (tool, asks) = execute_attended(handle, request).await?;
     tokio::spawn(refuse(asks));
@@ -49,6 +49,7 @@ pub async fn execute_attended(handle: &Handle, request: &request::Frame) -> Resu
         response::Frame::Connected { image, template, name } => (image, template, name),
         response::Frame::NotFound => return Err(ExecuteError::NotFound),
         response::Frame::Forbidden => return Err(ExecuteError::Forbidden),
+        response::Frame::NotAttached => return Err(ExecuteError::NotAttached),
         response::Frame::Error(error) => return Err(ExecuteError::Daemon(error)),
     };
     let asks = Asks::new(scope.request_receiver, handle.clone(), scope.scope);
@@ -58,9 +59,10 @@ pub async fn execute_attended(handle: &Handle, request: &request::Frame) -> Resu
 /// A connect that did not connect.
 ///
 /// Seven of these are this end's view of something going wrong. The
-/// last three are the daemon saying so itself, and they are the only
+/// last four are the daemon saying so itself, and they are the only
 /// ones that mean the exchange worked: no tool is the one named, the
-/// account is not allowed, or the daemon could not serve the tool.
+/// agent named does not have it attached, the account is not allowed,
+/// or the daemon could not serve the tool.
 #[derive(Debug)]
 pub enum ExecuteError {
     /// The request never went out.
@@ -80,6 +82,9 @@ pub enum ExecuteError {
     Response(response::FrameError),
     /// No tool of the caller's is the one named.
     NotFound,
+    /// The agent named is none the account holds with the tool
+    /// attached.
+    NotAttached,
     /// The account the request is served for holds no grant allowing
     /// it.
     Forbidden,
@@ -99,6 +104,7 @@ impl fmt::Display for ExecuteError {
             ExecuteError::Misrouted => f.write_str("a frame arrived that does not belong on the main stream"),
             ExecuteError::Response(error) => write!(f, "tools connect answer did not parse: {error}"),
             ExecuteError::NotFound => f.write_str("no tool is the one named"),
+            ExecuteError::NotAttached => f.write_str("the agent named does not have the tool attached"),
             ExecuteError::Forbidden => f.write_str("the account is not allowed to connect to the tool"),
             ExecuteError::Daemon(_) => f.write_str("the daemon could not serve the tool"),
         }
@@ -119,6 +125,7 @@ impl std::error::Error for ExecuteError {
             | ExecuteError::Unanswered
             | ExecuteError::Misrouted
             | ExecuteError::NotFound
+            | ExecuteError::NotAttached
             | ExecuteError::Forbidden
             | ExecuteError::Daemon(_) => None,
         }

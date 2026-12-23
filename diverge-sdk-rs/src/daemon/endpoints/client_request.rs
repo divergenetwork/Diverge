@@ -91,6 +91,26 @@ pub enum ClientRequest<'a> {
     AccountsTag(accounts::tag::client::request::Frame),
     /// Tag `51`. Take tags off an account.
     AccountsUntag(accounts::untag::client::request::Frame),
+    /// Tag `185`. List the agents accounts hold, narrowed, and keep the list.
+    AccountsAgentsList(accounts::agents::list::client::request::Frame),
+    /// Tag `186`. Get one agent an account holds.
+    AccountsAgentsGet(accounts::agents::get::client::request::Frame),
+    /// Tag `187`. Hold an agent for an account, or renew it.
+    AccountsAgentsCreate(accounts::agents::create::client::request::Frame),
+    /// Tag `188`. Renew an agent an account holds.
+    AccountsAgentsRenew(accounts::agents::renew::client::request::Frame),
+    /// Tag `189`. Delete an agent an account holds.
+    AccountsAgentsDelete(accounts::agents::delete::client::request::Frame),
+    /// Tag `190`. Put tags on an agent an account holds.
+    AccountsAgentsTag(accounts::agents::tag::client::request::Frame),
+    /// Tag `191`. Take tags off an agent an account holds.
+    AccountsAgentsUntag(accounts::agents::untag::client::request::Frame),
+    /// Tag `192`. Attach a tool to an agent an account holds.
+    AccountsAgentsAttach(accounts::agents::attach::client::request::Frame),
+    /// Tag `193`. Detach a tool from an agent an account holds.
+    AccountsAgentsDetach(accounts::agents::detach::client::request::Frame),
+    /// Tag `194`. Delete a record of an agent held on another daemon.
+    AgentsDeleteExternal(agents::delete_external::client::request::Frame),
     /// Tag `52`. Create a role.
     RolesCreate(roles::create::client::request::Frame),
     /// Tag `53`. Get one role.
@@ -315,6 +335,16 @@ impl Encode for ClientRequest<'_> {
             ClientRequest::AccountsEdit(frame) => frame.encode(out),
             ClientRequest::AccountsTag(frame) => frame.encode(out),
             ClientRequest::AccountsUntag(frame) => frame.encode(out),
+            ClientRequest::AccountsAgentsList(frame) => frame.encode(out),
+            ClientRequest::AccountsAgentsGet(frame) => frame.encode(out),
+            ClientRequest::AccountsAgentsCreate(frame) => frame.encode(out),
+            ClientRequest::AccountsAgentsRenew(frame) => frame.encode(out),
+            ClientRequest::AccountsAgentsDelete(frame) => frame.encode(out),
+            ClientRequest::AccountsAgentsTag(frame) => frame.encode(out),
+            ClientRequest::AccountsAgentsUntag(frame) => frame.encode(out),
+            ClientRequest::AccountsAgentsAttach(frame) => frame.encode(out),
+            ClientRequest::AccountsAgentsDetach(frame) => frame.encode(out),
+            ClientRequest::AgentsDeleteExternal(frame) => frame.encode(out),
             ClientRequest::RolesCreate(frame) => frame.encode(out),
             ClientRequest::RolesGet(frame) => frame.encode(out),
             ClientRequest::RolesList(frame) => frame.encode(out),
@@ -516,6 +546,36 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
                 .ok(),
             51 => accounts::untag::client::request::Frame::decode(bytes)
                 .map(ClientRequest::AccountsUntag)
+                .ok(),
+            185 => accounts::agents::list::client::request::Frame::decode(bytes)
+                .map(ClientRequest::AccountsAgentsList)
+                .ok(),
+            186 => accounts::agents::get::client::request::Frame::decode(bytes)
+                .map(ClientRequest::AccountsAgentsGet)
+                .ok(),
+            187 => accounts::agents::create::client::request::Frame::decode(bytes)
+                .map(ClientRequest::AccountsAgentsCreate)
+                .ok(),
+            188 => accounts::agents::renew::client::request::Frame::decode(bytes)
+                .map(ClientRequest::AccountsAgentsRenew)
+                .ok(),
+            189 => accounts::agents::delete::client::request::Frame::decode(bytes)
+                .map(ClientRequest::AccountsAgentsDelete)
+                .ok(),
+            190 => accounts::agents::tag::client::request::Frame::decode(bytes)
+                .map(ClientRequest::AccountsAgentsTag)
+                .ok(),
+            191 => accounts::agents::untag::client::request::Frame::decode(bytes)
+                .map(ClientRequest::AccountsAgentsUntag)
+                .ok(),
+            192 => accounts::agents::attach::client::request::Frame::decode(bytes)
+                .map(ClientRequest::AccountsAgentsAttach)
+                .ok(),
+            193 => accounts::agents::detach::client::request::Frame::decode(bytes)
+                .map(ClientRequest::AccountsAgentsDetach)
+                .ok(),
+            194 => agents::delete_external::client::request::Frame::decode(bytes)
+                .map(ClientRequest::AgentsDeleteExternal)
                 .ok(),
             52 => roles::create::client::request::Frame::decode(bytes)
                 .map(ClientRequest::RolesCreate)
@@ -812,6 +872,16 @@ impl fmt::Display for ClientRequest<'_> {
             ClientRequest::AccountsEdit(_) => f.write_str("accounts edit"),
             ClientRequest::AccountsTag(_) => f.write_str("accounts tag"),
             ClientRequest::AccountsUntag(_) => f.write_str("accounts untag"),
+            ClientRequest::AccountsAgentsList(_) => f.write_str("accounts agents list"),
+            ClientRequest::AccountsAgentsGet(_) => f.write_str("accounts agents get"),
+            ClientRequest::AccountsAgentsCreate(_) => f.write_str("accounts agents create"),
+            ClientRequest::AccountsAgentsRenew(_) => f.write_str("accounts agents renew"),
+            ClientRequest::AccountsAgentsDelete(_) => f.write_str("accounts agents delete"),
+            ClientRequest::AccountsAgentsTag(_) => f.write_str("accounts agents tag"),
+            ClientRequest::AccountsAgentsUntag(_) => f.write_str("accounts agents untag"),
+            ClientRequest::AccountsAgentsAttach(_) => f.write_str("accounts agents attach"),
+            ClientRequest::AccountsAgentsDetach(_) => f.write_str("accounts agents detach"),
+            ClientRequest::AgentsDeleteExternal(_) => f.write_str("agents delete_external"),
             ClientRequest::RolesCreate(_) => f.write_str("roles create"),
             ClientRequest::RolesGet(_) => f.write_str("roles get"),
             ClientRequest::RolesList(_) => f.write_str("roles list"),
@@ -940,6 +1010,16 @@ pub fn tag(path: &str) -> Option<u8> {
         "accounts/edit" => Some(49),
         "accounts/tag" => Some(50),
         "accounts/untag" => Some(51),
+        "accounts/agents/list" => Some(185),
+        "accounts/agents/get" => Some(186),
+        "accounts/agents/create" => Some(187),
+        "accounts/agents/renew" => Some(188),
+        "accounts/agents/delete" => Some(189),
+        "accounts/agents/tag" => Some(190),
+        "accounts/agents/untag" => Some(191),
+        "accounts/agents/attach" => Some(192),
+        "accounts/agents/detach" => Some(193),
+        "agents/delete_external" => Some(194),
         "roles/create" => Some(52),
         "roles/get" => Some(53),
         "roles/list" => Some(54),
@@ -1065,6 +1145,16 @@ impl ClientRequest<'_> {
             ClientRequest::AccountsEdit(_) => "accounts/edit",
             ClientRequest::AccountsTag(_) => "accounts/tag",
             ClientRequest::AccountsUntag(_) => "accounts/untag",
+            ClientRequest::AccountsAgentsList(_) => "accounts/agents/list",
+            ClientRequest::AccountsAgentsGet(_) => "accounts/agents/get",
+            ClientRequest::AccountsAgentsCreate(_) => "accounts/agents/create",
+            ClientRequest::AccountsAgentsRenew(_) => "accounts/agents/renew",
+            ClientRequest::AccountsAgentsDelete(_) => "accounts/agents/delete",
+            ClientRequest::AccountsAgentsTag(_) => "accounts/agents/tag",
+            ClientRequest::AccountsAgentsUntag(_) => "accounts/agents/untag",
+            ClientRequest::AccountsAgentsAttach(_) => "accounts/agents/attach",
+            ClientRequest::AccountsAgentsDetach(_) => "accounts/agents/detach",
+            ClientRequest::AgentsDeleteExternal(_) => "agents/delete_external",
             ClientRequest::RolesCreate(_) => "roles/create",
             ClientRequest::RolesGet(_) => "roles/get",
             ClientRequest::RolesList(_) => "roles/list",
@@ -1181,6 +1271,7 @@ pub fn cancels(payload: &[u8]) -> crate::wire::cancel::Cancels {
         27 => tools::templates::list::client::channel_request::CANCELS,
         33 => providers::list::client::channel_request::CANCELS,
         47 => accounts::list::client::channel_request::CANCELS,
+        185 => accounts::agents::list::client::channel_request::CANCELS,
         54 => roles::list::client::channel_request::CANCELS,
         59 => agents::download::client::channel_request::CANCELS,
         60 => agents::upload::client::channel_request::CANCELS,

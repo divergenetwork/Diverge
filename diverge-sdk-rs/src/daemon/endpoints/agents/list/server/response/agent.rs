@@ -10,6 +10,7 @@ use crate::daemon::creator::Creator;
 use crate::daemon::endpoints::agents::edit::client::request::Listing;
 use crate::daemon::agent_log::Provider;
 use crate::shared::permission::Grant;
+use crate::daemon::endpoints::daemons::DaemonId;
 
 /// One agent of the caller's: what the daemon knows of it without
 /// reading its log.
@@ -103,14 +104,97 @@ pub struct Agent {
     /// off. Absent when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tags: Vec<String>,
+    /// Where it is held on other daemons: one [`External`] for each
+    /// daemon and route it lists a tool of, or still owes a delete.
+    /// Absent when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub external: Vec<External>,
+}
+
+/// An agent deleted here that is still held on another daemon: what is
+/// left of it until each of its [`External`] records is done with.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(schemars::JsonSchema)]
+pub struct Deleted {
+    /// The template it was made from, by id.
+    pub template: String,
+    /// Its number among the agents made from that template.
+    pub index: u64,
+    /// Where it is still held, each owing a delete. Never empty: an
+    /// item with none left is removed.
+    pub external: Vec<External>,
+}
+
+/// This daemon's record of an agent held on another daemon, by this
+/// daemon's account there, as one of that account's
+/// [`accounts agents`](crate::daemon::endpoints::accounts::agents).
+/// The daemon keeps it in step with the agent: held, with exactly the
+/// tools of that daemon and route the agent lists, while it lists any,
+/// and deleted once it lists none. The rules:
+///
+/// 1. **In step, or pending.** `pending` is whether the other daemon
+///    is still to be brought in step: a sync that failed, which the
+///    daemon tries again, waiting 5 seconds after the first failure and
+///    twice as long after each that follows, to 5 minutes; and at
+///    every start of the agent and of the daemon.
+/// 2. **Renewed.** A record in step is renewed at the daemon's start
+///    and every 24 hours after. One whose lease ends before it is
+///    renewed is dropped here as it is there; the next sync makes it
+///    again where the agent still lists a tool of that daemon.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(schemars::JsonSchema)]
+pub struct External {
+    /// The daemon record the agent is held through.
+    pub daemon: DaemonId,
+    /// The route beyond it, as the agent's tool entries name it. Absent
+    /// when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub route: Vec<DaemonId>,
+    /// When its lease there ends, as that daemon last answered.
+    /// Absent before the first answer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires: Option<DateTime<Utc>>,
+    /// Whether the other daemon is still to be brought in step: rule 1.
+    pub pending: bool,
+    /// Why the last attempt failed, in words, while `pending`. Absent
+    /// otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+/// One item of an agents list or get: an agent, or what is left of one
+/// deleted that is still held elsewhere. Tagged `kind`:
+/// `{"kind":"agent",…}` or `{"kind":"deleted",…}`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(schemars::JsonSchema)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Item {
+    /// An agent: see [`Agent`].
+    Agent(Agent),
+    /// An agent deleted, still held elsewhere: see [`Deleted`].
+    Deleted(Deleted),
+}
+
+impl Item {
+    /// The agent, where the item is one that is not deleted.
+    pub fn agent(&self) -> Option<&Agent> {
+        match self {
+            Item::Agent(agent) => Some(agent),
+            Item::Deleted(_) => None,
+        }
+    }
 }
 
 /// Keyed by the template and the index, which together name the
-/// agent once and for all; the name is not in it.
-impl Keyed for Agent {
+/// agent once and for all; the name is not in it. A deleted agent's
+/// index is never given again, so the two kinds never share a key.
+impl Keyed for Item {
     type Key = (String, u64);
 
     fn key(&self) -> (String, u64) {
-        (self.template.clone(), self.index)
+        match self {
+            Item::Agent(agent) => (agent.template.clone(), agent.index),
+            Item::Deleted(deleted) => (deleted.template.clone(), deleted.index),
+        }
     }
 }

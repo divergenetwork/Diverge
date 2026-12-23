@@ -5,7 +5,7 @@
 //! seams: a message enqueued to an agent, an MCP tool call into a
 //! tool, an MCP resource read into a tool, and a message a tool of
 //! this daemon's sent over a connect an account holds to it, for the
-//! agent of that account's the connect is held for. The event does
+//! agent the connect is for. The event does
 //! not say which seam it passed: the receiver's kind implies it, a
 //! message for an agent, a call or a read for a tool, and a message
 //! for an agent of its own for an account. Either end is a

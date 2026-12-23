@@ -21,9 +21,9 @@ use crate::daemon::endpoints::daemons::DaemonId;
 ///    connection to that remote, one of those it keeps to the record,
 ///    as the account the record names, with the first ID taken off —
 ///    the rest as the request's `relay`, or no `relay` where none is
-///    left — and the client it read the request from added to its
-///    `via`: see [`Via`](crate::shared::via::Via). The remote judges
-///    the next ID, and then the request itself, as that account's.
+///    left. The remote judges the next ID, and then the request itself,
+///    as that account's: nothing of the client the daemon read it from
+///    goes with it.
 /// 3. **In the order it was read.** The requests a daemon reads off
 ///    one connection for one remote are put there in the order it read
 ///    them, and read there in that order, so an agent at the end of a

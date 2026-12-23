@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 /// its `within` says. Snake case on the wire: `"get"`, `"delete"`,
 /// `"edit"`, `"message"`, `"logs"`, `"list"`, `"download"`, `"upload"`,
 /// `"transfer"`, `"filetree"`, `"exec"`, `"connect"`,
-/// `"request"`, `"usage"`.
+/// `"request"`, `"usage"`, `"delete_external"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -70,4 +70,9 @@ pub enum Over {
     /// [`disk_usage`](crate::daemon::endpoints::agents::disk_usage)
     /// do. One action allows both.
     Usage,
+    /// Delete this daemon's record of one held on another daemon, as
+    /// [`delete_external`](crate::daemon::endpoints::agents::delete_external)
+    /// does. A record outlives the agent it is of, and is reached by
+    /// the agent's template alone once the agent is deleted.
+    DeleteExternal,
 }

@@ -6,7 +6,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::daemon::endpoints::daemons::DaemonId;
 use crate::shared::relay::Relay;
-use crate::shared::via::Via;
 
 /// Ask the daemon to change a record's description, its address, or
 /// both, by its ID: each given replaces the record's; each absent is
@@ -38,9 +37,6 @@ pub struct Frame {
     /// Served by another daemon: see [`Relay`]. Absent, served here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub relay: Option<Relay>,
-    /// Asked for others: see [`Via`]. Absent, the account asks for itself.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub via: Option<Via>,
 }
 
 /// This frame's tag among the scope-opening requests. See the table in

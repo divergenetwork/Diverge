@@ -10,9 +10,9 @@
 //! says: from inside the harness, the [`Agent`] whose container sent
 //! the call, with its image and its key (`agent`); from outside, a
 //! client reaching the tool over a connect, by the identity the
-//! daemon established at its handshake and, where its connect
-//! stated one, the agent of the account's the connect is held for,
-//! which is the account's word and is carried as such (`client`) —
+//! daemon established at its handshake and the agent the connect
+//! is for, one the account holds there with the tool attached
+//! (`client`) —
 //! stamped by the serving daemon on every exchange before it reaches
 //! the tool, in place of whatever the connector stamped. The tool is
 //! this daemon's own word on everything the tool answers: its `kind`
@@ -39,19 +39,19 @@
 //! Its own files are flattened into it, so everything is named
 //! through this module and not through the file it lives in.
 
+mod account_agent;
 mod agent;
 mod attested;
 mod caller;
-mod connected;
 mod error;
 mod request;
 mod response;
 mod tool;
 
+pub use account_agent::*;
 pub use agent::*;
 pub use attested::*;
 pub use caller::*;
-pub use connected::*;
 pub use error::*;
 pub use request::*;
 pub use response::*;

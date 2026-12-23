@@ -110,7 +110,7 @@ impl Answers {
     }
 }
 
-/// Answer every ask on a connect that is held for no agent: a message
+/// Answer every ask on a connect whose caller serves no message: a message
 /// with [`NotConnected`](channel_response::Frame::NotConnected), a
 /// cancel with nothing, each then finished. What
 /// [`execute`](super::execute) runs for a connect made by hand, so

@@ -2,7 +2,6 @@
 
 use serde::{Deserialize, Serialize};
 use crate::shared::relay::Relay;
-use crate::shared::via::Via;
 
 use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
@@ -36,9 +35,6 @@ pub enum Frame {
         /// holds on it: see [`Relay`]. Absent, served here.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         relay: Option<Relay>,
-        /// Asked for others: see [`Via`]. Absent, the account asks for itself.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        via: Option<Via>,
     },
     /// One directory of files.
     Directory {
@@ -53,9 +49,6 @@ pub enum Frame {
         /// holds on it: see [`Relay`]. Absent, served here.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         relay: Option<Relay>,
-        /// Asked for others: see [`Via`]. Absent, the account asks for itself.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        via: Option<Via>,
     },
 }
 
