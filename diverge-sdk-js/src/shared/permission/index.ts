@@ -1,15 +1,15 @@
 // The grants a container's program — a tool's or an agent's —
 // declares for itself at its registration, and the actions every
-// grant of the daemon's is made of.
+// grant of the civilization's is made of.
 //
-// A GRANT is one permission over one kind of thing the daemon holds
+// A GRANT is one permission over one kind of thing the civilization holds
 // — agents, agent templates, tools, tool templates, providers,
-// daemons, accounts, roles, volumes, the
+// civilizations, accounts, roles, volumes, the
 // database, its compartments, the events, images, the host's
 // identities — and on the wire it is one object with one member,
 // named for the kind, whose value is the kind's permission:
-// `{"agents":…}`, `{"volumes":…}`. The shapes are the daemon's own,
-// stated in `daemon.grant` — to make, over what exists, giving
+// `{"agents":…}`, `{"volumes":…}`. The shapes are the civilization's own,
+// stated in `civilization.grant` — to make, over what exists, giving
 // agents tools, tagging, the one thing.
 //
 // # A grant reaches all, exactly these, or by tags
@@ -39,27 +39,27 @@
 // lists it. Over agents (`agents.Within`) the word is the agents
 // that have the tool that asks, and nothing where an agent asks.
 // Over tools (`tools.Within`) it is the tools the agent that asks
-// has, another daemon's among them, and nothing where a tool asks.
+// has, another civilization's among them, and nothing where a tool asks.
 // Over the two template kinds it is the templates of those same
 // records: over agent templates (`agents_templates.Within`) the
 // template of every agent that has the tool that asks; over tool
 // templates (`tools_templates.Within`) the template of every tool
-// of this daemon the agent that asks has. Over agents and over tools
+// of this civilization the agent that asks has. Over agents and over tools
 // there is the word `"self"`, the one record the container that
 // holds the grant is of. Over agents alone there is one word
 // besides, `"never_active"`, the agents that have never run.
 //
-// Where the daemon's own `within` is the kind's list filter, which
+// Where the civilization's own `within` is the kind's list filter, which
 // may narrow a reach further — by creator, by template, by what is
 // running — a grant here is the reach and nothing more.
 //
 // # A list is the arguments', never the image's
 //
 // A tool's image is meant to travel — run by one caller and another,
-// declaring the same everywhere — and a record is one daemon's: an
+// declaring the same everywhere — and a record is one civilization's: an
 // id, an index, a name there. So an image declares no list of its own
 // choosing. A program whose ARGUMENTS name records — the agents it
-// is to message, the daemon it is to relay to, the volume it is to
+// is to message, the civilization it is to relay to, the volume it is to
 // read — reads them out of the arguments it was registered with and
 // declares those, so the same image declares one list here and
 // another there, and is held to whichever it was given. A tag is a
@@ -67,17 +67,17 @@
 // name nobody, so those an image may declare as constants.
 //
 // The database and the events, of each of which there is one, are a
-// bare array of actions each, as they are for the daemon. The grants
+// bare array of actions each, as they are for the civilization. The grants
 // over providers, through them and over images list providers and
 // read the tags of the providers' records.
 //
 // # The actions are defined once
 //
 // Each kind's `Make` and `Over` — what brings one into being, what is
-// done to one that exists — live here, and the daemon's grants are
-// built of them: `daemon.grant` re-exports every one, so a grant of a
+// done to one that exists — live here, and the civilization's grants are
+// built of them: `civilization.grant` re-exports every one, so a grant of a
 // template and a grant of a role hold the same actions and differ
-// only in how far they reach. `Tagging` and `Within` are the daemon's
+// only in how far they reach. `Tagging` and `Within` are the civilization's
 // too, defined here for the same reason; `Reach` is this module's
 // alone.
 //
@@ -86,9 +86,9 @@
 // A container's program answers its registration with a list of
 // `Grant`s — the `permissions` of the `register` answer — at every
 // start of its container: an agent's and a tool's alike. The proxy
-// and the provider relay them and read nothing; the daemon holds the
+// and the provider relay them and read nothing; the civilization holds the
 // run to exactly these and judges everything the container asks of
-// it by them, as `daemon.grant` states a request is judged. Every
+// it by them, as `civilization.grant` states a request is judged. Every
 // type here derives a JSON Schema, because an image embeds its
 // declarations in the schema of its own documentation.
 
@@ -101,7 +101,7 @@ export * from "./within.js";
 export * as accounts from "./accounts/index.js";
 export * as agents from "./agents/index.js";
 export * as agents_templates from "./agents_templates/index.js";
-export * as daemons from "./daemons/index.js";
+export * as civilizations from "./civilizations/index.js";
 export * as events from "./events/index.js";
 export * as identities from "./identities/index.js";
 export * as images from "./images/index.js";

@@ -20,7 +20,7 @@
 //
 // Twenty-seven, grouped by endpoint and ordered within it. The five
 // values `25` through `29` are unused: a provider carries nothing
-// between daemons, and a daemon dials another itself. `generation`
+// between civilizations, and a civilization dials another itself. `generation`
 // took the lowest unused value, `24`, by rule 3. Nothing derives
 // meaning from adjacency, and the grouping is for whoever reads the
 // table. The rules of a value:

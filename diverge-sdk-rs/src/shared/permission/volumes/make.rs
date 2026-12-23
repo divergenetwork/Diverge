@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "snake_case")]
 pub enum Make {
     /// Create a volume on a provider, as
-    /// [`volumes::create`](crate::daemon::endpoints::volumes::create)
+    /// [`volumes::create`](crate::civilization::endpoints::volumes::create)
     /// does.
     Create,
 }

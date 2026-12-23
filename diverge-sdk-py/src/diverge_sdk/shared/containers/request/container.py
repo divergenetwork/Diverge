@@ -7,7 +7,7 @@ from typing import Annotated
 from pydantic import Field, TypeAdapter
 
 from diverge_sdk._model import Model, is_empty
-from diverge_sdk.daemon.key.owner import Owner
+from diverge_sdk.civilization.key.owner import Owner
 from diverge_sdk.shared.error import JsonValue
 
 from .fuse_mount import FuseMount

@@ -11,7 +11,7 @@ import { json } from "../../../../../wire/encode.js";
  * implements — `MAJOR.MINOR.PATCH`, the crate's own — and the
  * capabilities it holds out. On the provider's wire the struct as
  * JSON and nothing in front of it, there being nothing to
- * discriminate; a daemon's record embeds it as it came. A member this
+ * discriminate; a civilization's record embeds it as it came. A member this
  * version does not know is ignored.
  */
 const Members = z.looseObject({

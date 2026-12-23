@@ -22,8 +22,8 @@ a `terminal`, an interactive shell on a pseudo-terminal; its
 agent.
 
 The CONTAINER asks the caller, through the provider: `postgres` carries
-each database connection it opens, `daemon` a frame of the program's
-daemon connection; and once, before the id, its `registration` (the
+each database connection it opens, `civilization` a frame of the program's
+civilization connection; and once, before the id, its `registration` (the
 `dependencies` it declared and the permissions it holds). `fuse` is
 the asks a FUSE mount makes of the files it serves. `info`, `icon` and
 `oci` are what an image says of itself and its bytes, asked on the
@@ -41,7 +41,7 @@ from diverge_sdk._lazy import submodules
 if TYPE_CHECKING:
     from . import (
         api as api,
-        daemon as daemon,
+        civilization as civilization,
         dependencies as dependencies,
         enqueue as enqueue,
         exec as exec,
@@ -69,7 +69,7 @@ if not TYPE_CHECKING:
     __getattr__, __dir__ = submodules(
         __name__,
         (
-            'api', 'daemon', 'dependencies', 'enqueue', 'exec', 'filetree', 'frontend', 'fuse', 'fuse_mount',
+            'api', 'civilization', 'dependencies', 'enqueue', 'exec', 'filetree', 'frontend', 'fuse', 'fuse_mount',
             'icon', 'info', 'oci', 'postgres', 'read', 'registration', 'request', 'response',
             'structured_decisions', 'terminal', 'transfer', 'usage', 'write_bytes', 'write_path',
         ),

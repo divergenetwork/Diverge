@@ -86,7 +86,7 @@ function decodeAsk(payload: Uint8Array): Ask | undefined {
 
 /** This family's frames, for the shared answers. */
 const ENCODERS: Encoders = {
-  daemon_half: (connectionId) => encoded(channel_request.encode, { daemon: { connection_id: connectionId } }),
+  civilization_half: (connectionId) => encoded(channel_request.encode, { civilization: { connection_id: connectionId } }),
   postgres_half: (connectionId) => encoded(channel_request.encode, { postgres: { connection_id: connectionId } }),
   write_body: (piece) => encoded(write_bytes.encode, { body: piece }),
   write_error: (error) => encoded(write_bytes.encode, { error }),

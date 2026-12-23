@@ -1,0 +1,35 @@
+//! Who made a thing: the client, an agent, or a tool.
+//!
+//! Everything the civilization holds for a caller — an agent, a tool, a
+//! template of either kind — was made by somebody: by the
+//! client itself, over an endpoint, or by an agent or a tool of the
+//! client's, through the civilization. Every list item carries
+//! that one maker as its `creator`, a [`Creator`]; a user part of a
+//! message carries the one that sent it as its `sender`, the same
+//! shape. Only the direct maker is carried: the maker's own maker is
+//! on the maker's list item, and the lineage is read one item at a
+//! time, as far back as it goes, to the client.
+//!
+//! A creator is named once and for all, so that what it made still
+//! says so after the creator is deleted and after its name is given
+//! to another: an [`Agent`] by its template and its index among the
+//! agents ever made from that template, a [`Tool`] by its template
+//! and whose it is, the [`Client`] by its identity. An agent's name is
+//! carried beside, when its create gave one. A tool another civilization
+//! runs is that civilization's container and calls nothing of this
+//! civilization's, so it makes no record here. It is a sender, though: of
+//! what it asks an agent that lists it, over the connect this civilization
+//! holds for that agent — a [`Tool`] whose owner is that civilization.
+//!
+//! Every list narrows by creator: a request naming creators matches
+//! what was made by any one of them, directly.
+
+mod agent;
+mod client;
+mod creator;
+mod tool;
+
+pub use agent::*;
+pub use client::*;
+pub use creator::*;
+pub use tool::*;

@@ -17,7 +17,7 @@ pub const VALID_FOR: Duration = Duration::from_secs(60);
 /// on every connection it accepts — and the cache it verifies other
 /// ends' tokens by.
 ///
-/// What a daemon's or a provider's
+/// What a civilization's or a provider's
 /// [`Authenticator`](crate::wire::handshake::Authenticator) is built
 /// on: [`present`](Self::present) is its half of a handshake, and
 /// [`claimed`](Self::claimed) and [`verify_from`](Self::verify_from)
@@ -79,7 +79,7 @@ impl Own {
     /// The access token of the identity `name`, one of the host's,
     /// good for longer than [`VALID_FOR`], and that identity's key:
     /// what is
-    /// presented to a remote daemon as the account of ours a record of
+    /// presented to a remote civilization as the account of ours a record of
     /// it names, whatever `own` is. The answer's error is a reason for
     /// a log.
     pub async fn present_as(&self, name: &Name) -> Result<Presented, String> {

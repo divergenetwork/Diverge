@@ -24,7 +24,7 @@ __all__ = [
     "Registration",
     "Write",
     "Postgres",
-    "Daemon",
+    "Civilization",
     "McpListTools",
     "McpListResources",
     "McpCallTool",
@@ -103,8 +103,8 @@ class Postgres:
 
 
 @dataclass(frozen=True, slots=True)
-class Daemon:
-    """A daemon connection the container's program opened, by the id the
+class Civilization:
+    """A civilization connection the container's program opened, by the id the
     provider minted."""
 
     connection_id: int
@@ -233,7 +233,7 @@ Ask: TypeAlias = (
     | Registration
     | Write
     | Postgres
-    | Daemon
+    | Civilization
     | McpListTools
     | McpListResources
     | McpCallTool
@@ -255,7 +255,7 @@ serving loop hands to a task.
 The two families' `server.channel_request.Frame`s carry the same asks
 with the same payloads, each family less what its container never asks
 (the agents family has the five MCP exchanges outward, which a tool
-container never makes; both have the daemon connection, and both the
+container never makes; both have the civilization connection, and both the
 registration, a tool's with no dependencies in it); this is the one form
 both convert into (`of`), so the answer to each is written once. Which
 family it came from does not matter to the answer: the caller's stores,
@@ -286,8 +286,8 @@ def of(frame: BaseModel) -> Ask:
         return Write(value.write_id)
     if name == "postgres":
         return Postgres(value)
-    if name == "daemon":
-        return Daemon(value.connection_id)
+    if name == "civilization":
+        return Civilization(value.connection_id)
     if name == "mcp_list_tools":
         return McpListTools(value)
     if name == "mcp_list_resources":

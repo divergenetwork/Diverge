@@ -21,7 +21,7 @@
 //! streamed; and a [`terminal`], an interactive shell on a pseudo-terminal.
 //!
 //! The CONTAINER asks the caller, through the provider: [`postgres`]
-//! carries each database connection it opens, [`daemon`] a frame of the program's daemon connection — the two verbs against its queue —
+//! carries each database connection it opens, [`civilization`] a frame of the program's civilization connection — the two verbs against its queue —
 //! here beside the rest of the wire they ride; and once, before the
 //! id, its [`registration`] — the [`dependencies`] it declared and the
 //! permissions it holds. What the agent says is
@@ -35,7 +35,7 @@
 //! container, whose own channels carry both.
 
 pub mod api;
-pub mod daemon;
+pub mod civilization;
 pub mod enqueue;
 pub mod exec;
 pub mod filetree;

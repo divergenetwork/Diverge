@@ -23,7 +23,7 @@ import * as prove from "../../../../../../shared/containers/oci/prove/request/re
  * | `5` | `icon_svg`: carries nothing; one frame, the image's `/.diverge/icon.svg`, that there is none, an error, or that it is too large |
  * | `6` | `icon_512`: the same, of `/.diverge/icon-512.png` |
  * | `7` | `icon_64`: the same, of `/.diverge/icon-64.png` |
- * | `8` | `enough`: carries nothing; a daemon looks no further, lets go of every source it has not kept and settles the scope; answered with the finish alone. A provider, which looks once, does nothing |
+ * | `8` | `enough`: carries nothing; a civilization looks no further, lets go of every source it has not kept and settles the scope; answered with the finish alone. A provider, which looks once, does nothing |
  * | `9` | `oci_blob_cancel`: the number of an `oci_blob` channel, a `u32` big-endian; that blob's cancel, needing no room and acted on where it arrives: a bare finish answers it, and the blob's channel ends with its finish and nothing more |
  */
 export type Frame =

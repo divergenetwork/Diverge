@@ -39,7 +39,7 @@ an object of one member naming the records one by one). The rules:
 4. **A string that is not `"any"` does not validate**, and neither does
    an object that is neither form.
 
-A list names records, and a record is one daemon's: an image that lists
+A list names records, and a record is one civilization's: an image that lists
 any reads them out of the arguments it was registered with, and declares
 one list here and another there. The shapes are tried in order, as
 serde tries them: the word, then the list, then the tags. A member left

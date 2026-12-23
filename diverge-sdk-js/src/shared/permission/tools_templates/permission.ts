@@ -43,7 +43,7 @@ export const Permission = z.union([
    * 2. **It is the whole of what such an edit takes.** No `edit` over
    *    the agent is asked beside it, and no other grant over the
    *    template.
-   * 3. **Another daemon's tool has no template here.** It is reached
+   * 3. **Another civilization's tool has no template here.** It is reached
    *    where `within` is `"any"` or lists its template's id, never by
    *    a tag.
    */

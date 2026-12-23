@@ -14,7 +14,7 @@ from diverge_sdk._lazy import submodules
 
 if TYPE_CHECKING:
     from . import (
-        daemon as daemon,
+        civilization as civilization,
         exec as exec,
         filetree as filetree,
         fuse_mount as fuse_mount,
@@ -41,7 +41,7 @@ if not TYPE_CHECKING:
             "mcp_list_tools",
             "mcp_notifications",
             "mcp_read_resource",
-            "daemon",
+            "civilization",
             "postgres",
             "read",
             "transfer",

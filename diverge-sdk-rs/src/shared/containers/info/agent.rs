@@ -47,7 +47,7 @@ pub struct Agent {
     ///
     /// A container's limit is this and what its template adds — the
     /// `extra_memory` of a
-    /// [daemon's template](crate::daemon::template::Template) or of a
+    /// [civilization's template](crate::civilization::template::Template) or of a
     /// [dependency's declaration](crate::shared::containers::dependencies::Template)
     /// — summed, and the sum is the
     /// [`memory`](crate::shared::containers::request::Container::memory)

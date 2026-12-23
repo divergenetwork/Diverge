@@ -6,7 +6,7 @@ from __future__ import annotations
 from pydantic import TypeAdapter
 
 from diverge_sdk._model import Strict
-from diverge_sdk.shared.containers.daemon.request import daemon as daemon_request
+from diverge_sdk.shared.containers.civilization.request import civilization as civilization_request
 from diverge_sdk.shared.containers.fuse import target
 from diverge_sdk.shared.containers.fuse.read.request import request as fuse_read_request
 from diverge_sdk.shared.containers.fuse.rename.request import request as fuse_rename_request
@@ -31,7 +31,7 @@ __all__ = [
     "OciHas",
     "Write",
     "Postgres",
-    "Daemon",
+    "Civilization",
     "FuseRead",
     "FuseWrite",
     "FuseList",
@@ -98,17 +98,17 @@ class Postgres(Strict):
     postgres: connect_request.Connect
 
 
-class Daemon(Strict):
-    """A daemon connection the program opened, by the id the provider
+class Civilization(Strict):
+    """A civilization connection the program opened, by the id the provider
     minted. Tag `5`.
 
     This half is the proxy's, relayed under an id of the provider's.
-    What comes back on it is everything the DAEMON says, as
-    `shared.containers.daemon.server.Frame`s; its finish is the
+    What comes back on it is everything the CIVILIZATION says, as
+    `shared.containers.civilization.server.Frame`s; its finish is the
     connection closed, and an empty finish is the connection declined.
-    See `shared.containers.daemon` for the pair."""
+    See `shared.containers.civilization` for the pair."""
 
-    daemon: daemon_request.Daemon
+    civilization: civilization_request.Civilization
 
 
 class FuseRead(Strict):
@@ -211,7 +211,7 @@ Frame = (
     | OciHas
     | Write
     | Postgres
-    | Daemon
+    | Civilization
     | FuseRead
     | FuseWrite
     | FuseList
@@ -236,7 +236,7 @@ variant's own bytes.
 | `2` | `OciHas` |
 | `3` | `Write` |
 | `4` | `Postgres` |
-| `5` | `Daemon` |
+| `5` | `Civilization` |
 | `6` | `FuseRead` |
 | `7` | `FuseWrite` |
 | `8` | `FuseList` |
@@ -253,7 +253,7 @@ Seventeen. Six are the provider's own asks (whether the caller holds an
 image, its manifest and blobs, a write's content, the container's
 registration, and the proof that the caller holds the image, the last
 two numbered after the rest because they came last) and the rest are
-the CONTAINER's, relayed: its database connections, its daemon
+the CONTAINER's, relayed: its database connections, its civilization
 connection, and the files the caller mounted live. No tool call
 outward: a tool container makes none, and only an agent container asks
 the caller's MCP servers; and no dependencies in the registration,
@@ -266,7 +266,7 @@ _OCI_BLOB = 1
 _OCI_HAS = 2
 _WRITE = 3
 _POSTGRES = 4
-_DAEMON = 5
+_CIVILIZATION = 5
 _FUSE_READ = 6
 _FUSE_WRITE = 7
 _FUSE_LIST = 8
@@ -283,7 +283,7 @@ _OCI_PROVE = 16
 def encode(frame: Frame) -> bytes:
     """One byte of tag, then the ask's own bytes: JSON for the OCI asks
     and the registration, four big-endian bytes for a write's or a
-    daemon connection's id, the same four then the scope's one byte
+    civilization connection's id, the same four then the scope's one byte
     for a database connection, the FUSE vocabulary's own bytes for the FUSE asks.
     A FUSE id or path too long for its prefix raises the FUSE
     vocabulary's error."""
@@ -297,8 +297,8 @@ def encode(frame: Frame) -> bytes:
         return tagged(_WRITE, write_bytes_request.encode(frame.write))
     if isinstance(frame, Postgres):
         return tagged(_POSTGRES, connect_request.encode_connect(frame.postgres))
-    if isinstance(frame, Daemon):
-        return tagged(_DAEMON, daemon_request.encode(frame.daemon))
+    if isinstance(frame, Civilization):
+        return tagged(_CIVILIZATION, civilization_request.encode(frame.civilization))
     if isinstance(frame, FuseRead):
         return tagged(_FUSE_READ, fuse_read_request.encode(frame.fuse_read))
     if isinstance(frame, FuseWrite):
@@ -345,8 +345,8 @@ def _decode(tag: int, rest: bytes) -> Frame:
         return Write(write=write_bytes_request.decode(rest))
     if tag == _POSTGRES:
         return Postgres(postgres=connect_request.decode_connect(rest))
-    if tag == _DAEMON:
-        return Daemon(daemon=daemon_request.decode(rest))
+    if tag == _CIVILIZATION:
+        return Civilization(civilization=civilization_request.decode(rest))
     if tag == _FUSE_READ:
         return FuseRead(fuse_read=fuse_read_request.decode(rest))
     if tag == _FUSE_WRITE:

@@ -14,7 +14,7 @@ anything outside, and it is minted in that stream and nowhere else.
 Channels go both ways here. The provider opens them for what it needs
 from the caller (an image the caller serves, content it does not hold)
 and for everything the container asks of the caller: its database
-connections and its daemon connection. The caller
+connections and its civilization connection. The caller
 opens them to reach into the container: its files, its tree, one more
 mount made while it runs, its MCP server. Same scope, opposite
 directions, and neither side's channel numbers mean anything to the

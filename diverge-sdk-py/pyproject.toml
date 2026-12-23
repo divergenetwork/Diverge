@@ -10,7 +10,7 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
 authors = [{ name = "Diverge", email = "admin@diverge.network" }]
-keywords = ["diverge", "sdk", "daemon", "agents", "websocket", "pydantic"]
+keywords = ["diverge", "sdk", "civilization", "agents", "websocket", "pydantic"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",

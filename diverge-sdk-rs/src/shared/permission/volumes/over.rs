@@ -11,50 +11,50 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "snake_case")]
 pub enum Over {
     /// Get one, as
-    /// [`volumes::get`](crate::daemon::endpoints::volumes::get) does.
+    /// [`volumes::get`](crate::civilization::endpoints::volumes::get) does.
     Get,
     /// List them, as
-    /// [`volumes::list`](crate::daemon::endpoints::volumes::list) does;
+    /// [`volumes::list`](crate::civilization::endpoints::volumes::list) does;
     /// the list sends what the grant reaches.
     List,
     /// Delete one, as
-    /// [`volumes::delete`](crate::daemon::endpoints::volumes::delete)
+    /// [`volumes::delete`](crate::civilization::endpoints::volumes::delete)
     /// does.
     Delete,
     /// Change one's size or mode, as
-    /// [`volumes::edit`](crate::daemon::endpoints::volumes::edit) does.
+    /// [`volumes::edit`](crate::civilization::endpoints::volumes::edit) does.
     Edit,
     /// Walk one, as
-    /// [`volumes::stat`](crate::daemon::endpoints::volumes::stat) does.
+    /// [`volumes::stat`](crate::civilization::endpoints::volumes::stat) does.
     Stat,
     /// Send the client files out of one, as
-    /// [`volumes::download`](crate::daemon::endpoints::volumes::download)
+    /// [`volumes::download`](crate::civilization::endpoints::volumes::download)
     /// does.
     Download,
     /// Put files into one, as
-    /// [`volumes::upload`](crate::daemon::endpoints::volumes::upload)
+    /// [`volumes::upload`](crate::civilization::endpoints::volumes::upload)
     /// does, and as a transfer landing in one does.
     Upload,
     /// Copy files out of one, as
-    /// [`volumes::transfer`](crate::daemon::endpoints::volumes::transfer)
+    /// [`volumes::transfer`](crate::civilization::endpoints::volumes::transfer)
     /// does; where they land is judged by its own grant.
     Transfer,
     /// Name one in a container's mounts — a volume mount of the
     /// provider it is pinned to, or a FUSE mount of a file or a
     /// directory in it — at the container's
-    /// [create](crate::daemon::endpoints::agents::create) or
-    /// [edit](crate::daemon::endpoints::agents::edit), beside the grant
+    /// [create](crate::civilization::endpoints::agents::create) or
+    /// [edit](crate::civilization::endpoints::agents::edit), beside the grant
     /// over the container.
     Mount,
     /// See one's tree, as
-    /// [`volumes::filetree`](crate::daemon::endpoints::volumes::filetree)
+    /// [`volumes::filetree`](crate::civilization::endpoints::volumes::filetree)
     /// does.
     Filetree,
     /// Have one served over FUSE to the caller, as
-    /// [`volumes::fuse_serve`](crate::daemon::endpoints::volumes::fuse_serve)
-    /// does: what another daemon's account holds here so that its own
+    /// [`volumes::fuse_serve`](crate::civilization::endpoints::volumes::fuse_serve)
+    /// does: what another civilization's account holds here so that its own
     /// containers may mount from the volume. Its own action, implied
     /// by no other: `mount` names a volume in a container of THIS
-    /// daemon's, and does not serve it to anyone.
+    /// civilization's, and does not serve it to anyone.
     FuseServe,
 }

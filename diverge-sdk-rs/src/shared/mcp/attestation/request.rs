@@ -7,9 +7,9 @@ use super::{Caller, Error};
 use crate::shared::mcp::KEY;
 
 /// The `_meta` of a request a tool container received, read as the
-/// [`Caller`] the daemon attested: the agent calling from inside the
+/// [`Caller`] the civilization attested: the agent calling from inside the
 /// harness, with its image, or the caller from outside, by the
-/// identity the daemon authorized it as.
+/// identity the civilization authorized it as.
 ///
 /// For tools in tool containers alone: it is the params' `_meta` of
 /// every request and every notification of a caller's session that

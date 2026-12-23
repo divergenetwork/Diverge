@@ -17,7 +17,7 @@ __all__ = ["Caller", "CALLER", "AgentVariant", "Client", "ToolVariant", "Public"
 
 
 class AgentVariant(Model):
-    """An agent of this daemon's, calling from its container:
+    """An agent of this civilization's, calling from its container:
     `{"kind":"agent","image":{...},"template":...,"index":...,"name":...}`.
     The members of an `Agent`, beside the kind."""
 
@@ -34,11 +34,11 @@ class AgentVariant(Model):
 
 
 class Client(Model):
-    """A client of this daemon's, calling over a connect, a frontend
+    """A client of this civilization's, calling over a connect, a frontend
     request or an API request:
     `{"kind":"client","identity":{"issuer":...,"subject":...},"scope":...}`,
     with
-    `"agent":{"daemon_issuer":...,"daemon_subject":...,"template":...,"index":...}`
+    `"agent":{"civilization_issuer":...,"civilization_subject":...,"template":...,"index":...}`
     beside them over a connect."""
 
     kind: Literal["client"] = "client"
@@ -47,29 +47,29 @@ class Client(Model):
     established, as every `Creator::Client` names the same client."""
     scope: str
     """The scope the call came on: a random version 4 UUID, lowercase
-    and hyphenated, which the daemon minted for that one connect,
+    and hyphenated, which the civilization minted for that one connect,
     frontend or API scope. Every call on one scope carries the same."""
     agent: AccountAgent | None = Field(default=None, exclude_if=is_none)
     """The agent the connect is for: one the account holds, with the
     tool attached (rule 4), and the same on every call of the scope.
     Present on every call over a connect, absent on a frontend request
     and on an API request. With `identity` it is what a tool names that
-    agent by to message it: see `daemon.endpoints.agents.message`."""
+    agent by to message it: see `civilization.endpoints.agents.message`."""
 
 
 class ToolVariant(Model):
-    """A tool container of this daemon's, calling over its own daemon
+    """A tool container of this civilization's, calling over its own civilization
     connection by a frontend request or an API request:
     `{"kind":"tool","tool":{"kind":"tool",...},"scope":...}`."""
 
     kind: Literal["tool"] = "tool"
     tool: Tool
-    """The tool calling, as the daemon attests a tool: its image, its
-    template and whose it is. A tool another daemon runs never calls
+    """The tool calling, as the civilization attests a tool: its image, its
+    template and whose it is. A tool another civilization runs never calls
     here, so its owner is never that. See `Tool`."""
     scope: str
     """The scope the call came on, as a client's is: a random version 4
-    UUID the daemon minted for that one frontend or API scope."""
+    UUID the civilization minted for that one frontend or API scope."""
 
 
 class Public(Model):
@@ -79,46 +79,46 @@ class Public(Model):
     kind: Literal["public"] = "public"
     scope: str
     """The request it came on, as a scope: a random version 4 UUID,
-    lowercase and hyphenated, which the daemon minted for that one
+    lowercase and hyphenated, which the civilization minted for that one
     request. Two requests of one member of the public are two callers:
     nothing tells them one."""
 
 
 Caller = Annotated[AgentVariant | Client | ToolVariant | Public, Field(discriminator="kind")]
-"""The caller, as the daemon attests it on the `_meta` of every request
+"""The caller, as the civilization attests it on the `_meta` of every request
 and every notification a tool's server receives on that caller's
 session (`server/discover` or `initialize`, `subscriptions/listen`,
 `list_tools`, `list_resources`, `call_tool`, `read_resource`, and every
 notification the session sends) and on the `diverge.network` header of every frontend
 request and every API request (see `header`). Tagged `kind`, four
-kinds, one for each kind of requester a daemon has. The rules:
+kinds, one for each kind of requester a civilization has. The rules:
 
-1. **An agent.** An `Agent` of the daemon that runs the tool: `kind`
+1. **An agent.** An `Agent` of the civilization that runs the tool: `kind`
    `agent`, with its image and its key. It is the same caller whichever
    way the agent comes (an MCP call its container sent, or a frontend
-   request or an API request it put to the daemon over its own daemon
+   request or an API request it put to the civilization over its own civilization
    connection) so a tool knows one agent by one caller. It carries no
    scope.
-2. **A client.** An account of that daemon's, or one of its
+2. **A client.** An account of that civilization's, or one of its
    administrators, reaching the tool over a connect, a frontend request
-   or an API request: `kind` `client`, the identity the daemon
+   or an API request: `kind` `client`, the identity the civilization
    established at the handshake and the scope's id; and, over a
    connect, the agent the connect is for: one the account holds on that
-   daemon with the tool attached, see `AccountAgent`. Nothing more: not
+   civilization with the tool attached, see `AccountAgent`. Nothing more: not
    that agent's image, and not its name.
-3. **A tool.** A tool container of that daemon's reaching the tool over
-   its own daemon connection, by a frontend request or an API request:
-   `kind` `tool`, the tool as the daemon attests one, and the scope's
+3. **A tool.** A tool container of that civilization's reaching the tool over
+   its own civilization connection, by a frontend request or an API request:
+   `kind` `tool`, the tool as the civilization attests one, and the scope's
    id.
 3a. **The public.** Whoever sent an HTTP request to a public URL the
    tool is exposed at: `kind` `public`, and the id of the one request,
-   as a scope's is. Nothing else is known of it, and the daemon judged
+   as a scope's is. Nothing else is known of it, and the civilization judged
    no grant for it. It comes by a frontend request or an API request
    only, never by an MCP call.
 4. **Nothing a caller says of itself is trusted.** Every member is the
-   daemon's own word, set in place of whatever the caller sent. A
-   client's `agent` is a record the daemon holds for that account: the
-   daemon vouches that the account holds it, with the tool attached,
+   civilization's own word, set in place of whatever the caller sent. A
+   client's `agent` is a record the civilization holds for that account: the
+   civilization vouches that the account holds it, with the tool attached,
    and for nothing the account said of it.
 5. **A scope is one scope's.** A client's `scope` is minted for the
    one connect, frontend or API scope the call came on, and a tool's

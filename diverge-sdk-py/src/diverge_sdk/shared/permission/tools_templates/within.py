@@ -24,7 +24,7 @@ string that is neither word does not decode.
 
 # `attached` is the templates of the tools the agent has
 
-A word no grant of the daemon's own has: it names nothing and reaches
+A word no grant of the civilization's own has: it names nothing and reaches
 the tool templates on the other side from the container that holds the
 grant. The rules:
 
@@ -34,7 +34,7 @@ grant. The rules:
    The tools an agent has are those `tools.Within` states: those whose
    templates its latest registration declared, and those its record
    lists.
-2. **This daemon's tools only.** A tool another daemon runs has no
+2. **This civilization's tools only.** A tool another civilization runs has no
    template here, and the word reaches none for it.
 3. **Held by a tool's container**, it reaches nothing: agents have
    tools, and no tool has one. The agent templates have the same word

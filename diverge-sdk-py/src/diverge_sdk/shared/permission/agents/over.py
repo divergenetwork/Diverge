@@ -27,4 +27,4 @@ Over = Literal["get", "delete", "edit", "message", "logs", "list", "download", "
 - `connect`: Run MCP exchanges as one - list and call its tools, list and read its resources, as its own container would - as `agents.connect` does: the scope deploys its container and holds it up while it is open, and makes it neither active nor busy.
 - `request`: Make a request of them, as `requests.create` does: a request is made of an agent it addresses - by itself, by a tag, or as one of all - only where the grant reaches it.
 - `usage`: Ask how much memory one's container is using, and how much of its own disk, as `agents.memory_usage` and `agents.disk_usage` do.
-- `delete_external`: Delete this daemon's record of one held on another daemon, as `agents.delete_external` does. A record outlives the agent it is of, and is reached by the agent's template alone once the agent is deleted."""
+- `delete_external`: Delete this civilization's record of one held on another civilization, as `agents.delete_external` does. A record outlives the agent it is of, and is reached by the agent's template alone once the agent is deleted."""

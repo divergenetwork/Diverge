@@ -16,7 +16,7 @@ export type StructuredDecisionsResponseChunkType = z.infer<typeof StructuredDeci
  * what ties the two, since a run a decision started takes more
  * decisions, and the program answers them in any order. With no `key`,
  * or one no unanswered decision carried, it answers none, and the
- * daemon's log keeps it as answers no decision asked for.
+ * civilization's log keeps it as answers no decision asked for.
  */
 export const StructuredDecisionsResponseChunk = z.object({
   /** Which kind this is. */

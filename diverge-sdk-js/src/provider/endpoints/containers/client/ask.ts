@@ -25,7 +25,7 @@ import type { Target } from "../../../../shared/containers/fuse/target.js";
  * The two families' `server.channel_request.Frame`s carry the same
  * asks with the same payloads, each family less what its container
  * never asks — the agents family has the five MCP exchanges outward,
- * which a tool container never makes; both have the daemon
+ * which a tool container never makes; both have the civilization
  * connection, and both the registration, a tool's with no
  * dependencies in it. This is the one form both convert into (`of`),
  * so the answer to each is written once. Which family it came from
@@ -47,8 +47,8 @@ export type Ask =
   | { readonly kind: "write"; readonly write_id: number }
   /** A database connection the container opened: the id the provider minted, and the scope the container's driver dialled. */
   | { readonly kind: "postgres"; readonly connect: Connect }
-  /** A daemon connection the container's program opened, by the id the provider minted. */
-  | { readonly kind: "daemon"; readonly connection_id: number }
+  /** A civilization connection the container's program opened, by the id the provider minted. */
+  | { readonly kind: "civilization"; readonly connection_id: number }
   /** `tools/list`. */
   | { readonly kind: "mcp_list_tools"; readonly params: list_tools.Request }
   /** `resources/list`. */
@@ -105,7 +105,7 @@ type Asked =
   | { readonly fuse_truncate: fuse_truncate.Request }
   | { readonly fuse_setattr: fuse_setattr.Request }
   | { readonly oci_prove: prove.Request }
-  | { readonly daemon: { readonly connection_id: number } };
+  | { readonly civilization: { readonly connection_id: number } };
 
 /** Either family's server-opened ask, read into the one owned form. */
 export function of(frame: Asked): Ask {
@@ -123,7 +123,7 @@ export function of(frame: Asked): Ask {
   }
   if ("write" in frame) return { kind: "write", write_id: frame.write.write_id };
   if ("postgres" in frame) return { kind: "postgres", connect: frame.postgres };
-  if ("daemon" in frame) return { kind: "daemon", connection_id: frame.daemon.connection_id };
+  if ("civilization" in frame) return { kind: "civilization", connection_id: frame.civilization.connection_id };
   if ("mcp_list_tools" in frame) return { kind: "mcp_list_tools", params: frame.mcp_list_tools };
   if ("mcp_list_resources" in frame) return { kind: "mcp_list_resources", params: frame.mcp_list_resources };
   if ("mcp_call_tool" in frame) return { kind: "mcp_call_tool", params: frame.mcp_call_tool };

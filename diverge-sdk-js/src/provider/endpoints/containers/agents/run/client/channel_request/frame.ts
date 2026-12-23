@@ -4,7 +4,7 @@
 import { DecodeError, jsonOf, splitTag } from "../../../../../../../wire/decode.js";
 import { json, tagged } from "../../../../../../../wire/encode.js";
 import { channelCancel, channelOf, scope, withChannels, type Cancels } from "../../../../../../../wire/cancel.js";
-import * as daemon from "../../../../../../../shared/containers/daemon/request/daemon.js";
+import * as civilization from "../../../../../../../shared/containers/civilization/request/civilization.js";
 import * as enqueue from "../../../../../../../shared/containers/enqueue/request/request.js";
 import * as exec from "../../../../../../../shared/containers/exec/request/request.js";
 import * as fuse_mount from "../../../../../../../shared/containers/fuse_mount/request/request.js";
@@ -41,7 +41,7 @@ import * as session from "../../../../../../../shared/containers/terminal/sessio
  * | `15` | `terminal_resize`: set a held terminal's size |
  * | `16` | `terminal_close`: kill a held terminal's shell |
  * | `17` | unused: it once carried a request to a frontend, which an agent container has none of |
- * | `18` | `daemon`: this end's half of a daemon connection the container's program opened, by the id the provider announced |
+ * | `18` | `civilization`: this end's half of a civilization connection the container's program opened, by the id the provider announced |
  * | `19` | `filetree_cancel`: stop a file tree |
  * | `20` | `read_cancel`: stop a read |
  * | `21` | `exec_cancel`: stop a command: it is killed, as its process group |
@@ -82,7 +82,7 @@ export type Frame =
   | { readonly terminal_stdin: { readonly id: number; readonly bytes: Uint8Array } }
   | { readonly terminal_resize: session.Resize }
   | { readonly terminal_close: session.Id }
-  | { readonly daemon: daemon.Daemon }
+  | { readonly civilization: civilization.Civilization }
   | { readonly filetree_cancel: number }
   | { readonly read_cancel: number }
   | { readonly exec_cancel: number }
@@ -106,7 +106,7 @@ const TERMINAL_ATTACH = 13;
 const TERMINAL_STDIN = 14;
 const TERMINAL_RESIZE = 15;
 const TERMINAL_CLOSE = 16;
-const DAEMON = 18;
+const CIVILIZATION = 18;
 const FILETREE_CANCEL = 19;
 const READ_CANCEL = 20;
 const EXEC_CANCEL = 21;
@@ -156,7 +156,7 @@ export function encode(frame: Frame): Uint8Array {
   if ("terminal_stdin" in frame) return tagged(TERMINAL_STDIN, session.encodeStdin(frame.terminal_stdin));
   if ("terminal_resize" in frame) return tagged(TERMINAL_RESIZE, json(session.Resize, frame.terminal_resize));
   if ("terminal_close" in frame) return tagged(TERMINAL_CLOSE, json(session.Id, frame.terminal_close));
-  if ("daemon" in frame) return tagged(DAEMON, daemon.encode(frame.daemon));
+  if ("civilization" in frame) return tagged(CIVILIZATION, civilization.encode(frame.civilization));
   if ("filetree_cancel" in frame) return channelCancel(FILETREE_CANCEL, frame.filetree_cancel);
   if ("read_cancel" in frame) return channelCancel(READ_CANCEL, frame.read_cancel);
   if ("exec_cancel" in frame) return channelCancel(EXEC_CANCEL, frame.exec_cancel);
@@ -206,8 +206,8 @@ export function decode(bytes: Uint8Array): Frame {
       return { terminal_resize: session.Resize.parse(jsonOf(rest)) };
     case TERMINAL_CLOSE:
       return { terminal_close: session.Id.parse(jsonOf(rest)) };
-    case DAEMON:
-      return { daemon: daemon.decode(rest) };
+    case CIVILIZATION:
+      return { civilization: civilization.decode(rest) };
     case FILETREE_CANCEL:
       return { filetree_cancel: cancelled(bytes) };
     case READ_CANCEL:

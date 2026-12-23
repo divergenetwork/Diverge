@@ -9,7 +9,7 @@
 //! encode — is still finished here, once, so neither end keeps the
 //! channel.
 
-mod daemon;
+mod civilization;
 mod fuse;
 mod mcp;
 pub(crate) mod oci;
@@ -23,7 +23,7 @@ use std::sync::Arc;
 use super::{Ask, Encoders, Writes};
 use crate::wire::client::handle::Handle;
 use crate::provider::client::{
-    Answerers, Daemon, FuseServer, McpServer, OciStore, PostgresDialer, Registrar,
+    Answerers, Civilization, FuseServer, McpServer, OciStore, PostgresDialer, Registrar,
 };
 use crate::shared::containers::request::Image;
 
@@ -43,7 +43,7 @@ pub(crate) async fn answer<O, T, P, D, M, F>(
     O: OciStore + 'static,
     T: Registrar + 'static,
     P: PostgresDialer + 'static,
-    D: Daemon + 'static,
+    D: Civilization + 'static,
     M: McpServer + 'static,
     F: FuseServer + 'static,
 {
@@ -59,8 +59,8 @@ pub(crate) async fn answer<O, T, P, D, M, F>(
         Ask::Postgres(request) => {
             postgres::postgres(&handle, scope, channel, request, answerers.postgres, encoders).await
         }
-        Ask::Daemon(connection_id) => {
-            daemon::daemon(&handle, scope, channel, connection_id, answerers.daemon, encoders).await
+        Ask::Civilization(connection_id) => {
+            civilization::civilization(&handle, scope, channel, connection_id, answerers.civilization, encoders).await
         }
         Ask::McpListTools(params) => mcp::list_tools(&handle, scope, channel, params, answerers.mcp).await,
         Ask::McpListResources(params) => {

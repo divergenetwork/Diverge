@@ -16,7 +16,7 @@ use crate::wire::credit::Receiver;
 /// scope.
 ///
 /// [`request_receiver`](Self::request_receiver) is the server asking
-/// for something inside this scope — serving an image, running a daemon
+/// for something inside this scope — serving an image, running a civilization
 /// frame, proxying Postgres. There may be none, and there may be more
 /// of them than answers.
 ///

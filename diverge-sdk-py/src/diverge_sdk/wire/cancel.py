@@ -40,7 +40,7 @@ The rules:
    it, which is an ordinary channel request: it needs room, it is read
    by whoever serves the scope's asks, and none of these rules is about
    it. A connect's `MessageCancel`
-   (`daemon.endpoints.tools.connect.server.channel_request.MessageCancel`)
+   (`civilization.endpoints.tools.connect.server.channel_request.MessageCancel`)
    is the one there is.
 """
 
@@ -188,7 +188,7 @@ def channel_of(payload: bytes) -> int | None:
 
 Protocol: TypeAlias = Callable[[bytes], Cancels]
 """One protocol's table: what the request with this payload says of
-cancels. Each of the three request vocabularies has one (the daemon's,
+cancels. Each of the three request vocabularies has one (the civilization's,
 the provider's, the container proxy's) and a connection is opened with
 its protocol's, at either end."""
 

@@ -32,10 +32,10 @@
 //! The provider carries and does not read the list; everything a caller
 //! needs to deploy a dependency is in it, as fields a program acts on
 //! and not as words a person reads, which is why one travels inside an
-//! image. A [`Template`] is the daemon's tool template as well: a
-//! declaration makes the template where the daemon has none, and one a
+//! image. A [`Template`] is the civilization's tool template as well: a
+//! declaration makes the template where the civilization has none, and one a
 //! request makes — see
-//! [`tools::templates`](crate::daemon::endpoints::tools::templates) —
+//! [`tools::templates`](crate::civilization::endpoints::tools::templates) —
 //! is the same template, by the same id.
 
 mod mount;

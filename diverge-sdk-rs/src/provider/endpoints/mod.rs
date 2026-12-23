@@ -75,9 +75,9 @@
 //! of [`expose`]: the base URL the caller's exposures are beneath,
 //! and the exposure of one path beneath it. The five values before
 //! them, `25` through `29`, stand unused: a provider once relayed
-//! connections and messages between the daemons connected to it,
+//! connections and messages between the civilizations connected to it,
 //! and listed those that announced themselves, at `24` through
-//! `29`, and a daemon now dials another itself. [`generation`],
+//! `29`, and a civilization now dials another itself. [`generation`],
 //! defined after they were freed, took the lowest of them by rule
 //! 3 below.
 //!

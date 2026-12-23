@@ -1,5 +1,5 @@
 """One tool template: what an agent's program declares as a dependency,
-and what a daemon makes a tool from."""
+and what a civilization makes a tool from."""
 
 from __future__ import annotations
 
@@ -8,9 +8,9 @@ from typing import Annotated
 from pydantic import Field
 
 from diverge_sdk._model import Model, is_empty, is_none
-from diverge_sdk.daemon.endpoints.agents.create.client.request.fuse_mount import FuseMount
-from diverge_sdk.daemon.endpoints.agents.create.client.request.provider import Provider
-from diverge_sdk.daemon.expose.expose import Expose
+from diverge_sdk.civilization.endpoints.agents.create.client.request.fuse_mount import FuseMount
+from diverge_sdk.civilization.endpoints.agents.create.client.request.provider import Provider
+from diverge_sdk.civilization.expose.expose import Expose
 from diverge_sdk.shared import canonical
 from diverge_sdk.shared.error import JsonValue
 
@@ -26,7 +26,7 @@ class Template(Model):
     """One tool container, as a template: everything the caller needs to
     deploy it that the tool's image does not say for itself, as fields
     and not as words. An agent's program declares one for each tool it
-    depends on, and it is the daemon's tool template (what a
+    depends on, and it is the civilization's tool template (what a
     `tools.templates.create` makes and an agent's record lists by id):
     one shape and one id either way. A tool container depends on nothing.
 
@@ -76,14 +76,14 @@ class Template(Model):
        FUSE mount, is one the caller knows; every volume named is one
        its provider lists when the template is made; every volume is
        served as the mount asks; and a mount of a volume on another
-       daemon names a record the caller has.
+       civilization names a record the caller has.
     3. **A declaration asks no permission.** Naming a volume in a
-       declaration takes no `mount` over it, and naming another daemon's
+       declaration takes no `mount` over it, and naming another civilization's
        takes no `relay` over its record: a declaration is the image's,
        and is deployed as declared. A create is a caller's, and takes
        both.
     4. **Held while the template is there.** A volume, a provider and
-       another daemon's record that the template names are in use for as
+       another civilization's record that the template names are in use for as
        long as the template is on record, whether or not a tool is made
        from it, and none is deleted until the template is.
 

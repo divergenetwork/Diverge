@@ -9,7 +9,7 @@ import type { Image } from "../../../../../shared/containers/request/image.js";
 import type { Ask } from "../ask.js";
 import type { Encoders } from "../encoders.js";
 import type { Writes } from "../writes.js";
-import * as daemon from "./daemon.js";
+import * as civilization from "./civilization.js";
 import * as fuse from "./fuse.js";
 import * as mcp from "./mcp.js";
 import * as oci from "./oci.js";
@@ -52,8 +52,8 @@ function dispatch(handle: Handle, scope: number, channel: number, ask: Ask, imag
       return write(handle, scope, channel, ask.write_id, writes, encoders);
     case "postgres":
       return postgres.answer(handle, scope, channel, ask.connect, answerers.postgres, encoders);
-    case "daemon":
-      return daemon.answer(handle, scope, channel, ask.connection_id, answerers.daemon, encoders);
+    case "civilization":
+      return civilization.answer(handle, scope, channel, ask.connection_id, answerers.civilization, encoders);
     case "mcp_list_tools":
       return mcp.listTools(handle, scope, channel, ask.params, answerers.mcp);
     case "mcp_list_resources":

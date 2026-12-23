@@ -59,7 +59,7 @@ Twenty-seven, grouped by endpoint and ordered within it: the three
 container scopes, the eleven of `volumes`, the eight of `images`, then
 `info`, `capacity` and `generation`, and last the two of `expose`. The
 five values before them, `25` through `29`, stand unused: a provider
-carries nothing between daemons, and a daemon dials another itself.
+carries nothing between civilizations, and a civilization dials another itself.
 `generation` took the lowest unused value, `24`, by rule 3 below.
 
 Nothing derives meaning from adjacency, which `info` is the proof of:

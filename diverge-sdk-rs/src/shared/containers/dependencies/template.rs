@@ -1,20 +1,20 @@
 //! One tool template: what an agent's program declares as a
-//! dependency, and what a daemon makes a tool from.
+//! dependency, and what a civilization makes a tool from.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::Mount;
 use super::super::request::Image;
-use crate::daemon::endpoints::agents::create::client::request::{FuseMount, Provider};
-use crate::daemon::expose::Expose;
+use crate::civilization::endpoints::agents::create::client::request::{FuseMount, Provider};
+use crate::civilization::expose::Expose;
 
 /// One tool container, as a template: everything the
 /// caller needs to deploy it that the tool's image does not say for
 /// itself, as fields and not as words. An agent's program declares one
-/// for each tool it depends on, and it is the daemon's tool template —
+/// for each tool it depends on, and it is the civilization's tool template —
 /// what a
-/// [`tools::templates::create`](crate::daemon::endpoints::tools::templates::create)
+/// [`tools::templates::create`](crate::civilization::endpoints::tools::templates::create)
 /// makes and an agent's record lists by id — one shape and one id
 /// either way. A tool container depends on nothing.
 ///
@@ -81,14 +81,14 @@ use crate::daemon::expose::Expose;
 ///    every FUSE mount, is one the caller knows; every volume named is
 ///    one its provider lists when the template is made; every volume is
 ///    served as the mount asks; and a mount of a volume on another
-///    daemon names a record the caller has.
+///    civilization names a record the caller has.
 /// 3. **A declaration asks no permission.** Naming a volume in a
 ///    declaration takes no `mount` over it, and naming another
-///    daemon's takes no `relay` over its record: a declaration is the
+///    civilization's takes no `relay` over its record: a declaration is the
 ///    image's, and is deployed as declared. A create is a caller's,
 ///    and takes both.
 /// 4. **Held while the template is there.** A volume, a provider and
-///    another daemon's record that the template names are in use for
+///    another civilization's record that the template names are in use for
 ///    as long as the template is on record, whether or not a tool is
 ///    made from it, and none is deleted until the template is.
 ///
@@ -170,7 +170,7 @@ pub struct Template {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub agent_fuse_directory_mounts: Vec<Mount>,
     /// What of the tool is reached at a public URL: see
-    /// [`expose`](crate::daemon::expose). Of an image of any mode and
+    /// [`expose`](crate::civilization::expose). Of an image of any mode and
     /// scope. Open for as long as the tool is there to expose. Absent
     /// when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

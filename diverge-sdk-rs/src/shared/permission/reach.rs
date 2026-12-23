@@ -33,7 +33,7 @@ use super::Tags;
 /// 4. **A string that is not `"any"` does not decode**, and neither
 ///    does an object that is neither form.
 ///
-/// A list names records, and a record is one daemon's: an image that
+/// A list names records, and a record is one civilization's: an image that
 /// lists any reads them out of the arguments it was registered with,
 /// and declares one list here and another there. See
 /// [`permission`](super) for why that keeps an image shareable.

@@ -2,10 +2,10 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::daemon::key;
+use crate::civilization::key;
 use crate::shared::containers::request::Image;
 
-/// A tool, as the daemon attests it on the `_meta` of what its
+/// A tool, as the civilization attests it on the `_meta` of what its
 /// server answers: the result of a tool call and of a resource read,
 /// each tool of a tools list, each resource of a resources list, each
 /// notification. One object, its `kind` the string `tool`:
@@ -14,15 +14,15 @@ use crate::shared::containers::request::Image;
 /// A tool is its template and its owner, and the image its container
 /// was made from. The rules:
 ///
-/// 1. **A tool this daemon runs**: the image and the template are the
+/// 1. **A tool this civilization runs**: the image and the template are the
 ///    run request's, and the owner the agent the tool is for, or
 ///    nobody in particular: see [`key::Owner`].
-/// 2. **A tool another daemon runs**, which an agent here lists: the
-///    owner is that daemon, as the agent's record names it, and the
-///    image and the template are what that daemon told in the
+/// 2. **A tool another civilization runs**, which an agent here lists: the
+///    owner is that civilization, as the agent's record names it, and the
+///    image and the template are what that civilization told in the
 ///    `Connected` answer that opened the
-///    [`connect`](crate::daemon::endpoints::tools::connect), once, as
-///    the scope opened — this daemon's stamp, not that daemon's, which
+///    [`connect`](crate::civilization::endpoints::tools::connect), once, as
+///    the scope opened — this civilization's stamp, not that civilization's, which
 ///    is replaced.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]

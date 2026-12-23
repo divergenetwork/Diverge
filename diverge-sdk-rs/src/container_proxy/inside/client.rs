@@ -13,9 +13,9 @@ use super::Error;
 ///
 /// Made without a connection and held for the program's life; every
 /// feature the proxy carries is a method here, each feature in its own
-/// file — the MCP exchanges in `mcp.rs`, the daemon in `daemon.rs`,
+/// file — the MCP exchanges in `mcp.rs`, the civilization in `civilization.rs`,
 /// Postgres in `postgres.rs`. MCP opens its session the first time it
-/// is used; the daemon is
+/// is used; the civilization is
 /// a WebSocket the program dials when it asks, and holds as a handle;
 /// Postgres is the program's own driver dialing the URL the client
 /// names. There is nothing to connect and nothing to close: a session

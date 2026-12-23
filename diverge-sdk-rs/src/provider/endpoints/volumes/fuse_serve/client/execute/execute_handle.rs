@@ -18,7 +18,7 @@ use crate::wire::frame;
 /// caller makes, and [`wait`](Self::wait) is the end however it comes.
 ///
 /// The same handle holds a provider's `volumes::fuse_serve` scope and a
-/// daemon's `volumes fuse_serve` scope: the two share their channels
+/// civilization's `volumes fuse_serve` scope: the two share their channels
 /// byte for byte, and differ only in the first answer, which whoever
 /// opened the scope has read before this is made.
 #[derive(Debug)]

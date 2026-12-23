@@ -97,7 +97,7 @@
 //!
 //! 10. **A program's own side.** [`Own`] is a program's one identity
 //!     — the one it answers as — and its verifying cache: what a
-//!     daemon's or a provider's handshake is built on.
+//!     civilization's or a provider's handshake is built on.
 //!
 //! 11. **A client's side.** [`Presenter`] is one identity presented,
 //!     and the other end's token verified and held to its key — and to
