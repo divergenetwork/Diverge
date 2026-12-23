@@ -300,7 +300,7 @@ agent's template and index there. A `tools connect` is always for one of these, 
 A='"daemon_issuer":"https://identity.diverge.network","daemon_subject":"ronald.daemon-a","template":"<agent template id>","index":1'
 diverge run accounts agents create "{$A}"                       # -> {"created":{"expires":…}} | {"exists":{"expires":…}}
 diverge run accounts agents attach "{$A,\"tool\":\"<tool template id>\"}"   # -> "attached" | "no_tool" | "not_found"
-diverge run accounts agents get    "{$A}"                       # -> {"found":{"identity":…,…,"tools":[…],"expires":…}}
+diverge run accounts agents get    "{$A}"                       # -> {"found":{"identity":…,…,"tools":{"<tool template id>":{"connected":true}},"expires":…}}
 diverge run accounts agents list   '{"identities":[{"issuer":"…","subject":"ronald.daemon-a"}]}'
 diverge run accounts agents renew  "{$A}"                       # -> {"renewed":{"expires":…}}
 diverge run accounts agents detach "{$A,\"tool\":\"<tool template id>\"}"   # -> "detached" | "held"
@@ -312,6 +312,8 @@ diverge run accounts agents tag    "{$A,\"tags\":[\"crew\"]}"
   served for. An administrator holds agents too.
 - **A lease of seven days** from `create` or `renew`; one not renewed is deleted. `create` of one held
   already renews it and answers `exists`. A daemon keeps its own agents renewed every 24 hours.
+- **Connected.** Each attached tool in `tools` says `connected`: whether one or more `tools connect` for
+  the agent is open on it now. A `list --watch` sends the agent again, `changed`, when that flips.
 - **Attached is had.** An attached tool exists while attached (attaching makes it if nothing had it), but
   attaching keeps no lazy tool running. Only a tool whose image's `scope` is `template` attaches
   (`"no_tool"` otherwise).
