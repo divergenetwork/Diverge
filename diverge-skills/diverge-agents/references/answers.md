@@ -43,9 +43,10 @@ Template list filter: `ids`, `creators`, `in_use` (bool: some agent was made fro
 | `agents list` (`--watch`) | filter + `count` | `{"added":<agent>}`…, `"listed"`, then with `--watch` `{"added"}`, `{"changed"}`, `{"removed"}` |
 | `agents edit` | `{"agent":<ref>,"patch":[…]}`; a tool is given with `{"op":"add","path":"/tools/<tool template id>","value":{}}` and taken with `{"op":"remove","path":"/tools/<tool template id>"}` | `"edited"`, `{"partly_edited":{"failed":[{"template":"<id>","reason":"active"\|"forbidden"\|"not_found"\|{"error":…}}]}}` (the changes to `tools` named were not made; everything else was), `"not_found"`, `"active"`, `"in_use"` |
 | `agents delete` | `{"agent":<ref>}` | `"deleted"`, `"not_found"`, `"active"` |
+| `agents delete-external` | `{"agent":<ref>,"daemon":"<record id>","route"?:[…]}` | `"deleted"`, `"not_found"`, `"listed"`, `"forbidden"` |
 | `agents tag` | `{"agent":<ref>,"tags":[…]}` | `"tagged"`, `"not_found"` |
 | `agents untag` | `{"agent":<ref>,"tags":[…]}` | `"untagged"`, `"not_found"` |
-| `agents message` | `{"agent":<ref>,"type":"chat","content":[<block>…],"watch"?:true}` or `{"agent":<ref>,"type":"structured_decisions","content":[<block>…],"questions":[<question>…],"watch"?:true}` | `"delivered"`, `"no_chat"`, `"no_structured_decisions"`, `{"unsupported_modalities":{"prompt":[…],"instruction":[…],"choice":[…]}}`; invalid questions are `{"error":{"kind":"questions",…}}`; watching: `{"item":{"agent":{…}}}` lines, or `"dropped"` (no `"not_found"`: an unknown agent is `{"error":…}`). A body that also names `account`, which only a tool's own program gives, is for another daemon's agent: `"not_connected"` when no connect is held for that agent, and `"forbidden"` from any other requester |
+| `agents message` | `{"agent":<ref>,"type":"chat","content":[<block>…],"watch"?:true}` or `{"agent":<ref>,"type":"structured_decisions","content":[<block>…],"questions":[<question>…],"watch"?:true}` | `"delivered"`, `"no_chat"`, `"no_structured_decisions"`, `{"unsupported_modalities":{"prompt":[…],"instruction":[…],"choice":[…]}}`; invalid questions are `{"error":{"kind":"questions",…}}`; watching: `{"item":{"agent":{…}}}` lines, or `"dropped"` (no `"not_found"`: an unknown agent is `{"error":…}`). A body that also names `account` (with `agent` then by its four members), which only a tool's own program gives, is for another daemon's agent: `"not_connected"` when no connect is held for that agent, and `"forbidden"` from any other requester |
 
 A listed agent:
 
@@ -63,6 +64,11 @@ A listed agent:
 | `dependencies` | the tool template ids its last registration declared; absent when none or never run. A registration replaces them whole |
 | `permissions` | the grants its program declared at its last start; absent when none or never started |
 | `tags` | sorted; absent when empty |
+| `external` | where other daemons hold the agent: `[{"daemon","route"?,"expires"?,"pending","error"?}]`; absent when empty |
+
+Every item has `"kind":"agent"`, or `"kind":"deleted"` with `template`, `index` and `external` alone: an
+agent deleted here that another daemon still holds. A filter reaches a deleted item only through
+`templates` (and a grant only through `"any"` or `templates`); any other filter member leaves it out.
 
 Agent list filter: `names`, `templates`, `creators`, `active` (`true` | `false` | `"ever"` | `"never"`),
 `deployed`, `tool_templates` (has a tool of any of these tool template ids, declared or listed), `all_tags`, `any_tags`, `created_from`, `created_to`; plus `count`.

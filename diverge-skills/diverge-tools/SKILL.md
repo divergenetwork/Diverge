@@ -155,8 +155,15 @@ These two members and no others: the entry names no agent on the other daemon.
   another daemon. A tool that is one agent's own runs on that agent's daemon and is reached from no other.
 - Nothing runs here. This daemon opens the other daemon's `tools connect` on the tool, over one of the
   connections it keeps to that daemon at the address its record names, and serves the agent over it. No
-  provider is between the two daemons. The tool must already exist there (some agent there has it): a
-  connect never makes a tool.
+  provider is between the two daemons.
+- **The other daemon holds the agent.** Listing first makes the agent one of this daemon's account's
+  `accounts agents` there (or renews it), with exactly the tools of that daemon and route the agent lists
+  attached — which makes the tool there if nothing had it. If that fails, the entry fails. Taking a tool off
+  detaches it there, and taking the last deletes the agent there; either may fail and still go through,
+  tried again later. The state of this is on the agent's list item as `external` (skill `diverge-agents`),
+  and the other daemon's lease is renewed every 24 hours. The account needs the `agents_create`,
+  `agents_renew`, `agents_get`, `agents_attach`, `agents_detach` and `agents_delete` actions over itself
+  there (`{"self":true}`, skill `diverge-access`) and `connect` over the tool.
 - **One connect per agent.** Each agent that lists the tool has a connect of its own. The tool is called
   by each agent as a caller of its own, on an MCP session of its own; two agents here that list one tool
   share neither, though their connects may be on one connection between the two daemons.
@@ -379,21 +386,24 @@ call is routed by the text before the first `_`.
 - Each listed tool, resource and result carries who serves it under `_meta` → `diverge.network`:
   `{"kind":"tool","image":…,"template":"<id>","owner":…}`. Each request reaching a tool carries the caller
   there the same way: `{"kind":"agent",…}`, `{"kind":"client",…}` or `{"kind":"tool",…}`. The daemon sets
-  these; values sent from outside are replaced. A `client` that is another daemon connected for one of its
-  agents also carries `"agent":{"template":…,"index":…}`: the agent the connect is held for, as that
-  account stated it. A `client` whose request was relayed here through other daemons also carries
-  `"via":[{"issuer":…,"subject":…},…]`, the clients it was relayed for, furthest first: two agents with
-  the same `identity` and `agent` are two agents where their `via` differ.
+  these; values sent from outside are replaced. A `client` over a `tools connect` also carries
+  `"agent":{"daemon_issuer":…,"daemon_subject":…,"template":…,"index":…}`: the agent the connect is for,
+  one the account holds on this daemon with the tool attached (`accounts agents`, skill `diverge-access`).
 
 To see exactly what an agent has, list as the agent: `diverge run agents connect list-tools '{"agent":…}'`.
 
 ## `tools connect`: MCP straight into one tool
 
 This is the scope another daemon uses to reach a tool here. From the CLI it runs one MCP exchange against
-the tool's own server, unprefixed, as the client. The body names the tool by its template alone:
+the tool's own server, unprefixed, as the client. **Only an account (or administrator) connects**, and
+every connect is for an agent the account holds on this daemon with the tool attached: create one, attach
+the tool, then connect (`accounts agents`, skill `diverge-access`). The body names the tool by its template
+and that agent by its four members:
 
 ```bash
-T='{"template":"<tool template id>"}'
+diverge run accounts agents create '{"daemon_issuer":"<issuer>","daemon_subject":"<subject>","template":"<agent template id>","index":1}'
+diverge run accounts agents attach '{"daemon_issuer":"<issuer>","daemon_subject":"<subject>","template":"<agent template id>","index":1,"tool":"<tool template id>"}'
+T='{"template":"<tool template id>","agent":{"daemon_issuer":"<issuer>","daemon_subject":"<subject>","template":"<agent template id>","index":1}}'
 diverge run tools connect list-tools     "$T"
 diverge run tools connect call-tool --name send_message --arguments '{"text":"hi"}' "$T"
 diverge run tools connect list-resources "$T"
@@ -405,8 +415,12 @@ diverge run tools connect read-resource --uri '<uri>' "$T"
 - **An agent's own tool is served to no connect.** A template whose image's `scope` is `instance` answers
   `"not_found"`. Reach such a tool as its agent, with `diverge run agents connect …`.
 - Never another daemon's tool (`"not_found"`).
-- **It never makes a tool.** A template no agent has answers `"not_found"`, whether or not the template
-  exists.
+- **It never makes a tool.** A template nothing has (no agent declares or lists it, no account's agent has
+  it attached) answers `"not_found"`, whether or not the template exists.
+- **`"not_attached"`**: the agent named is not one your account holds here with this tool attached.
+- **Only accounts.** An agent's or a tool's container that calls `tools connect` is answered `"forbidden"`.
+- **A detach, a delete or a lease running out ends the connect.** `accounts agents detach` and `delete` are
+  refused (`"held"`) while a connect for that agent holds the tool.
 - **Each command is one exchange, and starts the tool's container if it is down.** The tool is held
   while the exchange is in flight and for no more than that: the command keeps no tool running, and a
   lazy tool that nothing else holds is undeployed `idle_seconds` after it.
@@ -422,18 +436,15 @@ diverge run tools connect read-resource --uri '<uri>' "$T"
 - While a scope is open it keeps the tool in existence: a tool whose last agent stops having it is deleted
   when the last connect ends.
 - Prints the MCP result's JSON; `--cursor` pages the two lists. Cannot be opened → `"not_found"`,
-  `"forbidden"`, `{"error":…}`.
+  `"not_attached"`, `"forbidden"`, `{"error":…}`.
 - Names here are the tool's own (`send_message`), not the prefixed names an agent sees.
 - The tool sees the caller as `kind: client` (your account's identity), not as an agent. A tool may refuse
   that: a tool whose MCP tools are for agents only refuses a client over a connect. To call a tool
   **as an agent**, use `diverge run agents connect call-tool` with the prefixed name.
-- **`agent`** is the body's one other member besides `relay`, and is optional:
-  `{"template":"<agent template id>","index":<n>}`, the agent of the caller's own that the connect is held
-  for. It is what a daemon states when it connects for one of its agents that lists the tool. The tool is
-  told it on every call, as the account's word (`"agent":{…}` in the caller, beside `identity` and
-  `scope`), and may message that agent over the connect. A connect made from the CLI takes no such
-  message: the tool is answered `"not_connected"`. Only an account's connect states one; an agent's or a
-  tool's container that states one is answered `{"error":…}`.
+- **`agent`** is required: the agent the connect is for, by its four members. A daemon whose agent lists the
+  tool holds that agent here and connects for it. The tool is told it on every call (`"agent":{…}` in the
+  caller, beside `identity` and `scope`), and may message that agent over the connect. A connect made from
+  the CLI delivers no such message: the tool is answered `"not_connected"`.
 - The wire's fifth exchange, the notifications stream, is not carried by the CLI. Notifications a tool sent
   are in its log. A stream of notifications starts no tool and keeps none running: it ends when the tool's
   container does, and is opened again once the tool is up.
@@ -490,8 +501,8 @@ Tagging grants take the same reaches and name the tags they may touch:
   container and names `account` is answered `"forbidden"`.
 - A tool's program may itself give agents tools: it declares the attach grant,
   `{"tools_templates":{"actions":["attach","detach"],"within":…,"agents":"attached"}}` (see `diverge-access`).
-- No request is closed to a tool's container as such. With the grant, it may use another tool's `frontend`
-  and `api` and `tools connect`; the tool reached is told the caller is this tool.
+- With the grant, a tool's container may use another tool's `frontend` and `api`; the tool reached is told the
+  caller is this tool. `tools connect` is for accounts alone: a container is answered `"forbidden"`.
 - The program is told which record it is when it registers: its template's id and its `owner` (`"template"`,
   or `{"agent":{"template":…,"index":…}}`), with `"kind":"tool"`.
 - Every request a tool puts to the daemon is kept in the tool's own log as a `command` item: the request's
@@ -582,8 +593,7 @@ sent, whose value is JSON saying who it is:
 
 - A `client`'s and a `tool`'s `scope` is new for each request; an `agent` has none and is the same caller
   as on its MCP calls.
-- A `client` here never carries `agent`: that member comes only on MCP calls over a `tools connect` that
-  stated one. It carries `via` where the request was relayed here.
+- A `client` here never carries `agent`: that member comes only on MCP calls over a `tools connect`.
 - `name` is absent where the agent has none. A program decides for itself whom it serves: a frontend made for
   people may refuse a caller that is not a `client`.
 - A fourth form, `{"kind":"public","scope":"<uuid>"}`, is a request that came through a public URL: see
@@ -695,7 +705,7 @@ Which shape for which need:
   template's delete answers `"in_use"` until no tool is made from it.
 - `tools connect call-tool` uses the tool's own names; `agents connect call-tool` uses prefixed names.
   Mixing them gives an MCP error, not a Diverge one.
-- `tools connect` on a template nobody has answers `"not_found"`: it does not start a tool for you. So does
+- `tools connect` on a template nothing has answers `"not_found"`: it does not start a tool for you. So does
   `tools connect` on a tool an agent owns (`scope: "instance"`): call that one with `agents connect`.
 - The first message to an agent with tools can fail while they are still deploying ("connection ended
   before the channel answered"). Send it again.

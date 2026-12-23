@@ -108,54 +108,53 @@ and API request. A tool reads the caller from there and from nowhere else; the R
 ```json
 {"kind":"agent","image":{…},"template":"<agent template id>","index":3,"name":"echo"}
 {"kind":"client","identity":{"issuer":"…","subject":"…"},"scope":"<uuid>"}
-{"kind":"client","identity":{"issuer":"…","subject":"…"},"scope":"<uuid>","agent":{"template":"<agent template id>","index":2}}
-{"kind":"client","identity":{"issuer":"…","subject":"…"},"via":[{"issuer":"…","subject":"…"}],"scope":"<uuid>","agent":{"template":"<agent template id>","index":2}}
+{"kind":"client","identity":{"issuer":"…","subject":"…"},"scope":"<uuid>",
+ "agent":{"daemon_issuer":"…","daemon_subject":"…","template":"<agent template id>","index":2}}
 {"kind":"tool","tool":{"kind":"tool","image":{…},"template":"<id>","owner":"template"},"scope":"<uuid>"}
 {"kind":"public","scope":"<uuid>"}
 ```
 
 - `agent`: an agent of the daemon that runs the tool. It has no `scope`, and is one caller however it comes.
-- `client`: an account of that daemon's, over `tools connect`, `tools frontend` or `tools api`. `tool`:
-  another tool's container. `public`: a request through a public URL, never an MCP call.
-- **A `client` that carries `agent` is another daemon's agent.** A daemon whose agent lists the tool
-  connects as its account and states that agent, by its template and its index on its own daemon. Each
-  such agent has a connect of its own, so a `scope` and an MCP session of its own.
-- **`agent` is the account's word, not the daemon's.** The daemon vouches for `identity`, which the
-  handshake established, and for no more than that the account stated `agent` when it opened the connect.
-- **`via` is who the account connected for.** A connect relayed to this daemon through others is the last
-  daemon's account, and each daemon along the way added the client it relayed for, furthest first. So
-  `identity` B with `"via":[A]` is A's agent, reached through B; `identity` B with no `via` is B's own. Like
-  `agent`, it is the account's word.
-- `agent` is absent over a connect that stated none, on a frontend request and on an API request.
-- **Know such an agent by `identity`, `via`, `agent.template` and `agent.index`**, never by `scope`. Those
-  stay the same for as long as the agent exists, across every reconnect; a `scope` is one connect's, and
-  differs each time the connect is opened. No name is told. An absent `via` and an empty one are the same.
+- `client`: an account (or administrator) of that daemon's, over `tools connect`, `tools frontend` or
+  `tools api`. `tool`: another tool's container, over a frontend or an API request. `public`: a request
+  through a public URL, never an MCP call.
+- **Every `client` over a connect carries `agent`.** A connect is always for an agent the account holds on
+  the tool's daemon (`accounts agents`), with the tool attached: its daemon's identity (`daemon_issuer`,
+  `daemon_subject`), and its template and index there. A daemon whose agent lists the tool holds that agent
+  there and connects for it; each such agent has a connect of its own, so a `scope` and an MCP session of
+  its own.
+- **The daemon vouches that the account holds `agent`**, with this tool attached, and for `identity`, which
+  the handshake established. The four members of `agent` are what the account said of it.
+- `agent` is absent on a frontend request and on an API request.
+- **Know such an agent by `identity` and `agent`**, never by `scope`. Those stay the same for as long as
+  the agent exists, across every reconnect; a `scope` is one connect's, and differs each time the connect
+  is opened. No name is told.
 - Only an image whose `DIVERGE.md` says `"scope":"template"` is reached from another daemon.
 
 ### Messaging the agent a connect is held for
 
 A tool may ask the agent behind such a caller something. Its program puts an `agents message` request to
-its own daemon, as it puts any request, with `account` the caller's `identity` — and the caller's `via`
-inside it, where the caller has one — and `agent` the caller's `agent`:
+its own daemon, as it puts any request, with `account` the caller's `identity` and `agent` the caller's
+`agent`, all four members:
 
 ```json
-{"account":{"issuer":"…","subject":"…"},"agent":{"template":"<agent template id>","index":2},
+{"account":{"issuer":"…","subject":"…"},
+ "agent":{"daemon_issuer":"…","daemon_subject":"…","template":"<agent template id>","index":2},
  "type":"chat","content":[{"type":"text","text":"your build finished"}],"watch":true}
-{"account":{"issuer":"…","subject":"…","via":[{"issuer":"…","subject":"…"}]},"agent":{"template":"<agent template id>","index":2},
- "type":"chat","content":[{"type":"text","text":"your build finished"}]}
 ```
 
-- The tool's daemon sends it over the connect that account holds to this tool for that agent, with that
-  `via` (the newest, where two are open). The agent's daemon serves it as any message for that agent: the same checks of its
+- The tool's daemon sends it over the connect that account holds to this tool for that agent (the newest,
+  where two are open). The agent's daemon serves it as any message for that agent: the same checks of its
   content, the same place in the agent's order, the same answers, watched or not. It starts the agent's
   container if it is down, and the sender in the agent's log is the tool.
 - **It takes no permission.** The program declares no grant for it and none is judged on either daemon:
   the agent's record listing the tool is what allows it.
-- **`agent` is by template and index.** With `account`, a name is `{"error":…}`.
+- **`agent` is by its four members.** With `account`, a name or a bare template and index is
+  `{"error":…}`.
 - **`"not_connected"`**: no connect is held on this tool for that account's agent. The agent's daemon is
   not connected at that moment (it cannot reach this daemon, or it is still opening its connect again
-  after a lost connection or a start of either daemon), the agent lists the tool no more, or the one open
-  was made by hand and takes no message. Nothing was sent to anyone.
+  after a lost connection or a start of either daemon), or the agent lists the tool no more. Nothing was
+  sent to anyone.
 - **`"forbidden"`**: a request that names `account` and does not come from a tool's own container.
 - **It works whenever the tool itself is running.** The agent's daemon keeps that agent's connect open for
   as long as the agent lists the tool, whether or not the agent's container runs and whatever the image's

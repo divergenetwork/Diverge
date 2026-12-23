@@ -128,7 +128,7 @@ Reading rules:
   `watch`), that repeated `error` is sent again, whole, with the same `logs_index`, each time its `count`
   rises. Keep the later one in the earlier one's place. It does not count toward `count`.
 - Only `user_*` entries carry `sender`: `{"type":"client","identity":{…}}` for an account or
-  administrator (with `"via":[…]` where the message was relayed here for others: see `diverge-daemons`), `{"type":"agent",…}` or `{"type":"tool",…}` for a message sent through the daemon. A tool
+  administrator, `{"type":"agent",…}` or `{"type":"tool",…}` for a message sent through the daemon. A tool
   another daemon runs, which the agent lists, is a sender too: `{"type":"tool","template":…,"owner":{"daemon":{…}}}`.
 - A `user_*` entry has `key` and `sender` together, or neither: one the program emitted with no key, or
   under a key of no message enqueued on that run, is kept with neither.

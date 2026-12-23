@@ -1,6 +1,6 @@
 ---
 name: diverge-agents
-description: Diverge agents through the `diverge run agents` commands — agent templates (`agents templates create|get|list|delete|tag|untag`; the template body with image, extra_memory, extra_disk, arguments, and an optional provider and mounts; the required `arguments` choice on `get` and `list`; the template id as a hash), agents (`agents create|get|list|edit|delete|tag|untag`, the agent's own provider and extra mounts beside its template's, the `tools` its record lists and the `dependencies` its image declares, giving an agent a tool and taking one with a JSON Patch on `/tools/<tool template id>` while it runs or not, `partly_edited`), lazy and eager agents (the image's `mode`: an eager agent is always running), asking an agent something with `agents message` (`type` `chat`: content blocks, delivery order, idle stop and restart; `type` `structured_decisions`: a prompt and typed questions — noul, choice, score — answered with numbers in the log; `watch` to get back the agent's log for that request), MCP as an agent (`agents connect list-tools|call-tool|list-resources|read-resource`), files in an agent's container (`agents filetree|download|upload|transfer`), `agents exec`, `agents terminal`, agent references (`{"name":…}` vs `{"template":…,"index":…}`), and the agent lifecycle its log shows (deployed and its cause, active, inactive, undeployed). Load it when asked to make, run, message, inspect, change, debug or delete a Diverge agent or agent template.
+description: Diverge agents through the `diverge run agents` commands — agent templates (`agents templates create|get|list|delete|tag|untag`; the template body with image, extra_memory, extra_disk, arguments, and an optional provider and mounts; the required `arguments` choice on `get` and `list`; the template id as a hash), agents (`agents create|get|list|edit|delete|tag|untag|delete-external`, where other daemons hold an agent (`external`, deleted items), the agent's own provider and extra mounts beside its template's, the `tools` its record lists and the `dependencies` its image declares, giving an agent a tool and taking one with a JSON Patch on `/tools/<tool template id>` while it runs or not, `partly_edited`), lazy and eager agents (the image's `mode`: an eager agent is always running), asking an agent something with `agents message` (`type` `chat`: content blocks, delivery order, idle stop and restart; `type` `structured_decisions`: a prompt and typed questions — noul, choice, score — answered with numbers in the log; `watch` to get back the agent's log for that request), MCP as an agent (`agents connect list-tools|call-tool|list-resources|read-resource`), files in an agent's container (`agents filetree|download|upload|transfer`), `agents exec`, `agents terminal`, agent references (`{"name":…}` vs `{"template":…,"index":…}`), and the agent lifecycle its log shows (deployed and its cause, active, inactive, undeployed). Load it when asked to make, run, message, inspect, change, debug or delete a Diverge agent or agent template.
 ---
 
 # Diverge agents
@@ -204,13 +204,23 @@ diverge run agents list --watch '{"templates":["<id>"]}'       # stays open: add
 ```
 
 A list prints `{"added":{…}}` per agent, oldest first, then `"listed"`, and ends there unless `--watch`.
-An item carries `name`, `template`, `index`, `creator`, `created`, `active`, `last_active`, `deployed`,
+Each item has `"kind":"agent"`, or `"kind":"deleted"` for an agent deleted that another daemon still holds
+(below). An agent item carries `name`, `template`, `index`, `creator`, `created`, `active`, `last_active`, `deployed`,
 `last_deployed`, `provider`, `logs_index` (length of its log), `tools` (the tools its record **lists**: an
 object keyed by tool template id, each value `{}` for a tool of this daemon or `{"daemon":…}` for another
 daemon's; absent when empty), `dependencies` (the tool template ids its last registration **declared**;
 absent when none), `permissions` (the grants its program declared at its last start; absent when none or
-never started) and `tags`. A template id may be in both `tools` and `dependencies`: the agent has that tool
-once. The tools themselves are in `diverge run tools list '{"arguments":false,"agents":["<name>"]}'`.
+never started), `tags`, and `external` (below). A template id may be in both `tools` and `dependencies`:
+the agent has that tool once.
+
+**`external`: where other daemons hold the agent.** An agent that lists a tool of another daemon's is held
+there, as one of this daemon's account's `accounts agents` (skill `diverge-access`), with exactly the tools
+of that daemon and route it lists attached. Each `external` entry is one daemon and route:
+`{"daemon":"<record id>","route":[…]?,"expires":…?,"pending":false,"error":…?}`. `pending` true means that
+daemon is still to be brought in step (`error` says why the last try failed); the daemon tries again at
+growing intervals up to 5 minutes, at the agent's start and at its own start, and renews every lease every
+24 hours. An agent deleted here keeps a `"kind":"deleted"` item (`template`, `index`, `external`) until each
+of those daemons has deleted it there; `agents get` reaches it by `{"template":…,"index":…}`. The tools themselves are in `diverge run tools list '{"arguments":false,"agents":["<name>"]}'`.
 
 Filter members (all optional; lists match any one of, except `all_tags`): `names`, `templates`, `creators`,
 `active` (`true`, `false`, `"ever"`, `"never"`), `deployed`, `tool_templates` (has a tool of any of these
@@ -296,8 +306,21 @@ diverge run agents untag  '{"agent":{"name":"echo"},"tags":["blue"]}'          #
 - **Its tools go with it.** Every tool the agent owns (an image whose `scope` is `instance`) is deleted with
   it, with that tool's `instance` database. A tool it shared is left to whatever else has it, and deleted
   if nothing does. Its connect to each tool of another daemon's that it lists is closed.
+- **Other daemons are told.** Where another daemon holds the agent (its `external`), that daemon is asked
+  to delete it there, and the record stays, as a `"deleted"` item, until it has.
 - Tags are plain strings. Tagging an existing tag, or untagging an absent one, is not a failure. Tags are
   what grants and filters select by (`diverge-access`).
+
+```bash
+diverge run agents delete-external '{"agent":{"template":"<id>","index":3},"daemon":"<record id>"}'
+# "deleted" | "not_found" | "listed" | "forbidden"
+```
+
+- **`agents delete-external`** forgets this daemon's record of the agent on one daemon and route (`route`
+  optional) and asks that daemon once, without waiting, to delete the agent there. It answers `"listed"`
+  while the agent still lists a tool of that daemon and route: take those off first. A daemon record
+  cannot be deleted while any agent's `external` names it. Grant: `delete_external` over the agent (over a
+  deleted one, a grant that reaches its template).
 
 ## Messaging
 
@@ -379,8 +402,9 @@ Rules:
   a dependency that did not deploy, no capable provider). The same failure is kept in the agent's log.
 - A first message that fails with "connection ended before the channel answered" usually means dependency
   tools were still deploying. Send it again.
-- **`account`** is a member only a tool's own program gives. With it the request is for another daemon's
-  agent, sent over the connect that daemon holds to the tool for that agent, and it answers
+- **`account`** is a member only a tool's own program gives, with `agent` then naming the agent by its four
+  members (`daemon_issuer`, `daemon_subject`, `template`, `index`). With it the request is for another
+  daemon's agent, sent over the connect that daemon holds to the tool for that agent, and it answers
   `"not_connected"` when no such connect is held. From the CLI, and from any requester but a tool's own
   container, a body that names `account` answers `"forbidden"`. See `diverge-development`.
 

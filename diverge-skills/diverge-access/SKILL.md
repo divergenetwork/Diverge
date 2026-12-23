@@ -1,6 +1,6 @@
 ---
 name: diverge-access
-description: Who may do what on a Diverge daemon. Covers accounts (an (issuer, subject) identity the daemon admits), the daemon's administrators, roles and grants (every grant kind, every action, the make / over / tagging shapes, the attach grant that gives agents tools, `within` and tags), creators, requests (a question put to accounts and tools, and the one answer it gets), the host's identities as the daemon lists them, and how to diagnose a `forbidden` answer or a connection the daemon closes. Load it before running any `diverge run accounts …`, `diverge run roles …`, `diverge run requests …` or `diverge run identities …` command, when creating an account or a role for a person, an agent host or another daemon, when writing or narrowing a grant, when tagging records so grants can reach them, when disconnecting an account, when asking an account or a tool a question and waiting for its answer, when listing and answering the questions asked of this account, or whenever a Diverge request answers `forbidden`.
+description: Who may do what on a Diverge daemon. Covers accounts (an (issuer, subject) identity the daemon admits), the daemon's administrators, roles and grants (every grant kind, every action, the make / over / tagging shapes, the attach grant that gives agents tools, `within`, `{"self":true}` and tags), the agents an account holds on a daemon (`accounts agents list|get|create|renew|delete|tag|untag|attach|detach`, leased for seven days, which every `tools connect` is for), creators, requests (a question put to accounts and tools, and the one answer it gets), the host's identities as the daemon lists them, and how to diagnose a `forbidden` answer or a connection the daemon closes. Load it before running any `diverge run accounts …`, `diverge run roles …`, `diverge run requests …` or `diverge run identities …` command, when creating an account or a role for a person, an agent host or another daemon, when writing or narrowing a grant, when tagging records so grants can reach them, when disconnecting an account, when asking an account or a tool a question and waiting for its answer, when listing and answering the questions asked of this account, or whenever a Diverge request answers `forbidden`.
 ---
 
 # Diverge access: accounts, roles, grants
@@ -37,8 +37,8 @@ Every body may also carry `relay` (see the `diverge-daemons` skill).
      edited or deleted (`"administrator"`). To stop it being an administrator, take it out of `admins`.
 4. **Admin status is local to one daemon.** Being an administrator of daemon A gives nothing on daemon B.
    A request relayed to B is served as whatever the presented identity is **on B**: a stored account there,
-   or one of B's own administrators. Its `via` (whom it was relayed for: see `diverge-daemons`) is shown
-   with that account wherever B says who asked, and changes no grant: B judges the account alone.
+   or one of B's own administrators. B knows nothing of who it was relayed for, and judges that account
+   alone.
 5. **A role holds grants; an account holds roles.** A role holds no roles. An account with no role may do
    nothing (it can still connect, and `info` needs no grant). A role's edit takes effect at each holder's
    next request.
@@ -80,6 +80,10 @@ not decode. Write a making grant and an over grant as two separate grants.
   role create or edit, or the tool's registration, fails to decode.
 - **"These records, or anything tagged so" is two grants.** Grants only add: a request is allowed when any one
   grant allows it, and no grant takes away what another gives.
+- **`{"self":true}` over accounts** names one record: the account that holds the grant. It is what a role
+  gives every account over itself, and above all over the agents it holds:
+  `{"accounts":{"actions":["agents_list","agents_get","agents_create","agents_renew","agents_delete","agents_attach","agents_detach"],"within":{"self":true}}}`.
+  It counts as naming records, so it never stands beside tags or `identities`.
 - **In a role's grant, the other filter members narrow.** `creators`, `templates`, `active`, `deployed`, dates
   and the rest may stand beside either form, or alone, and all of them must hold. "Tagged `crew` and made from
   template X" is one grant: `{"all_tags":["crew"],"templates":["<id>"]}`.
@@ -282,9 +286,43 @@ What to know:
   A grant's `within` reaches an administrator through `identities`, `connected` and its tags, never through
   a filter on roles, creators or times. An identity in `admins` that has a stored account shows as that
   account, with `"admin":false`.
-- List filter members for accounts: `identities`, `roles`, `connected`, `creators`, `all_tags`, `any_tags`,
-  `created_from`, `created_to`, plus `count`. `accounts list` takes `--watch` (an account's `connected`
-  flipping arrives as `changed`).
+- List filter members for accounts: `identities`, `self`, `roles`, `connected`, `creators`, `all_tags`,
+  `any_tags`, `created_from`, `created_to`, plus `count`. `accounts list` takes `--watch` (an account's
+  `connected` flipping arrives as `changed`).
+
+### Agents an account holds (`diverge run accounts agents …`)
+
+An account (most often another daemon, dialled in as an account here) holds **agents** here: records of
+agents of its own daemon, each named by four members, the identity of the daemon the agent is of and the
+agent's template and index there. A `tools connect` is always for one of these, with the tool attached.
+
+```bash
+A='"daemon_issuer":"https://identity.diverge.network","daemon_subject":"ronald.daemon-a","template":"<agent template id>","index":1'
+diverge run accounts agents create "{$A}"                       # -> {"created":{"expires":…}} | {"exists":{"expires":…}}
+diverge run accounts agents attach "{$A,\"tool\":\"<tool template id>\"}"   # -> "attached" | "no_tool" | "not_found"
+diverge run accounts agents get    "{$A}"                       # -> {"found":{"identity":…,…,"tools":[…],"expires":…}}
+diverge run accounts agents list   '{"identities":[{"issuer":"…","subject":"ronald.daemon-a"}]}'
+diverge run accounts agents renew  "{$A}"                       # -> {"renewed":{"expires":…}}
+diverge run accounts agents detach "{$A,\"tool\":\"<tool template id>\"}"   # -> "detached" | "held"
+diverge run accounts agents delete "{$A}"                       # -> "deleted" | "held"
+diverge run accounts agents tag    "{$A,\"tags\":[\"crew\"]}"
+```
+
+- **Whose.** Every request takes an optional `account` (an identity); absent, the account the request is
+  served for. An administrator holds agents too.
+- **A lease of seven days** from `create` or `renew`; one not renewed is deleted. `create` of one held
+  already renews it and answers `exists`. A daemon keeps its own agents renewed every 24 hours.
+- **Attached is had.** An attached tool exists while attached (attaching makes it if nothing had it), but
+  attaching keeps no lazy tool running. Only a tool whose image's `scope` is `template` attaches
+  (`"no_tool"` otherwise).
+- **Taking one away ends its connects**: a `detach`, a `delete` or a lease running out ends every connect
+  for that agent on the tools it loses. `detach` and `delete` answer `"held"` while such a connect holds
+  the tool.
+- **Grants**: the accounts grant's `agents_list`, `agents_get`, `agents_create`, `agents_renew`,
+  `agents_delete`, `agents_tag`, `agents_untag`, `agents_attach`, `agents_detach`, over the account that
+  holds the agent. `attach` also needs `connect` over the tool. An account's agents are deleted with it.
+- List filter members: `identities` (the holders), `daemons`, `templates`, `tools`, `all_tags`, `any_tags`,
+  `created_from`, `created_to`, plus `count`; `--watch` works.
 
 ## Requests (`diverge run requests …`)
 
