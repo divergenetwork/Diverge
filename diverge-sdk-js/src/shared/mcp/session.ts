@@ -11,7 +11,7 @@
 // `subscriptions/listen`, the four exchanges, its notifications —
 // carries the caller under the key. So every exchange the
 // caller's side sends toward a tool container names its session: the
-// `Caller`, as the daemon attests it. The rules:
+// `Caller`, as the civilization attests it. The rules:
 //
 // 1. A `Sessioned` request is one JSON object:
 //    `{"session": <the caller>, "params": <the request's own JSON>}`,
@@ -27,7 +27,7 @@
 
 import { DecodeError, jsonOf, text } from "../../wire/decode.js";
 import { json, utf8 } from "../../wire/encode.js";
-import * as daemons_id from "../../daemon/endpoints/daemons/id.js";
+import * as civilizations_id from "../../civilization/endpoints/civilizations/id.js";
 import { Caller } from "./attestation/caller.js";
 import * as call_tool from "./call_tool/request/request.js";
 import * as close_session from "./close_session/request/request.js";
@@ -45,9 +45,9 @@ export interface Sessioned<R> {
 }
 
 /**
- * Rule 2: the session's identity. A daemon is written as the Rust
+ * Rule 2: the session's identity. A civilization is written as the Rust
  * writes it here, the record's 64-bit number in decimal and not its
- * base62 ID, so that a key made here is the daemon's own.
+ * base62 ID, so that a key made here is the civilization's own.
  */
 export function key(caller: Caller): string {
   switch (caller.kind) {
@@ -66,10 +66,10 @@ export function key(caller: Caller): string {
       if ("agent" in owner) {
         return `tool:${template}:agent:${owner.agent.template}:${owner.agent.index}:${scope}`;
       }
-      // Another daemon's tool calls no tool here, and is never a
+      // Another civilization's tool calls no tool here, and is never a
       // caller; its key is its own all the same.
-      const route = (owner.daemon.route ?? []).map((hop) => daemons_id.value(hop).toString()).join(".");
-      return `tool:${template}:daemon:${daemons_id.value(owner.daemon.daemon).toString()}:${route}:${scope}`;
+      const route = (owner.civilization.route ?? []).map((hop) => civilizations_id.value(hop).toString()).join(".");
+      return `tool:${template}:civilization:${civilizations_id.value(owner.civilization.civilization).toString()}:${route}:${scope}`;
     }
   }
 }

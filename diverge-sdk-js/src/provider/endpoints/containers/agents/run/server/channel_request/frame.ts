@@ -3,7 +3,7 @@
 
 import { DecodeError, jsonOf, splitTag } from "../../../../../../../wire/decode.js";
 import { tagged } from "../../../../../../../wire/encode.js";
-import * as daemon from "../../../../../../../shared/containers/daemon/request/daemon.js";
+import * as civilization from "../../../../../../../shared/containers/civilization/request/civilization.js";
 import * as fuse_read from "../../../../../../../shared/containers/fuse/read/request/request.js";
 import * as fuse_rename from "../../../../../../../shared/containers/fuse/rename/request/request.js";
 import * as fuse_setattr from "../../../../../../../shared/containers/fuse/setattr/request/request.js";
@@ -52,13 +52,13 @@ import * as read_resource from "../../../../../../../shared/mcp/read_resource/re
  * | `18` | `fuse_truncate`: a file mounted live set to a length |
  * | `19` | `fuse_setattr`: some attributes of an entry mounted live set: every `chmod(2)`, `chown(2)` and `utimensat(2)` |
  * | `20` | `oci_prove`: the proof that the caller holds the image it supplied, the nonce check; opened last, once, whenever the provider took the image from the caller; one frame of 32 bytes, or the empty finish for not held |
- * | `21` | `daemon`: a daemon connection the program opened, by the id the provider minted; what comes back is everything the daemon says |
+ * | `21` | `civilization`: a civilization connection the program opened, by the id the provider minted; what comes back is everything the civilization says |
  *
  * Twenty-two. Six are the provider's own asks and the rest are the
  * CONTAINER's, relayed: its database connections, its tool calls
  * outward to the caller's MCP servers, the files the caller mounted
- * live, and its daemon connection. The OCI, registration and MCP
- * bodies are JSON; a write's and a daemon connection's id four bytes,
+ * live, and its civilization connection. The OCI, registration and MCP
+ * bodies are JSON; a write's and a civilization connection's id four bytes,
  * big-endian; a database connection's id the same four, then its
  * scope's one byte; the FUSE asks the FUSE vocabulary's own bytes.
  */
@@ -84,7 +84,7 @@ export type Frame =
   | { readonly fuse_truncate: fuse_truncate.Request }
   | { readonly fuse_setattr: fuse_setattr.Request }
   | { readonly oci_prove: oci_prove.Request }
-  | { readonly daemon: daemon.Daemon };
+  | { readonly civilization: civilization.Civilization };
 
 const OCI_MANIFEST = 0;
 const OCI_BLOB = 1;
@@ -107,7 +107,7 @@ const FUSE_STAT = 17;
 const FUSE_TRUNCATE = 18;
 const FUSE_SETATTR = 19;
 const OCI_PROVE = 20;
-const DAEMON = 21;
+const CIVILIZATION = 21;
 
 /** One byte of tag, then the ask's own bytes. A FUSE id or path too long for its prefix throws the FUSE vocabulary's error. */
 export function encode(frame: Frame): Uint8Array {
@@ -132,7 +132,7 @@ export function encode(frame: Frame): Uint8Array {
   if ("fuse_truncate" in frame) return tagged(FUSE_TRUNCATE, fuse_truncate.encode(frame.fuse_truncate));
   if ("fuse_setattr" in frame) return tagged(FUSE_SETATTR, fuse_setattr.encode(frame.fuse_setattr));
   if ("oci_prove" in frame) return tagged(OCI_PROVE, oci_prove.encode(frame.oci_prove));
-  return tagged(DAEMON, daemon.encode(frame.daemon));
+  return tagged(CIVILIZATION, civilization.encode(frame.civilization));
 }
 
 /** The frame out of its payload; a tag that names no ask is the `unexpected_tag` error, a body that will not read its own error. */
@@ -181,8 +181,8 @@ export function decode(bytes: Uint8Array): Frame {
       return { fuse_setattr: fuse_setattr.decode(rest) };
     case OCI_PROVE:
       return { oci_prove: oci_prove.Request.parse(jsonOf(rest)) };
-    case DAEMON:
-      return { daemon: daemon.decode(rest) };
+    case CIVILIZATION:
+      return { civilization: civilization.decode(rest) };
     default:
       throw new DecodeError("unexpected_tag", tag);
   }

@@ -10,15 +10,15 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "snake_case")]
 pub enum Over {
     /// Get one, as
-    /// [`identities::get`](crate::daemon::endpoints::identities::get)
+    /// [`identities::get`](crate::civilization::endpoints::identities::get)
     /// does.
     Get,
     /// List them, as
-    /// [`identities::list`](crate::daemon::endpoints::identities::list)
+    /// [`identities::list`](crate::civilization::endpoints::identities::list)
     /// does; the list sends what the grant reaches.
     List,
     /// Sign one in again, replacing it, as
-    /// [`identities::login`](crate::daemon::endpoints::identities::login)
+    /// [`identities::login`](crate::civilization::endpoints::identities::login)
     /// does for an identity already on the host.
     Login,
 }

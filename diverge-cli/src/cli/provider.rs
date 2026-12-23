@@ -39,7 +39,7 @@ pub async fn port(root: &Path, action: Port) -> Result<(), Error> {
     }
 }
 
-/// `diverge provider identity get|set`, by the rules of the daemon's
+/// `diverge provider identity get|set`, by the rules of the civilization's
 /// [`identity`](super::setting::identity): a `get` prints
 /// `{"issuer":"…","subject":"…"}` or `null`; a `set` takes both the
 /// issuer and the subject, writes the identity whole, and never makes
@@ -58,7 +58,7 @@ pub async fn identity(root: &Path, action: Identity) -> Result<(), Error> {
 }
 
 /// `diverge provider incoming get|add|delete`: the list of identities
-/// the provider accepts, `incoming`, as the daemon's `admins` is
+/// the provider accepts, `incoming`, as the civilization's `admins` is
 /// worked on.
 pub async fn incoming(root: &Path, action: Incoming) -> Result<(), Error> {
     match action {
@@ -314,7 +314,7 @@ const FIXED_LISTWISE: &str = "`get`, `add` and `delete` work on the list of fixe
 const FIXED_ONE: &str = "name the fixed volume by its index first, as `diverge provider volumes fixed get` prints it: `diverge provider volumes fixed 0 authorized get`";
 
 /// `diverge provider volumes fixed …`: the fixed volumes,
-/// `volumes.fixed`, a list worked on as the CLI's daemons are — the
+/// `volumes.fixed`, a list worked on as the CLI's civilizations are — the
 /// list with no index, one volume's setting with that volume's index
 /// first. By these rules:
 ///

@@ -26,7 +26,7 @@ and the proxy removes and closes that caller's MCP session.
 | `4` | [transfer](05_Transfer/) |
 | `5` | [postgres](06_Postgres/) |
 | `6` | unused |
-| `7` | [daemon](07_Daemon/) |
+| `7` | [civilization](07_Civilization/) |
 | `8` | [mcp-list-tools](08_MCP%20list%20tools/) |
 | `9` | [mcp-list-resources](09_MCP%20list%20resources/) |
 | `10` | [mcp-call-tool](10_MCP%20call%20tool/) |

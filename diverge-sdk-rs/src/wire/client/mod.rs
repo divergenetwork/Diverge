@@ -28,7 +28,7 @@
 //! saying where frames should go before the request that causes them;
 //! closures come back, saying an entry is gone.
 //!
-//! [`dial`] is the whole of it for a daemon: the socket, the
+//! [`dial`] is the whole of it for a civilization: the socket, the
 //! handshake as its connector, the split, and the router's run handed
 //! back for the caller to spawn.
 //!

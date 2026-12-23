@@ -2,7 +2,7 @@
 // ones a batch at a time as the reader goes up, and every new one as
 // it comes.
 
-import type { daemon } from "@diverge/sdk";
+import type { civilization } from "@diverge/sdk";
 import type { Route } from "../lib/wire";
 import type { Subject } from "../world/model";
 import { type Entry, type Following, follow, older } from "./log";
@@ -19,7 +19,7 @@ const NEAR = 48;
  * A batch is then `BATCH` entries there is something to see of, or
  * that close a message.
  */
-const UNDRAWN: daemon.endpoints.logs.client.request.Types = { exclude: ["active", "inactive"] };
+const UNDRAWN: civilization.endpoints.logs.client.request.Types = { exclude: ["active", "inactive"] };
 
 /**
  * What draws a log: a `Fold` or a `ToolFold`, taking its items in order,
@@ -85,7 +85,7 @@ export type Reading<I> = {
  *    batch was on its way is among those held, and is drawn with them.
  * 9. **Stopped, nothing more is done**: a batch that comes after
  *    `stop` is dropped.
- * 10. **An entry sent again takes its place.** The daemon sends an
+ * 10. **An entry sent again takes its place.** The civilization sends an
  *    error again each time it counts it, under the same `logs_index`:
  *    the entry held is replaced, and drawn in place (`Drawn.again`), or
  *    the whole log drawn again where it cannot be (rule 8). It is not

@@ -14,7 +14,7 @@
 //! and whatever the server sends on a session — a notification —
 //! reaches that caller alone. So every exchange the caller's side
 //! sends toward a tool container names its session: the
-//! [`Caller`], as the daemon attests it.
+//! [`Caller`], as the civilization attests it.
 //!
 //! The rules:
 //!
@@ -30,7 +30,7 @@
 //!    and the name are not the session's, so an agent renamed keeps its
 //!    session.
 //! 3. Only the exchanges toward a tool container carry a session. An
-//!    agent container's own asks, which reach the daemon and not a
+//!    agent container's own asks, which reach the civilization and not a
 //!    tool, carry the bare request as before.
 //! 4. A session ends when its caller's side closes it
 //!    ([`close_session`]): when the one connect scope a client's or a
@@ -42,7 +42,7 @@
 use serde::Deserialize;
 
 use super::attestation::{Caller, Tool};
-use crate::daemon::key::Owner;
+use crate::civilization::key::Owner;
 use super::{call_tool, close_session, list_resources, list_tools, notifications, read_resource};
 use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
@@ -65,11 +65,11 @@ pub fn key(caller: &Caller) -> String {
         Caller::Tool { tool: Tool { template, owner, .. }, scope } => match owner {
             Owner::Agent(agent) => format!("tool:{template}:agent:{}:{}:{scope}", agent.template, agent.index),
             Owner::Template => format!("tool:{template}:template:{scope}"),
-            // Another daemon's tool calls no tool here, and is never a
+            // Another civilization's tool calls no tool here, and is never a
             // caller; its key is its own all the same.
-            Owner::Daemon(remote) => format!(
-                "tool:{template}:daemon:{}:{}:{scope}",
-                remote.daemon.0,
+            Owner::Civilization(remote) => format!(
+                "tool:{template}:civilization:{}:{}:{scope}",
+                remote.civilization.0,
                 remote.route.iter().map(|hop| hop.0.to_string()).collect::<Vec<_>>().join("."),
             ),
         },

@@ -171,7 +171,7 @@ impl Service<RoleClient> for Handler {
     }
 
     /// The `initialize` a legacy session opens with: 2025-11-25 (rule 4
-    /// of [`version`]), the caller under `_meta`, as the daemon attested
+    /// of [`version`]), the caller under `_meta`, as the civilization attested
     /// it. The session's transport stamps the same caller on every
     /// request and notification it sends, this one among them, on
     /// either version: see [`Attesting`](super::Attesting).

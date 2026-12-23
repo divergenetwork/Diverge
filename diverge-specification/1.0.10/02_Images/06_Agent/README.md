@@ -35,7 +35,7 @@ image, and the rules that hold across its requests.
   beneath `/api`. An agent's document states neither `frontend` nor
   `api`.
 - **What the program may dial.** The program may use everything
-  [Proxy](../05_Proxy/) offers: the MCP server, the daemon, Postgres,
+  [Proxy](../05_Proxy/) offers: the MCP server, the civilization, Postgres,
   and [`POST /autonomous`](06_Autonomous/), by which it asks for a run
   of its own.
 - **Dependencies.** The program may declare

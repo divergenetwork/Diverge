@@ -209,25 +209,25 @@ object. Its member `kind` states which of three it is.
 
 | `kind` | The caller is | Members besides `kind` |
 |--------|---------------|------------------------|
-| `agent` | an agent of the daemon that serves the tool | `image`, `template`, `index`, and `name` where the agent has one |
-| `client` | an account, or an administrator, that reached the tool through that daemon | `identity`, an object of `issuer` and `subject`; `scope`, a string; and `agent`, an object of `daemon_issuer`, `daemon_subject`, `template` and `index` |
-| `tool` | another tool's program, calling through its own connection to the daemon | `tool`, as [MCP](../../05_Proxy/01_MCP/#what-an-answer-carries) states a tool, and `scope`, a string |
+| `agent` | an agent of the civilization that serves the tool | `image`, `template`, `index`, and `name` where the agent has one |
+| `client` | an account, or an administrator, that reached the tool through that civilization | `identity`, an object of `issuer` and `subject`; `scope`, a string; and `agent`, an object of `civilization_issuer`, `civilization_subject`, `template` and `index` |
+| `tool` | another tool's program, calling through its own connection to the civilization | `tool`, as [MCP](../../05_Proxy/01_MCP/#what-an-answer-carries) states a tool, and `scope`, a string |
 
 - **Never `public`.** A caller whose `kind` is `public` reaches a
   program through a [door](../02_Frontend/#the-caller) only. No
   session of the server is for one, and no request and no
   notification of a session states one.
 - **Who sets it.** The caller on each of the four requests is set by
-  the daemon before the request reaches the provider. The caller on
+  the civilization before the request reaches the provider. The caller on
   every other request and every notification of a session is the
-  caller the daemon named for the session, and the proxy states it;
+  caller the civilization named for the session, and the proxy states it;
   the proxy states the same caller on the four requests again. The
   proxy sets nothing else under `_meta`, on any message, in either
   direction.
 - **Whatever arrived is replaced.** A value that a caller itself
-  wrote under the key is replaced by the daemon. Every other member
+  wrote under the key is replaced by the civilization. Every other member
   of `_meta` reaches the server as it was sent.
-- **`scope`.** A string the daemon made for the one connection the
+- **`scope`.** A string the civilization made for the one connection the
   call came on: a random version 4 UUID, in lowercase, with hyphens.
   Every call on that connection states the same `scope`. Two
   connections of one account, or of one tool, are two callers and
@@ -235,32 +235,32 @@ object. Its member `kind` states which of three it is.
   each tool.
 - **`agent`.** The member `agent` of a caller whose `kind` is
   `client` is exactly one JSON object of exactly four members:
-  `daemon_issuer` and `daemon_subject`, both strings, the identity of
-  the daemon the agent is of; `template`, a string, the id of the
-  template the agent was made from on that daemon; and `index`, an
+  `civilization_issuer` and `civilization_subject`, both strings, the identity of
+  the civilization the agent is of; `template`, a string, the id of the
+  template the agent was made from on that civilization; and `index`, an
   unsigned whole number, the number of that agent among the agents
-  that daemon made from that template. An object that has any other
+  that civilization made from that template. An object that has any other
   member is not an `agent`. The value states neither a name nor an
   image of that agent.
 - **Where `agent` is present.** Every call on a connection carries
   the member, and the member is the same on every call of that
   connection. No caller whose `kind` is `agent` or `tool` carries the
   member.
-- **The account holds the `agent`.** The daemon that serves the tool
+- **The account holds the `agent`.** The civilization that serves the tool
   opens a connection for an account only where the account holds, on
-  that daemon, a record of the agent the connection names, with the
-  tool attached to it. The daemon attests that the account holds that
+  that civilization, a record of the agent the connection names, with the
+  tool attached to it. The civilization attests that the account holds that
   record. The four members are the account's statement, made when the
-  account made the record, and the daemon attests nothing of what
-  they state of the agent. The `identity` is the daemon's own
-  statement: the identity the daemon established for the account.
+  account made the record, and the civilization attests nothing of what
+  they state of the agent. The `identity` is the civilization's own
+  statement: the identity the civilization established for the account.
 - **What `agent` is for.** A tool's program names that agent by the
   `identity` and the `agent` of the caller, together, in the request
-  of the daemon protocol that asks the agent something, which this
+  of the civilization protocol that asks the agent something, which this
   part does not define.
 - **The server is entitled to rely on it.** The server may decide
   what a caller sees and may do by the value. Every member of the
-  value is the daemon's own statement, except the four members of the
+  value is the civilization's own statement, except the four members of the
   `agent` of a `client`, which are the account's statement and are
   carried as such.
   The server relies on nothing a caller states of itself anywhere
@@ -279,7 +279,7 @@ object. Its member `kind` states which of three it is.
 - **A slow listener.** A caller that does not take its notifications
   as fast as the server sends them loses the oldest that wait for it.
   The server is not delayed.
-- **What an answer carries.** A caller that is the reference daemon
+- **What an answer carries.** A caller that is the reference civilization
   sets, on what the server answers, which tool answered, as
   [MCP](../../05_Proxy/01_MCP/#what-an-answer-carries) states. The
   server sets nothing under `diverge.network`, and a value it writes

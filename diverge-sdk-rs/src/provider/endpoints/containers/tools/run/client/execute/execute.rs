@@ -8,14 +8,14 @@ use super::execute_handle::ExecuteHandle;
 use super::ExecuteStream;
 use crate::wire::client::handle::{Handle, SendError};
 use crate::provider::client::{
-    Answerers, Daemon, FuseServer, McpServer, OciStore, PostgresDialer, Registrar,
+    Answerers, Civilization, FuseServer, McpServer, OciStore, PostgresDialer, Registrar,
 };
 use crate::wire::decode::Decode as _;
 use crate::wire::encode::{Encode, Writer};
 use crate::provider::endpoints::containers::tools::run::server;
 use crate::provider::endpoints::containers::client::{Ask, Encoders, Scoped, Writes, encoded, serve};
 use crate::wire::frame;
-use crate::shared::containers::daemon;
+use crate::shared::containers::civilization;
 use crate::shared::containers::postgres;
 use crate::provider::endpoints::containers::tools::run::server::response::Id;
 use crate::shared::containers::write_bytes;
@@ -74,7 +74,7 @@ where
     O: OciStore + 'static,
     T: Registrar + 'static,
     P: PostgresDialer + 'static,
-    D: Daemon + 'static,
+    D: Civilization + 'static,
     M: McpServer + 'static,
     F: FuseServer + 'static,
 {
@@ -168,14 +168,14 @@ fn decode_ask(payload: &[u8]) -> Option<Ask> {
 
 /// This family's frames, for the shared answers.
 const ENCODERS: Encoders = Encoders {
-    daemon_half,
+    civilization_half,
     postgres_half,
     write_body,
     write_error,
 };
 
-fn daemon_half(connection_id: u32) -> Option<Vec<u8>> {
-    encoded(&channel_request::Frame::Daemon(daemon::request::Daemon { connection_id }))
+fn civilization_half(connection_id: u32) -> Option<Vec<u8>> {
+    encoded(&channel_request::Frame::Civilization(civilization::request::Civilization { connection_id }))
 }
 
 fn postgres_half(connection_id: u32) -> Option<Vec<u8>> {

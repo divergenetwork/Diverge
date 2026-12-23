@@ -4,7 +4,7 @@
 // `wire` is what every protocol is spoken over — the frames, the
 // encodings, the client half that mints scopes and channels, and the
 // proxy half that asks a Tauri app's Rust to do so. `shared` is the
-// shapes more than one endpoint is made of. `daemon` is the daemon
+// shapes more than one endpoint is made of. `civilization` is the civilization
 // protocol: its exchange shapes and its endpoints. `provider` is the
 // provider protocol, every endpoint of it, and `container_proxy` the
 // proxy's: `outside`, every scope a provider opens into a container's
@@ -14,7 +14,7 @@
 
 export * as wire from "./wire/index.js";
 export * as shared from "./shared/index.js";
-export * as daemon from "./daemon/index.js";
+export * as civilization from "./civilization/index.js";
 export * as provider from "./provider/index.js";
 export * as container_proxy from "./container_proxy/index.js";
 export * as postgres_supervisor from "./postgres_supervisor/index.js";

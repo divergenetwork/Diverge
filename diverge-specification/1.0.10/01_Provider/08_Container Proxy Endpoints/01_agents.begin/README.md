@@ -59,11 +59,11 @@ states nothing about the client beyond the order
   connection.
 - **Both directions.** The server opens channels on this scope for
   everything the container asks of the world outside it — its
-  database connections, its tool calls outward, its daemon
+  database connections, its tool calls outward, its civilization
   connections — and the
   client opens channels on it for the
   queue, its half of each
-  database connection and its half of each daemon connection.
+  database connection and its half of each civilization connection.
 - **No error after `Begun`.** After `Begun`, the server sends no
   error response. A loop that ends, however it ends, is reported by
   `Inactive` and by nothing else on the scope.

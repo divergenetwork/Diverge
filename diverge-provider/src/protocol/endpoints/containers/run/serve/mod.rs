@@ -18,7 +18,7 @@
 //! are no exchange with the proxy at all: the runtime answers them.
 
 pub(crate) mod agent;
-pub(crate) mod daemon;
+pub(crate) mod civilization;
 pub(crate) mod door;
 pub(crate) mod exec;
 pub(crate) mod filetree;

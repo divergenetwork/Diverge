@@ -30,7 +30,7 @@ diverge-sdk = { path = "../diverge-sdk-rs", default-features = false }
 # `Stream` on a body, the fan-out's `join_all`, and the binds joined.
 futures-util = { version = "0.3.34", default-features = false }
 # The filesystem watch behind a tree: inotify, on the images this
-# runs in. The daemon's line.
+# runs in. The civilization's line.
 notify = "8.2"
 # The MCP server the agent talks to: a compliant Streamable HTTP
 # server whose handler is this crate's relay. And the MCP client a

@@ -46,7 +46,7 @@ files:
   decode. The list's member is `identities` for accounts, for
   identities, for providers and
   for images; `ids` for agent templates, for tool templates and for
-  remote daemons; `agents` for agents; `tools` for tools; `names` for
+  remote civilizations; `agents` for agents; `tools` for tools; `names` for
   roles; `compartments` for the
   Postgres compartments; and `volumes` for volumes. An agent is
   listed as an object of exactly two members, `template`, a string,
@@ -64,7 +64,7 @@ files:
   object. Over agents alone, it may also be the string
   `never_active`, in either object. The kinds are `agents`,
   `agents_templates`, `tools`, `tools_templates`, `providers`,
-  `daemons`, `accounts`, `roles`, `volumes`,
+  `civilizations`, `accounts`, `roles`, `volumes`,
   `postgres`, `postgres_compartments`, `events`, `images` and
   `identities`, and no other name is a kind. The server relays the array as the
   proxy sent it and reads none of it.

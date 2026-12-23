@@ -9,7 +9,7 @@ from mcp_types import CallToolRequestParams, PaginatedRequestParams, ReadResourc
 from pydantic import PlainSerializer, TypeAdapter
 
 from diverge_sdk._model import Strict
-from diverge_sdk.shared.containers.daemon.request import daemon as daemon_req
+from diverge_sdk.shared.containers.civilization.request import civilization as civilization_req
 from diverge_sdk.shared.containers.fuse.list import request as fuse_list
 from diverge_sdk.shared.containers.fuse.mkdir import request as fuse_mkdir
 from diverge_sdk.shared.containers.fuse.read.request import request as fuse_read
@@ -59,7 +59,7 @@ __all__ = [
     "FuseTruncate",
     "FuseSetattr",
     "OciProve",
-    "Daemon",
+    "Civilization",
     "encode",
     "decode",
 ]
@@ -243,17 +243,17 @@ class OciProve(Strict):
     oci_prove: oci_prove.Request
 
 
-class Daemon(Strict):
-    """A daemon connection the program opened, by the id the provider
+class Civilization(Strict):
+    """A civilization connection the program opened, by the id the provider
     minted. Tag `21`.
 
     This half is the proxy's, relayed under an id of the provider's.
-    What comes back on it is everything the DAEMON says, as
-    `shared.containers.daemon.server.Frame`s; its finish is the
+    What comes back on it is everything the CIVILIZATION says, as
+    `shared.containers.civilization.server.Frame`s; its finish is the
     connection closed, and an empty finish is the connection declined.
-    See `shared.containers.daemon` for the pair."""
+    See `shared.containers.civilization` for the pair."""
 
-    daemon: daemon_req.Daemon
+    civilization: civilization_req.Civilization
 
 
 Frame = (
@@ -278,7 +278,7 @@ Frame = (
     | FuseTruncate
     | FuseSetattr
     | OciProve
-    | Daemon
+    | Civilization
 )
 """What a provider asks a caller for while an agent container runs.
 
@@ -308,16 +308,16 @@ variant's own bytes.
 | `18` | `FuseTruncate` |
 | `19` | `FuseSetattr` |
 | `20` | `OciProve` |
-| `21` | `Daemon` |
+| `21` | `Civilization` |
 
 Twenty-two. Six are the provider's own asks (whether the caller holds
 an image, its manifest and blobs, the container's registration, a
 write's content, and the proof that the caller holds the image,
 numbered last because it came last) and the rest are the CONTAINER's,
 relayed: its database connections, its tool calls outward to the
-caller's MCP servers, the files the caller mounted live, and its daemon
+caller's MCP servers, the files the caller mounted live, and its civilization
 connection, numbered after the proof because it came after. The OCI,
-registration and MCP bodies are JSON; a write's and a daemon
+registration and MCP bodies are JSON; a write's and a civilization
 connection's id four bytes, big-endian; a database connection's id the
 same four, then its scope's one byte; the FUSE asks the FUSE
 vocabulary's own bytes.
@@ -348,7 +348,7 @@ _FUSE_STAT = 17
 _FUSE_TRUNCATE = 18
 _FUSE_SETATTR = 19
 _OCI_PROVE = 20
-_DAEMON = 21
+_CIVILIZATION = 21
 
 
 def encode(frame: Frame) -> bytes:
@@ -396,7 +396,7 @@ def encode(frame: Frame) -> bytes:
         return tagged(_FUSE_SETATTR, fuse_setattr.encode(frame.fuse_setattr))
     if isinstance(frame, OciProve):
         return tagged(_OCI_PROVE, oci_prove.encode(frame.oci_prove))
-    return tagged(_DAEMON, daemon_req.encode(frame.daemon))
+    return tagged(_CIVILIZATION, civilization_req.encode(frame.civilization))
 
 
 def decode(data: bytes) -> Frame:
@@ -445,6 +445,6 @@ def decode(data: bytes) -> Frame:
         return FuseSetattr(fuse_setattr=fuse_setattr.decode(rest))
     if tag == _OCI_PROVE:
         return OciProve(oci_prove=oci_prove.decode(rest))
-    if tag == _DAEMON:
-        return Daemon(daemon=daemon_req.decode(rest))
+    if tag == _CIVILIZATION:
+        return Civilization(civilization=civilization_req.decode(rest))
     raise DecodeError("unexpected_tag", tag)

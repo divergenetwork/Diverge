@@ -44,7 +44,7 @@
 //!    request of its own for it, which is an ordinary channel request:
 //!    it needs room, it is read by whoever serves the scope's asks,
 //!    and none of these rules is about it. A connect's
-//!    [`MessageCancel`](crate::daemon::endpoints::tools::connect::server::channel_request::MessageCancel)
+//!    [`MessageCancel`](crate::civilization::endpoints::tools::connect::server::channel_request::MessageCancel)
 //!    is the one there is.
 
 use bytes::Bytes;
@@ -172,7 +172,7 @@ pub fn channel_of(payload: &[u8]) -> Option<u32> {
 
 /// One protocol's table: what the request with this payload says of
 /// cancels. Each of the three request enums has one —
-/// [`daemon`](crate::daemon::endpoints::cancels),
+/// [`civilization`](crate::civilization::endpoints::cancels),
 /// [`provider`](crate::provider::endpoints::cancels) and
 /// [`container proxy`](crate::container_proxy::outside::endpoints::cancels)
 /// — and a connection is opened with its protocol's, at either end.

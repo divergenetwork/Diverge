@@ -1,15 +1,15 @@
-// A daemon followed — ours, or one along a route: the eight lists the
+// A civilization followed — ours, or one along a route: the eight lists the
 // world is drawn from, kept open for as long as the board is up, and
 // the names of the agents' and tools' images as each is first seen.
 
-import { daemon, shared } from "@diverge/sdk";
+import { civilization, shared } from "@diverge/sdk";
 import { handle, type Route, relayed } from "../lib/wire";
 import { askImages } from "./names";
 import type { Snapshot } from "./snapshot";
 import { presentAgents } from "./model";
 import type { Watching } from "./watch";
 
-type Event = daemon.endpoints.events.Event;
+type Event = civilization.endpoints.events.Event;
 type Image = shared.containers.request.Image;
 
 /** How long, in milliseconds, before a list that ended is opened again. */
@@ -28,16 +28,16 @@ type Spec<T, F> = {
 /** One list kept: what it holds, whether it has been whole once, and whether the account may read it. */
 type Kept<T> = { listing: shared.listing.Listing<T>; listed: boolean; forbidden: boolean };
 
-const e = daemon.endpoints;
+const e = civilization.endpoints;
 
 /**
- * Follow the daemon `route` reaches: `changed` is handed the world as
+ * Follow the civilization `route` reaches: `changed` is handed the world as
  * it stands, and `event` every change of the events list.
  *
  * The rules:
  *
  * 1. The eight lists — accounts, agents, agent templates, tools,
- *    events, volumes, providers, daemons — are each kept
+ *    events, volumes, providers, civilizations — are each kept
  *    open and folded into a listing. A list that ends, fails or is
  *    refused is opened again `AGAIN` milliseconds later, until `stop`.
  * 2. A list opened again tells every item it holds once more, and
@@ -47,7 +47,7 @@ const e = daemon.endpoints;
  *    `forbidden`.
  * 4. Every image an agent or a tool runs — an agent template's, and a
  *    tool's template's, which its list item carries — never another
- *    daemon's tool's, whose image is that daemon's — is asked its name once,
+ *    civilization's tool's, whose image is that civilization's — is asked its name once,
  *    and whether it serves a frontend, the first time it is seen
  *    (`askImages`); an answer is one more
  *    change. An ask that failed — the image's provider restarting,
@@ -60,8 +60,8 @@ const e = daemon.endpoints;
  * 6. `event` is told every change of the events list after the world
  *    that holds it was handed on, so a pulse finds its pair drawn.
  * 7. Every request — each list, each image asked — is served along
- *    `route` (`relayed`): by our own daemon for `[]`, its frames carrying
- *    no `relay`; else by the daemon at the route's end, through each
+ *    `route` (`relayed`): by our own civilization for `[]`, its frames carrying
+ *    no `relay`; else by the civilization at the route's end, through each
  *    before it.
  * 8. `failed` is told why the world is not whole yet, or `null` once
  *    nothing stands in its way: while any list has never been whole,
@@ -98,7 +98,7 @@ export function follow(route: Route, changed: (world: Snapshot) => void, event: 
   const events = kept(e.events.key);
   const volumes = kept(e.volumes.list.server.response.key);
   const providers = kept(e.providers.list.server.response.key);
-  const daemons = kept(e.daemons.list.server.response.key);
+  const civilizations = kept(e.civilizations.list.server.response.key);
   const all: [string, { listed: boolean; forbidden: boolean }][] = [
     ["accounts", accounts],
     ["agents", agents],
@@ -107,7 +107,7 @@ export function follow(route: Route, changed: (world: Snapshot) => void, event: 
     ["events", events],
     ["volumes", volumes],
     ["providers", providers],
-    ["daemons", daemons],
+    ["civilizations", civilizations],
   ];
 
   /** The world as it stands. */
@@ -119,7 +119,7 @@ export function follow(route: Route, changed: (world: Snapshot) => void, event: 
     events: [...events.listing.items],
     volumes: [...volumes.listing.items],
     providers: [...providers.listing.items],
-    daemons: [...daemons.listing.items],
+    civilizations: [...civilizations.listing.items],
     forbidden: all.filter(([, list]) => list.forbidden).map(([name]) => name),
     names: new Map(names),
     frontends: new Set(frontends),
@@ -255,7 +255,7 @@ export function follow(route: Route, changed: (world: Snapshot) => void, event: 
   });
   keep({ name: "volumes", open: () => e.volumes.list.client.execute(handle, { ...relayed(route) }), key: e.volumes.list.server.response.key, change: e.volumes.list.server.response.change }, volumes);
   keep({ name: "providers", open: () => e.providers.list.client.execute(handle, { ...relayed(route) }), key: e.providers.list.server.response.key, change: e.providers.list.server.response.change }, providers);
-  keep({ name: "daemons", open: () => e.daemons.list.client.execute(handle, { ...relayed(route) }), key: e.daemons.list.server.response.key, change: e.daemons.list.server.response.change }, daemons);
+  keep({ name: "civilizations", open: () => e.civilizations.list.client.execute(handle, { ...relayed(route) }), key: e.civilizations.list.server.response.key, change: e.civilizations.list.server.response.change }, civilizations);
 
   return {
     stop() {

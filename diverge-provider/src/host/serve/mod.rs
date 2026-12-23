@@ -19,7 +19,7 @@
 //! life. [`Provider`] is what every connection is served with — the
 //! deployer, the volumes, the image manager, the registry, and the
 //! one directory of running containers and one registry of accepting
-//! daemons — built once by
+//! civilizations — built once by
 //! [`Provider::start`]; [`run`] builds it, listens and dials, waits
 //! for Ctrl-C or SIGTERM — or for [`stop`], a loopback `POST /stop`
 //! on the same port, the one plain HTTP request the provider

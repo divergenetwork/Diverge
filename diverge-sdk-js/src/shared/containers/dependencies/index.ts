@@ -14,9 +14,9 @@
 // document says how it is kept running, how far it is shared, and the
 // memory and the disk it needs. A TOOL container has no dependencies.
 //
-// A `Template` is the daemon's tool template as well: a declaration
-// makes the template where the daemon has none, and one a request
-// makes — see `daemon.endpoints.tools.templates` — is the same
+// A `Template` is the civilization's tool template as well: a declaration
+// makes the template where the civilization has none, and one a request
+// makes — see `civilization.endpoints.tools.templates` — is the same
 // template, by the same id.
 
 export * from "./template.js";

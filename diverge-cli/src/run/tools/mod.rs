@@ -30,7 +30,7 @@ pub mod upload;
 /// The requests over tools.
 #[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
 pub enum Tools {
-    /// Putting one MCP exchange to a tool the daemon runs, on a
+    /// Putting one MCP exchange to a tool the civilization runs, on a
     /// connection held for that exchange.
     #[command(subcommand)]
     Connect(connect::Connect),

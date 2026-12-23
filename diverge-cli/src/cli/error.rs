@@ -29,7 +29,7 @@ pub enum Error {
     Document(document::Error),
     /// A request could not be put, or its answers printed.
     Run(run::Error),
-    /// The daemon or the provider could not be started or stopped.
+    /// The civilization or the provider could not be started or stopped.
     Lifecycle(lifecycle::Error),
     /// The root's identities refused, could not be opened, or a login
     /// did not come to an identity.
@@ -88,10 +88,10 @@ pub enum Error {
     },
     /// What a folder holds could not be measured.
     Measure(String),
-    /// A daemon or an account was not deleted from the CLI's
+    /// A civilization or an account was not deleted from the CLI's
     /// document, because it is the default.
     Default {
-        /// What it is: `daemon`, `account`.
+        /// What it is: `civilization`, `account`.
         what: &'static str,
         /// Its name.
         name: String,
@@ -100,7 +100,7 @@ pub enum Error {
         /// The command that makes another the default.
         instead: &'static str,
     },
-    /// A command was given a daemon's index it does not take, or was
+    /// A command was given a civilization's index it does not take, or was
     /// not given one it needs.
     Usage(&'static str),
     /// A value given for a setting is not one the setting takes, and
@@ -113,7 +113,7 @@ pub enum Error {
     NoItem {
         /// The list, as the document names it: `admins`, `incoming`,
         /// `outgoing`, `podman.registries`, `volumes.fixed`,
-        /// `volumes.stores`, `daemons`, `accounts`.
+        /// `volumes.stores`, `civilizations`, `accounts`.
         list: &'static str,
         /// The index named.
         index: usize,

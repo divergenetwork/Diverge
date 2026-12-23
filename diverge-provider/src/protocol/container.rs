@@ -26,7 +26,7 @@ use diverge_sdk::shared::error::Error;
 /// [`proxy::dial`](super::proxy::dial) makes from
 /// [`address`](Self::address). So this trait names no exchange: there
 /// was a version that did — MCP asks and answers, the agentic loop, a
-/// postgres pair, the daemon connection, the filetree, reads and
+/// postgres pair, the civilization connection, the filetree, reads and
 /// writes, each a method with its own streams — and every one of them
 /// was the proxy's protocol restated as a trait, to be implemented by
 /// dialling the proxy. The dial is the whole of it, so the address is

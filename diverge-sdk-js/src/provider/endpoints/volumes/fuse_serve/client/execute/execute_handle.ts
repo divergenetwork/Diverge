@@ -26,7 +26,7 @@ export type FiletreeStream = ChannelStream<tree.Frame, Refusal>;
  * A served volume, held: every ask is one channel and one answer,
  * several in flight at once if wanted; `cancel` is the end the caller
  * makes, and `wait` the end however it comes. The same handle holds a
- * provider's `volumes.fuse_serve` scope and a daemon's, which share
+ * provider's `volumes.fuse_serve` scope and a civilization's, which share
  * their channels byte for byte. Nothing happens on its own: dropping
  * it sends nothing.
  *

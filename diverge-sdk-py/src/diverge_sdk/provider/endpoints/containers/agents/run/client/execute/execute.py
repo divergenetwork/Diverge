@@ -7,7 +7,7 @@ from typing import Literal, TypeAlias
 
 from diverge_sdk.provider.client.answerers import Answerers
 from diverge_sdk.shared import error as shared_error
-from diverge_sdk.shared.containers.daemon.request.daemon import Daemon as DaemonRequest
+from diverge_sdk.shared.containers.civilization.request.civilization import Civilization as CivilizationRequest
 from diverge_sdk.shared.containers.postgres.request.postgres import Postgres as PostgresRequest
 from diverge_sdk.shared.containers.response.id import Id
 from diverge_sdk.shared.containers.response.volume_fuse_served import VolumeFuseServed
@@ -280,9 +280,9 @@ def _decode_ask(payload: bytes) -> asks.Ask | None:
     return asks.of(frame)
 
 
-def _daemon_half(connection_id: int) -> bytes | None:
+def _civilization_half(connection_id: int) -> bytes | None:
     return encoded(
-        channel_request.encode, channel_request.Daemon(daemon=DaemonRequest(connection_id=connection_id))
+        channel_request.encode, channel_request.Civilization(civilization=CivilizationRequest(connection_id=connection_id))
     )
 
 
@@ -301,7 +301,7 @@ def _write_error(error: shared_error.Error) -> bytes | None:
 
 
 _ENCODERS = Encoders(
-    daemon_half=_daemon_half,
+    civilization_half=_civilization_half,
     postgres_half=_postgres_half,
     write_body=_write_body,
     write_error=_write_error,

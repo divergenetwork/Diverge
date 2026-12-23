@@ -1,19 +1,19 @@
 ---
 name: diverge-agents
-description: Diverge agents through the `diverge run agents` commands — agent templates (`agents templates create|get|list|delete|tag|untag`; the template body with image, extra_memory, extra_disk, arguments, and an optional provider and mounts; the required `arguments` choice on `get` and `list`; the template id as a hash), agents (`agents create|get|list|edit|delete|tag|untag|delete-external`, where other daemons hold an agent (`external`, deleted items), the agent's own provider and extra mounts beside its template's, the `tools` its record lists and the `dependencies` its image declares, giving an agent a tool and taking one with a JSON Patch on `/tools/<tool template id>` while it runs or not, `partly_edited`), lazy and eager agents (the image's `mode`: an eager agent is always running), asking an agent something with `agents message` (`type` `chat`: content blocks, delivery order, idle stop and restart; `type` `structured_decisions`: a prompt and typed questions — noul, choice, score — answered with numbers in the log; `watch` to get back the agent's log for that request), MCP as an agent (`agents connect list-tools|call-tool|list-resources|read-resource`), files in an agent's container (`agents filetree|download|upload|transfer`), `agents exec`, `agents terminal`, agent references (`{"name":…}` vs `{"template":…,"index":…}`), and the agent lifecycle its log shows (deployed and its cause, active, inactive, undeployed). Load it when asked to make, run, message, inspect, change, debug or delete a Diverge agent or agent template.
+description: Diverge agents through the `diverge run agents` commands — agent templates (`agents templates create|get|list|delete|tag|untag`; the template body with image, extra_memory, extra_disk, arguments, and an optional provider and mounts; the required `arguments` choice on `get` and `list`; the template id as a hash), agents (`agents create|get|list|edit|delete|tag|untag|delete-external`, where other civilizations hold an agent (`external`, deleted items), the agent's own provider and extra mounts beside its template's, the `tools` its record lists and the `dependencies` its image declares, giving an agent a tool and taking one with a JSON Patch on `/tools/<tool template id>` while it runs or not, `partly_edited`), lazy and eager agents (the image's `mode`: an eager agent is always running), asking an agent something with `agents message` (`type` `chat`: content blocks, delivery order, idle stop and restart; `type` `structured_decisions`: a prompt and typed questions — noul, choice, score — answered with numbers in the log; `watch` to get back the agent's log for that request), MCP as an agent (`agents connect list-tools|call-tool|list-resources|read-resource`), files in an agent's container (`agents filetree|download|upload|transfer`), `agents exec`, `agents terminal`, agent references (`{"name":…}` vs `{"template":…,"index":…}`), and the agent lifecycle its log shows (deployed and its cause, active, inactive, undeployed). Load it when asked to make, run, message, inspect, change, debug or delete a Diverge agent or agent template.
 ---
 
 # Diverge agents
 
-An **agent** is one container the daemon runs on a provider: an agent-loop program (a model harness, a
-script, or a person answering through a tool) that takes messages and answers them, calling the MCP tools the daemon
+An **agent** is one container the civilization runs on a provider: an agent-loop program (a model harness, a
+script, or a person answering through a tool) that takes messages and answers them, calling the MCP tools the civilization
 serves it. An agent is made from an **agent template** (image, limits, arguments, and optionally a provider and mounts), which is
-held by its hash, plus what is the agent's own: a name, and whatever it adds beside its template (a provider if the template names none, and extra mounts). The daemon keeps the agent's record and its whole conversation (its log); the container itself only runs
+held by its hash, plus what is the agent's own: a name, and whatever it adds beside its template (a provider if the template names none, and extra mounts). The civilization keeps the agent's record and its whole conversation (its log); the container itself only runs
 while there is work for it.
 
 Everything here is one request per command: `diverge run agents <leaf> '<JSON body>'`. Every answer is one
 compact JSON line. Run `<leaf> request-schema` or `<leaf> response-schema` for exact shapes; neither dials a
-daemon. Every body may also carry `relay` (see `diverge-daemons`).
+civilization. Every body may also carry `relay` (see `diverge-civilizations`).
 
 ```bash
 diverge run agents --help
@@ -49,8 +49,8 @@ An object with members of both forms is malformed. A template is always named by
 ## Agent templates
 
 A template is everything every agent made from it shares. It may name the provider they all run on and
-mounts they all have; those are fixed with it. A template that names neither can be shared between daemons
-and hashes the same anywhere; one that names a provider belongs to the daemon that knows that provider.
+mounts they all have; those are fixed with it. A template that names neither can be shared between civilizations
+and hashes the same anywhere; one that names a provider belongs to the civilization that knows that provider.
 
 ```bash
 diverge run agents templates create '{
@@ -65,7 +65,7 @@ diverge run agents templates create '{
 | member | meaning |
 |---|---|
 | `type` | `"agent"`. Required. A tool template is a different namespace, has no `type`, and hashes apart. |
-| `image` | `{"digest":"<algorithm>:<hex>","references":[{"registry":…,"name":…}]}`. The digest is the image. References only say where the bytes may be fetched and are not in the hash. The daemon refuses to start a run unless a reference names a registry the provider lists, so include one even for a locally built image. The image must be an agent image: its `DIVERGE.md` says `"type":"agent"`. |
+| `image` | `{"digest":"<algorithm>:<hex>","references":[{"registry":…,"name":…}]}`. The digest is the image. References only say where the bytes may be fetched and are not in the hash. The civilization refuses to start a run unless a reference names a registry the provider lists, so include one even for a locally built image. The image must be an agent image: its `DIVERGE.md` says `"type":"agent"`. |
 | `extra_memory` | Bytes, required: the memory the container gets beyond what its image's `DIVERGE.md` says it needs. The container's limit is the sum of the image's `memory` and this. `0` is what the image needs and no more. The limit is a hard ceiling: a process over it is killed. |
 | `extra_disk` | Bytes, required: what the container may write over its image beyond what the image's `DIVERGE.md` says it needs. The limit is the sum of the image's `disk` and this. `0` is what the image needs and no more. Mounted volumes are not counted. |
 | `arguments` | Any JSON value, handed to the image's program verbatim. Its shape is the image's own: read the image's `DIVERGE.md` (`diverge run images read --info`, see `diverge-images`). A credential the image needs is a member of them (the `openrouter` image's `api_key`), so anyone who may see the template's arguments sees it. |
@@ -75,11 +75,11 @@ Three more members are optional, and are what every agent made from the template
 | member | meaning |
 |---|---|
 | `provider` | `{"identity":{"issuer","subject"},"volume_mounts":[…]}`: the one provider every agent of the template runs on, and that provider's volumes mounted in each. `volume_mounts` must not be empty: a template names a provider only for its volumes. Absent, the template names none, and each agent may name its own. |
-| `fuse_file_mounts`, `fuse_directory_mounts` | files or directories of any provider's volume, served live through the daemon, mounted in every agent of the template. |
+| `fuse_file_mounts`, `fuse_directory_mounts` | files or directories of any provider's volume, served live through the civilization, mounted in every agent of the template. |
 
 These are part of the hash: the same image on two providers is two templates. They can never be changed;
 an agent can only add mounts beside them. A template that names any of them is checked when it is created:
-the provider must be one the daemon knows, each volume must exist, and you need `mount` over each volume.
+the provider must be one the civilization knows, each volume must exist, and you need `mount` over each volume.
 From then on the template holds those volumes: `volumes delete` answers `"in_use"` until the template is
 deleted, even if no agent was ever made from it.
 Mount shapes and rules are in [references/mounts.md](references/mounts.md).
@@ -101,7 +101,7 @@ A template cannot be edited: a changed body is a new template with a new id.
 *program* when its container registers. Which tools those are is the image's own, written into its program
 or taken from its arguments, as its `DIVERGE.md` says: a list of tool templates (image, extra_memory, extra_disk,
 arguments; the tool image's own `DIVERGE.md` states its `mode` of `lazy` or `eager` and its `scope` of `instance` or `template`; a tool
-whose image says lazy and `instance` may also mount the agent's own paths, and any tool may name a provider and volumes). Each image must be a `tool` image. A declared template is the same tool template `tools templates create` makes, with the same id. The daemon deploys them when the agent's container starts; each is then held and undeployed by its own idle time, and the agent's next loop deploys again any that went down.
+whose image says lazy and `instance` may also mount the agent's own paths, and any tool may name a provider and volumes). Each image must be a `tool` image. A declared template is the same tool template `tools templates create` makes, with the same id. The civilization deploys them when the agent's container starts; each is then held and undeployed by its own idle time, and the agent's next loop deploys again any that went down.
 See `diverge-tools` for the full shape and what each mode and scope means.
 
 **An agent template carries no tools.** Nothing is attached to an agent template: an agent made from one
@@ -136,7 +136,7 @@ A listed template has no `tools` member. Tags are the caller's, not in the hash.
 ## Creating an agent
 
 ```bash
-# minimal: runs on whichever provider the daemon chooses, mounts nothing
+# minimal: runs on whichever provider the civilization chooses, mounts nothing
 diverge run agents create "{\"template\":\"$TPL\",\"name\":\"echo\"}"
 
 # fuller: the template names no provider, so the agent names its own and mounts one volume there
@@ -156,20 +156,20 @@ none of it.
 - `template` (required): an agent template id of the caller's. A tool template's id is an error.
 - `name` (optional): unique among the caller's agents; taken → `"in_use"`.
 - `provider`: the agent's own provider, by `{"issuer","subject"}`. Allowed only when the template names no
-  provider; with a template that names one it is an error. Absent, and the template naming none, the daemon
+  provider; with a template that names one it is an error. Absent, and the template naming none, the civilization
   picks a provider at each start.
 - `volume_mounts`: extra volumes of the provider in effect (the template's, or the agent's own), mounted
   after the template's. With no provider in effect, naming one is an error.
 - `fuse_file_mounts`, `fuse_directory_mounts`: extra files or directories of any provider's volume, served
-  live through the daemon, mounted after the template's. A mount that names a `daemon` reaches a volume on
-  another daemon, over one of the connections this daemon keeps to that daemon.
+  live through the civilization, mounted after the template's. A mount that names a `civilization` reaches a volume on
+  another civilization, over one of the connections this civilization keeps to that civilization.
 
 Mount shapes, rules and edit patches are in [references/mounts.md](references/mounts.md). There is no
 environment, entrypoint or port to set: the mounts and the template's arguments are the only provisioning.
 
 Answers: `"created"`, `"in_use"`, `"forbidden"`, `{"error":…}`. **A create starts nothing**, unless the
 agent is eager: then its container is started with it (its log's `deployed` says `"cause":"create"`). The agent has no
-account. Its program may still put requests to the daemon over its own daemon connection, as a tool's may,
+account. Its program may still put requests to the civilization over its own civilization connection, as a tool's may,
 within the permissions the program declares each time its container starts: see "An agent's permissions".
 
 ## Lazy and eager agents
@@ -180,18 +180,18 @@ and no create says another.
 
 - **Lazy**: the container runs while something holds it — a message on its way or a run in progress, an
   `agents connect` scope, a file operation, an `exec` or `terminal`, a tool of its own that mounts its
-  files, a scope its own program has open on its daemon connection, a run its own program asked for —
-  and is stopped once the daemon's `idle_seconds` pass with nothing holding it. The next use starts it
+  files, a scope its own program has open on its civilization connection, a run its own program asked for —
+  and is stopped once the civilization's `idle_seconds` pass with nothing holding it. The next use starts it
   again. Every agent behaved so before images stated a mode.
 - **Eager**: the container is always running, for as long as the agent exists. It is started when the
   agent is created, started again whenever its container ends, and
-  started at every start of the daemon. The idle time never stops it. Deleting the agent stops it.
+  started at every start of the civilization. The idle time never stops it. Deleting the agent stops it.
 - **Up is not active.** An eager agent is `active` only while a run is in progress, exactly as a lazy
   one: it sits deployed and inactive until a message arrives, or until its own program asks for a run of
   its own (an agent program does so by `POST /autonomous` inside its container: see `diverge-images`).
   So an eager agent can work with nobody messaging it, when its image is built to.
 - **The log tells them apart.** An eager agent's `deployed` says `"cause":"create"` for its first start
-  and `"cause":"restart"` for every start after its container ended or the daemon started; a lazy
+  and `"cause":"restart"` for every start after its container ended or the civilization started; a lazy
   agent's says what used it.
 
 ## Getting and listing
@@ -204,23 +204,23 @@ diverge run agents list --watch '{"templates":["<id>"]}'       # stays open: add
 ```
 
 A list prints `{"added":{…}}` per agent, oldest first, then `"listed"`, and ends there unless `--watch`.
-Each item has `"kind":"agent"`, or `"kind":"deleted"` for an agent deleted that another daemon still holds
+Each item has `"kind":"agent"`, or `"kind":"deleted"` for an agent deleted that another civilization still holds
 (below). An agent item carries `name`, `template`, `index`, `creator`, `created`, `active`, `last_active`, `deployed`,
 `last_deployed`, `provider`, `logs_index` (length of its log), `tools` (the tools its record **lists**: an
-object keyed by tool template id, each value `{}` for a tool of this daemon or `{"daemon":…}` for another
-daemon's; absent when empty), `dependencies` (the tool template ids its last registration **declared**;
+object keyed by tool template id, each value `{}` for a tool of this civilization or `{"civilization":…}` for another
+civilization's; absent when empty), `dependencies` (the tool template ids its last registration **declared**;
 absent when none), `permissions` (the grants its program declared at its last start; absent when none or
 never started), `tags`, and `external` (below). A template id may be in both `tools` and `dependencies`:
 the agent has that tool once.
 
-**`external`: where other daemons hold the agent.** An agent that lists a tool of another daemon's is held
-there, as one of this daemon's account's `accounts agents` (skill `diverge-access`), with exactly the tools
-of that daemon and route it lists attached. Each `external` entry is one daemon and route:
-`{"daemon":"<record id>","route":[…]?,"expires":…?,"pending":false,"error":…?}`. `pending` true means that
-daemon is still to be brought in step (`error` says why the last try failed); the daemon tries again at
+**`external`: where other civilizations hold the agent.** An agent that lists a tool of another civilization's is held
+there, as one of this civilization's account's `accounts agents` (skill `diverge-access`), with exactly the tools
+of that civilization and route it lists attached. Each `external` entry is one civilization and route:
+`{"civilization":"<record id>","route":[…]?,"expires":…?,"pending":false,"error":…?}`. `pending` true means that
+civilization is still to be brought in step (`error` says why the last try failed); the civilization tries again at
 growing intervals up to 5 minutes, at the agent's start and at its own start, and renews every lease every
 24 hours. An agent deleted here keeps a `"kind":"deleted"` item (`template`, `index`, `external`) until each
-of those daemons has deleted it there; `agents get` reaches it by `{"template":…,"index":…}`. The tools themselves are in `diverge run tools list '{"arguments":false,"agents":["<name>"]}'`.
+of those civilizations has deleted it there; `agents get` reaches it by `{"template":…,"index":…}`. The tools themselves are in `diverge run tools list '{"arguments":false,"agents":["<name>"]}'`.
 
 Filter members (all optional; lists match any one of, except `all_tags`): `names`, `templates`, `creators`,
 `active` (`true`, `false`, `"ever"`, `"never"`), `deployed`, `tool_templates` (has a tool of any of these
@@ -252,22 +252,22 @@ agent's), `"active"`, `"forbidden"`, `{"error":…}`.
 ### Editing the agent's tools
 
 `tools` is the one member a create cannot set, and the one that may change while the agent runs. It is an
-object keyed by tool template id: `{}` for a tool of this daemon, `{"daemon":"<daemon record id>"}` (with
-an optional `route`) for another daemon's. One tool per template id.
+object keyed by tool template id: `{}` for a tool of this civilization, `{"civilization":"<civilization record id>"}` (with
+an optional `route`) for another civilization's. One tool per template id.
 
 - **Add** `{"op":"add","path":"/tools/<id>","value":{}}`: the template must exist (`tools templates
   create`). On a running agent the tool is deployed and waited for, then served, and the agent is told its
   tool list changed; a tool that cannot be deployed is not added. On a stopped agent only the record is
   written and the next start deploys it.
-- **Add another daemon's tool** `{"op":"add","path":"/tools/<id>","value":{"daemon":"<daemon record id>"}}`:
-  this daemon connects to the tool at once, for this agent, whether or not the agent's container runs,
+- **Add another civilization's tool** `{"op":"add","path":"/tools/<id>","value":{"civilization":"<civilization record id>"}}`:
+  this civilization connects to the tool at once, for this agent, whether or not the agent's container runs,
   and keeps that connect open for as long as the agent lists the tool. A tool that cannot be reached, is
   not there or is not allowed is not added: the entry fails with `{"error":…}`. On a running agent the add
-  also waits for the other daemon to hold the tool, and a tool that daemon cannot start is not added.
+  also waits for the other civilization to hold the tool, and a tool that civilization cannot start is not added.
   **Listing it lets that tool message this agent.** The tool may send the agent a chat message or a
   structured decision at any time the tool itself runs, which starts the agent's container if it is down,
   and with `watch` it reads the agent's log for that run. No grant is asked for those messages on either
-  daemon: the entry is the permission, and taking the tool from the agent ends it. See `diverge-daemons`.
+  civilization: the entry is the permission, and taking the tool from the agent ends it. See `diverge-civilizations`.
 - **Take** `{"op":"remove","path":"/tools/<id>"}`: refused for that entry with `"active"` while this agent
   has a tool call or a resource read into that tool unanswered. A tool the agent's image also declares
   stays served. A tool nothing has any more is deleted.
@@ -305,20 +305,20 @@ diverge run agents untag  '{"agent":{"name":"echo"},"tags":["blue"]}'          #
   that has a call or a read unanswered. Wait and retry.
 - **Its tools go with it.** Every tool the agent owns (an image whose `scope` is `instance`) is deleted with
   it, with that tool's `instance` database. A tool it shared is left to whatever else has it, and deleted
-  if nothing does. Its connect to each tool of another daemon's that it lists is closed.
-- **Other daemons are told.** Where another daemon holds the agent (its `external`), that daemon is asked
+  if nothing does. Its connect to each tool of another civilization's that it lists is closed.
+- **Other civilizations are told.** Where another civilization holds the agent (its `external`), that civilization is asked
   to delete it there, and the record stays, as a `"deleted"` item, until it has.
 - Tags are plain strings. Tagging an existing tag, or untagging an absent one, is not a failure. Tags are
   what grants and filters select by (`diverge-access`).
 
 ```bash
-diverge run agents delete-external '{"agent":{"template":"<id>","index":3},"daemon":"<record id>"}'
+diverge run agents delete-external '{"agent":{"template":"<id>","index":3},"civilization":"<record id>"}'
 # "deleted" | "not_found" | "listed" | "forbidden"
 ```
 
-- **`agents delete-external`** forgets this daemon's record of the agent on one daemon and route (`route`
-  optional) and asks that daemon once, without waiting, to delete the agent there. It answers `"listed"`
-  while the agent still lists a tool of that daemon and route: take those off first. A daemon record
+- **`agents delete-external`** forgets this civilization's record of the agent on one civilization and route (`route`
+  optional) and asks that civilization once, without waiting, to delete the agent there. It answers `"listed"`
+  while the agent still lists a tool of that civilization and route: take those off first. A civilization record
   cannot be deleted while any agent's `external` names it. Grant: `delete_external` over the agent (over a
   deleted one, a grant that reaches its template).
 
@@ -357,29 +357,29 @@ Rules:
   does not mean the agent has answered. The answer is in the log.
 - **Nothing takes a message back.** There is no cancel and no dequeue.
 - **The first message starts the container, and every tool the agent has**: the tools its program
-  declares and the tools its record lists (either scope, lazy or eager), another daemon's among them. They
+  declares and the tools its record lists (either scope, lazy or eager), another civilization's among them. They
   are started together once the program has registered, and all are waited
   for. **If any one cannot be deployed, the agent's start fails**, naming that tool, and the message answers
   that `{"error":…}`. The same start, with the same rule, is what a file operation, `exec`, `terminal`
   or `agents connect` runs on an agent that is down.
 - **A message for an agent that is already up** first brings back any tool it has that has gone down
   since. One that cannot be brought back fails the message, and nothing is delivered.
-- **Another daemon's tool is waited for too.** The agent's start, and a message for an agent that is
-  already up, wait for the other daemon to answer that the tool runs and is held for this agent. A daemon
+- **Another civilization's tool is waited for too.** The agent's start, and a message for an agent that is
+  already up, wait for the other civilization to answer that the tool runs and is held for this agent. A civilization
   that cannot be reached, or cannot start the tool, fails the start or the message with that reason.
 - **The agent holds its tools** while it is starting (from its registration), while a message is on its way
   into it, and while it is active. A start for anything but a message lets them go when it finishes, and
-  each then idles out by itself. Another daemon's tool is held at the same moments, by a hold this daemon
-  asks of the other daemon, and idles out on that daemon's idle time.
+  each then idles out by itself. Another civilization's tool is held at the same moments, by a hold this civilization
+  asks of the other civilization, and idles out on that civilization's idle time.
 - The request waits for all of that, however long it takes; use `--timeout` if you need a bound. An
   abandoned request does not recall the message.
-- **Order**: an agent takes its messages in the order the daemon received them, whoever sent them,
+- **Order**: an agent takes its messages in the order the civilization received them, whoever sent them,
   whatever connection each came on, and whether it named the agent by name or by template and index. The
   order is each agent's own: nothing is said of two messages for two agents.
   - Two messages sent on one connection arrive in the order they were sent. On two connections they arrive
     in whichever order the network brings them. **Each CLI command is its own connection**: when order
     matters, run the commands one after another, each only after the one before has answered.
-  - A message that carries `relay` is ordered by the daemon it is relayed to, as it arrives there.
+  - A message that carries `relay` is ordered by the civilization it is relayed to, as it arrives there.
   - A message that is refused (`"forbidden"`, no such agent, content the image does not take) takes no
     place and holds nothing back.
   - One limit: a message written with a name the agent was given only after a later message for it had
@@ -387,11 +387,11 @@ Rules:
     always ordered.
 - **Joining**: messages that are waiting while the agent starts are joined, in order, into its first turn as
   one user message. Text parts stay separate blocks.
-- **Idle stop**: once a lazy agent is inactive and unused for the daemon's `idle_seconds` (default 10), its
-  container is stopped. An eager agent's never is: see "Lazy and eager agents". A scope the agent's own program has open on its daemon connection counts as use:
+- **Idle stop**: once a lazy agent is inactive and unused for the civilization's `idle_seconds` (default 10), its
+  container is stopped. An eager agent's never is: see "Lazy and eager agents". A scope the agent's own program has open on its civilization connection counts as use:
   it holds the container up without making the agent active, an endless stream included. The record, the conversation and anything on mounted volumes persist; the next
   message starts it again. Files written only to the container's own disk are gone with the container.
-- **What the agent takes**: the daemon holds the message to the `chat` of the agent's image's `DIVERGE.md`
+- **What the agent takes**: the civilization holds the message to the `chat` of the agent's image's `DIVERGE.md`
   before sending anything. `"no_chat"`: the image does not chat, and no message is taken.
   `{"unsupported_modalities":{"prompt":["audio"],"instruction":[],"choice":[]}}`: the message carries an image, audio or a file (a resource with
   `blob` that is neither `image/*` nor `audio/*`) that the image's `prompt_modalities` says `false` to; the
@@ -403,8 +403,8 @@ Rules:
 - A first message that fails with "connection ended before the channel answered" usually means dependency
   tools were still deploying. Send it again.
 - **`account`** is a member only a tool's own program gives, with `agent` then naming the agent by its four
-  members (`daemon_issuer`, `daemon_subject`, `template`, `index`). With it the request is for another
-  daemon's agent, sent over the connect that daemon holds to the tool for that agent, and it answers
+  members (`civilization_issuer`, `civilization_subject`, `template`, `index`). With it the request is for another
+  civilization's agent, sent over the connect that civilization holds to the tool for that agent, and it answers
   `"not_connected"` when no such connect is held. From the CLI, and from any requester but a tool's own
   container, a body that names `account` answers `"forbidden"`. See `diverge-development`.
 
@@ -435,7 +435,7 @@ under), a `type`, and `instructions` (content blocks):
 | `choice` | `options`: each `{"value": "<text>", "description"?: [blocks]}` | `{"choice": "<value>", "probabilities": {"<value>": 0.7, …}}` |
 | `score` | `levels`: each a list of blocks | `{"score": 1.7, "probabilities": [0.1, 0.2, …]}` |
 
-`choice` and `score` are **computed by the daemon** from the probabilities when it writes the answer to the
+`choice` and `score` are **computed by the civilization** from the probabilities when it writes the answer to the
 agent's log; the agent's program states only probabilities:
 
 - `choice` is the option with the highest probability. On a tie, the one that sorts first alphabetically
@@ -464,7 +464,7 @@ Rules:
 - **Modalities**: `content` is held to the image's `structured_decisions.prompt_modalities`; every
   question's `instructions` to its `instruction_modalities`; every option `description` and every score
   level to its `choice_modalities`. The answer lists what was carried and not taken, by where.
-- **Order**: chat messages and decisions to one agent are taken in one order, the order the daemon
+- **Order**: chat messages and decisions to one agent are taken in one order, the order the civilization
   received them in, whichever each is (see **Order** under [Messaging](#messaging)). Chat and decisions
   never share a run. A decision starts a run of its own, or joins one a decision started, where the agent
   answers several at once if its image can (an image that cannot takes them one at a time). It waits for
@@ -512,7 +512,7 @@ diverge run logs '{"of":{"type":"agent","name":"echo"},"watch":true,"include":["
 
 ## The lifecycle, as the log shows it
 
-Only the daemon writes these four items, in this order, per run of the container:
+Only the civilization writes these four items, in this order, per run of the container:
 
 ```
 deployed            container is up on a provider (names the provider)
@@ -523,17 +523,17 @@ deployed            container is up on a provider (names the provider)
 undeployed          container is down: {"interrupted":false} and no "reason" when it was asked to stop
 ```
 
-- `undeployed` with a `reason` is an unexpected end: `provider_lost` (the connection the run was on ended, whatever other connections the daemon has to that provider), `provider_disabled`,
-  `provider_edited`, `daemon_stopped`, `daemon_died` (the daemon was killed; the entry was written at its next start, so its time is the restart's), `mount_lost` (a FUSE mount lost its serve), `connect_ended` (another daemon's tool: that daemon ended the connect), `exited` (the container exited by itself) or `failed` (an `error`
+- `undeployed` with a `reason` is an unexpected end: `provider_lost` (the connection the run was on ended, whatever other connections the civilization has to that provider), `provider_disabled`,
+  `provider_edited`, `civilization_stopped`, `civilization_died` (the civilization was killed; the entry was written at its next start, so its time is the restart's), `mount_lost` (a FUSE mount lost its serve), `connect_ended` (another civilization's tool: that civilization ended the connect), `exited` (the container exited by itself) or `failed` (an `error`
   item just before says how). `interrupted: true` means it was working when it went down.
-- `deployed` carries `cause`, what found the container down and started it: `message`, `connect` (an `agents connect` scope opening), `dependency_tool`, `create` (an eager agent was created, and its container started with it), `restart` (an eager agent was started again: after its container ended, or at the daemon's start), or one of `download`, `upload`, `transfer`, `filetree`, `exec`, `terminal`.
+- `deployed` carries `cause`, what found the container down and started it: `message`, `connect` (an `agents connect` scope opening), `dependency_tool`, `create` (an eager agent was created, and its container started with it), `restart` (an eager agent was started again: after its container ended, or at the civilization's start), or one of `download`, `upload`, `transfer`, `filetree`, `exec`, `terminal`.
   `dependency_tool` means a tool of this agent's that mounts its files was deployed while the agent was
   down; that tool holds the agent's container up for
   as long as the tool is up.
 - A run that never came up keeps an `error` item and no `deployed`. An eager agent that keeps failing to
   start keeps one `error` whose `count` rises with each try (see `diverge-logs`).
 - A `command` item (`path`, `request`, `allowed`) is one request the agent's own container put to the
-  daemon. It makes the agent neither active nor inactive.
+  civilization. It makes the agent neither active nor inactive.
 - Each user part carries `sender` (who sent the message) and `key` (which message it belongs to). One the
   agent's program emitted for no message enqueued on that run carries neither.
 
@@ -635,16 +635,16 @@ printf 'ls /\nexit\n' | diverge run agents terminal '{"agent":{"name":"echo"},"c
 
 ## An agent's permissions
 
-An agent's program may put requests to the daemon over its own daemon connection, as a tool's may. Each time
+An agent's program may put requests to the civilization over its own civilization connection, as a tool's may. Each time
 its container starts, the program declares what it may ask: a list of grants, in the vocabulary of the
 `diverge-access` grants reference. An agent may declare any grant a tool may. For every kind a grant reaches
 `"any"`, exactly the records it lists, or by tags, and never two of those in one grant.
 
 Over `tools` there is one word more, `"attached"`: the tools this agent has, declared by its image or
-listed on its record, another daemon's among them. `"attached"` over agents reaches nothing
+listed on its record, another civilization's among them. `"attached"` over agents reaches nothing
 for an agent: that direction is a tool's (see `diverge-tools`). `"attached"` over
-`tools_templates` reaches the tool template of every tool this agent has that this daemon runs; another
-daemon's tool has no template here and is not reached.
+`tools_templates` reaches the tool template of every tool this agent has that this civilization runs; another
+civilization's tool has no template here and is not reached.
 
 An agent's image may also declare the attach grant, to change its own tools:
 `{"tools_templates":{"actions":["attach","detach"],"within":"any","agents":"self"}}` lets the agent's
@@ -657,16 +657,16 @@ and `"self"` as ordinary grants do.
 
 - You do not set these; the image does. They are reported as `permissions` on the agent's list item after
   its first start (absent before, or when it declares none).
-- The daemon holds the agent to exactly those. An action held only within `"attached"` is held at all only
+- The civilization holds the agent to exactly those. An action held only within `"attached"` is held at all only
   while the agent has at least one tool.
 - No request is closed to an agent's container as such. With the grant, it may use a tool's `frontend` and
   `api` and `tools connect`; the tool is told the caller is this agent (see `diverge-tools`).
 - The program is told which record it is when it registers: its template's id and its own `index`. So it
   can name the tools it owns, each `{"template":"<tool template id>","owner":{"agent":{"template":"<its template>","index":<its index>}}}`.
-- A scope the program has open on its daemon connection holds the container up, without making the agent
+- A scope the program has open on its civilization connection holds the container up, without making the agent
   active. A program that wants its container to go idle closes its streams.
-- Every request the agent's container puts to the daemon is kept in the agent's own log as a `command`
-  item: the request's path and body and `allowed` (`false` exactly when the daemon answered `forbidden`).
+- Every request the agent's container puts to the civilization is kept in the agent's own log as a `command`
+  item: the request's path and body and `allowed` (`false` exactly when the civilization answered `forbidden`).
 - An agent can also be asked: a request's `to` may name agents, and an agent's program listens for the
   requests addressed to it. See `diverge-access`.
 

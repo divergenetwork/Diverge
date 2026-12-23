@@ -91,7 +91,7 @@ pub enum Frame {
     Icon64,
     /// Look no further. Tag `8`.
     ///
-    /// Carries nothing — the variant is bare. It is a daemon's read
+    /// Carries nothing — the variant is bare. It is a civilization's read
     /// scope that looks on after its first answer, finding platforms
     /// source by source: asked this, it stops looking, lets go of
     /// every source it has not kept, and settles the scope with what

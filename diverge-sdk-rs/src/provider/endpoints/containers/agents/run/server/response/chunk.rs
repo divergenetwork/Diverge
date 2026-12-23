@@ -69,7 +69,7 @@ use crate::shared::mcp::attestation::Caller;
 ///
 /// Every kind of chunk has a `_meta` at its top level — MCP's own on
 /// the flattened content and results, this crate's on the rest — and
-/// the daemon sets the key of [`shared::mcp`](crate::shared::mcp)
+/// the civilization sets the key of [`shared::mcp`](crate::shared::mcp)
 /// on each as it keeps the stream, by [`attest`](Self::attest): the
 /// speaking agent, with its image. The proxy and the
 /// provider relay each chunk as the agent's server produced it.

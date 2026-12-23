@@ -29,7 +29,7 @@ The server opens each of these channels on the scope, as [Channels](../../../03_
 | `18` | [fuse-truncate](19_FUSE%20truncate/) |
 | `19` | [fuse-setattr](20_FUSE%20setattr/) |
 | `20` | [oci-prove](21_OCI%20prove/) |
-| `21` | [daemon](22_Daemon/) |
+| `21` | [civilization](22_Civilization/) |
 
 The channel request is defined by `diverge-sdk-rs/src/provider/endpoints/containers/agents/run/server/channel_request/frame.rs`:
 

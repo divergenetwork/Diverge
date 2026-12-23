@@ -1,13 +1,13 @@
 //! A Postgres compartment, explored: a connection to it through the
-//! daemon (`postgres compartments connect`), and the page's queries
+//! civilization (`postgres compartments connect`), and the page's queries
 //! over it, read-only.
 //!
 //! The rules:
 //!
 //! 1. `compartment_open` connects to one compartment, as its owner, and
-//!    answers the connection's number. The daemon answers the login
+//!    answers the connection's number. The civilization answers the login
 //!    itself; every statement is then held to [`TIMEOUT`]. A compartment
-//!    the daemon does not have is made by connecting to it, so the page
+//!    the civilization does not have is made by connecting to it, so the page
 //!    opens only one the list shows.
 //! 2. **A query is read-only by construction**: it is sent as one batch —
 //!    `BEGIN TRANSACTION READ ONLY`, the caller's text as **one**
@@ -20,7 +20,7 @@
 //!    were more; its command tag;
 //!    or the database's error, with where in the text it points.
 //! 4. **One query at a time** on a connection; a second waits.
-//! 5. **A connection the daemon or the database ended** — the
+//! 5. **A connection the civilization or the database ended** — the
 //!    compartment deleted, a fatal error — is gone: every later query is
 //!    answered so, and the page opens another if it wants one.
 //! 6. `compartment_close` ends a connection; a page that starts loading
@@ -31,9 +31,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use bytes::BytesMut;
-use diverge_sdk::daemon::endpoints::postgres::compartments::Compartment;
-use diverge_sdk::daemon::endpoints::postgres::compartments::connect::client::{execute, request};
-use diverge_sdk::daemon::endpoints::postgres::compartments::connect::server::response::Frame;
+use diverge_sdk::civilization::endpoints::postgres::compartments::Compartment;
+use diverge_sdk::civilization::endpoints::postgres::compartments::connect::client::{execute, request};
+use diverge_sdk::civilization::endpoints::postgres::compartments::connect::server::response::Frame;
 use diverge_sdk::shared::relay::Relay;
 use diverge_sdk::tauri_proxy::TauriProxy;
 use diverge_sdk::wire::client::handle::Handle;
@@ -159,9 +159,9 @@ impl Session {
                     self.buffer.extend_from_slice(&bytes);
                     continue;
                 }
-                Some(Ok(Frame::NotFound)) => "the daemon has no such compartment".to_string(),
+                Some(Ok(Frame::NotFound)) => "the civilization has no such compartment".to_string(),
                 Some(Ok(Frame::Forbidden)) => "this account may not connect to this compartment".to_string(),
-                Some(Ok(Frame::Error(error))) => format!("the daemon could not connect: {}", error.0),
+                Some(Ok(Frame::Error(error))) => format!("the civilization could not connect: {}", error.0),
                 Some(Err(error)) => format!("the connection failed: {error}"),
                 None => "the connection ended".to_string(),
             };
@@ -398,7 +398,7 @@ mod tests {
 
     use super::*;
 
-    /// Against the daemon the root's viewer settings name, as their
+    /// Against the civilization the root's viewer settings name, as their
     /// default account: `COMPARTMENT` (JSON) and `SQL` from the
     /// environment, the query run twice on one connection and each
     /// timed. `cargo test -p diverge-viewer live -- --ignored --nocapture`.
@@ -408,12 +408,12 @@ mod tests {
         tauri::async_runtime::block_on(async {
             let root = crate::config::root(None).await.expect("the root");
             let config = crate::config::load(&root).await.expect("the settings");
-            let selected = crate::config::select(&config, None, None).expect("the daemon");
+            let selected = crate::config::select(&config, None, None).expect("the civilization");
             let identities = diverge_sdk::identities::Identities::open(&root).await.expect("the identities");
             let name = diverge_sdk::identities::Name { issuer: selected.account.issuer, subject: selected.account.subject };
-            let presenter = Arc::new(diverge_sdk::identities::Presenter::new(identities, name).expecting(selected.daemon.identity));
-            let proxy = TauriProxy::new(selected.daemon.address, presenter, config.redial);
-            let handle = proxy.link().handle().await.expect("the daemon");
+            let presenter = Arc::new(diverge_sdk::identities::Presenter::new(identities, name).expecting(selected.civilization.identity));
+            let proxy = TauriProxy::new(selected.civilization.address, presenter, config.redial);
+            let handle = proxy.link().handle().await.expect("the civilization");
             let compartment: Compartment = serde_json::from_str(&std::env::var("COMPARTMENT").expect("COMPARTMENT")).expect("a compartment");
             let sql = std::env::var("SQL").expect("SQL");
             let began = std::time::Instant::now();

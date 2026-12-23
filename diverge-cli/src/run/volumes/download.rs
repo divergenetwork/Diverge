@@ -1,14 +1,14 @@
 //! `diverge run volumes download`: downloading a file or a directory
 //! out of a volume, as
-//! [`download`](diverge_sdk::daemon::endpoints::volumes::download)
+//! [`download`](diverge_sdk::civilization::endpoints::volumes::download)
 //! states it.
 
 use std::path::PathBuf;
 
 use bytes::Bytes;
 use clap::Args;
-use diverge_sdk::daemon::client::stream::{ExecuteStream, OpenError};
-use diverge_sdk::daemon::endpoints::volumes::download::{
+use diverge_sdk::civilization::client::stream::{ExecuteStream, OpenError};
+use diverge_sdk::civilization::endpoints::volumes::download::{
     client::execute, client::request, server::response,
 };
 use diverge_sdk::shared::error;
@@ -40,7 +40,7 @@ pub struct Arguments {
 #[derive(Debug, Clone, PartialEq, Eq, Args)]
 pub struct Regular {
     /// What the request carries, as a JSON object: see
-    /// [`request::Frame`]; `relay` among its members has another daemon
+    /// [`request::Frame`]; `relay` among its members has another civilization
     /// serve it. Absent, `{}`.
     #[arg(value_name = "BODY")]
     pub body: Option<String>,
@@ -90,7 +90,7 @@ impl Download for request::Frame {
 
 /// A volume download's answer that is no chunk: the three every
 /// download has, and `held` — a running container has the volume, or
-/// another operation is on it. Printed as the daemon's own frame
+/// another operation is on it. Printed as the civilization's own frame
 /// would be.
 #[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -102,7 +102,7 @@ pub enum Answer {
     Held,
     /// The account holds no grant allowing it.
     Forbidden,
-    /// The daemon's own failure.
+    /// The civilization's own failure.
     Error(error::Error),
 }
 

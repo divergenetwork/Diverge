@@ -24,12 +24,12 @@ const WHITE = 0xffffff;
  * its lower ones, and outlined in ink, with a white glyph — a smiley
  * face for an account, a robot's head for an agent, a hammer for a
  * tool that is nobody's in particular, a chain's two links for another
- * daemon's tool, a gear for an agent's own tool — the three on the one
+ * civilization's tool, a gear for an agent's own tool — the three on the one
  * tool colour — a drum for a volume, a server rack for
- * a provider, a globe for a daemon.
+ * a provider, a globe for a civilization.
  */
 export function makeIcons(scene: Phaser.Scene): void {
-  const forms: Form[] = ["account", "agent", "template_tool", "daemon_tool", "agent_tool", "volume", "provider", "daemon"];
+  const forms: Form[] = ["account", "agent", "template_tool", "civilization_tool", "agent_tool", "volume", "provider", "civilization"];
   const c = CELL / 2;
   const at = (radius: number) => corners(radius).map((p) => new Phaser.Math.Vector2(c + p.x, c + p.y));
   const outer = at(SIZE - 1);
@@ -96,7 +96,7 @@ const glyph: Record<Form, (g: Phaser.GameObjects.Graphics, c: number) => void> =
     ]);
     g.fillPoints(head, true);
   },
-  daemon_tool: (g, c) => {
+  civilization_tool: (g, c) => {
     g.lineStyle(3, WHITE, 1);
     const link = (dx: number, dy: number) => g.strokePoints(rotated(c + dx, c + dy, -Math.PI / 4, [[-6, -3.5], [6, -3.5], [6, 3.5], [-6, 3.5]]), true);
     link(-3.5, 3.5);
@@ -137,7 +137,7 @@ const glyph: Record<Form, (g: Phaser.GameObjects.Graphics, c: number) => void> =
       g.fillCircle(c + 5, c + dy, 1.3);
     }
   },
-  daemon: (g, c) => {
+  civilization: (g, c) => {
     g.lineStyle(1.8, WHITE, 1);
     g.strokeCircle(c, c, 9);
     g.strokeEllipse(c, c, 8, 18);

@@ -12,7 +12,7 @@ session sends (its `server/discover`, its `subscriptions/listen`, the
 four exchanges, its notifications) carries the caller under the key, and whatever the server sends on a session (a
 notification) reaches that caller alone. So every exchange the
 caller's side sends toward a tool container names its session: the
-`Caller`, as the daemon attests it.
+`Caller`, as the civilization attests it.
 
 The rules:
 
@@ -26,7 +26,7 @@ The rules:
    connect scope, one session). The image and the
    name are not the session's, so an agent renamed keeps its session.
 3. Only the exchanges toward a tool container carry a session. An agent
-   container's own asks, which reach the daemon and not a tool, carry
+   container's own asks, which reach the civilization and not a tool, carry
    the bare request as before.
 4. A session ends when its caller's side closes it (`close_session`):
    when the one connect scope a client's or a tool's session was minted
@@ -43,8 +43,8 @@ from typing import Any, Generic, TypeVar
 
 from pydantic import ValidationError
 
-from diverge_sdk.daemon.endpoints.daemons.id import parse as daemon_id
-from diverge_sdk.daemon.key.owner import AgentVariant as OwnerAgent
+from diverge_sdk.civilization.endpoints.civilizations.id import parse as civilization_id
+from diverge_sdk.civilization.key.owner import AgentVariant as OwnerAgent
 from diverge_sdk.wire.decode import DecodeError, json_of
 
 from .attestation.caller import CALLER, AgentVariant, Client, Public, ToolVariant
@@ -85,7 +85,7 @@ class Sessioned(Generic[R]):
 
 
 def key(caller: _Caller) -> str:
-    """Rule 2: the session's identity. A daemon's ID is written as the
+    """Rule 2: the session's identity. A civilization's ID is written as the
     64-bit number it spells, in decimal, as the Rust writes it."""
     if isinstance(caller, AgentVariant):
         return f"agent:{caller.template}:{caller.index}"
@@ -99,11 +99,11 @@ def key(caller: _Caller) -> str:
         return f"tool:{tool.template}:template:{scope}"
     if isinstance(owner, OwnerAgent):
         return f"tool:{tool.template}:agent:{owner.agent.template}:{owner.agent.index}:{scope}"
-    # Another daemon's tool calls no tool here, and is never a caller;
+    # Another civilization's tool calls no tool here, and is never a caller;
     # its key is its own all the same.
-    remote = owner.daemon
-    route = ".".join(str(daemon_id(hop)) for hop in remote.route)
-    return f"tool:{tool.template}:daemon:{daemon_id(remote.daemon)}:{route}:{scope}"
+    remote = owner.civilization
+    route = ".".join(str(civilization_id(hop)) for hop in remote.route)
+    return f"tool:{tool.template}:civilization:{civilization_id(remote.civilization)}:{route}:{scope}"
 
 
 @dataclass(frozen=True)

@@ -106,7 +106,7 @@ pub(crate) trait Runs: Family {
 
     /// The proxy's ask on the begin scope, as this family's frame to
     /// the caller — or [`None`] for one that is not carried as it
-    /// came: a database connection or a daemon connection, which this
+    /// came: a database connection or a civilization connection, which this
     /// end re-asks under an id of its own, see [`Own`]; and one the
     /// family's wire has no frame for, which a proxy of that family
     /// never opens.
@@ -147,9 +147,9 @@ pub(crate) enum Opened<E> {
     Cancel,
     /// The container's tree, watched.
     Filetree,
-    /// A daemon connection the proxy announced, by an id of this
+    /// A civilization connection the proxy announced, by an id of this
     /// end's own.
-    Daemon(u32),
+    Civilization(u32),
     /// One file, read.
     Read(Vec<String>),
     /// One file, written.

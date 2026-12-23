@@ -9,7 +9,7 @@ use crate::wire::encode::{Encode, Writer};
 use crate::shared::containers::exec;
 use crate::shared::containers::terminal;
 use crate::shared::containers::enqueue;
-use crate::shared::containers::{daemon, fuse_mount, postgres, read, transfer, write_path};
+use crate::shared::containers::{civilization, fuse_mount, postgres, read, transfer, write_path};
 
 /// What a caller asks a provider for while an agent container runs.
 ///
@@ -36,7 +36,7 @@ use crate::shared::containers::{daemon, fuse_mount, postgres, read, transfer, wr
 /// | `15` | [`TerminalResize`](Self::TerminalResize) |
 /// | `16` | [`TerminalClose`](Self::TerminalClose) |
 /// | `17` | unused |
-/// | `18` | [`Daemon`](Self::Daemon) |
+/// | `18` | [`Civilization`](Self::Civilization) |
 /// | `19` | [`FiletreeCancel`](Self::FiletreeCancel) |
 /// | `20` | [`ReadCancel`](Self::ReadCancel) |
 /// | `21` | [`ExecCancel`](Self::ExecCancel) |
@@ -52,7 +52,7 @@ use crate::shared::containers::{daemon, fuse_mount, postgres, read, transfer, wr
 /// order, so a reader of one is a reader of all; what follows is this
 /// family's own exchange,
 /// and then the mount, which every scope has again, under a tag of
-/// its own, and last this end's half of a daemon connection, which a
+/// its own, and last this end's half of a civilization connection, which a
 /// tool container's scope has under a tag of its own. Tag `10` is unused: it once carried a feed of values to
 /// the program, and it is never given to another request. Tag `17` is
 /// unused: it once carried a request to a frontend of the program's,
@@ -165,14 +165,14 @@ pub enum Frame {
     TerminalResize(terminal::session::Resize),
     /// Kill a held terminal's shell.
     TerminalClose(terminal::session::Id),
-    /// A daemon connection the container's program opened, by the id
+    /// A civilization connection the container's program opened, by the id
     /// the provider announced: this end's half of it. Tag `18`.
     ///
     /// What comes back on it is everything the PROGRAM sends, as
-    /// [`daemon::client::Frame`](crate::shared::containers::daemon::client::Frame)s;
+    /// [`civilization::client::Frame`](crate::shared::containers::civilization::client::Frame)s;
     /// its finish is the program's socket ended. See
-    /// [`daemon`](crate::shared::containers::daemon) for the pair.
-    Daemon(daemon::request::Daemon),
+    /// [`civilization`](crate::shared::containers::civilization) for the pair.
+    Civilization(civilization::request::Civilization),
     /// Stop a file tree. Tag `19`.
     ///
     /// Carries the number of the channel it stops, as this end chose it
@@ -330,8 +330,8 @@ const TERMINAL_RESIZE: u8 = 15;
 /// Tag for [`Frame::TerminalClose`].
 const TERMINAL_CLOSE: u8 = 16;
 
-/// Tag for [`Frame::Daemon`].
-const DAEMON: u8 = 18;
+/// Tag for [`Frame::Civilization`].
+const CIVILIZATION: u8 = 18;
 
 /// Tag for [`Frame::FiletreeCancel`].
 const FILETREE_CANCEL: u8 = 19;
@@ -425,8 +425,8 @@ impl Encode for Frame {
                 out.extend_from_slice(&[TERMINAL_CLOSE]);
                 serde_json::to_writer(out, id)
             }
-            Frame::Daemon(request) => {
-                out.extend_from_slice(&[DAEMON]);
+            Frame::Civilization(request) => {
+                out.extend_from_slice(&[CIVILIZATION]);
                 request.encode(out).map_err(|error| match error {})
             }
             Frame::FiletreeCancel(channel) => {
@@ -510,9 +510,9 @@ impl Decode<'_> for Frame {
             TERMINAL_CLOSE => serde_json::from_slice(rest)
                 .map(Frame::TerminalClose)
                 .map_err(FrameError::Terminal),
-            DAEMON => daemon::request::Daemon::decode(rest)
-                .map(Frame::Daemon)
-                .map_err(FrameError::Daemon),
+            CIVILIZATION => civilization::request::Civilization::decode(rest)
+                .map(Frame::Civilization)
+                .map_err(FrameError::Civilization),
             FILETREE_CANCEL => crate::wire::cancel::channel_of(bytes).map(Frame::FiletreeCancel).ok_or(FrameError::Cancel),
             READ_CANCEL => crate::wire::cancel::channel_of(bytes).map(Frame::ReadCancel).ok_or(FrameError::Cancel),
             EXEC_CANCEL => crate::wire::cancel::channel_of(bytes).map(Frame::ExecCancel).ok_or(FrameError::Cancel),
@@ -551,8 +551,8 @@ pub enum FrameError {
     Terminal(serde_json::Error),
     /// A terminal's stdin held no id.
     TerminalStdin,
-    /// The daemon connection's id was not four bytes.
-    Daemon(daemon::request::DaemonError),
+    /// The civilization connection's id was not four bytes.
+    Civilization(civilization::request::CivilizationError),
     /// A channel's cancel that held no channel number.
     Cancel,
 }
@@ -590,7 +590,7 @@ impl fmt::Display for FrameError {
                 write!(f, "terminal request did not parse: {error}")
             }
             FrameError::TerminalStdin => f.write_str("terminal stdin held no id"),
-            FrameError::Daemon(error) => write!(f, "{error}"),
+            FrameError::Civilization(error) => write!(f, "{error}"),
         }
     }
 }
@@ -607,7 +607,7 @@ impl Error for FrameError {
             | FrameError::Exec(error)
             | FrameError::Terminal(error) => Some(error),
             FrameError::Postgres(error) => Some(error),
-            FrameError::Daemon(error) => Some(error),
+            FrameError::Civilization(error) => Some(error),
             FrameError::Empty | FrameError::UnknownTag(_) | FrameError::TerminalStdin => None,
         }
     }

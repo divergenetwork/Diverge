@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 /// wire: `"attach"`, `"detach"`.
 ///
 /// Each names no endpoint of its own: it is an
-/// [`agents::edit`](crate::daemon::endpoints::agents::edit) that adds
+/// [`agents::edit`](crate::civilization::endpoints::agents::edit) that adds
 /// a template to the agent's `tools`, or takes one out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]

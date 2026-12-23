@@ -2,7 +2,7 @@
 wire, module for module the mirror of the Rust crate `diverge-sdk`.
 
 `wire` is what every protocol is spoken over. `shared` is the shapes
-more than one endpoint is made of. `daemon`, `provider` and
+more than one endpoint is made of. `civilization`, `provider` and
 `container_proxy` are the three protocols. `identities`,
 `identity_diverge_network`, `file_lock`, `process` and
 `postgres_supervisor` are what a host has. Every one of them is loaded
@@ -26,7 +26,7 @@ frames, and every receiver is chunk-naive and never measures."""
 if TYPE_CHECKING:
     from . import (
         container_proxy as container_proxy,
-        daemon as daemon,
+        civilization as civilization,
         file_lock as file_lock,
         identities as identities,
         identity_diverge_network as identity_diverge_network,
@@ -43,7 +43,7 @@ if not TYPE_CHECKING:
         (
             "wire",
             "shared",
-            "daemon",
+            "civilization",
             "provider",
             "container_proxy",
             "identities",

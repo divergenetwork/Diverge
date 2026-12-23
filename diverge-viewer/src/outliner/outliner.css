@@ -72,7 +72,7 @@
   .outliner .said .dots i { animation: none; opacity: 0.6; }
 }
 
-/* Why the last try failed: the daemon's own words, selectable. */
+/* Why the last try failed: the civilization's own words, selectable. */
 .outliner .said.failed {
   color: var(--bad);
   overflow-wrap: anywhere;

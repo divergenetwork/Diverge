@@ -9,7 +9,7 @@ from pydantic import Field, TypeAdapter
 
 from diverge_sdk._model import Strict
 from diverge_sdk.shared.containers.api import request as api_request
-from diverge_sdk.shared.containers.daemon.request import daemon as daemon_request
+from diverge_sdk.shared.containers.civilization.request import civilization as civilization_request
 from diverge_sdk.shared.containers.exec.request import request as exec_request
 from diverge_sdk.shared.containers.frontend import request as frontend_request
 from diverge_sdk.shared.containers.fuse_mount.request import request as fuse_mount_request
@@ -35,7 +35,7 @@ __all__ = [
     "Write",
     "Transfer",
     "Postgres",
-    "Daemon",
+    "Civilization",
     "McpListTools",
     "McpListResources",
     "McpCallTool",
@@ -109,15 +109,15 @@ class Postgres(Strict):
     postgres: postgres_request.Postgres
 
 
-class Daemon(Strict):
-    """A daemon connection the container's program opened, by the id the
+class Civilization(Strict):
+    """A civilization connection the container's program opened, by the id the
     provider announced: this end's half of it. Tag `7`.
 
     What comes back on it is everything the PROGRAM sends, as
-    `shared.containers.daemon.client.Frame`s; its finish is the program's
-    socket ended. See `shared.containers.daemon` for the pair."""
+    `shared.containers.civilization.client.Frame`s; its finish is the program's
+    socket ended. See `shared.containers.civilization` for the pair."""
 
-    daemon: daemon_request.Daemon
+    civilization: civilization_request.Civilization
 
 
 class McpListTools(Strict):
@@ -333,7 +333,7 @@ Frame = (
     | Write
     | Transfer
     | Postgres
-    | Daemon
+    | Civilization
     | McpListTools
     | McpListResources
     | McpCallTool
@@ -374,7 +374,7 @@ variant's own bytes.
 | `4` | `Transfer` |
 | `5` | `Postgres` |
 | `6` | unused |
-| `7` | `Daemon` |
+| `7` | `Civilization` |
 | `8` | `McpListTools` |
 | `9` | `McpListResources` |
 | `10` | `McpCallTool` |
@@ -422,7 +422,7 @@ _READ = 2
 _WRITE = 3
 _TRANSFER = 4
 _POSTGRES = 5
-_DAEMON = 7
+_CIVILIZATION = 7
 _MCP_LIST_TOOLS = 8
 _MCP_LIST_RESOURCES = 9
 _MCP_CALL_TOOL = 10
@@ -486,8 +486,8 @@ def encode(frame: Frame) -> bytes:
         return tagged(_TRANSFER, transfer_request.encode(frame.transfer))
     if isinstance(frame, Postgres):
         return tagged(_POSTGRES, postgres_request.encode(frame.postgres))
-    if isinstance(frame, Daemon):
-        return tagged(_DAEMON, daemon_request.encode(frame.daemon))
+    if isinstance(frame, Civilization):
+        return tagged(_CIVILIZATION, civilization_request.encode(frame.civilization))
     if isinstance(frame, McpListTools):
         return tagged(_MCP_LIST_TOOLS, mcp_session.encode(frame.mcp_list_tools, mcp_session.LIST_TOOLS))
     if isinstance(frame, McpListResources):
@@ -571,8 +571,8 @@ def _decode(tag: int, rest: bytes, data: bytes) -> Frame:
         return Transfer(transfer=transfer_request.decode(rest))
     if tag == _POSTGRES:
         return Postgres(postgres=postgres_request.decode(rest))
-    if tag == _DAEMON:
-        return Daemon(daemon=daemon_request.decode(rest))
+    if tag == _CIVILIZATION:
+        return Civilization(civilization=civilization_request.decode(rest))
     if tag == _MCP_LIST_TOOLS:
         return McpListTools(mcp_list_tools=mcp_session.decode(rest, mcp_session.LIST_TOOLS))
     if tag == _MCP_LIST_RESOURCES:

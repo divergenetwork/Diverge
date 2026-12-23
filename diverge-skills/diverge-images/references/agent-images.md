@@ -28,10 +28,10 @@ An agent image's `DIVERGE.md` states its `mode`, as a tool's does, and no templa
 it with `diverge run images read --info --jq '.info? // empty | .mode' '{"image":{…}}'`.
 
 - `"lazy"`: the agent's container runs while something holds it (a message, an `agents connect`, a
-  file operation, a command or terminal, a run its own program asked for) and stops once the daemon's
+  file operation, a command or terminal, a run its own program asked for) and stops once the civilization's
   idle time passes with nothing holding it.
 - `"eager"`: the container is kept running for as long as the agent exists: started when the agent is
-  made, started again whenever it ends, and started at every start of the daemon. The idle time never
+  made, started again whenever it ends, and started at every start of the civilization. The idle time never
   stops it. Being up is not being active: the agent is active only while a run is in progress.
 
 A program that is to work with nothing handed to it, an eager agent's above all, asks the proxy for a
@@ -52,7 +52,7 @@ run of its own:
 ## Declared tools: the `dependencies` an agent's program answers
 
 An agent's program answers its registration with `dependencies`: the tool containers the agent depends
-on. The daemon deploys each entry and serves it to the agent as an MCP server. Empty is none. Which tools
+on. The civilization deploys each entry and serves it to the agent as an MCP server. Empty is none. Which tools
 they are is the image's own, written into its program or taken from its arguments, as its `DIVERGE.md`
 says.
 
@@ -79,7 +79,7 @@ One entry:
 An entry states no `mode` and no `scope`. The tool image's own `DIVERGE.md` states both, and no entry
 says another: read them with `diverge run images read --info`.
 
-`"mode":"lazy"` in the tool image's document — runs while anything holds it, and is undeployed the daemon's
+`"mode":"lazy"` in the tool image's document — runs while anything holds it, and is undeployed the civilization's
 idle time after the last hold lets go (the holds are listed in `diverge-tools`). With `"scope":"instance"` it is
 deployed when the agent's container starts, or by the first thing that uses it. With `"scope":"template"`
 it is one container for every agent that has it, deployed when an agent that has it starts or by the
@@ -109,14 +109,14 @@ Rules:
   same id. It has no name. Its id is the hash of the entry (image digest without references,
   `extra_memory`, `extra_disk`, arguments, mounts, exposures). Declaring the same entry twice in one list
   is refused. The same template under the same owner is the same tool.
-- A declaration makes the template on the daemon if it has none, and the template stays there until it is
+- A declaration makes the template on the civilization if it has none, and the template stays there until it is
   deleted by hand (`tools templates delete`).
 - **Changing an entry (an argument, a limit, the digest) makes it a different template, so a different
   tool.** The tool of the old entry is deleted when the agent no longer declares it, with its own
   `instance` data, unless the agent's record lists it or a connect is open on it.
 - An agent can be given further tools without changing its image or its template: `agents edit` on
   `/tools/<tool template id>` (`diverge-tools`). Those are not in `dependencies`.
-- What a tool may ask of the daemon (its permissions) is **not** in the entry: the tool's
+- What a tool may ask of the civilization (its permissions) is **not** in the entry: the tool's
   own program declares it at its registration.
 - An agent sees each tool's MCP tools as `<the tool server's own name>_<tool>`, not under the entry's id.
 - Only agents have dependencies. A tool container's own list is ignored.

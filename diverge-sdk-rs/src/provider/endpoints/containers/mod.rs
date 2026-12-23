@@ -26,7 +26,7 @@
 //! the image defines, fixed for the container's life; each family has a `run` that owns the container's life; every
 //! scope reads and writes files, watches the
 //! tree, and relays what the container asks of the caller — its
-//! database connections, its daemon connection, its tool
+//! database connections, its civilization connection, its tool
 //! calls outward. All of that is defined once, in
 //! [`shared::containers`](crate::shared::containers), and each scope's
 //! frames wrap or alias it. The two runs' channel tags are laid out so

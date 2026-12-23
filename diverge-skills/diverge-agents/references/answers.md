@@ -1,7 +1,7 @@
 # `diverge run agents`: every leaf, its body, its answers
 
 Every leaf also has `request-schema` and `response-schema` beneath it (they print JSON Schema and dial
-nothing), and takes the global `run` options `--daemon`, `--account`, `--jq`, `--timeout`. Every body may
+nothing), and takes the global `run` options `--civilization`, `--account`, `--jq`, `--timeout`. Every body may
 carry `relay`. `<ref>` is an agent reference: `{"name":…}` or `{"template":…,"index":…}`.
 
 ## How to read an answer
@@ -9,11 +9,11 @@ carry `relay`. `<ref>` is an agent reference: `{"name":…}` or `{"template":…
 - A bare answer is a JSON string: `"created"`, `"not_found"`, `"forbidden"`.
 - An answer with a payload is an object with one member: `{"found":{…}}`, `{"error":…}`.
 - `"forbidden"` exists on every leaf: no grant reaches what the request names; nothing changed.
-- `{"error":…}` exists on every leaf: the daemon (or the container) could not do it, in its own words.
-- Answers such as `"not_found"`, `"in_use"`, `"active"` are definite: the daemon looked, nothing changed,
+- `{"error":…}` exists on every leaf: the civilization (or the container) could not do it, in its own words.
+- Answers such as `"not_found"`, `"in_use"`, `"active"` are definite: the civilization looked, nothing changed,
   and retrying the same request unchanged gives the same answer until the stated condition changes.
 - A command that prints nothing and exits cleanly got a finish with no answer: an empty directory download,
-  or a request the daemon did not serve.
+  or a request the civilization did not serve.
 
 ## Templates
 
@@ -38,15 +38,15 @@ Template list filter: `ids`, `creators`, `in_use` (bool: some agent was made fro
 
 | leaf | body | answers |
 |---|---|---|
-| `agents create` | `template`, optional `name`, and the agent's own beside the template's: `provider` (an identity; only when the template names none), `volume_mounts`, `fuse_file_mounts`, `fuse_directory_mounts` | `"created"`, `"in_use"`; `{"error":{"kind":"image",…}}` when the template's image has no valid `DIVERGE.md` the daemon can find, or its `DIVERGE.md` says a `type` other than `"agent"` |
+| `agents create` | `template`, optional `name`, and the agent's own beside the template's: `provider` (an identity; only when the template names none), `volume_mounts`, `fuse_file_mounts`, `fuse_directory_mounts` | `"created"`, `"in_use"`; `{"error":{"kind":"image",…}}` when the template's image has no valid `DIVERGE.md` the civilization can find, or its `DIVERGE.md` says a `type` other than `"agent"` |
 | `agents get` | `{"agent":<ref>}` | `{"found":<agent>}`, `"not_found"` |
 | `agents list` (`--watch`) | filter + `count` | `{"added":<agent>}`…, `"listed"`, then with `--watch` `{"added"}`, `{"changed"}`, `{"removed"}` |
 | `agents edit` | `{"agent":<ref>,"patch":[…]}`; a tool is given with `{"op":"add","path":"/tools/<tool template id>","value":{}}` and taken with `{"op":"remove","path":"/tools/<tool template id>"}` | `"edited"`, `{"partly_edited":{"failed":[{"template":"<id>","reason":"active"\|"forbidden"\|"not_found"\|{"error":…}}]}}` (the changes to `tools` named were not made; everything else was), `"not_found"`, `"active"`, `"in_use"` |
 | `agents delete` | `{"agent":<ref>}` | `"deleted"`, `"not_found"`, `"active"` |
-| `agents delete-external` | `{"agent":<ref>,"daemon":"<record id>","route"?:[…]}` | `"deleted"`, `"not_found"`, `"listed"`, `"forbidden"` |
+| `agents delete-external` | `{"agent":<ref>,"civilization":"<record id>","route"?:[…]}` | `"deleted"`, `"not_found"`, `"listed"`, `"forbidden"` |
 | `agents tag` | `{"agent":<ref>,"tags":[…]}` | `"tagged"`, `"not_found"` |
 | `agents untag` | `{"agent":<ref>,"tags":[…]}` | `"untagged"`, `"not_found"` |
-| `agents message` | `{"agent":<ref>,"type":"chat","content":[<block>…],"watch"?:true}` or `{"agent":<ref>,"type":"structured_decisions","content":[<block>…],"questions":[<question>…],"watch"?:true}` | `"delivered"`, `"no_chat"`, `"no_structured_decisions"`, `{"unsupported_modalities":{"prompt":[…],"instruction":[…],"choice":[…]}}`; invalid questions are `{"error":{"kind":"questions",…}}`; watching: `{"item":{"agent":{…}}}` lines, or `"dropped"` (no `"not_found"`: an unknown agent is `{"error":…}`). A body that also names `account` (with `agent` then by its four members), which only a tool's own program gives, is for another daemon's agent: `"not_connected"` when no connect is held for that agent, and `"forbidden"` from any other requester |
+| `agents message` | `{"agent":<ref>,"type":"chat","content":[<block>…],"watch"?:true}` or `{"agent":<ref>,"type":"structured_decisions","content":[<block>…],"questions":[<question>…],"watch"?:true}` | `"delivered"`, `"no_chat"`, `"no_structured_decisions"`, `{"unsupported_modalities":{"prompt":[…],"instruction":[…],"choice":[…]}}`; invalid questions are `{"error":{"kind":"questions",…}}`; watching: `{"item":{"agent":{…}}}` lines, or `"dropped"` (no `"not_found"`: an unknown agent is `{"error":…}`). A body that also names `account` (with `agent` then by its four members), which only a tool's own program gives, is for another civilization's agent: `"not_connected"` when no connect is held for that agent, and `"forbidden"` from any other requester |
 
 A listed agent:
 
@@ -60,14 +60,14 @@ A listed agent:
 | `deployed`, `last_deployed` | container up now; when that last changed |
 | `provider` | where it is or was last deployed: `{"identity":{"issuer","subject"}}` |
 | `logs_index` | index of its latest log item as of its last change of state; `0` for an empty log |
-| `tools` | the tools its record lists: an object keyed by tool template id, each value `{}` (a tool of this daemon) or `{"daemon":"<daemon record id>","route":[…]?}` (another daemon's); absent when empty. Changed only by `agents edit` |
+| `tools` | the tools its record lists: an object keyed by tool template id, each value `{}` (a tool of this civilization) or `{"civilization":"<civilization record id>","route":[…]?}` (another civilization's); absent when empty. Changed only by `agents edit` |
 | `dependencies` | the tool template ids its last registration declared; absent when none or never run. A registration replaces them whole |
 | `permissions` | the grants its program declared at its last start; absent when none or never started |
 | `tags` | sorted; absent when empty |
-| `external` | where other daemons hold the agent: `[{"daemon","route"?,"expires"?,"pending","error"?}]`; absent when empty |
+| `external` | where other civilizations hold the agent: `[{"civilization","route"?,"expires"?,"pending","error"?}]`; absent when empty |
 
 Every item has `"kind":"agent"`, or `"kind":"deleted"` with `template`, `index` and `external` alone: an
-agent deleted here that another daemon still holds. A filter reaches a deleted item only through
+agent deleted here that another civilization still holds. A filter reaches a deleted item only through
 `templates` (and a grant only through `"any"` or `templates`); any other filter member leaves it out.
 
 Agent list filter: `names`, `templates`, `creators`, `active` (`true` | `false` | `"ever"` | `"never"`),

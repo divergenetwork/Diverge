@@ -1,20 +1,20 @@
 // An agent's log, folded into messages as its items arrive.
 
-import type { daemon } from "@diverge/sdk";
+import type { civilization } from "@diverge/sdk";
 import { agoElement } from "./ago";
 import { type Card, Section, type SectionKind, answer, answersElement, argumentsLine, commandCard, decide, decisionCard, errorCard, errorCount, notificationCard, serverPrefix, toolCallCard } from "./card";
 import { jsonBlock } from "./json";
 import { audioElement, contentElement, imageElement, resourceElement, textElement } from "./media";
 import { anonymous, sender } from "./sender";
 
-type Item = daemon.agent_log.ItemWrapper;
+type Item = civilization.agent_log.ItemWrapper;
 /** The log's place and time, beside an item's own members. */
 type Kept = { logs_index: number; created: string };
 /** A structured decision, as the log keeps it. */
-type Decided = Kept & daemon.agent_log.UserStructuredDecisions;
+type Decided = Kept & civilization.agent_log.UserStructuredDecisions;
 /** A decision's answers, as the log keeps them. */
-type Answered = Kept & daemon.agent_log.StructuredDecisionsResponse;
-type Creator = daemon.creator.Creator;
+type Answered = Kept & civilization.agent_log.StructuredDecisionsResponse;
+type Creator = civilization.creator.Creator;
 
 /** A user part, loosely: its type, its inbox key — absent where it has no sender — and its members. */
 type Part = { type: string; key?: string } & Record<string, unknown>;
@@ -86,7 +86,7 @@ type Open = { role: string; blocks: HTMLElement };
  *    kept a blank line apart. A part a tool sent is a user message
  *    like any other, labelled by the tool. A part with no sender —
  *    one the run streamed that is of no message sent through the
- *    daemon, which the log keeps with no `sender` and no `key` — is
+ *    civilization, which the log keeps with no `sender` and no `key` — is
  *    a user message like any other too, drawn by the same code,
  *    its sender the one `anonymous`, labelled so in italics.
  * 5. A run's `deployed` and an `undeployed` with no reason draw
@@ -100,8 +100,8 @@ type Open = { role: string; blocks: HTMLElement };
  *    stretch of time — none more than `SECTION_GAP` after the last —
  *    are one framed run, with when it began at its head. Anything drawn
  *    of another kind, or an item later than that, starts another.
- *    - A command — a request the agent put to the daemon — is a card
- *      titled by its path over its request, ✓ when the daemon let it
+ *    - A command — a request the agent put to the civilization — is a card
+ *      titled by its path over its request, ✓ when the civilization let it
  *      through, ✕ and red when it refused.
  *    - An error is a card saying it in words, closed; opened, its JSON.
  *      An error the log kept several times in a row says how many

@@ -1,13 +1,13 @@
 // What each tool's image calls itself — the `name` of its
-// `/.diverge/DIVERGE.md`, as the daemon's `images read` answers it — and whether
+// `/.diverge/DIVERGE.md`, as the civilization's `images read` answers it — and whether
 // it serves a frontend.
 
-import { daemon, shared } from "@diverge/sdk";
+import { civilization, shared } from "@diverge/sdk";
 import { handle, type Route, relayed } from "../lib/wire";
 
 type Image = shared.containers.request.Image;
 
-const read = daemon.endpoints.images.read;
+const read = civilization.endpoints.images.read;
 
 /**
  * The name of every image, by digest.
@@ -26,7 +26,7 @@ const read = daemon.endpoints.images.read;
  *    ships none is settled; every other is a failure, which may pass —
  *    a provider restarting, a source not yet connected — and
  *    `askImages` says which failed, for the caller to ask again.
- * 4. Every image is asked of the daemon `route` reaches (`relayed`): the
+ * 4. Every image is asked of the civilization `route` reaches (`relayed`): the
  *    one whose tools run it.
  * 5. Each ask is one read scope, held for its one question — the
  *    image's document — and cancelled after it, answered or not.

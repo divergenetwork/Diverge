@@ -21,7 +21,7 @@
 //! | [`OciStore`] | whether the caller holds an image, under what name, its manifests and blobs, and the proof that it holds it |
 //! | [`Registrar`] | the container's registration: the dependencies it declared, each a tool container, run; the permissions it holds |
 //! | [`PostgresDialer`] | the container's database connections |
-//! | [`Daemon`] | the frames of the container's daemon connection, answered by the daemon's session for it |
+//! | [`Civilization`] | the frames of the container's civilization connection, answered by the civilization's session for it |
 //! | [`McpServer`] | the container's tool calls outward |
 //! | [`FuseServer`] | the files and directories mounted live |
 //!
@@ -33,7 +33,7 @@
 //! through these.
 
 mod answerers;
-mod daemon;
+mod civilization;
 mod fuse_server;
 mod mcp_server;
 mod oci_store;
@@ -41,7 +41,7 @@ mod postgres_dialer;
 mod registrar;
 
 pub use answerers::*;
-pub use daemon::*;
+pub use civilization::*;
 pub use fuse_server::*;
 pub use mcp_server::*;
 pub use oci_store::*;

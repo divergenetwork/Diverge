@@ -13,7 +13,7 @@ The server opens each of these channels on the scope, as [Channels](../../../03_
 | `2` | [oci-has](03_OCI%20has/) |
 | `3` | [write-bytes](04_Write%20bytes/) |
 | `4` | [postgres](05_Postgres/) |
-| `5` | [daemon](06_Daemon/) |
+| `5` | [civilization](06_Civilization/) |
 | `6` | [fuse-read](07_FUSE%20read/) |
 | `7` | [fuse-write](08_FUSE%20write/) |
 | `8` | [fuse-list](09_FUSE%20list/) |

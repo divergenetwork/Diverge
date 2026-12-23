@@ -1,5 +1,5 @@
 ---
-summary: 'The channels the server opens on a tool container’s begin scope, by tag: everything the container asks of the world outside it — its database connections, its daemon connections — each relayed by the client to its client as a channel of its own; no tool call outward, since a tool container makes none.'
+summary: 'The channels the server opens on a tool container’s begin scope, by tag: everything the container asks of the world outside it — its database connections, its civilization connections — each relayed by the client to its client as a channel of its own; no tool call outward, since a tool container makes none.'
 files:
   frame: diverge-sdk-rs/src/container_proxy/outside/endpoints/tools/begin/server/channel_request/frame.rs
 ---
@@ -12,7 +12,7 @@ answer, its section states.
 | Tag | Channel |
 |-----|---------|
 | `0` | [postgres](01_Postgres/) |
-| `1` | [daemon](02_Daemon/) |
+| `1` | [civilization](02_Civilization/) |
 
 The channel request is defined by `diverge-sdk-rs/src/container_proxy/outside/endpoints/tools/begin/server/channel_request/frame.rs`:
 

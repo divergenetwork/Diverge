@@ -4,7 +4,7 @@
 import { DecodeError, jsonOf, splitTag } from "../../../../../../../wire/decode.js";
 import { json, tagged } from "../../../../../../../wire/encode.js";
 import { channelCancel, channelOf, scope, withChannels, type Cancels } from "../../../../../../../wire/cancel.js";
-import * as daemon from "../../../../../../../shared/containers/daemon/request/daemon.js";
+import * as civilization from "../../../../../../../shared/containers/civilization/request/civilization.js";
 import * as exec from "../../../../../../../shared/containers/exec/request/request.js";
 import { Request as FrontendRequest } from "../../../../../../../shared/containers/frontend/request/request.js";
 import * as fuse_mount from "../../../../../../../shared/containers/fuse_mount/request/request.js";
@@ -36,7 +36,7 @@ import type * as read_resource from "../../../../../../../shared/mcp/read_resour
  * | `4` | `transfer`: one file, copied into another container the caller runs |
  * | `5` | `postgres`: the caller's half of a database connection |
  * | `6` | unused |
- * | `7` | `daemon`: the caller's half of a daemon connection the container's program opened |
+ * | `7` | `civilization`: the caller's half of a civilization connection the container's program opened |
  * | `8`–`12` | `mcp_list_tools`, `mcp_list_resources`, `mcp_call_tool`, `mcp_read_resource`, `mcp_notifications`: the five MCP exchanges into the container's server, each `Sessioned` |
  * | `13` | `fuse_mount`: one more FUSE mount, made while the container runs |
  * | `14` | unused |
@@ -61,7 +61,7 @@ export type Frame =
   | { readonly write: write_path.Request }
   | { readonly transfer: transfer.Request }
   | { readonly postgres: postgres.Postgres }
-  | { readonly daemon: daemon.Daemon }
+  | { readonly civilization: civilization.Civilization }
   | { readonly mcp_list_tools: sessioned.Sessioned<list_tools.Request> }
   | { readonly mcp_list_resources: sessioned.Sessioned<list_resources.Request> }
   | { readonly mcp_call_tool: sessioned.Sessioned<call_tool.Request> }
@@ -95,7 +95,7 @@ const READ = 2;
 const WRITE = 3;
 const TRANSFER = 4;
 const POSTGRES = 5;
-const DAEMON = 7;
+const CIVILIZATION = 7;
 const MCP_LIST_TOOLS = 8;
 const MCP_LIST_RESOURCES = 9;
 const MCP_CALL_TOOL = 10;
@@ -159,7 +159,7 @@ export function encode(frame: Frame): Uint8Array {
   if ("write" in frame) return tagged(WRITE, write_path.encode(frame.write));
   if ("transfer" in frame) return tagged(TRANSFER, transfer.encode(frame.transfer));
   if ("postgres" in frame) return tagged(POSTGRES, postgres.encode(frame.postgres));
-  if ("daemon" in frame) return tagged(DAEMON, daemon.encode(frame.daemon));
+  if ("civilization" in frame) return tagged(CIVILIZATION, civilization.encode(frame.civilization));
   if ("mcp_list_tools" in frame) return tagged(MCP_LIST_TOOLS, sessioned.encode(frame.mcp_list_tools, sessioned.listTools));
   if ("mcp_list_resources" in frame) return tagged(MCP_LIST_RESOURCES, sessioned.encode(frame.mcp_list_resources, sessioned.listResources));
   if ("mcp_call_tool" in frame) return tagged(MCP_CALL_TOOL, sessioned.encode(frame.mcp_call_tool, sessioned.callTool));
@@ -220,8 +220,8 @@ export function decode(bytes: Uint8Array): Frame {
       return { transfer: body(() => transfer.decode(rest)) };
     case POSTGRES:
       return { postgres: body(() => postgres.decode(rest)) };
-    case DAEMON:
-      return { daemon: body(() => daemon.decode(rest)) };
+    case CIVILIZATION:
+      return { civilization: body(() => civilization.decode(rest)) };
     case MCP_LIST_TOOLS:
       return { mcp_list_tools: body(() => sessioned.decode(rest, sessioned.listTools)) };
     case MCP_LIST_RESOURCES:

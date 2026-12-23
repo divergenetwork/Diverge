@@ -30,7 +30,7 @@ use diverge_sdk::shared::containers::response::{
     Id, VolumeFuseServed, VolumeHeld, VolumeMode, VolumeMountUnsupported, VolumeMounted,
 };
 use diverge_sdk::shared::permission::Grant;
-use diverge_sdk::shared::containers::{daemon, dependencies, fuse, oci, postgres, registration};
+use diverge_sdk::shared::containers::{civilization, dependencies, fuse, oci, postgres, registration};
 use diverge_sdk::shared::mcp;
 use diverge_sdk::shared::error::Error;
 use diverge_sdk::shared::filetree as tree;
@@ -57,7 +57,7 @@ impl Family for Agents {
                 destination: request.destination,
             },
             channel_request::Frame::Postgres(request) => Opened::Postgres(request.connection_id),
-            channel_request::Frame::Daemon(request) => Opened::Daemon(request.connection_id),
+            channel_request::Frame::Civilization(request) => Opened::Civilization(request.connection_id),
             channel_request::Frame::FuseMount(request) => Opened::FuseMount(request),
             channel_request::Frame::Exec(request) => Opened::Exec(request),
             channel_request::Frame::TerminalOpen(size) => Opened::TerminalOpen(size),
@@ -218,12 +218,12 @@ impl Runs for Agents {
 }
 
 /// The proxy's ask as this family's frame; a database connection and
-/// a daemon connection are re-asked under this end's own id, see
+/// a civilization connection are re-asked under this end's own id, see
 /// `Own`.
 fn relayed(ask: &Ask) -> Option<ask::Frame<'_>> {
     Some(match ask {
         Ask::Postgres(_) => return None,
-        Ask::Daemon(_) => return None,
+        Ask::Civilization(_) => return None,
         Ask::McpListTools(request) => ask::Frame::McpListTools(request.clone()),
         Ask::McpListResources(request) => ask::Frame::McpListResources(request.clone()),
         Ask::McpCallTool(request) => ask::Frame::McpCallTool(request.clone()),
@@ -272,7 +272,7 @@ impl<'a> From<Own<'a>> for ask::Frame<'a> {
                 image: image.clone(),
             }),
             Own::OciProve(request) => ask::Frame::OciProve(request.clone()),
-            Own::Daemon(connection_id) => ask::Frame::Daemon(daemon::request::Daemon { connection_id }),
+            Own::Civilization(connection_id) => ask::Frame::Civilization(civilization::request::Civilization { connection_id }),
             Own::Postgres(connection_id, scope) => ask::Frame::Postgres(postgres::request::Connect { connection_id, scope }),
         }
     }

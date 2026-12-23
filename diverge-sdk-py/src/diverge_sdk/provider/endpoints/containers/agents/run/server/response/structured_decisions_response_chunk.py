@@ -26,7 +26,7 @@ class StructuredDecisionsResponseChunk(Model):
     what ties the two, since a run a decision started takes more
     decisions, and the program answers them in any order. With no `key`,
     or one no unanswered decision carried, it answers none, and the
-    daemon's log keeps it as answers no decision asked for."""
+    civilization's log keeps it as answers no decision asked for."""
 
     type: StructuredDecisionsResponseChunkType = "structured_decisions_response"
     """The discriminator. See `AgenticLoopChunk`."""

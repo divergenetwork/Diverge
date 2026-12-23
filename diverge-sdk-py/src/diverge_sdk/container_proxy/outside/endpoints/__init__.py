@@ -22,7 +22,7 @@ either side needs inside it, and the answer that comes back on channel
 Eleven. A `begin` leads, one per family, because it is the server's
 first act on every connection: the scope the proxy's own asks ride (the
 container's database connections, an agent container's tool calls
-outward, a tool container's daemon connection) and the family's own
+outward, a tool container's civilization connection) and the family's own
 exchanges with it. A mount is a scope because the asks a mount makes
 ride it, and a tree is one because it does not end by itself. A read
 and a write are scopes because each is a stream of its own. A FUSE

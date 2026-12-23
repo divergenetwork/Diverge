@@ -2,7 +2,7 @@
 // ask: the shared answers, each at this scope's own path, and the
 // write's content, which is this scope's own envelope.
 
-export * as daemon from "./daemon/index.js";
+export * as civilization from "./civilization/index.js";
 export * as fuse_list from "./fuse_list/index.js";
 export * as fuse_mkdir from "./fuse_mkdir/index.js";
 export * as fuse_read from "./fuse_read/index.js";

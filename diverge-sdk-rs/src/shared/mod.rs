@@ -19,15 +19,15 @@
 //! that feeds it.
 //!
 //! [`listing`] is a list stream's vocabulary and the list a consumer
-//! keeps from it — every list of the daemon's and the provider's
+//! keeps from it — every list of the civilization's and the provider's
 //! tells the same changes, and is folded the same way.
 //! [`containers`] is everything the three container scopes have in
 //! common, which is everything but one exchange each: asking for a
 //! container, working with its files, and the asks it makes back.
 //!
 //! [`permission`] is what a grant is made of — the actions over each
-//! kind of thing the daemon holds, and the grants that reach by tags
-//! alone, which a container's program declares and the daemon's
+//! kind of thing the civilization holds, and the grants that reach by tags
+//! alone, which a container's program declares and the civilization's
 //! own grants are built of.
 //!
 //! [`description`] is one short line of plain text: what an image

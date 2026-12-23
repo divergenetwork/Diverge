@@ -466,7 +466,7 @@ impl ScopeHandle {
     /// opens it.
     ///
     /// For the things a provider needs from a caller mid-scope: serving
-    /// an image, reaching a database, carrying a daemon frame. Comes
+    /// an image, reaching a database, carrying a civilization frame. Comes
     /// back with the number and the stream the client's answer will
     /// arrive on — see [`Channel`].
     ///

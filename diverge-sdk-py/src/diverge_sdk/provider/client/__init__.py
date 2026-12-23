@@ -18,7 +18,7 @@ assembled in an `Answerers`:
 | `OciStore` | whether the caller holds an image, under what name, its manifests and blobs, and the proof that it holds it |
 | `Registrar` | the container's registration: the dependencies it declared, each a tool container, run; the permissions it holds |
 | `PostgresDialer` | the container's database connections |
-| `Daemon` | the frames of the container's daemon connection, answered by the daemon's session for it |
+| `Civilization` | the frames of the container's civilization connection, answered by the civilization's session for it |
 | `McpServer` | the container's tool calls outward |
 | `FuseServer` | the files and directories mounted live |
 
@@ -29,7 +29,7 @@ every ask off the scope, decode it, and answer it on a task of its own
 through these."""
 
 from .answerers import *  # noqa: F403
-from .daemon import *  # noqa: F403
+from .civilization import *  # noqa: F403
 from .fuse_server import *  # noqa: F403
 from .mcp_server import *  # noqa: F403
 from .oci_store import *  # noqa: F403

@@ -1,5 +1,5 @@
 ---
-summary: 'The proxy offers the program four things on the loopback of the container: an MCP server at http://127.0.0.1:80/mcp, to an agent’s program only; the daemon as a WebSocket at ws://127.0.0.1:80/daemon; a run of the program’s own, asked for by POST http://127.0.0.1:80/autonomous, to an agent’s program only; and a Postgres listener for each of the three scopes of the container, each reaching that scope’s compartment, at 127.0.0.1:81, 127.0.0.1:82 and 127.0.0.1:83; the program presents no credential to any of them.'
+summary: 'The proxy offers the program four things on the loopback of the container: an MCP server at http://127.0.0.1:80/mcp, to an agent’s program only; the civilization as a WebSocket at ws://127.0.0.1:80/civilization; a run of the program’s own, asked for by POST http://127.0.0.1:80/autonomous, to an agent’s program only; and a Postgres listener for each of the three scopes of the container, each reaching that scope’s compartment, at 127.0.0.1:81, 127.0.0.1:82 and 127.0.0.1:83; the program presents no credential to any of them.'
 files:
   inside: diverge-sdk-rs/src/container_proxy/inside/mod.rs
 ---
@@ -15,7 +15,7 @@ of it.
 | The program dials | It reaches | Offered to | Defined by |
 |-------------------|------------|------------|------------|
 | `http://127.0.0.1:80/mcp` | an MCP server whose tools and resources are those of every tool the agent is served | an agent's program | [MCP](01_MCP/) |
-| `ws://127.0.0.1:80/daemon` | the daemon, under the permissions the program declared | the program of either type | [Daemon](02_Daemon/) |
+| `ws://127.0.0.1:80/civilization` | the civilization, under the permissions the program declared | the program of either type | [Civilization](02_Civilization/) |
 | `http://127.0.0.1:80/autonomous` | a run of the program's own, by `POST` | an agent's program | [Autonomous](../06_Agent/06_Autonomous/) |
 | `127.0.0.1:81` | a Postgres server: the compartment of the scope `instance` of the container | the program of either type | [Postgres](03_Postgres/) |
 | `127.0.0.1:82` | a Postgres server: the compartment of the scope `template` of the container | the program of either type | [Postgres](03_Postgres/) |
@@ -24,7 +24,7 @@ of it.
 - **Four, and no other.** The proxy offers the program nothing that
   this table does not state.
 - **The addresses are fixed.** The address `127.0.0.1`, the ports
-  `80`, `81`, `82` and `83`, and the paths `/mcp`, `/daemon` and
+  `80`, `81`, `82` and `83`, and the paths `/mcp`, `/civilization` and
   `/autonomous` do
   not vary from one container to another, and no environment variable
   changes them.

@@ -13,7 +13,7 @@ __all__ = ["Registered"]
 class Registered(Model):
     """The program's answer to its registration, as `Begun` carries it:
     the name its MCP server gives itself, and the permissions it holds
-    over the daemon, the container's for its life. A tool container
+    over the civilization, the container's for its life. A tool container
     declares no dependencies: a list its program answers with is ignored
     by the proxy, and none rides here. The provider carries them to the
     caller in one `registration` ask when there is at least one, and
@@ -45,5 +45,5 @@ class Registered(Model):
     `serverInfo.name`, as it answered the proxy's `server/discover` or,
     failing that, its `initialize`."""
     permissions: list[Grant] = Field(default_factory=list[Grant], exclude_if=is_empty)
-    """What the program may ask of the daemon, as grants, in the order it
+    """What the program may ask of the civilization, as grants, in the order it
     declared them: see `shared.permission.Grant`. Absent when empty."""

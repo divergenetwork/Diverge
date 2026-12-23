@@ -20,8 +20,8 @@ pub mod untag;
 /// The requests over accounts.
 #[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
 pub enum Accounts {
-    /// The agents accounts hold: another daemon's agents, which an
-    /// account reaches this daemon's tools for.
+    /// The agents accounts hold: another civilization's agents, which an
+    /// account reaches this civilization's tools for.
     #[command(subcommand)]
     Agents(agents::Agents),
     /// Creating an account.

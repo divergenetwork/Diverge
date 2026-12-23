@@ -1,13 +1,13 @@
 // The compartments a sheet's container reaches, as they come and go.
 
-import { daemon, shared } from "@diverge/sdk";
+import { civilization, shared } from "@diverge/sdk";
 import { handle, type Route, relayed } from "../lib/wire";
 import type { Compartment } from "../world/model";
 
-const list = daemon.endpoints.postgres.compartments.list;
+const list = civilization.endpoints.postgres.compartments.list;
 
 /** A compartment as the list has it: what it is, its kind, when it was made, how many are connected to it. */
-export type Listed = daemon.endpoints.postgres.compartments.list.server.response.Listed;
+export type Listed = civilization.endpoints.postgres.compartments.list.server.response.Listed;
 
 /** Which of a container's three a compartment is. */
 export type Scope = "instance" | "template" | "image";
@@ -31,7 +31,7 @@ export function scopeOf(compartment: Compartment): Scope {
  * The rules:
  *
  * 1. One list is kept open, of exactly the compartments asked about —
- *    those that exist; one that does not is not listed — on the daemon
+ *    those that exist; one that does not is not listed — on the civilization
  *    `route` reaches. It tells `changed` what is listed, by scope, once
  *    the list is whole and after every change from then on.
  * 2. A list that ends or fails is opened again `AGAIN` later, until

@@ -20,7 +20,7 @@ from diverge_sdk.wire.client.handle import Handle
 from .. import ask as asks
 from ..encoders import Encoders
 from ..writes import Writes
-from . import daemon, fuse, mcp, oci, postgres, registration, write
+from . import civilization, fuse, mcp, oci, postgres, registration, write
 from .send import Stop, finish
 
 __all__ = ["answer", "answer_oci"]
@@ -71,8 +71,8 @@ async def _dispatch(
         return await write.write(handle, scope, channel, ask.write_id, writes, encoders)
     if isinstance(ask, asks.Postgres):
         return await postgres.postgres(handle, scope, channel, ask.connect, answerers.postgres, encoders)
-    if isinstance(ask, asks.Daemon):
-        return await daemon.daemon(handle, scope, channel, ask.connection_id, answerers.daemon, encoders)
+    if isinstance(ask, asks.Civilization):
+        return await civilization.civilization(handle, scope, channel, ask.connection_id, answerers.civilization, encoders)
     if isinstance(ask, asks.McpListTools):
         return await mcp.list_tools(handle, scope, channel, ask.params, answerers.mcp)
     if isinstance(ask, asks.McpListResources):

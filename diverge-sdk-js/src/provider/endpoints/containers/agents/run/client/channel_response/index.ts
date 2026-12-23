@@ -1,7 +1,7 @@
 // What this end answers on the channels the provider opens on an
 // agent container run: one module per ask.
 
-export * as daemon from "./daemon/index.js";
+export * as civilization from "./civilization/index.js";
 export * as fuse_list from "./fuse_list/index.js";
 export * as fuse_mkdir from "./fuse_mkdir/index.js";
 export * as fuse_read from "./fuse_read/index.js";

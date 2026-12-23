@@ -16,7 +16,7 @@ use crate::shared::permission::Grant;
 /// The two families' `server::channel_request::Frame`s carry the same
 /// asks with the same payloads, each family less what its container
 /// never asks — the agents family has the five MCP exchanges outward,
-/// which a tool container never makes; both have the daemon
+/// which a tool container never makes; both have the civilization
 /// connection, and both the registration,
 /// a tool's with no dependencies in it — and borrow from the frame
 /// they were decoded from; this is the one owned form both convert
@@ -53,9 +53,9 @@ pub enum Ask {
     /// provider minted, and the scope the container's driver
     /// dialled.
     Postgres(postgres::request::Connect),
-    /// A daemon connection the container's program opened, by the id
+    /// A civilization connection the container's program opened, by the id
     /// the provider minted.
-    Daemon(u32),
+    Civilization(u32),
     /// `tools/list`.
     McpListTools(Option<PaginatedRequestParams>),
     /// `resources/list`.
@@ -103,7 +103,7 @@ impl From<agents::run::server::channel_request::Frame<'_>> for Ask {
             },
             Frame::Write(request) => Ask::Write(request.write_id),
             Frame::Postgres(request) => Ask::Postgres(request),
-            Frame::Daemon(request) => Ask::Daemon(request.connection_id),
+            Frame::Civilization(request) => Ask::Civilization(request.connection_id),
             Frame::McpListTools(request) => Ask::McpListTools(request.0),
             Frame::McpListResources(request) => Ask::McpListResources(request.0),
             Frame::McpCallTool(request) => Ask::McpCallTool(request.0),
@@ -157,7 +157,7 @@ impl From<tools::run::server::channel_request::Frame<'_>> for Ask {
             },
             Frame::Write(request) => Ask::Write(request.write_id),
             Frame::Postgres(request) => Ask::Postgres(request),
-            Frame::Daemon(request) => Ask::Daemon(request.connection_id),
+            Frame::Civilization(request) => Ask::Civilization(request.connection_id),
             Frame::FuseRead(request) => Ask::FuseRead(
                 request.id.to_string(),
                 request.path.to_string(),

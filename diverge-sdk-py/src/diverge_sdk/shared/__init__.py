@@ -14,7 +14,7 @@ text: what an image is described by. `canonical` is the one form a
 value is hashed in. `platform` is the string an image's platform is
 named by;
 `base64` and `nullable` how bytes and a clearable member ride JSON.
-`relay` is the member every daemon request may carry. `error` is the
+`relay` is the member every civilization request may carry. `error` is the
 one failure every endpoint answers with. `Identity` is at this level,
 as the Rust flattens it.
 

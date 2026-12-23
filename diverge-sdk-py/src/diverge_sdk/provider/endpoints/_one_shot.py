@@ -13,8 +13,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Generic, TypeAlias, TypeVar
 
-from diverge_sdk.daemon.client import one_shot
-from diverge_sdk.daemon.client.error import OneShotError
+from diverge_sdk.civilization.client import one_shot
+from diverge_sdk.civilization.client.error import OneShotError
 from diverge_sdk.wire.client.handle import Handle
 from diverge_sdk.wire.decode import Decode
 from diverge_sdk.wire.encode import Encode

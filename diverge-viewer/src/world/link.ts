@@ -3,7 +3,7 @@
 import type { Link } from "../lib/links";
 import { away, type Subject } from "./model";
 
-/** Whether two ways beyond a daemon are one: the same daemons in the same order, an absent one the empty one it is. */
+/** Whether two ways beyond a civilization are one: the same civilizations in the same order, an absent one the empty one it is. */
 const sameRoute = (a: string[] | undefined, b: string[] | undefined) => (a ?? []).length === (b ?? []).length && (a ?? []).every((id, i) => id === (b ?? [])[i]);
 
 /**
@@ -16,11 +16,11 @@ const sameRoute = (a: string[] | undefined, b: string[] | undefined) => (a ?? []
  *    by member; a subject held by name is never the one.
  * 2. An account is the one of its identity, an administrator's among
  *    them: the link has one form for both.
- * 3. A tool of this daemon (`tool`) is the one of its template and its
+ * 3. A tool of this civilization (`tool`) is the one of its template and its
  *    owner: the agent the link names, or nobody in particular where it
- *    names none. Another daemon's tool is never it.
- * 4. Another daemon's tool (`remote_tool`) is the one of its template
- *    whose owner is that daemon: the same daemon, and the same way
+ *    names none. Another civilization's tool is never it.
+ * 4. Another civilization's tool (`remote_tool`) is the one of its template
+ *    whose owner is that civilization: the same civilization, and the same way
  *    beyond it.
  */
 export function names(target: Link["target"], subject: Subject): boolean {
@@ -42,8 +42,8 @@ export function names(target: Link["target"], subject: Subject): boolean {
     // Rule 4.
     case "remote_tool": {
       if (subject.type !== "tool" || subject.template !== target.template || !away(subject.owner)) return false;
-      const remote = subject.owner.daemon;
-      return remote.daemon === target.remote.daemon && sameRoute(remote.route, target.remote.route);
+      const remote = subject.owner.civilization;
+      return remote.civilization === target.remote.civilization && sameRoute(remote.route, target.remote.route);
     }
   }
 }

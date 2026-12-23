@@ -1,13 +1,13 @@
 // A tool's log, folded into messages as its items arrive.
 
-import type { daemon, shared } from "@diverge/sdk";
+import type { civilization, shared } from "@diverge/sdk";
 import { agoElement } from "./ago";
 import { type Card, Section, type SectionKind, answer, argumentsLine, callCard, commandCard, errorCard, errorCount, toolCallCard } from "./card";
 import { jsonBlock } from "./json";
 import { contentElement } from "./media";
 import { caller } from "./sender";
 
-type Item = daemon.tool_log.ItemWrapper | daemon.command_log.ItemWrapper;
+type Item = civilization.tool_log.ItemWrapper | civilization.command_log.ItemWrapper;
 type Caller = shared.mcp.attestation.Caller;
 
 /** The message being added to: whose asks it holds, as a key, and where its blocks go; a section's, its section. */
@@ -47,8 +47,8 @@ type Open = { key: string; blocks: HTMLElement; section?: Section };
  *    as interrupted.
  * 7. Every item comes whole and is drawn as it comes.
  * 8. A command — a request the tool, or the account whose log this
- *    is, put to the daemon — is a card titled by its path, over its
- *    request as JSON, marked at once: ✓ when the daemon let it through,
+ *    is, put to the civilization — is a card titled by its path, over its
+ *    request as JSON, marked at once: ✓ when the civilization let it through,
  *    ✕ and red when it refused. Consecutive commands within one stretch
  *    of time (`SECTION_GAP`) are one run, labelled "commands", with
  *    when it began; a command closes a caller's run and a call closes

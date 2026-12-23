@@ -11,7 +11,7 @@ use std::sync::Arc;
 /// container's registration — its dependencies deployed, its
 /// permissions held — from [`registrar`](Self::registrar), the container's
 /// database connections through [`postgres`](Self::postgres), its
-/// daemon connection through [`daemon`](Self::daemon), its tool calls
+/// civilization connection through [`civilization`](Self::civilization), its tool calls
 /// through [`mcp`](Self::mcp), and the files it mounted live through
 /// [`fuse`](Self::fuse). Each is an [`Arc`], because every ask is
 /// answered on a task of its own — answers may be given in any order,
@@ -35,9 +35,9 @@ pub struct Answerers<O, T, P, D, M, F> {
     /// The database the container dials
     /// ([`PostgresDialer`](super::PostgresDialer)).
     pub postgres: Arc<P>,
-    /// The frames of the container's daemon connection
-    /// ([`Daemon`](super::Daemon)).
-    pub daemon: Arc<D>,
+    /// The frames of the container's civilization connection
+    /// ([`Civilization`](super::Civilization)).
+    pub civilization: Arc<D>,
     /// The MCP servers the container calls
     /// ([`McpServer`](super::McpServer)).
     pub mcp: Arc<M>,
@@ -52,7 +52,7 @@ impl<O, T, P, D, M, F> Clone for Answerers<O, T, P, D, M, F> {
             oci: Arc::clone(&self.oci),
             registrar: Arc::clone(&self.registrar),
             postgres: Arc::clone(&self.postgres),
-            daemon: Arc::clone(&self.daemon),
+            civilization: Arc::clone(&self.civilization),
             mcp: Arc::clone(&self.mcp),
             fuse: Arc::clone(&self.fuse),
         }

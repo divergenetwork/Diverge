@@ -20,9 +20,9 @@ registration with a list, and its proxy ignores it. Only an agent has
 dependencies. A dependency's own container is a tool container,
 registered like any other.
 
-A `Template` is the daemon's tool template as well: a declaration makes
-the template where the daemon has none, and one a request makes (see
-`daemon.endpoints.tools.templates`) is the same template, by the same
+A `Template` is the civilization's tool template as well: a declaration makes
+the template where the civilization has none, and one a request makes (see
+`civilization.endpoints.tools.templates`) is the same template, by the same
 id.
 """
 

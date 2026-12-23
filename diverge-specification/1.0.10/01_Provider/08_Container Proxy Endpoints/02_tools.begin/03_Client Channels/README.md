@@ -1,5 +1,5 @@
 ---
-summary: 'The channels the client opens on a tool container’s begin scope, by tag: its half of a database connection, its half of a daemon connection, the four MCP exchanges into the container’s own MCP server and its notifications, the close of a caller’s MCP session, and the cancel of a notifications channel.'
+summary: 'The channels the client opens on a tool container’s begin scope, by tag: its half of a database connection, its half of a civilization connection, the four MCP exchanges into the container’s own MCP server and its notifications, the close of a caller’s MCP session, and the cancel of a notifications channel.'
 files:
   frame: diverge-sdk-rs/src/container_proxy/outside/endpoints/tools/begin/client/channel_request/frame.rs
 ---
@@ -20,7 +20,7 @@ server removes and closes that caller's MCP session.
 - **`2026-07-28` first.** The proxy dials each caller's session first
   on the protocol version `2026-07-28`, by `server/discover`, and
   sends no `initialize` on it. On that version the caller travels
-  under the `_meta` of every exchange, where the daemon set it.
+  under the `_meta` of every exchange, where the civilization set it.
 - **A server without `2026-07-28`.** A server that does not answer
   that `server/discover` on `2026-07-28` is dialled by an `initialize`
   that asks for the protocol version `2025-11-25` and carries the
@@ -62,7 +62,7 @@ server removes and closes that caller's MCP session.
 |-----|---------|
 | `0` | [postgres](01_Postgres/) |
 | `1` | unused |
-| `2` | [daemon](02_Daemon/) |
+| `2` | [civilization](02_Civilization/) |
 | `3` | [mcp-list-tools](03_MCP%20list%20tools/) |
 | `4` | [mcp-list-resources](04_MCP%20list%20resources/) |
 | `5` | [mcp-call-tool](05_MCP%20call%20tool/) |

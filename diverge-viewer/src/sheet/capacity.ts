@@ -1,4 +1,4 @@
-// The capacity tab: what the daemon could still use on a provider, as the
+// The capacity tab: what the civilization could still use on a provider, as the
 // provider last said, following it as it changes.
 
 import type { Capacity } from "../world/model";
@@ -19,14 +19,14 @@ const ROWS = [
  * The rules:
  *
  * 1. It asks nobody. What it shows is the provider's `capacity` in the
- *    board's own `providers list`, which the daemon asks the provider
+ *    board's own `providers list`, which the civilization asks the provider
  *    for every ten seconds, and at once after anything it does that
  *    changes it; `set` is handed each one the list brings.
  * 2. Five rows, a name and an amount: volumes, images, container
  *    memory, container disk — the room a container's own disk and an
  *    ephemeral volume it mounts are set aside from — and ephemeral
  *    FUSE disk, the room an ephemeral volume's FUSE serve is set
- *    aside from. Each amount is what the daemon could
+ *    aside from. Each amount is what the civilization could
  *    still use of it now, in words (`bytes`). The provider says what
  *    is free and never a total, so no row draws a share of anything.
  * 3. A row whose resource the provider does not offer says so in
@@ -50,7 +50,7 @@ export class CapacityPane {
   ) {
     const note = document.createElement("p");
     note.className = "note";
-    note.textContent = "Available to this daemon now";
+    note.textContent = "Available to this civilization now";
     // Rule 2.
     this.rows = document.createElement("dl");
     this.amounts = ROWS.map((row) => {

@@ -6,7 +6,7 @@
 // keeps from it, with its fold. `identity` is who a party is, the
 // `(issuer, subject)` its token establishes. `description` is one
 // short line of plain text, what an image is described by. `relay` is
-// the member every daemon request may carry; `canonical` the one form
+// the member every civilization request may carry; `canonical` the one form
 // a value is hashed in;
 // `permission` the grants that name nothing and the actions every
 // grant is made of; `containers` the image and the dependencies a

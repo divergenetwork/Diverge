@@ -42,12 +42,12 @@
 //! `diverge.network` — whose value is one object tagged `kind`, the
 //! [`Caller`](attestation::Caller) on a request and the
 //! [`Tool`](attestation::Tool) on an answer, set by [`attest`]; and
-//! the one that says so is the daemon. On the four requests an
-//! agent's program sends outward the daemon sets the caller — `kind`
+//! the one that says so is the civilization. On the four requests an
+//! agent's program sends outward the civilization sets the caller — `kind`
 //! `agent`: the agent's image, template, index and name — on the
 //! params before it forwards the call, so a tool container that
 //! receives it knows which agent is calling; and on the four an
-//! outside client puts over a connect, the serving daemon sets the
+//! outside client puts over a connect, the serving civilization sets the
 //! caller too — `kind` `client`: the identity it established at the
 //! handshake, and nothing the client said of itself — before the
 //! exchange reaches the tool. Everything else the tool's server is
@@ -56,16 +56,16 @@
 //! tool container's proxy stamps with the same caller. On what
 //! a tool container's own server answers — the result of a call and
 //! of a read, each tool and each resource of a list, and each
-//! notification — the daemon sets the tool as it relays the answer
+//! notification — the civilization sets the tool as it relays the answer
 //! back, so a
 //! program that reads a merged list knows which tool serves each:
 //! `kind` `tool`, with the tool's image, its template and whose it
-//! is — those of a tool another daemon runs as the daemon that
-//! runs it told on the connect, this daemon's stamp replacing that
-//! daemon's, which is not trusted. And on every chunk an agent says,
+//! is — those of a tool another civilization runs as the civilization that
+//! runs it told on the connect, this civilization's stamp replacing that
+//! civilization's, which is not trusted. And on every chunk an agent says,
 //! which is not MCP but has the same `_meta` at its top level, the
-//! daemon sets the agent as it keeps the chunk, so a reader of the
-//! log knows which agent spoke. The daemon replaces a value set under
+//! civilization sets the agent as it keeps the chunk, so a reader of the
+//! log knows which agent spoke. The civilization replaces a value set under
 //! the key and leaves every other key as it was sent; the provider's
 //! server sets nothing under `_meta` and relays all of it as sent, and
 //! so does the proxy, but for one thing: the proxy inside a tool

@@ -8,7 +8,7 @@
 //! beside that family's `execute`.
 
 mod answered;
-mod daemon;
+mod civilization;
 mod enqueue;
 mod fuse_mount;
 mod info;
@@ -23,7 +23,7 @@ mod terminal;
 mod usage;
 
 pub use answered::*;
-pub use daemon::*;
+pub use civilization::*;
 pub use enqueue::*;
 pub use fuse_mount::*;
 pub use info::*;

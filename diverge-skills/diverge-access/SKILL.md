@@ -1,41 +1,41 @@
 ---
 name: diverge-access
-description: Who may do what on a Diverge daemon. Covers accounts (an (issuer, subject) identity the daemon admits), the daemon's administrators, roles and grants (every grant kind, every action, the make / over / tagging shapes, the attach grant that gives agents tools, `within`, `{"self":true}` and tags), the agents an account holds on a daemon (`accounts agents list|get|create|renew|delete|tag|untag|attach|detach`, leased for seven days, which every `tools connect` is for), creators, requests (a question put to accounts and tools, and the one answer it gets), the host's identities as the daemon lists them, and how to diagnose a `forbidden` answer or a connection the daemon closes. Load it before running any `diverge run accounts …`, `diverge run roles …`, `diverge run requests …` or `diverge run identities …` command, when creating an account or a role for a person, an agent host or another daemon, when writing or narrowing a grant, when tagging records so grants can reach them, when disconnecting an account, when asking an account or a tool a question and waiting for its answer, when listing and answering the questions asked of this account, or whenever a Diverge request answers `forbidden`.
+description: Who may do what on a Diverge civilization. Covers accounts (an (issuer, subject) identity the civilization admits), the civilization's administrators, roles and grants (every grant kind, every action, the make / over / tagging shapes, the attach grant that gives agents tools, `within`, `{"self":true}` and tags), the agents an account holds on a civilization (`accounts agents list|get|create|renew|delete|tag|untag|attach|detach`, leased for seven days, which every `tools connect` is for), creators, requests (a question put to accounts and tools, and the one answer it gets), the host's identities as the civilization lists them, and how to diagnose a `forbidden` answer or a connection the civilization closes. Load it before running any `diverge run accounts …`, `diverge run roles …`, `diverge run requests …` or `diverge run identities …` command, when creating an account or a role for a person, an agent host or another civilization, when writing or narrowing a grant, when tagging records so grants can reach them, when disconnecting an account, when asking an account or a tool a question and waiting for its answer, when listing and answering the questions asked of this account, or whenever a Diverge request answers `forbidden`.
 ---
 
 # Diverge access: accounts, roles, grants
 
-A Diverge daemon serves every request for exactly one requester, and decides it by that requester's grants.
-A requester is an **account** (an identity the daemon admits, holding roles), an **administrator** (an
-identity among the daemon's `admins`, holding every grant), or a tool's container (holding the grants its program
+A Diverge civilization serves every request for exactly one requester, and decides it by that requester's grants.
+A requester is an **account** (an identity the civilization admits, holding roles), an **administrator** (an
+identity among the civilization's `admins`, holding every grant), or a tool's container (holding the grants its program
 declared). A **role** is a named list of **grants**; an account may do what any grant of any role it holds
 allows. Nothing denies: the union is the whole rule.
 
 All commands here are `diverge run <family> <request> '<JSON body>'`. Each prints one compact JSON line per
 answer. Run `<command> request-schema` or `<command> response-schema` for exact shapes (they dial nothing).
-Every body may also carry `relay` (see the `diverge-daemons` skill).
+Every body may also carry `relay` (see the `diverge-civilizations` skill).
 
 ## The model in six rules
 
 1. **An identity is `(issuer, subject)`**, written `{"issuer":"https://identity.diverge.network","subject":"ronald.alice"}`.
    It is what a client's access token establishes in the handshake, once the client has proven it holds
-   the key that token is bound to. The daemon keeps no list of
+   the key that token is bound to. The civilization keeps no list of
    trusted issuers: an identity from any issuer connects once a record (account, administrator, provider) names it.
-2. **An account is one identity the daemon admits**, with a description, roles and tags. One account per
+2. **An account is one identity the civilization admits**, with a description, roles and tags. One account per
    identity; the identity is the account's name and never changes. An identity that is no account, no
    administrator and no provider is refused in the handshake: the connection closes with no frame.
-3. **Administrators** are the identities in the daemon's `admins` setting (`diverge daemon admins get`)
+3. **Administrators** are the identities in the civilization's `admins` setting (`diverge civilization admins get`)
    **that have no stored account**. An administrator is an account in every respect except that it is not
-   stored: it is admitted wherever an account is (directly, and when another daemon connects as it), it is
+   stored: it is admitted wherever an account is (directly, and when another civilization connects as it), it is
    listed, tagged, disconnected and sent requests like one, and every judgment allows it everything without
-   reading a grant. A fresh daemon has no account, so its first accounts are made by an administrator.
-   `admins` is read once at the daemon's start (see `diverge-config` to change it).
+   reading a grant. A fresh civilization has no account, so its first accounts are made by an administrator.
+   `admins` is read once at the civilization's start (see `diverge-config` to change it).
    - **A stored account wins.** One identity is one account. If an identity in `admins` also has a stored
      account, it is that account and nothing more: it holds only what its roles grant, and the `admins`
      entry does nothing until the stored account is deleted.
    - An administrator cannot be created as an account (`accounts create` answers `"exists"`), and cannot be
      edited or deleted (`"administrator"`). To stop it being an administrator, take it out of `admins`.
-4. **Admin status is local to one daemon.** Being an administrator of daemon A gives nothing on daemon B.
+4. **Admin status is local to one civilization.** Being an administrator of civilization A gives nothing on civilization B.
    A request relayed to B is served as whatever the presented identity is **on B**: a stored account there,
    or one of B's own administrators. B knows nothing of who it was relayed for, and judges that account
    alone.
@@ -44,7 +44,7 @@ Every body may also carry `relay` (see the `diverge-daemons` skill).
    next request.
 6. **Every request is judged fresh**: the account's roles are read inside the request, so a role edited or
    an account's roles changed applies at once. Editing or deleting an account also closes its connections.
-   A request that stays open is judged once, as it opens. A `tools connect` that another daemon holds open
+   A request that stays open is judged once, as it opens. A `tools connect` that another civilization holds open
    for an agent of its own, for as long as that agent lists the tool, is one: a `connect` grant taken away
    does not close it, and refuses the next one opened.
 
@@ -101,7 +101,7 @@ Which member names records differs per kind; the table and the narrowing members
 
 ### The kinds
 
-`agents`, `agents_templates`, `tools`, `tools_templates`, `providers`, `daemons`,
+`agents`, `agents_templates`, `tools`, `tools_templates`, `providers`, `civilizations`,
 `accounts`, `roles`, `volumes`,
 `postgres`, `postgres_compartments`, `events`, `images`, `identities`. There is no separate `logs`, `frontend`, `api`, `exec` or `terminal`
 kind: those are *actions* inside the kinds that have them (`logs` over agents, tools and accounts;
@@ -134,8 +134,8 @@ grant of its own shape, over `tools_templates`:
 ```
 
 The first is one template on any agent; the second any template on one agent; the third tag to tag.
-Another daemon's tool has no template here: the attach grant reaches it only by `"within":"any"` or by a
-filter naming only its id in `ids`, and adding it also needs `relay` over the daemon's record. Adding one
+Another civilization's tool has no template here: the attach grant reaches it only by `"within":"any"` or by a
+filter naming only its id in `ids`, and adding it also needs `relay` over the civilization's record. Adding one
 gives more than a tool: the listing lets that tool message the agent, with no `message` grant judged. More
 in [references/grants.md](references/grants.md).
 
@@ -152,19 +152,19 @@ A request naming several things is allowed only when every one is:
 - `agents edit` that changes both `tools` and something else (name, provider, mounts): `edit` over the
   agent for the rest **and** an attach grant for each tool entry. The rest is judged first; if it is
   refused, nothing is made.
-- `agents edit` adding **another daemon's** tool: an attach grant that reaches it **and** `relay` over the
-  remote daemon's record.
+- `agents edit` adding **another civilization's** tool: an attach grant that reaches it **and** `relay` over the
+  remote civilization's record.
 - `tools templates create` naming volumes: `create` over tool templates **and** `mount` over each volume.
 - Mounting a volume in a container's create or edit: the container's grant **and** `mount` over the volume.
-  A FUSE mount of a volume on **another daemon** (the mount names `daemon`): the container's grant **and**
-  `relay` over that daemon's record, and nothing over the volume here; the other daemon judges its own
+  A FUSE mount of a volume on **another civilization** (the mount names `civilization`): the container's grant **and**
+  `relay` over that civilization's record, and nothing over the volume here; the other civilization judges its own
   `fuse_serve` grant for the account the record names.
 - Seeing a template's arguments (`"arguments": true` on `agents templates get|list`,
   `tools templates get|list`, `tools get|list`): the `get` or `list` grant **and**
   `arguments` over the same template or tool. Arguments carry credentials, so give `arguments` narrowly.
 - A transfer: `transfer` over the source **and** `upload` over where it lands.
-- Any request with `relay`: `relay` over the daemons record that is the first ID, on this daemon; the
-  request itself is then judged on the remote daemon, as the account the record names.
+- Any request with `relay`: `relay` over the civilizations record that is the first ID, on this civilization; the
+  request itself is then judged on the remote civilization, as the account the record names.
 
 ### Lists
 
@@ -180,7 +180,7 @@ that reach. With `"arguments": false` the list is judged as any other and no ite
 
 - **Tags** are plain strings on a record, put on with the family's `tag` request and taken off with `untag`.
   They exist so grants (and list filters) can reach groups of records without naming them. Agents, both
-  kinds of template, tools, providers, remote daemon records, accounts,
+  kinds of template, tools, providers, remote civilization records, accounts,
   roles, volumes and the host's identities all carry tags.
 - A tagging grant limits *which* tags: `{"roles":{"actions":["tag"],"within":"any","tags":["team-a"]}}`
   lets the holder put only `team-a` on roles. Putting several tags in one request needs one grant that
@@ -190,7 +190,7 @@ that reach. With `"arguments": false` the list is judged as any other and no ite
 - **A creator** is who made a record, carried on every list item as `creator`:
   `{"type":"client","identity":{…}}` for an account (or administrator) over an endpoint,
   `{"type":"agent","template":…,"index":…,"name":…}` for an agent, or
-  `{"type":"tool","template":…,"owner":…}` for a tool that made it through the daemon. Only the direct maker is carried. Records are not owned: an account sees and
+  `{"type":"tool","template":…,"owner":…}` for a tool that made it through the civilization. Only the direct maker is carried. Records are not owned: an account sees and
   acts on exactly what its grants reach, whoever made it. To give an account "its own things only", use
   `within: {"creators":[{"type":"client","identity":<that account>}]}`.
 
@@ -232,7 +232,7 @@ diverge run roles edit '{"name":"operator","patch":[
 ```
 
 Rules: `roles delete` answers `in_use` while any account holds the role (take it off the accounts first).
-The daemon stores grants exactly as given and checks nothing beyond decoding them, so a grant naming a tag
+The civilization stores grants exactly as given and checks nothing beyond decoding them, so a grant naming a tag
 or a name nothing has is accepted and simply reaches nothing. List filter members for roles: `names`,
 `accounts`, `creators`, `all_tags`, `any_tags`, `created_from`, `created_to`, plus `count`. `roles list`
 takes `--watch`.
@@ -268,15 +268,15 @@ What to know:
 
 - **Creating an account does not create the identity.** The subject must exist at its issuer and sign in
   there to get a token (`diverge-config`: `diverge identities login`).
-  The issuer string must match the token's `iss` exactly. The daemon needs no entry for that
-  issuer of the daemon's own identity, and need not be signed in there: the account record alone admits the identity.
-- To use the new account from the CLI, add it to that daemon's accounts
-  (`diverge cli daemons <INDEX> accounts add …`, skill `diverge-config`) and pass `--account <name>`.
-- `no_role` (a role the daemon does not have) is answered before `forbidden` (no `grant` over a role named).
+  The issuer string must match the token's `iss` exactly. The civilization needs no entry for that
+  issuer of the civilization's own identity, and need not be signed in there: the account record alone admits the identity.
+- To use the new account from the CLI, add it to that civilization's accounts
+  (`diverge cli civilizations <INDEX> accounts add …`, skill `diverge-config`) and pass `--account <name>`.
+- `no_role` (a role the civilization does not have) is answered before `forbidden` (no `grant` over a role named).
 - **`accounts edit` closes every connection the account holds**, so it reconnects as it now stands;
   `accounts delete` closes them too. What a deleted account created stays, keeping its creator.
 - **`accounts disconnect`** closes every connection made as the account (a client's, and every one
-  another daemon dialled as it), answers the count (`0` if none) without waiting, and
+  another civilization dialled as it), answers the count (`0` if none) without waiting, and
   changes nothing else: the account may reconnect at once. An account may disconnect itself. It also works
   on an administrator. Use it to force a reconnect or to cut a session off; to keep
   someone out, delete the account or take its roles away.
@@ -292,16 +292,16 @@ What to know:
 
 ### Agents an account holds (`diverge run accounts agents …`)
 
-An account (most often another daemon, dialled in as an account here) holds **agents** here: records of
-agents of its own daemon, each named by four members, the identity of the daemon the agent is of and the
+An account (most often another civilization, dialled in as an account here) holds **agents** here: records of
+agents of its own civilization, each named by four members, the identity of the civilization the agent is of and the
 agent's template and index there. A `tools connect` is always for one of these, with the tool attached.
 
 ```bash
-A='"daemon_issuer":"https://identity.diverge.network","daemon_subject":"ronald.daemon-a","template":"<agent template id>","index":1'
+A='"civilization_issuer":"https://identity.diverge.network","civilization_subject":"ronald.civilization-a","template":"<agent template id>","index":1'
 diverge run accounts agents create "{$A}"                       # -> {"created":{"expires":…}} | {"exists":{"expires":…}}
 diverge run accounts agents attach "{$A,\"tool\":\"<tool template id>\"}"   # -> "attached" | "no_tool" | "not_found"
 diverge run accounts agents get    "{$A}"                       # -> {"found":{"identity":…,…,"tools":{"<tool template id>":{"connected":true}},"expires":…}}
-diverge run accounts agents list   '{"identities":[{"issuer":"…","subject":"ronald.daemon-a"}]}'
+diverge run accounts agents list   '{"identities":[{"issuer":"…","subject":"ronald.civilization-a"}]}'
 diverge run accounts agents renew  "{$A}"                       # -> {"renewed":{"expires":…}}
 diverge run accounts agents detach "{$A,\"tool\":\"<tool template id>\"}"   # -> "detached" | "held"
 diverge run accounts agents delete "{$A}"                       # -> "deleted" | "held"
@@ -311,7 +311,7 @@ diverge run accounts agents tag    "{$A,\"tags\":[\"crew\"]}"
 - **Whose.** Every request takes an optional `account` (an identity); absent, the account the request is
   served for. An administrator holds agents too.
 - **A lease of seven days** from `create` or `renew`; one not renewed is deleted. `create` of one held
-  already renews it and answers `exists`. A daemon keeps its own agents renewed every 24 hours.
+  already renews it and answers `exists`. A civilization keeps its own agents renewed every 24 hours.
 - **Connected.** Each attached tool in `tools` says `connected`: whether one or more `tools connect` for
   the agent is open on it now. A `list --watch` sends the agent again, `changed`, when that flips.
 - **Attached is had.** An attached tool exists while attached (attaching makes it if nothing had it), but
@@ -323,14 +323,14 @@ diverge run accounts agents tag    "{$A,\"tags\":[\"crew\"]}"
 - **Grants**: the accounts grant's `agents_list`, `agents_get`, `agents_create`, `agents_renew`,
   `agents_delete`, `agents_tag`, `agents_untag`, `agents_attach`, `agents_detach`, over the account that
   holds the agent. `attach` also needs `connect` over the tool. An account's agents are deleted with it.
-- List filter members: `identities` (the holders), `daemons`, `templates`, `tools`, `all_tags`, `any_tags`,
+- List filter members: `identities` (the holders), `civilizations`, `templates`, `tools`, `all_tags`, `any_tags`,
   `created_from`, `created_to`, plus `count`; `--watch` works.
 
 ## Requests (`diverge run requests …`)
 
 A request is a question one party puts to others, and the one answer it gets. The question and the answer
 are content blocks, exactly as a chat message's `content` is (`[{"type":"text","text":…}]`): conversation,
-not data. The daemon reads neither.
+not data. The civilization reads neither.
 
 ```bash
 # Ask. Prints `created`, then `responded` when somebody answers, and ends.
@@ -365,13 +365,13 @@ diverge run requests respond '{"id":"7c0e…","response":[{"type":"text","text":
   request pending made of you has that id (somebody answered first, its creator took it back, it never
   existed, or it is made of others). `"not_respondable"`: it takes no answer. You need not have listed
   it, and you may answer from a different command or connection than the one that listed it.
-- **One answer.** The first answer the daemon takes has answered the request; the creator's `responded`
+- **One answer.** The first answer the civilization takes has answered the request; the creator's `responded`
   names who gave it, and it is removed from every list. Every later answer is `"not_found"`.
 - **`respondable` is required on every `create`**: whether the request takes an answer. With `false`, the
   request is a notice: it is listed as any other with `"respondable":false`, `respond` to it is
   `"not_respondable"`, no `responded` is ever printed, and it ends only when its `create` command is ended.
 - **A request lives exactly as long as the `create` command.** Ending the command (or its connection
-  dropping) takes the request back: it is removed from every list. The daemon keeps no request past that,
+  dropping) takes the request back: it is removed from every list. The civilization keeps no request past that,
   and none across a restart, and sets no time limit: `create` waits until somebody answers. Use
   `--timeout` to bound the wait.
 - **Judged as you list.** Whether a request is made of you is judged each time the list is read, with
@@ -390,7 +390,7 @@ diverge run requests respond '{"id":"7c0e…","response":[{"type":"text","text":
   - Recipients that exist but are not listing do not refuse it: the request is created and waits.
   - No `request` grant of any of the three kinds: `"forbidden"`.
 - **Containers.** An agent and a tool can each list, answer and create, as itself, with the grants its image
-  declares. Another daemon's tool that an agent here lists is asked nothing: one named in `tools` is not
+  declares. Another civilization's tool that an agent here lists is asked nothing: one named in `tools` is not
   addressed.
 - An administrator is addressed like any account: by its identity in `accounts`, or by a tag it carries.
 - `from` and `to` name a party as a creator is named: `{"type":"client","identity":{…}}` for an account,
@@ -399,21 +399,21 @@ diverge run requests respond '{"id":"7c0e…","response":[{"type":"text","text":
 
 ## The host's identities (`diverge run identities …`)
 
-These are the OIDC identities signed in **on the daemon's host**, as
-opposed to accounts, which are identities the daemon *admits*. The daemon presents exactly one of them
-(its `identity` setting) on every connection it accepts and to every provider it dials, and uses others as "our account" on remote daemons (`diverge-daemons`). No
+These are the OIDC identities signed in **on the civilization's host**, as
+opposed to accounts, which are identities the civilization *admits*. The civilization presents exactly one of them
+(its `identity` setting) on every connection it accepts and to every provider it dials, and uses others as "our account" on remote civilizations (`diverge-civilizations`). No
 request ever answers a token.
 
 ```bash
 diverge run identities list                         # -> {"listed":[{"issuer":…,"subject":…,"tags":[…]}, …]}
 diverge run identities list '{"issuers":["https://identity.diverge.network"],"any_tags":["peer"]}'
-diverge run identities get   '{"identity":{"issuer":"…","subject":"ronald.daemon-a"}}'                  # {"found":{…}} | "not_found"
-diverge run identities tag   '{"identity":{"issuer":"…","subject":"ronald.daemon-a"},"tags":["peer"]}'   # "tagged" | "not_found"
-diverge run identities untag '{"identity":{"issuer":"…","subject":"ronald.daemon-a"},"tags":["peer"]}'   # "untagged"
+diverge run identities get   '{"identity":{"issuer":"…","subject":"ronald.civilization-a"}}'                  # {"found":{…}} | "not_found"
+diverge run identities tag   '{"identity":{"issuer":"…","subject":"ronald.civilization-a"},"tags":["peer"]}'   # "tagged" | "not_found"
+diverge run identities untag '{"identity":{"issuer":"…","subject":"ronald.civilization-a"},"tags":["peer"]}'   # "untagged"
 
-# Sign an identity in on the daemon's host. At Diverge's own issuer the command approves the code
+# Sign an identity in on the civilization's host. At Diverge's own issuer the command approves the code
 # itself and waits; the account whose username is ronald must be signed in under the CLI's root first.
-diverge run identities login --issuer https://identity.diverge.network --subject ronald.daemon-a --client-id diverge
+diverge run identities login --issuer https://identity.diverge.network --subject ronald.civilization-a --client-id diverge
 # -> {"signed_in":{"issuer":…,"subject":…}}
 # -> or, refused: "held" | "forbidden" | {"error":…}, or an error naming the account to sign in
 
@@ -438,8 +438,8 @@ diverge run identities list
   named.
 - A login replaces an identity already on the host. `held` means another login or a reader holds the
   identity's lock; nothing was asked of the issuer.
-- Signing an identity in does not make the daemon present it: which identity the daemon presents
-  stays the daemon's `identity` setting.
+- Signing an identity in does not make the civilization present it: which identity the civilization presents
+  stays the civilization's `identity` setting.
 - Grants: `{"identities":["login"]}` for an identity not yet on the host;
   `{"identities":{"actions":["get","list","login"],"within":…}}` for those there (filter members `issuers`,
   `subjects`, `all_tags`, `any_tags`); the tagging shape for `tag`/`untag`.
@@ -462,7 +462,7 @@ diverge run roles create '{"name":"team-a","grants":[
 diverge run accounts create '{"identity":{"issuer":"'$ISS'","subject":"ronald.alice"},"roles":["team-a"]}'
 # 3. Tag the existing agents the team should see.
 diverge run agents tag '{"agent":{"name":"echo"},"tags":["team-a"]}'
-# 4. Check as alice (after adding her to the daemon's accounts: diverge cli daemons <INDEX> accounts add …).
+# 4. Check as alice (after adding her to the civilization's accounts: diverge cli civilizations <INDEX> accounts add …).
 diverge run --account alice agents list
 ```
 
@@ -472,13 +472,13 @@ There are three different failures. Tell them apart first.
 
 | What you see | What it is |
 |---|---|
-| The command fails before any answer: the daemon "closed the connection with no answer" / rejected | **Not admitted.** The identity is no account and no administrator of this daemon, or its issuer is not in the daemon's `identities`, or the token could not be had (not signed in on this root). Fix: `accounts create` (as an administrator), check the identity of the CLI account you dialled as (`diverge cli daemons <INDEX> accounts get`), `diverge identities list`. |
+| The command fails before any answer: the civilization "closed the connection with no answer" / rejected | **Not admitted.** The identity is no account and no administrator of this civilization, or its issuer is not in the civilization's `identities`, or the token could not be had (not signed in on this root). Fix: `accounts create` (as an administrator), check the identity of the CLI account you dialled as (`diverge cli civilizations <INDEX> accounts get`), `diverge identities list`. |
 | The answer is `"forbidden"` | **Admitted, not allowed.** No grant of the account allows this action over everything the request names. |
 | The answer is `"not_found"`, `"no_role"`, `"in_use"`, `{"error":…}` | The request was allowed and came to something else. Not an access problem. |
 
 For `"forbidden"`, work through this list:
 
-1. **Who was I?** The CLI dials as that daemon's default account (`diverge cli daemons <INDEX> default get`) unless `--account` says
+1. **Who was I?** The CLI dials as that civilization's default account (`diverge cli civilizations <INDEX> default get`) unless `--account` says
    otherwise. `diverge run accounts get '{"account":{…}}'` shows the account's `roles` and whether `admin`.
 2. **What do the roles grant?** `diverge run roles list '{"accounts":[<identity>]}' --jq '.added | {name, grants}'`.
 3. **Is the action held at all?** Look the command up in [references/grants.md](references/grants.md): the
@@ -489,10 +489,10 @@ For `"forbidden"`, work through this list:
    not carry reaches nothing. `forbidden` is also what a record that exists but is out of reach answers;
    with no grant of the action at all, `forbidden` comes before the record is even looked up.
 5. **Does the request name a second thing?** See "Requests that need more than one grant": roles named in
-   an account, the daemons record of another daemon's tool added to an agent, a volume
+   an account, the civilizations record of another civilization's tool added to an agent, a volume
    mounted, a template's `arguments` asked for, a transfer's destination, the first `relay` ID.
 6. **Tagging:** the grant's `tags` must cover every tag in the request, or be `"any"`.
-7. **Relayed?** With `relay`, `forbidden` can come from this daemon (no `relay` grant reaching the record)
+7. **Relayed?** With `relay`, `forbidden` can come from this civilization (no `relay` grant reaching the record)
    or from the remote, which judges the request as the account the record names, by *its* roles there. If
    that identity is one of the remote's administrators (and has no stored account there), it is allowed
    everything there.
@@ -500,10 +500,10 @@ For `"forbidden"`, work through this list:
    their image's program declared at registration, and are no account. No request is closed to a
    container as such: `frontend`, `api` and `tools connect` are judged for it as for an
    account. One request is judged by no grant: an `agents message` that names `account`, which a tool's
-   own container sends to another daemon's agent that lists the tool. From any other requester it is
+   own container sends to another civilization's agent that lists the tool. From any other requester it is
    `forbidden`. See
    "Grants a container's image declares" in the grants reference.
-9. **Read the command log.** The daemon keeps every request a requester put, with whether it was let
+9. **Read the command log.** The civilization keeps every request a requester put, with whether it was let
    through. As an administrator (or with `logs` over accounts):
 
    ```bash
@@ -521,8 +521,8 @@ Changes apply at the next request; nothing needs restarting.
 
 ## Not verified
 
-- The whole access model is read from the SDK and daemon source and from the CLI's schemas. The read-only
-  requests (`accounts list|get`, `roles list`, `identities list`, `logs`) were run against a live daemon as
+- The whole access model is read from the SDK and civilization source and from the CLI's schemas. The read-only
+  requests (`accounts list|get`, `roles list`, `identities list`, `logs`) were run against a live civilization as
   an administrator; no account, role or tag was created, edited or deleted while writing this, and no
   request was run as a non-administrator account.
 - The exact error text of an unadmitted connection is the CLI's own and may differ by version.

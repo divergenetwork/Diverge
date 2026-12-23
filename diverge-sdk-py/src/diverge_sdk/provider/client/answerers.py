@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .daemon import Daemon
+from .civilization import Civilization
 from .fuse_server import FuseServer
 from .mcp_server import McpServer
 from .oci_store import OciStore
@@ -23,7 +23,7 @@ class Answerers:
     channel through it: the image's pieces from `oci`, the container's
     registration (its dependencies deployed, its permissions held) from
     `registrar`, the container's database connections through
-    `postgres`, its daemon connection through `daemon`, its tool calls
+    `postgres`, its civilization connection through `civilization`, its tool calls
     through `mcp`, and the files it mounted live through `fuse`. Every
     ask is answered on a task of its own (answers may be given in any
     order, and an agent making several calls at once is the ordinary
@@ -42,8 +42,8 @@ class Answerers:
     permissions held (`Registrar`)."""
     postgres: PostgresDialer
     """The database the container dials (`PostgresDialer`)."""
-    daemon: Daemon
-    """The frames of the container's daemon connection (`Daemon`)."""
+    civilization: Civilization
+    """The frames of the container's civilization connection (`Civilization`)."""
     mcp: McpServer
     """The MCP servers the container calls (`McpServer`)."""
     fuse: FuseServer

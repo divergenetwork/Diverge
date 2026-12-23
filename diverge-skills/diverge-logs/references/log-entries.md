@@ -7,14 +7,14 @@ Every line of `diverge run logs` that carries an entry is
 ```
 
 `<subject kind>` is the request's `of.type` (`agent`, `tool`, `account`, `admin`). `logs_index` counts up from 1 within that one log and never
-repeats. `created` is when the daemon kept the entry. The entry's own members lie flat beside those two.
+repeats. `created` is when the civilization kept the entry. The entry's own members lie flat beside those two.
 The request's `types` filter (`{"include":[…]}` or `{"exclude":[…]}`) takes any name below; a name the log being read does not have has no effect.
 
 For exact shapes: `diverge run logs response-schema --jq '."$defs" | keys'`.
 
 ## The run's life (agent logs and tool logs alike)
 
-Only the daemon writes these. A log reads `deployed`, zero or more `active … inactive` stretches,
+Only the civilization writes these. A log reads `deployed`, zero or more `active … inactive` stretches,
 `undeployed`, and again for the next run.
 
 | `type` | When | Members |
@@ -30,12 +30,12 @@ uses the container afterwards is not recorded.
 | `cause` | Whose | Meaning |
 |---|---|---|
 | `message` | agent | A message for the agent, which starts a loop. |
-| `connect` | agent, tool | A connect scope opening: `agents connect` on an agent, `tools connect` on a tool. Also, for a tool an agent has, an exchange run as that agent on an `agents connect` scope that found the tool down. On a tool it is also a list, a call or a read on an open `tools connect` scope that found the tool down, and a hold asked for on one: another daemon holding the tool for an agent of its own that is starting, has a message on its way or is active. |
+| `connect` | agent, tool | A connect scope opening: `agents connect` on an agent, `tools connect` on a tool. Also, for a tool an agent has, an exchange run as that agent on an `agents connect` scope that found the tool down. On a tool it is also a list, a call or a read on an open `tools connect` scope that found the tool down, and a hold asked for on one: another civilization holding the tool for an agent of its own that is starting, has a message on its way or is active. |
 | `registration` | tool | An agent's container started and its program declared the tool, of either scope, lazy or eager. A tool the agent's record lists as well still says `registration`. |
-| `agent_deployed` | tool | An agent whose record lists the tool was deployed: every tool an agent has is deployed with it. Another daemon's tool says this only where the agent's start opened the first connect to it. |
+| `agent_deployed` | tool | An agent whose record lists the tool was deployed: every tool an agent has is deployed with it. Another civilization's tool says this only where the agent's start opened the first connect to it. |
 | `agent_active` | tool | The tool had gone down while an agent that has it stayed up, and was brought back for that agent: before a message was delivered to it, or by an exchange of its own container that found the tool down. |
-| `attachment` | tool | An agent came to have it: an eager tool an agent now declares or lists, or any tool listed on an agent (`agents edit`) while that agent's container runs. Another daemon's tool is connected to as it is listed, whether or not the agent's container runs, and says this too. |
-| `restart` | eager agent, eager tool, another daemon's tool | An eager agent, or an eager tool still held, was started again: after its container ended, or at the daemon's start. A lazy tool whose container ended without being asked to while something held it (an agent that has it starting, with a message on its way or active, or a hold from another daemon) was started again. For another daemon's tool, lazy or eager: the connect of an agent that lists it was opened again, after it was lost or at this daemon's start. |
+| `attachment` | tool | An agent came to have it: an eager tool an agent now declares or lists, or any tool listed on an agent (`agents edit`) while that agent's container runs. Another civilization's tool is connected to as it is listed, whether or not the agent's container runs, and says this too. |
+| `restart` | eager agent, eager tool, another civilization's tool | An eager agent, or an eager tool still held, was started again: after its container ended, or at the civilization's start. A lazy tool whose container ended without being asked to while something held it (an agent that has it starting, with a message on its way or active, or a hold from another civilization) was started again. For another civilization's tool, lazy or eager: the connect of an agent that lists it was opened again, after it was lost or at this civilization's start. |
 | `create` | eager agent | The agent was created, and its container started with it. |
 | `dependency_tool` | agent | A tool of the agent's that mounts the agent's files was deployed while the agent's container was down. |
 | `download`, `upload`, `transfer`, `filetree`, `exec`, `terminal` | agent, tool | That request into the container. A transfer's destination says `transfer`. |
@@ -45,14 +45,14 @@ uses the container afterwards is not recorded.
 
 | `reason` | Meaning |
 |---|---|
-| `provider_lost` | The connection the run was on ended: one of those the daemon keeps to the run's provider, which may have others open still. |
+| `provider_lost` | The connection the run was on ended: one of those the civilization keeps to the run's provider, which may have others open still. |
 | `provider_disabled` | The provider was disabled (`providers disable`). |
 | `provider_edited` | The provider's record was edited so that its `ips` no longer admit the source address of the connection the run was on, which closes that connection. No other edit closes one. |
-| `daemon_stopped` | The daemon stopped. |
-| `daemon_died` | The daemon ended without stopping (killed, or its host went down), so the run's end was never written. The daemon wrote it at its next start, before dialling any provider: any open call or read answered interrupted, `inactive` if it was working, then this `undeployed`. **Its `created` is the restart's time, not when the run really ended.** |
-| `mount_lost` | A FUSE mount of the run's lost its serve: a connection the serve was on ended, to the provider holding the mounted volume or to the daemon the volume is on, at any hop. |
+| `civilization_stopped` | The civilization stopped. |
+| `civilization_died` | The civilization ended without stopping (killed, or its host went down), so the run's end was never written. The civilization wrote it at its next start, before dialling any provider: any open call or read answered interrupted, `inactive` if it was working, then this `undeployed`. **Its `created` is the restart's time, not when the run really ended.** |
+| `mount_lost` | A FUSE mount of the run's lost its serve: a connection the serve was on ended, to the provider holding the mounted volume or to the civilization the volume is on, at any hop. |
 | `exited` | The container exited on its own. |
-| `connect_ended` | Another daemon's tool only: that daemon ended the connect, the connection staying (the tool detached there from the agent, that agent deleted there or its lease run out, or a relaying daemon lost the way). This daemon opens the connect again. |
+| `connect_ended` | Another civilization's tool only: that civilization ended the connect, the connection staying (the tool detached there from the agent, that agent deleted there or its lease run out, or a relaying civilization lost the way). This civilization opens the connect again. |
 | `failed` | The run's stream failed; the `error` entry kept just before says how. |
 
 No `reason` means the run was taken down on purpose: gone idle with nothing holding it, or its record
@@ -67,7 +67,7 @@ connection under it went is not an `inactive`: the run stays `active` until prov
 One entry per content block of the message, in order. Each carries `key`, the message's id (a UUID): the
 parts of one message share it. Each carries `sender`, and nothing else in the log does.
 
-A user part has `key` and `sender` together, or neither. The daemon finds the sender by the key, so a
+A user part has `key` and `sender` together, or neither. The civilization finds the sender by the key, so a
 part the agent's program emitted with no key, or under a key of no message enqueued on that run, is kept
 with no `sender` and no `key`.
 
@@ -79,13 +79,13 @@ with no `sender` and no `key`.
 | `user_resource` | `resource` (an embedded MCP resource), `key`, `sender` |
 | `user_resource_link` | `uri`, `name`, optional `title`, `description`, `mimeType`, `size`, `icons`, `key`, `sender` |
 
-`sender` is who sent the message (the message request names no sender; the daemon knows from the
+`sender` is who sent the message (the message request names no sender; the civilization knows from the
 connection):
 
 - `{"type":"client","identity":{"issuer":…,"subject":…}}`: an account or administrator, with `agents message`.
-- `{"type":"agent","template":…,"index":…,"name":…}`: another agent, through the daemon.
-- `{"type":"tool","template":…,"owner":…}`: a tool, through the daemon. A tool another daemon runs, which
-  this agent lists, is a sender too, its `owner` `{"daemon":{"daemon":"<daemon record id>",…}}`: it sent
+- `{"type":"agent","template":…,"index":…,"name":…}`: another agent, through the civilization.
+- `{"type":"tool","template":…,"owner":…}`: a tool, through the civilization. A tool another civilization runs, which
+  this agent lists, is a sender too, its `owner` `{"civilization":{"civilization":"<civilization record id>",…}}`: it sent
   the message over the connect held for this agent.
 
 ### What the agent said and did
@@ -100,12 +100,12 @@ connection):
 | `assistant_refusal` | The model declining. | `text` |
 | `tool_response` | A tool call's result. | `id` (the call's `id`), `content`, `structuredContent`, `isError` |
 | `notification` | Something about the run itself. | `message`, `is_fatal` |
-| `error` | The run that would not start, or the message the agent refused, in the words the daemon received. The same error again with nothing between is counted on this entry rather than kept as a new one. | `error`: an arbitrary JSON value; `count`: how many times in a row, `1` for once; `latest`: when the last of them happened (`created` is the first) |
-| `command` | A request the agent's own container put to the daemon. Makes the agent neither active nor inactive. | `path`, `request`, `allowed` |
+| `error` | The run that would not start, or the message the agent refused, in the words the civilization received. The same error again with nothing between is counted on this entry rather than kept as a new one. | `error`: an arbitrary JSON value; `count`: how many times in a row, `1` for once; `latest`: when the last of them happened (`created` is the first) |
+| `command` | A request the agent's own container put to the civilization. Makes the agent neither active nor inactive. | `path`, `request`, `allowed` |
 
 - The six assistant types and `tool_response` may carry `parent_tool_call_id`: absent, the main thread;
   present, the `id` of the tool call whose sub-agent produced the entry.
-- Every chunk carries `_meta`, where `_meta["diverge.network"]` is the daemon's attestation of the
+- Every chunk carries `_meta`, where `_meta["diverge.network"]` is the civilization's attestation of the
   speaking agent: `{"kind":"agent","image":{…},"template":…,"index":…,"name":…}`.
 - A `tool_response` pairs with the `assistant_tool_call` of the same `id`.
 - Text entries are whole strings as the agent's program streamed them; a program may stream one reply as
@@ -113,11 +113,11 @@ connection):
 
 ## Tool log
 
-The daemon's own record of every exchange it routed into the tool; never the tool's word.
+The civilization's own record of every exchange it routed into the tool; never the tool's word.
 
 | `type` | Meaning | Members |
 |---|---|---|
-| `deployed`, `active`, `inactive`, `undeployed` | The run's life, as above. For another daemon's tool that an agent here lists, `deployed` means a connect this daemon holds to it, for any agent, is open, and `identity` is the identity of the daemon the record names, not a provider's. A connect is open for as long as an agent here lists the tool and the other daemon is reached, so `deployed` is kept when the first agent's connect opens and `undeployed` when the last one closes: with `reason` `provider_lost` where that connect was lost, the connection it was on to the other daemon having ended, `connect_ended` where the other daemon ended it, with none where the last agent lists the tool no more. Neither says whether the tool's container runs on the other daemon. | as above |
+| `deployed`, `active`, `inactive`, `undeployed` | The run's life, as above. For another civilization's tool that an agent here lists, `deployed` means a connect this civilization holds to it, for any agent, is open, and `identity` is the identity of the civilization the record names, not a provider's. A connect is open for as long as an agent here lists the tool and the other civilization is reached, so `deployed` is kept when the first agent's connect opens and `undeployed` when the last one closes: with `reason` `provider_lost` where that connect was lost, the connection it was on to the other civilization having ended, `connect_ended` where the other civilization ended it, with none where the last agent lists the tool no more. Neither says whether the tool's container runs on the other civilization. | as above |
 | `call` | A `tools/call` routed into the tool. Kept before the tool is asked. | `caller`, `name` (the tool's own name for it, not the prefixed one the agent saw), `arguments` |
 | `call_result` | The tool's answer, whole (an answer the tool marked an error included). | `call` (the call's `logs_index`), `result` (`content`, `structuredContent`, `isError`) |
 | `call_error` | The tool did not answer: it could not be started, or the exchange failed. | `call`, `error` |
@@ -127,8 +127,8 @@ The daemon's own record of every exchange it routed into the tool; never the too
 | `read_error` | The tool did not answer, or answered with an error. An agent's read is asked of each served tool in turn; each one asked keeps its own `read`, and each that did not hold the resource its own `read_error`. | `read`, `error` |
 | `read_interrupted` | The read was still open when the run went down. | `read` |
 | `notification` | One notification the tool sent, as MCP JSON. | `to` (the caller whose session it was sent on), `notification` (`method`, `params`) |
-| `error` | An error of the daemon's own, met keeping the tool. Never an ask's answer. Counted as an agent's `error` is. | `error`, `count`, `latest` |
-| `command` | A request the tool's own container put to the daemon. | `path`, `request`, `allowed` |
+| `error` | An error of the civilization's own, met keeping the tool. Never an ask's answer. Counted as an agent's `error` is. | `error`, `count`, `latest` |
+| `command` | A request the tool's own container put to the civilization. | `path`, `request`, `allowed` |
 
 - Every `call` and `read` is answered exactly once in the log, by the entry whose `call` / `read` equals
   its `logs_index`.
@@ -136,7 +136,7 @@ The daemon's own record of every exchange it routed into the tool; never the too
   `{"kind":"client","identity":{"issuer":…,"subject":…},"scope":"<uuid>"}` for a client reaching the tool
   over `tools connect`, or `{"kind":"tool","tool":{"kind":"tool","image":…,"template":…,"owner":…},"scope":"<uuid>"}`
   for another tool's container reaching it over `tools connect`.
-- Another daemon whose agent lists the tool appears as a `client`, the account it connects as, with
+- Another civilization whose agent lists the tool appears as a `client`, the account it connects as, with
   `"agent":{"template":…,"index":…}` beside `identity` and `scope`: the agent the connect is held for, as
   that account stated it. Each of its agents has a connect of its own, so each has a `scope` of its own.
 - `tools/list` and `resources/list` are neither logged nor counted as activity.
@@ -145,13 +145,13 @@ The daemon's own record of every exchange it routed into the tool; never the too
 
 | `type` | Members |
 |---|---|
-| `command` | `path`: the request as the daemon names it (`agents/message`, `roles/create`, `logs`); `request`: the body as sent, `relay` and all, with what may hold a credential replaced by `"[redacted]"` (the `arguments` of an `agents/templates/create` or `tools/templates/create`, every value of an `exec`'s `env`, every header's value of a tool's `frontend` or `api` request, a login's password); `allowed`: `false` exactly when the daemon answered `forbidden` |
+| `command` | `path`: the request as the civilization names it (`agents/message`, `roles/create`, `logs`); `request`: the body as sent, `relay` and all, with what may hold a credential replaced by `"[redacted]"` (the `arguments` of an `agents/templates/create` or `tools/templates/create`, every value of an `exec`'s `env`, every header's value of a tool's `frontend` or `api` request, a login's password); `allowed`: `false` exactly when the civilization answered `forbidden` |
 
 - One entry per request. Channels opened inside a request (a cancel, a disconnect, a connect's MCP
   exchanges) are not commands.
 - A request that was let through and then came to `not_found` or an error is `allowed: true`; the outcome
   is not kept.
-- A request the daemon could not read is not kept.
+- A request the civilization could not read is not kept.
 - An account's log is read with the `logs` grant over accounts reaching that account. An administrator
   with no account has its log under `{"type":"admin",…}`, read by administrators only.
 - A container's own requests are in its own log as `command` entries, not here: a tool's in the tool log,

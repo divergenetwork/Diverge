@@ -3,7 +3,7 @@ name = "diverge-sdk"
 version = "1.0.9"
 edition = "2024"
 authors = ["Diverge <admin@diverge.network>"]
-description = "The Diverge SDK: the wire, the provider protocol, the daemon protocol, and the container proxy inside and out — the normative artifact of the provider specification"
+description = "The Diverge SDK: the wire, the provider protocol, the civilization protocol, and the container proxy inside and out — the normative artifact of the provider specification"
 license = "MIT"
 repository = "https://github.com/divergenetwork/Diverge"
 homepage = "https://diverge.network"
@@ -50,7 +50,7 @@ roxmltree = "0.21"
 axum = { version = "0.8.9", default-features = false, features = ["ws"] }
 # The body of a frame: the answer's bytes, not copied.
 bytes = { version = "1.12.2", default-features = false }
-# The time a daemon log item was kept: RFC 3339 on the wire, and the
+# The time a civilization log item was kept: RFC 3339 on the wire, and the
 # type sqlx reads a Postgres `timestamptz` into.
 chrono = { version = "0.4.45", default-features = false, features = ["std", "serde"] }
 # A provider's incoming addresses: IPs and CIDR blocks, with serde.
@@ -75,7 +75,7 @@ reqwest = { version = "0.13", default-features = false, features = ["charset", "
 rust_decimal = { version = "1.43.0", features = ["serde-float", "macros"] }
 # `JsonSchema` on the two types an image puts in its own arguments —
 # a tool container and its image — so an image's `GET /schema` can
-# state them; and on every request frame of the daemon's wire, and
+# state them; and on every request frame of the civilization's wire, and
 # what those carry, so a client can state what a request takes.
 # `chrono04`: the list filters' times; `rust_decimal1`: a chunk's
 # logprobs; `indexmap2`: the ordered maps.
@@ -107,7 +107,7 @@ dashmap = { version = "=6.2.1", optional = true }
 # `identities` only: the Authorization Code login's secrets — its
 # state, nonce and PKCE verifier.
 rand = { version = "=0.10.4", default-features = false, features = ["thread_rng"] }
-# A remote daemon's record ID, the SHA-256 of what it reaches and as
+# A remote civilization's record ID, the SHA-256 of what it reaches and as
 # whom; and the PKCE verifier's S256 challenge.
 sha2 = { version = "=0.11.1" }
 # The handshake's cryptography, post-quantum, of the CNSA 2.0 suite:

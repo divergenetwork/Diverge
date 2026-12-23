@@ -243,7 +243,7 @@ async fn drive(proxy: Arc<Proxy>, scope: Arc<ScopeHandle>, mut commands: mpsc::U
                     settle(&mut driver, delivering.batches, outcome);
                 }
                 // Sent on a task of its own: the main stream is paced
-                // by the daemon's reading (see `credit`), and the
+                // by the civilization's reading (see `credit`), and the
                 // driver waiting on it would hold every
                 // enqueue behind it. Order holds: the relay's last
                 // frame went before `ended` fired, and the next loop's

@@ -2,7 +2,7 @@
 summary: 'On the ports 81, 82 and 83 of 127.0.0.1 the proxy is a Postgres server to the program of either type, one port for each of the three scopes of the container, instance, template and image: the port the driver dials chooses the scope, and the scope chooses the compartment, one Postgres database and the role that owns it, both named d followed by 25 base-36 digits that the program computes from its registration; the user the driver names chooses the role, admin the owner of the compartment and any other user that the rules admit a role of the compartment’s own, named the compartment’s name, _ and the user, which its first connection makes with no right but the right to connect; every connection is one session with no password, and the bytes are carried unread in both directions.'
 files:
   postgres: diverge-sdk-rs/src/container_proxy/inside/postgres.rs
-  compartment: diverge-sdk-rs/src/daemon/endpoints/postgres/compartments/compartment.rs
+  compartment: diverge-sdk-rs/src/civilization/endpoints/postgres/compartments/compartment.rs
 ---
 
 On three TCP ports of the loopback the proxy listens as a Postgres
@@ -259,7 +259,7 @@ of a role and the three scopes are defined by `diverge-sdk-rs/src/container_prox
 {{ postgres }}
 ```
 
-A compartment and its name are defined by `diverge-sdk-rs/src/daemon/endpoints/postgres/compartments/compartment.rs`:
+A compartment and its name are defined by `diverge-sdk-rs/src/civilization/endpoints/postgres/compartments/compartment.rs`:
 
 ```rust
 {{ compartment }}

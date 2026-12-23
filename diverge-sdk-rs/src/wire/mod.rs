@@ -12,7 +12,7 @@
 //! [`handshake`] — each end's token, the connector's first — is done; and [`proxy`], what an app's native side
 //! needs to hold the [`client`] half for a page that holds no
 //! socket. None of it names an endpoint: the
-//! [`provider`](crate::provider), the [`daemon`](crate::daemon) and
+//! [`provider`](crate::provider), the [`civilization`](crate::civilization) and
 //! the [`container proxy`](crate::container_proxy) each define their
 //! own request vocabulary on top of this and nothing here knows which
 //! it is carrying.

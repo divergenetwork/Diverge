@@ -5,7 +5,7 @@ use std::fmt;
 
 use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
-use crate::shared::containers::{daemon, fuse, oci, postgres, registration, write_bytes};
+use crate::shared::containers::{civilization, fuse, oci, postgres, registration, write_bytes};
 use crate::shared::mcp;
 
 /// What a provider asks a caller for while an agent container runs.
@@ -36,7 +36,7 @@ use crate::shared::mcp;
 /// | `18` | [`FuseTruncate`](Self::FuseTruncate) |
 /// | `19` | [`FuseSetattr`](Self::FuseSetattr) |
 /// | `20` | [`OciProve`](Self::OciProve) |
-/// | `21` | [`Daemon`](Self::Daemon) |
+/// | `21` | [`Civilization`](Self::Civilization) |
 ///
 /// Twenty-two. Six are the provider's own asks — whether the caller
 /// holds an image, its manifest and blobs, the container's
@@ -44,7 +44,7 @@ use crate::shared::mcp;
 /// holds the image, numbered last because it came last — and the
 /// rest are the CONTAINER's, relayed: its database connections, its tool calls
 /// outward to the caller's MCP servers, the files the caller
-/// mounted live, and its daemon connection, numbered after the proof
+/// mounted live, and its civilization connection, numbered after the proof
 /// because it came after.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Frame<'a> {
@@ -157,16 +157,16 @@ pub enum Frame<'a> {
     /// the run with `ProofFailed`. See
     /// [`oci::prove`](crate::shared::containers::oci::prove).
     OciProve(oci::prove::request::Request),
-    /// A daemon connection the program opened, by the id the provider
+    /// A civilization connection the program opened, by the id the provider
     /// minted. Tag `21`.
     ///
     /// This half is the proxy's, relayed under an id of the provider's.
-    /// What comes back on it is everything the DAEMON says, as
-    /// [`daemon::server::Frame`](crate::shared::containers::daemon::server::Frame)s;
+    /// What comes back on it is everything the CIVILIZATION says, as
+    /// [`civilization::server::Frame`](crate::shared::containers::civilization::server::Frame)s;
     /// its finish is the connection closed, and an empty finish is the
     /// connection declined. See
-    /// [`daemon`](crate::shared::containers::daemon) for the pair.
-    Daemon(daemon::request::Daemon),
+    /// [`civilization`](crate::shared::containers::civilization) for the pair.
+    Civilization(civilization::request::Civilization),
 }
 
 /// Tag for [`Frame::OciManifest`].
@@ -232,8 +232,8 @@ const FUSE_SETATTR: u8 = 19;
 /// Tag for [`Frame::OciProve`].
 const OCI_PROVE: u8 = 20;
 
-/// Tag for [`Frame::Daemon`].
-const DAEMON: u8 = 21;
+/// Tag for [`Frame::Civilization`].
+const CIVILIZATION: u8 = 21;
 
 impl Encode for Frame<'_> {
     /// The JSON failure from the asks that are JSON, or a fuse id or
@@ -328,8 +328,8 @@ impl Encode for Frame<'_> {
                 out.extend_from_slice(&[OCI_PROVE]);
                 request.encode(out).map_err(FrameEncodeError::Json)
             }
-            Frame::Daemon(request) => {
-                out.extend_from_slice(&[DAEMON]);
+            Frame::Civilization(request) => {
+                out.extend_from_slice(&[CIVILIZATION]);
                 request.encode(out).map_err(|error| match error {})
             }
         }
@@ -441,9 +441,9 @@ impl<'a> Decode<'a> for Frame<'a> {
             OCI_PROVE => oci::prove::request::Request::decode(rest)
                 .map(Frame::OciProve)
                 .map_err(FrameError::Oci),
-            DAEMON => daemon::request::Daemon::decode(rest)
-                .map(Frame::Daemon)
-                .map_err(FrameError::Daemon),
+            CIVILIZATION => civilization::request::Civilization::decode(rest)
+                .map(Frame::Civilization)
+                .map_err(FrameError::Civilization),
             tag => Err(FrameError::UnknownTag(tag)),
         }
     }
@@ -464,8 +464,8 @@ pub enum FrameError {
     Write(write_bytes::request::RequestError),
     /// The connection id was not four bytes.
     Postgres(postgres::request::ConnectError),
-    /// The daemon connection's id was not four bytes.
-    Daemon(daemon::request::DaemonError),
+    /// The civilization connection's id was not four bytes.
+    Civilization(civilization::request::CivilizationError),
     /// A fuse ask did not decode.
     Fuse(fuse::RequestError),
     /// One of the five MCP exchanges' params did not parse.
@@ -494,7 +494,7 @@ impl fmt::Display for FrameError {
                 write!(f, "write content request did not decode: {error}")
             }
             FrameError::Postgres(error) => write!(f, "{error}"),
-            FrameError::Daemon(error) => write!(f, "{error}"),
+            FrameError::Civilization(error) => write!(f, "{error}"),
             FrameError::Fuse(error) => write!(f, "{error}"),
             FrameError::McpParams(error) => {
                 write!(f, "mcp request params did not parse: {error}")
@@ -511,7 +511,7 @@ impl std::error::Error for FrameError {
             | FrameError::McpParams(error) => Some(error),
             FrameError::Write(error) => Some(error),
             FrameError::Postgres(error) => Some(error),
-            FrameError::Daemon(error) => Some(error),
+            FrameError::Civilization(error) => Some(error),
             FrameError::Fuse(error) => Some(error),
             FrameError::Empty | FrameError::UnknownTag(_) => None,
         }

@@ -1,9 +1,9 @@
 //! `diverge run tools connect read-resource`: one read of
 //! one of the connected tool's MCP resources, through the scope
-//! [`connect`](diverge_sdk::daemon::endpoints::tools::connect) states.
+//! [`connect`](diverge_sdk::civilization::endpoints::tools::connect) states.
 
 use clap::Args;
-use diverge_sdk::daemon::endpoints::tools::connect::client::request;
+use diverge_sdk::civilization::endpoints::tools::connect::client::request;
 use rmcp::model::{ReadResourceRequestParams, ReadResourceResult};
 
 use crate::run::{Below, Emitter, Error, Target, body, request_schema, response_schema, shape};

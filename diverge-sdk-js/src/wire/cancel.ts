@@ -24,12 +24,12 @@
 //    its own for it, which is an ordinary channel request: it needs
 //    room, it is read by whoever serves the scope's asks, and none of
 //    these rules is about it. A connect's `MessageCancel`
-//    (`daemon.endpoints.tools.connect.server.channel_request`) is the
+//    (`civilization.endpoints.tools.connect.server.channel_request`) is the
 //    one there is.
 //
 // What a request says of cancels is a `Cancels`, and a protocol's
 // table of them, by the request's payload, is a `Protocol`: the
-// daemon's is `daemon.endpoints.cancels`.
+// civilization's is `civilization.endpoints.cancels`.
 
 /** A request's own cancel: none; the channel request with one tag; or any channel request at all. */
 export type ScopeCancel = { readonly kind: "none" } | { readonly kind: "tag"; readonly tag: number } | { readonly kind: "any" };

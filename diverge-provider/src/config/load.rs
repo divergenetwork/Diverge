@@ -10,7 +10,7 @@ use super::Error;
 const FILE: &str = "provider.yaml";
 
 /// The members a document may hold that this provider has none of:
-/// what a provider up to 1.0.7 was told about the daemons connected
+/// what a provider up to 1.0.7 was told about the civilizations connected
 /// to it — the messages it relayed between them, whether they were
 /// listed, whether it relayed their connections to each other. The
 /// rules:

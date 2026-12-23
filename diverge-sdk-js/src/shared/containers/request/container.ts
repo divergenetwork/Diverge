@@ -4,7 +4,7 @@ import { z } from "zod";
 import { FuseMount } from "./fuse_mount.js";
 import { Image } from "./image.js";
 import { VolumeMount } from "./volume_mount.js";
-import { Owner } from "../../../daemon/key/owner.js";
+import { Owner } from "../../../civilization/key/owner.js";
 import { skipEmpty } from "../../../wire/encode.js";
 
 /** The members before `Which`, in the Rust's order. */

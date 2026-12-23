@@ -68,7 +68,7 @@ exactly `choice` or exactly `score`.
 
 ### What a caller's questions are held to
 
-**Remark.** A caller that is the reference daemon hands a program no
+**Remark.** A caller that is the reference civilization hands a program no
 decision whose questions break any of the following, so a program is
 entitled to rely on them of that caller.
 

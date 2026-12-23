@@ -80,7 +80,7 @@ decision's key, several open at once where the program can, and
 answered in any order.
 
 Who spoke, under `_meta`. Every kind of chunk has a `_meta` at its top
-level, and the daemon sets the key of `shared.mcp` on each as it keeps
+level, and the civilization sets the key of `shared.mcp` on each as it keeps
 the stream, by `attest`: the speaking agent, with its image."""
 
 AGENTIC_LOOP_CHUNK: TypeAdapter[AgenticLoopChunk] = TypeAdapter(AgenticLoopChunk)

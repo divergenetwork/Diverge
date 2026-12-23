@@ -3,7 +3,7 @@
 
 import { DecodeError, jsonOf, splitTag } from "../../../../../../../wire/decode.js";
 import { tagged } from "../../../../../../../wire/encode.js";
-import * as daemon from "../../../../../../../shared/containers/daemon/request/daemon.js";
+import * as civilization from "../../../../../../../shared/containers/civilization/request/civilization.js";
 import * as fuse_read from "../../../../../../../shared/containers/fuse/read/request/request.js";
 import * as fuse_rename from "../../../../../../../shared/containers/fuse/rename/request/request.js";
 import * as fuse_setattr from "../../../../../../../shared/containers/fuse/setattr/request/request.js";
@@ -30,7 +30,7 @@ import * as write_bytes from "../../../../../../../shared/containers/write_bytes
  * | `2` | `oci_has`: whether the caller holds an image, and under what name |
  * | `3` | `write`: the content of a write the caller started, by its id |
  * | `4` | `postgres`: a database connection the container opened, by the id the provider minted and the scope the container's driver dialled, which the caller takes from here |
- * | `5` | `daemon`: a daemon connection the container's program opened |
+ * | `5` | `civilization`: a civilization connection the container's program opened |
  * | `6`–`14` | `fuse_read`, `fuse_write`, `fuse_list`, `fuse_remove`, `fuse_rename`, `fuse_mkdir`, `fuse_stat`, `fuse_truncate`, `fuse_setattr`: the files the caller mounted live |
  * | `15` | `registration`: the container's registration, its permissions to hold |
  * | `16` | `oci_prove`: the proof that the caller holds the image |
@@ -46,7 +46,7 @@ export type Frame =
   | { readonly oci_has: has.Request }
   | { readonly write: write_bytes.Request }
   | { readonly postgres: connect.Connect }
-  | { readonly daemon: daemon.Daemon }
+  | { readonly civilization: civilization.Civilization }
   | { readonly fuse_read: fuse_read.Request }
   | { readonly fuse_write: fuse_write.Request }
   | { readonly fuse_list: target.Target }
@@ -64,7 +64,7 @@ const OCI_BLOB = 1;
 const OCI_HAS = 2;
 const WRITE = 3;
 const POSTGRES = 4;
-const DAEMON = 5;
+const CIVILIZATION = 5;
 const FUSE_READ = 6;
 const FUSE_WRITE = 7;
 const FUSE_LIST = 8;
@@ -84,7 +84,7 @@ export function encode(frame: Frame): Uint8Array {
   if ("oci_has" in frame) return tagged(OCI_HAS, has.encode(frame.oci_has));
   if ("write" in frame) return tagged(WRITE, write_bytes.encode(frame.write));
   if ("postgres" in frame) return tagged(POSTGRES, connect.encodeConnect(frame.postgres));
-  if ("daemon" in frame) return tagged(DAEMON, daemon.encode(frame.daemon));
+  if ("civilization" in frame) return tagged(CIVILIZATION, civilization.encode(frame.civilization));
   if ("fuse_read" in frame) return tagged(FUSE_READ, fuse_read.encode(frame.fuse_read));
   if ("fuse_write" in frame) return tagged(FUSE_WRITE, fuse_write.encode(frame.fuse_write));
   if ("fuse_list" in frame) return tagged(FUSE_LIST, target.encode(frame.fuse_list));
@@ -121,8 +121,8 @@ export function decode(bytes: Uint8Array): Frame {
       return { write: body(() => write_bytes.decode(rest)) };
     case POSTGRES:
       return { postgres: body(() => connect.decodeConnect(rest)) };
-    case DAEMON:
-      return { daemon: body(() => daemon.decode(rest)) };
+    case CIVILIZATION:
+      return { civilization: body(() => civilization.decode(rest)) };
     case FUSE_READ:
       return { fuse_read: body(() => fuse_read.decode(rest)) };
     case FUSE_WRITE:

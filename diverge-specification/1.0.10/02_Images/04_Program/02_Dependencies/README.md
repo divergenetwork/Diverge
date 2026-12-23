@@ -4,11 +4,11 @@ files:
   dependencies: diverge-sdk-rs/src/shared/containers/dependencies/mod.rs
   template: diverge-sdk-rs/src/shared/containers/dependencies/template.rs
   mount: diverge-sdk-rs/src/shared/containers/dependencies/mount.rs
-  provider: diverge-sdk-rs/src/daemon/endpoints/agents/create/client/request/provider.rs
-  volume_mount: diverge-sdk-rs/src/daemon/endpoints/agents/create/client/request/volume_mount.rs
-  fuse_mount: diverge-sdk-rs/src/daemon/endpoints/agents/create/client/request/fuse_mount.rs
-  expose: diverge-sdk-rs/src/daemon/expose/expose.rs
-  door: diverge-sdk-rs/src/daemon/expose/door.rs
+  provider: diverge-sdk-rs/src/civilization/endpoints/agents/create/client/request/provider.rs
+  volume_mount: diverge-sdk-rs/src/civilization/endpoints/agents/create/client/request/volume_mount.rs
+  fuse_mount: diverge-sdk-rs/src/civilization/endpoints/agents/create/client/request/fuse_mount.rs
+  expose: diverge-sdk-rs/src/civilization/expose/expose.rs
+  door: diverge-sdk-rs/src/civilization/expose/door.rs
 ---
 
 A **dependency** is one tool that the caller deploys for an agent
@@ -82,7 +82,7 @@ A tool template is one JSON object.
   needs, are stated by the document of the image the template names,
   in its `mode`, its `scope`, its `memory` and its `disk`. No tool
   template states any of them. What the tool's own program may ask of
-  the daemon is stated by that program, in the answer to its own
+  the civilization is stated by that program, in the answer to its own
   registration.
 - **No name and no instructions.** A tool template has no member that
   names it and none that describes it.
@@ -155,11 +155,11 @@ not kept, and the container does not begin.
 5. **A provider only with volume mounts.** A `provider` whose
    `volume_mounts` is empty or absent is refused.
 6. **What is named exists.** Every provider a template names, every
-   volume it names, and every record of another daemon it names, is
+   volume it names, and every record of another civilization it names, is
    one the caller has when the agent registers.
 
 - **No permission is asked.** A declared template that names a
-  volume, a provider or another daemon's record is deployed as
+  volume, a provider or another civilization's record is deployed as
   declared. No permission of the declaring program is consulted for
   it.
 
@@ -170,7 +170,7 @@ the tool where the answer to the latest registration of that agent
 declares the tool's template. The agent's record **lists** the tool
 where the caller's record of that agent names the tool's template. No
 answer to a registration lists a tool. The caller changes what a
-record lists by a request of the daemon protocol, which this part
+record lists by a request of the civilization protocol, which this part
 does not define.
 
 - **A registration states the whole of what an agent declares.** The
@@ -229,31 +229,31 @@ An agent mount is defined by `diverge-sdk-rs/src/shared/containers/dependencies/
 {{ mount }}
 ```
 
-The `provider` is defined by `diverge-sdk-rs/src/daemon/endpoints/agents/create/client/request/provider.rs`:
+The `provider` is defined by `diverge-sdk-rs/src/civilization/endpoints/agents/create/client/request/provider.rs`:
 
 ```rust
 {{ provider }}
 ```
 
-A volume mount of it is defined by `diverge-sdk-rs/src/daemon/endpoints/agents/create/client/request/volume_mount.rs`:
+A volume mount of it is defined by `diverge-sdk-rs/src/civilization/endpoints/agents/create/client/request/volume_mount.rs`:
 
 ```rust
 {{ volume_mount }}
 ```
 
-A mount of a provider's volume over FUSE is defined by `diverge-sdk-rs/src/daemon/endpoints/agents/create/client/request/fuse_mount.rs`:
+A mount of a provider's volume over FUSE is defined by `diverge-sdk-rs/src/civilization/endpoints/agents/create/client/request/fuse_mount.rs`:
 
 ```rust
 {{ fuse_mount }}
 ```
 
-An exposure is defined by `diverge-sdk-rs/src/daemon/expose/expose.rs`:
+An exposure is defined by `diverge-sdk-rs/src/civilization/expose/expose.rs`:
 
 ```rust
 {{ expose }}
 ```
 
-and by `diverge-sdk-rs/src/daemon/expose/door.rs`:
+and by `diverge-sdk-rs/src/civilization/expose/door.rs`:
 
 ```rust
 {{ door }}

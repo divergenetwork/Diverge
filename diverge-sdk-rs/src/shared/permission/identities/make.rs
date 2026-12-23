@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "snake_case")]
 pub enum Make {
     /// Sign in an identity not on the host yet, as
-    /// [`identities::login`](crate::daemon::endpoints::identities::login)
+    /// [`identities::login`](crate::civilization::endpoints::identities::login)
     /// does.
     Login,
 }

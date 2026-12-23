@@ -5,7 +5,7 @@ use std::fmt;
 
 use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
-use crate::shared::containers::{daemon, fuse, oci, postgres, registration, write_bytes};
+use crate::shared::containers::{civilization, fuse, oci, postgres, registration, write_bytes};
 
 /// What a provider asks a caller for while a tool container runs.
 ///
@@ -19,7 +19,7 @@ use crate::shared::containers::{daemon, fuse, oci, postgres, registration, write
 /// | `2` | [`OciHas`](Self::OciHas) |
 /// | `3` | [`Write`](Self::Write) |
 /// | `4` | [`Postgres`](Self::Postgres) |
-/// | `5` | [`Daemon`](Self::Daemon) |
+/// | `5` | [`Civilization`](Self::Civilization) |
 /// | `6` | [`FuseRead`](Self::FuseRead) |
 /// | `7` | [`FuseWrite`](Self::FuseWrite) |
 /// | `8` | [`FuseList`](Self::FuseList) |
@@ -37,7 +37,7 @@ use crate::shared::containers::{daemon, fuse, oci, postgres, registration, write
 /// container's registration, and the proof that the caller holds the
 /// image, the last two numbered after the rest because they came
 /// last — and the rest are the CONTAINER's, relayed:
-/// its database connections, its daemon connection, and the files the
+/// its database connections, its civilization connection, and the files the
 /// caller mounted live. No tool call outward: a tool container makes
 /// none, and only an agent container asks the caller's MCP servers;
 /// and no dependencies in the registration, which a tool container
@@ -82,16 +82,16 @@ pub enum Frame<'a> {
     /// the other half, or declines. See
     /// [`postgres`](crate::shared::containers::postgres).
     Postgres(postgres::request::Connect),
-    /// A daemon connection the program opened, by the id the provider
+    /// A civilization connection the program opened, by the id the provider
     /// minted. Tag `5`.
     ///
     /// This half is the proxy's, relayed under an id of the provider's.
-    /// What comes back on it is everything the DAEMON says, as
-    /// [`daemon::server::Frame`](crate::shared::containers::daemon::server::Frame)s;
+    /// What comes back on it is everything the CIVILIZATION says, as
+    /// [`civilization::server::Frame`](crate::shared::containers::civilization::server::Frame)s;
     /// its finish is the connection closed, and an empty finish is the
     /// connection declined. See
-    /// [`daemon`](crate::shared::containers::daemon) for the pair.
-    Daemon(daemon::request::Daemon),
+    /// [`civilization`](crate::shared::containers::civilization) for the pair.
+    Civilization(civilization::request::Civilization),
     /// Read a piece of a file the caller mounted live, by the mount's
     /// id, the file's path in it, an offset and a length. Tag `6`.
     ///
@@ -168,8 +168,8 @@ const WRITE: u8 = 3;
 /// Tag for [`Frame::Postgres`].
 const POSTGRES: u8 = 4;
 
-/// Tag for [`Frame::Daemon`].
-const DAEMON: u8 = 5;
+/// Tag for [`Frame::Civilization`].
+const CIVILIZATION: u8 = 5;
 
 /// Tag for [`Frame::FuseRead`].
 const FUSE_READ: u8 = 6;
@@ -233,8 +233,8 @@ impl Encode for Frame<'_> {
                 out.extend_from_slice(&[POSTGRES]);
                 request.encode(out).map_err(|error| match error {})
             }
-            Frame::Daemon(request) => {
-                out.extend_from_slice(&[DAEMON]);
+            Frame::Civilization(request) => {
+                out.extend_from_slice(&[CIVILIZATION]);
                 request.encode(out).map_err(|error| match error {})
             }
             Frame::FuseRead(request) => {
@@ -337,9 +337,9 @@ impl<'a> Decode<'a> for Frame<'a> {
             POSTGRES => postgres::request::Connect::decode(rest)
                 .map(Frame::Postgres)
                 .map_err(FrameError::Postgres),
-            DAEMON => daemon::request::Daemon::decode(rest)
-                .map(Frame::Daemon)
-                .map_err(FrameError::Daemon),
+            CIVILIZATION => civilization::request::Civilization::decode(rest)
+                .map(Frame::Civilization)
+                .map_err(FrameError::Civilization),
             FUSE_READ => fuse::read::request::Request::decode(rest)
                 .map(Frame::FuseRead)
                 .map_err(FrameError::Fuse),
@@ -395,8 +395,8 @@ pub enum FrameError {
     Postgres(postgres::request::ConnectError),
     /// A fuse ask did not decode.
     Fuse(fuse::RequestError),
-    /// The daemon connection's id was not four bytes.
-    Daemon(daemon::request::DaemonError),
+    /// The civilization connection's id was not four bytes.
+    Civilization(civilization::request::CivilizationError),
 }
 
 impl fmt::Display for FrameError {
@@ -419,7 +419,7 @@ impl fmt::Display for FrameError {
             }
             FrameError::Postgres(error) => write!(f, "{error}"),
             FrameError::Fuse(error) => write!(f, "{error}"),
-            FrameError::Daemon(error) => write!(f, "{error}"),
+            FrameError::Civilization(error) => write!(f, "{error}"),
         }
     }
 }
@@ -427,7 +427,7 @@ impl fmt::Display for FrameError {
 impl std::error::Error for FrameError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            FrameError::Daemon(error) => Some(error),
+            FrameError::Civilization(error) => Some(error),
             FrameError::Oci(error) | FrameError::Registration(error) => Some(error),
             FrameError::Write(error) => Some(error),
             FrameError::Postgres(error) => Some(error),

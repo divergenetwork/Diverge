@@ -12,7 +12,7 @@ use diverge_provider::host::serve;
 
 fn main() -> Result<(), serve::Error> {
     // The workers' stacks are sixteen mebibytes each, eight times the
-    // runtime's own two, as the daemon's are: a build with no
+    // runtime's own two, as the civilization's are: a build with no
     // optimisation keeps a connection's whole future on the stack as
     // it is polled, and serving one overflowed two on Linux. The
     // memory is reserved, not used, until a stack grows into it.
