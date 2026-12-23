@@ -4,15 +4,24 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from pydantic import Field
+from pydantic import AfterValidator, Field
 
-from diverge_sdk._model import Model, is_empty
+from diverge_sdk._model import Model, by_key, is_empty
 from diverge_sdk.daemon._time import UtcDateTime
 from diverge_sdk.daemon.creator.creator import Creator
 from diverge_sdk.shared.identity import Identity
 from diverge_sdk.shared.mcp.attestation.account_agent import AccountAgent
 
-__all__ = ["Agent", "key"]
+__all__ = ["Agent", "Attached", "key"]
+
+
+class Attached(Model):
+    """One tool attached to an agent an account holds:
+    `{"connected":…}`."""
+
+    connected: bool
+    """Whether a `tools connect` for the agent is open on the tool now:
+    one or more is `true`, none `false`."""
 
 
 class Agent(Model):
@@ -37,9 +46,10 @@ class Agent(Model):
     index: Annotated[int, Field(ge=0, le=0xFFFF_FFFF_FFFF_FFFF)]
     """Its number among the agents that daemon made from that template:
     see `AccountAgent.index`."""
-    tools: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
-    """The tools attached to it, by tool template id, sorted bytewise: the
-    tools a connect for it may name. Absent when empty."""
+    tools: Annotated[dict[str, Attached], AfterValidator(by_key)] = Field(default_factory=dict[str, Attached], exclude_if=is_empty)
+    """The tools attached to it, keyed by tool template id, sorted
+    bytewise: the tools a connect for it may name, each with whether it
+    is connected (see `Attached`). Absent when empty."""
     expires: UtcDateTime
     """When its lease ends, unless it is renewed first: seven days after
     it was created or last renewed. On the wire an RFC 3339 timestamp in
