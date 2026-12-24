@@ -20,14 +20,13 @@
 // 2. Two callers are one session when their `key`s are one: an agent
 //    by its template and its index, a client by its issuer, its
 //    subject and its scope, a tool by its template, its owner and its
-//    scope — one connect scope, one session. The image and the name are not
+//    scope — one scope, one session. The image and the name are not
 //    the session's, so an agent renamed keeps its session.
 // 3. Only the exchanges toward a tool container carry a session.
 // 4. A session ends when its caller's side closes it (`close_session`).
 
 import { DecodeError, jsonOf, text } from "../../wire/decode.js";
 import { json, utf8 } from "../../wire/encode.js";
-import * as civilizations_id from "../../civilization/endpoints/civilizations/id.js";
 import { Caller } from "./attestation/caller.js";
 import * as call_tool from "./call_tool/request/request.js";
 import * as close_session from "./close_session/request/request.js";
@@ -44,11 +43,7 @@ export interface Sessioned<R> {
   request: R;
 }
 
-/**
- * Rule 2: the session's identity. A civilization is written as the Rust
- * writes it here, the record's 64-bit number in decimal and not its
- * base62 ID, so that a key made here is the civilization's own.
- */
+/** Rule 2: the session's identity. */
 export function key(caller: Caller): string {
   switch (caller.kind) {
     case "agent":
@@ -63,13 +58,7 @@ export function key(caller: Caller): string {
       if (owner === "template") {
         return `tool:${template}:template:${scope}`;
       }
-      if ("agent" in owner) {
-        return `tool:${template}:agent:${owner.agent.template}:${owner.agent.index}:${scope}`;
-      }
-      // Another civilization's tool calls no tool here, and is never a
-      // caller; its key is its own all the same.
-      const route = (owner.civilization.route ?? []).map((hop) => civilizations_id.value(hop).toString()).join(".");
-      return `tool:${template}:civilization:${civilizations_id.value(owner.civilization.civilization).toString()}:${route}:${scope}`;
+      return `tool:${template}:agent:${owner.agent.template}:${owner.agent.index}:${scope}`;
     }
   }
 }

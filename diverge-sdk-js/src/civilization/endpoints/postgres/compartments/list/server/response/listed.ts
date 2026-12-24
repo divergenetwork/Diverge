@@ -28,23 +28,5 @@ export const Listed = z.object({
 });
 export type Listed = z.infer<typeof Listed>;
 
-/**
- * Keyed by the compartment itself. A tool's owner is written as a key
- * writes one: another civilization's absent route as the empty one it is.
- */
-export const key: Keyed<Listed> = (listed) => {
-  const { compartment } = listed;
-  if (!("instance" in compartment)) {
-    return compartment;
-  }
-  const { instance } = compartment;
-  if (!("tool" in instance)) {
-    return { instance };
-  }
-  const { template, owner } = instance.tool;
-  if (owner === "template" || "agent" in owner) {
-    return { instance: { tool: { template, owner } } };
-  }
-  const { civilization, route } = owner.civilization;
-  return { instance: { tool: { template, owner: { civilization: { civilization, route: route ?? [] } } } } };
-};
+/** Keyed by the compartment itself. */
+export const key: Keyed<Listed> = (listed) => listed.compartment;

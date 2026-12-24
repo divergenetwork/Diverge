@@ -4,7 +4,7 @@ import { z } from "zod";
 import { DecodeError, jsonOf, splitTag } from "../../../../../../wire/decode.js";
 import { Error } from "../../../../../../shared/error.js";
 import type { Change } from "../../../../../../shared/listing/change.js";
-import { Item } from "./agent.js";
+import { Agent } from "./agent.js";
 
 /**
  * A list's answer: an agent added, changed or removed, the word that
@@ -16,11 +16,11 @@ import { Item } from "./agent.js";
  */
 export const Frame = z.union([
   /** One agent that matches, listed now and not before. Tag `0`. */
-  z.strictObject({ added: Item }),
+  z.strictObject({ added: Agent }),
   /** One agent listed already, as it is now, differing from what was last sent. Tag `1`. */
-  z.strictObject({ changed: Item }),
+  z.strictObject({ changed: Agent }),
   /** One agent listed already, matching no more: as it was last sent. Tag `2`. */
-  z.strictObject({ removed: Item }),
+  z.strictObject({ removed: Agent }),
   /** Every agent that matched when the scope opened has been sent. A client that wants the list once cancels here; one that watches reads on. Tag `3`. */
   z.literal("listed"),
   /** The account the request is served for holds no grant allowing it; nothing was sent. Tag `4`. */
@@ -47,11 +47,11 @@ export function decode(bytes: Uint8Array): Frame {
   const [tag, rest] = splitTag(bytes);
   switch (tag) {
     case ADDED:
-      return { added: Item.parse(jsonOf(rest)) };
+      return { added: Agent.parse(jsonOf(rest)) };
     case CHANGED:
-      return { changed: Item.parse(jsonOf(rest)) };
+      return { changed: Agent.parse(jsonOf(rest)) };
     case REMOVED:
-      return { removed: Item.parse(jsonOf(rest)) };
+      return { removed: Agent.parse(jsonOf(rest)) };
     case LISTED:
       return "listed";
     case FORBIDDEN:
@@ -68,7 +68,7 @@ export function decode(bytes: Uint8Array): Frame {
  * or `null` where it tells a listing nothing: forbidden, or a
  * failure, the answers that end the scope.
  */
-export function change(frame: Frame): Change<Item> | null {
+export function change(frame: Frame): Change<Agent> | null {
   if (frame === "listed") {
     return { kind: "listed" };
   }

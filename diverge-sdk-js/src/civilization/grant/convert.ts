@@ -76,7 +76,7 @@ export interface Own {
  * 1. **The other side.** The word reaches the records on the other
  *    side from the container that holds the grant: for a tool, the
  *    agents that have it, declared or listed; for an agent, the tools
- *    it has, either way, another civilization's among them.
+ *    it has, either way.
  * 2. **Nothing on its own side.** A tool that declares `attached`
  *    over tools, and an agent that declares it over agents, holds
  *    actions that reach nothing: the lists are kept as declared, and

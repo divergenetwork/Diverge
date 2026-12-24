@@ -1,7 +1,7 @@
 // Why a string is no link.
 
 /** Which rule of `link` a string does not keep. */
-export type LinkErrorKind = "scheme" | "family" | "parts" | "part" | "index" | "civilization" | "tab" | "no_such_tab";
+export type LinkErrorKind = "scheme" | "family" | "parts" | "part" | "index" | "tab" | "no_such_tab";
 
 /**
  * Why a string is no `Link`, by the rule of `link` it does not keep:
@@ -9,15 +9,15 @@ export type LinkErrorKind = "scheme" | "family" | "parts" | "part" | "index" | "
  * family (rule 3); its family is not followed by the parts that
  * family takes (rule 3); a part is empty, or is not written as rule 5
  * writes it; an index is not a decimal number written one way (rule
- * 5); a civilization's ID is not one; its last part is no tab (rule 4); or
- * its tab is one its kind has not (rule 4). `value` is what was read
- * — the family, the part, the index, the ID, the tab — and, for
+ * 5); its last part is no tab (rule 4); or its tab is one its kind
+ * has not (rule 4). `value` is what was read — the family, the part,
+ * the index, the tab — and, for
  * `no_such_tab`, `tab` is the tab its `value`, the family, has not.
  */
 export class LinkError extends Error {
   /** Which. */
   readonly kind: LinkErrorKind;
-  /** What was read: the family, the part, the index, the civilization, or the tab; absent for `scheme`. */
+  /** What was read: the family, the part, the index, or the tab; absent for `scheme`. */
   readonly value: string | undefined;
   /** For `no_such_tab`, the tab. */
   readonly tab: string | undefined;
@@ -42,8 +42,6 @@ export class LinkError extends Error {
         return `\`${value}\` is not a part of a link as one is written`;
       case "index":
         return `\`${value}\` is not an index`;
-      case "civilization":
-        return `\`${value}\` is not a civilization's ID`;
       case "tab":
         return `\`${value}\` is no tab`;
       case "no_such_tab":

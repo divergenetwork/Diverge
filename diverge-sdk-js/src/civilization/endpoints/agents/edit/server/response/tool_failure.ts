@@ -12,7 +12,7 @@ export const ToolRefusal = z.union([
   z.literal("active"),
   /** No grant the caller holds allows the change over this template and this agent together. */
   z.literal("forbidden"),
-  /** The entry was to be added, and its key is no tool template the civilization has; or, for another civilization's tool, the civilization named is no record of this one's. */
+  /** The entry was to be added, and its key is no tool template the civilization has. */
   z.literal("not_found"),
   /** The change could not be made: a tool the civilization could not make or could not deploy, in the civilization's own words. Nothing of this entry was kept. */
   z.strictObject({ error: Error }),

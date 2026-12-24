@@ -14,7 +14,7 @@ export const Subject = z.union([
   z.strictObject({ type: z.literal("agent"), name: z.string() }),
   /** An agent's log, by template and index. */
   z.strictObject({ type: z.literal("agent"), template: z.string(), index: z.number().int().nonnegative() }),
-  /** A tool's log, by its template and its owner: see `tool_log`. Another civilization's tool, which an agent here lists, has one too — every call and read this civilization routed into it. */
+  /** A tool's log, by its template and its owner: see `tool_log`. */
   z.strictObject({ type: z.literal("tool"), template: z.string(), owner: Owner }),
   /** An account's command log, by its identity. */
   z.strictObject({ type: z.literal("account"), issuer: z.string(), subject: z.string() }),

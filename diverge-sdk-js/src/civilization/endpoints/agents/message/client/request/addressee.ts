@@ -2,12 +2,12 @@
 
 import { z } from "zod";
 import { jsonOf } from "../../../../../../wire/decode.js";
-import { Account, Recipient } from "./account.js";
+import { Agent } from "../../../../../../civilization/reference/agent.js";
 import { Relay } from "../../../../../../shared/relay.js";
 import { TAG } from "./frame.js";
 
 /**
- * The three members of a message request that say whom it is for and
+ * The two members of a message request that say whom it is for and
  * where it is served, read off the request's payload with everything
  * else in it skipped. What a civilization reads as a request arrives, to
  * give the message its place in the order it came in — see "The
@@ -22,9 +22,7 @@ import { TAG } from "./frame.js";
  */
 export const Addressee = z.object({
   /** The agent, as the request names it. */
-  agent: Recipient,
-  /** The account that holds the agent, when the request names one. */
-  account: Account.optional(),
+  agent: Agent,
   /** The civilizations the request is relayed along, when it names any. */
   relay: Relay.optional(),
 });

@@ -28,7 +28,7 @@ export const Filter = z.object({
   active: Active.optional(),
   /** Whether deployed — its container up — or not; absent, either. */
   deployed: z.boolean().optional(),
-  /** Having a tool of any one of these tool templates, by id: an agent whose LAST registration declared one of them, as its `dependencies` say, or whose record lists one, as its `tools` say — another civilization's tool among them. Absent when empty, and then whatever tools it has, or none. */
+  /** Having a tool of any one of these tool templates, by id: an agent whose LAST registration declared one of them, as its `dependencies` say, or whose record lists one, as its `tools` say. Absent when empty, and then whatever tools it has, or none. */
   tool_templates: skipEmpty(z.array(z.string())),
   /** Every one of these among the thing's tags. Absent when empty, and then any tags. */
   all_tags: skipEmpty(z.array(z.string())),

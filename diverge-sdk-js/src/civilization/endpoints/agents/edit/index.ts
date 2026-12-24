@@ -37,23 +37,15 @@
 //    its tool list changed; one that cannot be deployed is not added.
 //    On an agent whose container is down, the record alone is
 //    written, and the agent's next start deploys it.
-// 4. **Adding another civilization's.** An entry that names a civilization holds
-//    that civilization's tool: nothing is run here, and the tool is reached
-//    over that civilization's `tools.connect`, opened as rule 3 deploys a
-//    tool of this civilization's. It takes `relay` over the civilization's record
-//    beside the grant of rule 2.
-// 5. **Taking one is refused while the agent is in it.** An entry is
+// 4. **Taking one is refused while the agent is in it.** An entry is
 //    not taken while the agent has a tool call or a resource read
 //    into that tool unanswered, its own program's or one made as it
-//    on a connect: `active`, for that entry. Otherwise it is taken:
+//    on an agents connect: `active`, for that entry. Otherwise it is taken:
 //    the agent is served the tool no more and told its tool list
 //    changed, unless its program declares the tool too, when it has
 //    it still. A tool nothing has any more is deleted.
-// 6. **Each stands alone.** One change refused or failed leaves the
+// 5. **Each stands alone.** One change refused or failed leaves the
 //    others made: see the response `Frame`.
-// 7. **An entry replaced is taken and added.** A patch that leaves a
-//    key with another value takes the one and adds the other, each as
-//    above.
 //
 // Split by who SENDS, as everywhere else. A client asks — so the
 // question is in `client` — and the civilization answers, so the answer

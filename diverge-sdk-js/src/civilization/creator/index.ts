@@ -9,11 +9,7 @@
 // template and its index among the agents ever made from that
 // template, a `Tool` by its template and whose it is, the `Client` by
 // its identity. An agent's name is carried beside, when its create
-// gave one. A tool another civilization runs is that civilization's container and
-// calls nothing of this civilization's, so it makes no record here. It is a
-// sender, though: of what it asks an agent that lists it, over the
-// connect this civilization holds for that agent — a `Tool` whose owner is
-// that civilization.
+// gave one.
 
 export * from "./creator.js";
 export * from "./client.js";

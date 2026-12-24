@@ -1,7 +1,6 @@
 // What a link is to.
 
 import { z } from "zod";
-import { Remote } from "../reference/remote.js";
 import type { Tab } from "./tab.js";
 
 /** An index: a whole number, never negative. */
@@ -33,14 +32,6 @@ export const Target = z.discriminatedUnion("type", [
     /** The one agent it is for, where its image's scope is `instance`; absent where it is `template`. */
     agent: Agent.optional(),
   }),
-  /** Another civilization's tool, which an agent of the civilization the link is read against lists. */
-  z.strictObject({
-    type: z.literal("remote_tool"),
-    /** The tool template, by id. */
-    template: z.string(),
-    /** Where the tool is: the civilization, by the ID of the record the civilization the link is read against keeps of it, and the way beyond it. */
-    remote: Remote,
-  }),
 ]);
 export type Target = z.infer<typeof Target>;
 
@@ -49,7 +40,6 @@ export const FAMILY = {
   account: "accounts",
   agent: "agents",
   tool: "tools",
-  remote_tool: "remote-tools",
 } as const satisfies Record<Target["type"], string>;
 
 /**
@@ -60,7 +50,6 @@ export const FAMILY = {
 export function has(target: Target, tab: Tab): boolean {
   switch (target.type) {
     case "account":
-    case "remote_tool":
       return tab === "logs";
     case "agent":
       return tab !== "frontend";

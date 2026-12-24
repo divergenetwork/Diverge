@@ -27,8 +27,7 @@ export const Response = z.object({
    * authority for this run, held to nothing else, and declared again
    * at every start. Either kind of container's. Absent, none:
    * everything the program asks that a grant judges is refused. No
-   * grant judges the civilization's `info`, nor a tool's message to the
-   * agent a connect to it is held for: either is served whatever is
+   * grant judges the civilization's `info`: it is served whatever is
    * declared.
    */
   permissions: skipEmpty(z.array(Grant)),

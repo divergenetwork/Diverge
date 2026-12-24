@@ -44,7 +44,7 @@ export const Editable = z.strictObject({
   fuse_file_mounts: z.array(FuseMount),
   /** Directories of providers' volumes served live over FUSE, after the template's own. */
   fuse_directory_mounts: z.array(FuseMount),
-  /** The tools the agent's record lists, each keyed by the id of the tool template it is made from, its value where it runs: `{}` for a tool of this civilization, or another civilization. See `Listing`. One tool to a template: the same template is not listed here and on another civilization at once, or on two. */
+  /** The tools the agent's record lists, each keyed by the id of the tool template it is made from, its value `{}`. See `Listing`. One tool to a template. */
   tools: z.record(z.string(), Listing),
 });
 export type Editable = z.infer<typeof Editable>;

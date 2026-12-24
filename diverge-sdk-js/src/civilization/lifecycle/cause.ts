@@ -19,17 +19,14 @@ import { z } from "zod";
  *
  * - `message`: a message for the agent, which starts a loop. An
  *   agent's alone.
- * - `connect`: a connect scope: on an agent's and on a tool's, the
- *   scope's opening; of a tool an agent is served, an exchange
- *   run as the agent on an agent's connect scope that found the tool
- *   down; and, on a tool's connect scope, an exchange or a hold that
- *   found the tool down.
+ * - `connect`: an agent's connect scope: on the agent, the scope's
+ *   opening; on a tool the agent is served, an exchange run as the
+ *   agent on that scope that found the tool down.
  * - `registration`: an agent's container started and its program
  *   declared the tool at its registration. A tool's alone.
  * - `agent_deployed`: an agent the tool is served to was deployed:
  *   every tool an agent is served is deployed with it. A tool's the
- *   agent's record lists, another civilization's among them; one the
- *   agent's program declared is a `registration`, whether or not the
+ *   agent's record lists; one the agent's program declared is a `registration`, whether or not the
  *   record lists it too.
  * - `agent_active`: a tool an agent is served had gone down while
  *   the agent's container stayed up, and was brought back for the
@@ -41,9 +38,7 @@ import { z } from "zod";
  * - `restart`: an eager agent, or an eager tool that is still held,
  *   was started again: after its container ended, or at the civilization's
  *   start. A lazy tool whose container ended unasked while something
- *   held it, started again. And of another civilization's tool, an agent's
- *   connect to it opened again: after it was lost, or at the civilization's
- *   start.
+ *   held it, started again.
  * - `create`: an eager agent was made, and its container started with
  *   it. An agent's alone.
  * - `dependency_tool`: a tool of the agent's that mounts the agent's

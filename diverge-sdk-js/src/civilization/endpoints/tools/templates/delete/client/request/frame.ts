@@ -12,8 +12,7 @@ import { Relay } from "../../../../../../../shared/relay.js";
  * tool is made from is not deleted, and the civilization says so with a
  * variant of its own, because a caller acts on it differently from a
  * failure: no request deletes a tool, so the caller asks again once
- * no agent declares the template or lists it and no connect is open
- * on a tool of it.
+ * no agent declares the template or lists it.
  */
 export const Frame = z.object({
   /** The template, by its id: the hash of the template itself. */

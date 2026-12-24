@@ -1,8 +1,6 @@
 // A link, written and read.
 
 import { z } from "zod";
-import { CivilizationId } from "../endpoints/civilizations/id.js";
-import type { Remote } from "../reference/remote.js";
 import { Tab } from "./tab.js";
 import { FAMILY, has, Target } from "./target.js";
 import { LinkError } from "./error.js";
@@ -76,13 +74,6 @@ export function format(link: Link): string {
         return [write(target.template), String(target.index)];
       case "tool":
         return target.agent ? [write(target.template), write(target.agent.template), String(target.agent.index)] : [write(target.template)];
-      case "remote_tool": {
-        const { civilization, route } = target.remote;
-        // The way: the civilization, and after it each civilization the connect
-        // is relayed along, each led by a `.`.
-        const way = [civilization, ...(route ?? [])].join(".");
-        return [write(target.template), way];
-      }
     }
   })();
   return `${PREFIX}${[FAMILY[target.type], ...named, tab].join("/")}`;
@@ -113,17 +104,6 @@ function target(family: string, named: readonly string[]): Target {
       const agent = read(second);
       const at = index(third);
       return { type: "tool", template: read(first), agent: { template: agent, index: at } };
-    }
-    case "remote-tools": {
-      if (named.length !== 2) throw new LinkError("parts", "remote-tools");
-      const hops = second.split(".").map((hop) => {
-        const id = CivilizationId.safeParse(hop);
-        if (!id.success) throw new LinkError("civilization", second);
-        return id.data;
-      });
-      const [civilization, ...route] = hops as [CivilizationId, ...CivilizationId[]];
-      const remote: Remote = { civilization, ...(route.length === 0 ? {} : { route }) };
-      return { type: "remote_tool", template: read(first), remote };
     }
     default:
       throw new LinkError("family", family);

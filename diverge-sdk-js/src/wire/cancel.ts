@@ -23,9 +23,7 @@
 //    needs to stop an answer its client streams defines a request of
 //    its own for it, which is an ordinary channel request: it needs
 //    room, it is read by whoever serves the scope's asks, and none of
-//    these rules is about it. A connect's `MessageCancel`
-//    (`civilization.endpoints.tools.connect.server.channel_request`) is the
-//    one there is.
+//    these rules is about it.
 //
 // What a request says of cancels is a `Cancels`, and a protocol's
 // table of them, by the request's payload, is a `Protocol`: the

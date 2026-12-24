@@ -8,9 +8,9 @@
 //
 // 1. **An agent's `instance`** goes with the agent's delete.
 // 2. **A tool's `instance`** goes with the tool: when nothing has the
-//    tool any more — no agent declares it or lists it and no connect
-//    is open on it — or with the delete of the agent that owns it. A
-//    tool that is nobody's in particular has none.
+//    tool any more — no agent declares it or lists it — or with the
+//    delete of the agent that owns it. A tool that is nobody's in
+//    particular has none.
 // 3. **A `template`** goes with its template's delete, an agent
 //    template's or a tool template's, and by nothing else: a tool
 //    template's stays as the tools made from the template come and

@@ -8,12 +8,9 @@
 // is closed in the handshake; a civilization with no account admits no
 // client at all. An account is named by its identity, a `Reference`,
 // one account per identity. No account holds a key, and no answer
-// carries one: an identity's tokens are its issuer's. `agents` are
-// the agents an account holds here: another civilization's, which the
-// account reaches this civilization's tools for.
+// carries one: an identity's tokens are its issuer's.
 
 export * from "./reference.js";
-export * as agents from "./agents/index.js";
 export * as create from "./create/index.js";
 export * as get from "./get/index.js";
 export * as list from "./list/index.js";

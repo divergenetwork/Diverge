@@ -33,7 +33,7 @@ export const Filter = z.object({
   tools: skipEmpty(z.array(Key)),
   /** Of any one of these templates, by id. */
   ids: skipEmpty(z.array(z.string())),
-  /** Owned by any one of these: an agent, by name or once and for all; nobody in particular; or another civilization — see `reference.Owner`. Absent when empty, and then any owner. */
+  /** Owned by any one of these: an agent, by name or once and for all, or nobody in particular — see `reference.Owner`. Absent when empty, and then any owner. */
   owners: skipEmpty(z.array(Owner)),
   /** Made by any one of these, directly: see `Creator`. Absent when empty, and then made by anybody. */
   creators: skipEmpty(z.array(Creator)),

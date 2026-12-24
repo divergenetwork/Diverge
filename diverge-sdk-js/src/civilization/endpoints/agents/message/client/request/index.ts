@@ -1,4 +1,3 @@
-export * from "./account.js";
 export * from "./addressee.js";
 // The frame's `TAG` is this folder's own, as the Rust's is its
 // module's: `addressee.ts` reads it, and nothing outside does.

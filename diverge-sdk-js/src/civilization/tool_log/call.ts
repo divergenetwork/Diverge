@@ -10,7 +10,7 @@ import { Caller } from "../../shared/mcp/attestation/caller.js";
  * came.
  */
 export const Call = z.object({
-  /** Who asked: an agent's container, or a client over a connect. */
+  /** Who asked: an agent, by its own container or by a client's `agents.connect` run as it. */
   caller: Caller,
   /** The tool's own name for what was called. */
   name: z.string(),

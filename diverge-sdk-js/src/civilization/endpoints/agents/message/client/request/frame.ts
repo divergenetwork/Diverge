@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";
-import { Account, Recipient } from "./account.js";
+import { Agent } from "../../../../../../civilization/reference/agent.js";
 import { Relay } from "../../../../../../shared/relay.js";
 import { Message } from "./message.js";
 
@@ -22,20 +22,9 @@ export const Frame = z.intersection(
       /**
        * The agent: one of this civilization's, by its name, as its create
        * gave it, or by its template and its index, which name it once
-       * and for all. With `account`, an agent that account holds here,
-       * by its four members, as the caller attestation names it. See
-       * `Recipient`.
+       * and for all. See `reference.Agent`.
        */
-      agent: Recipient,
-      /**
-       * The account whose agent `agent` is: another civilization's agent,
-       * which that civilization holds a connect to the asking tool for, named
-       * as the caller attestation names that client — its identity: see
-       * `Account`. Only a tool's own container names one — see "An agent of another
-       * civilization's" in `agents.message`. Absent, the agent is this
-       * civilization's.
-       */
-      account: Account.optional(),
+      agent: Agent,
     }),
     Message,
   ),

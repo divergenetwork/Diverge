@@ -6,9 +6,8 @@ import { Owner } from "./owner.js";
 /**
  * One tool, once and for all: the template it was made from, by id,
  * and whose it is — the agent, itself once and for all, for a tool
- * whose image's `scope` is `instance`; nobody in particular for one
- * whose `scope` is `template`; another civilization for a tool that civilization
- * runs. One JSON object: `{"template":…,"owner":…}`. See
+ * whose image's `scope` is `instance`; or nobody in particular for one
+ * whose `scope` is `template`. One JSON object: `{"template":…,"owner":…}`. See
  * `reference.Tool`, the form a request names one by.
  */
 export const Tool = z.object({

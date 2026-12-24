@@ -174,9 +174,8 @@ function compartmentOf(registered: Request, scope: Scope): Compartment {
       if ("index" in registered) {
         return { instance: { agent: { template, index: registered.index } } };
       }
-      // Nobody's in particular has no compartment of its own, and
-      // another civilization's tool registers with that civilization.
-      if (registered.owner === "template" || "civilization" in registered.owner) {
+      // Nobody's in particular has no compartment of its own.
+      if (registered.owner === "template") {
         throw new RoleNameError("no_instance");
       }
       return {

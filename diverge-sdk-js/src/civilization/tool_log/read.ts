@@ -8,7 +8,7 @@ import { Caller } from "../../shared/mcp/attestation/caller.js";
  * which resource.
  */
 export const Read = z.object({
-  /** Who asked: an agent's container, or a client over a connect. */
+  /** Who asked: an agent, by its own container or by a client's `agents.connect` run as it. */
   caller: Caller,
   /** The resource's URI. */
   uri: z.string(),

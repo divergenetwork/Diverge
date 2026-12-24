@@ -4,7 +4,6 @@
 // `response`, and an `AttestationError` is a `_meta` without one or
 // with one that is not that.
 
-export * from "./account_agent.js";
 export * from "./agent.js";
 export * from "./attested.js";
 export * from "./caller.js";

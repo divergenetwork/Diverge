@@ -2,7 +2,6 @@
 
 import { z } from "zod";
 import { Identity } from "../../identity.js";
-import { AccountAgent } from "./account_agent.js";
 import { Agent } from "./agent.js";
 import { Tool } from "./tool.js";
 
@@ -17,13 +16,10 @@ import { Tool } from "./tool.js";
  *    frontend request or an API request it put to the civilization over its
  *    own civilization connection. It carries no scope.
  * 2. A client — an account of the civilization's, or one of its
- *    administrators — reaching the tool over a connect, a frontend
- *    request or an API request: by the identity its handshake
- *    established — as every `Creator.client` names the same client —
- *    and the scope's id — and, over a connect, the agent the connect
- *    is for: one the account holds on that civilization with the tool
- *    attached, see `AccountAgent`. Nothing more: not that agent's
- *    image, and not its name.
+ *    administrators — reaching the tool by a frontend request or an
+ *    API request: by the identity its handshake established — as
+ *    every `Creator.client` names the same client — and the scope's
+ *    id.
  * 3. A tool container of the civilization's, reaching the tool over its own
  *    civilization connection by a frontend request or an API request: the
  *    tool as the civilization attests one, and the scope's id.
@@ -35,11 +31,8 @@ import { Tool } from "./tool.js";
  *
  * Nothing a caller says of itself is trusted: every member is the
  * civilization's own word, set in place of whatever the caller sent. A
- * client's `agent` is a record the civilization holds for that account: the
- * civilization vouches that the account holds it, with the tool attached,
- * and for nothing the account said of it. A client's `scope` is
- * minted for the one connect, frontend or API scope the call came on,
- * and a tool's for the one frontend or API scope, so two scopes of
+ * client's `scope` is minted for the one frontend or API scope the
+ * call came on, and a tool's likewise, so two scopes of
  * one caller are two callers to a tool, and two MCP sessions; an
  * agent has none, and one session with each tool, whichever way it
  * comes.
@@ -48,33 +41,21 @@ export const Caller = z.discriminatedUnion("kind", [
   /** An agent of the civilization's. */
   z.object({ kind: z.literal("agent"), ...Agent.shape }),
   /**
-   * A client of the civilization's, calling over a connect, a frontend
-   * request or an API request: the account the connection is, and the
-   * scope's id, a random UUID the civilization minted for that one scope:
-   * `{"kind":"client","identity":{"issuer":…,"subject":…},"scope":…}`,
-   * with
-   * `"agent":{"civilization_issuer":…,"civilization_subject":…,"template":…,"index":…}`
-   * beside them over a connect.
+   * A client of the civilization's, calling by a frontend request or an
+   * API request: the account the connection is, and the scope's id, a
+   * random UUID the civilization minted for that one scope:
+   * `{"kind":"client","identity":{"issuer":…,"subject":…},"scope":…}`.
    */
   z.object({
     kind: z.literal("client"),
     identity: Identity,
     scope: z.string(),
-    /**
-     * The agent the connect is for: one the account holds, with the
-     * tool attached, and the same on every call of the scope. Present
-     * on every call over a connect, absent on a frontend request and
-     * on an API request. With `identity` it is what a tool names that
-     * agent by to message it: see `civilization.endpoints.agents.message`.
-     */
-    agent: AccountAgent.optional(),
   }),
   /**
    * A tool container of the civilization's, calling over its own civilization
    * connection by a frontend request or an API request: the
    * tool as the civilization attests one — its image, its template and
-   * whose it is; a tool another civilization runs never calls here, so its
-   * owner is never that — and the scope's id, as a client's is:
+   * whose it is — and the scope's id, as a client's is:
    * `{"kind":"tool","tool":{"kind":"tool",…},"scope":…}`.
    */
   z.object({ kind: z.literal("tool"), tool: Tool, scope: z.string() }),

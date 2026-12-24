@@ -7,7 +7,6 @@ import { CANCELS as agents_templates_list } from "./agents/templates/list/client
 import { CANCELS as tools_templates_list } from "./tools/templates/list/client/channel_request/frame.js";
 import { CANCELS as providers_list } from "./providers/list/client/channel_request/frame.js";
 import { CANCELS as accounts_list } from "./accounts/list/client/channel_request/frame.js";
-import { CANCELS as accounts_agents_list } from "./accounts/agents/list/client/channel_request/frame.js";
 import { CANCELS as roles_list } from "./roles/list/client/channel_request/frame.js";
 import { CANCELS as agents_download } from "./agents/download/client/channel_request/frame.js";
 import { CANCELS as agents_upload } from "./agents/upload/client/channel_request/frame.js";
@@ -19,7 +18,6 @@ import { CANCELS as volumes_transfer } from "./volumes/transfer/client/channel_r
 import { CANCELS as agents_filetree } from "./agents/filetree/client/channel_request/frame.js";
 import { CANCELS as volumes_filetree } from "./volumes/filetree/client/channel_request/frame.js";
 import { CANCELS as postgres_list } from "./postgres/list/client/channel_request/frame.js";
-import { CANCELS as tools_connect } from "./tools/connect/client/channel_request/frame.js";
 import { CANCELS as civilizations_list } from "./civilizations/list/client/channel_request/frame.js";
 import { CANCELS as tools_list } from "./tools/list/client/channel_request/frame.js";
 import { CANCELS as tools_filetree } from "./tools/filetree/client/channel_request/frame.js";
@@ -71,8 +69,6 @@ export function cancels(payload: Uint8Array): Cancels {
       return providers_list;
     case 47:
       return accounts_list;
-    case 185:
-      return accounts_agents_list;
     case 54:
       return roles_list;
     case 59:
@@ -95,8 +91,6 @@ export function cancels(payload: Uint8Array): Cancels {
       return volumes_filetree;
     case 80:
       return postgres_list;
-    case 81:
-      return tools_connect;
     case 84:
       return civilizations_list;
     case 89:

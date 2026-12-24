@@ -24,9 +24,7 @@ import { Volume } from "../reference/volume.js";
  * running container has, or another download, upload or transfer is
  * on, is the transfer's `Held`. An agent or a tool that is not
  * running is started for the transfer, and held up until it
- * finishes. Another civilization's tool is no destination: its container
- * is that civilization's, and naming one is the transfer's
- * `NoDestination`.
+ * finishes.
  */
 export const Destination = z.union([
   /** A path in an agent's container. */

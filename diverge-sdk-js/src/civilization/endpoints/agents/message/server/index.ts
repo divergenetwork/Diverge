@@ -4,8 +4,6 @@
 // message's fate is known, or — watched — with what the agent's log
 // takes of it; it opens no channels of its own, and it answers
 // nothing on the client's cancel channel, so there is no `request`
-// and no `channel_response` here. The same answers, frame for frame,
-// are what a civilization that holds a connect for an agent answers a
-// message a tool sends it over that connect: see `tools.connect`.
+// and no `channel_response` here.
 
 export * as response from "./response/index.js";

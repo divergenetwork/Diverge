@@ -5,7 +5,7 @@ import { json, tagged } from "../../../../../../wire/encode.js";
 import { Relay } from "../../../../../../shared/relay.js";
 import { CivilizationId } from "../../../id.js";
 
-/** Ask the civilization to delete a record, by its ID. Refused while something names it as the civilization it is on — a tool of that civilization's an agent lists, or a FUSE mount of a volume there, an agent's or a template's: those are taken first. Every connection open to it is closed. */
+/** Ask the civilization to delete a record, by its ID. Refused while something names it as the civilization it is on — a FUSE mount of a volume there, an agent's or a template's: those are taken first. Every connection open to it is closed. */
 export const Frame = z.object({
   /** The record, by its ID. */
   id: CivilizationId,

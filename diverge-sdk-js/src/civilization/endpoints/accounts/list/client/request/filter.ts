@@ -20,8 +20,8 @@ export const Filter = z.object({
   /**
    * `true`: only the account the request is served for. As a grant's
    * `within`, the account that holds the grant — so a role may allow
-   * each account what it does to itself and to the agents it holds,
-   * and nothing over any other. Absent, `false`, and every account.
+   * each account what it does to itself, and nothing over any other.
+   * Absent, `false`, and every account.
    */
   self: skipFalse(z.boolean()),
   /** Holding any one of these roles, by name. */

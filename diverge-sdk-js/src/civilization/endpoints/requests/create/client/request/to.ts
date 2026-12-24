@@ -27,7 +27,7 @@ export const Only = z.strictObject({
   agents: skipEmpty(z.array(Agent)),
   /** Every agent that carries any of these tags. */
   agent_tags: skipEmpty(z.array(z.string())),
-  /** Tools, each by its template and its owner. Another civilization's tool is asked nothing, and one named here is not addressed. */
+  /** Tools, each by its template and its owner. */
   tools: skipEmpty(z.array(Tool)),
   /** Every tool that carries any of these tags. */
   tool_tags: skipEmpty(z.array(z.string())),

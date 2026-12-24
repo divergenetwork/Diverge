@@ -17,8 +17,7 @@
 //
 // A tool has no name. It is named by `Tool`: the TEMPLATE it was
 // made from, by id, and its `Owner` — the agent it is for, named
-// either way; nobody in particular; or another civilization, a `Remote` —
-// `{"template":…,"owner":…}`.
+// either way, or nobody in particular — `{"template":…,"owner":…}`.
 //
 // A volume is named one way only, by `Volume`: the provider that
 // holds it and the name that provider lists it under,
@@ -26,6 +25,5 @@
 
 export * from "./agent.js";
 export * from "./owner.js";
-export * from "./remote.js";
 export * from "./tool.js";
 export * from "./volume.js";

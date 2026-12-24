@@ -4,8 +4,9 @@
 // A record names the remote by the identity it answers as, the
 // identity of the host's this civilization presents to it, and the address
 // it is dialled at, and is known by the `CivilizationId` the two identities
-// hash to: a relay's hops, and the civilization and route of another
-// civilization's tool an agent lists, are records' IDs. There are no names.
+// hash to: a relay's hops, and the civilization and route of a FUSE
+// mount of a volume on another civilization, are records' IDs. There
+// are no names.
 // `add` makes one; `get` and `list` read them, a list kept open;
 // `edit` changes one's description and its address; `delete` removes
 // one nothing names; `tag` and `untag` change their tags. The rules:
@@ -31,12 +32,10 @@
 //    the civilization keeps connections open to the remote, between the
 //    `min` and the `max` of its `connections` settings, whether or
 //    not anything uses them, and dials again five seconds after a
-//    dial that failed. Every relay, every tool of that civilization's an
-//    agent has, every image looked for there and every volume mounted
-//    from there is put on a connection drawn at random, the likelier
-//    the more room it has, beside whatever else it carries, and ends
-//    without ending the
-//    connection. A connection that is lost ends everything that was
+//    dial that failed. Every relay, every image looked for there and
+//    every volume mounted from there is put on a connection drawn at
+//    random, the likelier the more room it has, beside whatever else
+//    it carries, and ends without ending the connection. A connection that is lost ends everything that was
 //    on it. A record's `connections` is how many are open now.
 // 4. The address is not checked when it is given. It is whatever the
 //    caller wrote — `host:port`, or a URL with a scheme of its own —
