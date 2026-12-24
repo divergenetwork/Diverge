@@ -4,8 +4,7 @@ account of ours on one of them.
 A record names the remote by the identity it answers as, the identity
 of the host's this civilization presents to it, and the address it is
 dialled at, and is known by the `CivilizationId` the two identities hash to:
-a relay's hops, and the civilization and route of another civilization's tool an
-agent lists, are records' IDs. There are no names. `add` makes one;
+a relay's hops are records' IDs. There are no names. `add` makes one;
 `get` and `list` read them, a list kept open; `edit` changes one's
 description and its address; `delete` removes one nothing names; `tag`
 and `untag` change their tags. The rules:
@@ -30,8 +29,7 @@ and `untag` change their tags. The rules:
    the civilization keeps connections open to the remote, between the `min`
    and the `max` of its `connections` settings, whether or not
    anything uses them, and dials again five seconds after a dial that
-   failed. Every relay, every tool of that civilization's an agent has,
-   every image looked for there and every volume mounted from there is
+   failed. Every relay, every image looked for there and every volume mounted from there is
    put on a connection drawn at random, the likelier the more room it
    has, beside whatever else it carries, and ends without ending the
    connection. A connection that

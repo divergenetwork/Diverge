@@ -18,7 +18,8 @@ class Call(Model):
     came."""
 
     caller: Caller
-    """Who asked: an agent's container, or a client over a connect."""
+    """Who asked: an agent, from its container or over a connect run as
+    it."""
     name: str
     """The tool's own name for what was called."""
     arguments: dict[str, JsonValue] | None = Field(default=None, exclude_if=is_none)

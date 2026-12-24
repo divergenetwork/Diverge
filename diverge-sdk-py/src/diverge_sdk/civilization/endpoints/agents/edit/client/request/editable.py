@@ -71,8 +71,6 @@ class Editable(Strict):
     `FuseMount`."""
     tools: Annotated[dict[str, Listing], AfterValidator(by_key)] = Field(default_factory=dict[str, Listing])
     """The tools the agent's record lists, each keyed by the id of the
-    tool template it is made from, its value where it runs: `{}` for a
-    tool of this civilization, or another civilization. See `Listing`. One tool to a
-    template: the same template is not listed here and on another civilization
-    at once, or on two. Written with its keys sorted, as the Rust's map
+    tool template it is made from, its value `{}`. See `Listing`. One
+    tool to a template. Written with its keys sorted, as the Rust's map
     is."""

@@ -27,9 +27,7 @@ per identity. `create` makes one, holding roles from the first;
 `disconnect` closes every connection a client has as one - and a
 delete and an edit close them too;
 `tag` and `untag` change its tags. No account holds a key, and
-no answer carries one: an identity's tokens are its issuer's.
-`agents` are the agents an account holds here: another civilization's,
-which the account reaches this civilization's tools for."""
+no answer carries one: an identity's tokens are its issuer's."""
 
 from typing import TYPE_CHECKING
 
@@ -39,7 +37,6 @@ from .reference import *  # noqa: F403
 
 if TYPE_CHECKING:
     from . import (
-        agents as agents,
         create as create,
         delete as delete,
         disconnect as disconnect,
@@ -51,4 +48,4 @@ if TYPE_CHECKING:
     )
 
 if not TYPE_CHECKING:
-    __getattr__, __dir__ = submodules(__name__, ('agents', 'create', 'delete', 'disconnect', 'edit', 'get', 'list', 'tag', 'untag', ))
+    __getattr__, __dir__ = submodules(__name__, ('create', 'delete', 'disconnect', 'edit', 'get', 'list', 'tag', 'untag', ))

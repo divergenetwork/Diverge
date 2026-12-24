@@ -65,8 +65,6 @@ the source, every parent made, and nothing already at the destination
 removed. A volume is written at rest: one a running container has, or
 another download, upload or transfer is on, is the transfer's `held`. An
 agent or a tool that is not running is started for the transfer, and
-held up until it finishes. Another civilization's tool is no destination: its
-container is that civilization's, and naming one is the transfer's
-`no_destination`."""
+held up until it finishes."""
 
 DESTINATION: TypeAdapter[AgentDestination | ToolDestination | VolumeDestination] = TypeAdapter(Destination)

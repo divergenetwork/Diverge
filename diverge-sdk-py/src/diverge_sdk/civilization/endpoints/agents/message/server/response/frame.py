@@ -62,14 +62,14 @@ Frame = (
     | UnsupportedModalities
     | Literal["no_structured_decisions"]
     | Item
-    | Literal["dropped", "not_connected"]
+    | Literal["dropped"]
 )
 """A message's answer: its fate, or, watched, what the agent's log took
 of it.
 
 A payload leads with one byte saying which (`0` delivered, `1`
 forbidden, `2` error, `3` no_chat, `4` unsupported_modalities, `5`
-no_structured_decisions, `6` item, `7` dropped, `8` not_connected) and
+no_structured_decisions, `6` item, `7` dropped) and
 only the error, the modalities and the item carry anything after it.
 
 UNWATCHED: one answer per scope, before the finish that ends it; but
@@ -107,11 +107,6 @@ in the log's order. The rules:
 accepted and never echoed: the run it was delivered into is over, and
 the log kept nothing of it. It will not be echoed later.
 
-`not_connected` is the answer to a request that names an account's
-agent where no connect to the asking tool is open for that account's
-agent, or the civilization that holds it serves no message on it. Nothing was
-sent to anyone. Alone, then the finish. Tag `8`.
-
 WHAT THE AGENT'S IMAGE SAYS: `no_chat` or `no_structured_decisions`
 where the image states `false` to the request's kind (or leaves it
 out), and `unsupported_modalities` where the request carries what the
@@ -138,7 +133,6 @@ UNSUPPORTED_MODALITIES = 4
 NO_STRUCTURED_DECISIONS = 5
 ITEM = 6
 DROPPED = 7
-NOT_CONNECTED = 8
 
 _BARE: dict[str, int] = {
     "delivered": DELIVERED,
@@ -146,7 +140,6 @@ _BARE: dict[str, int] = {
     "no_chat": NO_CHAT,
     "no_structured_decisions": NO_STRUCTURED_DECISIONS,
     "dropped": DROPPED,
-    "not_connected": NOT_CONNECTED,
 }
 
 
@@ -182,6 +175,4 @@ def decode(data: bytes) -> Frame:
         return Item(item=parse(_ENTRY, rest))
     if tag == DROPPED:
         return "dropped"
-    if tag == NOT_CONNECTED:
-        return "not_connected"
     raise DecodeError("unexpected_tag", tag)

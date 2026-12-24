@@ -43,12 +43,7 @@ class AttachVariant(Strict):
     2. **It is the whole of what the edit takes.** No `edit` over the
        agent is asked for a change of its `tools`, and no other grant
        over the template. A patch that changes anything else of the
-       agent takes `edit` over it for that, as before.
-    3. **Another civilization's tool has no template here.** It is reached
-       where `within` is `"any"`, or a filter that names its template's
-       id among its `ids` and nothing else: a filter of tags, creators or
-       dates reaches none. Listing one takes `relay` over the civilization's
-       record as well, as any request served on another civilization does."""
+       agent takes `edit` over it for that, as before."""
 
     actions: list[Attach]
     """`attach`, `detach`, or both."""

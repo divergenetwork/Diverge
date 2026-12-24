@@ -15,7 +15,7 @@ from diverge_sdk.shared.listing.change import Removed as RemovedChange
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
 
-from .agent import ITEM, AgentItem, DeletedItem
+from .agent import Agent
 
 __all__ = [
     "Frame",
@@ -35,21 +35,21 @@ class Added(Strict):
     """One agent that matches, as the civilization holds it, listed now and
     not before. Tag `0`."""
 
-    added: AgentItem | DeletedItem
+    added: Agent
 
 
 class Changed(Strict):
     """One agent listed already, as it is now, differing from what was
     last sent. Tag `1`."""
 
-    changed: AgentItem | DeletedItem
+    changed: Agent
 
 
 class Removed(Strict):
     """One agent listed already, matching no more: as it was last sent.
     Tag `2`."""
 
-    removed: AgentItem | DeletedItem
+    removed: Agent
 
 
 class ErrorVariant(Strict):
@@ -74,7 +74,7 @@ the client's connection ending, or exactly one `error`; or the scope is
 exactly one `forbidden`, then the finish. A payload leads with one byte
 saying which (`0` added, `1` changed, `2` removed, `3` listed, `4`
 forbidden, `5` error) and the rest is that variant's own JSON: one
-`Item` for the first three, the error for the last, nothing for the
+`Agent` for the first three, the error for the last, nothing for the
 others.
 
 A scope that finishes with no response before it is a cancel before
@@ -84,6 +84,8 @@ is an answer every endpoint has: no grant allows what the request asks
 `{"error":...}`; the wire is the tag byte and the payload, never this."""
 
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
+
+_AGENT: TypeAdapter[Agent] = TypeAdapter(Agent)
 
 ADDED = 0
 CHANGED = 1
@@ -96,11 +98,11 @@ ERROR = 5
 def encode(frame: Frame) -> bytes:
     """A tag, then the variant's own JSON, if it has any."""
     if isinstance(frame, Added):
-        return tagged(ADDED, json(frame.added, ITEM))
+        return tagged(ADDED, json(frame.added, _AGENT))
     if isinstance(frame, Changed):
-        return tagged(CHANGED, json(frame.changed, ITEM))
+        return tagged(CHANGED, json(frame.changed, _AGENT))
     if isinstance(frame, Removed):
-        return tagged(REMOVED, json(frame.removed, ITEM))
+        return tagged(REMOVED, json(frame.removed, _AGENT))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     return tagged(LISTED if frame == "listed" else FORBIDDEN)
@@ -111,11 +113,11 @@ def decode(data: bytes) -> Frame:
     parsed as what the tag promised."""
     tag, rest = split_tag(data)
     if tag == ADDED:
-        return Added(added=parse(ITEM, rest))
+        return Added(added=parse(_AGENT, rest))
     if tag == CHANGED:
-        return Changed(changed=parse(ITEM, rest))
+        return Changed(changed=parse(_AGENT, rest))
     if tag == REMOVED:
-        return Removed(removed=parse(ITEM, rest))
+        return Removed(removed=parse(_AGENT, rest))
     if tag == LISTED:
         return "listed"
     if tag == FORBIDDEN:
@@ -125,7 +127,7 @@ def decode(data: bytes) -> Frame:
     raise DecodeError("unexpected_tag", tag)
 
 
-def change(frame: Frame) -> Change[AgentItem | DeletedItem] | None:
+def change(frame: Frame) -> Change[Agent] | None:
     """What this frame tells a listing (a `Change`, for `Listing.push`),
     or `None` where it tells a listing nothing: forbidden, or a failure,
     the answers that end the scope."""
@@ -140,7 +142,7 @@ def change(frame: Frame) -> Change[AgentItem | DeletedItem] | None:
     return None
 
 
-def from_change(change: Change[AgentItem | DeletedItem]) -> Frame:
+def from_change(change: Change[Agent]) -> Frame:
     """Every change has a frame: what a server sends for what its
     listing tells."""
     if isinstance(change, AddedChange):

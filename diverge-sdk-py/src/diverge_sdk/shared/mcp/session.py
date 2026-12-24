@@ -23,14 +23,14 @@ The rules:
 2. Two callers are one session when their `key`s are one: an agent by
    its template and its index, a client by its issuer, its subject and
    its scope, a tool by its template, its owner and its scope (one
-   connect scope, one session). The image and the
+   scope, one session). The image and the
    name are not the session's, so an agent renamed keeps its session.
 3. Only the exchanges toward a tool container carry a session. An agent
    container's own asks, which reach the civilization and not a tool, carry
    the bare request as before.
 4. A session ends when its caller's side closes it (`close_session`):
-   when the one connect scope a client's or a tool's session was minted
-   for ends, and when the agent a session belongs to is deleted. The
+   when the one frontend or API scope a client's or a tool's session
+   was minted for ends, and when the agent a session belongs to is deleted. The
    proxy holds the session no longer.
 """
 
@@ -43,8 +43,6 @@ from typing import Any, Generic, TypeVar
 
 from pydantic import ValidationError
 
-from diverge_sdk.civilization.endpoints.civilizations.id import parse as civilization_id
-from diverge_sdk.civilization.key.owner import AgentVariant as OwnerAgent
 from diverge_sdk.wire.decode import DecodeError, json_of
 
 from .attestation.caller import CALLER, AgentVariant, Client, Public, ToolVariant
@@ -85,8 +83,7 @@ class Sessioned(Generic[R]):
 
 
 def key(caller: _Caller) -> str:
-    """Rule 2: the session's identity. A civilization's ID is written as the
-    64-bit number it spells, in decimal, as the Rust writes it."""
+    """Rule 2: the session's identity."""
     if isinstance(caller, AgentVariant):
         return f"agent:{caller.template}:{caller.index}"
     if isinstance(caller, Client):
@@ -97,13 +94,7 @@ def key(caller: _Caller) -> str:
     owner = tool.owner
     if isinstance(owner, str):
         return f"tool:{tool.template}:template:{scope}"
-    if isinstance(owner, OwnerAgent):
-        return f"tool:{tool.template}:agent:{owner.agent.template}:{owner.agent.index}:{scope}"
-    # Another civilization's tool calls no tool here, and is never a caller;
-    # its key is its own all the same.
-    remote = owner.civilization
-    route = ".".join(str(civilization_id(hop)) for hop in remote.route)
-    return f"tool:{tool.template}:civilization:{civilization_id(remote.civilization)}:{route}:{scope}"
+    return f"tool:{tool.template}:agent:{owner.agent.template}:{owner.agent.index}:{scope}"
 
 
 @dataclass(frozen=True)

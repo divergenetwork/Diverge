@@ -39,8 +39,7 @@ class Filter(Model):
     own: bool = Field(default=False, alias="self", exclude_if=_not)
     """`True`: only the account the request is served for. As a grant's
     `within`, the account that holds the grant, so a role may allow each
-    account what it does to itself and to the agents it holds, and
-    nothing over any other. Absent, `False`, and every account. `self`
+    account what it does to itself, and nothing over any other. Absent, `False`, and every account. `self`
     on the wire."""
     roles: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Holding any one of these roles, by name."""

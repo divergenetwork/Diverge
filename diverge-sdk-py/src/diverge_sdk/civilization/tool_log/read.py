@@ -13,6 +13,7 @@ class Read(Model):
     which resource."""
 
     caller: Caller
-    """Who asked: an agent's container, or a client over a connect."""
+    """Who asked: an agent, from its container or over a connect run as
+    it."""
     uri: str
     """The resource's URI."""

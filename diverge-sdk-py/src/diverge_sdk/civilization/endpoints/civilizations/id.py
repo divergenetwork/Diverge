@@ -67,11 +67,10 @@ def _checked(text: str) -> str:
 
 CivilizationId = Annotated[str, AfterValidator(_checked)]
 """A remote civilization's record, by the hash of what it reaches and as
-whom: the one way every relay, every agent's listing of another
-civilization's tool, every key,
-reference and attestation, and every list filter and grant names a
-record. On the wire a base62 string, `0-9A-Za-z`, the shortest form,
-one to eleven characters, of a 64-bit value: the first eight bytes,
+whom: the one way every relay, every FUSE mount of a volume on another
+civilization, and every list filter and grant names a record. On the
+wire a base62 string, `0-9A-Za-z`, the shortest form, one to eleven
+characters, of a 64-bit value: the first eight bytes,
 big-endian, of the SHA-256 `of` states, over the record's `civilization` and
 `identity`. The civilization computes it and answers it on an add; this SDK
 carries it."""

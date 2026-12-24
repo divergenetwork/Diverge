@@ -10,8 +10,8 @@ __all__ = ["Tool"]
 
 
 class Tool(Strict):
-    """One tool: its template, by id, and whose it is (the one agent,
-    nobody in particular, or another civilization: see `Owner`). The pair names
+    """One tool: its template, by id, and whose it is (the one agent, or
+    nobody in particular: see `Owner`). The pair names
     the tool, which the `tools` list reports one item for: a template
     that is none, and an owner the template has no tool under, are each
     the request's `not_found`. One JSON object:

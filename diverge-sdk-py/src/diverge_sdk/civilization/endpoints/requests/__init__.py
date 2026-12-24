@@ -28,9 +28,7 @@ watched, and any of them may answer one that takes an answer, by
    answer to it is taken. It stands until its creator takes it back, by
    rule 2, and it ends no other way.
 
-An account, an agent and a tool each list, answer and create. A tool
-another civilization runs has no connection of its own to this one, and does
-none of them."""
+An account, an agent and a tool each list, answer and create."""
 
 from typing import TYPE_CHECKING
 

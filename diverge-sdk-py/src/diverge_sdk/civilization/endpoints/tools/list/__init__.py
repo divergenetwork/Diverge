@@ -12,9 +12,7 @@ their containers start and stop, until the client cancels, the one
 channel it opens on the scope. Each is the tool by its template and its
 owner, when it was made, who made it, its tags, the template whole, the
 agents that have it, each with how (declared, and when it last was,
-listed, or both), and its run, if its container is up. A tool an agent's
-record lists from another civilization is listed as well, its owner that
-civilization. A count keeps the list to the first that many that match. A
+listed, or both), and its run, if its container is up. A count keeps the list to the first that many that match. A
 request that says nothing is every tool. A caller with no tool that
 matches is told the list is whole at once, and watched.
 

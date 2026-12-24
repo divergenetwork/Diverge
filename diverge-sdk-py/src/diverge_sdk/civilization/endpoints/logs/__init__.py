@@ -1,8 +1,7 @@
 """A log, read: an agent's or a tool's, the subject named.
 
 The civilization keeps a log per agent — `agent_log`, what its run streamed
-— and per tool, another civilization's that an agent lists among them —
-`tool_log`, every call and read it routed into the tool. One scope reads any of
+— and per tool — `tool_log`, every call and read it routed into the tool. One scope reads any of
 them. A client names the subject and says what it wants: a span of
 indexes, a span of time, one kind of item, how many items at most, and
 whether to watch — every one optional, and a request that names only

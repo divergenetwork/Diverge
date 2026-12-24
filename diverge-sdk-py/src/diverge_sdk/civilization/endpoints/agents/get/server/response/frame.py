@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import TypeAdapter
 
 from diverge_sdk._model import Strict
-from diverge_sdk.civilization.endpoints.agents.list.server.response.agent import ITEM, AgentItem, DeletedItem
+from diverge_sdk.civilization.endpoints.agents.list.server.response.agent import Agent
 from diverge_sdk.shared import error as shared_error
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
@@ -18,7 +18,7 @@ __all__ = ["Frame", "FRAME", "Found", "ErrorVariant", "encode", "decode"]
 class Found(Strict):
     """The agent, as the list reports it. Tag `0`."""
 
-    found: AgentItem | DeletedItem
+    found: Agent
 
 
 class ErrorVariant(Strict):
@@ -35,7 +35,7 @@ a failure.
 One question and one reply, so there is exactly one of these per scope,
 before the finish that ends it. A payload leads with one byte saying
 which (`0` found, `1` not_found, `2` forbidden, `3` error) and the rest
-is that variant's own JSON: one `Item`, as a list reports it; nothing
+is that variant's own JSON: one `Agent`, as a list reports it; nothing
 for the bare answers; the error for the last.
 
 `not_found` is an ANSWER: the civilization looked, and no agent of the
@@ -49,6 +49,8 @@ and the payload, never this."""
 
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 
+_AGENT: TypeAdapter[Agent] = TypeAdapter(Agent)
+
 FOUND = 0
 NOT_FOUND = 1
 FORBIDDEN = 2
@@ -58,7 +60,7 @@ ERROR = 3
 def encode(frame: Frame) -> bytes:
     """A tag, then the variant's own JSON, if it has any."""
     if isinstance(frame, Found):
-        return tagged(FOUND, json(frame.found, ITEM))
+        return tagged(FOUND, json(frame.found, _AGENT))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     return tagged(NOT_FOUND if frame == "not_found" else FORBIDDEN)
@@ -69,7 +71,7 @@ def decode(data: bytes) -> Frame:
     parsed as what the tag promised."""
     tag, rest = split_tag(data)
     if tag == FOUND:
-        return Found(found=parse(ITEM, rest))
+        return Found(found=parse(_AGENT, rest))
     if tag == NOT_FOUND:
         return "not_found"
     if tag == FORBIDDEN:

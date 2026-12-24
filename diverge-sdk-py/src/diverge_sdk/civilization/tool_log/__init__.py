@@ -1,7 +1,7 @@
 """A tool's log: every exchange the civilization routed into the tool, kept.
 
 The civilization routes every MCP call and resource read a tool is asked (by
-an agent's container, or by a client over a connect) and keeps each as
+an agent, from its container or over a connect run as it) and keeps each as
 it routes it: the ask, with who asked, then its answer, which names the
 ask by its index. It keeps the run's life as `lifecycle` states it, in
 the same items an agent's log does, every notification the tool sent,
@@ -11,8 +11,8 @@ the tool.
 
 Lists (`tools/list` and `resources/list`) are neither kept nor counted
 in flight. `ItemWrapper` is one entry, `Item` what it holds, and
-`ItemType` the kinds by name. It is read by `logs`, the subject a tool:
-one of this civilization's, or another civilization's that an agent lists."""
+`ItemType` the kinds by name. It is read by `logs`, the subject a
+tool."""
 
 from .call import *  # noqa: F403
 from .call_error import *  # noqa: F403

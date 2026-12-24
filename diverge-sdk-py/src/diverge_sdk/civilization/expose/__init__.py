@@ -10,8 +10,7 @@ answer. The rules:
 
 1. **An exposure lasts as long as its tool is there to expose**, its
    container running or not: while an agent has the tool, declared or
-   listed, or a connect is open on it. Another civilization's tool exposes
-   nothing here.
+   listed.
 2. **The provider** is the one the entry names, and no other. Of an
    entry that names none it is picked once: the tool's own, where it has
    one that is connected and offers `expose`; else one at random among

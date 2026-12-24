@@ -16,9 +16,7 @@ all four:
    the provider's capabilities and says `unsupported` of a count they do
    not hold out. One whose capabilities hold the count out and which
    answers that it does not is an `error`, never `unsupported`.
-5. **Another civilization's tool has no container here.** A tool an agent
-   lists from another civilization runs there, and naming one is `not_found`.
-6. **The `usage` action** of the thing's kind of grant allows both
+5. **The `usage` action** of the thing's kind of grant allows both
    questions."""
 
 from diverge_sdk.shared.containers.usage.response.usage import Usage as Usage

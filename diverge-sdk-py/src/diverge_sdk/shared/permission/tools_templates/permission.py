@@ -41,10 +41,7 @@ class AttachVariant(Strict):
        taken and the agent. Two grants, one reaching the template and
        another the agent, allow nothing together.
     2. **It is the whole of what such an edit takes.** No `edit` over the
-       agent is asked beside it, and no other grant over the template.
-    3. **Another civilization's tool has no template here.** It is reached
-       where `within` is `"any"` or lists its template's id, never by a
-       tag."""
+       agent is asked beside it, and no other grant over the template."""
 
     actions: list[Attach]
     """`attach`, `detach`, or both."""

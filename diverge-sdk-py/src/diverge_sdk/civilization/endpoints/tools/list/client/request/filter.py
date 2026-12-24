@@ -39,7 +39,7 @@ class Filter(Model):
     """Of any one of these templates, by id."""
     owners: list[Owner] = Field(default_factory=list[Owner], exclude_if=is_empty)
     """Owned by any one of these: an agent, by name or once and for all;
-    nobody in particular; or another civilization; see `reference.Owner`.
+    or nobody in particular; see `reference.Owner`.
     Absent when empty, and then any owner."""
     creators: list[Creator] = Field(default_factory=list[Creator], exclude_if=is_empty)
     """Made by any one of these, directly: see `civilization.creator.Creator`.

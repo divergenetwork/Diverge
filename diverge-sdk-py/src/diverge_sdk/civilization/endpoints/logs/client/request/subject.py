@@ -50,9 +50,8 @@ class AgentByTemplateIndex(AgentTemplateIndex, _AgentTag):
 
 
 class Tool(reference_tool.Tool, _ToolTag):
-    """A tool's log: see `civilization.tool_log`. Another civilization's tool, which
-    an agent here lists, has one too: every call and read this civilization
-    routed into it. `{"type":"tool","template":...,"owner":...}`."""
+    """A tool's log: see `civilization.tool_log`.
+    `{"type":"tool","template":...,"owner":...}`."""
 
 
 class Account(Reference, _AccountTag):

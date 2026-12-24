@@ -189,8 +189,7 @@ def _compartment_of(registered: Request, scope: Scope) -> Compartment:
             return compartment.Instance(
                 instance=container.AgentVariant(agent=AgentTemplateIndex(template=template, index=registered.index))
             )
-        # Nobody's in particular has no compartment of its own, and
-        # another civilization's tool registers with that civilization.
+        # Nobody's in particular has no compartment of its own.
         if not isinstance(registered.owner, KeyOwnerAgent):
             raise RoleNameError("no_instance")
         agent = registered.owner.agent

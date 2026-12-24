@@ -44,8 +44,7 @@ class Only(Strict):
     agent_tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Every agent that carries any of these tags."""
     tools: list[Tool] = Field(default_factory=list[Tool], exclude_if=is_empty)
-    """Tools, each by its template and its owner. Another civilization's tool
-    is asked nothing, and one named here is not addressed."""
+    """Tools, each by its template and its owner."""
     tool_tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Every tool that carries any of these tags."""
 

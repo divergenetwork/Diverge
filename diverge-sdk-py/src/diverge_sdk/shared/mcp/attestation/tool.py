@@ -21,17 +21,9 @@ class Tool(Model):
     `{"kind":"tool","image":...,"template":...,"owner":...}`.
 
     A tool is its template and its owner, and the image its container
-    was made from. The rules:
-
-    1. **A tool this civilization runs**: the image and the template are the
-       run request's, and the owner the agent the tool is for, or nobody
-       in particular: see `civilization.key.Owner`.
-    2. **A tool another civilization runs**, which an agent here lists: the
-       owner is that civilization, as the agent's record names it, and the
-       image and the template are what that civilization told in the
-       `Connected` answer that opened the `tools.connect`, once, as the
-       scope opened: this civilization's stamp, not that civilization's, which is
-       replaced."""
+    was made from: the image and the template are the run request's, and
+    the owner the agent the tool is for, or nobody in particular: see
+    `civilization.key.Owner`."""
 
     kind: Literal["tool"] = "tool"
     image: Image

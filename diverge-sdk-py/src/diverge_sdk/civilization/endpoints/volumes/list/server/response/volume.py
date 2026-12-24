@@ -57,9 +57,7 @@ class Volume(Model):
     empty."""
     tools: list[key_tool.Tool] = Field(default_factory=list[key_tool.Tool], exclude_if=is_empty)
     """The tools that name it in their mounts, the same way (a tool names
-    what its template names): see `key.Tool`. A tool another civilization runs
-    mounts nothing of this civilization's, and is never among them. Absent when
-    empty."""
+    what its template names): see `key.Tool`. Absent when empty."""
     tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """The tags on it, as `tag` put them: the civilization's, not the provider's.
     Absent when empty."""

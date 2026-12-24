@@ -1,18 +1,14 @@
 """Events: the graph of who sent to whom through the civilization.
 
 An EVENT is one edge of that graph: a sender and a receiver - who
-sent, and who received. The civilization records an occurrence at four
+sent, and who received. The civilization records an occurrence at three
 seams: a message enqueued to an agent, an MCP tool call into a
-tool, an MCP resource read into a tool, and a message a tool of
-this civilization's sent over a connect an account holds to it, for the
-agent the connect is for. The event does
+tool, and an MCP resource read into a tool. The event does
 not say which seam it passed: the receiver's kind implies it, a
-message for an agent, a call or a read for a tool, and a message
-for an agent of its own for an account. Either end is a
+message for an agent, a call or a read for a tool. Either end is a
 `Party` - an account over an endpoint, an agent or a tool -
 named by what never changes and never
-by its name; a tool another civilization runs, which an agent lists, is
-a party as a tool of this civilization's is, its owner that civilization. The graph
+by its name. The graph
 says that the exchange happened
 and how often, never what it carried: no message body, no
 arguments, no result, and no time.

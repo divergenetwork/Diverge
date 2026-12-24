@@ -43,16 +43,6 @@ Kind = Literal[
     "accounts_edit",
     "accounts_tag",
     "accounts_untag",
-    "accounts_agents_list",
-    "accounts_agents_get",
-    "accounts_agents_create",
-    "accounts_agents_renew",
-    "accounts_agents_delete",
-    "accounts_agents_tag",
-    "accounts_agents_untag",
-    "accounts_agents_attach",
-    "accounts_agents_detach",
-    "agents_delete_external",
     "roles_create",
     "roles_get",
     "roles_list",
@@ -78,7 +68,6 @@ Kind = Literal[
     "volumes_filetree",
     "postgres_get",
     "postgres_list",
-    "tools_connect",
     "civilizations_get",
     "civilizations_list",
     "tools_list",
@@ -173,16 +162,6 @@ Kind = Literal[
 - `accounts_edit`: Tag `49`. Change an account.
 - `accounts_tag`: Tag `50`. Put tags on an account.
 - `accounts_untag`: Tag `51`. Take tags off an account.
-- `accounts_agents_list`: Tag `185`. List the agents accounts hold, narrowed, and keep the list.
-- `accounts_agents_get`: Tag `186`. Get one agent an account holds.
-- `accounts_agents_create`: Tag `187`. Hold an agent for an account, or renew it.
-- `accounts_agents_renew`: Tag `188`. Renew an agent an account holds.
-- `accounts_agents_delete`: Tag `189`. Delete an agent an account holds.
-- `accounts_agents_tag`: Tag `190`. Put tags on an agent an account holds.
-- `accounts_agents_untag`: Tag `191`. Take tags off an agent an account holds.
-- `accounts_agents_attach`: Tag `192`. Attach a tool to an agent an account holds.
-- `accounts_agents_detach`: Tag `193`. Detach a tool from an agent an account holds.
-- `agents_delete_external`: Tag `194`. Delete a record of an agent held on another civilization.
 - `roles_create`: Tag `52`. Create a role.
 - `roles_get`: Tag `53`. Get one role.
 - `roles_list`: Tag `54`. List the roles, narrowed, and keep the list.
@@ -208,7 +187,6 @@ Kind = Literal[
 - `volumes_filetree`: Tag `78`. See a volume's tree, once.
 - `postgres_get`: Tag `79`. Read which database the civilization serves.
 - `postgres_list`: Tag `80`. List the container connections open through the database.
-- `tools_connect`: Tag `81`. Connect to a tool, as a client or as another civilization.
 - `civilizations_get`: Tag `83`. Get one civilization.
 - `civilizations_list`: Tag `84`. List the remote civilizations, narrowed.
 - `tools_list`: Tag `89`. List the civilization's tools, narrowed.
@@ -318,16 +296,6 @@ _TABLE: tuple[_Row, ...] = (
     _Row(49, "accounts_edit", "accounts/edit", "accounts edit", "diverge_sdk.civilization.endpoints.accounts.edit"),
     _Row(50, "accounts_tag", "accounts/tag", "accounts tag", "diverge_sdk.civilization.endpoints.accounts.tag"),
     _Row(51, "accounts_untag", "accounts/untag", "accounts untag", "diverge_sdk.civilization.endpoints.accounts.untag"),
-    _Row(185, "accounts_agents_list", "accounts/agents/list", "accounts agents list", "diverge_sdk.civilization.endpoints.accounts.agents.list"),
-    _Row(186, "accounts_agents_get", "accounts/agents/get", "accounts agents get", "diverge_sdk.civilization.endpoints.accounts.agents.get"),
-    _Row(187, "accounts_agents_create", "accounts/agents/create", "accounts agents create", "diverge_sdk.civilization.endpoints.accounts.agents.create"),
-    _Row(188, "accounts_agents_renew", "accounts/agents/renew", "accounts agents renew", "diverge_sdk.civilization.endpoints.accounts.agents.renew"),
-    _Row(189, "accounts_agents_delete", "accounts/agents/delete", "accounts agents delete", "diverge_sdk.civilization.endpoints.accounts.agents.delete"),
-    _Row(190, "accounts_agents_tag", "accounts/agents/tag", "accounts agents tag", "diverge_sdk.civilization.endpoints.accounts.agents.tag"),
-    _Row(191, "accounts_agents_untag", "accounts/agents/untag", "accounts agents untag", "diverge_sdk.civilization.endpoints.accounts.agents.untag"),
-    _Row(192, "accounts_agents_attach", "accounts/agents/attach", "accounts agents attach", "diverge_sdk.civilization.endpoints.accounts.agents.attach"),
-    _Row(193, "accounts_agents_detach", "accounts/agents/detach", "accounts agents detach", "diverge_sdk.civilization.endpoints.accounts.agents.detach"),
-    _Row(194, "agents_delete_external", "agents/delete_external", "agents delete_external", "diverge_sdk.civilization.endpoints.agents.delete_external"),
     _Row(52, "roles_create", "roles/create", "roles create", "diverge_sdk.civilization.endpoints.roles.create"),
     _Row(53, "roles_get", "roles/get", "roles get", "diverge_sdk.civilization.endpoints.roles.get"),
     _Row(54, "roles_list", "roles/list", "roles list", "diverge_sdk.civilization.endpoints.roles.list"),
@@ -353,7 +321,6 @@ _TABLE: tuple[_Row, ...] = (
     _Row(78, "volumes_filetree", "volumes/filetree", "volumes filetree", "diverge_sdk.civilization.endpoints.volumes.filetree"),
     _Row(79, "postgres_get", "postgres/get", "postgres get", "diverge_sdk.civilization.endpoints.postgres.get"),
     _Row(80, "postgres_list", "postgres/list", "postgres list", "diverge_sdk.civilization.endpoints.postgres.list"),
-    _Row(81, "tools_connect", "tools/connect", "tools connect", "diverge_sdk.civilization.endpoints.tools.connect"),
     _Row(83, "civilizations_get", "civilizations/get", "civilizations get", "diverge_sdk.civilization.endpoints.civilizations.get"),
     _Row(84, "civilizations_list", "civilizations/list", "civilizations list", "diverge_sdk.civilization.endpoints.civilizations.list"),
     _Row(89, "tools_list", "tools/list", "tools list", "diverge_sdk.civilization.endpoints.tools.list"),

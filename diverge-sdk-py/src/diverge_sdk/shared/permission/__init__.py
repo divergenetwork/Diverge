@@ -40,12 +40,12 @@ declares the tool's template at its registration, or its record
 lists it. Over agents (`agents.Within`) the word is the agents
 that have the tool that asks, and nothing where an agent asks.
 Over tools (`tools.Within`) it is the tools the agent that asks
-has, another civilization's among them, and nothing where a tool asks.
+has, and nothing where a tool asks.
 Over the two template kinds it is the templates of those same
 records: over agent templates (`agents_templates.Within`) the
 template of every agent that has the tool that asks; over tool
 templates (`tools_templates.Within`) the template of every tool
-of this civilization the agent that asks has. Over agents and over tools
+the agent that asks has. Over agents and over tools
 there is the word `"self"`, the one record the container that
 holds the grant is of. Over agents alone there is one word
 besides, `"never_active"`, the agents that have never run.

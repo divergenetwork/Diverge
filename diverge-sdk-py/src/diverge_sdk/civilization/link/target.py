@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from diverge_sdk.civilization.reference.remote import Remote
 from diverge_sdk.shared.identity import Identity
 
 from .tab import Tab
@@ -15,7 +14,6 @@ __all__ = [
     "Account",
     "AgentVariant",
     "Tool",
-    "RemoteTool",
 ]
 
 
@@ -79,27 +77,7 @@ class Tool:
         return True
 
 
-@dataclass(frozen=True)
-class RemoteTool:
-    """Another civilization's tool, which an agent of the civilization the link is
-    read against lists."""
-
-    template: str
-    """The tool template, by id."""
-    remote: Remote
-    """Where the tool is: the civilization, by the ID of the record the civilization
-    the link is read against keeps of it, and the way beyond it."""
-
-    def family(self) -> str:
-        """The family's word, as a link writes it."""
-        return "remote-tools"
-
-    def has(self, tab: Tab) -> bool:
-        """Whether a thing of this kind has the tab: rule 4."""
-        return tab == "logs"
-
-
-Target = Account | AgentVariant | Tool | RemoteTool
+Target = Account | AgentVariant | Tool
 """The thing a link is to, named once and for all: rule 3 of `link`.
 Each variant has the Rust's `family()` and `has(tab)`: whether a thing of
 this kind has the tab. Whether this one does is found when the link is

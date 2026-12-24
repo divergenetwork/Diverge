@@ -30,8 +30,7 @@ Container = Annotated[AgentVariant | ToolVariant, Field(union_mode="left_to_righ
 once and for all (by template and index) since a name may be absent and
 the civilization answers the form that always names; or a tool, by the
 template it was made from and whose it is, the owner in its
-once-and-for-all form, see `reference.Tool`. Another civilization's tool holds
-no connection here, so the owner is never one. On the wire one object
+once-and-for-all form, see `reference.Tool`. On the wire one object
 with one member, named for the family:
 `{"agent":{"template":...,"index":...}}` or
 `{"tool":{"template":...,"owner":...}}`.

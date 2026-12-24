@@ -1,10 +1,7 @@
 """The server side of a message: what the civilization sends (`response`).
 The civilization answers once, when the message's fate is known, or, watched,
 with what the agent's log takes of it; it opens no channels of its own,
-and answers nothing on the client's cancel channel. The same answers,
-frame for frame, are what a civilization that holds a connect for an agent
-answers a message a tool sends it over that connect: see
-`civilization.endpoints.tools.connect`."""
+and answers nothing on the client's cancel channel."""
 
 from typing import TYPE_CHECKING
 

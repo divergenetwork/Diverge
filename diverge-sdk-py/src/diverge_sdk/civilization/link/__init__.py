@@ -20,12 +20,10 @@ pressing it opens that tab of that thing. The rules:
    | `diverge://agents/<template>/<index>/<tab>` | an agent |
    | `diverge://tools/<template>/<tab>` | a tool that is nobody's in particular, its image's scope `template` |
    | `diverge://tools/<template>/<agent template>/<agent index>/<tab>` | a tool whose image's scope is `instance`, by the agent it is for |
-   | `diverge://remote-tools/<template>/<way>/<tab>` | another civilization's tool, nobody's in particular there: `<way>` is the civilization, by the ID of this civilization's record of it, and after it each civilization the connect is relayed along, each led by a `.` |
 4. **The tab is one of four**, a `Tab`: `logs`, `filesystem`, `console`,
    `frontend`. An account has `logs` alone; an agent `logs`,
-   `filesystem` and `console`; a tool all four; another civilization's tool
-   `logs` alone, its container being that civilization's. A link to a tab its
-   kind has not is no link.
+   `filesystem` and `console`; a tool all four. A link to a tab its kind
+   has not is no link.
 5. **A part is written percent-encoded.** Every byte of its UTF-8 but
    the unreserved ones (letters, digits, `-`, `.`, `_`, `~`) is `%` and
    two hexadecimal digits, upper case. An index is in decimal, with no

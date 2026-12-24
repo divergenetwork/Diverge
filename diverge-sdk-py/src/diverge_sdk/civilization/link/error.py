@@ -6,21 +6,20 @@ from typing import Literal
 
 __all__ = ["LinkError", "LinkErrorKind"]
 
-LinkErrorKind = Literal["scheme", "family", "parts", "part", "index", "civilization", "tab", "no_such_tab"]
+LinkErrorKind = Literal["scheme", "family", "parts", "part", "index", "tab", "no_such_tab"]
 """Which rule of `link` a string does not keep."""
 
 
 class LinkError(ValueError):
     """Why a string is no `Link`, by the rule of `link` it does not
     keep: `scheme` (rule 1), `family` and `parts` (rule 3), `part` and
-    `index` (rule 5), `civilization` (a civilization's ID that is not one), `tab` and
-    `no_such_tab` (rule 4)."""
+    `index` (rule 5), `tab` and `no_such_tab` (rule 4)."""
 
     kind: LinkErrorKind
     """Which."""
     value: str | None
-    """What was refused: the family, the part, the index, the civilization or
-    the tab; for `no_such_tab`, the family. `None` for `scheme`."""
+    """What was refused: the family, the part, the index or the tab;
+    for `no_such_tab`, the family. `None` for `scheme`."""
     tab: str | None
     """For `no_such_tab`, the tab."""
 
@@ -31,7 +30,6 @@ class LinkError(ValueError):
             "parts": f"a link to `{value}` does not have these parts",
             "part": f"`{value}` is not a part of a link as one is written",
             "index": f"`{value}` is not an index",
-            "civilization": f"`{value}` is not a civilization's ID",
             "tab": f"`{value}` is no tab",
             "no_such_tab": f"nothing of `{value}` has a `{tab}` tab",
         }

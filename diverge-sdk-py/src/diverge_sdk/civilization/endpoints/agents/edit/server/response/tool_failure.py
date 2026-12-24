@@ -26,7 +26,7 @@ wire, a bare word or `{"error":...}`.
 
 - `active`: The entry was to be taken, and the agent has a tool call or a resource read into that tool unanswered: its own program's, or one made as it on a connect. The tool is the agent's still.
 - `forbidden`: No grant the caller holds allows the change over this template and this agent together.
-- `not_found`: The entry was to be added, and its key is no tool template the civilization has; or, for another civilization's tool, the civilization named is no record of this one's.
+- `not_found`: The entry was to be added, and its key is no tool template the civilization has.
 - `{"error":...}`: see `ToolRefusalError`."""
 
 TOOL_REFUSAL: TypeAdapter[ToolRefusal] = TypeAdapter(ToolRefusal)

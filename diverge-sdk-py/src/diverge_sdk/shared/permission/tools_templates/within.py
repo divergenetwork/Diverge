@@ -34,14 +34,12 @@ grant. The rules:
    The tools an agent has are those `tools.Within` states: those whose
    templates its latest registration declared, and those its record
    lists.
-2. **This civilization's tools only.** A tool another civilization runs has no
-   template here, and the word reaches none for it.
-3. **Held by a tool's container**, it reaches nothing: agents have
+2. **Held by a tool's container**, it reaches nothing: agents have
    tools, and no tool has one. The agent templates have the same word
    the other way: see `agents_templates.Within`.
-4. **Every action, and tagging.** It is a reach as any is: of an `Over`
+3. **Every action, and tagging.** It is a reach as any is: of an `Over`
    grant, of an `Attach` grant and of a tagging grant alike.
-5. **No template of its own.** A container's own template is not
+4. **No template of its own.** A container's own template is not
    reached by the word, and there is no `self` over templates.
 
 # `{"ids":[...]}` is exactly the templates listed

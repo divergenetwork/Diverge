@@ -39,9 +39,7 @@ The rules:
    stop an answer its client streams defines a request of its own for
    it, which is an ordinary channel request: it needs room, it is read
    by whoever serves the scope's asks, and none of these rules is about
-   it. A connect's `MessageCancel`
-   (`civilization.endpoints.tools.connect.server.channel_request.MessageCancel`)
-   is the one there is.
+   it.
 """
 
 from __future__ import annotations

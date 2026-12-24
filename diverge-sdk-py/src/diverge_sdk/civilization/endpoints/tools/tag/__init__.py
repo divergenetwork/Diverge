@@ -6,8 +6,7 @@ answers that the tags are on it, that none is the one named, forbidden,
 or that it failed, and the scope finishes. A tag held already is held
 still, and is not a failure. A tag is a string of the caller's choosing,
 compared and not read, as a name is; what one holds is a set of them,
-which its list item reports. A tool another civilization runs carries no
-tags: naming one is `not_found`.
+which its list item reports.
 
 Split by who SENDS, as everywhere else: the question is in `client`, the
 answer in `server`."""

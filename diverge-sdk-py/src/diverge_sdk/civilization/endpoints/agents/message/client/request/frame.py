@@ -7,13 +7,13 @@ from typing import Annotated, Literal
 from pydantic import Field, TypeAdapter
 
 from diverge_sdk._model import Model, is_none
+from diverge_sdk.civilization import reference
 from diverge_sdk.shared.containers._content import ContentBlocks
 from diverge_sdk.shared.containers.structured_decisions.question import Question
 from diverge_sdk.shared.relay import Relay
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
 
-from .account import Account, Recipient
 from .message import Chat, Message, StructuredDecisions
 
 __all__ = ["Frame", "FRAME", "ChatFrame", "StructuredDecisionsFrame", "of", "TAG", "encode", "decode"]
@@ -24,18 +24,10 @@ class ChatFrame(Model):
     then the message's `type` and members, flattened, then the frame's
     own."""
 
-    agent: Recipient
-    """The agent: one of this civilization's, by its name, as its create gave
-    it, or by its template and its index, which name it once and for
-    all. With `account`, an agent that account holds here, by its four
-    members, as the caller attestation names it. See `Recipient`."""
-    account: Account | None = Field(default=None, exclude_if=is_none)
-    """The account whose agent `agent` is: another civilization's agent, which
-    that civilization holds a connect to the asking tool for, named as the
-    caller attestation names that client, its identity: see `Account`.
-    Only a tool's own container names one: see "An agent of another civilization's" in
-    `civilization.endpoints.agents.message`. Absent, the agent is this
-    civilization's."""
+    agent: reference.Agent
+    """The agent: one of this civilization's, by its name, as its create
+    gave it, or by its template and its index, which name it once and
+    for all. See `reference.Agent`."""
     type: Literal["chat"] = "chat"
     content: ContentBlocks
     """The message's content, in order."""
@@ -57,11 +49,8 @@ class StructuredDecisionsFrame(Model):
     agent, then the message's `type` and members, flattened, then the
     frame's own."""
 
-    agent: Recipient
-    """The agent: see `Recipient`, and `ChatFrame.agent` for what
-    `account` makes of it."""
-    account: Account | None = Field(default=None, exclude_if=is_none)
-    """The account whose agent `agent` is: see `ChatFrame.account`."""
+    agent: reference.Agent
+    """The agent: see `ChatFrame.agent`."""
     type: Literal["structured_decisions"] = "structured_decisions"
     content: ContentBlocks
     """The prompt's content, in order."""
@@ -94,20 +83,17 @@ FRAME: TypeAdapter[ChatFrame | StructuredDecisionsFrame] = TypeAdapter(Frame)
 
 
 def of(
-    agent: Recipient,
+    agent: reference.Agent,
     message: Message,
     watch: bool | None = None,
     relay: Relay | None = None,
-    account: Account | None = None,
 ) -> ChatFrame | StructuredDecisionsFrame:
     """The frame that asks `agent` `message`: the Rust's struct, built
-    from its members. With `account`, `agent` is an agent of that
-    account's: see `ChatFrame.account`."""
+    from its members."""
     if isinstance(message, Chat):
-        return ChatFrame(agent=agent, account=account, content=message.content, watch=watch, relay=relay)
+        return ChatFrame(agent=agent, content=message.content, watch=watch, relay=relay)
     return StructuredDecisionsFrame(
         agent=agent,
-        account=account,
         content=message.content,
         questions=message.questions,
         watch=watch,

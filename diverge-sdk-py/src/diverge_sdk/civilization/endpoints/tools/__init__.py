@@ -27,7 +27,7 @@ No request makes a tool, changes one or deletes one. The rules:
    of the templates it declared then. What an agent lists is left as it
    is by a registration, and what it declares by an edit.
 4. **A tool exists while anything has it**: an agent that declares it,
-   an agent that lists it, or a `connect` open on it. When none does it
+   or an agent that lists it. When none does it
    is deleted at once, an `instance` tool with its `instance`
    compartment of the database. A template is never deleted this way:
    see `templates.delete`.
@@ -36,48 +36,9 @@ No request makes a tool, changes one or deletes one. The rules:
    is refused while a call or a read such a tool was asked is
    unanswered.
 
-# Another civilization's tool
-
-An agent's record may list a tool another civilization runs: the template, by
-id, and where, a `civilization.reference.Remote`. This civilization runs nothing for
-it: for each agent that lists it, it opens that civilization's `connect` on
-the tool, a connect of that agent's own, and serves the agent over it.
-The rules:
-
-1. **Nobody's in particular there.** Only a tool whose image's `scope`
-   is `template` is another civilization's to list: one that is one agent's
-   own runs on that agent's civilization.
-2. **Listing connects.** The agent's connect is opened as the tool is
-   listed, whether or not the agent runs: a tool that cannot be reached,
-   is not there, or is not allowed is not listed, and the edit says why.
-3. **Open while it is listed.** The agent's connect stays open for as
-   long as the agent lists the tool, whether or not the agent runs, and
-   is opened again when it is lost. An open connect keeps no lazy tool
-   running.
-3a. **Held as a tool here is.** The tool is held through the connect
-   exactly while the agent would hold a tool of this civilization's (being
-   started, with a request on its way, or active) by a hold this civilization
-   asks for on the connect and lets go when that is over: see
-   `connect`. Whether the tool is lazy or eager is the other civilization's
-   to know: this one holds either the same way, and is not told which.
-3b. **Held, or the agent does not start.** An agent's start, and a
-   message for an agent that is up, wait for that hold to be answered,
-   as they wait for a tool of this civilization's to be deployed: a tool the
-   other civilization cannot start fails them.
-4. **It may ask the agent something.** Over the connect held for an
-   agent, the tool may put that agent an `agents.message`, and watch
-   it, at any time it runs, whether or not the agent does, since the
-   connect is open all the while. Listing the tool is what allows it.
-
-It is a tool here for as long as an agent lists it, its owner the other
-civilization: `get` and `list` answer it, and `logs` reads what was routed
-into it. Its container is the other civilization's, so no request here
-reaches its files, its commands, its terminal, its frontend, its API or
-its usage, it carries no tags, and no mode is said of it.
-
 # The run
 
-A tool of this civilization has at most one run: a lazy tool's container,
+A tool has at most one run: a lazy tool's container,
 while something holds it, and an eager tool's, while the civilization keeps it
 up, as its image's `mode` says. Every tool an agent has is deployed when
 the agent's container starts, one that cannot be failing the agent's
@@ -96,7 +57,7 @@ agent's list under the name the tool's own server gives itself: see
 report it; `list` lists them, narrowed, each with the agents that have
 it and the one run from it, if its container is up; `tag` and `untag`
 change one tool's tags, which are the tool's and not in the template's
-hash. `connect` serves one to a client or to another civilization, over MCP.
+hash.
 
 Six reach a running tool's container: `filetree` watches it whole;
 `download` sends the client a file or a directory out of it, `upload`
@@ -118,7 +79,6 @@ from diverge_sdk._lazy import submodules
 if TYPE_CHECKING:
     from . import (
         api as api,
-        connect as connect,
         disk_usage as disk_usage,
         download as download,
         exec as exec,
@@ -136,4 +96,4 @@ if TYPE_CHECKING:
     )
 
 if not TYPE_CHECKING:
-    __getattr__, __dir__ = submodules(__name__, ('api', 'connect', 'disk_usage', 'download', 'exec', 'filetree', 'frontend', 'get', 'list', 'memory_usage', 'tag', 'templates', 'terminal', 'transfer', 'untag', 'upload', ))
+    __getattr__, __dir__ = submodules(__name__, ('api', 'disk_usage', 'download', 'exec', 'filetree', 'frontend', 'get', 'list', 'memory_usage', 'tag', 'templates', 'terminal', 'transfer', 'untag', 'upload', ))

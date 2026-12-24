@@ -10,7 +10,6 @@ from diverge_sdk._model import Model, is_none
 from diverge_sdk.shared.containers.request.image import Image
 from diverge_sdk.shared.identity import Identity
 
-from .account_agent import AccountAgent
 from .tool import Tool
 
 __all__ = ["Caller", "CALLER", "AgentVariant", "Client", "ToolVariant", "Public"]
@@ -34,12 +33,9 @@ class AgentVariant(Model):
 
 
 class Client(Model):
-    """A client of this civilization's, calling over a connect, a frontend
-    request or an API request:
-    `{"kind":"client","identity":{"issuer":...,"subject":...},"scope":...}`,
-    with
-    `"agent":{"civilization_issuer":...,"civilization_subject":...,"template":...,"index":...}`
-    beside them over a connect."""
+    """A client of this civilization's, calling by a frontend request or
+    an API request:
+    `{"kind":"client","identity":{"issuer":...,"subject":...},"scope":...}`."""
 
     kind: Literal["client"] = "client"
     identity: Identity
@@ -47,14 +43,8 @@ class Client(Model):
     established, as every `Creator::Client` names the same client."""
     scope: str
     """The scope the call came on: a random version 4 UUID, lowercase
-    and hyphenated, which the civilization minted for that one connect,
-    frontend or API scope. Every call on one scope carries the same."""
-    agent: AccountAgent | None = Field(default=None, exclude_if=is_none)
-    """The agent the connect is for: one the account holds, with the
-    tool attached (rule 4), and the same on every call of the scope.
-    Present on every call over a connect, absent on a frontend request
-    and on an API request. With `identity` it is what a tool names that
-    agent by to message it: see `civilization.endpoints.agents.message`."""
+    and hyphenated, which the civilization minted for that one frontend
+    or API scope. Every call on one scope carries the same."""
 
 
 class ToolVariant(Model):
@@ -65,8 +55,7 @@ class ToolVariant(Model):
     kind: Literal["tool"] = "tool"
     tool: Tool
     """The tool calling, as the civilization attests a tool: its image, its
-    template and whose it is. A tool another civilization runs never calls
-    here, so its owner is never that. See `Tool`."""
+    template and whose it is. See `Tool`."""
     scope: str
     """The scope the call came on, as a client's is: a random version 4
     UUID the civilization minted for that one frontend or API scope."""
@@ -100,12 +89,9 @@ kinds, one for each kind of requester a civilization has. The rules:
    connection) so a tool knows one agent by one caller. It carries no
    scope.
 2. **A client.** An account of that civilization's, or one of its
-   administrators, reaching the tool over a connect, a frontend request
-   or an API request: `kind` `client`, the identity the civilization
-   established at the handshake and the scope's id; and, over a
-   connect, the agent the connect is for: one the account holds on that
-   civilization with the tool attached, see `AccountAgent`. Nothing more: not
-   that agent's image, and not its name.
+   administrators, reaching the tool by a frontend request or an API
+   request: `kind` `client`, the identity the civilization established
+   at the handshake and the scope's id. Nothing more.
 3. **A tool.** A tool container of that civilization's reaching the tool over
    its own civilization connection, by a frontend request or an API request:
    `kind` `tool`, the tool as the civilization attests one, and the scope's
@@ -116,13 +102,10 @@ kinds, one for each kind of requester a civilization has. The rules:
    no grant for it. It comes by a frontend request or an API request
    only, never by an MCP call.
 4. **Nothing a caller says of itself is trusted.** Every member is the
-   civilization's own word, set in place of whatever the caller sent. A
-   client's `agent` is a record the civilization holds for that account: the
-   civilization vouches that the account holds it, with the tool attached,
-   and for nothing the account said of it.
+   civilization's own word, set in place of whatever the caller sent.
 5. **A scope is one scope's.** A client's `scope` is minted for the
-   one connect, frontend or API scope the call came on, and a tool's
-   for the one frontend or API scope, so two scopes of one caller are two callers to a tool, and two MCP
+   one frontend or API scope the call came on, and so is a tool's, so
+   two scopes of one caller are two callers to a tool, and two MCP
    sessions. An agent has none, and one session with each tool."""
 
 CALLER: TypeAdapter[AgentVariant | Client | ToolVariant | Public] = TypeAdapter(Caller)

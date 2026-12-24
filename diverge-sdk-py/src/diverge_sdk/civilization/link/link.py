@@ -4,14 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from diverge_sdk.civilization.endpoints.civilizations.id import CivilizationIdError, parse as parse_civilization_id
-from diverge_sdk.civilization.reference.remote import Remote
 from diverge_sdk.shared.identity import Identity
 
 from .error import LinkError
 from .part import index, read, write
 from .tab import Tab, named
-from .target import Account, Agent, AgentVariant, RemoteTool, Target, Tool
+from .target import Account, Agent, AgentVariant, Target, Tool
 
 __all__ = ["Link", "PREFIX"]
 
@@ -41,13 +39,10 @@ class Link:
             named_parts = [write(target.identity.issuer), write(target.identity.subject)]
         elif isinstance(target, AgentVariant):
             named_parts = [write(target.agent.template), str(target.agent.index)]
-        elif isinstance(target, Tool):
+        else:
             named_parts = [write(target.template)]
             if target.agent is not None:
                 named_parts += [write(target.agent.template), str(target.agent.index)]
-        else:
-            remote = target.remote
-            named_parts = [write(target.template), ".".join([remote.civilization, *remote.route])]
         return PREFIX + "/".join([target.family(), *named_parts, self.tab])
 
     @staticmethod
@@ -78,20 +73,6 @@ class Link:
             else:
                 raise LinkError("parts", family)
             target = Tool(template=read(parts_named[0]), agent=agent)
-        elif family == "remote-tools":
-            if len(parts_named) != 2:
-                raise LinkError("parts", family)
-            way = parts_named[1]
-            hops = way.split(".")
-            try:
-                for hop in hops:
-                    parse_civilization_id(hop)
-            except CivilizationIdError:
-                raise LinkError("civilization", way) from None
-            target = RemoteTool(
-                template=read(parts_named[0]),
-                remote=Remote(civilization=hops[0], route=hops[1:]),
-            )
         else:
             raise LinkError("family", family)
         tab = named(tab_word)

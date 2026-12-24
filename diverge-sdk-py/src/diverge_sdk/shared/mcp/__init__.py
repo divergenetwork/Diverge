@@ -22,9 +22,7 @@ gives itself (see `prefix`). So the caller says who is which, under one
 key, `KEY` (`diverge.network`), whose value is one object tagged `kind`:
 the `attestation.Caller` on a request and the `attestation.Tool` on an
 answer (`kind` `tool`, with the tool's image, its template and whose it
-is; those of a tool another civilization runs as the civilization that runs it told
-on the connect), set by `attest`, and the one that says so is the
-civilization. The
+is), set by `attest`, and the one that says so is the civilization. The
 civilization replaces a value set under the key and leaves every other key as
 it was sent. The side that receives it reads it back through
 `attestation`.

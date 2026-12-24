@@ -3,17 +3,17 @@
 from __future__ import annotations
 
 from diverge_sdk._model import Model
+from diverge_sdk.civilization import reference
 from diverge_sdk.shared.relay import Relay
 from diverge_sdk.wire.decode import DecodeError, parse
 
-from .account import Account, Recipient
 from .frame import TAG
 
 __all__ = ["Addressee"]
 
 
 class Addressee(Model):
-    """The three members of a message request that say whom it is for
+    """The two members of a message request that say whom it is for
     and where it is served, read off the request's payload with
     everything else in it skipped. What a civilization reads as a request
     arrives, to give the message its place in the order it came in (see
@@ -26,10 +26,8 @@ class Addressee(Model):
     2. **Nothing else is kept.** The message, its content and `watch`
        are passed over, not parsed."""
 
-    agent: Recipient
+    agent: reference.Agent
     """The agent, as the request names it."""
-    account: Account | None = None
-    """The account that holds the agent, when the request names one."""
     relay: Relay | None = None
     """The civilizations the request is relayed along, when it names any."""
 
