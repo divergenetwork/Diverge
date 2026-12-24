@@ -87,8 +87,8 @@ are read at list time.
   `last_active` (record), `tools` (keys of the attached tools, joined),
   `tags`; live: `active` (`Live.agents`, the run's loop), `logs_index`
   (the log's length on disk).
-- **`Tool`** — `name`, `origin` (created from a template, connected
-  to another civilization's tool, or a dependency deployed for an agent — each
+- **`Tool`** — `name`, `origin` (created from a template, or a
+  dependency deployed for an agent — each
   with its index, the dependency with its agent, its template's id
   and the template whole, its provider and its container id — a
   dependency has no `name`), `creator`,
@@ -162,8 +162,7 @@ list would be shaped after.
 provider's `volumes list` is a stream since 2026-10-07, with a volume
 changed beside added and removed. (`tools list_for`, the provider's
 other listing, was removed from both wires on 2026-10-09, and the
-provider's `containers::tools::connect` on 2026-10-10: a tool is
-reached from another civilization over the civilization connection.)
+provider's `containers::tools::connect` on 2026-10-10.)
 The civilization holds one `volumes list` of each connected
 provider for the connection's life, mirrored in `Live`, which every
 reading of a provider's volumes on the civilization reads — no scope per

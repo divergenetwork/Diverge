@@ -39,7 +39,7 @@ two listings took on 2026-10-07 (`containers::tools::list_for`,
 | 2 | 78 | `postgres list` | `Live.connections`: a connection opened or closed. **Built 2026-10-08.** |
 | 3 | 67 | `volumes list` | Each connected provider's own stream, merged; a provider connecting or leaving; the records that mount a volume (an agent or tool created, edited, deleted). **Built 2026-10-08: the civilization mirrors one listing per connected provider (`volumes::Mirror`, `volumes::watch`).** |
 | 4 | 5 | `agents list` | The record (create, edit, tag, untag, delete, attach, detach, a tool renamed); `Live.agents` (a run starting or ending, its loop active or inactive, a start failed). **Built 2026-10-08.** The log's length is read at those changes and not per line: see §3. |
-| 5 | 22 | `tools list` | The record (create, register, edit, tag, untag, delete, attach, detach, an agent renamed); `Live.tools` (a run inserted or removed, another civilization's connect starting one). **Built 2026-10-08.** |
+| 5 | 22 | `tools list` | The record (create, register, edit, tag, untag, delete, attach, detach, an agent renamed); `Live.tools` (a run inserted or removed). **Built 2026-10-08.** |
 | 6 | — | `tools routes list` | **Removed 2026-10-09** with the routes feature. |
 | 8 | 11, 31 | `agents templates list`, `tools templates list` | The record (create, tag, untag, delete; an agent or tool made from one for `in_use`). **Built 2026-10-08.** |
 | 9 | 47 | `accounts list` | The record (create, edit, tag, untag, delete); a role renamed or deleted; `Live.connected` (a client connecting or leaving). **Built 2026-10-08.** |

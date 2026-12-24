@@ -54,7 +54,7 @@ Two populations, kept apart by type and by fate:
 
 | | durable records | live state |
 |---|---|---|
-| what | accounts, roles, grants, templates, agent and tool definitions, providers, civilization records, the mode, counters, volume tags | running containers, their scopes and channels, open database connections, civilization connections, the connect scopes other civilizations hold, held volumes, transfers, uploads |
+| what | accounts, roles, grants, templates, agent and tool definitions, providers, civilization records, the mode, counters, volume tags | running containers, their scopes and channels, open database connections, civilization connections, held volumes, transfers, uploads |
 | where | the store | memory, under the `Civilization` |
 | at restart | reloaded | gone; the records say what SHOULD be running and the civilization converges |
 
@@ -127,7 +127,7 @@ Two populations, kept apart by type and by fate:
   answers; each connection the provider announces is judged by the
   credential in its mode and the address the provider saw, as a
   socket's handshake is, and served by the same session a socket
-  gets. A civilization record is deleted only while no connected tool names
+  gets. A civilization record is deleted only while no FUSE mount names
   it; a provider only while no record links through it. (Ruling of
   2026-10-09; built 2026-10-10.)
 
@@ -144,33 +144,6 @@ Two populations, kept apart by type and by fate:
   account through the same front dispatch a client gets; Postgres pairs,
   handshaken and relayed to the served database; MCP, enqueue and
   dequeue, filetree, vault — each as the provider protocol states.
-- **A tool is served to another civilization by `tools::connect`, over the
-  civilization connection.** Nobody joins a container on a provider: the
-  provider protocol has no connect, no connector and no authorization
-  ask. Another civilization, come through a provider as a client of this
-  one, opens `tools::connect` naming a record tool — a created one;
-  a dependency is its agent's and a connected one is served
-  elsewhere — and the civilization starts the tool's container if it does
-  not run, holds it while the scope is open, answers `Connected`, and
-  then serves the scope's six channels: the five MCP exchanges, each
-  put to the tool's server and its answer attested as the civilization's
-  own containers' answers are, and the disconnect. The scope ends on
-  the disconnect, on the tool's run ending, or on the client going.
-  (Expose and admissions gone 2026-10-10.)
-- **A connected tool is another civilization's tool, reached over the
-  civilization connection.** `tools::register` names a civilization record, an
-  account on it, and a tool as that civilization names it, judged by the
-  civilizations grant's `connect` as that account. While an attached agent uses the
-  tool, the civilization connects to that civilization through a linked provider —
-  the one connection reused while it lasts, opened through the
-  connected links in random order when none is held — and opens that
-  civilization's `tools::connect` naming the tool; the agent's MCP exchanges
-  travel on that scope, their answers passed on as the other civilization
-  attested them, under this civilization's own prefix and key. A connected
-  tool is MCP-only: its files are on the other civilization, and every file
-  operation on it answers an error. The connection is held like an
-  agent is: `idle_seconds` after the last use with nothing using it,
-  the civilization disconnects. (2026-10-10.)
 - **Templates are the definitions.** An agent or a tool is a template
   plus what its create added — mounts, account, provider — and the record
   is that; the container is work made from it, and remade from it after a
@@ -216,13 +189,8 @@ Two populations, kept apart by type and by fate:
   reaches the tool; on
   everything a tool's server answers — the result, each tool and
   resource of a list, each notification — the tool as it relays the
-  answer back: `created`, `connected` or `dependency`, each with the
-  tool's image, flat — `created` is image, template, index, name;
-  `connected` the same and the civilization it is on (the image and the
-  template the running civilization's); a connected tool's image and
-  template as the civilization that runs it
-  told in its `Connected` answer, re-stamped as this civilization's own in
-  place of that civilization's stamp, which is not trusted; on every chunk
+  answer back: `created` or `dependency`, each with the
+  tool's image, flat — `created` is image, template, index, name; on every chunk
   an agent says, the agent, as it keeps the chunk in the log. A stamp
   from outside is never trusted, either way. The proxy and the provider set
   nothing under `_meta` and send it as sent; the begin request carries
@@ -252,10 +220,8 @@ Two populations, kept apart by type and by fate:
 - **A tool runs while held.** A record tool's container is started
   for the first container of the civilization's that uses it — an agent's
   loop beginning, a call outside a loop, a file operation — and
-  stopped when nothing holds it: no user of the civilization's, and no
-  connect scope of another civilization's open on it. The last of either
-  leaving is the one test; a connect on a tool already running is a
-  touch of it. A created tool has no idle clock. (The provider's
+  stopped when nothing holds it: no user of the civilization's. A
+  created tool has no idle clock. (The provider's
   connector events went with its connect, 2026-10-10.)
 - **Unused, a container stops.** Every agent has an
   idle clock: it resets on every use — a message delivered, a tool call
@@ -272,7 +238,7 @@ Two populations, kept apart by type and by fate:
 - **A tool template has a `mode`, transient or service, and a service
   on record is kept like a dependency service.** A standalone tool
   made from a template whose `mode` is `service` is kept running while
-  any agent is attached to it OR any connect scope is open on it —
+  any agent is attached to it —
   `services` keyed by `ToolKey`, one machinery for both kinds — and
   retired `idle_seconds` after the last hold leaves; `transient`, the
   default, runs while used and stops with the last user, as before.
