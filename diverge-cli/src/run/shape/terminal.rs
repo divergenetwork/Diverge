@@ -23,8 +23,8 @@ pub enum Said {
 }
 
 /// The most this command reads of its stdin at once, which is the most
-/// one `Stdin` carries.
-const READ: usize = 64 * 1024;
+/// one `Stdin` carries: one frame, [`CHUNK_SIZE`](diverge_sdk::CHUNK_SIZE).
+const READ: usize = diverge_sdk::CHUNK_SIZE;
 
 /// The byte a terminal reads as the end of its input: Ctrl-D.
 const EOF: &[u8] = &[0x04];

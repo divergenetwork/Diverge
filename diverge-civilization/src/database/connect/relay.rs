@@ -9,8 +9,11 @@ use tokio::sync::watch;
 
 use super::Server;
 
-/// How much of the database's writing is read at once.
-const READ_CHUNK: usize = 16 * 1024;
+/// How much of the database's writing is read at once: at most one
+/// frame, [`CHUNK_SIZE`](diverge_sdk::CHUNK_SIZE). A read takes what
+/// has arrived, so a frame is only as large as a bulk transfer makes
+/// it.
+const READ_CHUNK: usize = diverge_sdk::CHUNK_SIZE;
 
 /// Relay until either end ends: what the container writes to the
 /// database as it comes, the civilization keeping count of message

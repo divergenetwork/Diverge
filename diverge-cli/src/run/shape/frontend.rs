@@ -22,8 +22,8 @@ pub enum Said {
 }
 
 /// The most this command reads of its stdin at once, which is the most
-/// one `Body` carries.
-const READ: usize = 64 * 1024;
+/// one `Body` carries: one frame, [`CHUNK_SIZE`](diverge_sdk::CHUNK_SIZE).
+const READ: usize = diverge_sdk::CHUNK_SIZE;
 
 /// Send a frontend request from this command.
 ///
