@@ -1,6 +1,6 @@
-// What the viewer remembers from one run to the next: where nodes
-// were put, what the outliner shows, and how the outliner stands. Kept
-// in the page's own storage.
+// What the viewer remembers from one run to the next: the crossing
+// each node was put on, what the outliner shows, and how the outliner
+// stands. Kept in the page's own storage.
 
 /** Every name kept is under this, so nothing else in the storage is touched. */
 const PREFIX = "diverge-viewer:";
@@ -78,6 +78,30 @@ export function keep(name: string, value: () => unknown): void {
   const waiting = pending.get(name);
   if (waiting) window.clearTimeout(waiting.timer);
   pending.set(name, { value, timer: window.setTimeout(() => write(name), WAIT) });
+}
+
+/**
+ * Delete every name kept that begins with `prefix`, and any write of
+ * one still waiting. Storage that is not there, or refuses, deletes
+ * nothing: no error reaches the caller.
+ */
+export function forgetAll(prefix: string): void {
+  for (const [name, waiting] of [...pending]) {
+    if (!name.startsWith(prefix)) continue;
+    window.clearTimeout(waiting.timer);
+    pending.delete(name);
+  }
+  for (const name of [...written.keys()]) if (name.startsWith(prefix)) written.delete(name);
+  try {
+    const names: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key?.startsWith(PREFIX + prefix)) names.push(key);
+    }
+    for (const key of names) localStorage.removeItem(key);
+  } catch {
+    // Storage that refuses deletes nothing, and the viewer goes on.
+  }
 }
 
 // Rule 3.

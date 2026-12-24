@@ -1,12 +1,12 @@
-// The board scene: every entity as a node on the theme's grid,
-// dragged wherever its owner wants it. It follows the civilization: what is
-// made appears, what changes is redrawn, what is deleted goes. One board
-// per tab of the window: Home, our own civilization, and each civilization opened
-// along a route.
+// The board scene: every entity as a node on a bold crossing of the
+// theme's grid, dragged to whichever free one its owner wants. It
+// follows the civilization: what is made appears, what changes is
+// redrawn, what is deleted goes. One board per tab of the window: Home,
+// our own civilization, and each civilization opened along a route.
 
 import * as Phaser from "phaser";
-import { HOME_ID, keep, kept } from "../lib/keep";
-import type { Point } from "../world/geometry";
+import { HOME_ID, forgetAll, keep, kept } from "../lib/keep";
+import { type Cell, cellKey, nearestFree, toPoint } from "../grid/cells";
 import { type Edge, edges } from "../grid/edges";
 import { type Links, makeLinks } from "../grid/links";
 import { type Here, makeHere } from "../grid/here";
@@ -61,13 +61,17 @@ const PAN = 400;
  * 5. Clicking any node opens its sheet — its tabs, those it has, or
  *    none: a provider's or a civilization's is its header alone — and puts the gold corners round it (`makeHere`); clicking another swaps the sheet and the corners;
  *    clicking the same one again, or the sheet's ✕, closes it.
- * 6. A node stands where it was put, and is moved by dragging it and
- *    by nothing else: the board never arranges itself. Where it was put
- *    is kept (`keep`), by the ID of the civilization the board shows
- *    (`placesName`) and the node's key: written
- *    once a drag has ended, never while one goes on, and read when the
- *    board is first drawn and when a node comes later. A node with no
- *    place kept stands where `place` and `placeOne` stand it.
+ * 6. A node stands on a bold crossing of the grid, one node to a
+ *    crossing, and is moved by dragging it and by nothing else: the
+ *    board never arranges itself. Where it was put is kept (`keep`),
+ *    as its crossing's column and row, by the ID of the civilization
+ *    the board shows (`cellsName`) and the node's key: written once a
+ *    drag has ended, never while one goes on, and read when the board
+ *    is first drawn and when a node comes later. A node with no
+ *    crossing kept stands where `place` and `placeOne` stand it; one
+ *    whose kept crossing another node has taken since stands on the
+ *    free crossing nearest it. Places kept in pixels, from before the
+ *    grid, are deleted (`forgetAll`) and nothing is made of them.
  * 7. The hovered node, else the one whose sheet is open, is focused:
  *    its lines stay bright, its made-by lines show — who made it and
  *    what it made — and the rest are faint (`Links.focus`), and every
@@ -121,8 +125,8 @@ export class Board extends Phaser.Scene {
   /** Rule 9: the route to the civilization this board shows, and each civilization's name along it. */
   private route: Route = [];
   private labels: string[] = [];
-  /** Rule 6: where each node was last put, by its key: what was kept, and what this run has added. */
-  private places = new Map<string, [number, number]>();
+  /** Rule 6: the crossing each node was last put on, by its key, as `[col, row]`: what was kept, and what this run has added. */
+  private cells = new Map<string, [number, number]>();
   /** Rule 10: the last of each value the board would tell the outliner, by registry key. */
   private readonly said = new Map<string, unknown>();
 
@@ -137,6 +141,8 @@ export class Board extends Phaser.Scene {
   }
 
   create() {
+    // Rule 6: the places kept in pixels, from before the grid.
+    forgetAll("places:");
     this.say(STATUS, { kind: "waiting", reason: null } satisfies Status);
     // Rule 10: set by the first board, shared by the rest.
     if (this.registry.get(LINES) === undefined) this.registry.set(LINES, { call: true, attachment: true, creator: true, ...(kept<Partial<Lines>>("lines") ?? {}) } satisfies Lines);
@@ -219,66 +225,66 @@ export class Board extends Phaser.Scene {
   }
 
   /**
-   * Rule 6: a drag ended. Every node's place now is taken over what
-   * was kept — to the whole pixel, which is all a place needs — and
-   * kept: a node that is gone keeps the place it had, for when it is
-   * back.
+   * Rule 6: a drag ended. Every node's crossing now is taken over what
+   * was kept, and kept: a node that is gone keeps the crossing it had,
+   * for when it is back.
    */
   private dropped() {
     const nodes = this.nodes;
     if (!nodes) return;
-    for (const node of nodes.byKey.values()) {
-      const at = where(node);
-      this.places.set(node.entity.key, [Math.round(at.x), Math.round(at.y)]);
-    }
-    keep(this.placesName(), () => Object.fromEntries(this.places));
+    for (const node of nodes.byKey.values()) this.cells.set(node.entity.key, [node.cell.col, node.cell.row]);
+    keep(this.cellsName(), () => Object.fromEntries(this.cells));
   }
 
   /**
-   * Rule 6: the places kept, put over the first places `at`. The
+   * Rule 6: where a node that is not on the board yet stands, given the
+   * crossings already `taken`, which it is added to. The rules:
+   *
+   * 1. A node with a crossing kept stands there, or, when another node
+   *    has taken it since, on the free crossing nearest it.
+   * 2. A node with none kept stands where a node that comes later does
+   *    (`placeOne`), beside or below the ones already standing.
+   */
+  private standOne(entity: Entity, standing: { kind: Kind; cell: Cell }[], taken: Set<string>): Cell {
+    const was = this.cells.get(entity.key);
+    // Rule 1, else rule 2.
+    const cell = was ? nearestFree(toPoint({ col: was[0], row: was[1] }), taken) : placeOne(entity.kind, standing, taken);
+    taken.add(cellKey(cell));
+    standing.push({ kind: entity.kind, cell });
+    return cell;
+  }
+
+  /**
+   * Rule 6: the crossings kept, put over the first places `at`. The
    * world now is not the world they were kept of. The rules:
    *
-   * 1. A node that has a place kept stands there.
-   * 2. With no node that has one, every node stands at its first
-   *    place, as on a board never touched.
-   * 3. Else a node with none kept is new since: it stands where a
-   *    node that comes later does (`placeOne`), beside or below the
-   *    ones already standing, so it lands on none of them.
-   * 4. A place kept of a node that is not here is left kept, for when
-   *    the node is back.
+   * 1. With no node that has a crossing kept, every node stands at its
+   *    first place, as on a board never touched.
+   * 2. Else the nodes with one kept stand first, each on it or the
+   *    free crossing nearest it (`standOne`), and then the nodes with
+   *    none, each where a node that comes later does, so none lands on
+   *    another.
+   * 3. A crossing kept of a node that is not here is left kept, for
+   *    when the node is back.
    */
-  private restore(entities: Entity[], at: Map<string, Point>) {
-    const standing: { kind: Kind; at: Point }[] = [];
-    const fresh: Entity[] = [];
-    for (const entity of entities) {
-      const was = this.places.get(entity.key);
-      if (!was) {
-        fresh.push(entity);
-        continue;
-      }
-      // Rule 1.
-      const p = { x: was[0], y: was[1] };
-      at.set(entity.key, p);
-      standing.push({ kind: entity.kind, at: p });
-    }
+  private restore(entities: Entity[], at: Map<string, Cell>) {
+    // Rule 1.
+    if (!entities.some((entity) => this.cells.has(entity.key))) return;
     // Rule 2.
-    if (standing.length === 0) return;
-    // Rule 3.
-    for (const entity of fresh) {
-      const p = placeOne(entity.kind, standing);
-      at.set(entity.key, p);
-      standing.push({ kind: entity.kind, at: p });
-    }
+    const standing: { kind: Kind; cell: Cell }[] = [];
+    const taken = new Set<string>();
+    const ordered = [...entities.filter((e) => this.cells.has(e.key)), ...entities.filter((e) => !this.cells.has(e.key))];
+    for (const entity of ordered) at.set(entity.key, this.standOne(entity, standing, taken));
   }
 
   /**
-   * Rule 6: what this board's places are kept under: the ID of the
+   * Rule 6: what this board's crossings are kept under: the ID of the
    * civilization it shows. A civilization's tab is its record's ID, the last of
    * its route; Home is `HOME_ID`. So a board is kept by which civilization
    * it is and as whom, whichever viewer or tab shows it.
    */
-  private placesName(): string {
-    return `places:${this.route[this.route.length - 1] ?? HOME_ID}`;
+  private cellsName(): string {
+    return `cells:${this.route[this.route.length - 1] ?? HOME_ID}`;
   }
 
   /** Rule 2: the first world. */
@@ -288,8 +294,8 @@ export class Board extends Phaser.Scene {
     // What a tool that makes a request of us is called, in the requests panel.
     naming(this.scene.key, made.images);
     const placed = place(made.entities);
-    // Rule 6: a node with a place kept stands there.
-    this.places = new Map(Object.entries(kept<Record<string, [number, number]>>(this.placesName()) ?? {}));
+    // Rule 6: a node with a crossing kept stands on it.
+    this.cells = new Map(Object.entries(kept<Record<string, [number, number]>>(this.cellsName()) ?? {}));
     this.restore(made.entities, placed.at);
     this.here = makeHere(this);
     const nodes = makeNodes(this, made.entities, placed.at, () => this.moved(), () => this.dropped(), (entity) => this.select(entity), (node) => this.hover(node), (node) => this.unhover(node));
@@ -355,17 +361,15 @@ export class Board extends Phaser.Scene {
     }
     // New: a node at its own place, shown as its kind is; still there: relabelled.
     const kinds = this.registry.get(KINDS) as Kinds;
-    const standing = [...nodes.byKey.values()].map((node) => ({ kind: node.entity.kind, at: where(node) }));
+    const standing = [...nodes.byKey.values()].map((node) => ({ kind: node.entity.kind, cell: node.cell }));
+    const taken = nodes.taken();
     for (const entity of made.entities) {
       if (nodes.byKey.has(entity.key)) {
         nodes.update(entity);
         continue;
       }
-      // Rule 6: where it was put before, if it was; else its own place.
-      const was = this.places.get(entity.key);
-      const at = was ? { x: was[0], y: was[1] } : placeOne(entity.kind, standing);
-      standing.push({ kind: entity.kind, at });
-      setShown(nodes.add(entity, at), kinds[entity.kind]);
+      // Rule 6: on the crossing it was put on before, if it was and it is free; else its own.
+      setShown(nodes.add(entity, this.standOne(entity, standing, taken)), kinds[entity.kind]);
     }
     this.edges = edges(read, made);
     links.setEdges(this.edges);

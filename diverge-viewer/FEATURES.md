@@ -79,10 +79,11 @@ is named, so the two can be checked against each other.
     a first message each gain or lose their line.
   - **Goes:** something deleted disappears with its lines; if its sheet
     was open, the sheet closes.
-- **Where new nodes land** (`grid/place.ts`, `placeOne`): below the
-  lowest node of its kind, in that kind's column; the first of its kind
-  starts a column of its own to the right. Nodes already on the board
-  stay where they are.
+- **Where new nodes land** (`grid/place.ts`, `placeOne`): on the
+  crossing below the lowest node of its kind, in that kind's column; the
+  first of its kind starts a column of its own one crossing to the
+  right. If that crossing is taken, the next free one down. Nodes
+  already on the board stay where they are.
 - **Names.** Each node has its name beneath it, in the theme's words
   font, 12px on screen at every zoom. A tool is named by its image's
   `DIVERGE.md` `name` when the image gives one, else by the first
@@ -90,7 +91,8 @@ is named, so the two can be checked against each other.
   always is, its image being that civilization's. A tool's name does not
   change as it starts and stops.
 - **Starting places.** Nodes first stand in one column per kind
-  (`grid/place.ts`).
+  (`grid/place.ts`), one bold crossing between columns and one between
+  nodes down a column.
 
 ### Live state (`grid/live.ts`)
 
@@ -166,12 +168,15 @@ is named, so the two can be checked against each other.
   strength in between, those fading out as you zoom out rather than
   turning into a haze.
 
-### Dragging nodes (`grid/nodes.ts`)
+### Dragging nodes (`grid/nodes.ts`, `grid/cells.ts`)
 
-- Press a node and move it to drag it. Its name, lines, trace, gold
-  corners and pulses all go with it.
-- Positions last only for the page. A reload puts every node back in
-  its starting column.
+- **Every node stands on a crossing of the bold lines**, the ones still
+  shown when zoomed all the way out. It is never between two, and only
+  one node stands on a crossing.
+- Press a node and move it to drag it. It jumps to the free crossing
+  nearest the pointer, skipping any another node stands on, hidden ones
+  included. Its name, lines, trace, gold corners and pulses all go with
+  it.
 
 ### Hover focus
 
@@ -390,11 +395,13 @@ The keys are not printed.
 
 ### What is remembered
 
-- **Where you put each node.** A node stays where you dragged it, across
-  reloads and restarts. It is saved once you let go, not while you drag.
-  A node you never moved, or a new one, is placed automatically, beside
-  the ones already standing. A node that is gone keeps its place for
-  when it comes back. Places are kept per civilization: each tab's by the
+- **Where you put each node.** A node stays on the crossing you dragged
+  it to, across reloads and restarts. It is saved once you let go, not
+  while you drag. A node you never moved, or a new one, is placed
+  automatically, beside the ones already standing. A node that is gone
+  keeps its crossing for when it comes back; if another node has taken
+  it by then, it stands on the free crossing nearest it. Positions saved
+  before nodes stood on the grid are deleted. Places are kept per civilization: each tab's by the
   civilization it shows, and Home's by the civilization and account the viewer was
   started on.
 - **What the outliner shows:** which kinds and which line types are on.
@@ -858,7 +865,6 @@ An agent's or a tool's sheet has it, after **logs** and before
 
 These are the gaps as they stand:
 
-- **Node positions** are lost on reload.
 - **Opening a file** in place is not possible: files can be browsed,
   downloaded and uploaded, but not viewed in the app.
 - **Attaching by dragging** is not possible in the log: use **Attach**
