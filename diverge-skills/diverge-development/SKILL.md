@@ -323,7 +323,7 @@ diverge run logs "{\"of\":{\"type\":\"tool\",\"template\":\"$TPL\",\"owner\":{\"
 ```bash
 TPL="$(diverge run agents templates create --jq '.created // .exists' \
   "{\"type\":\"agent\",\"image\":{\"digest\":\"$DIGEST\"},\"extra_memory\":0,\"extra_disk\":0,\"arguments\":{…}}" | tr -d '"')"
-diverge run agents create "{\"template\":\"$TPL\",\"name\":\"my-agent-test\"}"                     # "created"
+diverge run agents create "{\"template\":\"$TPL\",\"name\":\"my-agent-test\"}"   # {"created":{"name":"my-agent-test","template":…,"index":1}}
 
 # send a message and print what the agent did with it, to the end of that run
 diverge run agents message --timeout 300 '{"agent":{"name":"my-agent-test"},"type":"chat","watch":true,

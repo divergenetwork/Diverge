@@ -27,7 +27,7 @@ diverge run agents create request-schema
    for one built into the provider's store, the digest the build printed (`diverge-images`).
 2. `agents templates create` → the template id. Any credential the image takes as an argument goes in its
    `arguments`; its `DIVERGE.md` says.
-3. `agents create` → the agent (nothing runs yet, unless its image is eager: then its container starts now
+3. `agents create` → the agent's template and index (nothing runs yet, unless its image is eager: then its container starts now
    and stays up; see "Lazy and eager agents").
 4. Give it tools if wanted: `agents edit` on `/tools/<tool template id>` (below, and `diverge-tools`).
 5. `agents message` → the container starts (an eager agent's is already up), the agent works, and a lazy
@@ -167,7 +167,10 @@ none of it.
 Mount shapes, rules and edit patches are in [references/mounts.md](references/mounts.md). There is no
 environment, entrypoint or port to set: the mounts and the template's arguments are the only provisioning.
 
-Answers: `"created"`, `"in_use"`, `"forbidden"`, `{"error":…}`. **A create starts nothing**, unless the
+Answers: `{"created":{"name":"echo","template":"<id>","index":3}}`, `"in_use"`, `"forbidden"`,
+`{"error":…}`. `created` names the agent made: its `template` and `index`, which reach it for as long as it
+exists (`{"template":…,"index":…}`), and its `name`, absent when the create gave none. Without a name, the
+`template` and `index` it answers are the only way to the agent. **A create starts nothing**, unless the
 agent is eager: then its container is started with it (its log's `deployed` says `"cause":"create"`). The agent has no
 account. Its program may still put requests to the civilization over its own civilization connection, as a tool's may,
 within the permissions the program declares each time its container starts: see "An agent's permissions".
