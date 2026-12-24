@@ -523,8 +523,7 @@ The parse rules, in the order they are checked:
    (required: `"instance"` or `"template"`; there is no default), and `frontend` and `api` (each a
    boolean, optional, `false` when absent). **A tool's must not have `chat`
    or `structured_decisions` at all, not even as `false`.** **An agent's must not have `frontend` or `api`
-   at all, not even as `false`**, nor `scope`. An agent image built before agents stated `mode` has
-   none, and is refused: add `"mode"` to its document and build it again. A missing member, **any member that is not
+   at all, not even as `false`**, nor `scope`. A missing member, **any member that is not
    one of its type's** (`secrets` among them: no document has one), or a wrong type is an error.
 6. **`name` is what a repository may be named, but that it may have capitals**: 1 to 128 bytes,
    letters `a` to `z` and `A` to `Z` and digits `0` to `9` in runs joined by a separator, where a
@@ -575,8 +574,7 @@ What each member means:
     well by any agent that has it, running or not (see `diverge-tools` for the list of holds).
   - An agent's: `lazy`: the agent's container runs while something holds it (a message, an
     `agents connect`, a file operation, a command or terminal, a run its own program asked for) and is
-    stopped once the civilization's idle time passes with nothing holding it. This is every agent before
-    agents stated a mode. `eager`: the container is kept running for as long as the agent exists:
+    stopped once the civilization's idle time passes with nothing holding it. `eager`: the container is kept running for as long as the agent exists:
     started when the agent is made, started again whenever it ends, and started at every start of the
     civilization. The idle time never stops it. Being kept running is not being active: the agent is active
     only while a run is in progress, so an eager agent that is to work on its own asks for a run of its

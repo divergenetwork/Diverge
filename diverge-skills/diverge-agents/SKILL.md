@@ -182,7 +182,7 @@ and no create says another.
   `agents connect` scope, a file operation, an `exec` or `terminal`, a tool of its own that mounts its
   files, a scope its own program has open on its civilization connection, a run its own program asked for —
   and is stopped once the civilization's `idle_seconds` pass with nothing holding it. The next use starts it
-  again. Every agent behaved so before images stated a mode.
+  again.
 - **Eager**: the container is always running, for as long as the agent exists. It is started when the
   agent is created, started again whenever its container ends, and
   started at every start of the civilization. The idle time never stops it. Deleting the agent stops it.
