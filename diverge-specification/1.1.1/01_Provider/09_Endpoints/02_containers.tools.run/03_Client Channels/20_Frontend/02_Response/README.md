@@ -29,7 +29,7 @@ is, or an error of the server's own.
   `U+FFFD`.
 - **The body.** After the byte `1`, the bytes of one piece of the
   response's body, verbatim, running to the end of the payload. A
-  piece carries at most 2097152 bytes. The pieces, concatenated in
+  piece carries at most 65536 bytes. The pieces, concatenated in
   order, are the response's body.
 - **The error.** After the byte `2`, exactly one JSON value in the form
   defined on the [volumes.list response](../../../../04_volumes.list/02_Response/) page. Preceded by no response,

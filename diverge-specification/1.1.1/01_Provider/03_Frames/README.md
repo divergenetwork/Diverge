@@ -57,9 +57,8 @@ states; the frame that is sealed is the frame this layer defines.
   another. A party learns that its request arrived by being answered.
   A credit states that its sender took a frame off a stream, and is
   not an acknowledgement of receipt.
-- **Every stream is paced by its reader.** A party sends one frame
-  ahead on each stream and no further, as [Credits](05_Credits/)
-  states.
+- **Every stream is paced by its reader.** A party sends at most 64
+  frames ahead on each stream, as [Credits](05_Credits/) states.
 - **A stream ends at its finish, at a cancel, or with the
   connection.** A scope or a channel is open from its request until
   its finish, and is served until then. The

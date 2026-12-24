@@ -17,7 +17,7 @@ files:
   one response whose first byte is `0` and nothing after it.
 - **The piece.** After the byte `0`, the bytes of the piece,
   verbatim, running to the end of the payload. Each piece is at most
-  `CHUNK_SIZE` bytes, `2 * 1024 * 1024`, the constant
+  `CHUNK_SIZE` bytes, `64 * 1024`, the constant
   `diverge-sdk-rs/src/lib.rs` defines; the pieces
   concatenated are the file, and a receiver measures none.
 - **A finish with nothing.** A response finish that no response

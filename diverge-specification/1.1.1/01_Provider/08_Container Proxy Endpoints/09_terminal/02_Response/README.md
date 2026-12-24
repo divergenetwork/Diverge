@@ -17,7 +17,7 @@ files:
   first byte is `3`, followed by the response finish.
 - **The terminal's bytes.** After the byte `0`, the bytes of one read
   of the terminal, verbatim, running to the end of the payload. A read
-  carries at most 2097152 bytes. The terminal has one output: what the
+  carries at most 65536 bytes. The terminal has one output: what the
   shell and its programs write to standard output and to standard
   error arrives on it together, as a terminal shows it. The bytes,
   concatenated in order, are the terminal's output.

@@ -17,7 +17,7 @@ files:
   finish.
 - **The piece.** After the byte `0`, the bytes of the piece,
   verbatim, running to the end of the payload. Each piece is at most
-  `CHUNK_SIZE` bytes, `2 * 1024 * 1024`, the constant
+  `CHUNK_SIZE` bytes, `64 * 1024`, the constant
   `diverge-sdk-rs/src/lib.rs` defines; the pieces concatenated are the file, and
   the server measures none.
 - **The error.** After the byte `1`, exactly one JSON value, in the

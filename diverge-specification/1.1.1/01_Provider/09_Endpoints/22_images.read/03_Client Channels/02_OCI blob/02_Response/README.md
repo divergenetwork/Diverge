@@ -16,7 +16,7 @@ files:
   the image of the scope does not reach the digest, as
   [images.read](../../../) states, or the server cannot
   supply its bytes.
-- **The pieces.** The server sends no piece larger than 2 MiB. A
+- **The pieces.** The server sends no piece larger than 65536 bytes. A
   client appends each piece to what arrived before and measures
   nothing; the finish says the blob is whole, and a channel that
   closes without its finish states that the blob did not all arrive.

@@ -20,7 +20,7 @@ files:
 - **Stdout and stderr.** After the byte `0`, the bytes of one read of
   the command's standard output, verbatim, running to the end of the
   payload. After the byte `1`, the bytes of one read of its standard
-  error. A read carries at most 2097152 bytes. The bytes of each
+  error. A read carries at most 65536 bytes. The bytes of each
   stream, concatenated in order, are that stream.
 - **The end.** After the byte `2`, exactly one JSON integer: the code
   with which the command exited. After the byte `3`, exactly one JSON
