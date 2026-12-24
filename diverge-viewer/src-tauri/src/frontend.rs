@@ -354,8 +354,12 @@ async fn stream_body(body: Body, writer: Writer, mut ended: watch::Receiver<bool
             let Ok(bytes) = piece else {
                 return false;
             };
-            if !writer.body(&bytes).await {
-                return false;
+            // No frame carries more than one chunk, whatever size the
+            // piece came in.
+            for chunk in bytes.chunks(diverge_sdk::CHUNK_SIZE) {
+                if !writer.body(chunk).await {
+                    return false;
+                }
             }
         }
         true
@@ -420,7 +424,7 @@ async fn pipe(upgrading: hyper::upgrade::OnUpgrade, mut answers: Answers, writer
     };
     // Rule 2.
     let up = async {
-        let mut buffer = vec![0u8; 64 * 1024];
+        let mut buffer = vec![0u8; diverge_sdk::CHUNK_SIZE];
         loop {
             match reading.read(&mut buffer).await {
                 Ok(n) if n > 0 => {

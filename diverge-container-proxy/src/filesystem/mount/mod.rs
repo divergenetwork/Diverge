@@ -68,6 +68,9 @@ pub fn mount(scope: Arc<ScopeHandle>, handle: Handle, path: &Path, kind: Kind) -
         fuser::MountOption::DefaultPermissions,
         fuser::MountOption::NoAtime,
         fuser::MountOption::RW,
+        // The kernel asks for no more than one chunk a read, so every
+        // read is answered whole in one frame.
+        fuser::MountOption::CUSTOM(format!("max_read={}", diverge_sdk::CHUNK_SIZE)),
     ];
     config.acl = fuser::SessionACL::All;
     config.n_threads = Some(1);

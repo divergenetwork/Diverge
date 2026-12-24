@@ -93,7 +93,12 @@ impl Served {
             Err(error) => return Err(error.to_string()),
         };
         file.seek(SeekFrom::Start(offset)).await.map_err(|error| error.to_string())?;
-        let mut buffer = vec![0u8; usize::try_from(length).unwrap_or(0)];
+        // Never more than one chunk, whatever `length` asks: the length
+        // is the asker's, and what is allocated for it is bounded here.
+        // The mount's `max_read` is one chunk, so a real read is never
+        // shortened.
+        let length = usize::try_from(length).unwrap_or(0).min(diverge_sdk::CHUNK_SIZE);
+        let mut buffer = vec![0u8; length];
         let mut filled = 0;
         while filled < buffer.len() {
             let read = file.read(&mut buffer[filled..]).await.map_err(|error| error.to_string())?;
