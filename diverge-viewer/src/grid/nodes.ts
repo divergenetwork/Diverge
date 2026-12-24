@@ -7,7 +7,7 @@ import { density, onDensity } from "../lib/density";
 import type { Point } from "../world/geometry";
 import { type Entity, formOf } from "../world/model";
 import { type Cell, cellKey, nearestFree, toPoint } from "./cells";
-import { css, faintWords, tone } from "./palette";
+import { css, faintWords, lit } from "./palette";
 import { DETAIL, nodeKey, REACH } from "./textures";
 
 /** How far, in the page's pixels, a press may move and still be a click rather than a drag. */
@@ -69,11 +69,11 @@ export function setShown(node: Node, shown: boolean): void {
   if (node.image.input) node.image.input.enabled = shown;
 }
 
-/** Bright or faint: the shape in its family's colour or the strong edge, its name in its family's or the quietest words. */
+/** Bright or faint: the shape in the accent or the strong edge, its name in the accent or the quietest words. */
 export function setBright(node: Node, bright: boolean): void {
   node.bright = bright;
   node.image.setTexture(nodeKey(formOf(node.entity), bright));
-  node.label.setColor(css(bright ? tone(node.entity.kind) : faintWords()));
+  node.label.setColor(css(bright ? lit() : faintWords()));
 }
 
 /** `color` with each channel multiplied by `by`. */
@@ -95,8 +95,8 @@ const shortened = (label: string) => (label.length > LABEL ? `${label.slice(0, L
  * The rules:
  *
  * 1. Every entity is one node on the crossing it is added at: its form's
- *    shape (`formOf`), bright until `live` says otherwise, its name beneath in its
- *    family's colour, in the theme's words font.
+ *    shape (`formOf`), bright until `live` says otherwise, its name beneath in the
+ *    accent, in the theme's words font.
  * 2. A node is dragged by pressing on it and moving more than `CLICK`
  *    pixels. It stands on the free crossing nearest the pointer
  *    (`nearestFree`), a crossing no other node stands on, shown or
@@ -134,7 +134,7 @@ export function makeNodes(scene: Phaser.Scene, entities: Entity[], at: Map<strin
     const p = toPoint(cell);
     const image = scene.add.image(p.x, p.y, nodeKey(formOf(entity))).setScale(1 / DETAIL).setDepth(5);
     const label = scene.add
-      .text(p.x, p.y, shortened(entity.label), { fontFamily: family, fontSize: `${NAME}px`, color: css(tone(entity.kind)), resolution: Math.max(2, density()) })
+      .text(p.x, p.y, shortened(entity.label), { fontFamily: family, fontSize: `${NAME}px`, color: css(lit()), resolution: Math.max(2, density()) })
       .setOrigin(0.5, 0)
       .setDepth(6);
     const node: Node = { entity, image, label, cell, bright: true };

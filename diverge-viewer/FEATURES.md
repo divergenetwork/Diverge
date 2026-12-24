@@ -36,20 +36,22 @@ is named, so the two can be checked against each other.
 
 ### What is on it
 
-| Kind | Shape | Colour (its family, `grid/palette.ts`) |
-|---|---|---|
-| Account | ◎ an open ring around a dot | the accent — who acts |
-| Agent | ⬡ a hexagon inside a hexagon | the accent — who acts |
-| Tool, nobody's in particular | ◇ a diamond with a bar across | ink — what they use |
-| Tool, one agent's own | □ a small square | ink — what they use |
-| Tool, another civilization's | ◈ a diamond held by two linked rings | ink — what they use |
-| Volume | ⛁ a cylinder | the quietest words — where it runs |
-| Provider | ▤ a server rack of three units | the quietest words — where it runs |
-| civilization | ⊕ a globe: its ring, meridian, equator and two parallels | the quietest words — where it runs |
+| Kind | Shape |
+|---|---|
+| Account | ◎ an open ring around a dot |
+| Agent | ⬡ a hexagon inside a hexagon |
+| Tool, nobody's in particular | ◇ a diamond with a bar across |
+| Tool, one agent's own | □ a small square |
+| Tool, another civilization's | ◈ a diamond held by two linked rings |
+| Volume | ⛁ a cylinder |
+| Provider | ▤ a server rack of three units |
+| civilization | ⊕ a globe: its ring, meridian, equator and two parallels |
 
-- **Families, not a colour each.** Three colours, all from the theme;
-  the shape tells kinds apart inside a family. Gold is never a kind's:
-  it marks only where you are.
+- **One colour.** Every node that is up — deployed, connected, or
+  mounted into something deployed — is in the accent, whatever its
+  kind (`grid/palette.ts`); every node that is not is in the strong
+  edge. The shape tells kinds apart. Gold is never a node's: it marks
+  only where you are.
 - **Flat.** Every shape is a flat 2px line; nothing glows at rest.
 - **One kind of tool, three shapes.** A tool's shape says whose it
   is, and is the same for the tool's whole life: the small square is
@@ -121,9 +123,9 @@ is named, so the two can be checked against each other.
 
 | Type | Looks like | Means |
 |---|---|---|
-| Call | solid line in the sender's family colour, chevron at the receiver | something sent to something else (an event ran that way) |
+| Call | solid line in the accent, chevron at the receiver | something sent to something else (an event ran that way) |
 | Attachment | dashed line in the theme's strong edge, no mark | a tool and every agent that has it (the agent's program declares it, the agent's record lists it, or both: one line), a volume to what mounts it, a provider and what it runs (every agent and tool deployed on it), a provider and every volume it holds, and a civilization and its tools held here (every tool of another civilization whose `civilization`, its first hop, is that record; the further civilizations of a tool's `route` are records on other civilizations and draw nothing) |
-| Creator | dotted line in the maker's family colour, open dot at the maker | who made it: the account, agent or tool that made an agent, tool, account, provider or civilization |
+| Creator | dotted line in the accent, open dot at the maker | who made it: the account, agent or tool that made an agent, tool, account, provider or civilization |
 
 - **Bowed.** Every line bows a little, more the longer it is, at most
   35 px: calls and creators one way, attachments the other. Lines
@@ -251,7 +253,7 @@ on it, or the wheel over it, does not move the view.
   is shown; press it to hide or show that type, which takes its lines
   and lanes off the board. Creators start hidden: pointing at a node
   shows its own.
-- **The kinds** as chips, each its shape in its family's colour — the
+- **The kinds** as chips, each its shape in the accent — the
   tools' chip the diamond with the bar. Press
   one to hide or show that kind: its nodes go, and their lines and
   pulses with them; an open sheet for one of them closes, and its rows
@@ -263,7 +265,7 @@ on it, or the wheel over it, does not move the view.
   every kind, even one with none. Each kind's head shows how many it lists and folds its
   rows away; the groups stand a little apart.
 - **Rows:** every node shown, by name, hung under its kind's head, with
-  its shape in its family's colour — a tool's row the shape its node
+  its shape in the accent — a tool's row the shape its node
   has. A node that is not bright has its shape in the strong edge
   and its name in the quietest words.
 - **The open sheet's row** is bold, on a raised band, with the gold bar

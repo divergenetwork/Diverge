@@ -2,8 +2,8 @@
 // image a frame: every form's shape, flat, bright and faint.
 
 import * as Phaser from "phaser";
-import { type Form, kindOf } from "../world/model";
-import { faint, field, tone } from "./palette";
+import type { Form } from "../world/model";
+import { faint, field, lit } from "./palette";
 
 /** A node's side on the board, in pixels. */
 export const NODE = 64;
@@ -120,8 +120,7 @@ function make(scene: Phaser.Scene, key: string, w: number, h: number, paint: (g:
  * 1. Its outline flat, `STROKE` wide, over a disc of the ground so the
  *    grid does not show through it. No glow: light means something on
  *    this board (a working node's trace), so nothing glows at rest.
- * 2. Bright, in its kind's family's colour — a tool's three forms the
- *    one colour; faint, in the strong edge — a
+ * 2. Bright, in the accent, whatever its kind; faint, in the strong edge — a
  *    still shape that reads at 3:1, never a fade.
  * 3. Each is drawn `DETAIL` times finer than the board shows it, and
  *    the game keeps smaller copies of it (mipmaps, `main.ts`), so a
@@ -135,7 +134,7 @@ export function makeTextures(scene: Phaser.Scene): void {
         // Rule 1.
         g.fillStyle(field(), 1);
         g.fillCircle(C * DETAIL, C * DETAIL, (REACH[form] - 1) * DETAIL);
-        g.lineStyle(STROKE * DETAIL, bright ? tone(kindOf(form)) : faint(), 1);
+        g.lineStyle(STROKE * DETAIL, bright ? lit() : faint(), 1);
         for (const part of SHAPES[form]) g.strokePoints(part.points.map((p) => new Phaser.Math.Vector2(p.x * DETAIL, p.y * DETAIL)), part.closed);
       });
     }

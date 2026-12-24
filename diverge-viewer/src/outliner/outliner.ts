@@ -4,7 +4,6 @@
 
 import type * as Phaser from "phaser";
 import { type EdgeType, TYPES } from "../grid/edges";
-import { FAMILY } from "../grid/palette";
 import { keep, kept } from "../lib/keep";
 import { KIND_ORDER } from "../scenes/kinds";
 import { type Bounds, FOCUS, HOVER, KINDS, type Kinds, LINES, type Lines, OUTLINE, OUTLINER, type Outline, SELECTED, STATUS, type Status } from "../scenes/status";
@@ -112,7 +111,7 @@ type Stood = { form: Form; docked: boolean; left: number | null; top: number; ed
  *    while shown; then every node shown, by kind (`GROUPS`), every kind
  *    a head that folds its rows away, even one with none.
  * 3. A row is a node: its shape — its form's (`formIcon`), so a tool's
- *    row is drawn as its node is — in its family's colour, its name. A node
+ *    row is drawn as its node is — in the accent, its name. A node
  *    not bright is faint: its shape in the strong edge, its name in the
  *    quietest words. The node whose sheet is open (`SELECTED`) is bold on
  *    a raised band with the gold bar down its left.
@@ -245,7 +244,7 @@ export function outliner(game: Phaser.Game): void {
     const back = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>(".outliner [data-focus]")?.dataset.focus;
     const kindChip = (kind: Kind) => {
       const on = kinds === undefined || kinds[kind];
-      const b = button(`chip kind fam-${FAMILY[kind]}`, `${on ? "Hide" : "Show"} ${kindName(kind)}`, `kind:${kind}`, kindIcon(kind));
+      const b = button("chip kind", `${on ? "Hide" : "Show"} ${kindName(kind)}`, `kind:${kind}`, kindIcon(kind));
       b.setAttribute("aria-pressed", String(on));
       b.addEventListener("click", () => flipKind(registry, kind));
       return b;
@@ -365,7 +364,7 @@ export function outliner(game: Phaser.Game): void {
           list.append(group);
           if (shut) continue;
           for (const entry of entries) {
-            const row = button(`row fam-${FAMILY[entry.kind]}${entry.bright ? "" : " faint"}${entry.key === selected ? " open" : ""}`, entry.label, `row:${entry.key}`, `${formIcon(entry.form)}<span class="name"></span>`);
+            const row = button(`row${entry.bright ? "" : " faint"}${entry.key === selected ? " open" : ""}`, entry.label, `row:${entry.key}`, `${formIcon(entry.form)}<span class="name"></span>`);
             (row.querySelector(".name") as HTMLElement).textContent = entry.label;
             row.removeAttribute("aria-label");
             if (entry.key === selected) row.setAttribute("aria-current", "true");

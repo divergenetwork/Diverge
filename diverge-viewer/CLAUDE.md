@@ -80,14 +80,14 @@ Diverge Viewer: the one Tauri desktop app, empty up-front. It was `diverge-world
   `{ relay: route }` — in `world/live.ts`, `world/names.ts` and every sheet tab (`Opened.route`); our civilization takes the
   first ID off and relays the rest. The hex world (`world/snapshot.ts`, `world/watch.ts`) stays Home's.
 - **The board is what opens** (`scenes/backdrop.ts`, `scenes/board.ts`, `src/grid/`): the theme's grid on its ground, every agent,
-  tool, account, volume, provider and civilization a flat node in its family's colour
-  (`grid/palette.ts`: who acts in the accent, what they use in ink, where it runs in the quietest words; gold only for where you are) — a tool one kind in three shapes, by whose it is
+  tool, account, volume, provider and civilization a flat node, in the accent while it is up and in the strong edge while not,
+  whatever its kind (`grid/palette.ts`; gold only for where you are) — a tool one kind in three shapes, by whose it is
   (`Form` and `formOf` in `world/model.ts`: `template_tool`, nobody's in particular, the diamond with the bar; `agent_tool`, one agent's own, the small square; `civilization_tool`, another civilization's, the diamond held by two
   rings): a texture, a reach, a hit area, a line's end, the trace, the gold corners and an outliner row go by the form, a chip, a section, a column, a colour and a count by the kind — every node on a bold crossing
   of the grid (`grid/cells.ts`: `STEP` × `BOLD`, the backdrop's own numbers), one to a crossing, first standing in a column
   per kind (`grid/place.ts`) and then on whichever free crossing it is dragged to (`nearestFree`) — the links have no
   say; each board keeps its nodes' crossings (`cells:<civilization id>`), and the pixel places kept before (`places:`)
-  are deleted. Each way an event ran is a line in the sender's family colour with a chevron at the receiver, an attachment
+  are deleted. Each way an event ran is a line in the accent with a chevron at the receiver, an attachment
   dashed in the strong edge, every line bowed a little so none runs under a node (`grid/links.ts`); a made-by line
   shows only for the node pointed at or open, unless its chip is on; a tool is attached to every agent that has it, declared, listed or both (`grid/edges.ts`, rule 2a), a provider to every agent and tool deployed on it (rule 2c), a civilization to every tool of another civilization whose `civilization` (first hop) it is (rule 2e); a working agent or tool is traced, a line in ink drawn round its outline and let go (`grid/live.ts`, still and half drawn under reduced motion); the open node has gold corners (`grid/here.ts`); a node is bright only while deployed (an account: connected; another civilization's tool: its connect held; a provider: `connected`; a civilization: `connections` above 0; a volume: mounted into a deployed container), and the sheet's dot is that brightness; a container
   that is down makes its node faint, a still shape in the strong edge (`grid/live.ts`); every rise in an event's count runs a short ink stroke along its link
