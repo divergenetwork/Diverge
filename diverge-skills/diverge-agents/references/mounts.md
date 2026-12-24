@@ -125,7 +125,7 @@ On a create, they are two members, and `provider` is the identity alone:
   civilization at the container's start, where the account the record names needs `fuse_serve` over the volume.
   The mount is served over one of the connections this civilization keeps to that civilization, at the address its
   record names, for the length of the mount; no provider carries it between the two civilizations.
-  See `diverge-civilizations`, section 5.
+  See `diverge-civilizations`, section 4.
 
 ## Rules for every mount
 

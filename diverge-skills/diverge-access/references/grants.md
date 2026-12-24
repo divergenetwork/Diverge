@@ -48,8 +48,6 @@ What names one exact record, per kind. The same in a role's grant and in a tool'
 | `providers`, `images` | `identities` | the provider, `{"issuer":…,"subject":…}` |
 
 - `template`, `index`, a civilization's id and a tool's `id` and `owner` are what each record's list item shows.
-- A tool another civilization runs cannot be named in a `tools` list: its owner is the other civilization. Reach it by
-  `"any"` or by `owners`.
 - In a role's grant these also count as naming records, and so are never written with tags or with each other:
   `names` (agents, volumes) and `subjects` (identities). A name can be given
   to another record later; the members in the table cannot.
@@ -64,7 +62,7 @@ What names one exact record, per kind. The same in a role's grant and in a tool'
 | Over | `list` | `agents list` (sends what the grant reaches) |
 | Over | `edit` | `agents edit` of the agent's name, provider or mounts. **Not** needed for a patch that changes only the agent's `tools`: that is judged by an attach grant over `tools_templates` alone |
 | Over | `delete` | `agents delete` |
-| Over | `message` | `agents message` (a chat message and a structured decision alike). Not asked of another civilization's tool that the agent lists: the listing lets that tool message the agent (see `tools`, below) |
+| Over | `message` | `agents message` (a chat message and a structured decision alike) |
 | Over | `logs` | `logs` with `of.type` = `agent` |
 | Over | `download` | `agents download` |
 | Over | `upload` | `agents upload`, and a transfer landing in the agent |
@@ -104,23 +102,12 @@ record lists it). There is no `create`, `edit` or `delete` action.
 | Over | `usage` | `tools memory-usage` and `disk-usage` |
 | Over | `frontend` | `tools frontend` |
 | Over | `api` | `tools api` |
-| Over | `connect` | `tools connect …`: serving the tool's MCP exchanges to a client, **including another civilization whose agent lists this tool**. Only a tool that is nobody's in particular (its image's `scope` is `template`) is served; an agent's own tool answers `"not_found"` whatever the grant. **It is judged when a connect opens, and not again while that connect is open**: nothing more is judged for the exchanges and the holds put on it. Another civilization keeps its agent's connect open for as long as that agent lists the tool, so taking the grant away does not close a connect already open: it refuses the next one opened, after a lost connection or a start of either civilization. To end the open ones at once, close the account's connections with `accounts disconnect`. A tool so connected to needs no grant to message the agent the connect is held for |
 | Over | `logs` | `logs` with `of.type` = `tool` |
 | Over | `request` | being asked by `requests create`: a request reaches the tool (named by itself, by a tag, or through `"all"`) only where this grant reaches it |
 | Tagging | `tag`, `untag` | `tools tag` / `untag` |
 
 `within`: `tools` (exact), `ids` (of these templates), `owners`, `creators`, `modes`, `scopes`, `declared`, `listed`,
 `agents`, `in_use`, `all_tags`, `any_tags`, `created_from`, `created_to`.
-
-A tool another civilization runs, which an agent here lists, is a tool here too: `get`, `list` and `logs` reach it
-(it carries no tags and no `mode`, so reach it by `"any"` or `owners`; a `within` that names `modes`
-reaches none). None of the other actions does anything for it
-here; its container is the other civilization's.
-
-**Listing another civilization's tool on an agent is itself a permission.** That tool may message that agent (a
-chat message or a structured decision), which starts the agent if it is down, and with `watch` it reads the
-agent's log for that run. No grant is judged for it, on this civilization or on the tool's: not `message` over the
-agent here, and no grant the tool's program declares there. Taking the tool from the agent ends it.
 
 ## tools_templates
 
@@ -174,17 +161,6 @@ Tag to tag (any template tagged `approved`, on any agent tagged `crew`):
 {"tools_templates":{"actions":["attach","detach"],"within":{"all_tags":["approved"]},"agents":{"all_tags":["crew"]}}}
 ```
 
-**Another civilization's tool** has no template on this civilization, so nothing here can test its tags, creator or
-dates. An attach grant reaches it only where `within` is `"any"`, or is a filter that names its template's
-id in `ids` **and nothing else**. Adding one also needs `relay` over the civilization's record. Whoever holds the
-two may let that tool message the agent: see "Listing another civilization's tool on an agent is itself a
-permission" under `tools`.
-
-```json
-{"tools_templates":{"actions":["attach","detach"],"within":{"ids":["<tool template id>"]},"agents":"any"}}
-{"civilizations":{"actions":["relay"],"within":{"ids":["<civilization record id>"]}}}
-```
-
 ## providers
 
 `within` here is `"any"` or a **provider reach**: `{"identities":[{"issuer":…,"subject":…}],"all_tags":[…],"any_tags":[…]}`,
@@ -233,7 +209,7 @@ Remote civilizations' records.
 |---|---|---|
 | Make | `add` | `civilizations add` |
 | Over | `get`, `list`, `edit`, `delete` | the request of the same name |
-| Over | `relay` | **using** the remote civilization, whatever the use: any request whose `relay` starts with the record's ID; an `agents edit` that adds a tool on it to an agent's `tools` (beside the attach grant); naming it as `civilization` in a container's FUSE mount; `images read`, which asks only the remote civilizations the grant reaches |
+| Over | `relay` | **using** the remote civilization, whatever the use: any request whose `relay` starts with the record's ID; naming it as `civilization` in a container's FUSE mount; `images read`, which asks only the remote civilizations the grant reaches |
 | Tagging | `tag`, `untag` | `civilizations tag` / `untag` |
 
 `relay` is the one permission to use a remote civilization. There is no `connect` or `read` over civilizations: a role
@@ -256,8 +232,11 @@ whether or not anything uses them, so `connected` reads "reached now", never "in
 | Over | `request` | being asked by `requests create`: a request reaches the record (named by itself, by a tag, or through `"all"`) only where this grant reaches it |
 | Tagging | `tag`, `untag` | `accounts tag` / `untag` |
 
-`within`: `identities`, `roles`, `connected`, `creators`, `all_tags`, `any_tags`, `created_from`,
-`created_to`. An administrator is reached through `identities`, `connected` and its tags.
+`within`: `identities`, `self`, `roles`, `connected`, `creators`, `all_tags`, `any_tags`, `created_from`,
+`created_to`. `{"self":true}` reaches the account that holds the grant, for every action above: one role
+can give each of its holders `{"accounts":{"actions":["get","logs","disconnect"],"within":{"self":true}}}`
+over itself alone. It counts as naming records, so it never stands beside tags or `identities`. An
+administrator is reached through `identities`, `connected` and its tags.
 An administrator's command log is read like any account's (`of.type` = `account`, with `logs` over
 accounts reaching it); the older `of.type` = `admin` form is read by administrators alone.
 
@@ -369,16 +348,15 @@ side. An agent **has** a tool when its image declares the tool's template or its
 | the requester | `"attached"` over `agents` | `"attached"` over `tools` |
 |---|---|---|
 | a tool | the agents that have it, declared or listed (for a tool an agent owns, that one agent) | nothing |
-| an agent | nothing | the tools it has, declared or listed, another civilization's among them |
+| an agent | nothing | the tools it has, declared or listed |
 
 The two template kinds take the word too, and it reaches the templates of those same records:
 
 | the requester | `"attached"` over `agents_templates` | `"attached"` over `tools_templates` |
 |---|---|---|
 | a tool | the agent template of every agent that has it | nothing |
-| an agent | nothing | the tool template of every tool it has that this civilization runs |
+| an agent | nothing | the tool template of every tool it has |
 
-- Another civilization's tool has no template here: `"attached"` over `tools_templates` does not reach it.
 - There is no `"self"` over templates: a container's own template is not attached to it.
 - It is judged at every request, whether or not what it reaches is running.
 - An action held only within `"attached"` is held at all only while something of that kind is attached: a
@@ -405,8 +383,7 @@ instance to learn its public URL: `{"tools":{"actions":["get"],"within":"self"}}
 ```
 
 The first is an agent that may give itself any tool and take any tool from itself. The second is a tool
-that may give one named template to the agents that have it. `"attached"` as the `within` reaches no tool
-of another civilization.
+that may give one named template to the agents that have it.
 
 None of these words is valid in a role's grant. A container may use every request its grants reach,
-`frontend`, `api` and `tools connect` included. See `diverge-tools`, `diverge-agents` and `diverge-images`.
+`frontend` and `api` included. See `diverge-tools`, `diverge-agents` and `diverge-images`.

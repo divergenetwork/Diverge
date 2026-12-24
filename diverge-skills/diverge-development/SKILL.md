@@ -1,6 +1,6 @@
 ---
 name: diverge-development
-description: Making an agent or a tool of your own for Diverge and releasing it, from the program to a published image — the working examples to read first (the images at the registry, https://diverge.network/registry, and the repositories they are built from), what the program inside the image must answer (`POST /register`, a tool's `/mcp`, an agent's `/run` and `/enqueue`, on `$PORT` or 8080), the image's `.diverge/DIVERGE.md` and Containerfile, testing the program on your own machine, building the image with `diverge run images build` and testing it with the CLI (a tool by listing it on a test agent with `agents edit` and calling it with `agents connect` or `tools connect`, an agent by `agents message` with `watch`), and publishing at `registry.diverge.network`: getting the token for the registry's API from the CLI (`diverge identity.diverge.network accounts token`), creating the registry repository, adding a GitHub repository as its trusted publisher, the GitHub Actions release workflow (ready to copy, in this skill's `assets/`), recommendations for releases, stating the version of Diverge an image is built for (`diverge_version`), and stating the GitHub commit it is built from (`github_source`). Load it when asked to write, scaffold, build, test, publish or release a Diverge agent image or tool image, to set up its registry repository, its trusted publisher or its release workflow, to say or change which version of Diverge an image supports, or to say which source an image is built from.
+description: Making an agent or a tool of your own for Diverge and releasing it, from the program to a published image — the working examples to read first (the images at the registry, https://diverge.network/registry, and the repositories they are built from), what the program inside the image must answer (`POST /register`, a tool's `/mcp`, an agent's `/run` and `/enqueue`, on `$PORT` or 8080), the image's `.diverge/DIVERGE.md` and Containerfile, testing the program on your own machine, building the image with `diverge run images build` and testing it with the CLI (a tool by listing it on a test agent with `agents edit` and calling it with `agents connect`, an agent by `agents message` with `watch`), and publishing at `registry.diverge.network`: getting the token for the registry's API from the CLI (`diverge identity.diverge.network accounts token`), creating the registry repository, adding a GitHub repository as its trusted publisher, the GitHub Actions release workflow (ready to copy, in this skill's `assets/`), recommendations for releases, stating the version of Diverge an image is built for (`diverge_version`), and stating the GitHub commit it is built from (`github_source`). Load it when asked to write, scaffold, build, test, publish or release a Diverge agent image or tool image, to set up its registry repository, its trusted publisher or its release workflow, to say or change which version of Diverge an image supports, or to say which source an image is built from.
 ---
 
 # Developing an agent or a tool for Diverge
@@ -109,73 +109,20 @@ and API request. A tool reads the caller from there and from nowhere else; the R
 ```json
 {"kind":"agent","image":{…},"template":"<agent template id>","index":3,"name":"echo"}
 {"kind":"client","identity":{"issuer":"…","subject":"…"},"scope":"<uuid>"}
-{"kind":"client","identity":{"issuer":"…","subject":"…"},"scope":"<uuid>",
- "agent":{"civilization_issuer":"…","civilization_subject":"…","template":"<agent template id>","index":2}}
 {"kind":"tool","tool":{"kind":"tool","image":{…},"template":"<id>","owner":"template"},"scope":"<uuid>"}
 {"kind":"public","scope":"<uuid>"}
 ```
 
-- `agent`: an agent of the civilization that runs the tool. It has no `scope`, and is one caller however it comes.
-- `client`: an account (or administrator) of that civilization's, over `tools connect`, `tools frontend` or
-  `tools api`. `tool`: another tool's container, over a frontend or an API request. `public`: a request
+- `agent`: an agent of the civilization that runs the tool, and an agent that has the tool. Every MCP request
+  a tool receives is an agent's: from its container, or from `agents connect` run as it. An agent also comes
+  over a frontend or an API request it puts. It has no `scope`, and is one caller however it comes.
+- `client`: an account (or administrator) of that civilization's, over `tools frontend` or `tools api`, never
+  an MCP call. `tool`: another tool's container, over a frontend or an API request. `public`: a request
   through a public URL, never an MCP call.
-- **Every `client` over a connect carries `agent`.** A connect is always for an agent the account holds on
-  the tool's civilization (`accounts agents`), with the tool attached: its civilization's identity (`civilization_issuer`,
-  `civilization_subject`), and its template and index there. A civilization whose agent lists the tool holds that agent
-  there and connects for it; each such agent has a connect of its own, so a `scope` and an MCP session of
-  its own.
-- **The civilization vouches that the account holds `agent`**, with this tool attached, and for `identity`, which
-  the handshake established. The four members of `agent` are what the account said of it.
-- `agent` is absent on a frontend request and on an API request.
-- **Know such an agent by `identity` and `agent`**, never by `scope`. Those stay the same for as long as
-  the agent exists, across every reconnect; a `scope` is one connect's, and differs each time the connect
-  is opened. No name is told.
-- Only an image whose `DIVERGE.md` says `"scope":"template"` is reached from another civilization.
-
-### Messaging the agent a connect is held for
-
-A tool may ask the agent behind such a caller something. Its program puts an `agents message` request to
-its own civilization, as it puts any request, with `account` the caller's `identity` and `agent` the caller's
-`agent`, all four members:
-
-```json
-{"account":{"issuer":"…","subject":"…"},
- "agent":{"civilization_issuer":"…","civilization_subject":"…","template":"<agent template id>","index":2},
- "type":"chat","content":[{"type":"text","text":"your build finished"}],"watch":true}
-```
-
-- The tool's civilization sends it over the connect that account holds to this tool for that agent (the newest,
-  where two are open). The agent's civilization serves it as any message for that agent: the same checks of its
-  content, the same place in the agent's order, the same answers, watched or not. It starts the agent's
-  container if it is down, and the sender in the agent's log is the tool.
-- **It takes no permission.** The program declares no grant for it and none is judged on either civilization:
-  the agent's record listing the tool is what allows it.
-- **`agent` is by its four members.** With `account`, a name or a bare template and index is
-  `{"error":…}`.
-- **`"not_connected"`**: no connect is held on this tool for that account's agent. The agent's civilization is
-  not connected at that moment (it cannot reach this civilization, or it is still opening its connect again
-  after a lost connection or a start of either civilization), or the agent lists the tool no more. Nothing was
-  sent to anyone.
-- **`"forbidden"`**: a request that names `account` and does not come from a tool's own container.
-- **It works whenever the tool itself is running.** The agent's civilization keeps that agent's connect open for
-  as long as the agent lists the tool, whether or not the agent's container runs and whatever the image's
-  `mode`, and opens it again when it is lost. What the image's `mode` decides is when the tool's own
-  container runs, and so when it can send:
-  - `"mode":"lazy"`: the container runs only while something holds or uses it, and is stopped the
-    civilization's idle time after the last of that. Among what holds it: an agent that has the tool is starting,
-    has a message on its way or is active (another civilization's agent holds it the same way, through its
-    civilization); a list, a call or a read in flight; a scope its own program has open on the civilization, a watched
-    message among them. A lazy tool can send only while it runs.
-  - `"mode":"eager"`: the container runs for as long as any agent has the tool or any connect is open on
-    it, so for as long as another civilization's agent lists it and that civilization is connected. An image that must
-    reach its agents at any time says `"mode":"eager"`.
-- **An open connect does not keep a lazy tool running, and neither do notifications.** Another civilization's
-  connect stays open while the tool is stopped. Whoever reads the tool's notifications holds nothing by
-  reading them: that stream starts no tool, and ends when the container does.
-- If the connect ends before the outcome is known, the answer is `{"error":…}`, and the message may have
-  reached the agent all the same. Nothing takes a message back.
-- An agent of the tool's own civilization calls as `kind: agent` and is messaged without `account`, under a
-  `message` grant the program declares (`{"agents":{"actions":["message"],"within":"attached"}}`).
+- A `client`'s, a `tool`'s and the public's `scope` is new for each request: know a client by `identity`,
+  which the handshake established.
+- A tool messages an agent that has it with `agents message`, as any requester does, under a `message`
+  grant its program declares (`{"agents":{"actions":["message"],"within":"attached"}}`).
 
 ## 3. The `.diverge` folder and the Containerfile
 
@@ -203,9 +150,8 @@ What it does, each MCP tool it serves, which arguments carry a credential, and h
 - A tool's members: `type`, `name`, `description`, `schema`, `memory`, `disk`, `mode` (`lazy` or `eager`),
   `scope` (`instance` or `template`), and optionally `frontend` and `api`.
 - **A tool's `mode` says when its container runs.** `lazy`: only while something holds or uses it, and it
-  is stopped the civilization's idle time after the last of that. `eager`: for as long as any agent has the tool
-  or any `tools connect` scope is open on it. An open `tools connect` scope does not keep a lazy tool
-  running, and a stream of its notifications does not either. A program that keeps state in memory between
+  is stopped the civilization's idle time after the last of that. `eager`: for as long as any agent has the
+  tool. A stream of its notifications does not keep a lazy tool running. A program that keeps state in memory between
   calls, or must send when nobody is calling it, says `eager`. Every hold is listed in `diverge-tools`.
 - An agent's: `type` (`"agent"`), `name`, `description`, `schema`, `memory`, `disk`, `mode`, and at least
   one of `chat` and `structured_decisions` as an object. No `scope`, `frontend` or `api`.
@@ -360,12 +306,8 @@ T="\"tool\":{\"template\":\"$TPL\",\"owner\":{\"agent\":{\"name\":\"tester\"}}}"
 diverge run logs "{\"of\":{\"type\":\"tool\",\"template\":\"$TPL\",\"owner\":{\"agent\":{\"name\":\"tester\"}}}}"
 ```
 
-- **`tools connect` calls the tool as you, a client**, by the tool's own unprefixed names, and only where
-  your `DIVERGE.md` says `"scope":"template"`:
-  `diverge run tools connect call-tool --name hello --arguments '{}' "{\"template\":\"$TPL\"}"`. Each
-  such command starts the tool if it is down and keeps nothing running after its one exchange. A tool
-  whose scope is `instance` answers `"not_found"` there. That one, a tool that serves agents only, and a
-  tool that answers by who the calling agent is, are called as an agent, as above.
+- **Each `agents connect` command is one exchange.** It starts the tool if it is down and keeps nothing
+  running after it. The tool sees the caller as the agent `tester`.
 - **The prefix is your server's name.** If `list-tools` shows another prefix than you expect, it is what
   your server answers as `serverInfo.name`, folded.
 - **Look inside the container** when an answer is not enough:

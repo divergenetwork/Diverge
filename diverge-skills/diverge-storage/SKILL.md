@@ -521,7 +521,7 @@ Answers:
   template that contains the image). Nothing changed.
 - `"in_use"`: a container holds a connection through it.
   Nothing changed. Wait for the container to stop and retry. A tool stays up until nothing holds it
-  for `idle_seconds`, and an agent that has it, or a `tools connect` scope open on it, holds an eager one
+  for `idle_seconds`, and an agent that has it holds an eager one
   (see `diverge-tools`).
 - To empty a tool template's `template` compartment, take the tool from every agent that has it, then
   `diverge run tools templates delete '{"id":"<id>"}'`. An agent that comes to have the same template

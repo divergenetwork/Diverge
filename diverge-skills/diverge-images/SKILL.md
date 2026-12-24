@@ -572,8 +572,7 @@ What each member means:
   container gets beyond them, and the container's limit is the sum.
 - `mode` — both types, required. No template and no declaration says another.
   - A tool's: `lazy`: every tool made from the image runs while anything holds it. `eager`: it is held as
-    well by any agent that has it, running or not, and by any `tools connect` scope open on it (see
-    `diverge-tools` for the list of holds). An open `tools connect` scope holds no lazy tool.
+    well by any agent that has it, running or not (see `diverge-tools` for the list of holds).
   - An agent's: `lazy`: the agent's container runs while something holds it (a message, an
     `agents connect`, a file operation, a command or terminal, a run its own program asked for) and is
     stopped once the civilization's idle time passes with nothing holding it. This is every agent before
@@ -587,8 +586,7 @@ What each member means:
   template, nobody's in particular). No template and no declaration says another, and it applies to every
   tool of the image, however an agent came to have it. It does not decide
   what the tool's databases are (see `postgres` in `diverge-storage`), except that a `template` tool has
-  no `instance` database. Only a `template` tool is served to `tools connect`, so only a `template` tool
-  is one an agent on another civilization can list (`diverge-tools`, `diverge-civilizations`).
+  no `instance` database.
 - `frontend` — a tool's image only. `true` when the program serves a web UI beneath `/frontend` (see the
   `frontend` commands in `diverge-tools`). To look like the rest of Diverge in the person's
   theme, the page links `<link rel="stylesheet" href="/diverge/theme.css">` and

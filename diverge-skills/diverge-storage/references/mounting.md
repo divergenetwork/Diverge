@@ -127,7 +127,7 @@ names; that account needs `fuse_serve` over the volume **there**. A refusal ther
 The serve is held open for the length of the mount, and no provider carries it between the two civilizations:
 the other civilization must be reachable at the address its record names.
 The record cannot be deleted while a mount names it. Details and a troubleshooting table are in
-`diverge-civilizations`, section 5.
+`diverge-civilizations`, section 4.
 
 ## Rules for every mount
 

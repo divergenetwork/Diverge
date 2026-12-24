@@ -38,7 +38,6 @@ into tasks and run the protocol once per task.
 | Agent | One container made from an agent template. A lazy agent (its image's `mode`) starts when it is messaged, is stopped after `idle_seconds` of disuse (default 10), and starts again on the next message; an eager agent's container is kept running for as long as the agent exists. Its record and log persist. |
 | Tool | An MCP-server container: one tool template under one owner (one agent, or nobody in particular, as the tool image's `scope` says). There is one family of tools. A tool has no name and no index, and no request makes, edits or deletes one: it exists while an agent **has** it, and is deleted at once when nothing does. |
 | Having a tool | An agent has a tool two ways: its image **declares** the tool's template (a dependency, which its program answers when its container registers), or its record **lists** it, which you change with `diverge run agents edit` (a JSON Patch on `/tools/<tool template id>`), while the agent runs or not. |
-| Another civilization's tool | A tool another civilization runs, listed on an agent here by an entry of its `tools` that names the civilization. Nothing runs here; the agent uses it as any tool. |
 | Volume | Storage a provider holds, mounted into containers and readable and writable as files through the civilization. |
 | Events | The civilization's graph of who sent what to whom (accounts, agents, tools). |
 | Remote civilization | A record on this civilization of another civilization: the identity that civilization answers as, the identity this civilization presents to it (an account there), and the address this civilization dials it at. Its id is a short base62 hash of the two identities. |
@@ -57,12 +56,11 @@ something to click.
 | `diverge://agents/<template id>/<index>/<tab>` | an agent |
 | `diverge://tools/<tool template id>/<tab>` | a tool that is nobody's in particular (its image's `scope` is `template`) |
 | `diverge://tools/<tool template id>/<agent template id>/<agent index>/<tab>` | a tool an agent owns (its image's `scope` is `instance`), by that agent |
-| `diverge://remote-tools/<tool template id>/<way>/logs` | another civilization's tool, which is nobody's in particular there. `<way>` is the civilization record's id, then each further civilization of the route, each led by a `.` |
 
-- `<tab>` is `logs`, `filesystem`, `console` or `frontend`. An agent has no `frontend`; an account and
-  another civilization's tool have `logs` alone.
+- `<tab>` is `logs`, `filesystem`, `console` or `frontend`. An agent has no `frontend`; an account has
+  `logs` alone.
 - An agent is named by its template id and index, as its list item carries them, never by its name; a tool
-  by its template id and its owner. A link to another civilization's tool names the civilization and no agent there.
+  by its template id and its owner.
 - A link names no civilization. It is read against the civilization it is shown from: the civilization whose log holds it, or
   the civilization a request came from. Write links to things on your own civilization.
 - Each part is percent-encoded as in any URL: everything but letters, digits, `-`, `.`, `_` and `~`. An
@@ -155,8 +153,7 @@ the working directory is not a root: it is where an image's source keeps its `DI
    the name now; the name is free again after a delete. `{"template":"<id>","index":<n>}` names one for ever,
    and is the only way to reach an agent created without a name. Never put members of both in one
    object. **A tool has no name and no index:** it is `{"template":"<tool template id>","owner":<owner>}`,
-   the owner being `{"agent":<agent>}`, `"template"` (nobody in particular) or `{"civilization":{…}}` (another
-   civilization's). A volume is `{"provider":…,"name":…}`.
+   the owner being `{"agent":<agent>}` or `"template"` (nobody in particular). A volume is `{"provider":…,"name":…}`.
 8. **What `"forbidden"` means.** The civilization admitted you, but the account holds no grant allowing this action on
    this thing (or may not use the relay named). Nothing was done. It is not a transient failure: do not retry;
    diagnose it with the `diverge-access` skill. This differs from `Error: the civilization closed the connection
@@ -184,11 +181,11 @@ owns none: it is a path through the others' commands, for one kind of work.
 |---|---|---|
 | The config root; every setting of the civilization, the provider, the viewer and the CLI; signing identities in; the accounts at Diverge's own issuer; starting and stopping a server; ports; what needs a restart; the identities on the civilization's host | `diverge-config` | `diverge civilization start\|stop` and its settings (`port`, `idle_seconds`, `admins`, `identity`, `postgres`, `connections`), `diverge provider start\|stop` and its settings (`port`, `identity`, `incoming`, `outgoing`, `podman`, `containers`, `volumes`, `images`, `expose`), `diverge viewer start\|stop` and its settings (`port`, `redial`, `civilizations`, `default`), `diverge cli civilizations …` and `diverge cli default`, `diverge identity.diverge.network accounts\|subjects\|refresh-tokens …` (with `accounts username get\|set`), `diverge identities login\|list\|remove`, `diverge run identities list\|tag\|untag\|login` |
 | Agent templates and agents: create, get, list, edit, delete, tag; sending a message; MCP into an agent; an agent's files, exec, terminal, mounts | `diverge-agents` | `diverge run agents …` (including `agents templates …` and `agents connect …`) |
-| Tool templates; giving an agent a tool and taking one away; what a tool is, its owner, and when it is deleted; a tool's files, exec, terminal, frontend, API and usage; MCP exchanges with a tool | `diverge-tools` | `diverge run tools …` (including `tools templates …` and `tools connect …`), and `diverge run agents edit` on `/tools/<tool template id>` |
+| Tool templates; giving an agent a tool and taking one away; what a tool is, its owner, and when it is deleted; a tool's files, exec, terminal, frontend, API and usage | `diverge-tools` | `diverge run tools …` (including `tools templates …`), and `diverge run agents edit` on `/tools/<tool template id>` |
 | Images: an image's `DIVERGE.md`, digests and references, building images into the provider, where agent and tool images are published (the registry) and fetching an image's latest digest, what an image takes as arguments, credentials included | `diverge-images` | `diverge run images read\|build\|push\|merge\|publish\|list\|get\|delete` |
 | Volumes and their files; the civilization's Postgres and the compartments of it each container reaches | `diverge-storage` | `diverge run volumes …`, `diverge run postgres …` (including `postgres compartments …`) |
-| Accounts, roles, grants, tags and `within`, admins; the agents an account holds on a civilization (`accounts agents`, which every `tools connect` is for); why something is `forbidden`; asking accounts and tools a question and answering the ones asked of you | `diverge-access` | `diverge run accounts …` (including `accounts agents …`), `diverge run roles …`, `diverge run requests create\|list\|respond` |
-| Provider records on the civilization; remote civilization records and how one civilization reaches another; `relay`; giving an agent a tool that another civilization runs | `diverge-civilizations` | `diverge run providers …`, `diverge run civilizations …` |
+| Accounts, roles, grants, tags and `within`, admins; why something is `forbidden`; asking accounts and tools a question and answering the ones asked of you | `diverge-access` | `diverge run accounts …`, `diverge run roles …`, `diverge run requests create\|list\|respond` |
+| Provider records on the civilization; remote civilization records and how one civilization reaches another; `relay`; mounting a volume that is on another civilization | `diverge-civilizations` | `diverge run providers …`, `diverge run civilizations …` |
 | Reading what happened: logs of an agent, tool or account; the event graph; watching lists; the civilization's version; shaping output with `--jq` | `diverge-logs` | `diverge run logs`, `diverge run events list`, `diverge run info` |
 | Making an agent or a tool of your own and releasing it: what its program must answer, its `DIVERGE.md` and Containerfile, building and testing its image with the CLI, the token for the registry's API, the registry repository and its trusted publisher, the GitHub release workflow, the version of Diverge an image is built for | [`diverge-development`](../diverge-development/SKILL.md) | None of its own. It uses `diverge run images build\|read`, `diverge run tools …`, `diverge run agents …`, `diverge identity.diverge.network accounts token`, and the HTTP API of `registry.diverge.network` |
 
@@ -198,7 +195,6 @@ Choosing when a task seems to fit two:
 - *Which credential an image needs*, and the argument that carries it, is `diverge-images`; the template that
   states it is `diverge-agents` / `diverge-tools`; *who may see it* is `diverge-access`.
 - A tool's log is read with `diverge run logs` (`diverge-logs`); the tool itself is `diverge-tools`.
-- A tool on *another* civilization is `diverge-civilizations`, even though an agent here has it.
 - "Is it running / reachable / which version" is `diverge-logs` (`diverge run info`); "start it" is
   `diverge-config`.
 - Building an image that exists, and reading any image's document, is `diverge-images`. Writing an image

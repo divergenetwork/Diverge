@@ -59,14 +59,13 @@ subject that does not exist is an error, not `not_found`).
 | `of.type` | Rest of `of` | Log | Grant (`diverge-access`) |
 |---|---|---|---|
 | `agent` | `"name":…` or `"template":…,"index":…` | agent log | `logs` over agents |
-| `tool` | `"template":"<tool template id>","owner":…` where owner is `{"agent":{"name":…}}` (or `{"agent":{"template":…,"index":…}}`), `"template"`, or `{"civilization":{"civilization":"<civilization record id>",…}}` for another civilization's tool an agent here lists | tool log (for another civilization's tool: the calls this civilization routed into it) | `logs` over tools |
+| `tool` | `"template":"<tool template id>","owner":…` where owner is `{"agent":{"name":…}}` (or `{"agent":{"template":…,"index":…}}`) or `"template"` | tool log | `logs` over tools |
 | `account` | `"issuer":…,"subject":…` | command log | `logs` over accounts |
 | `admin` | `"issuer":…,"subject":…` | an administrator's command log | administrators only |
 
 The `{"template","index"}` form names an agent once and for all; a name is reusable after a delete. A tool
 has no name and no index: its template and its owner are all that names it. Logs are removed with their
-subject, and **a tool is deleted as soon as nothing has it** (no agent declares or lists it and no connect
-is open on it), so read a tool's log before you take the tool from its last agent.
+subject, and **a tool is deleted as soon as nothing has it** (no agent declares or lists it), so read a tool's log before you take the tool from its last agent.
 
 ### Filters
 
@@ -128,8 +127,7 @@ Reading rules:
   `watch`), that repeated `error` is sent again, whole, with the same `logs_index`, each time its `count`
   rises. Keep the later one in the earlier one's place. It does not count toward `count`.
 - Only `user_*` entries carry `sender`: `{"type":"client","identity":{…}}` for an account or
-  administrator, `{"type":"agent",…}` or `{"type":"tool",…}` for a message sent through the civilization. A tool
-  another civilization runs, which the agent lists, is a sender too: `{"type":"tool","template":…,"owner":{"civilization":{…}}}`.
+  administrator, `{"type":"agent",…}` or `{"type":"tool",…}` for a message sent through the civilization.
 - A `user_*` entry has `key` and `sender` together, or neither: one the program emitted with no key, or
   under a key of no message enqueued on that run, is kept with neither.
 - A message is the run of `user_*` parts sharing one `key`. Messages that were waiting while the agent
@@ -153,16 +151,9 @@ Reading rules:
 `result`), `call_error` (`call`, `error`) or `call_interrupted` (`call`); `read` (`caller`, `uri`) answered
 by `read_result`, `read_error` or `read_interrupted` (each with `read`); `notification` (`to`,
 `notification`); `error` (the civilization's own; `count` and `latest` as an agent's); `command` (a request the tool's container put to the civilization:
-`path`, `request`, `allowed`). `caller` is `{"kind":"agent","template":…,"index":…,"name":…,"image":…}`,
-`{"kind":"client","identity":{…},"scope":…}` (with `"agent":{"template":…,"index":…}` beside them where
-another civilization connected for one of its agents) or
-`{"kind":"tool","tool":{"kind":"tool","image":…,"template":…,"owner":…},"scope":…}`. `tools/list` and
-`resources/list` are not logged.
-
-For another civilization's tool that an agent here lists, `deployed` and `undeployed` tell of this civilization's
-connects to it, not of its container: it is `deployed` for as long as an agent here lists it and the other
-civilization is reached. Whether its container runs is in the other civilization's log of the tool, read through a
-relay.
+`path`, `request`, `allowed`). `caller` is always an agent,
+`{"kind":"agent","template":…,"index":…,"name":…,"image":…}`: the agent whose container made the call or
+read, or as which an `agents connect` ran it. `tools/list` and `resources/list` are not logged.
 
 ### What a command log holds
 
@@ -188,18 +179,13 @@ diverge run events list --watch                              # then {"changed":{
 - **An event is one edge**: `id`, `sender`, `receiver`, `count`. The first occurrence adds the edge with
   `count` 1; each later one raises `count`. A thousand messages between one pair is one event.
 - **What creates an occurrence**: a message enqueued to an agent (receiver is an agent), an MCP tool call
-  into a tool, an MCP resource read into a tool (receiver is a tool), and a message a tool here sends
-  another civilization's agent over a connect (receiver is the account that civilization connects as). The event does
-  not say which; the receiver's kind implies it. Nothing else is recorded: no body, no arguments, no
+  into a tool, and an MCP resource read into a tool (receiver is a tool). The event does not say which; the receiver's kind implies it. Nothing else is recorded: no body, no arguments, no
   result, no time.
 - **Parties** are named by what never changes, never by name:
   `{"kind":"account","issuer":…,"subject":…}` (an account or an administrator),
   `{"kind":"agent","template":…,"index":…}`, `{"kind":"tool","template":…,"owner":…}` (owner
-  `"template"`, `{"agent":{"template":…,"index":…}}`, or `{"civilization":{"civilization":"<civilization record id>",…}}` for
-  another civilization's tool that an agent here lists). To turn an agent party into a name, match `template` and
+  `"template"` or `{"agent":{"template":…,"index":…}}`). To turn an agent party into a name, match `template` and
   `index` against `agents list`; a tool party is already how `tools get` names the tool.
-- **Another civilization's tool is a party in its own right**: the receiver of the calls and reads an agent here
-  makes into it, and the sender of each message it sends an agent that lists it.
 - **Filter**: `parties` (either side), `senders`, `receivers`; every member given must hold. `count`
   bounds only the initial listing, to the latest that many by id; what arrives after `"listed"` is uncapped.
 - An edge is removed when either party is deleted (`{"removed":{…}}` when watching).

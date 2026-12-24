@@ -1,24 +1,22 @@
 ---
 name: diverge-civilizations
-description: Connecting a Diverge civilization to providers and to other civilizations. Covers provider records (`diverge run providers add|get|list|edit|delete|enable|disable|tag|untag`, incoming vs outgoing direction, ips and address, the pool of connections the civilization keeps to each, what an edit and a disable do to its connections and to the runs on them, status, capabilities and capacity), remote civilization records (`diverge run civilizations add|get|list|edit|delete|tag|untag`, the required `address` a civilization is dialled at, the id as the hash of the two identities, `connections`), how one civilization reaches another (it dials the record's address itself and keeps a pool of connections open there, which every use shares; the other civilization must be reachable there and must have this civilization's identity as an account), what a delete and an address edit do, the `relay` member every request may carry to have another civilization serve it, giving an agent here a tool that another civilization runs (an entry of the agent's `tools` that names the civilization, set with `diverge run agents edit`), and mounting a volume that is on another civilization. Load it when a provider shows `disconnected`, when adding or changing a provider, when making two civilizations talk, when a request should run on another civilization, or when an agent needs a tool or a volume that lives on another civilization.
+description: Connecting a Diverge civilization to providers and to other civilizations. Covers provider records (`diverge run providers add|get|list|edit|delete|enable|disable|tag|untag`, incoming vs outgoing direction, ips and address, the pool of connections the civilization keeps to each, what an edit and a disable do to its connections and to the runs on them, status, capabilities and capacity), remote civilization records (`diverge run civilizations add|get|list|edit|delete|tag|untag`, the required `address` a civilization is dialled at, the id as the hash of the two identities, `connections`), how one civilization reaches another (it dials the record's address itself and keeps a pool of connections open there, which every use shares; the other civilization must be reachable there and must have this civilization's identity as an account), what a delete and an address edit do, the `relay` member every request may carry to have another civilization serve it, and mounting a volume that is on another civilization. Load it when a provider shows `disconnected`, when adding or changing a provider, when making two civilizations talk, when a request should run on another civilization, or when an agent needs a volume that lives on another civilization.
 ---
 
-# Diverge civilizations: providers, remote civilizations, relay, another civilization's tools
+# Diverge civilizations: providers, remote civilizations, relay, remote volumes
 
 A **provider** is where containers run and volumes live; a civilization works with the providers it has records
 of. A provider carries nothing between civilizations. A civilization reaches another civilization by **dialling it**, at the
 address its **remote civilization record** names (one account of ours on another civilization). With such a record a
-civilization may serve any request **on** the remote (`relay`), give its own agents a tool that runs on the
-remote (an entry of the agent's `tools` that names the remote civilization), mount a volume that is on the
-remote, and look for images there.
+civilization may serve any request **on** the remote (`relay`), mount a volume that is on the remote, and
+look for images there.
 
 All commands are `diverge run <family> <request> '<JSON body>'`, one compact JSON line per answer. Run
 `<command> request-schema` / `response-schema` for exact shapes. An identity is always
 `{"issuer":"…","subject":"…"}`. Grants named below are explained in `diverge-access`.
 
-**What has never been run live:** everything civilization-to-civilization. One civilization dialling another, `relay`,
-another civilization's tools on an agent and a volume mounted from another civilization are described from the source
-only. Provider records with an outgoing provider are live-proven. Expect to debug the two-civilization flow; see
+**What has never been run live:** everything civilization-to-civilization. One civilization dialling another, `relay`
+and a volume mounted from another civilization are described from the source only. Provider records with an outgoing provider are live-proven. Expect to debug the two-civilization flow; see
 "Not verified" at the end.
 
 ## 1. Provider records (`diverge run providers …`)
@@ -213,8 +211,8 @@ The record:
   any number of them share one connection. The list filter's `connected` is `true` for a count above
   zero and `false` for zero, so it says that the remote is reached, not that anything is using it.
 - Grants: `{"civilizations":["add"]}`; `get`, `list`, `edit`, `delete`, `relay` over civilizations. `relay` is the one
-  grant to **use** a remote civilization: relaying a request, giving an agent a tool on it, FUSE-mounting a
-  volume on it, and asking it for images
+  grant to **use** a remote civilization: relaying a request, FUSE-mounting a volume on it, and asking it
+  for images
   (`within` filter members `ids`, `issuers`, `creators`, `connected`, tags, created range); tagging shape.
 
 ### How this civilization reaches the remote
@@ -235,7 +233,6 @@ The record:
   | Use | It lasts |
   |---|---|
   | a relayed request | for that request |
-  | a tool of the remote's that an agent here lists | one connect for each agent that lists it, for as long as the agent lists the tool, whether or not the agent's container runs and whether the tool is lazy or eager. It is opened when the tool is listed and at every start of this civilization, and opened again whenever it is lost |
   | an image looked for on the remote (`images read`, a push or a run that searches for an image) | while the remote is asked and taken from |
   | a volume on the remote, mounted over FUSE | for the length of the mount |
 
@@ -255,10 +252,8 @@ The record:
   that leaves no room for a connection at the new address, they are closed at once, and what was on
   them ends as on a dropped connection.
 - **`delete` closes every connection open to the remote**, and what was running on them ends as on a
-  dropped connection. `delete` answers `in_use` while an agent's `tools` lists a tool on that civilization, while
-  any agent's `external` names the record (that civilization still holds the agent, or is still to delete it
-  there: wait, or `agents delete-external`, skill `diverge-agents`), or an agent's or a template's FUSE
-  mount names the record; take those tools from their agents, or take the mounts out, first.
+  dropped connection. `delete` answers `in_use` while an agent's or a template's FUSE mount names the
+  record; take those mounts out first.
 
 ### What civilization B needs before A can reach it
 
@@ -278,7 +273,7 @@ On B, A is an ordinary client connected as that account. Any number of connectio
 at once: none is refused for another. A keeps its connections to B open whether or not it uses them, so
 the account shows `connected` on B for as long as A reaches it. `accounts disconnect` of that account on B
 closes them all, A's among them, and everything of A's that was on them ends; A then dials again by
-itself, and opens again the connect of each tool its agents list.
+itself.
 
 ## 3. `relay`: serving a request on another civilization
 
@@ -327,123 +322,7 @@ Consequences:
   the same ID.
 - A relay to an address that never answers waits for the network to give up; bound it with `--timeout`.
 
-## 4. Another civilization's tool on an agent here
-
-An agent on this civilization can have a tool that **another civilization** runs. There is no record to create for it:
-you list the tool on the agent, in the agent's `tools`, with a value that names the civilization. This civilization
-never starts, stops, edits or inspects the container: its image, limits, files, exec, terminal, frontend,
-API and usage all belong to the other civilization. Here it can only be listed on agents, seen and logged.
-
-```bash
-# Give A's agent "echo" the tool of template <id> that civilization B (record 3kTq9ZbW1xY) runs.
-diverge run agents edit '{"agent":{"name":"echo"},"patch":[
-  {"op":"add","path":"/tools/<tool template id>","value":{"civilization":"3kTq9ZbW1xY"}}
-]}'
-# -> "edited" | {"partly_edited":{"failed":[{"template":"<id>","reason":"forbidden"|"not_found"|{"error":…}}]}}
-#    | "not_found" (no such agent) | "forbidden"
-
-# The value says where the tool is, and names nobody there:
-#   {"civilization":"3kTq9ZbW1xY"}                          the tool is on B
-#   {"civilization":"3kTq9ZbW1xY","route":["7Qm2"]}         further away: 7Qm2 is B's record of C; the tool is on C
-
-diverge run agents get '{"agent":{"name":"echo"}}' --jq '.found.tools'     # {"<id>":{"civilization":"3kTq9ZbW1xY"}}
-diverge run tools list '{"arguments":false,"owners":[{"civilization":{"civilization":"3kTq9ZbW1xY"}}]}'   # --watch supported
-diverge run tools get  '{"tool":{"template":"<id>","owner":{"civilization":{"civilization":"3kTq9ZbW1xY"}}},"arguments":false}'
-
-# Take it away again
-diverge run agents edit '{"agent":{"name":"echo"},"patch":[{"op":"remove","path":"/tools/<tool template id>"}]}'
-
-diverge run logs '{"of":{"type":"tool","template":"<id>","owner":{"civilization":{"civilization":"3kTq9ZbW1xY"}}}}'   # every call routed into it
-```
-
-What to know:
-
-- **Naming the tool.** The key under `/tools/` is the tool template's id. A template's id is a hash of what
-  the template says, so it is the same id on every civilization. The value names the civilization (`civilization`, this
-  civilization's record of it) and optionally the way beyond it (`route`, each id a record of the civilization before
-  it). It has no other member: nothing names an agent on the other civilization. Everywhere else here the tool is
-  named `{"template":"<id>","owner":{"civilization":<that same value>}}`.
-- **Only a tool that is nobody's in particular there.** The tool's image must say `"scope":"template"`. A
-  tool that is one agent's own (`"scope":"instance"`) runs on that agent's civilization and is reached from no
-  other: the connect answers `"not_found"` for it.
-- **The tool must exist there.** A tool exists on the other civilization only while an agent there has it (its
-  image declares it, or its record lists it) or a connect is open on it. A connect never makes a tool: if
-  nothing there has it, the connect answers `"not_found"`. Check first through a relay:
-  `diverge run tools list '{"arguments":false,"relay":["<id>"]}'`.
-- **Listing connects at once.** The add checks that the civilization named is a record here and that you hold the
-  grants, then opens the agent's connect to the tool and waits for it, whether the agent's container is
-  running or down. The remote starts the tool's container if it is down. A remote that is unreachable, has
-  no such tool, or does not allow it makes that entry fail with `{"error":…}`, and the entry is not kept.
-  On an agent whose container runs, the add also waits for the remote to hold the tool, and fails the same
-  way if it does not.
-- **One connect per agent and tool.** For each agent that lists the tool, this civilization opens that
-  civilization's `tools connect` on the tool, on one of the connections it keeps to the remote as the record's
-  account, stating the agent by its template and index. Two agents here that list one tool are two
-  connects, two callers to the tool and two MCP sessions in it, whether or not the two share a
-  connection. A connect that is closed takes down nothing of another agent's. A connection that is lost
-  ends every connect that was on it, and this civilization opens each of them again.
-- **Open while it is listed.** The agent's connect stays open for as long as the agent lists the tool,
-  whether or not the agent's container runs. Nothing closes it for being idle. This civilization opens it again
-  when it is lost and at every start of its own; an open that fails, or a connect that ends as soon as it
-  opened, is tried again after five seconds.
-- **An open connect keeps the tool in existence on the remote, and does not keep a lazy tool running.**
-  Opening one starts the tool's container once. After that a lazy tool stops on the remote's own
-  `idle_seconds` with the connect still open, and the connect stays open. So a listed lazy tool runs for a
-  short while at each start of either civilization and after each lost connection.
-- **Held as a tool of this civilization's is.** The tool is held for an agent exactly while that agent would
-  hold a tool of this civilization's: it is starting (from its registration on), a message is on its way into
-  it, or it is active. At those moments this civilization asks the remote, over the agent's connect, to hold the
-  tool; the remote starts the tool if it is down, answers once it runs, and keeps it running until this
-  civilization lets the hold go. Then the tool stops on the remote's idle time. An exchange in flight holds the
-  tool there by itself. If the tool's container ends while it is held, the remote ends the hold and this
-  civilization asks again at once, which starts the tool again; a start that fails there is tried again every
-  five seconds for as long as the agent still holds its tools.
-- **This civilization is not told whether the tool is lazy or eager**, and holds either the same way. The remote
-  keeps an eager tool running for as long as any connect is open on it, so for as long as an agent here
-  lists it and the remote is reached.
-- **The agent's start waits for the remote to hold the tool.** The start of an agent that lists the tool,
-  and a message for such an agent that is already up, wait until the remote answers that the tool runs and
-  is held, as they wait for a tool of this civilization's to be deployed. A remote that cannot be reached, or
-  cannot start the tool, fails the start or the message with that reason.
-- **`deployed` and `active` here.** `deployed` = a connect to the tool is open, for any agent here: for as
-  long as an agent here lists the tool and the remote is reached. It does not say that the tool's
-  container runs on the remote; ask the remote, with a relayed `tools get`. `active` = a call is in
-  flight. The tool's run here begins with the first agent's connect and ends when the last one closes.
-- **The tool may message the agent, at any time the tool itself runs.** The agent's connect is open
-  whether or not the agent's container runs, and over it the tool on the remote can send that agent a chat
-  message or a structured decision, and watch it. This civilization serves it as any message
-  for that agent: the same checks of its content, the same place in the agent's order, the same answers,
-  and the agent's container is started if it is down. The sender in the agent's log is the tool,
-  `{"type":"tool","template":"<id>","owner":{"civilization":{…}}}`. No grant is judged on either civilization: listing
-  the tool on the agent is what allows it, so list a remote tool only on an agent it may message. Taking the
-  tool from the agent closes that agent's connect and ends it.
-- **It runs on no provider of this civilization's.** Its log's `deployed` and `undeployed` name the identity of
-  the civilization the record names, where a tool of this civilization's names a provider.
-- **Adding and taking work on a running agent**: the tool appears in its tool list and the agent is told
-  its tool list changed. Taking it answers `"active"` for that entry while the agent has a call or a read
-  into it unanswered.
-- **One tool per template id per agent.** The same template is not listed here and on another civilization at
-  once, or on two civilizations. To move an entry, `replace` its value: the old one is taken and the new one added.
-- **What it has here, and has not.** `tools get` and `tools list` show it with owner `{"civilization":{…}}`,
-  `scope` (always `template`), `created`, `creator`, `agents`, `active`, `last_active`, `deployed`,
-  `last_deployed`. It has no `mode`, no tags, and no `template`, `run`, `permissions` or `exposures`
-  here. `tools tag`, `filetree`,
-  `download`, `upload`, `transfer`, `exec`, `terminal`, `frontend`, `api`, `memory-usage`, `disk-usage` and
-  `tools connect` do not work on it here; relay them to the civilization that runs it instead, naming the tool as
-  that civilization does.
-- **It is deleted here when no agent here lists it.** Nothing happens to the tool on the other civilization.
-- The agent sees its MCP tools under the tool server's own name, as for any tool (`diverge-tools`).
-
-Grants needed:
-
-| Where | Who | Grant |
-|---|---|---|
-| This civilization | the caller of the `agents edit` that adds it | one attach grant reaching both the tool and the agent, `{"tools_templates":{"actions":["attach"],"within":"any","agents":…}}` or with `"within":{"ids":["<tool template id>"]}`; **and** `relay` over the civilizations record. A `within` of tags, creators or dates reaches no tool of another civilization |
-| This civilization | the caller of the `agents edit` that takes it | the same with `detach` (no `relay` needed) |
-| Remote civilization | the account the record names | `{"tools":{"actions":["connect"],"within":…}}` reaching the tool; for a `route`, `relay` over each further record on each hop. It is judged when a connect opens: at the listing, and each time this civilization opens the connect again. Taking it away does not close a connect that is open |
-| Either civilization | the tool, messaging an agent that lists it over that agent's connect | none: the listing allows it |
-
-## 5. Mounting a volume that is on another civilization
+## 4. Mounting a volume that is on another civilization
 
 An agent or a tool on this civilization can FUSE-mount a file or a directory of a volume that belongs
 to a provider of **another civilization's**. The mount entry, on an agent's create or edit, on an agent template
@@ -459,7 +338,7 @@ or on a tool template, names the remote civilization:
 ```
 
 - `civilization` is this civilization's record of the remote; `route` (optional) names further records beyond it, each
-  on the civilization before, exactly as the `civilization` and `route` of another civilization's tool do. A `route` without a `civilization`
+  a record held by the civilization before it, as the IDs after the first in a `relay` are. A `route` without a `civilization`
   is the create's error. `provider` and `volume_name` name the volume **as the last civilization names it**.
 - **A create by a request checks one thing: `relay` over the `civilization` record.** A tool template that an
   agent's image declares is asked no grant: the record must exist. It does not look at the remote volume,
@@ -483,7 +362,7 @@ or on a tool template, names the remote civilization:
   read, but the request itself is refused by the CLI: it holds a scope open and answers a filesystem, which
   a command cannot do. It is what one civilization asks of another.
 
-## 6. Worked example: A records B, relays, and gives its agent B's tool
+## 5. Worked example: A records B and relays to it
 
 Civilization A is the CLI's default civilization; civilization B is `--civilization b`, a civilization the CLI was given with `diverge cli civilizations add`. B's civilization accepts
 connections at `127.0.0.1:14982`, which A's host can reach. A's civilization presents `ronald.civilization-a`; B's presents `ronald.civilization-b`. You are an
@@ -496,7 +375,7 @@ ISS=https://identity.diverge.network
 diverge run --civilization b roles create '{"name":"peer","description":"civilization A on this civilization","grants":[
   {"agents":{"actions":["get","list","logs","message"],"within":"any"}},
   {"agents_templates":{"actions":["get","list"],"within":"any"}},
-  {"tools":{"actions":["get","list","logs","connect"],"within":"any"}},
+  {"tools":{"actions":["get","list","logs"],"within":"any"}},
   {"tools_templates":{"actions":["get","list"],"within":"any"}},
   {"events":["list"]},
   {"providers":{"actions":["read"],"within":"any"}}]}'
@@ -511,33 +390,14 @@ diverge run info        '{"relay":["'$ID_B'"]}'       # {"info":{"version":"…"
 diverge run agents list '{"relay":["'$ID_B'"]}'       # B's agents (or just "listed"); not "forbidden"
 diverge run civilizations get '{"id":"'$ID_B'"}' --jq '.found.connections'  # 1 or more: the connections A keeps open to B, used or not
 
-# --- A tool on B. A tool exists only while an agent has it, so B's own agent "keeper" is given one.
-# The image must be a tool image (its DIVERGE.md says "type":"tool"), here a notebook of your own whose
-# document says "scope":"template": the tool is nobody's in particular, and any agent that has it shares it.
-TPL="$(diverge run --civilization b tools templates create --jq '.created // .exists'   '{"image":{"digest":"sha256:<digest>","references":[{"registry":"docker.io","name":"<repository of the image>"}]},
-    "extra_memory":0,"extra_disk":0,"arguments":{}}' | tr -d '"')"
-diverge run --civilization b agents edit '{"agent":{"name":"keeper"},"patch":[{"op":"add","path":"/tools/'$TPL'","value":{}}]}'   # "edited"
-
-# --- From A, through the relay: B's tool is there for ronald.civilization-a's account to see.
-diverge run tools get '{"tool":{"template":"'$TPL'","owner":"template"},"arguments":false,"relay":["'$ID_B'"]}'   # {"found":{…}}
-
-# --- Give A's agent "echo" B's tool, use it.
-diverge run agents edit '{"agent":{"name":"echo"},"patch":[{"op":"add","path":"/tools/'$TPL'","value":{"civilization":"'$ID_B'"}}]}'   # "edited": A connected to B's tool for "echo" as it listed it
-diverge run agents message '{"agent":{"name":"echo"},"type":"chat","content":[{"type":"text","text":"remember that the launch is on Friday"}]}'
-
-# --- See what happened.
-diverge run logs '{"of":{"type":"agent","name":"echo"}}'                               # the agent's side
-diverge run logs '{"of":{"type":"tool","template":"'$TPL'","owner":{"civilization":{"civilization":"'$ID_B'"}}}}'    # every call A routed into B's tool
-diverge run tools get '{"tool":{"template":"'$TPL'","owner":{"civilization":{"civilization":"'$ID_B'"}}},"arguments":false}' --jq '.found | {deployed, active, last_deployed}'
-diverge run civilizations get '{"id":"'$ID_B'"}' --jq '.found.connections'  # above 0 for as long as B is reached; the connect is on one of them
-diverge run logs '{"of":{"type":"tool","template":"'$TPL'","owner":"template"},"relay":["'$ID_B'"]}'   # B's own log of the tool
+# --- Message B's agent "keeper" through the relay, and read its answer in B's log of it.
+diverge run agents message '{"agent":{"name":"keeper"},"type":"chat","content":[{"type":"text","text":"remember that the launch is on Friday"}],"relay":["'$ID_B'"]}'   # "delivered"
+diverge run logs '{"of":{"type":"agent","name":"keeper"},"last":20,"relay":["'$ID_B'"]}'
+diverge run tools list '{"arguments":false,"relay":["'$ID_B'"]}'      # B's tools, as ronald.civilization-a's account sees them
 ```
 
-The notebook image must say `"scope":"template"` for this. If it said `"scope":"instance"`, the tool on B
-would be `keeper`'s own, and no agent on A could list it: A's `agents edit` would fail for that entry with
-`{"error":…}`.
-
-Template and tool bodies are covered in `diverge-tools`; image digests in `diverge-images`.
+On B, the message's sender is ronald.civilization-a's account, and the role `peer` decides what that
+account may do there. Messages and log reads are covered in `diverge-agents` and `diverge-logs`.
 
 ## Troubleshooting
 
@@ -553,22 +413,16 @@ Template and tool bodies are covered in `diverge-tools`; image digests in `diver
 | Relayed request answers `"forbidden"` | Caller lacks `relay` over the record on A, or the account on B lacks the grant for the request itself. |
 | A relayed request does not answer | Nothing answers at the address and nothing refuses the connection (a firewall that drops it, for example). The civilization sets no deadline on a dial and waits until the network gives up: end the command, or run it with `--timeout`, and fix the address or the network. |
 | `civilizations get` shows `connections` at `0` | The remote is not reached: this civilization keeps connections open to it whenever it can. Nothing answers at the record's address, or the address is empty; the civilization that answers there is not the record's `civilization`; it has no account for the record's `identity`; or that identity is not signed in on this host. This civilization dials again five seconds after each attempt that fails. A relayed `info` answers `{"error":…}` with why. |
-| An agent's start, or a message to it, fails naming a tool on another civilization; or adding it answers `partly_edited` with `{"error":…}` | No agent on B has a tool of that template (a connect makes none); the tool there is one agent's own (its image says `"scope":"instance"`), which no other civilization reaches; B's account lacks `connect` over that tool; B could not be dialled at the record's address; B could not start the tool's container, which the start and the message wait for. Check with a relayed `tools get`. |
-| Another civilization's tool shows `deployed` here and is not running on B | Nothing is wrong. `deployed` here means the agent's connect is open. A lazy tool stops on B when it is idle, with the connect open, and B starts it again for the agent's next start, message or call. |
-| A tool on B that messages A's agent is answered `"not_connected"` | A holds no connect to that tool for that agent at that moment: the connect is down (A cannot reach B, or A is still opening it again after a lost connection or a start of either civilization), the agent lists the tool no more, or the only connect open was made by hand. Whether the tool is lazy or eager makes no difference. |
-| `civilizations delete` answers `in_use` | An agent's `tools` lists a tool on that civilization, or an agent's or a template's FUSE mount names the record. |
+| `civilizations delete` answers `in_use` | An agent's or a template's FUSE mount names the record. |
 | A run ends `undeployed` with reason `mount_lost` | A FUSE mount's serve ended under the running container: a connection it was on ended, to the volume's civilization at some hop or to the volume's provider. Message again; where the civilization or the provider is not reached, make it reachable first. |
 | A container with a remote FUSE mount fails at start | The account on the remote lacks `fuse_serve` over the volume; wrong provider or volume name there; the volume is in another mode; the remote could not be dialled. Read the start error in the log. |
-| Tools and mounts on a remote ended at once | They were on one connection, and it was lost: a lost connection ends everything that was on it. Or the record was deleted: a delete closes every connection open to the remote. Or the account was disconnected, edited or deleted on the remote, which closes them all. This civilization opens the connect of every tool an agent still lists again by itself, and the remote admits and judges it as the account then stands. |
+| Relayed requests and mounts on a remote ended at once | They were on one connection, and it was lost: a lost connection ends everything that was on it. Or the record was deleted: a delete closes every connection open to the remote. Or the account was disconnected, edited or deleted on the remote, which closes them all. This civilization dials the remote again by itself, and the remote admits and judges each new use as the account then stands. |
 
 ## Not verified
 
 - **Civilization-to-civilization has never been run live**: one civilization dialling another, `relay` (single or multi-hop),
-  another civilization's tool on an agent (listing it, calls, logs, the connect kept open while the tool is
-  listed and opened again when lost, the hold asked for while the agent holds its tools, a lazy tool
-  stopping with the connect open, the tool messaging the agent), `route` on such an entry, and FUSE mounts of
-  a volume on another civilization (`volumes fuse_serve`). Everything in
-  sections 2 to 6 is from the SDK, the civilization source and the CLI schemas. Expect debugging.
+  and FUSE mounts of a volume on another civilization (`volumes fuse_serve`, `route` on a mount). Everything in
+  sections 2 to 5 is from the SDK, the civilization source and the CLI schemas. Expect debugging.
 - Incoming-direction providers have not been run live either.
 - The pool of connections to a provider and to a remote civilization has not been run live: how many are kept,
   which one a use is put on, what a lost connection ends, and what an address edit does to the connections
@@ -577,9 +431,6 @@ Template and tool bodies are covered in `diverge-tools`; image digests in `diver
   no edit has been run against a connected provider.
 - Provider records with an outgoing provider have been run live. The record, status, capabilities and
   capacity shapes above are from the SDK's types.
-- Whether a tool on B made by someone other than the relayed account can be reached: the source judges the
-  remote `connect` by the account's grant reach over the tool (not by who made it), so a
-  `within: "any"` connect grant should reach any tool on B. Not exercised.
 - The example ID `3kTq9ZbW1xY` and the example addresses are illustrative.
 
 ## When this task is done

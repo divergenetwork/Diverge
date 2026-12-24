@@ -95,7 +95,7 @@ other mode or scope is refused:
 ```
 
 `"mode":"eager"` in the tool image's document — started when the first agent comes to have it, and held
-as well while any agent has it, running or not, or a `tools connect` scope is open on it. It mounts
+as well while any agent has it, running or not. It mounts
 nothing of any agent's. The document's `scope` says whose the tool is, and so how far its container is shared:
 
 | `scope` | one tool per |
@@ -113,7 +113,7 @@ Rules:
   deleted by hand (`tools templates delete`).
 - **Changing an entry (an argument, a limit, the digest) makes it a different template, so a different
   tool.** The tool of the old entry is deleted when the agent no longer declares it, with its own
-  `instance` data, unless the agent's record lists it or a connect is open on it.
+  `instance` data, unless the agent's record lists it.
 - An agent can be given further tools without changing its image or its template: `agents edit` on
   `/tools/<tool template id>` (`diverge-tools`). Those are not in `dependencies`.
 - What a tool may ask of the civilization (its permissions) is **not** in the entry: the tool's

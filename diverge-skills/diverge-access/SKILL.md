@@ -1,6 +1,6 @@
 ---
 name: diverge-access
-description: Who may do what on a Diverge civilization. Covers accounts (an (issuer, subject) identity the civilization admits), the civilization's administrators, roles and grants (every grant kind, every action, the make / over / tagging shapes, the attach grant that gives agents tools, `within`, `{"self":true}` and tags), the agents an account holds on a civilization (`accounts agents list|get|create|renew|delete|tag|untag|attach|detach`, leased for seven days, which every `tools connect` is for), creators, requests (a question put to accounts and tools, and the one answer it gets), the host's identities as the civilization lists them, and how to diagnose a `forbidden` answer or a connection the civilization closes. Load it before running any `diverge run accounts …`, `diverge run roles …`, `diverge run requests …` or `diverge run identities …` command, when creating an account or a role for a person, an agent host or another civilization, when writing or narrowing a grant, when tagging records so grants can reach them, when disconnecting an account, when asking an account or a tool a question and waiting for its answer, when listing and answering the questions asked of this account, or whenever a Diverge request answers `forbidden`.
+description: Who may do what on a Diverge civilization. Covers accounts (an (issuer, subject) identity the civilization admits), the civilization's administrators, roles and grants (every grant kind, every action, the make / over / tagging shapes, the attach grant that gives agents tools, `within`, `{"self":true}` and tags), creators, requests (a question put to accounts and tools, and the one answer it gets), the host's identities as the civilization lists them, and how to diagnose a `forbidden` answer or a connection the civilization closes. Load it before running any `diverge run accounts …`, `diverge run roles …`, `diverge run requests …` or `diverge run identities …` command, when creating an account or a role for a person, an agent host or another civilization, when writing or narrowing a grant, when tagging records so grants can reach them, when disconnecting an account, when asking an account or a tool a question and waiting for its answer, when listing and answering the questions asked of this account, or whenever a Diverge request answers `forbidden`.
 ---
 
 # Diverge access: accounts, roles, grants
@@ -44,9 +44,7 @@ Every body may also carry `relay` (see the `diverge-civilizations` skill).
    next request.
 6. **Every request is judged fresh**: the account's roles are read inside the request, so a role edited or
    an account's roles changed applies at once. Editing or deleting an account also closes its connections.
-   A request that stays open is judged once, as it opens. A `tools connect` that another civilization holds open
-   for an agent of its own, for as long as that agent lists the tool, is one: a `connect` grant taken away
-   does not close it, and refuses the next one opened.
+   A request that stays open is judged once, as it opens.
 
 ## Grants: the four shapes
 
@@ -81,8 +79,10 @@ not decode. Write a making grant and an over grant as two separate grants.
 - **"These records, or anything tagged so" is two grants.** Grants only add: a request is allowed when any one
   grant allows it, and no grant takes away what another gives.
 - **`{"self":true}` over accounts** names one record: the account that holds the grant. It is what a role
-  gives every account over itself, and above all over the agents it holds:
-  `{"accounts":{"actions":["agents_list","agents_get","agents_create","agents_renew","agents_delete","agents_attach","agents_detach"],"within":{"self":true}}}`.
+  gives every account over itself, for any accounts action (`get`, `list`, `edit`, `delete`, `logs`,
+  `disconnect`, `request`, `tag`, `untag`), so one role serves every account that holds it:
+  `{"accounts":{"actions":["get","list","logs","disconnect"],"within":{"self":true}}}` lets each holder read
+  its own record and its own command log, and close its own connections.
   It counts as naming records, so it never stands beside tags or `identities`.
 - **In a role's grant, the other filter members narrow.** `creators`, `templates`, `active`, `deployed`, dates
   and the rest may stand beside either form, or alone, and all of them must hold. "Tagged `crew` and made from
@@ -134,10 +134,7 @@ grant of its own shape, over `tools_templates`:
 ```
 
 The first is one template on any agent; the second any template on one agent; the third tag to tag.
-Another civilization's tool has no template here: the attach grant reaches it only by `"within":"any"` or by a
-filter naming only its id in `ids`, and adding it also needs `relay` over the civilization's record. Adding one
-gives more than a tool: the listing lets that tool message the agent, with no `message` grant judged. More
-in [references/grants.md](references/grants.md).
+More in [references/grants.md](references/grants.md).
 
 **Every action of every kind, and which command needs it, is in
 [references/grants.md](references/grants.md).** Read it before writing a role.
@@ -152,8 +149,6 @@ A request naming several things is allowed only when every one is:
 - `agents edit` that changes both `tools` and something else (name, provider, mounts): `edit` over the
   agent for the rest **and** an attach grant for each tool entry. The rest is judged first; if it is
   refused, nothing is made.
-- `agents edit` adding **another civilization's** tool: an attach grant that reaches it **and** `relay` over the
-  remote civilization's record.
 - `tools templates create` naming volumes: `create` over tool templates **and** `mount` over each volume.
 - Mounting a volume in a container's create or edit: the container's grant **and** `mount` over the volume.
   A FUSE mount of a volume on **another civilization** (the mount names `civilization`): the container's grant **and**
@@ -290,42 +285,6 @@ What to know:
   `any_tags`, `created_from`, `created_to`, plus `count`. `accounts list` takes `--watch` (an account's
   `connected` flipping arrives as `changed`).
 
-### Agents an account holds (`diverge run accounts agents …`)
-
-An account (most often another civilization, dialled in as an account here) holds **agents** here: records of
-agents of its own civilization, each named by four members, the identity of the civilization the agent is of and the
-agent's template and index there. A `tools connect` is always for one of these, with the tool attached.
-
-```bash
-A='"civilization_issuer":"https://identity.diverge.network","civilization_subject":"ronald.civilization-a","template":"<agent template id>","index":1'
-diverge run accounts agents create "{$A}"                       # -> {"created":{"expires":…}} | {"exists":{"expires":…}}
-diverge run accounts agents attach "{$A,\"tool\":\"<tool template id>\"}"   # -> "attached" | "no_tool" | "not_found"
-diverge run accounts agents get    "{$A}"                       # -> {"found":{"identity":…,…,"tools":{"<tool template id>":{"connected":true}},"expires":…}}
-diverge run accounts agents list   '{"identities":[{"issuer":"…","subject":"ronald.civilization-a"}]}'
-diverge run accounts agents renew  "{$A}"                       # -> {"renewed":{"expires":…}}
-diverge run accounts agents detach "{$A,\"tool\":\"<tool template id>\"}"   # -> "detached" | "held"
-diverge run accounts agents delete "{$A}"                       # -> "deleted" | "held"
-diverge run accounts agents tag    "{$A,\"tags\":[\"crew\"]}"
-```
-
-- **Whose.** Every request takes an optional `account` (an identity); absent, the account the request is
-  served for. An administrator holds agents too.
-- **A lease of seven days** from `create` or `renew`; one not renewed is deleted. `create` of one held
-  already renews it and answers `exists`. A civilization keeps its own agents renewed every 24 hours.
-- **Connected.** Each attached tool in `tools` says `connected`: whether one or more `tools connect` for
-  the agent is open on it now. A `list --watch` sends the agent again, `changed`, when that flips.
-- **Attached is had.** An attached tool exists while attached (attaching makes it if nothing had it), but
-  attaching keeps no lazy tool running. Only a tool whose image's `scope` is `template` attaches
-  (`"no_tool"` otherwise).
-- **Taking one away ends its connects**: a `detach`, a `delete` or a lease running out ends every connect
-  for that agent on the tools it loses. `detach` and `delete` answer `"held"` while such a connect holds
-  the tool.
-- **Grants**: the accounts grant's `agents_list`, `agents_get`, `agents_create`, `agents_renew`,
-  `agents_delete`, `agents_tag`, `agents_untag`, `agents_attach`, `agents_detach`, over the account that
-  holds the agent. `attach` also needs `connect` over the tool. An account's agents are deleted with it.
-- List filter members: `identities` (the holders), `civilizations`, `templates`, `tools`, `all_tags`, `any_tags`,
-  `created_from`, `created_to`, plus `count`; `--watch` works.
-
 ## Requests (`diverge run requests …`)
 
 A request is a question one party puts to others, and the one answer it gets. The question and the answer
@@ -390,8 +349,7 @@ diverge run requests respond '{"id":"7c0e…","response":[{"type":"text","text":
   - Recipients that exist but are not listing do not refuse it: the request is created and waits.
   - No `request` grant of any of the three kinds: `"forbidden"`.
 - **Containers.** An agent and a tool can each list, answer and create, as itself, with the grants its image
-  declares. Another civilization's tool that an agent here lists is asked nothing: one named in `tools` is not
-  addressed.
+  declares.
 - An administrator is addressed like any account: by its identity in `accounts`, or by a tag it carries.
 - `from` and `to` name a party as a creator is named: `{"type":"client","identity":{…}}` for an account,
   `{"type":"agent","template":…,"index":…,"name":…}` for an agent,
@@ -489,8 +447,7 @@ For `"forbidden"`, work through this list:
    not carry reaches nothing. `forbidden` is also what a record that exists but is out of reach answers;
    with no grant of the action at all, `forbidden` comes before the record is even looked up.
 5. **Does the request name a second thing?** See "Requests that need more than one grant": roles named in
-   an account, the civilizations record of another civilization's tool added to an agent, a volume
-   mounted, a template's `arguments` asked for, a transfer's destination, the first `relay` ID.
+   an account, a volume mounted, a template's `arguments` asked for, a transfer's destination, the first `relay` ID.
 6. **Tagging:** the grant's `tags` must cover every tag in the request, or be `"any"`.
 7. **Relayed?** With `relay`, `forbidden` can come from this civilization (no `relay` grant reaching the record)
    or from the remote, which judges the request as the account the record names, by *its* roles there. If
@@ -498,10 +455,7 @@ For `"forbidden"`, work through this list:
    everything there.
 8. **Is the requester a container?** A tool's container and an agent's container each hold only what
    their image's program declared at registration, and are no account. No request is closed to a
-   container as such: `frontend`, `api` and `tools connect` are judged for it as for an
-   account. One request is judged by no grant: an `agents message` that names `account`, which a tool's
-   own container sends to another civilization's agent that lists the tool. From any other requester it is
-   `forbidden`. See
+   container as such: `frontend` and `api` are judged for it as for an account. See
    "Grants a container's image declares" in the grants reference.
 9. **Read the command log.** The civilization keeps every request a requester put, with whether it was let
    through. As an administrator (or with `logs` over accounts):
