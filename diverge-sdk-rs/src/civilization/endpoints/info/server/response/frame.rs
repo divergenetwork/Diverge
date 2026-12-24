@@ -27,7 +27,7 @@ use crate::wire::encode::{Encode, Writer};
 /// # As JSON
 ///
 /// For a client that prints what the civilization answered: the variant,
-/// snake case, over its payload — `{"info":{"version":"1.1.1"}}`,
+/// snake case, over its payload — `{"info":{"version":"1.1.2"}}`,
 /// `{"error":…}` — and a bare variant the string alone —
 /// `"forbidden"`. The wire is the tag byte and the payload, never this.
 #[derive(Debug, Clone, PartialEq, Serialize)]
