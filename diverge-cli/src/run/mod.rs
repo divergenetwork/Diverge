@@ -3,7 +3,7 @@
 //! `diverge run <family> [<family>…] <request> [BODY]`: the tree of
 //! subcommands is the civilization's own tree of families and requests —
 //! `agents create`, `tools templates list`,
-//! `tools connect list-tools`, `civilizations add`, `events list`
+//! `agents connect list-tools`, `civilizations add`, `events list`
 //! — and the tree of files
 //! under this module is the same tree, one folder per family and one
 //! file per request, each file holding the request's arguments and its
@@ -218,7 +218,7 @@ pub enum Command {
     #[command(subcommand)]
     Agents(agents::Agents),
     /// The requests over the remote civilizations' records: relays and
-    /// the tools an agent lists from another civilization name them.
+    /// FUSE mounts of volumes on other civilizations name them.
     #[command(subcommand)]
     Civilizations(civilizations::Civilizations),
     /// The requests over events: the graph of who sent what to whom
