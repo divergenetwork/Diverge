@@ -9,9 +9,9 @@ use sqlx::PgConnection;
 
 use crate::containers::ToolRun;
 use crate::civilization::Civilization;
-use crate::judge::filter::tools::{Facts, What};
+use crate::judge::filter::tools::Facts;
 use crate::judge::{self, Standing};
-use crate::store::tools::{RemoteTool, Tool};
+use crate::store::tools::Tool;
 use crate::store::{self, ToolId, agents, tools};
 
 /// What a row does not carry: whose the tool is, as the wire names
@@ -33,7 +33,7 @@ impl Loaded {
     /// The facts a grant and a filter judge the tool by.
     pub fn facts<'a>(&'a self, tool: &'a Tool) -> Facts<'a> {
         Facts {
-            what: What::Here(tool),
+            tool,
             owner: &self.owner,
             attached: &self.attached,
             deployed: self.run.is_some(),
@@ -48,13 +48,12 @@ impl Loaded {
 }
 
 /// The run as the list reports it: where it runs, and under what id.
-/// Another civilization's tool is listed with no run, whatever is made here.
 pub fn run_of(run: &ToolRun) -> Run {
     Run {
         provider: Provider {
-            identity: run.site.identity().clone(),
+            identity: run.provider.clone(),
         },
-        id: run.container.clone().unwrap_or_default(),
+        id: run.container.clone(),
     }
 }
 
@@ -98,47 +97,4 @@ pub async fn attached_to(conn: &mut PgConnection, tool: ToolId) -> Result<Vec<At
         }
     }
     Ok(attached)
-}
-
-/// What another civilization's tool's row does not carry: whose it is, as
-/// the wire names it, the agents that list it, and whether this
-/// civilization's connect to it is open and busy.
-#[derive(Debug, Clone, PartialEq)]
-pub struct RemoteLoaded {
-    /// Whose it is: the other civilization.
-    pub owner: key::Owner,
-    /// The agents that list it, in order.
-    pub attached: Vec<Attached>,
-    /// Whether any agent's connect to it is open.
-    pub deployed: bool,
-    /// Whether a call or a read this civilization routed into it is
-    /// unanswered.
-    pub active: bool,
-}
-
-impl RemoteLoaded {
-    /// The facts a grant and a filter judge the tool by.
-    pub fn facts<'a>(&'a self, tool: &'a RemoteTool) -> Facts<'a> {
-        Facts {
-            what: What::Remote(tool),
-            owner: &self.owner,
-            attached: &self.attached,
-            deployed: self.deployed,
-        }
-    }
-
-    /// The tool as a list reports it.
-    pub fn report(self, tool: &RemoteTool) -> Listed {
-        tool.report(self.attached, self.active, self.deployed)
-    }
-}
-
-/// Another civilization's tool's listers and connect, loaded now.
-pub async fn load_remote(conn: &mut PgConnection, civilization: &Civilization, tool: &RemoteTool) -> Result<RemoteLoaded, store::Error> {
-    Ok(RemoteLoaded {
-        owner: key::Owner::Civilization(tool.remote.clone()),
-        attached: attached_to(conn, tool.id).await?,
-        deployed: civilization.live.tool_run(tool.id).await.is_some(),
-        active: civilization.live.is_busy(tool.id).await,
-    })
 }

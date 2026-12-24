@@ -20,7 +20,7 @@ use crate::containers::eager::State;
 use crate::commands::Commander;
 use crate::containers::lifecycle::RunLog;
 use crate::containers::message::Waiting;
-use crate::containers::{AgentRun, Guard, Holds, Inflight, Key, ToolKey, ToolRun};
+use crate::containers::{AgentRun, Guard, Holds, Key, ToolKey, ToolRun};
 use crate::judge::AgentState;
 use crate::pool::{Down, Picked};
 use crate::database::{Holder, Scope};
@@ -137,25 +137,6 @@ pub struct Live {
     /// What each open `requests create` scope holds that its row
     /// cannot: see [`Asking`](crate::requests::Asking).
     pub requests: crate::requests::Asking,
-    /// What wants another civilization's tool held for an agent, by tool
-    /// and agent: the agent holding its tools, and whoever waits for
-    /// the hold. What the agent's connect keeps a hold open for on
-    /// that civilization while it is above zero. Made by whoever counts
-    /// into it first, which may be before the connect is open, and
-    /// forgotten once nothing has it: see
-    /// [`connect_hold`](Self::connect_hold).
-    connect_holds: Mutex<HashMap<(ToolKey, AgentId), Arc<Inflight>>>,
-    /// One lock per agent's connect being opened now, taken for the
-    /// length of the open: two opens of one agent's connect to one
-    /// tool are made one after the other, so an agent has one. An
-    /// entry leaves once nobody holds its lock.
-    opening: Mutex<HashMap<(ToolKey, AgentId), Arc<Mutex<()>>>>,
-    /// Every agent's connect to a tool of another civilization's, kept
-    /// open: see [`keep`](crate::containers::connects::keep).
-    pub kept_connects: Mutex<HashMap<(ToolKey, AgentId), crate::containers::connects::Kept>>,
-    /// The syncs of this civilization's agents as other civilizations hold them:
-    /// see [`externals`](crate::externals).
-    pub externals: crate::externals::Externals,
     /// Every request for an agent that has been read and is not yet
     /// admitted, and the order they are admitted in: see
     /// [`Arrivals`](crate::containers::Arrivals).
@@ -807,9 +788,9 @@ impl Live {
         self.tools.lock().await.values().cloned().collect()
     }
 
-    /// The tools active now, each with its container's id when it has
-    /// one: one snapshot for a list.
-    pub async fn active_tools(&self) -> HashMap<ToolKey, Option<String>> {
+    /// The tools active now, each with its container's id: one
+    /// snapshot for a list.
+    pub async fn active_tools(&self) -> HashMap<ToolKey, String> {
         self.tools
             .lock()
             .await
@@ -845,17 +826,6 @@ impl Live {
         Arc::clone(self.holds.lock().await.entry(key).or_default())
     }
 
-    /// Whether one or more connects for `account`'s `agent` is open on
-    /// the tool now, read without making the tool an entry: one with
-    /// none has no connect open.
-    pub async fn tool_connected_for(&self, key: ToolKey, account: &diverge_sdk::shared::Identity, agent: &diverge_sdk::shared::mcp::attestation::AccountAgent) -> bool {
-        let holds = self.holds.lock().await.get(&key).cloned();
-        match holds {
-            Some(holds) => holds.attended.open(account, agent).await,
-            None => false,
-        }
-    }
-
     /// One agent the tool is served to — in setup past its
     /// registration, with a message on its way, or active — holds it
     /// from now on, until the guard is dropped: counted in under the lock the entry
@@ -863,55 +833,6 @@ impl Live {
     /// left.
     pub async fn hold_agent(&self, key: ToolKey) -> Guard {
         self.holds.lock().await.entry(key).or_default().agents.enter()
-    }
-
-    /// One connect scope is open on the tool from now on, until the
-    /// guard is dropped: counted in under the lock the entry is
-    /// forgotten under, as an agent's hold is. What keeps the tool's
-    /// row while nothing else has it: see
-    /// [`reap`](crate::containers::reap).
-    pub async fn connect_tool(&self, key: ToolKey) -> Guard {
-        self.holds.lock().await.entry(key).or_default().connected.enter()
-    }
-
-    /// Whether a connect scope is open on the tool now. No entry is
-    /// made for the asking.
-    pub async fn tool_connected(&self, key: ToolKey) -> bool {
-        self.holds.lock().await.get(&key).is_some_and(|entry| entry.connected.is_busy())
-    }
-
-    /// What wants the tool `key` held for `agent`: the one count
-    /// kept for the two, made now if there was none.
-    pub async fn connect_hold(&self, key: ToolKey, agent: AgentId) -> Arc<Inflight> {
-        Arc::clone(self.connect_holds.lock().await.entry((key, agent)).or_default())
-    }
-
-    /// Forget what wants the tool `key` held for `agent` once
-    /// nothing has it: no guard counted in it, and no connect
-    /// reading it — each of which holds the count itself,
-    /// so one found unshared here is had by nobody. Every clone is
-    /// made under the map's lock, so it stays unshared.
-    pub async fn release_connect_hold(&self, key: ToolKey, agent: AgentId) {
-        let mut holds = self.connect_holds.lock().await;
-        if holds.get(&(key, agent)).is_some_and(|held| Arc::strong_count(held) == 1) {
-            holds.remove(&(key, agent));
-        }
-    }
-
-    /// The lock an open of `agent`'s connect to the tool `key` is
-    /// made under: see `opening`. The caller lets it go, then calls
-    /// [`opened`](Self::opened).
-    pub async fn opening(&self, key: ToolKey, agent: AgentId) -> Arc<Mutex<()>> {
-        Arc::clone(self.opening.lock().await.entry((key, agent)).or_default())
-    }
-
-    /// An open of `agent`'s connect to the tool `key` let its lock
-    /// go: the entry forgotten when nobody holds it any more.
-    pub async fn opened(&self, key: ToolKey, agent: AgentId) {
-        let mut opening = self.opening.lock().await;
-        if opening.get(&(key, agent)).is_some_and(|lock| Arc::strong_count(lock) == 1) {
-            opening.remove(&(key, agent));
-        }
     }
 
     /// Forget the tool's holds if they hold nothing: no agent counted,
@@ -1223,7 +1144,7 @@ async fn on_record(store: &Store, key: Key) -> bool {
     };
     let found = match key {
         Key::Agent(id) => store::agents::by_id(&mut conn, id, false).await.map(|row| row.is_some()),
-        Key::Tool(id) => store::tools::where_is(&mut conn, id).await.map(|row| row.is_some()),
+        Key::Tool(id) => store::tools::exists(&mut conn, id).await,
     };
     found.unwrap_or(true)
 }

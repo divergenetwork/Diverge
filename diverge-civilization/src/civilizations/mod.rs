@@ -11,9 +11,7 @@
 //! provider is asked, and none carries it. What a connection is FOR is
 //! acting as this civilization on that one as that account, and each such
 //! act is a scope on a connection [`pick`]ed for it: a relayed
-//! request, put on it whole; a remote tool, whose `tools::connect` is
-//! opened on it for the tool's MCP exchanges to travel on; an image
-//! looked for there; a volume there, mounted. The connection is shared
+//! request, put on it whole; an image looked for there; a volume there, mounted. The connection is shared
 //! with whatever else is open on it, and outlives every use: a use
 //! ends by ending its scope. [`start_all`] begins every remote at the
 //! civilization's start, [`stop_all`] ends them at its stop, and

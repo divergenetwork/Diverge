@@ -9,7 +9,7 @@
 //! address the remote is dialled at, a
 //! description, tags, when it was added and by whom, and only the
 //! address, the description and the tags ever change. Several records may name the
-//! same remote. A record a remote tool names is not deleted — see
+//! same remote. A record a FUSE mount names is not deleted — see
 //! [`in_use::civilization`](crate::store::in_use::civilization).
 //!
 //! Its own files are flattened into it, so everything is named

@@ -186,8 +186,7 @@ impl Table {
 }
 
 impl Mounts {
-    /// No mount: a remote tool's, whose container is somebody
-    /// else's.
+    /// No mount: what a run's mounts are built up from.
     pub fn empty() -> Mounts {
         Mounts {
             table: RwLock::new(Table {
@@ -565,8 +564,7 @@ async fn serve_volume(civilization: &Arc<Civilization>, mount: &VolumeFuseMount)
 }
 
 /// One volume mount's serve, opened on the civilization the volume is on:
-/// that civilization's `volumes fuse_serve`, as a remote tool's connect
-/// is opened. The rules:
+/// that civilization's `volumes fuse_serve`. The rules:
 ///
 /// 1. **The record, and a connection picked for the mount.** The
 ///    record `id` names is read; one that is gone is the failure.

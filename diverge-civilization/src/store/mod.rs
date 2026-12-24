@@ -10,7 +10,7 @@
 //! `(issuer, subject)` — [`roles`], [`agents_templates`],
 //! [`tools_templates`] — made by hand, or by an agent's program
 //! declaring one — [`agents`] and [`tools`] — one per template and
-//! owner, another civilization's among them, each with the agents that have
+//! owner, each with the agents that have
 //! it, declared or listed — are the records of each kind;
 //! [`events`] the graph of who sent what to
 //! whom through the civilization, and [`volumes`] what
@@ -55,10 +55,8 @@ pub use schema::*;
 pub use store::*;
 
 pub mod accounts;
-pub mod accounts_agents;
 pub mod admins;
 pub mod agents;
-pub mod agents_external;
 pub mod agents_templates;
 pub mod counters;
 pub mod civilizations;

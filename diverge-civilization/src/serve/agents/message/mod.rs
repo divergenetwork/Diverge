@@ -12,7 +12,7 @@
 use std::sync::Arc;
 
 use diverge_sdk::civilization::creator::Creator;
-use diverge_sdk::civilization::endpoints::agents::message::client::request::{self, Addressee, Recipient};
+use diverge_sdk::civilization::endpoints::agents::message::client::request::{self, Addressee};
 use diverge_sdk::civilization::endpoints::agents::message::server::response::Frame;
 use diverge_sdk::civilization::grant::agents::Over;
 use diverge_sdk::civilization::reference;
@@ -29,8 +29,6 @@ use crate::serve::reply;
 use crate::store::{self, agents, agents_templates, image_info};
 
 pub mod chat;
-pub mod connected;
-pub mod forward;
 pub mod sink;
 pub mod structured_decisions;
 pub mod watch;
@@ -47,29 +45,17 @@ pub mod watch;
 ///    here: it is handed on in the order it was read — see
 ///    [`Relays`](crate::serve::relay::Relays) — and read there in
 ///    that order.
-/// 3. **An agent of this civilization's** is not yet known: the request is
-///    kept with what it wrote, until its lookups say which agent that
-///    is.
-/// 4. **An account's agent** — the request names an `account` — is
-///    known as it is read: its place is among the asking tool's
-///    requests for that agent, as [`forward::arrive`] states.
-pub async fn arrive(civilization: &Arc<Civilization>, who: &Who, payload: &[u8]) -> Option<Arrival> {
+/// 3. **The agent** is not yet known: the request is kept with what it
+///    wrote, until its lookups say which agent that is.
+pub async fn arrive(civilization: &Arc<Civilization>, payload: &[u8]) -> Option<Arrival> {
     // Rule 1.
     let addressee = Addressee::peek(payload)?;
     // Rule 2.
     if addressee.relay.is_some_and(|relay| !relay.0.is_empty()) {
         return None;
     }
-    // Rule 4.
-    if let Some(account) = addressee.account {
-        return forward::arrive(civilization, who, account, &addressee.agent).await;
-    }
-    // Rule 3. An agent named by the four members of an account's is
-    // the request's error, and given no place.
-    match &addressee.agent {
-        Recipient::Here(agent) => Some(civilization.live.arrivals.unresolved(Written::of(agent)).await),
-        Recipient::Held(_) => None,
-    }
+    // Rule 3.
+    Some(civilization.live.arrivals.unresolved(Written::of(&addressee.agent)).await)
 }
 
 /// Serve the request and finish the scope. `arrival` is the request's
@@ -106,22 +92,8 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, arrival: Option<A
 ///    [`Arrivals`](crate::containers::Arrivals).
 /// 5. **A fate never said** — the agent's pump died with the message
 ///    waiting — is the civilization's error.
-async fn serve(scope: &ScopeHandle, mut frame: request::Frame, arrival: Option<Arrival>, who: Who, civilization: &Arc<Civilization>) {
-    // A message for an account's agent is no agent of this civilization's:
-    // it goes over the connect held for it.
-    if let Some(account) = frame.account.take() {
-        return forward::serve(scope, frame, account, arrival, who, civilization).await;
-    }
-    // An agent named by an account's four members, with no `account`,
-    // is the request's error, said before anything else: it was given
-    // no place, since it names no agent of this civilization's.
-    let Recipient::Here(named) = &frame.agent else {
-        if let Some(mut arrival) = arrival {
-            arrival.leave().await;
-        }
-        return reply::reply(scope, &Frame::Error(reply::failure(&"an agent of this civilization's is named by its name, or by its template and its index; the four members name an account's agent, beside `account`"))).await;
-    };
-    let named = named.clone();
+async fn serve(scope: &ScopeHandle, frame: request::Frame, arrival: Option<Arrival>, who: Who, civilization: &Arc<Civilization>) {
+    let named = frame.agent.clone();
     // A message is given its place as it is read: one that reaches
     // here with none was not read as one there, and is not admitted
     // out of order.
@@ -139,14 +111,12 @@ async fn serve(scope: &ScopeHandle, mut frame: request::Frame, arrival: Option<A
             };
         }
     };
-    admitted(&Sink::Scope(scope), civilization, agent, sender, document, frame.message, frame.watch, arrival).await;
+    admitted(&Sink(scope), civilization, agent, sender, document, frame.message, frame.watch, arrival).await;
 }
 
 /// Rules 2 to 5 of [`serve`], for a message whose agent is found and
 /// which is in that agent's queue: held to what the agent's image
-/// takes, admitted in its turn, and answered on `sink`. Shared by a
-/// message asked on a request of its own and one a tool sent over
-/// the connect held for the agent, which are served alike from here.
+/// takes, admitted in its turn, and answered on `sink`.
 #[allow(clippy::too_many_arguments)]
 pub(super) async fn admitted(
     sink: &Sink<'_>,
@@ -183,7 +153,7 @@ pub(super) async fn admitted(
     };
     // Rule 2.
     let spellings = Spellings::of(&agent);
-    arrival.turn(Some(&spellings)).await;
+    arrival.turn(&spellings).await;
     let admitted = message::admit(civilization, agent, what, sender).await;
     // Rule 3.
     arrival.leave().await;

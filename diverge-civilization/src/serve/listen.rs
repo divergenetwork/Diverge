@@ -28,8 +28,7 @@ use crate::providers::keepalive;
 /// own is [`Error::Serve`]. Every socket accepted has transport
 /// keepalive turned on as it is accepted — see [`keepalive`] — so a
 /// peer that vanished without a close is a connection that ends, and
-/// every scope it had open ends with it: a connect another civilization
-/// holds a tool through among them.
+/// every scope it had open ends with it.
 pub async fn listen(port: u16, mut stop: watch::Receiver<bool>, civilization: Arc<Civilization>) -> Result<(), Error> {
     let listener = TcpListener::bind(("0.0.0.0", port)).await.map_err(Error::Bind)?.tap_io(|socket| keepalive::keepalive(socket));
     let router = Router::new()

@@ -71,10 +71,8 @@ pub enum Opened {
     /// An agent's run, and the file use this is, which holds the run
     /// up until the last clone is dropped.
     Agent(Arc<AgentRun>, Arc<Use>),
-    /// A tool's run, or the connect scope held on another civilization's
-    /// tool, whose every file operation answers an error; and, for a
-    /// run here, the file use this is, which holds the run up until
-    /// the last clone is dropped.
+    /// A tool's run, and the file use this is, which holds the run up
+    /// until the last clone is dropped.
     Tool(Arc<ToolRun>, Option<Arc<Use>>),
 }
 
@@ -95,21 +93,20 @@ impl Opened {
         }
     }
 
-    /// The provider it runs on: none for another civilization's tool.
-    pub fn provider(&self) -> Option<&Identity> {
+    /// The provider it runs on.
+    pub fn provider(&self) -> &Identity {
         match self {
-            Opened::Agent(run, _) => Some(&run.provider),
-            Opened::Tool(run, _) => run.site.provider(),
+            Opened::Agent(run, _) => &run.provider,
+            Opened::Tool(run, _) => &run.provider,
         }
     }
 
     /// The container's id on its provider, which a transfer into it
-    /// names; a remote tool has none here, its container being the
-    /// other civilization's.
-    pub fn container(&self) -> Option<&str> {
+    /// names.
+    pub fn container(&self) -> &str {
         match self {
-            Opened::Agent(run, _) => Some(&run.container),
-            Opened::Tool(run, _) => run.container.as_deref(),
+            Opened::Agent(run, _) => &run.container,
+            Opened::Tool(run, _) => &run.container,
         }
     }
 

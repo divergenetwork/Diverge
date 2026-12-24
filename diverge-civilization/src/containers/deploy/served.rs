@@ -8,7 +8,7 @@ use tokio::sync::Mutex;
 
 use super::{Mounted, short, tool};
 use crate::containers::mcp::{How, Kind, Served};
-use crate::containers::{StartError, ToolKey, connects, tools};
+use crate::containers::{StartError, ToolKey, tools};
 use crate::civilization::Civilization;
 use crate::store;
 
@@ -40,8 +40,8 @@ impl Causes {
 /// files is deployed against. The rules:
 ///
 /// 1. **Every kind.** A tool the agent's program declared and one its
-///    record lists — lazy or eager, of either scope, this civilization's or
-///    another's. None is left for its first use.
+///    record lists — lazy or eager, of either scope. None is left for
+///    its first use.
 /// 2. **Only what is down.** A tool whose run is live is left as it
 ///    is, and nothing of it is touched.
 /// 3. **All at once, all waited for.** Every one that is down is
@@ -97,14 +97,7 @@ pub async fn served(civilization: &Arc<Civilization>, served: &Mutex<Served>, mo
     }
     let mut starting = Vec::new();
     for (key, name, kind, cause) in down {
-        // Another civilization's tool is up for this agent only where the
-        // agent's own connect to it is open and the hold asked for
-        // on it is answered: that civilization's word that the tool runs.
-        let up = match kind {
-            Kind::Remote => connects::is_held(civilization, key, mounted.agent).await,
-            _ => civilization.live.tool_run(key).await.is_some(),
-        };
-        if !up {
+        if civilization.live.tool_run(key).await.is_none() {
             starting.push((key, name, kind, cause));
         }
     }
@@ -136,14 +129,7 @@ pub async fn served(civilization: &Arc<Civilization>, served: &Mutex<Served>, mo
 /// Rule 5 of [`served`]: one tool deployed — against the
 /// agent's container where it is the agent's own and mounts the
 /// agent's files, and as any other use of it deploys it otherwise.
-/// Another civilization's tool is deployed by that civilization, for the hold
-/// this one asks for on the agent's connect, and is up once that is
-/// answered: see [`connects::held`]. One that is not held is the
-/// failure a tool that cannot be deployed is.
 pub async fn one(civilization: &Arc<Civilization>, key: ToolKey, kind: Kind, mounted: &Mounted, cause: Cause) -> Result<(), StartError> {
-    if kind == Kind::Remote {
-        return connects::held(civilization, key, mounted.agent, cause).await;
-    }
     if kind == Kind::Own {
         let row = {
             let mut conn = civilization.store.acquire().await?;
@@ -156,5 +142,5 @@ pub async fn one(civilization: &Arc<Civilization>, key: ToolKey, kind: Kind, mou
             return tool(civilization, &row, Some(mounted.clone()), cause).await.map(|_| ());
         }
     }
-    tools::use_tool_as(civilization, key, Some(mounted.agent), cause).await.map(|_| ())
+    tools::use_tool(civilization, key, cause).await.map(|_| ())
 }

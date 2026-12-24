@@ -99,9 +99,9 @@ fn covers(scope: &Within<Vec<String>>, tags: &[String]) -> bool {
     }
 }
 
-/// What an agent's `tools` may gain or lose: a tool template of this
-/// civilization's, with whether some tool is made from it; or another
-/// civilization's tool, of whose template this civilization has only the id.
+/// What an agent's `tools` may gain or lose: a tool template on record,
+/// with whether some tool is made from it; or, for a listing taken, a
+/// template on record no more, of which only the id is left.
 #[derive(Debug, Clone, Copy)]
 pub enum Attached<'a> {
     /// A template on record here.
@@ -111,8 +111,8 @@ pub enum Attached<'a> {
         /// Whether some tool is made from it.
         in_use: bool,
     },
-    /// Another civilization's tool, by its template's id.
-    Remote(&'a str),
+    /// A template on record no more, by its id.
+    Gone(&'a str),
 }
 
 /// Whether the standing holds the attach `action` over any tool
@@ -134,15 +134,15 @@ pub fn holds_attach(standing: &Standing, action: Attach) -> bool {
 ///    attach grant it holds has the action, reaches the template and
 ///    reaches the agent. One grant that reaches the template and
 ///    another that reaches the agent allow nothing together.
-/// 2. **A template of this civilization's** is reached as any action over it
+/// 2. **A template on record** is reached as any action over it
 ///    is: by `any`, or by the tool templates' list filter read as a
 ///    test.
-/// 3. **Another civilization's tool** has no template here to test: it is
-///    reached by `any`, or by a filter that names its template's id
-///    among its `ids` and gives no other member.
+/// 3. **A template on record no more** has nothing to test but its id:
+///    it is reached by `any`, or by a filter that names the id among
+///    its `ids` and gives no other member.
 /// 4. **A container's words.** A grant a container's program declared
 ///    reaches, over templates, by `attached` the template of every
-///    tool of this civilization the agent has; and over agents, by
+///    tool the agent has; and over agents, by
 ///    `attached` the agents that have the tool the container is, and
 ///    by `self` the agent the container is. Its other reaches are a
 ///    civilization grant's.
@@ -158,7 +158,7 @@ pub fn attach(standing: &Standing, action: Attach, template: Attached<'_>, agent
             && match &attaching.templates {
                 AttachingTemplates::Attached => match template {
                     Attached::Here { record, .. } => standing.is_attached_tools_template(&record.id),
-                    Attached::Remote(_) => false,
+                    Attached::Gone(_) => false,
                 },
                 AttachingTemplates::Within(within) => reaches_attached(within, template),
             }
@@ -175,7 +175,7 @@ fn reaches_attached(within: &Within<Filter>, template: Attached<'_>) -> bool {
     match (within, template) {
         (Within::Any, _) => true,
         (Within::Only(filter), Attached::Here { record, in_use }) => filter::tools_templates::test(filter, record, in_use),
-        (Within::Only(filter), Attached::Remote(id)) => {
+        (Within::Only(filter), Attached::Gone(id)) => {
             filter.ids.iter().any(|named| named == id)
                 && filter.creators.is_empty()
                 && filter.in_use.is_none()

@@ -210,8 +210,7 @@ impl Book for AgentId {
     }
 }
 
-/// A tool's log: `<dir>/tool_logs/<id>/`, this civilization's tool or
-/// another civilization's alike. The rules of the name:
+/// A tool's log: `<dir>/tool_logs/<id>/`. The rules of the name:
 ///
 /// 1. **It is no folder a 1.0.3 civilization made.** That civilization kept tool
 ///    logs in three books — `tools`, `dependency_tools` and

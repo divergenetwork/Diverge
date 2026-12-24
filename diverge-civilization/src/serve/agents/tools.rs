@@ -6,10 +6,8 @@ use std::sync::Arc;
 
 use diverge_sdk::civilization::endpoints::agents::edit::client::request::Listing;
 use diverge_sdk::civilization::endpoints::agents::edit::server::response::ToolRefusal;
-use diverge_sdk::civilization::grant::civilizations::Over as CivilizationsOver;
 use diverge_sdk::civilization::grant::tools_templates::Attach;
 use diverge_sdk::civilization::lifecycle::Cause;
-use diverge_sdk::civilization::reference::Remote;
 
 use crate::containers::deploy::{self, Mounted};
 use crate::containers::mcp::Kind as Served;
@@ -22,15 +20,11 @@ use crate::store::agents::Agent;
 use crate::store::{self, tools, tools_templates};
 
 /// What a patch makes of an agent's `tools`: the keys taken, and the
-/// entries added, in the order of their keys. An entry whose value
-/// changed is both: taken as it was, and added as it is.
-pub fn changes(current: &BTreeMap<String, Listing>, result: &BTreeMap<String, Listing>) -> (Vec<String>, Vec<(String, Listing)>) {
-    let taken = current.iter().filter(|(template, listing)| result.get(*template) != Some(*listing)).map(|(template, _)| template.clone()).collect();
-    let added = result
-        .iter()
-        .filter(|(template, listing)| current.get(*template) != Some(*listing))
-        .map(|(template, listing)| (template.clone(), listing.clone()))
-        .collect();
+/// keys added, each in order. A key's value is `{}` either way, so a
+/// key is taken or added, and never changed.
+pub fn changes(current: &BTreeMap<String, Listing>, result: &BTreeMap<String, Listing>) -> (Vec<String>, Vec<String>) {
+    let taken = current.keys().filter(|template| !result.contains_key(*template)).cloned().collect();
+    let added = result.keys().filter(|template| !current.contains_key(*template)).cloned().collect();
     (taken, added)
 }
 
@@ -54,8 +48,8 @@ fn failed(error: store::Error) -> ToolRefusal {
     ToolRefusal::Error(reply::failure(&error))
 }
 
-/// Take the tool of `template`, which the agent's record lists as
-/// `listing`, from it. The rules:
+/// Take the tool of `template`, which the agent's record lists, from
+/// it. The rules:
 ///
 /// 1. **Judged by one grant.** The caller holds `detach` over the
 ///    template and the agent together, else `forbidden`: see
@@ -73,21 +67,18 @@ fn failed(error: store::Error) -> ToolRefusal {
 ///    served it no more from then, told its tool list changed, lets
 ///    its hold on the tool go, and its session in the tool is closed.
 ///    One whose program declares it is served it as before.
-pub async fn take(change: &Change<'_>, template: &str, listing: &Listing) -> Result<(), ToolRefusal> {
+pub async fn take(change: &Change<'_>, template: &str) -> Result<(), ToolRefusal> {
     let Change { civilization, standing, agent, state, run } = change;
     // Rule 1.
     let (record, tool) = {
         let mut conn = civilization.store.acquire().await.map_err(failed)?;
-        let record = match listing {
-            Listing::Here(_) => tools_templates::by_id(&mut conn, template, false).await.map_err(failed)?,
-            Listing::Remote(_) => None,
-        };
+        let record = tools_templates::by_id(&mut conn, template, false).await.map_err(failed)?;
         let tool = tools::listed(&mut conn, agent.id, template).await.map_err(failed)?;
         (record, tool)
     };
     let judged = match &record {
         Some(record) => Attached::Here { record, in_use: true },
-        None => Attached::Remote(template),
+        None => Attached::Gone(template),
     };
     if !judge::tools_templates::attach(standing, Attach::Detach, judged, agent, *state) {
         return Err(ToolRefusal::Forbidden);
@@ -129,15 +120,6 @@ pub async fn take(change: &Change<'_>, template: &str, listing: &Listing) -> Res
         tool_log::close_session(&served, &run.attestation);
         tool_log::end_session(&served, &run.attestation).await;
     }
-    // The agent's own connect to another civilization's tool goes with the
-    // listing, whether or not the agent runs.
-    // The other civilization is brought in step: the tool detached from the
-    // agent there, or the agent deleted there if it was the last. A
-    // sync that fails is tried again, and the take stands.
-    if let Listing::Remote(remote) = listing {
-        containers::connects::forsake(civilization, tool, agent.id).await;
-        crate::externals::soon(civilization, crate::externals::Pair { template: agent.template.clone(), index: agent.index, remote: remote.clone() });
-    }
     let gone = reaped.contains(&tool);
     containers::gone(civilization, reaped).await;
     if !gone {
@@ -149,61 +131,34 @@ pub async fn take(change: &Change<'_>, template: &str, listing: &Listing) -> Res
     Ok(())
 }
 
-/// Give the agent the tool of `template`, as `listing` says where it
-/// is. The rules:
+/// Give the agent the tool of `template`. The rules:
 ///
 /// 1. **Judged by one grant.** The caller holds `attach` over the
 ///    template and the agent together, else `forbidden`: see
-///    [`attach`](judge::tools_templates::attach). Another civilization's
-///    tool takes `relay` over that civilization's record as well.
-/// 2. **A template the civilization has.** A tool of this civilization's is made
-///    from a tool template on record, else `not_found`; and the
-///    template is held to what a program's declaration of it is —
-///    see [`holds`](deploy::holds) — else the error. Another civilization's
-///    is on a civilization this one has a record of, else `not_found`.
+///    [`attach`](judge::tools_templates::attach).
+/// 2. **A template the civilization has.** The tool is made from a tool
+///    template on record, else `not_found`; and the template is held
+///    to what a program's declaration of it is — see
+///    [`holds`](deploy::holds) — else the error.
 /// 3. **The tool found, or made, and listed**, under the template's
 ///    lock: whose it is, is its image's scope's to say — this agent's,
-///    or nobody's in particular. Another civilization's is found or made by
-///    its template and its place.
+///    or nobody's in particular.
 /// 4. **Exposed.** What the tool exposes is opened as its template
 ///    says, and one that is not open is the error.
 /// 5. **Deployed before it is served**, on an agent whose container is
 ///    up: the agent holds the tool as it holds every tool it is
 ///    served, the tool's run is found or started and waited for — an
 ///    agent's own tool that mounts its files against the agent's
-///    container, another civilization's by the agent's own connect to it — and
-///    then the agent is served it, named by its server, which tells
-///    the agent its tool list changed. On an agent whose container is
-///    down nothing of this civilization's is deployed: its next start
-///    deploys what it lists. Another civilization's tool is connected to
-///    all the same, whether or not the agent runs — the agent's own
-///    connect, opened now — since only that civilization can say that the
-///    tool is there and that it may be used:
-///    one that cannot be connected to is not listed. The connect
-///    is kept open from then on, for as long as the agent lists
-///    the tool: see
-///    [`AgentConnect`](crate::containers::connects::AgentConnect).
+///    container — and then the agent is served it, named by its
+///    server, which tells the agent its tool list changed. On an agent
+///    whose container is down nothing is deployed: its next start
+///    deploys what it lists.
 /// 6. **All of it, or none.** A change that fails after the tool was
 ///    listed is undone: listed no more, and the tool removed where
 ///    nothing else has it.
-pub async fn add(change: &Change<'_>, template: &str, listing: &Listing) -> Result<(), ToolRefusal> {
-    let Change { civilization, standing, agent, state, run } = change;
-    let (tool, kind) = match listing {
-        Listing::Here(_) => here(change, template).await?,
-        Listing::Remote(remote) => there(change, template, remote).await?,
-    };
-    let _ = (standing, state);
-    // Rule 3a: the other civilization holds the agent with the tool
-    // attached, or the listing fails; whatever a failed sync left there
-    // is brought back in step afterwards.
-    if let Listing::Remote(remote) = listing {
-        let pair = crate::externals::Pair { template: agent.template.clone(), index: agent.index, remote: remote.clone() };
-        if let Err(why) = crate::externals::sync(civilization, &pair).await {
-            undo(change, template, tool).await;
-            crate::externals::soon(civilization, pair);
-            return Err(ToolRefusal::Error(reply::failure(&why)));
-        }
-    }
+pub async fn add(change: &Change<'_>, template: &str) -> Result<(), ToolRefusal> {
+    let Change { civilization, run, .. } = change;
+    let (tool, kind) = here(change, template).await?;
     // Rule 4.
     crate::exposures::sync(civilization).await;
     if let Err(why) = civilization.exposures.green(tool).await {
@@ -215,7 +170,7 @@ pub async fn add(change: &Change<'_>, template: &str, listing: &Listing) -> Resu
     }
     // Rule 5.
     if let Some(run) = run {
-        containers::hold(civilization, run, tool, kind).await;
+        containers::hold(civilization, run, tool).await;
         let deployed = deploy::one(civilization, tool, kind, &Mounted::of(run), Cause::Attachment).await;
         let served = match deployed {
             Ok(()) => civilization.live.tool_run(tool).await.ok_or_else(|| "the tool's run ended as it started".to_string()),
@@ -230,33 +185,13 @@ pub async fn add(change: &Change<'_>, template: &str, listing: &Listing) -> Resu
                 return Err(ToolRefusal::Error(reply::failure(&why)));
             }
         }
-    } else if kind == Served::Remote {
-        // Rule 5, for an agent that is down: its connect all the
-        // same.
-        let opened = async {
-            let remote = {
-                let mut conn = civilization.store.acquire().await.map_err(|error| error.to_string())?;
-                tools::remote_by_id(&mut conn, tool).await.map_err(|error| error.to_string())?
-            };
-            let Some(remote) = remote else {
-                return Err("the tool listed is not on record".to_string());
-            };
-            containers::connects::open(civilization, &remote, agent.id, Cause::Attachment).await.map(|_| ()).map_err(|error| error.to_string())
-        }
-        .await;
-        if let Err(why) = opened {
-            // Rule 6.
-            undo(change, template, tool).await;
-            return Err(ToolRefusal::Error(reply::failure(&why)));
-        }
     }
     civilization.live.changed(Kind::Agents);
     civilization.live.changed(Kind::Tools);
     Ok(())
 }
 
-/// Rules 1 to 3 of [`add`], for a tool of this civilization's: the tool
-/// listed, and what it is.
+/// Rules 1 to 3 of [`add`]: the tool listed, and what it is.
 async fn here(change: &Change<'_>, template: &str) -> Result<(ToolKey, Served), ToolRefusal> {
     let Change { civilization, standing, agent, state, .. } = change;
     // Rule 2.
@@ -309,40 +244,8 @@ async fn here(change: &Change<'_>, template: &str) -> Result<(ToolKey, Served), 
     listed.map_err(failed)?
 }
 
-/// Rules 1 to 3 of [`add`], for another civilization's tool: the tool
-/// listed.
-async fn there(change: &Change<'_>, template: &str, remote: &Remote) -> Result<(ToolKey, Served), ToolRefusal> {
-    let Change { civilization, standing, agent, state, .. } = change;
-    // Rule 2.
-    let record = {
-        let mut conn = civilization.store.acquire().await.map_err(failed)?;
-        store::civilizations::by_id(&mut conn, remote.civilization, false).await.map_err(failed)?
-    };
-    let Some(record) = record else {
-        return Err(ToolRefusal::NotFound);
-    };
-    // Rule 1.
-    let reported = record.report(civilization.live.civilization_connections(record.id).await);
-    if !judge::tools_templates::attach(standing, Attach::Attach, Attached::Remote(template), agent, *state) || !judge::civilizations::over(standing, CivilizationsOver::Relay, &reported) {
-        return Err(ToolRefusal::Forbidden);
-    }
-    // Rule 3.
-    let listed = async {
-        let mut tx = civilization.store.begin().await?;
-        tools::lock(&mut tx, template).await?;
-        let tool = tools::remote_find_or_create(&mut tx, template, remote, &standing.creator).await?;
-        tools::holds::list(&mut tx, tool.id, agent.id).await?;
-        tx.commit().await?;
-        Ok::<_, store::Error>(tool.id)
-    }
-    .await;
-    Ok((listed.map_err(failed)?, Served::Remote))
-}
-
 /// Rule 6 of [`add`]: the tool listed no more, and removed where
-/// nothing else has it; the agent's connect to another civilization's tool,
-/// which may have been opened before the listing failed, closed with
-/// it. A store that cannot be written leaves the
+/// nothing else has it. A store that cannot be written leaves the
 /// listing, which the agent's next start deploys or fails on.
 async fn undo(change: &Change<'_>, template: &str, tool: ToolKey) {
     let Change { civilization, agent, .. } = change;
@@ -358,8 +261,6 @@ async fn undo(change: &Change<'_>, template: &str, tool: ToolKey) {
     let Ok(reaped) = undone else {
         return;
     };
-    // Nothing for a tool of this civilization's.
-    containers::connects::forsake(civilization, tool, agent.id).await;
     let gone = reaped.contains(&tool);
     containers::gone(civilization, reaped).await;
     if !gone {

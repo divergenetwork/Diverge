@@ -78,12 +78,11 @@ async fn land(civilization: &Arc<Civilization>, source: &Source, path: &[String]
                 // them, and nothing passes through here.
                 let mut direct = None;
                 if let Source::Opened(from) = source {
-                    if from.provider().is_some() && from.provider() == opened.provider() {
-                        if let Some(id) = opened.container() {
-                            if from.mounts().mount_at(&full).await.is_none() && opened.mounts().mount_at(&destination).await.is_none() {
-                                direct = Some((from, id));
-                            }
-                        }
+                    if from.provider() == opened.provider()
+                        && from.mounts().mount_at(&full).await.is_none()
+                        && opened.mounts().mount_at(&destination).await.is_none()
+                    {
+                        direct = Some((from, opened.container()));
                     }
                 }
                 if let Some((from, id)) = direct {

@@ -162,13 +162,9 @@ pub async fn idle(civilization: Arc<Civilization>, run: Arc<AgentRun>) {
     }
 }
 
-/// Run a tool's idle clock until the run ends. Every run of a tool
-/// of this civilization's has this one clock — lazy or eager, of either
-/// scope — and nothing else undeploys such a tool for want of use.
-/// Another civilization's tool has no run of its own to stop: its container
-/// is that civilization's, on that civilization's clock, held there by the holds
-/// this civilization asks for — see
-/// [`AgentConnect`](super::connects::AgentConnect).
+/// Run a tool's idle clock until the run ends. Every run of a tool has
+/// this one clock — lazy or eager, of either scope — and nothing else
+/// undeploys a tool for want of use.
 ///
 /// A HOLD stops the clock. The tool is undeployed only when nothing
 /// holds it and `idle_seconds` have passed since the last hold ended
@@ -187,31 +183,25 @@ pub async fn idle(civilization: Arc<Civilization>, run: Arc<AgentRun>) {
 ///    down — see [`deploy::served`](super::deploy::served).
 /// 2. **An MCP exchange in flight into it**: a tool call, a resource
 ///    read, a tools list or a resources list, from an agent's
-///    container, as an agent, or on a connect scope. An exchange
-///    deploys the tool it is put to.
-/// 3. **A hold asked for on a `tools connect` scope**, for as long
-///    as its channel is open: the count of rule 1, taken for an
-///    agent of another civilization's that holds its tools. Asking for one
-///    deploys the tool. The scope itself holds no tool but an eager
-///    one — rule 8 — though opening one deploys the tool, as a use.
-/// 4. **A file tree watch, a download, an upload or a transfer in
+///    container, or as an agent on an `agents connect` scope. An
+///    exchange deploys the tool it is put to.
+/// 3. **A file tree watch, a download, an upload or a transfer in
 ///    progress** on it. Each deploys the tool.
-/// 5. **A command in progress in it, or a terminal open in it.** Each
+/// 4. **A command in progress in it, or a terminal open in it.** Each
 ///    deploys the tool.
-/// 6. **A frontend request or an API request in progress** to it.
+/// 5. **A frontend request or an API request in progress** to it.
 ///    Each deploys the tool.
-/// 7. **A scope the tool's own program has open on its civilization
+/// 6. **A scope the tool's own program has open on its civilization
 ///    connection**, whatever the request, an endless stream included.
 ///    It deploys nothing: the tool is up to open it.
-/// 8. **Eager only: any agent attached to it, running or not, or
-///    any `tools connect` scope open on it.** The
+/// 7. **Eager only: any agent attached to it, running or not.** The
 ///    attachment deploys the tool, and while it holds, a run that
 ///    ends is started again by the tool's supervisor.
 ///
-/// A tool that goes down unasked while rule 1 or rule 3 holds it is
-/// started again, and again after a start that failed, until it is up
-/// or neither holds it: see [`revive`](super::revive). An eager tool
-/// held by rule 8 is started again by its supervisor.
+/// A tool that goes down unasked while rule 1 holds it is started
+/// again, and again after a start that failed, until it is up or it
+/// holds it no more: see [`revive`](super::revive). An eager tool held
+/// by rule 7 is started again by its supervisor.
 ///
 /// None of these makes a tool active: a tool is active only while a
 /// tool call or a resource read it was asked is unanswered. A hold
@@ -265,14 +255,13 @@ pub async fn idle_tool(civilization: Arc<Civilization>, run: Arc<ToolRun>) {
 struct Watched {
     /// Rule 2: the exchanges in flight into it.
     inflight: watch::Receiver<usize>,
-    /// Rules 4 to 6: the uses in progress on it.
+    /// Rules 3 to 5: the uses in progress on it.
     files: watch::Receiver<usize>,
-    /// Rules 1 and 3: the agents it is served to that hold their
-    /// tools now, other civilizations' among them.
+    /// Rule 1: the agents it is served to that hold their tools now.
     agents: watch::Receiver<usize>,
-    /// Rule 7: its own open civilization scopes.
+    /// Rule 6: its own open civilization scopes.
     scopes: watch::Receiver<usize>,
-    /// Rule 8: whether an agent is attached to it, an eager tool.
+    /// Rule 7: whether an agent is attached to it, an eager tool.
     attached: watch::Receiver<bool>,
 }
 

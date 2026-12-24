@@ -21,10 +21,10 @@ use rmcp::model::{
 use tokio::sync::Mutex;
 use tokio::task::AbortHandle;
 
-use super::{Kind, Outbox, Push, Served, exposed, split};
+use super::{Outbox, Push, Served, exposed, split};
 use crate::containers::lifecycle::{Answer, Ask, End};
 use crate::containers::start::Starting;
-use crate::containers::{AskError, Key, ToolKey, ToolRun, connects, events, tool_log, tools};
+use crate::containers::{AskError, Key, ToolKey, ToolRun, events, tool_log, tools};
 use crate::civilization::Civilization;
 
 /// The notifications a container hears: every served tool's, and the
@@ -73,21 +73,10 @@ pub struct Context {
 /// The run found, the tool is named by it where it has no prefix yet:
 /// rule 2 of [`Served`].
 pub async fn running(context: &Context, key: ToolKey) -> Result<Arc<ToolRun>, String> {
-    let Some(kind) = context.served.lock().await.entry(key).map(|entry| entry.kind) else {
+    if context.served.lock().await.entry(key).is_none() {
         return Err("no tool is served under that prefix".to_string());
-    };
-    // Another civilization's tool is up for an agent only where that
-    // agent's own connect to it is open: see
-    // [`AgentConnect`](crate::containers::connects::AgentConnect).
-    let user = match (kind, context.user) {
-        (Kind::Remote, Key::Agent(agent)) => Some(agent),
-        _ => None,
-    };
-    let up = match user {
-        Some(agent) => connects::open_now(&context.civilization, key, agent).await.map(|(run, _)| run),
-        None => context.civilization.live.tool_run(key).await,
-    };
-    if let Some(run) = up {
+    }
+    if let Some(run) = context.civilization.live.tool_run(key).await {
         context.served.lock().await.name(key, &run.name);
         return Ok(run);
     }
@@ -101,7 +90,7 @@ pub async fn running(context: &Context, key: ToolKey) -> Result<Arc<ToolRun>, St
             return Err("the tool is not up: its agent's container did not start".to_string());
         }
     }
-    let run = tools::use_tool_as(&context.civilization, key, user, context.cause).await.map_err(|error| error.to_string())?;
+    let run = tools::use_tool(&context.civilization, key, context.cause).await.map_err(|error| error.to_string())?;
     {
         let mut served = context.served.lock().await;
         served.started();

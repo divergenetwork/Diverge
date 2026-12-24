@@ -22,13 +22,10 @@ pub enum Kind {
     /// An eager tool, of either scope: kept by the civilization while
     /// anything has it.
     Eager,
-    /// Another civilization's tool: nothing is run for it here. It is up
-    /// for an agent while that agent's own connect to it is open.
-    Remote,
 }
 
 impl Kind {
-    /// What a tool of this civilization is, by its image's mode and scope.
+    /// What a tool is, by its image's mode and scope.
     pub fn of(tool: &crate::store::tools::Tool) -> Kind {
         if tool.is_eager() {
             Kind::Eager

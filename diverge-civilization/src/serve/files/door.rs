@@ -89,7 +89,7 @@ pub async fn caller(civilization: &Civilization, who: &Who, standing: &Standing)
     match who {
         // Rule 1.
         Who::Account(..) | Who::Admin(..) => match &standing.identity {
-            Some(identity) => Ok(Caller::Client { identity: identity.clone(), scope: uuid::Uuid::new_v4().to_string(), agent: None }),
+            Some(identity) => Ok(Caller::Client { identity: identity.clone(), scope: uuid::Uuid::new_v4().to_string() }),
             None => Err("the requester has no identity".to_string()),
         },
         Who::Container(declared) => match declared.container {

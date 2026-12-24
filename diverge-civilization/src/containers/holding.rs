@@ -5,10 +5,9 @@ use std::sync::Arc;
 
 use tokio::sync::Mutex;
 
-use super::mcp::{Kind, Served};
+use super::mcp::Served;
 use super::{Guard, Inflight, ToolKey};
 use crate::civilization::Civilization;
-use crate::store::AgentId;
 
 /// One agent's hold on the tools it is served: made with the start
 /// that makes its run, shared by its answerer — which the
@@ -51,14 +50,9 @@ use crate::store::AgentId;
 #[derive(Debug)]
 pub struct Holding {
     /// The holds, by tool: `Some` while the agent holds its tools,
-    /// `None` while it does not. A tool of this civilization's is held by
-    /// one guard; another civilization's by two, the second on the agent's
-    /// own connect to it — see [`guards`]. Taken before the served
-    /// set by whoever takes both: rule 4.
-    pub held: Mutex<Option<HashMap<ToolKey, Vec<Guard>>>>,
-    /// The agent whose holds these are: `None` for a tool's
-    /// container, which is served nothing and holds nothing.
-    pub agent: Option<AgentId>,
+    /// `None` while it does not, one guard to a tool. Taken before the
+    /// served set by whoever takes both: rule 4.
+    pub held: Mutex<Option<HashMap<ToolKey, Guard>>>,
     /// Whether the agent is in setup past its registration: counted
     /// in by [`begin`](Self::begin), once. What its
     /// [`activity`](super::activity) reads, beside the two others of
@@ -70,9 +64,9 @@ pub struct Holding {
 }
 
 impl Holding {
-    /// Nothing held, and no setup begun, for `agent`.
-    pub fn new(agent: Option<AgentId>) -> Arc<Holding> {
-        Arc::new(Holding { held: Mutex::new(None), agent, setup: Arc::new(Inflight::new()), entered: Mutex::new(None) })
+    /// Nothing held, and no setup begun.
+    pub fn new() -> Arc<Holding> {
+        Arc::new(Holding { held: Mutex::new(None), setup: Arc::new(Inflight::new()), entered: Mutex::new(None) })
     }
 
     /// Rule 2: the setup is past its registration from now — counted
@@ -88,12 +82,12 @@ impl Holding {
             }
         }
         let mut held = self.held.lock().await;
-        let mut keys = kinds(served).await;
-        keys.extend(declared.iter().map(|key| (*key, false)));
+        let mut keys = served.lock().await.keys();
+        keys.extend(declared.iter().copied());
         let held = held.get_or_insert_default();
-        for (key, remote) in keys {
+        for key in keys {
             if !held.contains_key(&key) {
-                held.insert(key, guards(civilization, key, remote, self.agent).await);
+                held.insert(key, civilization.live.hold_agent(key).await);
             }
         }
     }
@@ -111,11 +105,11 @@ impl Holding {
     /// holds, and takes what is missing.
     pub async fn hold(&self, civilization: &Civilization, served: &Mutex<Served>) {
         let mut held = self.held.lock().await;
-        let keys = kinds(served).await;
+        let keys = served.lock().await.keys();
         let held = held.get_or_insert_default();
-        for (key, remote) in keys {
+        for key in keys {
             if !held.contains_key(&key) {
-                held.insert(key, guards(civilization, key, remote, self.agent).await);
+                held.insert(key, civilization.live.hold_agent(key).await);
             }
         }
     }
@@ -132,7 +126,7 @@ impl Holding {
             }
             held.take()
         };
-        dropped(civilization, let_go, self.agent).await;
+        dropped(civilization, let_go).await;
     }
 
     /// The run ended, or the start failed: the setup counted out and
@@ -141,14 +135,14 @@ impl Holding {
     pub async fn forget(&self, civilization: &Civilization) {
         drop(self.entered.lock().await.take());
         let let_go = self.held.lock().await.take();
-        dropped(civilization, let_go, self.agent).await;
+        dropped(civilization, let_go).await;
     }
 }
 
 /// The holds dropped, then each tool touched and its holds forgotten
 /// where they hold nothing: the count is out before the entry is
 /// looked at.
-async fn dropped(civilization: &Civilization, let_go: Option<HashMap<ToolKey, Vec<Guard>>>, agent: Option<AgentId>) {
+async fn dropped(civilization: &Civilization, let_go: Option<HashMap<ToolKey, Guard>>) {
     let Some(let_go) = let_go else {
         return;
     };
@@ -159,34 +153,5 @@ async fn dropped(civilization: &Civilization, let_go: Option<HashMap<ToolKey, Ve
             tool.touch();
         }
         civilization.live.release_holds(key).await;
-        if let Some(agent) = agent {
-            civilization.live.release_connect_hold(key, agent).await;
-        }
     }
-}
-
-/// Every tool the agent is served, each with whether it is another
-/// civilization's.
-async fn kinds(served: &Mutex<Served>) -> Vec<(ToolKey, bool)> {
-    let set = served.lock().await;
-    set.keys().into_iter().map(|key| (key, set.entry(key).is_some_and(|entry| entry.kind == Kind::Remote))).collect()
-}
-
-/// One agent's hold on one tool it is served: a count on the tool,
-/// as every agent that holds it has — and, for another civilization's tool,
-/// a count of what wants that tool held for this agent, which is
-/// what the agent's own connect to it keeps a hold open for on the
-/// other civilization: see
-/// [`AgentConnect`](super::connects::AgentConnect). So a connected
-/// tool is held and let go at the moments a tool of this civilization's
-/// is, by the same hold. The second is taken whether or not
-/// the connect is open yet: the count is kept for the
-/// tool and the agent, and the connect finds it when it opens — see
-/// [`connect_hold`](crate::civilization::Live::connect_hold).
-pub async fn guards(civilization: &Civilization, key: ToolKey, remote: bool, agent: Option<AgentId>) -> Vec<Guard> {
-    let mut guards = vec![civilization.live.hold_agent(key).await];
-    if let (true, Some(agent)) = (remote, agent) {
-        guards.push(civilization.live.connect_hold(key, agent).await.enter());
-    }
-    guards
 }

@@ -16,15 +16,12 @@ use crate::store::{self, tools};
 ///
 /// 1. **Eager, and had.** A tool whose image's mode is
 ///    `eager`, that any agent has: declared by its latest
-///    registration, or listed on its record — or that a `tools
-///    connect` scope is open on, which has it as an agent that lists
-///    it does: another civilization's agent that lists the tool has such
-///    a scope open for as long as it lists it. Its [`Holds`](crate::containers::Holds) say
-///    so — rule 8 of [`idle_tool`](crate::containers::idle_tool) — and
+///    registration, or listed on its record. Its [`Holds`](crate::containers::Holds) say
+///    so — rule 7 of [`idle_tool`](crate::containers::idle_tool) — and
 ///    it is kept: its supervisor started if it had none, its first
 ///    start deployed by `cause`.
-/// 2. **Anything else** — a lazy tool, an eager tool no agent has,
-///    another civilization's tool, a tool whose row is gone — is not
+/// 2. **Anything else** — a lazy tool, an eager tool no agent has, a
+///    tool whose row is gone — is not
 ///    held by attachment and is kept no more: its supervisor is
 ///    stilled, and its run, if one is up, is left to its idle clock,
 ///    which counts from here.
@@ -33,7 +30,7 @@ use crate::store::{self, tools};
 ///    answer.
 pub async fn held(civilization: &Arc<Civilization>, key: ToolKey, cause: Cause) {
     let attached = match civilization.store.acquire().await {
-        Ok(mut conn) => attached(civilization, &mut conn, key).await,
+        Ok(mut conn) => attached(&mut conn, key).await,
         Err(error) => Err(error),
     };
     // Rule 3.
@@ -51,26 +48,14 @@ pub async fn held(civilization: &Arc<Civilization>, key: ToolKey, cause: Cause) 
     }
 }
 
-/// An agent has the tool no more: [`held`], read anew. A detach deploys nothing.
-/// Where the tool is still attached by another way and so still
-/// kept, what keeps it is that attachment, which is the cause a start
-/// of it would carry.
-pub async fn detached(civilization: &Arc<Civilization>, key: ToolKey) {
-    held(civilization, key, Cause::Attachment).await;
-}
-
 /// Whether the tool is an eager tool an agent has, declared or
-/// listed, from the records, or one a connect scope is open on now.
-/// Another civilization's tool is never one here.
-async fn attached(civilization: &Civilization, conn: &mut PgConnection, key: ToolKey) -> Result<bool, store::Error> {
+/// listed, from the records.
+async fn attached(conn: &mut PgConnection, key: ToolKey) -> Result<bool, store::Error> {
     let Some(tool) = tools::by_id(conn, key, false).await? else {
         return Ok(false);
     };
     if !tool.is_eager() {
         return Ok(false);
-    }
-    if civilization.live.tool_connected(key).await {
-        return Ok(true);
     }
     tools::holds::held(conn, key).await
 }

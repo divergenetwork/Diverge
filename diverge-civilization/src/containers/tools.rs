@@ -8,10 +8,10 @@ use std::sync::Arc;
 use diverge_sdk::civilization::lifecycle::Cause;
 
 use super::deploy::Mounted;
-use super::{StartError, ToolHandle, ToolKey, ToolRun, connects, deploy, eager, start};
+use super::{StartError, ToolKey, ToolRun, deploy, eager, start};
 use crate::civilization::Civilization;
-use crate::store::tools::{self, Where};
-use crate::store::{AgentId, agents};
+use crate::store::agents;
+use crate::store::tools;
 
 /// The tool's run: deployed now if it was not running,
 /// `cause` being what deployed it, and touched if it was. Nothing is
@@ -28,20 +28,14 @@ use crate::store::{AgentId, agents};
 /// 2. **Gone.** A row that is not on record is
 ///    [`StartError::Gone`], and so is a tool of one agent whose agent
 ///    is not on record.
-/// 3. **Another civilization's.** Nothing is run here: the connect of the
-///    agent it is used for — `user` — is found open or opened, as
-///    [`connects::open`] states, and the tool's run is the one that
-///    connect is kept in. Used for no agent, it is
-///    [`StartError::Gone`]: another civilization's tool is reached as an
-///    agent that lists it, and no other way.
-/// 4. **Eager, with an agent that has it.** It is kept by its
+/// 3. **Eager, with an agent that has it.** It is kept by its
 ///    supervisor, which starts it: who has it is read anew, and
 ///    its next start is waited for.
-/// 5. **Eager with none, or lazy of the `template` scope.**
+/// 4. **Eager with none, or lazy of the `template` scope.**
 ///    Deployed alone, with no mount.
-/// 6. **Lazy of the `instance` scope, mounting nothing.** Deployed
+/// 5. **Lazy of the `instance` scope, mounting nothing.** Deployed
 ///    alone, its agent left as it is.
-/// 7. **Lazy of the `instance` scope, mounting its agent's files.**
+/// 6. **Lazy of the `instance` scope, mounting its agent's files.**
 ///    Its agent's container is what its mounts are served from, so
 ///    the agent is started first if it is down — the ordinary start,
 ///    which deploys every tool the agent has, this one among them if
@@ -53,17 +47,8 @@ use crate::store::{AgentId, agents};
 ///    agent's run. Its run holds a use on its agent's run for as long
 ///    as it is up.
 pub async fn use_tool(civilization: &Arc<Civilization>, id: ToolKey, cause: Cause) -> Result<Arc<ToolRun>, StartError> {
-    use_tool_as(civilization, id, None, cause).await
-}
-
-/// [`use_tool`], for the agent `user` where the use is one agent's:
-/// what rule 3 opens the connect of.
-pub async fn use_tool_as(civilization: &Arc<Civilization>, id: ToolKey, user: Option<AgentId>, cause: Cause) -> Result<Arc<ToolRun>, StartError> {
-    // Rule 1: a tool of this civilization's. Another civilization's is running
-    // for an agent only where that agent's connect is open: rule 3.
-    if let Some(run) = civilization.live.tool_run(id).await
-        && !matches!(run.handle, ToolHandle::Connected(_))
-    {
+    // Rule 1.
+    if let Some(run) = civilization.live.tool_run(id).await {
         if run.claim().await {
             return Ok(run);
         }
@@ -72,39 +57,29 @@ pub async fn use_tool_as(civilization: &Arc<Civilization>, id: ToolKey, user: Op
         // again below, so the use is put to a run that stays.
         run.gone().await;
     }
-    // Rules 2 and 3.
+    // Rule 2.
     let found = {
         let mut conn = civilization.store.acquire().await?;
-        match tools::where_is(&mut conn, id).await? {
-            None => return Err(StartError::Gone),
-            Some(Where::Remote) => match (tools::remote_by_id(&mut conn, id).await?, user) {
-                (Some(remote), Some(user)) => {
-                    drop(conn);
-                    return connects::open(civilization, &remote, user, cause).await.map(|(run, _)| run);
-                }
-                _ => return Err(StartError::Gone),
-            },
-            Some(Where::Here) => tools::by_id(&mut conn, id, false).await?,
-        }
+        tools::by_id(&mut conn, id, false).await?
     };
     let Some(tool) = found else {
         return Err(StartError::Gone);
     };
     if tool.is_eager() {
         eager::held(civilization, id, cause).await;
-        // Rule 4.
+        // Rule 3.
         if civilization.live.eager_state(id).await.is_some() {
             eager::up(civilization, id).await.map_err(StartError::Run)?;
             return civilization.live.tool_run(id).await.ok_or_else(|| StartError::Run("the eager tool is not running now".to_string()));
         }
-        // Rule 5.
+        // Rule 4.
         return deploy::tool(civilization, &tool, None, cause).await;
     }
-    // Rules 5 and 6.
+    // Rules 4 and 5.
     if !tool.declared.agent_mounts() {
         return deploy::tool(civilization, &tool, None, cause).await;
     }
-    // Rule 7.
+    // Rule 6.
     let Some(owner) = tool.owner_agent else {
         return Err(StartError::Gone);
     };

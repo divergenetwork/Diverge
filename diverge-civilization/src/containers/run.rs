@@ -26,7 +26,6 @@ use tokio::task::AbortHandle;
 use super::fuse::Mounts;
 use super::lifecycle::{End, RunLog};
 use super::mcp::{Context, Served};
-use super::connects::ConnectedTool;
 use super::{Frames, Guard, Holding, Holds, Inflight, Key, ToolKey, Use};
 use crate::content::Pieces;
 use crate::civilization::Civilization;
@@ -411,341 +410,170 @@ impl AgentRun {
     }
 }
 
-/// Where a tool's run is. The rules:
-///
-/// 1. **A tool of this civilization's runs on a provider** of this
-///    civilization's, which is what its room is taken from, what ends its
-///    run when the provider's connection is closed, and what a
-///    transfer between two containers is judged by.
-/// 2. **Another civilization's tool runs on none of them.** It is on a
-///    provider of that civilization's, which this civilization is not told, and
-///    is reached through no provider at all: nothing of any
-///    provider's is taken, freed or ended for it.
-/// 3. **Either names one identity** as where the run is: what its
-///    log's `deployed` and `undeployed` name — the provider's, or
-///    the identity of the civilization that runs it. A list reports a
-///    run for a tool of this civilization's alone: another civilization's tool
-///    is listed with none.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Site {
-    /// Rule 1: the provider, by its identity.
-    Provider(Identity),
-    /// Rule 2: the civilization that runs it, by the identity its record
-    /// names.
-    Civilization(Identity),
-}
-
-impl Site {
-    /// Rule 1: the provider of this civilization's the run is on, if it is
-    /// on one.
-    pub fn provider(&self) -> Option<&Identity> {
-        match self {
-            Site::Provider(identity) => Some(identity),
-            Site::Civilization(_) => None,
-        }
-    }
-
-    /// Rule 3: the identity the run is named as being on.
-    pub fn identity(&self) -> &Identity {
-        match self {
-            Site::Provider(identity) | Site::Civilization(identity) => identity,
-        }
-    }
-}
-
-/// The scope held on a tool: its own container's run on a provider,
-/// or the connect scope held on another civilization.
-pub enum ToolHandle {
-    /// A created tool's container, run by the civilization.
-    Run(ToolContainerHandle),
-    /// A remote tool, served by another civilization: the connects this
-    /// civilization holds on it, one for each agent that has it — see
-    /// [`ConnectedTool`]. Its MCP exchanges, and nothing else.
-    Connected(ConnectedTool),
-}
-
-/// The one sentence every file operation on a remote tool answers
-/// with: a remote tool's container is another civilization's, and its
-/// files are there.
-pub const CONNECTED_FILES: &str = "the tool is another civilization's: its files are there";
+/// The scope held on a tool: its own container's run on a provider.
+pub struct ToolHandle(pub ToolContainerHandle);
 
 impl ToolHandle {
-    /// The tool's MCP tools, on `session`'s MCP session. A connected
-    /// tool is asked on the connect of the agent `session` is, which
-    /// is that agent's own session in the tool: an exchange for an
-    /// agent with no connect open is the error.
+    /// The tool's MCP tools, on `session`'s MCP session.
     pub async fn list_tools(&self, session: &attestation::Caller, params: Option<PaginatedRequestParams>) -> Result<ListToolsResult, AskError> {
-        match self {
-            ToolHandle::Run(handle) => handle.list_tools(session, params).await.map_err(AskError::of),
-            ToolHandle::Connected(remote) => match remote.for_caller(session).await {
-                Some(connect) => connect.connect.list_tools(params).await.map_err(AskError::of),
-                None => Err(AskError::Other(super::connects::NO_CONNECT.to_string())),
-            },
-        }
+        self.0.list_tools(session, params).await.map_err(AskError::of)
     }
 
     /// The tool's MCP resources, on `session`'s MCP session.
     pub async fn list_resources(&self, session: &attestation::Caller, params: Option<PaginatedRequestParams>) -> Result<ListResourcesResult, AskError> {
-        match self {
-            ToolHandle::Run(handle) => handle.list_resources(session, params).await.map_err(AskError::of),
-            ToolHandle::Connected(remote) => match remote.for_caller(session).await {
-                Some(connect) => connect.connect.list_resources(params).await.map_err(AskError::of),
-                None => Err(AskError::Other(super::connects::NO_CONNECT.to_string())),
-            },
-        }
+        self.0.list_resources(session, params).await.map_err(AskError::of)
     }
 
     /// One call, by the name the tool itself knows, on `session`'s
     /// MCP session.
     pub async fn call_tool(&self, session: &attestation::Caller, params: CallToolRequestParams) -> Result<CallToolResult, AskError> {
-        match self {
-            ToolHandle::Run(handle) => handle.call_tool(session, params).await.map_err(AskError::of),
-            ToolHandle::Connected(remote) => match remote.for_caller(session).await {
-                Some(connect) => connect.connect.call_tool(params).await.map_err(AskError::of),
-                None => Err(AskError::Other(super::connects::NO_CONNECT.to_string())),
-            },
-        }
+        self.0.call_tool(session, params).await.map_err(AskError::of)
     }
 
     /// One resource read, on `session`'s MCP session.
     pub async fn read_resource(&self, session: &attestation::Caller, params: ReadResourceRequestParams) -> Result<ReadResourceResult, AskError> {
-        match self {
-            ToolHandle::Run(handle) => handle.read_resource(session, params).await.map_err(AskError::of),
-            ToolHandle::Connected(remote) => match remote.for_caller(session).await {
-                Some(connect) => connect.connect.read_resource(params).await.map_err(AskError::of),
-                None => Err(AskError::Other(super::connects::NO_CONNECT.to_string())),
-            },
-        }
+        self.0.read_resource(session, params).await.map_err(AskError::of)
     }
 
     /// What the tool sends on `session`'s MCP session, for as long as
     /// the scope lives.
     pub async fn notifications(&self, session: &attestation::Caller) -> Result<McpNotificationsStream, String> {
-        match self {
-            ToolHandle::Run(handle) => handle.notifications(session).await.map_err(|error| error.to_string()),
-            ToolHandle::Connected(remote) => match remote.for_caller(session).await {
-                Some(connect) => connect.connect.notifications().await.map_err(|error| error.to_string()),
-                None => Err(super::connects::NO_CONNECT.to_string()),
-            },
-        }
+        self.0.notifications(session).await.map_err(|error| error.to_string())
     }
 
     /// `session`'s MCP session, closed in the tool: the provider's
     /// relay of the proxy's `Closed`, waited for. The rules:
     ///
-    /// 1. A created tool's session is closed in its container's proxy,
-    ///    which answers `Closed` for a session not open as well.
-    /// 2. A remote tool's session is the far civilization's, which closes
-    ///    it when the agent's connect scope ends: nothing is sent,
-    ///    and the answer is `Ok`.
-    /// 3. The run's scope ending before the answer is
+    /// 1. The session is closed in the container's proxy, which
+    ///    answers `Closed` for a session not open as well.
+    /// 2. The run's scope ending before the answer is
     ///    [`Interrupted`](AskError::Interrupted): the session ended
     ///    with the container.
     pub async fn close_session(&self, session: &attestation::Caller) -> Result<(), AskError> {
-        match self {
-            ToolHandle::Run(handle) => handle.close_session(session).await.map_err(AskError::of),
-            ToolHandle::Connected(_) => Ok(()),
-        }
+        self.0.close_session(session).await.map_err(AskError::of)
     }
 
     /// One more file or directory the civilization serves, mounted into the
     /// running container at `container_path` under `id`: the
-    /// provider's one answer, waited for. A remote tool's container
-    /// is another civilization's: [`CONNECTED_FILES`].
+    /// provider's one answer, waited for.
     pub async fn fuse_mount(&self, container_path: Vec<String>, id: String, kind: Kind) -> Result<fuse_mount::response::Frame, String> {
-        match self {
-            ToolHandle::Run(handle) => handle.fuse_mount(container_path, id, kind).await.map_err(|error| error.to_string()),
-            ToolHandle::Connected(_) => Err(CONNECTED_FILES.to_string()),
-        }
+        self.0.fuse_mount(container_path, id, kind).await.map_err(|error| error.to_string())
     }
 
-    /// The container's tree, watched. A remote tool's is on the
-    /// other civilization: [`CONNECTED_FILES`].
+    /// The container's tree, watched.
     pub async fn filetree(&self) -> Result<Frames, String> {
-        match self {
-            ToolHandle::Run(handle) => {
-                let stream = handle.filetree().await.map_err(|error| error.to_string())?;
-                // The channel closing with no finish is the run's scope
-                // ending — the container stopped — which ends a watch
-                // as the run over, not as a failure.
-                let stream = stream.take_while(|frame| std::future::ready(!matches!(frame, Err(diverge_sdk::provider::endpoints::containers::client::ChannelStreamError::Closed))));
-                Ok(Box::pin(stream.map(|frame| frame.map_err(|error| error.to_string()))))
-            }
-            ToolHandle::Connected(_) => Err(CONNECTED_FILES.to_string()),
-        }
+        let stream = self.0.filetree().await.map_err(|error| error.to_string())?;
+        // The channel closing with no finish is the run's scope
+        // ending — the container stopped — which ends a watch
+        // as the run over, not as a failure.
+        let stream = stream.take_while(|frame| std::future::ready(!matches!(frame, Err(diverge_sdk::provider::endpoints::containers::client::ChannelStreamError::Closed))));
+        Ok(Box::pin(stream.map(|frame| frame.map_err(|error| error.to_string()))))
     }
 
     /// One command run in the container, its stream; as
-    /// [`Opened::exec`](super::Opened::exec). A remote tool's runs on
-    /// the other civilization: [`CONNECTED_FILES`].
+    /// [`Opened::exec`](super::Opened::exec).
     pub async fn exec(&self, command: diverge_sdk::shared::containers::exec::request::Request) -> Result<super::ExecFrames, String> {
-        match self {
-            ToolHandle::Run(handle) => {
-                let stream = handle.exec(command).await.map_err(|error| error.to_string())?;
-                let stream = stream.take_while(|frame| std::future::ready(!matches!(frame, Err(diverge_sdk::provider::endpoints::containers::client::ChannelStreamError::Closed))));
-                Ok(Box::pin(stream.map(|frame| frame.map_err(|error| error.to_string()))))
-            }
-            ToolHandle::Connected(_) => Err(CONNECTED_FILES.to_string()),
-        }
+        let stream = self.0.exec(command).await.map_err(|error| error.to_string())?;
+        let stream = stream.take_while(|frame| std::future::ready(!matches!(frame, Err(diverge_sdk::provider::endpoints::containers::client::ChannelStreamError::Closed))));
+        Ok(Box::pin(stream.map(|frame| frame.map_err(|error| error.to_string()))))
     }
 
     /// A terminal started in the container; as
-    /// [`Opened::terminal_open`](super::Opened::terminal_open). A
-    /// remote tool's is on the other civilization: [`CONNECTED_FILES`].
+    /// [`Opened::terminal_open`](super::Opened::terminal_open).
     pub async fn terminal_open(&self, size: diverge_sdk::shared::containers::terminal::open::Open) -> Result<u32, String> {
-        match self {
-            ToolHandle::Run(handle) => handle.terminal_open(size).await.map_err(|error| error.to_string()),
-            ToolHandle::Connected(_) => Err(CONNECTED_FILES.to_string()),
-        }
+        self.0.terminal_open(size).await.map_err(|error| error.to_string())
     }
 
     /// A held terminal's output; as
     /// [`Opened::terminal_attach`](super::Opened::terminal_attach).
     pub async fn terminal_attach(&self, id: u32) -> Result<super::TerminalFrames, String> {
-        match self {
-            ToolHandle::Run(handle) => {
-                let stream = handle.terminal_attach(id).await.map_err(|error| error.to_string())?;
-                let stream = stream.take_while(|frame| std::future::ready(!matches!(frame, Err(diverge_sdk::provider::endpoints::containers::client::ChannelStreamError::Closed))));
-                Ok(Box::pin(stream.map(|frame| frame.map_err(|error| error.to_string()))))
-            }
-            ToolHandle::Connected(_) => Err(CONNECTED_FILES.to_string()),
-        }
+        let stream = self.0.terminal_attach(id).await.map_err(|error| error.to_string())?;
+        let stream = stream.take_while(|frame| std::future::ready(!matches!(frame, Err(diverge_sdk::provider::endpoints::containers::client::ChannelStreamError::Closed))));
+        Ok(Box::pin(stream.map(|frame| frame.map_err(|error| error.to_string()))))
     }
 
     /// Bytes written to a held terminal's stdin.
     pub async fn terminal_stdin(&self, id: u32, bytes: Vec<u8>) -> Result<(), String> {
-        match self {
-            ToolHandle::Run(handle) => handle.terminal_stdin(id, bytes).await.map_err(|error| error.to_string()),
-            ToolHandle::Connected(_) => Err(CONNECTED_FILES.to_string()),
-        }
+        self.0.terminal_stdin(id, bytes).await.map_err(|error| error.to_string())
     }
 
     /// A held terminal's size set.
     pub async fn terminal_resize(&self, id: u32, size: diverge_sdk::shared::containers::terminal::open::Open) -> Result<(), String> {
-        match self {
-            ToolHandle::Run(handle) => handle.terminal_resize(id, size.cols, size.rows).await.map_err(|error| error.to_string()),
-            ToolHandle::Connected(_) => Err(CONNECTED_FILES.to_string()),
-        }
+        self.0.terminal_resize(id, size.cols, size.rows).await.map_err(|error| error.to_string())
     }
 
     /// A held terminal's shell killed, and the terminal forgotten.
     pub async fn terminal_close(&self, id: u32) -> Result<(), String> {
-        match self {
-            ToolHandle::Run(handle) => handle.terminal_close(id).await.map_err(|error| error.to_string()),
-            ToolHandle::Connected(_) => Err(CONNECTED_FILES.to_string()),
-        }
+        self.0.terminal_close(id).await.map_err(|error| error.to_string())
     }
 
     /// How much memory the container is using, as its provider
-    /// answers. A remote tool's container is the other civilization's,
-    /// which is asked by a request of its own and never through this.
+    /// answers.
     pub async fn memory_usage(&self) -> Result<diverge_sdk::shared::containers::usage::response::Frame, String> {
-        match self {
-            ToolHandle::Run(handle) => handle.memory_usage().await.map_err(|error| error.to_string()),
-            ToolHandle::Connected(_) => Err(CONNECTED_FILES.to_string()),
-        }
+        self.0.memory_usage().await.map_err(|error| error.to_string())
     }
 
     /// How much of its own disk the container is using, as its
     /// provider answers: as [`memory_usage`](Self::memory_usage).
     pub async fn disk_usage(&self) -> Result<diverge_sdk::shared::containers::usage::response::Frame, String> {
-        match self {
-            ToolHandle::Run(handle) => handle.disk_usage().await.map_err(|error| error.to_string()),
-            ToolHandle::Connected(_) => Err(CONNECTED_FILES.to_string()),
-        }
+        self.0.disk_usage().await.map_err(|error| error.to_string())
     }
 
     /// One HTTP request through `door` to the program — its frontend
-    /// or its API; as [`Opened::door`](super::Opened::door). A
-    /// remote tool's is on the other civilization: [`CONNECTED_FILES`].
+    /// or its API; as [`Opened::door`](super::Opened::door).
     pub async fn door<S>(&self, door: super::Door, head: diverge_sdk::shared::containers::frontend::request::Head, body: S) -> Result<(super::DoorFrames, u32), String>
     where
         S: Stream<Item = Result<Bytes, std::convert::Infallible>> + Send + 'static,
     {
-        match self {
-            ToolHandle::Run(handle) => {
-                let (stream, write_id) = match door {
-                    super::Door::Frontend => handle.frontend(head, body).await,
-                    super::Door::Api => handle.api(head, body).await,
-                }
-                .map_err(|error| error.to_string())?;
-                let stream = stream.take_while(|frame| std::future::ready(!matches!(frame, Err(diverge_sdk::provider::endpoints::containers::client::ChannelStreamError::Closed))));
-                Ok((Box::pin(stream.map(|frame| frame.map_err(|error| error.to_string()))), write_id))
-            }
-            ToolHandle::Connected(_) => Err(CONNECTED_FILES.to_string()),
+        let (stream, write_id) = match door {
+            super::Door::Frontend => self.0.frontend(head, body).await,
+            super::Door::Api => self.0.api(head, body).await,
         }
+        .map_err(|error| error.to_string())?;
+        let stream = stream.take_while(|frame| std::future::ready(!matches!(frame, Err(diverge_sdk::provider::endpoints::containers::client::ChannelStreamError::Closed))));
+        Ok((Box::pin(stream.map(|frame| frame.map_err(|error| error.to_string()))), write_id))
     }
 
     /// Take back the body of a request through a door, asked for or
     /// not.
     pub async fn forget(&self, write_id: u32) {
-        if let ToolHandle::Run(handle) = self {
-            handle.forget(write_id).await;
-        }
+        self.0.forget(write_id).await;
     }
 
-    /// One file read out of the container. A remote tool's is on
-    /// the other civilization: [`CONNECTED_FILES`].
+    /// One file read out of the container.
     pub async fn read(&self, path: Vec<String>) -> Result<Pieces, String> {
-        match self {
-            ToolHandle::Run(handle) => {
-                let stream = handle.read(path).await.map_err(|error| error.to_string())?;
-                Ok(Box::pin(stream.map(|piece| piece.map_err(|error| error.to_string()))))
-            }
-            ToolHandle::Connected(_) => Err(CONNECTED_FILES.to_string()),
-        }
+        let stream = self.0.read(path).await.map_err(|error| error.to_string())?;
+        Ok(Box::pin(stream.map(|piece| piece.map_err(|error| error.to_string()))))
     }
 
-    /// One file written into the container, replaced whole. A
-    /// remote tool's is on the other civilization: [`CONNECTED_FILES`].
+    /// One file written into the container, replaced whole.
     pub async fn write<S, E>(&self, path: Vec<String>, content: S) -> Result<(), String>
     where
         S: Stream<Item = Result<Bytes, E>> + Send + 'static,
         E: std::fmt::Display + Send + 'static,
     {
-        match self {
-            ToolHandle::Run(handle) => handle.write(path, content).await.map_err(|error| error.to_string()),
-            ToolHandle::Connected(_) => Err(CONNECTED_FILES.to_string()),
-        }
+        self.0.write(path, content).await.map_err(|error| error.to_string())
     }
 
     /// One file copied into the container under `id` on the same
-    /// provider. A remote tool's is on the other civilization:
-    /// [`CONNECTED_FILES`].
+    /// provider.
     pub async fn transfer(&self, path: Vec<String>, id: String, destination: Vec<String>) -> Result<(), String> {
-        match self {
-            ToolHandle::Run(handle) => handle.transfer(path, id, destination).await.map_err(|error| error.to_string()),
-            ToolHandle::Connected(_) => Err(CONNECTED_FILES.to_string()),
-        }
+        self.0.transfer(path, id, destination).await.map_err(|error| error.to_string())
     }
 
-    /// End it: the container stopped, or every agent's connect to the
-    /// other civilization's tool closed.
+    /// End it: the container stopped.
     pub async fn stop(&self) {
-        match self {
-            ToolHandle::Run(handle) => {
-                let _ = handle.cancel().await;
-            }
-            ToolHandle::Connected(remote) => remote.close_all().await,
-        }
+        let _ = self.0.cancel().await;
     }
 
     /// Wait for its end, however it comes: how it ended, as an
     /// unexpected end would be told — the provider finishing it, the
     /// connection going, or its stream failing, and why.
     pub async fn wait(&self) -> Ended {
-        match self {
-            ToolHandle::Run(handle) => match handle.ended().await {
-                Ok(()) => Ended::Finished,
-                Err(WaitError::Closed) => Ended::Closed,
-                Err(error) => Ended::Failed(error.to_string()),
-            },
-            // Another civilization's tool is over here once its last
-            // connect has left: each connect's own end is its own.
-            ToolHandle::Connected(remote) => {
-                remote.ended().await;
-                Ended::Finished
-            }
+        match self.0.ended().await {
+            Ok(()) => Ended::Finished,
+            Err(WaitError::Closed) => Ended::Closed,
+            Err(error) => Ended::Failed(error.to_string()),
         }
     }
 }
@@ -754,7 +582,7 @@ impl ToolHandle {
 /// asked for is told as — see [`Ended::reason`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Ended {
-    /// The scope finished: the provider, or the far civilization, ended it.
+    /// The scope finished: the provider ended it.
     Finished,
     /// The connection the scope rode ended first.
     Closed,
@@ -827,35 +655,33 @@ impl std::fmt::Display for AskError {
 
 /// A running tool: the scope held on it, what holds it up — see
 /// [`idle_tool`](super::idle_tool), which states every hold — and
-/// what it mounts: a tool's container, or the connect this civilization
-/// holds on a remote tool.
+/// what it mounts: a tool's container on a provider.
 pub struct ToolRun {
     /// The tool's row.
     pub id: ToolKey,
     /// The tool as the civilization attests it under `_meta`, on everything
-    /// its server answers: created, connected or dependency, each with
-    /// the image and the template it was made from — a connected
-    /// tool's as the civilization that runs it told on the connect.
+    /// its server answers, with the image and the template it was made
+    /// from.
     pub attestation: attestation::Tool,
     /// The tool as a sender and a maker.
     pub sender: Creator,
     /// The name its MCP server gives itself, folded: its
-    /// `serverInfo.name` as its run's id told it — a remote tool's
-    /// as the other civilization's connect told it — through
+    /// `serverInfo.name` as its run's id told it, through
     /// [`fold`](diverge_sdk::shared::mcp::prefix::fold). What an agent
     /// it is served to has its tools named under: see
     /// [`prefix`](super::mcp::prefix). Never empty on a run that is
     /// live: a start whose server's name folds to nothing is undone.
     pub name: String,
-    /// Where it runs: see [`Site`].
-    pub site: Site,
+    /// The provider it runs on, by its identity: what its room is taken
+    /// from, what ends its run when the provider's connection is
+    /// closed, and what a transfer between two containers is judged by.
+    pub provider: Identity,
     /// Which of the civilization's connections to its provider its run
     /// scope is on, by the number its pool gave the connection, as
-    /// an agent's run remembers its own. `0` for another civilization's
-    /// tool, which rides no provider's connection.
+    /// an agent's run remembers its own.
     pub connection: u64,
-    /// The container's id, for a container the civilization runs.
-    pub container: Option<String>,
+    /// The container's id on its provider.
+    pub container: String,
     /// The scope.
     pub handle: ToolHandle,
     /// Whether the tool is an eager tool: a tool on record whose template's
@@ -864,8 +690,8 @@ pub struct ToolRun {
     /// attachments, and started again while they hold it.
     pub eager: bool,
     /// What holds it from outside the run: the agents it is served to
-    /// that hold their tools now, the holds asked for over connect
-    /// scopes, and an eager tool's attachments — the tool's one
+    /// that hold their tools now and an eager tool's attachments — the
+    /// tool's one
     /// [`Holds`], which outlives the run.
     pub holds: Arc<Holds>,
     /// The scopes its own program has open on its civilization connections,
@@ -896,21 +722,19 @@ pub struct ToolRun {
     /// Every volume its record names in its mounts: held while it
     /// runs.
     pub volumes: Vec<reference::Volume>,
-    /// Whether the run has ended: `true` once, when it has, which every
-    /// connect scope on the tool waits for.
+    /// Whether the run has ended: `true` once, when it has, which
+    /// [`gone`](Self::gone) waits for.
     pub ended: watch::Sender<bool>,
     /// Taken for the length of one edit of the record while it runs:
     /// two editors adding mounts are served one after the other.
     pub edits: Mutex<()>,
-    /// The tasks that are the run's: the pump — a remote tool's
-    /// waiter — and the idle clock.
+    /// The tasks that are the run's: the pump and the idle clock.
     pub tasks: Mutex<Vec<AbortHandle>>,
     /// The callers' MCP sessions the tool has been asked on, by
     /// [`key`](diverge_sdk::shared::mcp::session::key), each with the
     /// reader that keeps its notifications on the tool's log from its
     /// first use, as [`tool_log::session`](crate::containers::tool_log::session)
-    /// states; a session leaves with its connect scope, its agent, or
-    /// the run.
+    /// states; a session leaves with its agent, or the run.
     pub sessions: Mutex<HashMap<String, AbortHandle>>,
     /// The run's number, fresh from the civilization: what its log's
     /// lifecycle is kept under — see [`lifecycle`](super::lifecycle).
@@ -988,9 +812,8 @@ impl ToolRun {
 
     /// Attest `meta` as this tool's: the civilization's own word on
     /// everything the tool answers — every result, resource, tool and
-    /// notification — whichever civilization runs it. A remote tool's
-    /// answers arrive stamped by the civilization that runs it, and that
-    /// stamp is replaced, not trusted.
+    /// notification. Whatever stamp an answer arrives with is
+    /// replaced, not trusted.
     pub fn attest(&self, meta: &mut MetaObject) {
         attest(meta, &self.attestation);
     }

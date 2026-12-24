@@ -146,7 +146,6 @@ pub async fn deploy(answerer: &Answerer, id: String, templates: Vec<Template>) -
     let keys: Vec<ToolKey> = tools.iter().map(|tool| tool.id).collect();
     answerer.holding.begin(civilization, &answerer.served, &keys).await;
     let mounted = Mounted {
-        agent,
         provider: answerer.provider.clone(),
         container: id,
         files: Arc::clone(&answerer.files),

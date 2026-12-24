@@ -13,8 +13,7 @@ use crate::store::{AgentId, ToolId};
 
 /// A tool this civilization runs, with the template it is made from and what
 /// its image's document says of it: the row, the template's body and
-/// the image's document, read together. Another civilization's tool is a
-/// [`RemoteTool`](super::RemoteTool), and never one of these.
+/// the image's document, read together.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tool {
     /// The row.
@@ -88,12 +87,12 @@ impl Tool {
         Listed {
             id: self.template.clone(),
             owner,
-            mode: Some(self.document.mode),
-            scope: Some(self.scope),
+            mode: self.document.mode,
+            scope: self.scope,
             created: self.created,
             creator: self.creator.clone(),
             tags: self.tags.clone(),
-            template: Some(Shown::of(&self.declared, arguments)),
+            template: Shown::of(&self.declared, arguments),
             agents,
             active,
             last_active: self.last_active,
@@ -116,22 +115,12 @@ pub fn scope_name(scope: Scope) -> &'static str {
     }
 }
 
-/// A row's scope read back; `None` for `remote`, which is no image's
-/// scope, and for anything else.
+/// A row's scope read back; `None` for anything that is no image's
+/// scope.
 pub fn scope_of(name: &str) -> Option<Scope> {
     match name {
         "instance" => Some(Scope::Instance),
         "template" => Some(Scope::Template),
         _ => None,
     }
-}
-
-/// What a row is, read before it is read whole: a tool this civilization
-/// runs, or another civilization's.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Where {
-    /// A tool of this civilization: a [`Tool`].
-    Here,
-    /// Another civilization's: a [`RemoteTool`](super::RemoteTool).
-    Remote,
 }

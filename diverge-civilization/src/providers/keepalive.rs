@@ -15,8 +15,8 @@
 //! provider turns the same on, on its own end.
 //!
 //! A socket the civilization accepted is the same the other way round: a
-//! client that vanished — another civilization among them, whose scopes
-//! here hold tools up — is a connection that ends, and everything
+//! client that vanished — another civilization among them — is a
+//! connection that ends, and everything
 //! open on it with it. See [`keepalive`].
 
 use std::sync::Arc;

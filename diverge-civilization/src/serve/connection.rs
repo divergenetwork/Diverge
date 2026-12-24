@@ -55,7 +55,7 @@ pub async fn connection(connection: Connection, address: IpAddr, civilization: A
 ///    program puts to the civilization is counted in `scopes` from the
 ///    moment it is read until its task ends — answered, cancelled, or
 ///    its connection gone — whatever it asks, an endless stream
-///    included: rule 7 of [`idle_tool`](crate::containers::idle_tool)
+///    included: rule 6 of [`idle_tool`](crate::containers::idle_tool)
 ///    for a tool, rule 1 of [`idle`](crate::containers::idle) for an
 ///    agent. A container that wants to go idle ends its scopes.
 /// 2. **A scope's end is a use.** `touched` is noted as it is counted
@@ -134,7 +134,7 @@ pub async fn client(connection: Connection, who: Who, civilization: Arc<Civiliza
         let Received::Request(payload, scope) = received else {
             break;
         };
-        let arrival = arrive(&civilization, &who, &payload).await;
+        let arrival = arrive(&civilization, &payload).await;
         let relayed = relays.place(&payload).await;
         let civilization = Arc::clone(&civilization);
         let who = who.clone();

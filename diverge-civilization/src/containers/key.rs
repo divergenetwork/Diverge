@@ -7,10 +7,8 @@ use crate::store::tools::Tool;
 use crate::store::{AgentId, ToolId};
 
 /// One tool of the civilization's, by its row: what its run, its log, its
-/// holds and its exposures are kept by. A tool this civilization runs and
-/// one another civilization runs alike — the row says which — and at most
-/// one run per row: a container, or the connect this civilization holds on
-/// the other civilization's tool.
+/// holds and its exposures are kept by, and at most one run per row: its
+/// container.
 pub type ToolKey = ToolId;
 
 /// One container of the civilization's: an agent, by the record it is made

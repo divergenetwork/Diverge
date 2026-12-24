@@ -19,10 +19,10 @@ use crate::containers::fuse::Mounts;
 use crate::containers::images::Pulls;
 use crate::containers::mcp::Served;
 use crate::containers::start::Starting;
-use crate::containers::{AgentRun, Holding, Inflight, Key, Site, StartError, ToolHandle, ToolRun, build, idle, lost, permissions, provider, pump_tool, undo_tool};
+use crate::containers::{AgentRun, Holding, Inflight, Key, StartError, ToolHandle, ToolRun, build, idle, lost, permissions, provider, pump_tool, undo_tool};
 use crate::civilization::{Civilization, Kind};
 use crate::judge::Container;
-use crate::store::{AgentId, agents};
+use crate::store::agents;
 use crate::store::tools::Tool;
 
 /// The agent's container a tool mounts from: what a tool
@@ -31,9 +31,6 @@ use crate::store::tools::Tool;
 /// registration, when no run is made yet, what its answerer holds.
 #[derive(Debug, Clone)]
 pub struct Mounted {
-    /// The agent: whose a connect to another civilization's tool is, where
-    /// one is opened for it.
-    pub agent: AgentId,
     /// The provider the agent's container runs on: where its paths
     /// are served from.
     pub provider: Identity,
@@ -52,7 +49,6 @@ impl Mounted {
     /// The agent's run, as a tool mounts from it.
     pub fn of(run: &AgentRun) -> Mounted {
         Mounted {
-            agent: run.id,
             provider: run.provider.clone(),
             container: run.container.clone(),
             files: Arc::clone(&run.files),
@@ -194,7 +190,7 @@ async fn start(civilization: &Arc<Civilization>, tool: &Tool, mounted: Option<Mo
             inflight: Arc::new(Inflight::new()),
             files: Arc::new(Inflight::new()),
             scopes: Arc::new(Inflight::new()),
-            holding: Holding::new(None),
+            holding: Holding::new(),
             kept: Mutex::new(None),
             registration: watch::Sender::new(Registration::Pending),
         });
@@ -217,10 +213,10 @@ async fn start(civilization: &Arc<Civilization>, tool: &Tool, mounted: Option<Mo
             attestation: attestation.clone(),
             sender: sender.clone(),
             name: fold(&id.name).unwrap_or_default(),
-            site: Site::Provider(identity.clone()),
+            provider: identity.clone(),
             connection,
-            container: Some(id.id),
-            handle: ToolHandle::Run(handle),
+            container: id.id,
+            handle: ToolHandle(handle),
             eager: tool.is_eager(),
             holds: civilization.live.holds(key).await,
             scopes: Arc::clone(&answerer.scopes),

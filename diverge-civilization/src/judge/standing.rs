@@ -40,8 +40,7 @@ use crate::store::{self, AgentId, ToolId, agents, tools};
 /// 5. **The templates of what is attached.** Over agent templates, a
 ///    tool's `attached` reaches the template of every agent rule 2
 ///    gives it. Over tool templates, an agent's reaches the template
-///    of every tool of this civilization rule 3 gives it; another civilization's
-///    tool has no template here. A tool's reaches no tool template,
+///    of every tool rule 3 gives it. A tool's reaches no tool template,
 ///    and an agent's no agent template.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Standing {

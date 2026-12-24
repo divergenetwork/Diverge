@@ -84,34 +84,19 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, civilizatio
                 reply::reply(scope, &Frame::Forbidden).await;
                 return Ok(());
             }
-            // Another civilization's tool, which an agent here lists, has a
-            // log here too: what this civilization routed into it.
-            let key = if let diverge_sdk::civilization::reference::Owner::Civilization(place) = &reference.owner {
-                let Some(tool) = store::tools::remote_by_place(&mut conn, &reference.template, place).await? else {
-                    reply::reply(scope, &Frame::Error(reply::failure(&"the tool named is none the civilization has"))).await;
-                    return Ok(());
-                };
-                let loaded = tools::load_remote(&mut conn, civilization, &tool).await?;
-                if !judge::tools::over(&standing, grant::tools::Over::Logs, &loaded.facts(&tool)) {
-                    reply::reply(scope, &Frame::Forbidden).await;
-                    return Ok(());
-                }
-                tool.id
-            } else {
-                let Some((tool, _)) = tools::resolve(&mut conn, civilization, reference, false).await? else {
-                    reply::reply(scope, &Frame::Error(reply::failure(&"the tool named is none the civilization has"))).await;
-                    return Ok(());
-                };
-                let Some(loaded) = tools::load(&mut conn, civilization, &tool).await? else {
-                    reply::reply(scope, &Frame::Error(reply::failure(&"the tool named is none the civilization has"))).await;
-                    return Ok(());
-                };
-                if !judge::tools::over(&standing, grant::tools::Over::Logs, &loaded.facts(&tool)) {
-                    reply::reply(scope, &Frame::Forbidden).await;
-                    return Ok(());
-                }
-                tool.id
+            let Some((tool, _)) = tools::resolve(&mut conn, civilization, reference, false).await? else {
+                reply::reply(scope, &Frame::Error(reply::failure(&"the tool named is none the civilization has"))).await;
+                return Ok(());
             };
+            let Some(loaded) = tools::load(&mut conn, civilization, &tool).await? else {
+                reply::reply(scope, &Frame::Error(reply::failure(&"the tool named is none the civilization has"))).await;
+                return Ok(());
+            };
+            if !judge::tools::over(&standing, grant::tools::Over::Logs, &loaded.facts(&tool)) {
+                reply::reply(scope, &Frame::Forbidden).await;
+                return Ok(());
+            }
+            let key = tool.id;
             drop(conn);
             scope.allowed().await;
             let (rewrites, latest) = held(civilization.live.tool_log(&civilization.store, key).await);

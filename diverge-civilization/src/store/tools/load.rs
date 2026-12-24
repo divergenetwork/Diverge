@@ -5,7 +5,7 @@ use diverge_sdk::shared::containers::info::Scope;
 use sqlx::PgConnection;
 
 use super::row::{self, ORDER, SELECT};
-use super::{Tool, Where, scope_name};
+use super::{Tool, scope_name};
 use crate::store::{AgentId, ToolId, Error, agents};
 
 /// Every tool, oldest first.
@@ -60,19 +60,17 @@ pub async fn by_reference(conn: &mut PgConnection, reference: &reference::Tool, 
             by_scope(conn, template, Scope::Instance, Some(agent.id), lock).await
         }
         reference::Owner::Template => by_scope(conn, template, Scope::Template, None, lock).await,
-        // Another civilization's: no tool of this one's.
-        reference::Owner::Civilization(_) => Ok(None),
     }
 }
 
-/// What the row with the id is — a tool of this civilization, or another
-/// civilization's — read before it is read whole; `None` for no row.
-pub async fn where_is(conn: &mut PgConnection, id: ToolId) -> Result<Option<Where>, Error> {
-    let scope: Option<String> = sqlx::query_scalar("SELECT scope FROM diverge.tools WHERE id = $1")
+/// Whether the row with the id is there, read without reading it
+/// whole.
+pub async fn exists(conn: &mut PgConnection, id: ToolId) -> Result<bool, Error> {
+    let row: Option<i64> = sqlx::query_scalar("SELECT id FROM diverge.tools WHERE id = $1")
         .bind(id.0)
         .fetch_optional(&mut *conn)
         .await?;
-    Ok(scope.map(|scope| if scope == "remote" { Where::Remote } else { Where::Here }))
+    Ok(row.is_some())
 }
 
 /// Every tool of the template, under every owner. With `lock`, each
@@ -110,14 +108,14 @@ pub async fn of_agent(conn: &mut PgConnection, agent: AgentId) -> Result<Vec<Too
 /// at the civilization's start looks at.
 pub async fn unheld_templates(conn: &mut PgConnection) -> Result<Vec<String>, Error> {
     Ok(sqlx::query_scalar(
-        "SELECT DISTINCT t.template FROM diverge.tools t WHERE NOT EXISTS (SELECT 1 FROM diverge.tools_holds h WHERE h.tool = t.id)          AND NOT EXISTS (SELECT 1 FROM diverge.accounts_agents_tools a WHERE a.tool = t.id)",
+        "SELECT DISTINCT t.template FROM diverge.tools t WHERE NOT EXISTS (SELECT 1 FROM diverge.tools_holds h WHERE h.tool = t.id)",
     )
         .fetch_all(&mut *conn)
         .await?)
 }
 
-/// The template of every tool the agent has or owns, each once, this
-/// civilization's and another civilization's alike: what its delete locks before
+/// The template of every tool the agent has or owns, each once: what
+/// its delete locks before
 /// it removes anything.
 pub async fn templates_of_agent(conn: &mut PgConnection, agent: AgentId) -> Result<Vec<String>, Error> {
     Ok(sqlx::query_scalar(
@@ -128,8 +126,8 @@ pub async fn templates_of_agent(conn: &mut PgConnection, agent: AgentId) -> Resu
     .await?)
 }
 
-/// The tool of the template the agent's record lists, this civilization's
-/// or another civilization's; `None` where it lists none.
+/// The tool of the template the agent's record lists; `None` where it
+/// lists none.
 pub async fn listed(conn: &mut PgConnection, agent: AgentId, template: &str) -> Result<Option<ToolId>, Error> {
     let id: Option<i64> = sqlx::query_scalar(
         "SELECT t.id FROM diverge.tools t JOIN diverge.tools_holds h ON h.tool = t.id WHERE h.agent = $1 AND h.listed AND t.template = $2",

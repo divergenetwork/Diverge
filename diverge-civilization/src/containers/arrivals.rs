@@ -5,12 +5,10 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 use diverge_sdk::civilization::reference;
-use diverge_sdk::shared::Identity;
-use diverge_sdk::shared::mcp::attestation::AccountAgent;
 use tokio::sync::{Mutex, RwLock, RwLockReadGuard, RwLockWriteGuard, watch};
 
 use crate::store::agents::Agent;
-use crate::store::{AgentId, ToolId};
+use crate::store::AgentId;
 
 /// How a request named its agent, kept from the moment it is read
 /// until its lookups say which agent that is.
@@ -59,19 +57,8 @@ impl Spellings {
 /// What requests are ordered for: one order each.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Target {
-    /// An agent of this civilization's: the order it takes its requests in.
+    /// An agent: the order it takes its requests in.
     Agent(AgentId),
-    /// An agent an account holds, which a connect open on a tool of
-    /// this civilization's is for: the order that tool's requests for it are
-    /// sent over the connect in.
-    Connected {
-        /// The tool that asks.
-        tool: ToolId,
-        /// The account, by identity.
-        account: Identity,
-        /// Its agent.
-        agent: AccountAgent,
-    },
 }
 
 /// One target's requests whose target is known and which are not yet
@@ -103,10 +90,9 @@ struct State {
 ///
 /// 1. **Stamped as it is read.** A request is given the next number of
 ///    one civilization-wide counter by whatever read it off its connection,
-///    before the next request is read there: [`unresolved`](Self::unresolved)
-///    for one that named an agent of this civilization's, which is not yet
-///    known, and [`known`](Self::known) for one whose target is known
-///    as it is read. The stamp is its place, for good.
+///    before the next request is read there:
+///    [`unresolved`](Self::unresolved), its agent not yet known. The
+///    stamp is its place, for good.
 /// 2. **Looked up freely.** Nothing here is waited on while a request's
 ///    lookups run, and no request's lookups wait on another's.
 /// 3. **Resolved.** Once its agent is known a request moves to that
@@ -189,17 +175,6 @@ impl Arrivals {
         Arrival { arrivals: Arc::clone(self), stamp, place: Place::Unresolved, settled, runtime: tokio::runtime::Handle::current() }
     }
 
-    /// Rule 1, for a request whose target is known as it is read:
-    /// stamped straight into that target's queue.
-    pub async fn known(self: &Arc<Self>, target: Target) -> Arrival {
-        let settled = self.settled.subscribe();
-        let mut state = self.state.lock().await;
-        state.last += 1;
-        let stamp = state.last;
-        let moved = state.enter(&target, stamp);
-        Arrival { arrivals: Arc::clone(self), stamp, place: Place::Queued(target, moved), settled, runtime: tokio::runtime::Handle::current() }
-    }
-
     /// Rule 8, a request's side: held while its agent's row is read
     /// and until it has [`resolved`](Arrival::resolved), with a
     /// database connection already in hand and nothing else acquired
@@ -271,11 +246,9 @@ impl Arrival {
     }
 
     /// Rule 4: wait for the request's turn. `spellings` are the ways
-    /// its agent is named, for a target that is an agent of this
-    /// civilization's; `None` for any other target, which no unresolved
-    /// request can be for. Returns at once for a request that is not
+    /// its agent is named. Returns at once for a request that is not
     /// in a queue. Dropped midway, the request is where it was.
-    pub async fn turn(&mut self, spellings: Option<&Spellings>) {
+    pub async fn turn(&mut self, spellings: &Spellings) {
         loop {
             let Place::Queued(target, moved) = &mut self.place else {
                 return;
@@ -286,7 +259,7 @@ impl Arrival {
                     return;
                 };
                 let head = queue.stamps.first() == Some(&self.stamp);
-                let held = spellings.is_some_and(|spellings| state.unresolved.range(..self.stamp).any(|(_, written)| spellings.named_by(written)));
+                let held = state.unresolved.range(..self.stamp).any(|(_, written)| spellings.named_by(written));
                 if head && !held {
                     return;
                 }

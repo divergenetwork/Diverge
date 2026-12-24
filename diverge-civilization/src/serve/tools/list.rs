@@ -9,7 +9,7 @@ use diverge_sdk::civilization::grant::tools::Over;
 use diverge_sdk::civilization::key;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
-use super::{Loaded, RemoteLoaded, run_of};
+use super::{Loaded, run_of};
 use crate::civilization::{Civilization, Kind};
 use crate::judge::{self, Standing, Who, filter};
 use crate::serve::stream::{self, Source};
@@ -30,9 +30,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 /// that the list is whole — and from then on each tool added, changed
 /// or removed as registrations and edits make tools and change which
 /// agents have them, as tools are tagged and removed, and as their
-/// containers start and stop, until the client cancels. Another
-/// civilization's tool an agent's record lists is listed with this civilization's.
-/// The agents and who has which tool are one load each for the whole
+/// containers start and stop, until the client cancels. The agents and who has which tool are one load each for the whole
 /// list, at every reading; a tool whose owning agent is gone is left
 /// out.
 ///
@@ -92,7 +90,7 @@ impl Tools<'_> {
     /// one of them is reached by no `arguments` grant: rule 2. Without
     /// it, such a one is left out: rule 3.
     async fn rows(&self, strict: bool) -> Result<Option<Vec<((String, key::Owner), Listed)>>, store::Error> {
-        let (all, remote, rows, attached) = {
+        let (all, rows, attached) = {
             let mut conn = self.civilization.store.acquire().await?;
             let all = tools::all(&mut conn).await?;
             let rows: HashMap<_, _> = agents::all(&mut conn).await?.into_iter().map(|agent| (agent.id, agent)).collect();
@@ -106,8 +104,7 @@ impl Tools<'_> {
                     });
                 }
             }
-            let remote = tools::remote_all(&mut conn).await?;
-            (all, remote, rows, attached)
+            (all, rows, attached)
         };
         let runs: HashMap<_, _> = self
             .civilization
@@ -144,23 +141,6 @@ impl Tools<'_> {
             let mut reported = loaded.report(tool, self.arguments);
             reported.exposures = exposures.get(&tool.id).cloned().unwrap_or_default();
             listed.push((key, reported));
-        }
-        // Another civilization's tools, which agents here list: what this
-        // civilization knows of each, and no template whose arguments a
-        // grant could keep back.
-        for tool in &remote {
-            let loaded = RemoteLoaded {
-                owner: key::Owner::Civilization(tool.remote.clone()),
-                attached: attached.get(&tool.id).cloned().unwrap_or_default(),
-                deployed: runs.contains_key(&tool.id),
-                active: busy.contains(&tool.id),
-            };
-            let facts = loaded.facts(tool);
-            if !judge::tools::over(self.standing, Over::List, &facts) || !filter::tools::test(self.filter, &facts) {
-                continue;
-            }
-            let key = (tool.template.clone(), loaded.owner.clone());
-            listed.push((key, loaded.report(tool)));
         }
         Ok(Some(listed))
     }

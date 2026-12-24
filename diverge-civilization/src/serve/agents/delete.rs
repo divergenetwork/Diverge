@@ -34,7 +34,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 /// a read that tool was asked still unanswered; else the agent gone — its container stopped if it was up,
 /// its own compartment of the database
 /// dropped with its every table, the tools it owns gone
-/// with theirs, whatever is connected to them, and the tools it had
+/// with theirs, and the tools it had
 /// that nothing has any more gone too, each
 /// one's run stopped, every other tool it had told,
 /// its name free, its MCP session in every tool running forgotten,
@@ -79,8 +79,7 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
     if state.active {
         return Ok(Frame::Active);
     }
-    // The tools it owns go with it, whatever is connected to them,
-    // and one that is working is not taken out from under its ask.
+    // The tools it owns go with it, and one that is working is not taken out from under its ask.
     let owned = tools::of_owner_agent(&mut tx, agent.id).await?;
     for tool in &owned {
         if civilization.live.is_busy(tool.id).await {
@@ -118,14 +117,6 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
     // forgotten; what is left is told to read who has it anew, which
     // leaves an eager tool to its idle clock where the agent was the
     // last to have it.
-    // Every connect the agent had to another civilization's tool goes with
-    // it, kept or not: nothing for a tool of this civilization's.
-    for key in &had {
-        containers::connects::forsake(civilization, *key, agent.id).await;
-    }
-    // The agent as other civilizations hold it deleted there, each record
-    // kept until that is done, or until its delete_external.
-    crate::externals::agent(civilization, &agent.template, agent.index).await;
     let left: Vec<containers::ToolKey> = had.into_iter().filter(|key| !removed.contains(key)).collect();
     containers::gone(civilization, removed).await;
     // The agent's own compartment, where no tool's went with it.

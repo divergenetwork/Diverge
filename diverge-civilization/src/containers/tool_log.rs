@@ -35,7 +35,7 @@ use diverge_sdk::shared::mcp::attestation::{self, Caller};
 use diverge_sdk::shared::mcp::session;
 
 use super::lifecycle::{self, Answer, Ask};
-use super::{ToolHandle, ToolKey, ToolRun};
+use super::{ToolKey, ToolRun};
 use crate::civilization::Civilization;
 use crate::logs;
 
@@ -96,13 +96,8 @@ pub fn words(error: &str) -> diverge_sdk::shared::error::Error {
 /// every notification the tool sends on it, naming `caller`, until its
 /// stream ends — the reader kept in the run's `sessions` under the
 /// session's key, so the session's end ([`end_session`]), its agent's
-/// deletion ([`forget_agent`]) and the run's end each end it. A
-/// remote tool's sessions are the far civilization's, which keeps what it
-/// sends; nothing is read here.
+/// deletion ([`forget_agent`]) and the run's end each end it.
 pub async fn session(civilization: &Arc<Civilization>, run: &Arc<ToolRun>, caller: &Caller) {
-    if let ToolHandle::Connected(_) = run.handle {
-        return;
-    }
     let mut sessions = run.sessions.lock().await;
     let key = session::key(caller);
     if sessions.contains_key(&key) {
@@ -124,8 +119,8 @@ pub async fn session(civilization: &Arc<Civilization>, run: &Arc<ToolRun>, calle
     sessions.insert(key, task.abort_handle());
 }
 
-/// `caller`'s session on the run is over — the one connect scope it
-/// was minted for has ended: its key forgotten and its reader ended,
+/// `caller`'s session on the run is over — the agent it is of has the
+/// tool no more: its key forgotten and its reader ended,
 /// and whether the key was there handed back. The one place a session
 /// leaves a run's `sessions`, beside the run's end and
 /// [`forget_agent`].
@@ -144,18 +139,13 @@ pub async fn end_session(run: &ToolRun, caller: &Caller) -> bool {
 /// rules:
 ///
 /// 1. The close is sent through the run's handle
-///    ([`ToolHandle::close_session`]): to a created tool's container
-///    proxy, and to nothing for a remote tool, whose session the
-///    far civilization closes.
+///    ([`ToolHandle::close_session`](super::ToolHandle::close_session)) to the tool's container proxy.
 /// 2. Nothing waits for it: the task ends with the answer, or with the
 ///    run's scope, which ends the channel under it, so a proxy that
 ///    never answers holds no teardown and no task past the run.
 /// 3. Its failure is let go: a session the close did not reach ends
 ///    with the container, and nothing of the civilization's depends on it.
 pub fn close_session(run: &Arc<ToolRun>, caller: &Caller) {
-    if let ToolHandle::Connected(_) = run.handle {
-        return;
-    }
     let run = Arc::clone(run);
     let caller = caller.clone();
     tokio::spawn(async move {

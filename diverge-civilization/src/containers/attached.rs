@@ -13,12 +13,12 @@ use crate::civilization::Civilization;
 /// hold this one already: taken before the tool is deployed for the
 /// agent, so that the run that comes up is held from its first
 /// instant. See [`Holding`](super::Holding).
-pub async fn hold(civilization: &Civilization, agent: &AgentRun, tool: ToolKey, kind: Kind) {
+pub async fn hold(civilization: &Civilization, agent: &AgentRun, tool: ToolKey) {
     let mut holding = agent.holding.held.lock().await;
     if let Some(held) = holding.as_mut()
         && !held.contains_key(&tool)
     {
-        held.insert(tool, super::guards(civilization, tool, kind == Kind::Remote, Some(agent.id)).await);
+        held.insert(tool, civilization.live.hold_agent(tool).await);
     }
 }
 
@@ -29,7 +29,6 @@ pub async fn unhold(civilization: &Civilization, agent: &AgentRun, tool: ToolKey
     if let_go.is_some() {
         drop(let_go);
         civilization.live.release_holds(tool).await;
-        civilization.live.release_connect_hold(tool, agent.id).await;
     }
 }
 
@@ -65,7 +64,6 @@ pub async fn unlisted(civilization: &Arc<Civilization>, agent: &AgentRun, tool: 
             run.touch();
         }
         civilization.live.release_holds(tool).await;
-        civilization.live.release_connect_hold(tool, agent.id).await;
     }
     left
 }

@@ -13,9 +13,7 @@ use crate::store::{self, agents, tools};
 /// container, as a restart. One no agent has is left as it is:
 /// nothing holds it, and the reaping that follows removes it. Every eager agent
 /// on record is kept as well, its supervisor starting its container,
-/// as a restart. And every agent's connect to a tool of
-/// another civilization's is kept again:
-/// [`connects::boot`](crate::containers::connects::boot).
+/// as a restart.
 pub async fn boot(civilization: &Arc<Civilization>) -> Result<(), store::Error> {
     let kept = {
         let mut conn = civilization.store.acquire().await?;
@@ -37,6 +35,5 @@ pub async fn boot(civilization: &Arc<Civilization>) -> Result<(), store::Error> 
     for id in eager {
         keep_agent(civilization, id, Cause::Restart).await;
     }
-    crate::containers::connects::boot(civilization).await?;
     Ok(())
 }

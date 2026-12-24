@@ -39,7 +39,7 @@ pub async fn templated(conn: &mut PgConnection, volume: &reference::Volume) -> R
 ///    not counted; no template is deleted while a record names it.
 /// 2. **A tool** names what its template names, and is counted for
 ///    as long as it is on record: a tool nothing has is removed, and
-///    names nothing. Another civilization's tool mounts nothing here.
+///    names nothing.
 pub async fn mounters(conn: &mut PgConnection, volume: &reference::Volume) -> Result<(Vec<key::Agent>, Vec<key::Tool>), store::Error> {
     // Rule 1.
     let agent_templates = agents_templates::all(conn).await?;

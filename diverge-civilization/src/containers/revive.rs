@@ -8,7 +8,7 @@ use tokio::sync::watch;
 use super::deploy::{self, Mounted};
 use super::eager::RETRY;
 use super::lifecycle::End;
-use super::{ToolHandle, ToolKey, ToolRun};
+use super::{ToolKey, ToolRun};
 use crate::civilization::Civilization;
 use crate::store::tools;
 
@@ -25,8 +25,7 @@ use crate::store::tools;
 ///    own stop.
 /// 2. **Only while it is held from outside its run**: while an agent
 ///    the tool is served to holds its tools — in setup, with a message
-///    on its way, or active — or a hold asked for over a connect scope
-///    is open: the count of rules 1 and 3 of
+///    on its way, or active: the count of rule 1 of
 ///    [`idle_tool`](super::idle_tool). Every other hold is the run's
 ///    own, and ended with it. A tool nothing holds is meant to be
 ///    down, and is left down: the retry ends the moment the last hold
@@ -36,9 +35,7 @@ use crate::store::tools;
 ///    that fails is tried again after the pause every supervisor here
 ///    takes ([`RETRY`]), for as long as rule 2 holds.
 /// 4. **Not a kept tool's.** An eager tool that is kept has its
-///    supervisor, which starts it again by itself. Another civilization's
-///    tool has no container here: its connects are their supervisors',
-///    and the hold on it is its holder's to ask for again.
+///    supervisor, which starts it again by itself.
 /// 5. **A tool that mounts its agent's files is started against its
 ///    agent's container**, and only while that container is up: with
 ///    it gone the tool is its agent's start's to deploy.
@@ -52,10 +49,6 @@ pub async fn after(civilization: Arc<Civilization>, run: &ToolRun) {
     match run.end().await {
         End::Expected | End::Unexpected(Reason::CivilizationStopped) => return,
         End::Unexpected(_) => {}
-    }
-    // Rule 4.
-    if matches!(run.handle, ToolHandle::Connected(_)) {
-        return;
     }
     revive(&civilization, run.id).await;
 }

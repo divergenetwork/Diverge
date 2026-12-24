@@ -21,7 +21,6 @@ pub use facts::*;
 pub use resolve::*;
 
 pub mod api;
-pub mod connect;
 pub mod download;
 pub mod exec;
 pub mod filetree;

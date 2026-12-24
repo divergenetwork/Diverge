@@ -9,7 +9,6 @@ use std::time::Instant;
 use chrono::Utc;
 use diverge_sdk::shared::mcp::attestation;
 use diverge_sdk::civilization::lifecycle::Cause;
-use diverge_sdk::civilization::endpoints::tools::connect::client::execute as tools_connect;
 use diverge_sdk::provider::endpoints::containers::agents::run::client::{execute as agents_run, request as agents_request};
 use tokio::sync::{Mutex, watch};
 
@@ -24,7 +23,7 @@ use super::{AgentRun, Gate, Holding, Inflight, activity, deploy, Key, StartError
 use crate::civilization::{Civilization, Kind};
 use crate::judge::Container;
 use crate::store::agents::Agent;
-use crate::store::tools::{self as tool_records, Where};
+use crate::store::tools as tool_records;
 use crate::store::{agents, agents_templates};
 
 /// The agent's run, started now if it was not up, `cause` being what
@@ -137,8 +136,7 @@ impl Drop for Starting {
 ///    not touched.
 /// 2. **Every served tool is deployed, at once, and waited for** —
 ///    [`deploy::served`]: every tool its program declared and every
-///    one its record lists, of either scope, lazy or eager, this
-///    civilization's or another's.
+///    one its record lists, of either scope, lazy or eager.
 ///    This is before the run's `deployed` is kept: an agent whose
 ///    tools are not all up did not come up.
 /// 3. **One that cannot be deployed fails the start**, naming it —
@@ -171,25 +169,12 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
             if !hold.listed {
                 continue;
             }
-            match tool_records::where_is(&mut conn, hold.tool).await? {
-                Some(Where::Here) => {
-                    if let Some(tool) = tool_records::by_id(&mut conn, hold.tool, false).await? {
-                        listed.push((tool.id, tool.template.clone(), ServedKind::of(&tool)));
-                    }
-                }
-                Some(Where::Remote) => {
-                    if let Some(tool) = tool_records::remote_by_id(&mut conn, hold.tool).await? {
-                        listed.push((tool.id, tool.template, ServedKind::Remote));
-                    }
-                }
-                None => {}
+            if let Some(tool) = tool_records::by_id(&mut conn, hold.tool, false).await? {
+                listed.push((tool.id, tool.template.clone(), ServedKind::of(&tool)));
             }
         }
         (template, listed)
     };
-    // This agent as other civilizations hold it brought in step before it is
-    // served their tools: see `externals::ready`.
-    crate::externals::ready(civilization, &agent.template, agent.index).await;
     // The template's provider and mounts, and the agent's own after
     // them.
     let effective = Effective::of_agent(&template.template, agent);
@@ -225,7 +210,7 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
     let inflight = Arc::new(Inflight::new());
     let files = Arc::new(Inflight::new());
     let scopes = Arc::new(Inflight::new());
-    let holding = Holding::new(Some(agent.id));
+    let holding = Holding::new();
     let mut last = String::new();
     for identity in candidates {
         // The connection the run rides, picked as the run is asked
@@ -386,17 +371,4 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
 /// A start's refusal of a tool whose server's name folds to nothing.
 pub(super) fn unnamed(name: &str) -> String {
     format!("the tool's server names itself `{name}`, which holds no letter or digit to name its tools by")
-}
-
-/// Why the other civilization's connect did not connect, in a start's words:
-/// the civilization's own answers named, and this end's failures as they
-/// say themselves.
-pub(super) fn connect_failed(error: &tools_connect::ExecuteError) -> String {
-    match error {
-        tools_connect::ExecuteError::NotFound => "the civilization named has no such tool".to_string(),
-        tools_connect::ExecuteError::NotAttached => "the civilization named does not hold the agent with the tool attached".to_string(),
-        tools_connect::ExecuteError::Forbidden => "the civilization named does not allow this civilization to connect to the tool".to_string(),
-        tools_connect::ExecuteError::Civilization(error) => format!("the civilization named could not serve the tool: {}", error.0),
-        error => format!("the connect on the civilization named failed: {error}"),
-    }
 }

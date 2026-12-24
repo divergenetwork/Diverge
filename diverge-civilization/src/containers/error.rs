@@ -2,18 +2,14 @@
 
 use std::fmt;
 
-use diverge_sdk::civilization::endpoints::civilizations::CivilizationId;
 
 use super::NoProvider;
 use super::fuse::MountsError;
-use crate::civilizations;
 use crate::logs;
 use crate::store;
 
 /// What a start fails with, in the order a start goes: the records,
-/// the template, the provider — or, a remote tool, the civilization
-/// record and the connection to it — the mounts, the run itself, the
-/// log.
+/// the template, the provider, the mounts, the run itself, the log.
 pub enum StartError {
     /// The records could not be read or written.
     Store(store::Error),
@@ -24,16 +20,6 @@ pub enum StartError {
     Gone,
     /// No provider to run on.
     Provider(NoProvider),
-    /// The remote civilization's record a remote tool names, by ID, is not
-    /// on record.
-    NoCivilization(CivilizationId),
-    /// No connection to the civilization named could be picked: see
-    /// [`civilizations::pick`].
-    Civilization(civilizations::Fail),
-    /// Another civilization's tool was not connected, or not held: why, in
-    /// the words of the connect, which name the civilization. No provider
-    /// of this civilization's runs it, so none is named.
-    Remote(String),
     /// A mount could not be served: a volume the provider refused, or
     /// a provider not connected.
     Mounts(String),
@@ -74,9 +60,6 @@ impl fmt::Display for StartError {
             StartError::NoTemplate(id) => write!(f, "the template {id} is not on record"),
             StartError::Gone => f.write_str("the tool is not on record any more"),
             StartError::Provider(error) => write!(f, "{error}"),
-            StartError::NoCivilization(id) => write!(f, "no remote civilization's record has the ID `{id}`"),
-            StartError::Civilization(error) => write!(f, "{error}"),
-            StartError::Remote(error) => write!(f, "{error}"),
             StartError::Mounts(error) => write!(f, "a mount could not be served: {error}"),
             StartError::Document(what) => write!(f, "{what}"),
             StartError::Unsupported(what) => write!(f, "a provider's capabilities exclude it: {what}"),

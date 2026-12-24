@@ -140,8 +140,7 @@ pub async fn stop_dependencies(civilization: &Civilization, dependencies: Vec<Ar
 /// went down, with the reason the run's [`End`] gives, the open asks
 /// answered interrupted first, and the tool marked not working when it
 /// was; the
-/// word that it ended said — which finishes every connect scope on it
-/// — its mounts let go, and the use it held on its agent's run, where
+/// word that it ended said — its mounts let go, and the use it held on its agent's run, where
 /// it mounted its agent's files; a record's told where and when it
 /// last ran; its place in every served set kept for the next run,
 /// which the next use deploys, or an eager tool's supervisor while any
@@ -189,11 +188,7 @@ async fn down_tool(civilization: &Civilization, run: Arc<ToolRun>) {
     }
     civilization.live.release_holds(run.id).await;
     civilization.live.changed(Kind::Tools);
-    // A remote tool ran on another civilization's provider: nothing of
-    // this civilization's was reserved there, and nothing is freed.
-    if let Some(provider) = run.site.provider() {
-        civilization.live.nudge_capacity(provider);
-    }
+    civilization.live.nudge_capacity(&run.provider);
 }
 
 /// The civilization stops: every eager tool's supervisor stilled first, so

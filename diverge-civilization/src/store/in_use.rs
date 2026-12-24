@@ -1,9 +1,8 @@
 //! What containers hold: the templates they were made from, the remote
-//! civilizations their tools are on.
+//! civilizations their mounts' volumes are on.
 //!
 //! A template is in use while a container made from it exists; a
-//! remote civilization while a tool an agent lists is on it, or a mount
-//! names a volume on it. Both are facts of the records, not of
+//! remote civilization while a mount names a volume on it. Both are facts of the records, not of
 //! what runs, so they survive a restart as the records do.
 
 use std::collections::HashSet;
@@ -19,27 +18,21 @@ pub async fn agents_templates(conn: &mut PgConnection) -> Result<HashSet<String>
     ids(conn, "SELECT DISTINCT template AS id FROM diverge.agents").await
 }
 
-/// The ids of every tool template some tool of this civilization is made
-/// from.
+/// The ids of every tool template some tool is made from.
 pub async fn tools_templates(conn: &mut PgConnection) -> Result<HashSet<String>, Error> {
-    ids(conn, "SELECT DISTINCT template AS id FROM diverge.tools WHERE scope <> 'remote'").await
+    ids(conn, "SELECT DISTINCT template AS id FROM diverge.tools").await
 }
 
 /// Whether something names the remote civilization's record of the ID as the
-/// civilization it is on: another civilization's tool an agent lists, or a FUSE
-/// mount of an agent's or a live template's — an agent's or a tool's
-/// — whose volume is on that civilization; or a record of an agent held
-/// there, kept until that civilization is brought in step or the record is
-/// deleted.
-/// What refuses the record's
+/// civilization it is on: a FUSE mount of an agent's or a live
+/// template's — an agent's or a tool's — whose volume is on that
+/// civilization. What refuses the record's
 /// delete. A record named only further along a route is not held by
 /// it — that record is the other civilization's to keep.
 pub async fn civilization(conn: &mut PgConnection, id: CivilizationId) -> Result<bool, Error> {
     let mounts = serde_json::json!([{ "civilization": id }]);
     let row = sqlx::query(
-        "SELECT EXISTS (SELECT 1 FROM diverge.tools WHERE civilization = $1) \
-         OR EXISTS (SELECT 1 FROM diverge.agents_external WHERE civilization = $1) \
-         OR EXISTS (SELECT 1 FROM diverge.agents WHERE fuse_file_mounts @> $2 OR fuse_directory_mounts @> $2) \
+        "SELECT EXISTS (SELECT 1 FROM diverge.agents WHERE fuse_file_mounts @> $2 OR fuse_directory_mounts @> $2) \
          OR EXISTS (SELECT 1 FROM diverge.agents_templates WHERE NOT deleted AND (template->'fuse_file_mounts' @> $2 OR template->'fuse_directory_mounts' @> $2)) \
          OR EXISTS (SELECT 1 FROM diverge.tools_templates WHERE NOT deleted AND (template->'fuse_file_mounts' @> $2 OR template->'fuse_directory_mounts' @> $2)) AS held",
     )

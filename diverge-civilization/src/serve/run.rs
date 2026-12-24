@@ -129,9 +129,8 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
         postgres.stop().await;
         return Err(Error::Store(error));
     }
-    // A tool no agent has is kept by nothing at a start, a connect
-    // being counted only while the civilization runs: removed before
-    // anything is asked for it.
+    // A tool no agent has is kept by nothing: removed before anything
+    // is asked for it.
     if let Err(error) = containers::sweep(&civilization).await {
         postgres.stop().await;
         return Err(Error::Store(error));
@@ -143,11 +142,6 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
         postgres.stop().await;
         return Err(Error::Store(error));
     }
-    // The leases of the agents accounts hold, run out as they end.
-    tokio::spawn(crate::serve::accounts::agents::leases::keep(Arc::clone(&civilization)));
-    // This civilization's agents as other civilizations hold them, synced now and
-    // renewed every 24 hours.
-    tokio::spawn(crate::externals::keep(Arc::clone(&civilization)));
     let listening = pin!(listen(config.port, civilization.stop.subscribe(), Arc::clone(&civilization)));
     let signal = pin!(shutdown());
     let outcome = match future::select(listening, signal).await {

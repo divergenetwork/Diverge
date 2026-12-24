@@ -12,13 +12,10 @@ use sqlx::types::Json;
 use super::{Tool, scope_of};
 use crate::store::{AgentId, Error, ToolId};
 
-/// A tool of this civilization whole: its row, its template's body and its
-/// image's document. A `remote` row joins nothing here — another
-/// civilization's tool has no template on this one, though its template's id
-/// may be one this civilization has too — so no query built on this reads
-/// one.
+/// A tool whole: its row, its template's body and its image's
+/// document.
 pub(super) const SELECT: &str = "SELECT t.id, t.template, d.template AS declared, i.document AS document, t.scope, t.owner_agent, t.tags, t.permissions, t.last_deployed, t.last_active, t.created, t.creator \
-     FROM diverge.tools t JOIN diverge.tools_templates d ON d.id = t.template AND t.scope <> 'remote' \
+     FROM diverge.tools t JOIN diverge.tools_templates d ON d.id = t.template \
      JOIN diverge.image_info i ON i.digest = d.template->'image'->>'digest'";
 
 /// The order a list is in.

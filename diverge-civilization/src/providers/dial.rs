@@ -170,10 +170,8 @@ async fn end_runs(civilization: &Arc<Civilization>, identity: &Identity, end: En
             run.end_as(end).await;
         }
     }
-    // Another civilization's tool runs on no provider of this civilization's:
-    // none of them is ended here.
     for run in civilization.live.tool_runs().await {
-        if run.site.provider() == Some(identity) && on(run.connection) {
+        if run.provider == *identity && on(run.connection) {
             run.end_as(end).await;
         }
     }

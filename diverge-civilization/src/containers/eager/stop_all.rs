@@ -2,8 +2,7 @@
 
 use crate::civilization::Civilization;
 
-/// Still every eager tool's and every eager agent's supervisor, and
-/// that of every connect kept to another civilization's eager tool, so that
+/// Still every eager tool's and every eager agent's supervisor, so that
 /// no run stopped at the civilization's end is started again. The runs
 /// themselves are stopped with every other run; the eager tools and
 /// agents come back at the next boot.
@@ -13,5 +12,4 @@ pub async fn stop_all(civilization: &Civilization) {
             supervisor.abort();
         }
     }
-    crate::containers::connects::unkeep_all(civilization).await;
 }

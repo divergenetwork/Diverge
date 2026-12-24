@@ -14,28 +14,22 @@ use crate::store::{self, agents, tools};
 /// tool is followed by. The caller commits, and then tells [`gone`].
 /// The rules:
 ///
-/// 1. **A tool is had four ways.** An agent's last registration
-///    declared it; an agent's record lists it — each a hold of that
-///    agent's on record; an agent an account holds has it attached;
-///    or a connect scope is open on it, counted on the tool while the
-///    civilization runs. A tool had none of the four ways is removed. No request removes one, and nothing else does
-///    but its owning agent's delete.
+/// 1. **A tool is had two ways.** An agent's last registration
+///    declared it, or an agent's record lists it — each a hold of that
+///    agent's on record. A tool had neither way is removed, of either
+///    scope. No request removes one, and nothing else does but its
+///    owning agent's delete.
 /// 2. **Under the template's lock.** Every template is locked first,
 ///    in the one order — [`lock_all`](tools::lock_all) — and each
-///    tool's holds and its connects are read under it. What makes a
-///    tool, what gives an agent one, what attaches one to an agent an
-///    account holds and what opens a connect on one
-///    all take the same lock before they count themselves in, so a
-///    tool is either had before it is looked at here, or gone before
-///    anything can come to have it.
-/// 3. **Whatever it is.** A tool of this civilization of either scope, and
-///    another civilization's tool that the last agent to list it lists no
-///    more.
-/// 4. **Its own compartment goes with it.** A tool an agent owns has
+///    tool's holds are read under it. What makes a tool and what gives
+///    an agent one take the same lock before they count themselves in,
+///    so a tool is either had before it is looked at here, or gone
+///    before anything can come to have it.
+/// 3. **Its own compartment goes with it.** A tool an agent owns has
 ///    an `instance` compartment of the database, which is taken off
 ///    record in this transaction and dropped once it commits. A
 ///    template's compartment is the template's, and stays.
-/// 5. **The template stays.** Removing a template's last tool removes
+/// 4. **The template stays.** Removing a template's last tool removes
 ///    nothing of the template: only its own delete does.
 pub async fn reap(civilization: &Civilization, conn: &mut PgConnection, templates: &[String]) -> Result<Vec<ToolKey>, store::Error> {
     // Rule 2.
@@ -46,10 +40,11 @@ pub async fn reap(civilization: &Civilization, conn: &mut PgConnection, template
     let mut removed = Vec::new();
     for template in sorted {
         for tool in tools::of_template(conn, template, true).await? {
-            if had(civilization, conn, tool.id).await? {
+            // Rule 1.
+            if tools::holds::held(conn, tool.id).await? {
                 continue;
             }
-            // Rule 4.
+            // Rule 3.
             let owner = match tool.owner_agent {
                 Some(owner) => agents::by_id(conn, owner, false).await?,
                 None => None,
@@ -60,23 +55,8 @@ pub async fn reap(civilization: &Civilization, conn: &mut PgConnection, template
             tools::delete(conn, tool.id).await?;
             removed.push(tool.id);
         }
-        // Rule 3.
-        for tool in tools::remote_of_template(conn, template).await? {
-            if had(civilization, conn, tool.id).await? {
-                continue;
-            }
-            tools::delete(conn, tool.id).await?;
-            removed.push(tool.id);
-        }
     }
     Ok(removed)
-}
-
-/// Rule 1 of [`reap`]: whether anything has the tool — an agent that
-/// declares or lists it, an agent an account holds with it attached,
-/// or an open connect.
-async fn had(civilization: &Civilization, conn: &mut PgConnection, tool: ToolKey) -> Result<bool, store::Error> {
-    Ok(tools::holds::held(conn, tool).await? || store::accounts_agents::has(conn, tool).await? || civilization.live.tool_connected(tool).await)
 }
 
 /// What follows a [`reap`] whose transaction committed, `removed`
@@ -101,11 +81,10 @@ pub async fn gone(civilization: &Arc<Civilization>, removed: Vec<ToolKey>) {
     civilization.live.changed(Kind::PostgresCompartments);
 }
 
-/// [`reap`] in a transaction of its own, and [`gone`] after it: for
-/// whoever changed nothing on record and only stopped having a tool —
-/// a connect scope that ended. A store that cannot be written leaves
-/// the tools as they were, to the next reaping.
-pub async fn reap_now(civilization: &Arc<Civilization>, templates: &[String]) {
+/// [`reap`] in a transaction of its own, and [`gone`] after it. A store
+/// that cannot be written leaves the tools as they were, to the next
+/// reaping.
+async fn reap_now(civilization: &Arc<Civilization>, templates: &[String]) {
     let removed = async {
         let mut tx = civilization.store.begin().await?;
         let removed = reap(civilization, &mut tx, templates).await?;
@@ -118,10 +97,7 @@ pub async fn reap_now(civilization: &Arc<Civilization>, templates: &[String]) {
     }
 }
 
-/// At the civilization's start: every tool no agent has is removed. A
-/// connect scope is counted only while the civilization runs, so a tool that
-/// one alone was keeping when the civilization last stopped is kept by
-/// nothing now.
+/// At the civilization's start: every tool no agent has is removed.
 pub async fn sweep(civilization: &Arc<Civilization>) -> Result<(), store::Error> {
     let templates = {
         let mut conn = civilization.store.acquire().await?;

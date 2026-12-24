@@ -12,9 +12,7 @@ use crate::store::{AgentId, Error, ToolId};
 /// away. The rules:
 ///
 /// 1. **By the template's id alone.** It is an advisory lock on the
-///    id, so it is there whether or not this civilization has the template:
-///    another civilization's tool is made from a template this one may have
-///    no row of, and is locked the same way.
+///    id, so it is there whether or not the template is on record.
 /// 2. **In one order.** Whoever takes it for several templates takes
 ///    them sorted by id, so that two of them never wait on each other.
 /// 3. **Before the rows.** It is taken before any tool's row is read

@@ -18,29 +18,12 @@ use super::Inflight;
 ///    their tools now — each in setup past its registration, with a
 ///    message on its way, or active: entered when an agent comes to
 ///    hold its tools, left when it holds them no more and at its
-///    run's end — see [`Holding`](super::Holding). An agent of
-///    another civilization's is counted the same way, by the hold its
-///    civilization asks for on the agent's connect, for as long as that
-///    hold's channel is open.
+///    run's end — see [`Holding`](super::Holding).
 /// 3. **`attached`** is whether any agent has the tool, declared or
-///    listed, running or not, or any connect scope is open on it,
-///    said only of an eager tool — see
+///    listed, running or not, said only of an eager tool — see
 ///    [`eager::held`](super::eager::held). A lazy tool's is never
 ///    `true`.
-/// 4. **`connected`** counts the connect scopes open on the tool —
-///    a client's or another civilization's — each entered before the tool is
-///    started for it, under the tool's template's lock, and left when
-///    the scope ends. It is counted here and not on the run, since it
-///    is what keeps the tool's row while nothing else has it: see
-///    [`reap`](super::reap). It holds no run up: a scope that wants
-///    the tool running asks for a hold, which is counted in
-///    `agents` — rule 2 — as an agent's own hold is. An eager tool
-///    is attached to while any scope is open on it: rule 3.
-/// 4a. **`attended`** is which of those scopes are held for other
-///    civilizations' agents, by account and agent: see
-///    [`Attended`](super::Attended). Here and not on a run, since a
-///    scope outlives the tool's runs.
-/// 5. **Forgotten when it holds nothing.** An entry leaves the live
+/// 4. **Forgotten when it holds nothing.** An entry leaves the live
 ///    set once nothing is counted in it, nothing is attached, no run
 ///    is live or starting under its key and no eager tool is kept
 ///    under it — see
@@ -56,21 +39,17 @@ pub struct Holds {
     pub agents: Arc<Inflight>,
     /// Whether any agent is attached to an eager tool: rule 3.
     pub attached: watch::Sender<bool>,
-    /// The connect scopes open on the tool: rule 4.
-    pub connected: Arc<Inflight>,
-    /// The connect scopes held for other civilizations' agents: rule 4a.
-    pub attended: super::Attended,
 }
 
 impl Holds {
     /// Nothing held.
     pub fn new() -> Self {
-        Holds { agents: Arc::new(Inflight::new()), attached: watch::channel(false).0, connected: Arc::new(Inflight::new()), attended: super::Attended::new() }
+        Holds { agents: Arc::new(Inflight::new()), attached: watch::channel(false).0 }
     }
 
     /// Whether anything is held here now.
     pub fn any(&self) -> bool {
-        self.agents.is_busy() || *self.attached.borrow() || self.connected.is_busy()
+        self.agents.is_busy() || *self.attached.borrow()
     }
 }
 

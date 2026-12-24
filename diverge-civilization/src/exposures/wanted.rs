@@ -52,8 +52,7 @@ pub(super) struct Wanted {
 ///
 /// 1. **Whose.** A tool's are its template's entries, in order, for
 ///    as long as the tool is on record: while an agent has it,
-///    declared or listed, or a connect is open on it. Another civilization's
-///    tool exposes nothing here.
+///    declared or listed.
 /// 2. **The path.** The one the entry names; else the first
 ///    thirty-two characters of the hash of the door and of what names
 ///    the tool once and for all: its template and its owner — the

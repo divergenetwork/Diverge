@@ -16,8 +16,7 @@ pub struct RoleId(pub i64);
 pub struct AgentId(pub i64);
 
 /// A tool's row id. Never on the wire — a tool is named there by its
-/// template and whose it is. One id for every tool, this civilization's and
-/// another civilization's alike: what a tool's run, its log, its holds and
+/// template and whose it is. What a tool's run, its log, its holds and
 /// its exposures are kept by.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct ToolId(pub i64);

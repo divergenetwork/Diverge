@@ -16,8 +16,8 @@
 //! the four over the providers and the remote civilizations the
 //! configuration names, the twelve over the two template families,
 //! the twelve over agents — their messages, and the files of their
-//! containers — the fifteen over tools, attachments
-//! and connections and their containers' files, the one that reads
+//! containers — the fourteen over tools, attachments
+//! and their containers' files, the one that reads
 //! an agent's or a tool's log, the twelve over
 //! volumes, and the two over the database —
 //! are served as the wire states them, and every connection is
@@ -30,9 +30,7 @@
 //! a provider from its first message and stops after `idle_seconds`
 //! unused — active being a loop running or a call in flight, and
 //! nothing else; a tool's runs while a container of the civilization's uses
-//! it or another civilization's connect scope holds it, and not a moment
-//! longer, and a remote tool's connection is let go `idle_seconds`
-//! after the last use; an agent's declared dependencies are deployed the moment
+//! it, and not a moment longer; an agent's declared dependencies are deployed the moment
 //! its container asks, tools of its own for its container's life;
 //! the provider's asks on a run — the container's `/civilization`
 //! connections, its tool calls, its mounts, its dependencies — are
@@ -58,8 +56,7 @@
 //! it, [`civilizations`] — an identity of this host's one of its accounts
 //! — over a [`pool`] of connections kept to it, each use a scope on
 //! one of them: a
-//! request relayed, a tool it holds served by its `tools::connect`,
-//! an image looked for, a volume mounted. No provider carries any of
+//! request relayed, an image looked for, a volume mounted. No provider carries any of
 //! it. A civilization that reaches this one dials it the same way, and is
 //! admitted as any client is. The records live in the one Postgres
 //! the civilization runs on — its own, started beside it, or a remote one,
@@ -107,7 +104,6 @@ pub mod images;
 pub mod integrity;
 pub mod database;
 pub mod exposures;
-pub mod externals;
 pub mod judge;
 pub mod logs;
 pub mod pool;

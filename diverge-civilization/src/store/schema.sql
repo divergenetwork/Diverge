@@ -448,42 +448,29 @@ CREATE TABLE IF NOT EXISTS diverge.civilizations (
 --   scope says; one per template and agent, gone with the agent.
 -- - `template`: nobody's in particular, as the image's scope says; one
 --   per template, lazy or eager alike.
--- - `remote`: another civilization's, which runs it: `civilization` the record of
---   it, and `route` the records the connect is relayed along beyond
---   it. It is nobody's in particular there: a tool that is one
---   agent's own is reached from no other civilization. One per template
---   and place. Its template is no row of `tools_templates`: this
---   civilization knows its id, and its `mode` — `lazy` or `eager` — as the
---   civilization that runs it told when this one first connected to it,
---   null until then.
 --
 -- No request makes a row or removes one. A row is made by the first
 -- agent that has the tool — see `tools_holds` — and removed once
--- nothing has it: no hold, and no connect open on it, which the civilization
--- counts while it runs and so finds none of after a start.
+-- nothing has it: no hold.
 CREATE TABLE IF NOT EXISTS diverge.tools (
     id             BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     template       TEXT NOT NULL,
-    -- `instance`, `template` or `remote`.
+    -- `instance` or `template`.
     scope          TEXT NOT NULL,
     owner_agent    BIGINT REFERENCES diverge.agents(id) ON DELETE CASCADE,
-    civilization         BIGINT REFERENCES diverge.civilizations (id) ON DELETE RESTRICT,
-    route          BIGINT[] NOT NULL DEFAULT '{}',
     tags           TEXT[] NOT NULL DEFAULT '{}',
     -- What its container declared it may ask of the civilization at its
     -- registration when it last started; empty for none.
     permissions    JSONB NOT NULL DEFAULT '[]',
-    -- When its container last came up or went down; a remote tool's,
-    -- when the first agent's connect to it opened or the last closed.
+    -- When its container last came up or went down.
     last_deployed  TIMESTAMPTZ,
     -- When its calls and reads in flight last began or ceased.
     last_active    TIMESTAMPTZ,
     created        TIMESTAMPTZ NOT NULL DEFAULT now(),
     creator        JSONB NOT NULL,
     CONSTRAINT tools_scope CHECK (
-        (scope = 'instance' AND owner_agent IS NOT NULL AND civilization IS NULL)
-        OR (scope = 'template' AND owner_agent IS NULL AND civilization IS NULL)
-        OR (scope = 'remote' AND owner_agent IS NULL AND civilization IS NOT NULL)
+        (scope = 'instance' AND owner_agent IS NOT NULL)
+        OR (scope = 'template' AND owner_agent IS NULL)
     )
 );
 -- A table an earlier shape of this schema made, brought forward: it
@@ -516,15 +503,92 @@ BEGIN
     );
 END
 $owned$;
+-- A table an earlier shape of this schema made, brought forward: it
+-- kept other civilizations' tools that agents here listed, and the
+-- agents accounts held here and this civilization's agents as other
+-- civilizations held them. This civilization keeps none of them. The
+-- rules:
+--
+-- 1. **Asked by one name.** `civilization` is a column of `tools` this
+--    schema never makes: where it is not there, nothing below is run.
+-- 2. **The tables go**: `agents_external`, `accounts_agents_tools` and
+--    `accounts_agents`, with every row.
+-- 3. **Every other civilization's tool is deleted**, with every
+--    agent's listing of it and every event it is a party to.
+-- 4. **The columns go**: `civilization` and `route`, and with them the
+--    check and the indexes that read them, which the database drops
+--    with a column they name. The check is made again here.
+-- 5. **What is granted loses what is gone.** A role's grants, and what
+--    each agent's and each tool's container last declared, lose the
+--    `agents_…` actions of a grant over accounts, `connect` of a
+--    grant over tools and `delete_external` of a grant over agents,
+--    which this civilization would refuse the whole record for. A
+--    grant left with no action is taken out whole.
+-- 6. **In one statement.** The block is one transaction of its own: a
+--    start cut short leaves the database as it was, and the next start
+--    does all of it.
+DO $local$
+BEGIN
+    -- Rule 1.
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+         WHERE table_schema = 'diverge' AND table_name = 'tools' AND column_name = 'civilization'
+    ) THEN
+        RETURN;
+    END IF;
+    -- Rule 2.
+    DROP TABLE IF EXISTS diverge.agents_external, diverge.accounts_agents_tools, diverge.accounts_agents;
+    -- Rule 3.
+    DELETE FROM diverge.tools WHERE scope = 'remote';
+    -- Rule 4.
+    ALTER TABLE diverge.tools DROP CONSTRAINT IF EXISTS tools_scope;
+    ALTER TABLE diverge.tools DROP COLUMN civilization, DROP COLUMN route;
+    ALTER TABLE diverge.tools ADD CONSTRAINT tools_scope CHECK (
+        (scope = 'instance' AND owner_agent IS NOT NULL)
+        OR (scope = 'template' AND owner_agent IS NULL)
+    );
+    -- Rule 5.
+    CREATE FUNCTION pg_temp.diverge_local_grants(grants JSONB) RETURNS JSONB LANGUAGE sql AS $grants$
+        SELECT COALESCE(jsonb_agg(kept.granted ORDER BY kept.place), '[]'::jsonb)
+          FROM (
+            SELECT given.place,
+                   CASE
+                       WHEN jsonb_typeof(given.granted #> '{accounts,actions}') = 'array' THEN
+                           jsonb_set(given.granted, '{accounts,actions}', COALESCE((
+                               SELECT jsonb_agg(action) FROM jsonb_array_elements(given.granted #> '{accounts,actions}') AS action
+                                WHERE action #>> '{}' NOT LIKE 'agents%'
+                           ), '[]'::jsonb))
+                       WHEN jsonb_typeof(given.granted #> '{tools,actions}') = 'array' THEN
+                           jsonb_set(given.granted, '{tools,actions}', COALESCE((
+                               SELECT jsonb_agg(action) FROM jsonb_array_elements(given.granted #> '{tools,actions}') AS action
+                                WHERE action #>> '{}' <> 'connect'
+                           ), '[]'::jsonb))
+                       WHEN jsonb_typeof(given.granted #> '{agents,actions}') = 'array' THEN
+                           jsonb_set(given.granted, '{agents,actions}', COALESCE((
+                               SELECT jsonb_agg(action) FROM jsonb_array_elements(given.granted #> '{agents,actions}') AS action
+                                WHERE action #>> '{}' <> 'delete_external'
+                           ), '[]'::jsonb))
+                       ELSE given.granted
+                   END AS granted
+              FROM jsonb_array_elements(grants) WITH ORDINALITY AS given(granted, place)
+          ) AS kept
+         WHERE NOT EXISTS (
+             SELECT 1 FROM jsonb_each(kept.granted) AS member(kind, permission)
+              WHERE jsonb_typeof(member.permission) = 'object' AND member.permission -> 'actions' = '[]'::jsonb
+         )
+    $grants$;
+    UPDATE diverge.roles SET grants = pg_temp.diverge_local_grants(grants);
+    UPDATE diverge.agents SET permissions = pg_temp.diverge_local_grants(permissions);
+    UPDATE diverge.tools SET permissions = pg_temp.diverge_local_grants(permissions);
+    DROP FUNCTION pg_temp.diverge_local_grants(JSONB);
+END
+$local$;
 CREATE UNIQUE INDEX IF NOT EXISTS tools_per_agent
     ON diverge.tools (template, owner_agent) WHERE scope = 'instance';
 CREATE UNIQUE INDEX IF NOT EXISTS tools_per_template
     ON diverge.tools (template) WHERE scope = 'template';
-CREATE UNIQUE INDEX IF NOT EXISTS tools_per_place
-    ON diverge.tools (template, civilization, route) WHERE scope = 'remote';
 CREATE INDEX IF NOT EXISTS tools_template ON diverge.tools (template);
 CREATE INDEX IF NOT EXISTS tools_owner_agent ON diverge.tools (owner_agent);
-CREATE INDEX IF NOT EXISTS tools_civilization ON diverge.tools (civilization);
 
 -- An agent that has a tool, and how. `declared`: its last registration
 -- declared the tool's template, at that time — a registration that
@@ -543,59 +607,6 @@ CREATE TABLE IF NOT EXISTS diverge.tools_holds (
     CONSTRAINT tools_holds_held CHECK (declared IS NOT NULL OR listed)
 );
 CREATE INDEX IF NOT EXISTS tools_holds_agent ON diverge.tools_holds (agent);
-
--- The agents accounts hold here: another civilization's agents, each named
--- by the identity of the civilization it is of and its template and index
--- there, which together are its id among one identity's. Kept by the
--- identity that holds it, issuer and subject, so an administrator,
--- which has no account row, holds agents too; an account's are
--- deleted with the account by its delete. `expires` is when its lease
--- ends: seven days after it was made or last renewed, and the row is
--- deleted then.
-CREATE TABLE IF NOT EXISTS diverge.accounts_agents (
-    id             BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    issuer         TEXT NOT NULL,
-    subject        TEXT NOT NULL,
-    civilization_issuer  TEXT NOT NULL,
-    civilization_subject TEXT NOT NULL,
-    template       TEXT NOT NULL,
-    index          BIGINT NOT NULL,
-    expires        TIMESTAMPTZ NOT NULL,
-    tags           TEXT[] NOT NULL DEFAULT '{}',
-    created        TIMESTAMPTZ NOT NULL DEFAULT now(),
-    creator        JSONB NOT NULL,
-    UNIQUE (issuer, subject, civilization_issuer, civilization_subject, template, index)
-);
-CREATE INDEX IF NOT EXISTS accounts_agents_expires ON diverge.accounts_agents (expires);
-
--- The tools attached to an agent an account holds: each a tool of
--- this civilization's that is nobody's in particular, had while it is
--- attached, as a tool an agent lists is had.
-CREATE TABLE IF NOT EXISTS diverge.accounts_agents_tools (
-    agent BIGINT NOT NULL REFERENCES diverge.accounts_agents(id) ON DELETE CASCADE,
-    tool  BIGINT NOT NULL REFERENCES diverge.tools(id) ON DELETE RESTRICT,
-    PRIMARY KEY (agent, tool)
-);
-CREATE INDEX IF NOT EXISTS accounts_agents_tools_tool ON diverge.accounts_agents_tools (tool);
-
--- This civilization's agents as other civilizations hold them: one row for each
--- agent and each civilization and route it lists a tool of, or still owes a
--- delete. Kept by the agent's template and index, never its row, so a
--- row outlives the agent it is of until the other civilization is brought
--- in step. `expires` is when the lease there ends, as that civilization
--- last answered; `pending` whether it is still to be brought in step,
--- with `error` the last attempt's failure.
-CREATE TABLE IF NOT EXISTS diverge.agents_external (
-    template TEXT NOT NULL,
-    index    BIGINT NOT NULL,
-    civilization   BIGINT NOT NULL REFERENCES diverge.civilizations(id) ON DELETE RESTRICT,
-    route    BIGINT[] NOT NULL DEFAULT '{}',
-    expires  TIMESTAMPTZ,
-    pending  BOOLEAN NOT NULL DEFAULT true,
-    error    TEXT,
-    PRIMARY KEY (template, index, civilization, route)
-);
-CREATE INDEX IF NOT EXISTS agents_external_civilization ON diverge.agents_external (civilization);
 
 -- The tags on the host's identities: an identity is a file under the
 -- root's identities/, never a record, so its tags are kept here by its

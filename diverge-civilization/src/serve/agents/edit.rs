@@ -133,20 +133,12 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
     };
     let mut failed = Vec::new();
     for template in taken {
-        let Some(listing) = current.tools.get(&template) else {
-            continue;
-        };
-        if let Err(reason) = tools::take(&change, &template, listing).await {
+        if let Err(reason) = tools::take(&change, &template).await {
             failed.push(ToolFailure { template, reason });
         }
     }
-    for (template, listing) in added {
-        // An entry whose taking failed is as it was: its new value is
-        // not added beside the old.
-        if failed.iter().any(|failure| failure.template == template) {
-            continue;
-        }
-        if let Err(reason) = tools::add(&change, &template, &listing).await {
+    for template in added {
+        if let Err(reason) = tools::add(&change, &template).await {
             failed.push(ToolFailure { template, reason });
         }
     }

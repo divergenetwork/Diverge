@@ -97,8 +97,7 @@ async fn start(civilization: &Arc<Civilization>, id: ToolKey, cause: Cause) -> S
             Ok(run) => Started::Run(run),
             Err(error) => Started::Failed(error.to_string()),
         },
-        // Another civilization's tool is no row this reads, and never an
-        // eager tool here: nothing to keep.
+        // The row is gone: nothing to keep.
         Ok(None) => Started::Gone,
         Err(error) => Started::Failed(error.to_string()),
     }

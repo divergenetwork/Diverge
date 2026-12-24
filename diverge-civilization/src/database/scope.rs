@@ -24,8 +24,6 @@ use crate::store::{self, agents, agents_templates, postgres_compartments, tools}
 ///    it; `image` the template's image.
 /// 3. **A tool's whose scope is `template`.** No `instance`:
 ///    it runs for no one agent. `template` and `image` as rule 2.
-/// 4. **Another civilization's tool reaches nothing here.** Its container is
-///    that civilization's, and so are its compartments.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Reached {
     /// The container, an agent in it by its template and index.
@@ -134,15 +132,14 @@ pub fn template_of(kind: Kind, template: &str) -> Compartment {
 }
 
 /// The container the key names, as the database names it, if its
-/// row is there. Another civilization's tool has none: its container is
-/// that civilization's, and reaches no database here.
+/// row is there.
 pub async fn container_of(conn: &mut PgConnection, key: Key) -> Result<Option<Container>, store::Error> {
     Ok(reached(conn, key).await?.map(|reached| reached.container))
 }
 
 /// What the container the key names reaches, by the rules of
 /// [`Reached`]. `None` for a record that is gone, or whose template
-/// is, and for another civilization's tool.
+/// is.
 pub async fn reached(conn: &mut PgConnection, key: Key) -> Result<Option<Reached>, store::Error> {
     Ok(match key {
         Key::Agent(id) => {
@@ -193,7 +190,7 @@ pub async fn reached(conn: &mut PgConnection, key: Key) -> Result<Option<Reached
 ///
 /// 1. **An `instance`** is of its agent or its tool, each on record.
 ///    A tool whose owner is nobody in particular has no `instance` —
-///    rule 3 of [`Reached`] — and another civilization's has none here.
+///    rule 3 of [`Reached`].
 /// 2. **A `template`** is of its template: an agent's or a tool's that
 ///    is on record and not deleted.
 /// 3. **An `image`** is of an image some template there is contains:
@@ -205,7 +202,7 @@ pub async fn kind_of(conn: &mut PgConnection, compartment: &Compartment) -> Resu
         // Rule 1.
         Compartment::Instance(Container::Agent(agent)) => agents::by_reference(conn, agent, false).await?.map(|_| Kind::Agent),
         Compartment::Instance(Container::Tool(tool)) => match tool.owner {
-            reference::Owner::Template | reference::Owner::Civilization(_) => None,
+            reference::Owner::Template => None,
             reference::Owner::Agent(_) => tools::by_reference(conn, tool, false).await?.map(|_| Kind::Tool),
         },
         // Rule 2.
@@ -245,7 +242,7 @@ pub async fn canonical_of(conn: &mut PgConnection, compartment: &Compartment) ->
                     }),
                 })
             }),
-            reference::Owner::Template | reference::Owner::Civilization(_) => Some(container.clone()),
+            reference::Owner::Template => Some(container.clone()),
         },
     };
     Ok(container.map(Compartment::Instance))

@@ -49,24 +49,3 @@ pub async fn find_or_create(conn: &mut PgConnection, had: &Had<'_>) -> Result<To
         .await?
         .ok_or_else(|| Error::Json(serde::de::Error::custom("the tool made is not there")))
 }
-
-/// The tool of the template that is nobody's in particular, found or
-/// made now: what an attach to an agent an account holds has. The
-/// template's lock is the caller's to hold, and the template's image's
-/// scope the caller's to have read as `template`.
-pub async fn find_or_create_template(conn: &mut PgConnection, template: &str, creator: &Creator) -> Result<Tool, Error> {
-    if let Some(found) = by_scope(conn, template, Scope::Template, None, false).await? {
-        return Ok(found);
-    }
-    sqlx::query(
-        "INSERT INTO diverge.tools (template, scope, owner_agent, creator)          VALUES ($1, $2, NULL, $3) ON CONFLICT DO NOTHING",
-    )
-    .bind(template)
-    .bind(scope_name(Scope::Template))
-    .bind(Json(creator))
-    .execute(&mut *conn)
-    .await?;
-    by_scope(conn, template, Scope::Template, None, false)
-        .await?
-        .ok_or_else(|| Error::Json(serde::de::Error::custom("the tool made is not there")))
-}

@@ -44,8 +44,8 @@ impl Carries for Reach {
 ///    civilization dials every one of them, by [`Reaching`]; the other
 ///    direction — that civilization reaching this one — is a socket this
 ///    civilization accepts as any account's, and is none of these.
-/// 2. **Each use is a scope on one of them.** A relayed request, a
-///    tool's `tools connect`, an image looked for, a volume mounted:
+/// 2. **Each use is a scope on one of them.** A relayed request, an
+///    image looked for, a volume mounted:
 ///    each picks a connection — [`pick`](super::pick) — and opens its
 ///    scope there, beside whatever else the connection carries. A use
 ///    ends by ending its scope, and never by ending a connection.

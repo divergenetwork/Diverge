@@ -13,9 +13,6 @@ pub const CHANGES_BEHIND: usize = 256;
 pub enum Kind {
     /// Accounts: the records, and which have a client connected.
     Accounts,
-    /// The agents accounts hold: the records, their tools, their
-    /// leases.
-    AccountsAgents,
     /// Roles: the records.
     Roles,
     /// Providers: their records, which are connected, and where the
@@ -31,7 +28,7 @@ pub enum Kind {
     /// Agents: the records, the tools each has, which run.
     Agents,
     /// Tools: the rows, which agents have each, which run and which
-    /// are busy — this civilization's and other civilizations' alike.
+    /// are busy.
     Tools,
     /// Volumes: a provider's listing, and the records that mount one.
     Volumes,

@@ -3,14 +3,13 @@
 use diverge_sdk::civilization::endpoints::tools::get::client::request;
 use diverge_sdk::civilization::endpoints::tools::get::server::response::Frame;
 use diverge_sdk::civilization::grant::tools::Over;
-use diverge_sdk::civilization::reference;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
-use super::{load, load_remote, resolve};
+use super::{load, resolve};
 use crate::civilization::Civilization;
 use crate::judge::{self, Standing, Who};
 use crate::serve::reply;
-use crate::store::{self, tools};
+use crate::store;
 
 /// Answer the get and finish the scope.
 pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civilization: &Civilization) {
@@ -34,18 +33,6 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Civilization) -> 
     };
     if !judge::tools::holds(&standing, Over::Get) {
         return Ok(Frame::Forbidden);
-    }
-    // Another civilization's tool, which an agent here lists: what this
-    // civilization knows of it, and no template to show the arguments of.
-    if let reference::Owner::Civilization(place) = &frame.tool.owner {
-        let Some(tool) = tools::remote_by_place(&mut conn, &frame.tool.template, place).await? else {
-            return Ok(Frame::NotFound);
-        };
-        let loaded = load_remote(&mut conn, civilization, &tool).await?;
-        if !judge::tools::over(&standing, Over::Get, &loaded.facts(&tool)) {
-            return Ok(Frame::Forbidden);
-        }
-        return Ok(Frame::Found(loaded.report(&tool)));
     }
     let Some((tool, _)) = resolve(&mut conn, civilization, &frame.tool, false).await? else {
         return Ok(Frame::NotFound);

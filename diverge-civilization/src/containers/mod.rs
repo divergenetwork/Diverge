@@ -17,9 +17,7 @@
 //! [`use_tool`] is "one container per tool", deployed for the first
 //! thing that uses it and undeployed by its clock `idle_seconds`
 //! after the last hold left it, whatever the tool is — of either mode
-//! and scope; a remote tool has no container here, and is present
-//! while any agent's connect to it is open, each agent's its own and
-//! opened by [`connects::open`]; [`Holds`] are what
+//! and scope; [`Holds`] are what
 //! holds a tool from outside its run, and [`Holding`] an agent's hold
 //! on every tool it is served, while it is in setup past its
 //! registration, has a message on its way or is active;
@@ -38,8 +36,7 @@
 //! [`fuse`] serves the mounts — another provider's volume bridged, or
 //! an agent's path into a tool of its own; [`images`] answers a
 //! provider's image asks from the other providers connected. [`Key`]
-//! names a container by its row, [`ToolKey`] a tool — this civilization's
-//! or a remote one; [`AgentRun`] and [`ToolRun`] are what is
+//! names a container by its row, [`ToolKey`] a tool; [`AgentRun`] and [`ToolRun`] are what is
 //! live for one; [`container`] and [`tool_container`] are the request
 //! an agent's run and a tool's run is, and
 //! [`pump_tool`] reads a tool container's activity to its end;
@@ -55,7 +52,6 @@
 mod activity;
 mod arrivals;
 mod attached;
-mod attended;
 mod build;
 mod error;
 pub mod capable;
@@ -79,7 +75,6 @@ mod tools;
 pub mod files;
 
 pub mod answerers;
-pub mod connects;
 pub mod deploy;
 pub mod effective;
 pub mod events;
@@ -95,7 +90,6 @@ pub mod tool_log;
 pub use activity::*;
 pub use arrivals::*;
 pub use attached::*;
-pub use attended::*;
 pub use build::*;
 pub use error::*;
 pub use holding::*;

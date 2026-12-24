@@ -60,12 +60,7 @@ pub async fn of_agent(civilization: &Civilization, run: &AgentRun, which: Which)
 
 /// The count of a tool's run: rules 2 to 5.
 pub async fn of_tool(civilization: &Civilization, run: &ToolRun, which: Which) -> Frame {
-    // Another civilization's tool is on no provider of this civilization's to
-    // hold the count out: its handle answers that its container is
-    // that civilization's.
-    if let Some(provider) = run.site.provider()
-        && !held_out(civilization, provider, which).await
-    {
+    if !held_out(civilization, &run.provider, which).await {
         return Frame::Unsupported;
     }
     passed(match which {
