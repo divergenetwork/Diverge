@@ -84,14 +84,10 @@ program listens on.
   `agent`, exactly `client`, exactly `tool` or exactly `public`. The
   first three are as
   [MCP Server](../01_MCP%20Server/#the-caller) states them.
-- **A `client` at a door states no `agent`.** On a request through a
-  door, the object of a caller whose `kind` is `client` has `identity`
-  and `scope` besides `kind`, as
-  [MCP Server](../01_MCP%20Server/#the-caller) states it, and no other
-  member. The member `agent`, which
-  [MCP Server](../01_MCP%20Server/#the-caller) states of every call
-  that came on a connection, is absent on every request through a
-  door.
+- **A `client`.** On a request through a door, the object of a
+  caller whose `kind` is `client` has `identity` and `scope` besides
+  `kind`, as [MCP Server](../01_MCP%20Server/#the-caller) states it,
+  and no other member.
 - **`public`.** A request that arrived at a public URL at which the
   tool is exposed. The object has exactly one member besides `kind`:
   `scope`, a string, made for that one request. Nothing else is

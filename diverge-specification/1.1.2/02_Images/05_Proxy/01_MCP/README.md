@@ -52,9 +52,7 @@ notifications that [The notifications](#the-notifications) states.
   has: every tool its program declared at its latest registration,
   and every tool its record lists, as
   [Dependencies](../../04_Program/02_Dependencies/#what-a-registration-does)
-  states the two. A tool that another civilization runs and that the
-  agent's record lists is among them. A tool the agent has both ways
-  is served once.
+  states the two. A tool the agent has both ways is served once.
 - **Relayed as sent.** The proxy relays the parameters of each
   exchange as the program sent them, the program's own `_meta`
   included, and sets nothing in them.
@@ -183,30 +181,14 @@ the character `_`, and the name the tool server gave that tool:
 - **`template`.** The id of the
   [tool template](../../04_Program/02_Dependencies/#the-id) the tool
   is made from.
-- **`owner`.** Whose the tool is, in exactly one of three forms: the
-  string `template`, for a tool that is no one agent's; the object
+- **`owner`.** Whose the tool is, in exactly one of two forms: the
+  string `template`, for a tool that is no one agent's; or the object
   `{"agent":{"template":<id>,"index":<number>}}`, with the member
   `name` besides where the agent has a name, for a tool that is the
-  one agent's; or the object `{"civilization":{…}}`, for a tool that
-  another civilization runs.
-- **A tool that another civilization runs.** The object under `civilization` has
-  the member `civilization`, the id of the caller's record of the civilization
-  that runs the tool, and the member `route`, an array of the ids of
-  the records the connection is relayed along beyond that civilization,
-  absent when it is empty. The object has no other member. The
-  `image` and the `template` of such a tool are those the civilization that
-  runs it stated when the caller connected to the tool. The value is
-  the caller's own, and replaces whatever the other civilization set under
-  the key.
-- **No agent of the other civilization is named.** No member of the object
-  under `civilization` names an agent of the civilization that runs the tool. A
-  tool that another civilization runs is no one agent's on that civilization: its
-  image states the `scope` `template`. A tool that is the one agent's
-  runs on that agent's civilization, and no other civilization reaches it.
-- **One connection for each agent.** For each agent whose record
-  lists a tool that another civilization runs, the caller opens a
-  connection to that tool that is that agent's own. No two agents
-  share a connection.
+  one agent's.
+- **Only the civilization's own tools.** Every tool an agent is served
+  runs on the agent's own civilization. No `owner` names another
+  civilization.
 - **No name and no index.** The value has no member `name` of the
   tool and no member `index`. A tool has neither.
 - **The program need not read it.** A program that reads the key

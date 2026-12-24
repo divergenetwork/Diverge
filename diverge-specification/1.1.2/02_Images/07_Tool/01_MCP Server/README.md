@@ -8,7 +8,6 @@ files:
   caller: diverge-sdk-rs/src/shared/mcp/attestation/caller.rs
   agent: diverge-sdk-rs/src/shared/mcp/attestation/agent.rs
   attested_tool: diverge-sdk-rs/src/shared/mcp/attestation/tool.rs
-  account_agent: diverge-sdk-rs/src/shared/mcp/attestation/account_agent.rs
   request: diverge-sdk-rs/src/shared/mcp/attestation/request.rs
   prefix: diverge-sdk-rs/src/shared/mcp/prefix.rs
   registered: diverge-sdk-rs/src/container_proxy/outside/endpoints/tools/begin/server/response/registered.rs
@@ -151,15 +150,10 @@ protocol version `2026-07-28`, or else the member `name` of the
   `listen` of its `ServerHandler`. A server that answers
   `subscriptions/listen` with method not found is heard on
   `2025-11-25` where its standing stream opens.
-- **What makes two callers one.** Two callers are the same caller,
-  and share one session, when they are the same in what this table
-  states, and in nothing else.
-
-| The caller's `kind` | Is one caller by |
-|---------------------|------------------|
-| `agent` | its `template` and its `index` |
-| `client` | the `issuer` and the `subject` of its `identity`, and its `scope` |
-| `tool` | the `template` and the `owner` of its `tool`, and its `scope` |
+- **What makes two callers one.** Every caller of a session is an
+  agent, as [The caller](#the-caller) states. Two callers are the same
+  caller, and share one session, when they state the same `template`
+  and the same `index`, and in nothing else.
 
 - **A name and an image are not the session's.** An agent that is
   given another name keeps its session.
@@ -204,15 +198,24 @@ session of the caller that asked.
 
 ## The caller
 
-The value under `diverge.network` on a request is exactly one JSON
-object. Its member `kind` states which of three it is.
+A caller is exactly one JSON object. Its member `kind` states which
+of three it is. The value under `diverge.network` on a request of a
+session is a caller, and a [door](../02_Frontend/#the-caller) states
+a caller in the header `diverge.network` of each request.
 
-| `kind` | The caller is | Members besides `kind` |
-|--------|---------------|------------------------|
-| `agent` | an agent of the civilization that serves the tool | `image`, `template`, `index`, and `name` where the agent has one |
-| `client` | an account, or an administrator, that reached the tool through that civilization | `identity`, an object of `issuer` and `subject`; `scope`, a string; and `agent`, an object of `civilization_issuer`, `civilization_subject`, `template` and `index` |
-| `tool` | another tool's program, calling through its own connection to the civilization | `tool`, as [MCP](../../05_Proxy/01_MCP/#what-an-answer-carries) states a tool, and `scope`, a string |
+| `kind` | The caller is | It reaches the program by | Members besides `kind` |
+|--------|---------------|---------------------------|------------------------|
+| `agent` | an agent of the civilization that serves the tool | an exchange on its session, a frontend request or an API request | `image`, `template`, `index`, and `name` where the agent has one |
+| `client` | an account, or an administrator, that reached the tool through that civilization | a frontend request or an API request | `identity`, an object of `issuer` and `subject`, and `scope`, a string |
+| `tool` | another tool's program, calling through its own connection to the civilization | a frontend request or an API request | `tool`, as [MCP](../../05_Proxy/01_MCP/#what-an-answer-carries) states a tool, and `scope`, a string |
 
+- **Only `agent` on a session.** Every session of the server is the
+  session of an agent, and every request and every notification of a
+  session states a caller whose `kind` is `agent`. A caller whose
+  `kind` is `client` or `tool` reaches the program through a
+  [door](../02_Frontend/#the-caller) only, and the header
+  `diverge.network` of its request states it. No session of the server
+  is for such a caller.
 - **Never `public`.** A caller whose `kind` is `public` reaches a
   program through a [door](../02_Frontend/#the-caller) only. No
   session of the server is for one, and no request and no
@@ -227,42 +230,18 @@ object. Its member `kind` states which of three it is.
 - **Whatever arrived is replaced.** A value that a caller itself
   wrote under the key is replaced by the civilization. Every other member
   of `_meta` reaches the server as it was sent.
-- **`scope`.** A string the civilization made for the one connection the
-  call came on: a random version 4 UUID, in lowercase, with hyphens.
-  Every call on that connection states the same `scope`. Two
-  connections of one account, or of one tool, are two callers and
-  two sessions. An agent has no `scope`, and exactly one session with
-  each tool.
-- **`agent`.** The member `agent` of a caller whose `kind` is
-  `client` is exactly one JSON object of exactly four members:
-  `civilization_issuer` and `civilization_subject`, both strings, the identity of
-  the civilization the agent is of; `template`, a string, the id of the
-  template the agent was made from on that civilization; and `index`, an
-  unsigned whole number, the number of that agent among the agents
-  that civilization made from that template. An object that has any other
-  member is not an `agent`. The value states neither a name nor an
-  image of that agent.
-- **Where `agent` is present.** Every call on a connection carries
-  the member, and the member is the same on every call of that
-  connection. No caller whose `kind` is `agent` or `tool` carries the
-  member.
-- **The account holds the `agent`.** The civilization that serves the tool
-  opens a connection for an account only where the account holds, on
-  that civilization, a record of the agent the connection names, with the
-  tool attached to it. The civilization attests that the account holds that
-  record. The four members are the account's statement, made when the
-  account made the record, and the civilization attests nothing of what
-  they state of the agent. The `identity` is the civilization's own
-  statement: the identity the civilization established for the account.
-- **What `agent` is for.** A tool's program names that agent by the
-  `identity` and the `agent` of the caller, together, in the request
-  of the civilization protocol that asks the agent something, which this
-  part does not define.
+- **`scope`.** The `scope` of a caller whose `kind` is `client` or
+  `tool` is a string the civilization made for the one frontend request
+  or API request that the caller sent: a random version 4 UUID, in
+  lowercase, with hyphens. Two requests of one account, or of one
+  tool, state two scopes and are two callers. An agent has no
+  `scope`, and exactly one session with each tool.
+- **`identity`.** The `identity` of a caller whose `kind` is
+  `client` is the identity the civilization established for the account
+  at the handshake.
 - **The server is entitled to rely on it.** The server may decide
   what a caller sees and may do by the value. Every member of the
-  value is the civilization's own statement, except the four members of the
-  `agent` of a `client`, which are the account's statement and are
-  carried as such.
+  value is the civilization's own statement.
   The server relies on nothing a caller states of itself anywhere
   else.
 
@@ -325,12 +304,6 @@ A tool as a caller is defined by `diverge-sdk-rs/src/shared/mcp/attestation/tool
 
 ```rust
 {{ attested_tool }}
-```
-
-The agent a connection is for is defined by `diverge-sdk-rs/src/shared/mcp/attestation/account_agent.rs`:
-
-```rust
-{{ account_agent }}
 ```
 
 The fold of a name is defined by `diverge-sdk-rs/src/shared/mcp/prefix.rs`:

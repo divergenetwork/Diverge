@@ -42,14 +42,13 @@ the following holds a tool container.
 1. An agent that has it is being started, has a message on its way,
    or is active.
 2. An exchange is in flight into it.
-3. A party has a hold on it. A party asks for a hold over a
-   connection that the party has open to its MCP server through the
-   civilization, as [A connection and a hold](#a-connection-and-a-hold)
-   states.
-4. A file operation, a command, a terminal, a frontend request or an
+3. A file operation, a command, a terminal, a frontend request or an
    API request is in progress on it.
-5. Its own program has a scope open on its connection to the
+4. Its own program has a scope open on its connection to the
    [civilization](../../05_Proxy/02_Civilization/).
+
+Nothing else holds a container of a `lazy` image. A container of an
+`eager` image is held, besides, as [`eager`](#eager) states.
 
 - **Deployed with its agent.** Every tool an agent has is deployed
   when that agent's container starts, and is then held and stopped as
@@ -63,73 +62,17 @@ the following holds a tool container.
   [Dependencies](../../04_Program/02_Dependencies/#what-a-registration-does)
   states. No container of a tool image runs for a tool that does not
   exist.
-
-### A connection and a hold
-
-A **connection**, in this section, is a connection that a party has
-open to the MCP server of a tool through the civilization. A **hold** is
-what a party asks the civilization for over a connection in order that a
-container of the tool is kept running.
-
-- **A connection holds no container of a `lazy` image.** A party
-  holds no container of a `lazy` image by having a connection open. A
-  container of a `lazy` image is stopped once the caller's idle time
-  has passed with nothing holding it, whether or not a connection is
-  open. A connection that is open when the container is stopped stays
-  open.
-- **The opening of a connection starts a container.** Where no
-  container of the tool runs when a party opens a connection, a
-  container is started for the opening. The opening holds no
-  container.
-- **An exchange starts a container.** Where no container of the tool
-  runs when a party sends an exchange on a connection, a container is
-  started for the exchange. The exchange holds that container until
-  it is answered, as item 2 states.
-- **A hold starts a container.** Where no container of the tool runs
-  when a party asks for a hold, a container is started for the hold.
-- **The answer to a hold.** The civilization answers a hold once a
-  container of the tool runs, and the answer states that the
-  container is held. Where no container can be started, the civilization
-  answers the hold with an error, and the hold holds no container.
-- **What a hold holds.** A hold holds the container from the answer
-  to the hold until the hold ends.
-- **The end of a hold.** A hold ends when the party that asked for it
-  cancels it, when the connection it was asked over ends, or when the
-  container it holds ends. No container is started for a hold that
-  has ended. A party that requires a container to be held after a
-  hold has ended asks for another hold.
-- **The agent of another civilization.** A civilization whose agent's record
-  lists a tool that another civilization runs keeps a connection open to
-  that tool, for that agent, for as long as the record lists the
-  tool, whether or not the agent runs. The civilization opens the
-  connection again where the connection has ended. The civilization asks
-  for a hold over that connection while the agent is being started,
-  has a message on its way, or is active, and cancels the hold when
-  none of the three is so. A tool container is held for an agent of
-  another civilization as item 1 states that it is held for an agent of its
-  own civilization. Where a hold ends because the container it holds ended,
-  the civilization asks for another hold at once while one of the three is
-  so, and a container is started for that hold. Where a hold is
-  answered with an error, the civilization asks for another hold after a
-  pause while one of the three is so.
-- **The mode is not stated on a connection.** No answer on a
-  connection states the `mode` of the tool. A party asks for a hold
-  in the same way whatever the `mode`.
-- **Notifications hold nothing.** A party that listens for the
-  notifications of the MCP server holds no container by listening,
-  whether the party is an agent that has the tool or a party that
-  listens over a connection. No container is started for a party
-  that listens over a connection. The stream of notifications that
-  such a party listens to ends when the container ends.
+- **Notifications hold nothing.** An agent that listens for the
+  notifications of the MCP server holds no container by listening.
+  The stream of notifications that the agent listens to ends when the
+  container ends.
 - **A session holds nothing.** A session that the proxy has open to
   the MCP server holds no container.
 
 ### `lazy`
 
 - **Started on first use.** A container of a `lazy` image is started
-  for the first thing that holds it. A container is started, besides,
-  for the opening of a connection where no container runs, and the
-  opening holds no container.
+  for the first thing that holds it.
 - **Stopped when idle.** It is stopped once the caller's idle time
   has passed with nothing holding it.
 - **Started again.** It is started again for the next thing that
@@ -148,23 +91,10 @@ container of the tool is kept running.
 - **Held by the agents that have it as well.** A container of an
   `eager` image is held, besides, for as long as any agent has the
   tool, whether or not that agent runs.
-- **Held by the connections open to it as well.** A container of an
-  `eager` image is held, besides, for as long as any party has a
-  connection open to its MCP server through the civilization, whether or
-  not that party has asked for a hold.
 - **Started without a use.** It is started when an agent first comes
   to have the tool, and started when the caller itself starts while
   an agent has the tool. It is started again whenever its container
-  ends while an agent has the tool or a party has a connection open
-  to its MCP server through the civilization.
-- **With no agent that has it.** While no agent has the tool and a
-  connection to its MCP server keeps it in existence, that connection
-  holds its container as an agent that has the tool holds it.
-- **A hold adds nothing.** A hold that a party asks for over a
-  connection to the MCP server of a tool of an `eager` image is
-  answered and is ended as
-  [A connection and a hold](#a-connection-and-a-hold) states. The
-  hold holds no container that the connection does not hold.
+  ends while an agent has the tool.
 - **No loop's end is its end.** It serves no one agent's loop, and
   the end of a loop does not stop it.
 
@@ -173,11 +103,10 @@ container of the tool is kept running.
 - **Being stopped.** A program of either mode may be stopped whenever
   nothing holds its container. The program is given no request that
   announces it.
-- **Being stopped under an open connection.** A program of a `lazy`
-  image may be stopped while a party has a connection open to its MCP
-  server through the civilization. An exchange that the party sends on that
-  connection after the container was stopped reaches another
-  container, on a session the proxy of that container opens, as
+- **Being stopped between exchanges.** A program of a `lazy` image
+  may be stopped between two exchanges of one agent. The later
+  exchange reaches another container, on a session the proxy of that
+  container opens, as
   [MCP Server](../01_MCP%20Server/#the-sessions) states.
 - **Being started again.** A program whose container was stopped is
   started again as another container. It answers a

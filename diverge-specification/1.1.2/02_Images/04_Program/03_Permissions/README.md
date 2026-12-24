@@ -90,7 +90,7 @@ permission, in exactly one of the following shapes.
 |------|---------|------------------|---------|-----------------|
 | `agents` | `create` | `get`, `delete`, `edit`, `message`, `logs`, `list`, `download`, `upload`, `transfer`, `filetree`, `exec`, `connect`, `request`, `usage` | yes | `agents` |
 | `agents_templates` | `create` | `get`, `arguments`, `delete`, `list` | yes | `ids` |
-| `tools` | none | `get`, `list`, `arguments`, `download`, `upload`, `transfer`, `filetree`, `exec`, `frontend`, `api`, `connect`, `logs`, `request`, `usage` | yes | `tools` |
+| `tools` | none | `get`, `list`, `arguments`, `download`, `upload`, `transfer`, `filetree`, `exec`, `frontend`, `api`, `logs`, `request`, `usage` | yes | `tools` |
 | `tools_templates` | `create` | `get`, `arguments`, `delete`, `list` | yes | `ids` |
 | `providers` | `add` | `get`, `list`, `read`, `edit`, `delete`, `enable`, `disable` | yes | `identities` |
 | `civilizations` | `add` | `get`, `list`, `edit`, `delete`, `relay` | yes | `ids` |
@@ -164,9 +164,7 @@ two.
 
 - **A listed owner names no agent by name.** The `agent` of a listed
   `owner` has exactly the members `template` and `index`. An object
-  that has the member `name` besides does not decode. A tool that
-  another civilization runs is not listed: no form of a listed `owner`
-  names another civilization.
+  that has the member `name` besides does not decode.
 - **A list is the arguments', never the image's.** A record is one
   civilization's: an id, an index or a name that means nothing on another.
   An image that is run by more than one caller therefore declares no
@@ -189,7 +187,7 @@ grant.
 | `attached` | `agents` | held by a tool's program: every agent that has the tool. Held by an agent's program: nothing. |
 | `attached` | `tools` | held by an agent's program: every tool that the agent has. Held by a tool's program: nothing. |
 | `attached` | `agents_templates` | held by a tool's program: the template of every agent that has the tool. Held by an agent's program: nothing. |
-| `attached` | `tools_templates` | held by an agent's program: the template of every tool that the agent has and that the caller itself runs. Held by a tool's program: nothing. |
+| `attached` | `tools_templates` | held by an agent's program: the template of every tool that the agent has. Held by a tool's program: nothing. |
 | `self` | `agents` | held by an agent's program: that agent. Held by a tool's program: nothing. |
 | `self` | `tools` | held by a tool's program: that tool. Held by an agent's program: nothing. |
 | `never_active` | `agents` | every agent for which no container has ever been started. |
@@ -201,11 +199,7 @@ grant.
   the two. For a tool whose image states the `scope` `instance`, that
   is the one agent that owns the tool.
 - **The tools an agent has.** Every tool the agent declares and every
-  tool its record lists. A tool that another civilization runs and that the
-  agent's record lists is among them.
-- **Another civilization's tool has no template with the caller.** Over
-  `tools_templates`, `attached` reaches the template of no tool that
-  another civilization runs.
+  tool its record lists.
 - **`attached` never includes the holder.** A container is not
   attached to itself. A program that is to reach what is attached to
   it and itself declares one grant for each.
@@ -245,13 +239,6 @@ states who may change which tools the record of an agent lists.
   reaches what `attached` over `tools_templates` reaches. `attached`
   as the `agents` reaches what `attached` over `agents` reaches.
   `self` as the `agents` reaches what `self` over `agents` reaches.
-- **Another civilization's tool.** A tool that another civilization runs has no
-  template with the caller. An attaching grant reaches it where its
-  `within` is the string `any`, or is an object of the one member
-  `ids` whose array holds the id of the tool's template. A reach by
-  tags and the word `attached` reach no such tool. Listing such a
-  tool takes, besides, the action `relay` of the kind `civilizations` over
-  the caller's record of that civilization.
 
 ## An example
 
