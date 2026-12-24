@@ -626,7 +626,7 @@ impl ScopeHandle {
     }
 
     /// Whether the client took every response sent on the scope: `true`
-    /// once the scope's response stream has room again — the last
+    /// once the scope's response stream has all its room again — every
     /// response taken off the client's queue — and `false` once the
     /// scope is over. See [`Window::ready`]. What a scope that answers
     /// only once its response is received waits on.
@@ -887,10 +887,12 @@ mod tests {
         let scope = Arc::new(scope);
         tokio::spawn(async move { while session.next().await.is_some() {} });
         let credit = || frame(ClientFrame::Credit { scope: 1, channel: 0, kind: Kind::Requests as u8 });
-        // The scope's one room spent, by a request the client has not
-        // taken yet.
-        scope.send_channel_request(b"zero").await;
-        assert!(sent.recv().await.is_some(), "the first channel request");
+        // The scope's room spent, by requests the client has not taken
+        // yet.
+        for _ in 0..crate::AHEAD {
+            scope.send_channel_request(b"zero").await;
+            assert!(sent.recv().await.is_some(), "a channel request with room");
+        }
         // The next waits for room.
         let first = tokio::spawn({
             let scope = Arc::clone(&scope);

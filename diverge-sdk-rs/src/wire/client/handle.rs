@@ -193,12 +193,13 @@ impl Handle {
     /// callers racing here would otherwise be two callers with the same
     /// scope.
     ///
-    /// # One frame ahead
+    /// # [`AHEAD`](crate::AHEAD) frames ahead
     ///
-    /// The two receivers it comes back with hold one frame ahead of
-    /// their reader, and the server sends the next only into the room
-    /// taking the last one made (see [`credit`](crate::wire::credit)). A
-    /// caller that stops reading stalls that stream and nothing else.
+    /// The two receivers it comes back with hold at most
+    /// [`AHEAD`](crate::AHEAD) frames ahead of their reader, and the
+    /// server sends another only into the room taking one made (see
+    /// [`credit`](crate::wire::credit)). A caller that stops reading
+    /// stalls that stream and nothing else.
     ///
     /// # Letting go
     ///
@@ -1073,10 +1074,12 @@ mod tests {
         tokio::spawn(router.run());
         let scope = handle.send_request(b"open").await.expect("a scope").scope;
         assert!(sent.recv().await.is_some(), "the scope's request");
-        // The scope's one room spent, by a request the server has not
-        // taken yet.
-        handle.send_channel_request(scope, b"zero").await.expect("the first channel request");
-        assert!(sent.recv().await.is_some(), "the first channel request");
+        // The scope's room spent, by requests the server has not taken
+        // yet.
+        for _ in 0..crate::AHEAD {
+            handle.send_channel_request(scope, b"zero").await.expect("a channel request with room");
+            assert!(sent.recv().await.is_some(), "a channel request with room");
+        }
         // The next waits for room.
         let first = tokio::spawn({
             let handle = handle.clone();

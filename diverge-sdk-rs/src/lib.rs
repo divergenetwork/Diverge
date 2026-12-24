@@ -89,4 +89,11 @@ pub mod wire;
 /// larger than this leaves as adjacent frames, and every receiver is
 /// chunk-naive — same content, next frame, append — and never
 /// measures. One number, at the root, so no two paths can disagree.
-pub const CHUNK_SIZE: usize = 2 * 1024 * 1024;
+pub const CHUNK_SIZE: usize = 64 * 1024;
+
+/// How many frames a sender may have on one stream that its reader's
+/// consumer has not yet taken: the room every stream opens with — see
+/// [`credit`](crate::wire::credit). With [`CHUNK_SIZE`] it bounds what
+/// one stream may have in flight, `AHEAD × CHUNK_SIZE`, which is what
+/// its throughput is per round trip.
+pub const AHEAD: u32 = 64;

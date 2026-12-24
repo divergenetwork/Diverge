@@ -44,15 +44,16 @@
 //! either: what makes one is the writer's business, what routes by
 //! one is the reader's, and what to do with one is a caller's.
 //!
-//! # Every queue here is one frame ahead
+//! # Every queue here is [`AHEAD`](crate::AHEAD) frames ahead
 //!
 //! Each stream is paced by its reader (see [`credit`](crate::wire::credit)):
-//! the far end sends a frame only into room this end's reader gave it
-//! by taking the last. So a [`router`] filing a frame never waits on a
-//! consumer — the room was there before the frame was sent — and one
-//! scope that has stopped reading stalls its own sender, on the far
-//! side, and nothing else. What any stream holds here is one frame and
-//! its finish.
+//! the far end sends a frame only into room this end's reader gave it,
+//! [`AHEAD`](crate::AHEAD) frames when the stream opened and one more
+//! for each it has taken since. So a [`router`] filing a frame never
+//! waits on a consumer — the room was there before the frame was sent
+//! — and one scope that has stopped reading stalls its own sender, on
+//! the far side, and nothing else. What any stream holds here is at
+//! most [`AHEAD`](crate::AHEAD) frames and its finish.
 //!
 //! The obligation on a caller is the same as ever: read what you
 //! asked for, or drop it.

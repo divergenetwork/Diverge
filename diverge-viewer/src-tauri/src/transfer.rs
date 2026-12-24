@@ -5,8 +5,8 @@
 //! ([`TauriProxy::link`]), each request along the `relay` the page
 //! gives — the route to the civilization the entity is on, absent for our
 //! own: the bytes go between the disk and the wire
-//! in pieces of at most [`CHUNK_SIZE`](diverge_sdk::CHUNK_SIZE), one
-//! frame ahead of whichever side is slower (see
+//! in pieces of at most [`CHUNK_SIZE`](diverge_sdk::CHUNK_SIZE), at most
+//! [`AHEAD`](diverge_sdk::AHEAD) frames ahead of whichever side is slower (see
 //! [`credit`](diverge_sdk::wire::credit)), and never cross into the
 //! page or sit whole in memory.
 

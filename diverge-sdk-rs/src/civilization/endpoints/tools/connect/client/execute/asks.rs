@@ -32,11 +32,12 @@ pub enum Ask {
 /// opened them: what [`execute_attended`](super::execute_attended)
 /// hands back beside the tool. The rules:
 ///
-/// 1. **One at a time.** The civilization may have one ask on its way and no
-///    more: it sends the next only once this end has taken the last.
-///    So an ask is taken as soon as it is there, and answered on a
-///    task of the taker's own; an ask held untaken holds back every
-///    ask behind it, a cancel among them.
+/// 1. **[`AHEAD`](crate::AHEAD) at a time.** The civilization may have at
+///    most [`AHEAD`](crate::AHEAD) asks on their way that this end has
+///    not taken: it sends another only once this end has taken one. So
+///    an ask is taken as soon as it is there, and answered on a task of
+///    the taker's own; asks held untaken hold back every ask behind
+///    them, a cancel among them.
 /// 2. **An ask that does not read** is one this end cannot serve: its
 ///    channel is finished with nothing before it, here, and it is not
 ///    handed on.
