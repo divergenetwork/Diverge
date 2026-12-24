@@ -2,7 +2,7 @@
 name = "diverge-cli"
 version = "1.1.1"
 edition = "2024"
-authors = ["Diverge <admin@diverge.network>"]
+authors = ["Objective Artificial Intelligence, Inc."]
 description = "The Diverge CLI — the civilization's client as a program: its civilizations and accounts from one `cli.yaml`, every request of the civilization's wire from the command line"
 license = "MIT"
 repository = "https://github.com/divergenetwork/Diverge"

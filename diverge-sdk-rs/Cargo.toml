@@ -2,7 +2,7 @@
 name = "diverge-sdk"
 version = "1.1.1"
 edition = "2024"
-authors = ["Diverge <admin@diverge.network>"]
+authors = ["Objective Artificial Intelligence, Inc."]
 description = "The Diverge SDK: the wire, the provider protocol, the civilization protocol, and the container proxy inside and out — the normative artifact of the provider specification"
 license = "MIT"
 repository = "https://github.com/divergenetwork/Diverge"

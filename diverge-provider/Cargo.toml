@@ -2,7 +2,7 @@
 name = "diverge-provider"
 version = "1.1.1"
 edition = "2024"
-authors = ["Diverge <admin@diverge.network>"]
+authors = ["Objective Artificial Intelligence, Inc."]
 description = "The reference provider of the Diverge provider protocol — the server half for any provider, and one provider built on it"
 license = "MIT"
 repository = "https://github.com/divergenetwork/Diverge"
