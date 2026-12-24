@@ -748,7 +748,7 @@ An agent's or a tool's sheet has it, after **logs** and before
 - The app's own Rust moves the bytes between your disk and the civilization,
   over the page's connection. They never pass through the page.
 - **Memory stays flat, however large the file.** Files move in pieces
-  of at most 2 MiB, and every hop holds at most one piece ahead (the
+  of at most 64 KiB, and every hop holds at most 64 pieces ahead (the
   wire's flow control).
 - Stopping a transfer tells the civilization at once.
 

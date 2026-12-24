@@ -39,7 +39,7 @@ Diverge Viewer: the one Tauri desktop app, empty up-front. It was `diverge-world
   and modified, directories first, sortable headers, changed rows glowing. Right-clicking a row opens a menu that downloads it — a file, or a folder whole — where the
   system's dialog says; files dragged onto the tree upload into the directory they are aimed at (its rows glow, a line
   says where), a volume re-read after. The app's Rust moves the bytes (`src-tauri/src/transfer.rs`), disk to wire in
-  2 MiB pieces one frame ahead, never through the page; the strip at the window's corner (`sheet/strip.ts`) shows
+  64 KiB pieces at most 64 frames ahead, never through the page; the strip at the window's corner (`sheet/strip.ts`) shows
   each transfer and stops it. A third tab, `console` (`sheet/console.ts`), is one interactive shell in an agent's
   or tool's container (`<family> terminal`), drawn by xterm (`@xterm/xterm`, `@xterm/addon-fit`):
   keys go to its stdin one write in flight, the rest held and sent as one; the pane's size, settled, is its size;

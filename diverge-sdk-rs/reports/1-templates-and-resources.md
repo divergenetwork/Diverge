@@ -49,7 +49,7 @@ volume stands behind them.
   `Directory { files }` (a manifest). The civilization asks for each file's
   bytes on a server channel, `Content { path: Option<String> }`; the
   client answers on the provider protocol's `volumes::write` client
-  channel response shape, in chunks of at most 2 MiB. Answers
+  channel response shape, in chunks of at most 64 KiB. Answers
   `Uploaded(id)`, `Exists(id)`, `Error`.
 - `resources::list`: streams each resource's id and kind.
 - `resources::delete`: `{ id }`; refused while any agent mounts it.
