@@ -2,7 +2,7 @@
 
 use diverge_sdk::civilization::lifecycle::Cause;
 use diverge_sdk::civilization::endpoints::agents::create::client::request;
-use diverge_sdk::civilization::endpoints::agents::create::server::response::Frame;
+use diverge_sdk::civilization::endpoints::agents::create::server::response::{Created, Frame};
 use std::sync::Arc;
 
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
@@ -26,7 +26,8 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 
 /// `Forbidden` without the `create` grant; the error for a template or a provider that
 /// is not there; `InUse` for a name another agent has; else the agent
-/// made, its index the next for its template,
+/// made, answered with its name, its template and its index, the index
+/// the next for its template,
 /// nothing running: the container is work made from the record on
 /// its first use — but that an eager agent is kept from now on, its
 /// container started at once, see
@@ -112,8 +113,8 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
         fuse_directory_mounts: inner.fuse_directory_mounts,
         creator: standing.creator.clone(),
     };
-    let id = match agents::create(&mut tx, &new).await? {
-        agents::Created::Created(id, _) => id,
+    let (id, index) = match agents::create(&mut tx, &new).await? {
+        agents::Created::Created(id, index) => (id, index),
         agents::Created::Exists => return Ok(Frame::InUse),
     };
     tx.commit().await?;
@@ -121,5 +122,5 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
     civilization.live.changed(Kind::Volumes);
     // An eager agent is kept from its making: its supervisor starts it.
     containers::eager::keep_agent(civilization, id, Cause::Create).await;
-    Ok(Frame::Created)
+    Ok(Frame::Created(Created { name: new.name, template: new.template, index }))
 }
