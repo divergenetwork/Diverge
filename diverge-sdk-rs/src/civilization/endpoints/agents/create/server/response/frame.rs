@@ -7,15 +7,18 @@ use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 use crate::shared::error::Error;
 
-/// A create's answer: the agent exists under the name, the name is in
-/// use, or a failure.
+use super::Created;
+
+/// A create's answer: the agent exists, and what names it; the name is
+/// in use; or a failure.
 ///
 /// A create is one question and one reply, so there is exactly one of
 /// these per scope, before the finish that ends it. A payload leads
 /// with one byte saying which — `0` for [`Created`](Self::Created), `1`
 /// for [`InUse`](Self::InUse), `2` for [`Forbidden`](Self::Forbidden),
-/// `3` for [`Error`](Self::Error) — and only the error carries
-/// anything after it.
+/// `3` for [`Error`](Self::Error). The rest is that variant's own JSON:
+/// the agent's [`Created`] for the first, the error for the last,
+/// and nothing for the two between.
 ///
 /// # Answers, and one failure
 ///
@@ -41,15 +44,16 @@ use crate::shared::error::Error;
 ///
 /// For a client that prints what the civilization answered: the variant,
 /// snake case, over its payload — `{"found":…}`, `{"error":…}` — and
-/// a bare variant the string alone — `"not_found"`. The wire is the
+/// a bare variant the string alone — `"in_use"`. The wire is the
 /// tag byte and the payload, never this.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[derive(schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Frame {
-    /// The agent exists, under the name if one was given, and is
-    /// reached by its template and index from now on. Tag `0`.
-    Created,
+    /// The agent exists: its template, its index, and its name if the
+    /// request gave one. The template and the index reach it from now
+    /// on. Tag `0`.
+    Created(Created),
     /// The name is an agent's of the caller's already; nothing was
     /// created. Tag `1`.
     InUse,
@@ -76,7 +80,8 @@ const FORBIDDEN: u8 = 2;
 /// Tag for [`Frame::Error`].
 const ERROR: u8 = 3;
 
-/// A tag, and — for the error alone — that variant's own JSON.
+/// A tag, and that variant's own JSON: the agent, the error, or
+/// nothing.
 impl Encode for Frame {
     /// The ordinary JSON failure. The bare answers cannot fail.
     type Error = serde_json::Error;
@@ -85,9 +90,9 @@ impl Encode for Frame {
     // called `Error`, so the associated type is ambiguous by that name.
     fn encode(&self, out: &mut Writer<'_>) -> Result<(), serde_json::Error> {
         match self {
-            Frame::Created => {
+            Frame::Created(created) => {
                 out.extend_from_slice(&[CREATED]);
-                Ok(())
+                serde_json::to_writer(out, created)
             }
             Frame::InUse => {
                 out.extend_from_slice(&[IN_USE]);
@@ -106,14 +111,14 @@ impl Encode for Frame {
 }
 
 impl Decode<'_> for Frame {
-    /// Three ways to fail, and only one of them is JSON.
+    /// Four ways to fail, and two of them are JSON.
     type Error = FrameError;
 
     // Spelled out for the same reason as `encode` above.
     fn decode(bytes: &[u8]) -> Result<Self, FrameError> {
         let (tag, rest) = bytes.split_first().ok_or(FrameError::Empty)?;
         match *tag {
-            CREATED => Ok(Frame::Created),
+            CREATED => serde_json::from_slice(rest).map(Frame::Created).map_err(FrameError::Created),
             IN_USE => Ok(Frame::InUse),
             FORBIDDEN => Ok(Frame::Forbidden),
             ERROR => Error::decode(rest).map(Frame::Error).map_err(FrameError::Error),
@@ -129,6 +134,8 @@ pub enum FrameError {
     Empty,
     /// A tag that is none of this frame's four.
     UnknownTag(u8),
+    /// The agent made did not parse.
+    Created(serde_json::Error),
     /// The error did not parse.
     Error(serde_json::Error),
 }
@@ -138,6 +145,7 @@ impl fmt::Display for FrameError {
         match self {
             FrameError::Empty => f.write_str("agents create response frame is empty"),
             FrameError::UnknownTag(tag) => write!(f, "unknown agents create response frame tag {tag}"),
+            FrameError::Created(error) => write!(f, "agents create agent did not parse: {error}"),
             FrameError::Error(error) => write!(f, "agents create error did not parse: {error}"),
         }
     }
@@ -146,7 +154,7 @@ impl fmt::Display for FrameError {
 impl std::error::Error for FrameError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            FrameError::Error(error) => Some(error),
+            FrameError::Created(error) | FrameError::Error(error) => Some(error),
             FrameError::Empty | FrameError::UnknownTag(_) => None,
         }
     }
