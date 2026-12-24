@@ -250,7 +250,7 @@ diverge run --timeout 120 agents list --watch '{"names":["echo"]}' \
 ## 4. `diverge run info`
 
 ```bash
-diverge run info                              # {"info":{"version":"1.1.0"}}
+diverge run info                              # {"info":{"version":"1.1.1"}}
 diverge run --civilization b info
 diverge run info '{"relay":["<civilization id>"]}'  # the remote's version: also tests the relay
 ```
