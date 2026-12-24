@@ -7,8 +7,8 @@ files:
 ---
 
 ```text
-[0][filetree frame …]    the snapshot, or one change
-[1][error JSON …]        the tree cannot be watched
+[0][filetree frame, postcard …]    the snapshot, or one change
+[1][error JSON …]                  the tree cannot be watched
 ```
 
 - **The sequence.** Zero or more responses whose first byte is `0` —

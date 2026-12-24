@@ -74,6 +74,9 @@ else.
 
 **Remark.** The rules bound what any party holds for any stream to 64
 unread frames and one finish, whatever the speed of either party,
-beside the frame the reader is acting on: a frame is at most one
-message, and no sender has more than 64 frames on a stream that its
-reader has not taken.
+beside the frame the reader is acting on: no sender has more than 64
+frames on a stream that its reader has not taken. A frame carries at
+most 65536 bytes of data, as [Frames](../) states, so a stream holds
+at most 4194304 bytes of data in unread frames, except where its
+frames carry the whole values to which that limit does not apply in
+this revision.
