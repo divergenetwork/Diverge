@@ -6,8 +6,6 @@ use std::str::FromStr;
 use crate::shared::Identity;
 
 use super::{Agent, LinkError, PREFIX, Tab, Target, part};
-use crate::civilization::endpoints::civilizations::CivilizationId;
-use crate::civilization::reference;
 
 /// One tab of one thing: see [`link`](super) for the rules. Its
 /// `Display` writes the one spelling a link has, and its `FromStr`
@@ -47,13 +45,6 @@ impl fmt::Display for Link {
                     f.write_str("/")?;
                     part::write(f, &agent.template)?;
                     write!(f, "/{}", agent.index)?;
-                }
-            }
-            Target::RemoteTool { template, remote } => {
-                part::write(f, template)?;
-                write!(f, "/{}", remote.civilization)?;
-                for hop in &remote.route {
-                    write!(f, ".{hop}")?;
                 }
             }
         }
@@ -109,19 +100,6 @@ impl FromStr for Link {
                     agent,
                 };
                 ("tools", target)
-            }
-            "remote-tools" => {
-                let [template, way] = named else {
-                    return Err(LinkError::Parts("remote-tools"));
-                };
-                let mut hops = way.split('.').map(|hop| hop.parse::<CivilizationId>().map_err(|_| LinkError::Civilization(way.to_string())));
-                let civilization = hops.next().ok_or_else(|| LinkError::Civilization(way.to_string()))??;
-                let route = hops.collect::<Result<Vec<_>, _>>()?;
-                let target = Target::RemoteTool {
-                    template: part::read(template)?,
-                    remote: reference::Remote { civilization, route },
-                };
-                ("remote-tools", target)
             }
             other => return Err(LinkError::Family(other.to_string())),
         };

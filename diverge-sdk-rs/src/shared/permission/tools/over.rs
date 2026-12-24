@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 /// own, by the tools list filter.
 /// Snake case on the wire: `"get"`, `"list"`, `"arguments"`,
 /// `"download"`, `"upload"`, `"transfer"`, `"filetree"`, `"exec"`,
-/// `"frontend"`, `"api"`, `"connect"`, `"logs"`, `"request"`,
+/// `"frontend"`, `"api"`, `"logs"`, `"request"`,
 /// `"usage"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
@@ -54,10 +54,6 @@ pub enum Over {
     /// Send HTTP requests to the API its program serves, as
     /// [`tools::api`](crate::civilization::endpoints::tools::api) does.
     Api,
-    /// Be served one over MCP, as
-    /// [`tools::connect`](crate::civilization::endpoints::tools::connect)
-    /// does.
-    Connect,
     /// Read one's log, running or not, as
     /// [`logs`](crate::civilization::endpoints::logs)
     /// does.

@@ -23,8 +23,7 @@ pub struct Key {
 /// nobody in particular. Externally tagged on the wire, snake case:
 /// `{"agent":{"template":…,"index":…}}`, or the string `"template"`. An
 /// agent is named by its template and index and never by its name,
-/// which may be given again. A tool another civilization runs has no form
-/// here: no list names one.
+/// which may be given again.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[schemars(rename = "ToolKeyOwner")]

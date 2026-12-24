@@ -3,9 +3,10 @@
 use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 use serde::{Deserialize, Serialize};
+use crate::civilization::reference;
 use crate::shared::relay::Relay;
 
-use super::{Account, Message, Recipient};
+use super::Message;
 
 /// Ask the civilization to ask an agent something.
 ///
@@ -19,19 +20,9 @@ use super::{Account, Message, Recipient};
 pub struct Frame {
     /// The agent: one of this civilization's, by its name, as its create
     /// gave it, or by its template and its index, which name it once
-    /// and for all. With `account`, an agent that account holds here,
-    /// by its four members, as the caller attestation names it. See
-    /// [`Recipient`].
-    pub agent: Recipient,
-    /// The account whose agent `agent` is: another civilization's agent,
-    /// which that civilization holds a connect to the asking tool for, named
-    /// as the caller attestation names that client — its identity:
-    /// see [`Account`].
-    /// Only a tool's own container names one — see
-    /// [an agent of another civilization's](crate::civilization::endpoints::agents::message#an-agent-of-another-civilizations).
-    /// Absent, the agent is this civilization's.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub account: Option<Account>,
+    /// and for all.
+    pub agent: reference::Agent,
+
     /// What is asked: its `type`, and that kind's members.
     #[serde(flatten)]
     pub message: Message,

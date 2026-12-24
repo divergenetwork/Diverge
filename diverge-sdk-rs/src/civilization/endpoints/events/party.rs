@@ -13,17 +13,12 @@ use crate::civilization::key;
 /// `{"kind":"account","issuer":…,"subject":…}`,
 /// `{"kind":"agent","template":…,"index":…}`,
 /// `{"kind":"tool","template":…,"owner":…}`.
-///
-/// Another civilization's tool, which an agent here lists, is a party as
-/// any tool is: its owner the civilization it is on.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Party {
     /// An account, or an administrator, over an endpoint: its
     /// identity, see [`accounts`](crate::civilization::endpoints::accounts).
-    /// A receiver where a tool of this civilization's asked an agent of
-    /// the account's over a connect the account holds to it.
     Account {
         /// The identity's issuer.
         issuer: String,

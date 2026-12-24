@@ -1,8 +1,8 @@
 //! A tool's log: every exchange the civilization routed into the tool, kept.
 //!
-//! The civilization routes every MCP call and resource read a tool is asked —
-//! by an agent's container, or by a client over a
-//! [`connect`](crate::civilization::endpoints::tools::connect) —
+//! The civilization routes every MCP call and resource read a tool is asked
+//! by an agent — from its container, or as it on an
+//! [`agents connect`](crate::civilization::endpoints::agents::connect) —
 //! and keeps each as it routes it: the ask, with who asked, then its
 //! answer, which names the ask by its index. It keeps the run's life
 //! as [`lifecycle`](crate::civilization::lifecycle) states it, in the same

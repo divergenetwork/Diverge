@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 /// its `within` says. Snake case on the wire: `"get"`, `"delete"`,
 /// `"edit"`, `"message"`, `"logs"`, `"list"`, `"download"`, `"upload"`,
 /// `"transfer"`, `"filetree"`, `"exec"`, `"connect"`,
-/// `"request"`, `"usage"`, `"delete_external"`.
+/// `"request"`, `"usage"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -70,9 +70,4 @@ pub enum Over {
     /// [`disk_usage`](crate::civilization::endpoints::agents::disk_usage)
     /// do. One action allows both.
     Usage,
-    /// Delete this civilization's record of one held on another civilization, as
-    /// [`delete_external`](crate::civilization::endpoints::agents::delete_external)
-    /// does. A record outlives the agent it is of, and is reached by
-    /// the agent's template alone once the agent is deleted.
-    DeleteExternal,
 }

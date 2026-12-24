@@ -17,8 +17,6 @@ pub enum LinkError {
     Part(String),
     /// An index is not a decimal number written one way: rule 5.
     Index(String),
-    /// A civilization's ID is not one.
-    Civilization(String),
     /// Its last part is no tab: rule 4.
     Tab(String),
     /// Its tab is one its kind has not: rule 4.
@@ -38,7 +36,6 @@ impl fmt::Display for LinkError {
             LinkError::Parts(family) => write!(f, "a link to `{family}` does not have these parts"),
             LinkError::Part(part) => write!(f, "`{part}` is not a part of a link as one is written"),
             LinkError::Index(index) => write!(f, "`{index}` is not an index"),
-            LinkError::Civilization(civilization) => write!(f, "`{civilization}` is not a civilization's ID"),
             LinkError::Tab(tab) => write!(f, "`{tab}` is no tab"),
             LinkError::NoSuchTab { family, tab } => write!(f, "nothing of `{family}` has a `{tab}` tab"),
         }

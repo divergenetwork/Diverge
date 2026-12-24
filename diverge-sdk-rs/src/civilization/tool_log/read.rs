@@ -9,7 +9,7 @@ use crate::shared::mcp::attestation;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Read {
-    /// Who asked: an agent's container, or a client over a connect.
+    /// Who asked: the agent the ask was made as.
     pub caller: attestation::Caller,
     /// The resource's URI.
     pub uri: String,

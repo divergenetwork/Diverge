@@ -13,8 +13,8 @@
 //! The rules:
 //!
 //! 1. One entry per scope request. The channels opened inside a scope —
-//!    a cancel, a disconnect, a connect's MCP exchanges, which the tool
-//!    log keeps — are not commands.
+//!    a cancel, a disconnect, an agents connect's MCP exchanges — are
+//!    not commands.
 //! 2. `request` is the request's body as sent, `relay` and all, with
 //!    every value a credential could be in replaced: the `arguments`
 //!    of the template an `agents/templates/create` or a

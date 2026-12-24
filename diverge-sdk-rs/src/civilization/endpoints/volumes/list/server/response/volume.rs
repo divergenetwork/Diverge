@@ -48,8 +48,7 @@ pub struct Volume {
     pub agents: Vec<key::Agent>,
     /// The tools that name it in their mounts, the same way — a tool
     /// names what its template names: see
-    /// [`key::Tool`]. A tool another civilization runs mounts nothing of
-    /// this civilization's, and is never among them. Absent when empty.
+    /// [`key::Tool`]. Absent when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tools: Vec<key::Tool>,
     /// The tags on it, as [`tag`](crate::civilization::endpoints::volumes::tag)

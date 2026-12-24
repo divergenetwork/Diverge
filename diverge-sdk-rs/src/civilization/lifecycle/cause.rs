@@ -26,18 +26,16 @@ use serde::{Deserialize, Serialize};
 pub enum Cause {
     /// A message for the agent, which starts a loop. An agent's alone.
     Message,
-    /// A connect scope: on an agent's and on a tool's, the
-    /// scope's opening; of a tool an agent is served, an exchange
-    /// run as the agent on an agent's connect scope that found the
-    /// tool down; and, on a tool's connect scope, an exchange or a
-    /// hold that found the tool down.
+    /// An agent's connect scope: on the agent's, the scope's opening;
+    /// of a tool the agent is served, an exchange run as the agent on
+    /// the scope that found the tool down.
     Connect,
     /// An agent's container started and its program declared the tool
     /// at its registration. A tool's alone.
     Registration,
     /// An agent the tool is served to was deployed: every tool an
     /// agent is served is deployed with it. A tool's the agent's
-    /// record lists, another civilization's among them; one the agent's
+    /// record lists; one the agent's
     /// program declared is a [`Registration`](Self::Registration),
     /// whether or not the record lists it too.
     AgentDeployed,

@@ -37,10 +37,4 @@ pub enum Reason {
     /// container could no longer read or write what it mounted, so
     /// the run was ended.
     MountLost,
-    /// Another civilization's tool only: the civilization that runs it ended the
-    /// connect it was reached by — the tool detached there from the
-    /// agent the connect was for, that agent deleted there or its
-    /// lease run out, or a civilization relaying the connect lost the way —
-    /// while the connection under it stayed.
-    ConnectEnded,
 }

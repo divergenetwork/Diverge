@@ -52,7 +52,7 @@ pub struct Filter {
     /// Having a tool of any one of these tool templates, by id: an
     /// agent whose LAST registration declared one of them, as its
     /// `dependencies` say, or whose record lists one, as its `tools`
-    /// say — another civilization's tool among them. Absent when empty, and
+    /// say. Absent when empty, and
     /// then whatever tools it has, or none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tool_templates: Vec<String>,

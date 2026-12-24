@@ -27,14 +27,14 @@ pub struct ToolFailure {
 pub enum ToolRefusal {
     /// The entry was to be taken, and the agent has a tool call or a
     /// resource read into that tool unanswered: its own program's, or
-    /// one made as it on a connect. The tool is the agent's still.
+    /// one made as it on an
+    /// [`agents connect`](crate::civilization::endpoints::agents::connect). The tool is the agent's still.
     Active,
     /// No grant the caller holds allows the change over this template
     /// and this agent together.
     Forbidden,
     /// The entry was to be added, and its key is no tool template the
-    /// civilization has; or, for another civilization's tool, the civilization named is
-    /// no record of this one's.
+    /// civilization has.
     NotFound,
     /// The change could not be made: a tool the civilization could not make
     /// or could not deploy, in the civilization's own words. Nothing of this

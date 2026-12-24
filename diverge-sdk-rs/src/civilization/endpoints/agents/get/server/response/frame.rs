@@ -7,7 +7,7 @@ use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 use crate::shared::error::Error;
 
-use crate::civilization::endpoints::agents::list::server::response::Item;
+use crate::civilization::endpoints::agents::list::server::response::Agent;
 
 /// A get's answer: the agent, no agent is the one named, or a failure.
 ///
@@ -17,7 +17,7 @@ use crate::civilization::endpoints::agents::list::server::response::Item;
 /// [`NotFound`](Self::NotFound), `2` for
 /// [`Forbidden`](Self::Forbidden), `3` for [`Error`](Self::Error) — and
 /// the rest is that variant's own JSON: one
-/// [`Agent`](crate::civilization::endpoints::agents::list::server::response::Item)
+/// [`Agent`](crate::civilization::endpoints::agents::list::server::response::Agent)
 /// for the first, as a list reports it; nothing for the second; the
 /// error for the third.
 ///
@@ -49,7 +49,7 @@ use crate::civilization::endpoints::agents::list::server::response::Item;
 #[serde(rename_all = "snake_case")]
 pub enum Frame {
     /// The agent, as the list reports it. Tag `0`.
-    Found(Item),
+    Found(Agent),
     /// No agent of the caller's is the one named. Tag `1`.
     NotFound,
     /// The account the request is served for holds no grant allowing

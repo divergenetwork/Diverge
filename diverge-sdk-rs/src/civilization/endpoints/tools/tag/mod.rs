@@ -7,8 +7,7 @@
 //! finishes. A tag the tool held already is held still, and is not
 //! a failure. A tag is a string of the caller's choosing, compared and
 //! not read, as a name is; what a tool holds is a set of them,
-//! which its list item reports. A tool another civilization runs carries no
-//! tags: naming one is `NotFound`.
+//! which its list item reports.
 //!
 //! Split by who SENDS, as everywhere else. A client asks — so the
 //! question is in [`client`] — and the civilization answers, so the answer

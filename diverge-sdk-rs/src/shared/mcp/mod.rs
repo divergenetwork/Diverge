@@ -46,11 +46,7 @@
 //! agent's program sends outward the civilization sets the caller — `kind`
 //! `agent`: the agent's image, template, index and name — on the
 //! params before it forwards the call, so a tool container that
-//! receives it knows which agent is calling; and on the four an
-//! outside client puts over a connect, the serving civilization sets the
-//! caller too — `kind` `client`: the identity it established at the
-//! handshake, and nothing the client said of itself — before the
-//! exchange reaches the tool. Everything else the tool's server is
+//! receives it knows which agent is calling. Everything else the tool's server is
 //! sent on a caller's session — its `server/discover` or its
 //! `initialize`, its `subscriptions/listen`, its notifications — the
 //! tool container's proxy stamps with the same caller. On what
@@ -60,9 +56,7 @@
 //! back, so a
 //! program that reads a merged list knows which tool serves each:
 //! `kind` `tool`, with the tool's image, its template and whose it
-//! is — those of a tool another civilization runs as the civilization that
-//! runs it told on the connect, this civilization's stamp replacing that
-//! civilization's, which is not trusted. And on every chunk an agent says,
+//! is. And on every chunk an agent says,
 //! which is not MCP but has the same `_meta` at its top level, the
 //! civilization sets the agent as it keeps the chunk, so a reader of the
 //! log knows which agent spoke. The civilization replaces a value set under

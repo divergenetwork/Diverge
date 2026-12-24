@@ -5,8 +5,7 @@
 //! as a list would report it, that no tool of the caller's is the one
 //! named, or that it failed, and the scope finishes. A template that
 //! is none, and an owner the template has no tool under, are each the
-//! `NotFound`. A tool an agent's record lists from another civilization is
-//! answered too, its owner that civilization.
+//! `NotFound`.
 //!
 //! Split by who SENDS, as everywhere else. A client asks — so the
 //! question is in [`client`] — and the civilization answers, so the answer

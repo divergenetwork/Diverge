@@ -5,7 +5,7 @@
 //! identity of the host's this civilization presents to it, and the address
 //! it is dialled at, and is known by the [`CivilizationId`] the two
 //! identities hash to: a relay's hops, and the civilization and route of
-//! another civilization's tool an agent lists, are records' IDs. There are
+//! a FUSE mount of a volume on another civilization, are records' IDs. There are
 //! no names. [`add`] makes one; [`get`] and [`list`] read them, a list
 //! kept open; [`edit`] changes one's description and its address;
 //! [`delete`] removes one nothing names; [`tag`] and [`untag`] change

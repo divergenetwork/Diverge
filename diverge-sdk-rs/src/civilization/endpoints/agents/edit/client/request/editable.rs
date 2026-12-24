@@ -74,10 +74,7 @@ pub struct Editable {
     #[serde(default)]
     pub fuse_directory_mounts: Vec<FuseMount>,
     /// The tools the agent's record lists, each keyed by the id of the
-    /// tool template it is made from, its value where it runs: `{}`
-    /// for a tool of this civilization, or another civilization. See [`Listing`].
-    /// One tool to a template: the same template is not listed here
-    /// and on another civilization at once, or on two.
+    /// tool template it is made from, its value `{}`. See [`Listing`].
     #[serde(default)]
     pub tools: BTreeMap<String, Listing>,
 }

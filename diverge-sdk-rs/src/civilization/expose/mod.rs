@@ -13,12 +13,11 @@
 //!
 //! 1. **An exposure lasts as long as its tool is there to expose**,
 //!    its container running or not: while an agent has the tool,
-//!    declared or listed, or a connect is open on it. The civilization holds
+//!    declared or listed. The civilization holds
 //!    it open for all of
 //!    that time, and asks for it again whenever it is not and may be:
 //!    at its own start, when a provider connects or goes, and when
-//!    the exposure ends by itself. Another civilization's tool exposes
-//!    nothing here.
+//!    the exposure ends by itself.
 //! 2. **The provider** is the one the entry names, and no other. Of
 //!    an entry that names none it is picked once: the tool's own,
 //!    where it has one that is connected and offers `expose`; else

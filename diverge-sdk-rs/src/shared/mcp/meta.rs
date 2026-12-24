@@ -5,11 +5,10 @@
 //! by [`attest`] on a `_meta` the civilization forwards or relays. A
 //! request carries the caller: an agent of this civilization's, with its
 //! image, whichever way the agent called; the identity this civilization
-//! authorized, and nothing more, when an account called over a connect,
-//! a frontend request or an API request; a tool of this civilization's,
-//! when its container did. An answer carries the tool, with its image and its
-//! template — a tool this civilization runs as the run request made it, a
-//! tool another civilization runs as that civilization told on the connect. An
+//! authorized, and nothing more, when an account called by a frontend
+//! request or an API request; a tool of this civilization's, when its
+//! container did. An answer carries the tool, with its image and its
+//! template, as the run request made it. An
 //! agent's chunks carry the agent, as the caller it is. The civilization's
 //! stamp replaces whatever arrived, either way: a stamp from outside
 //! is not trusted. Who sets it, and where, is stated in

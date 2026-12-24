@@ -24,10 +24,7 @@
 //!    out. A provider whose capabilities hold the count out and which
 //!    answers that it does not is an [`Error`](Frame::Error), never
 //!    `Unsupported`.
-//! 5. **Another civilization's tool has no container here.** A tool an
-//!    agent lists from another civilization runs there, and naming one is
-//!    [`NotFound`](Frame::NotFound).
-//! 6. **The `usage` action** of the thing's kind of grant allows both
+//! 5. **The `usage` action** of the thing's kind of grant allows both
 //!    questions.
 
 mod frame;

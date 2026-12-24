@@ -25,18 +25,16 @@
 //! 2. Two callers are one session when their [`key`]s are one: an
 //!    agent by its template and its index, a client by its issuer, its
 //!    subject and its scope, a tool by its template, its
-//!    owner and its scope — one connect scope, one
-//!    session. The image
+//!    owner and its scope — one scope, one session. The image
 //!    and the name are not the session's, so an agent renamed keeps its
 //!    session.
 //! 3. Only the exchanges toward a tool container carry a session. An
 //!    agent container's own asks, which reach the civilization and not a
 //!    tool, carry the bare request as before.
 //! 4. A session ends when its caller's side closes it
-//!    ([`close_session`]): when the one connect scope a client's or a
-//!    tool's session was minted for ends, and when the agent a session
-//!    belongs to is deleted — an agent's connect scope ending closes
-//!    nothing, since the session is the agent's and not the scope's.
+//!    ([`close_session`]): when the agent a session belongs to is
+//!    deleted. An agent's connect scope ending closes nothing, since
+//!    the session is the agent's and not the scope's.
 //!    The proxy holds the session no longer.
 
 use serde::Deserialize;
@@ -60,18 +58,11 @@ pub struct Sessioned<R> {
 pub fn key(caller: &Caller) -> String {
     match caller {
         Caller::Agent(agent) => format!("agent:{}:{}", agent.key.template, agent.key.index),
-        Caller::Client { identity, scope, .. } => format!("client:{}:{}:{}", identity.issuer, identity.subject, scope),
+        Caller::Client { identity, scope } => format!("client:{}:{}:{}", identity.issuer, identity.subject, scope),
         Caller::Public { scope } => format!("public:{scope}"),
         Caller::Tool { tool: Tool { template, owner, .. }, scope } => match owner {
             Owner::Agent(agent) => format!("tool:{template}:agent:{}:{}:{scope}", agent.template, agent.index),
             Owner::Template => format!("tool:{template}:template:{scope}"),
-            // Another civilization's tool calls no tool here, and is never a
-            // caller; its key is its own all the same.
-            Owner::Civilization(remote) => format!(
-                "tool:{template}:civilization:{}:{}:{scope}",
-                remote.civilization.0,
-                remote.route.iter().map(|hop| hop.0.to_string()).collect::<Vec<_>>().join("."),
-            ),
         },
     }
 }

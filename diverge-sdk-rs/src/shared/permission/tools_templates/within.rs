@@ -34,9 +34,7 @@ use crate::shared::permission::Tags;
 ///    [`tools::Within`](crate::shared::permission::tools::Within)
 ///    states: those whose templates its latest registration declared,
 ///    and those its record lists.
-/// 2. **This civilization's tools only.** A tool another civilization runs has no
-///    template here, and the word reaches none for it.
-/// 3. **Held by a tool's container**, it reaches nothing: agents have
+/// 2. **Held by a tool's container**, it reaches nothing: agents have
 ///    tools, and no tool has one.
 ///    The agent templates have the same word the other way: see
 ///    [`agents_templates::Within`](crate::shared::permission::agents_templates::Within).

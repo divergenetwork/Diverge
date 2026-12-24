@@ -127,7 +127,6 @@ x25519-dalek = { version = "=3.0.0", features = ["static_secrets"] }
 hkdf = { version = "=0.13.0" }
 aes-gcm = { version = "=0.11.1" }
 # Container ids, minted by the provider's server.
-uuid = { version = "1.29.3", default-features = false, features = ["v4"] }
 
 # `file_lock`: the one place this crate touches a disk, and the
 # system call it does it with. `flock` on Unix, `LockFileEx` on

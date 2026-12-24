@@ -131,9 +131,8 @@ pub fn role_name(registered: &Request, scope: Scope, role: &str) -> Result<Strin
                     index: agent.index,
                 }),
             }),
-            // Nobody's in particular has no compartment of its own, and
-            // another civilization's tool registers with that civilization.
-            Which::Owner(Owner::Template | Owner::Civilization(_)) => return Err(RoleNameError::NoInstance),
+            // Nobody's in particular has no compartment of its own.
+            Which::Owner(Owner::Template) => return Err(RoleNameError::NoInstance),
         }),
         Scope::Template => Compartment::Template { kind: registered.kind, template },
         Scope::Image => Compartment::Image { digest: registered.image.digest.clone() },

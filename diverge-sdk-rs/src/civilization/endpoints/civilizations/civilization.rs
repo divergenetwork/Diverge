@@ -11,8 +11,8 @@ use crate::shared::listing::Keyed;
 /// One remote civilization this civilization reaches: a record of one account of
 /// ours there. The rules:
 ///
-/// 1. **The ID** is how a relay, and an agent's listing of a tool the
-///    remote runs, name it: the hash
+/// 1. **The ID** is how a relay, and a FUSE mount of a volume on the
+///    remote, name it: the hash
 ///    of `civilization` and `identity` — see [`CivilizationId::of`] — so
 ///    neither ever changes. The description, the address and the
 ///    tags do.

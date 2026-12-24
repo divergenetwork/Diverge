@@ -17,7 +17,7 @@
 //!
 //! A tool has no name. It is named by [`Tool`]: the TEMPLATE it was
 //! made from, by id, and its [`Owner`] — the agent it is for, named
-//! either way; nobody in particular; or another civilization, a [`Remote`] —
+//! either way, or nobody in particular —
 //! `{"template":…,"owner":…}`.
 //!
 //! A volume is named one way only, by [`Volume`]: the provider that
@@ -26,12 +26,10 @@
 
 mod agent;
 mod owner;
-mod remote;
 mod tool;
 mod volume;
 
 pub use agent::*;
 pub use owner::*;
-pub use remote::*;
 pub use tool::*;
 pub use volume::*;

@@ -1316,7 +1316,6 @@ dependencies = [
  "tauri",
  "tokio",
  "tokio-tungstenite 0.30.0",
- "uuid",
  "windows-sys 0.61.2",
  "x25519-dalek",
  "zeroize",

@@ -30,7 +30,7 @@ pub enum Frame {
     Deleted,
     /// No record has the ID; nothing changed. Tag `1`.
     NotFound,
-    /// A tool an agent lists, or a FUSE mount, names it; nothing
+    /// A FUSE mount names it; nothing
     /// changed. Tag `2`.
     InUse,
     /// The account the request is served for holds no grant allowing

@@ -28,15 +28,13 @@
 //! delete and an edit close them too;
 //! [`tag`] and [`untag`] change its tags. No account holds a key, and
 //! no answer carries one: an identity's tokens are its issuer's.
-//! [`agents`] are the agents an account holds here: another civilization's,
-//! which the account reaches this civilization's tools for.
 
 mod reference;
 
 pub use reference::*;
 
-pub mod agents;
 pub mod create;
+
 pub mod delete;
 pub mod disconnect;
 pub mod edit;

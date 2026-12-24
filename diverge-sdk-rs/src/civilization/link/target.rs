@@ -1,6 +1,5 @@
 //! What a link is to.
 
-use crate::civilization::reference::Remote;
 use crate::shared::Identity;
 
 use super::Tab;
@@ -31,16 +30,6 @@ pub enum Target {
         /// `instance`; `None` where it is `template`.
         agent: Option<Agent>,
     },
-    /// Another civilization's tool, which an agent of the civilization the link is
-    /// read against lists.
-    RemoteTool {
-        /// The tool template, by id.
-        template: String,
-        /// Where the tool is: the civilization, by the ID of the record the
-        /// civilization the link is read against keeps of it, and the way
-        /// beyond it.
-        remote: Remote,
-    },
 }
 
 impl Target {
@@ -50,7 +39,6 @@ impl Target {
             Target::Account(_) => "accounts",
             Target::Agent(_) => "agents",
             Target::Tool { .. } => "tools",
-            Target::RemoteTool { .. } => "remote-tools",
         }
     }
 
@@ -59,7 +47,7 @@ impl Target {
     /// is found when the link is pressed.
     pub fn has(&self, tab: Tab) -> bool {
         match self {
-            Target::Account(_) | Target::RemoteTool { .. } => tab == Tab::Logs,
+            Target::Account(_) => tab == Tab::Logs,
             Target::Agent(_) => tab != Tab::Frontend,
             Target::Tool { .. } => true,
         }

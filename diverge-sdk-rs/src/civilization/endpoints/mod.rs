@@ -7,7 +7,7 @@
 //! | endpoint | scopes |
 //! |----------|--------|
 //! | [`agents`] | create an agent under a name; get one; delete one; send one a message; list them, narrowed; change one's name, its mounts and the tools its record lists; tag one and untag one; make, get, list, delete, tag and untag the templates agents are made from; download files out of one, upload files into one, transfer files out of one; watch one's container whole |
-//! | [`tools`] | make, get, list, delete, tag and untag the templates tools are made from; list the tools agents declare and list, one per template and owner, narrowed, each with the agents that have it and its run; get one; tag one and untag one; serve one to a client or another civilization; watch a running one's container whole; download files out of one, upload files into one, transfer files out of one; run a command in one, open a terminal in one, reach its frontend and its API; read what one's container uses |
+//! | [`tools`] | make, get, list, delete, tag and untag the templates tools are made from; list the tools agents declare and list, one per template and owner, narrowed, each with the agents that have it and its run; get one; tag one and untag one; watch a running one's container whole; download files out of one, upload files into one, transfer files out of one; run a command in one, open a terminal in one, reach its frontend and its API; read what one's container uses |
 //! | [`providers`] | add a provider's record, get one, list them, edit one, delete a disabled one, enable one, disable one, tag one and untag one |
 //! | [`civilizations`] | record a remote civilization, get one, list them, edit one, delete one, tag one and untag one |
 //! | [`accounts`] | create an account — a name, a credential, or both — with its roles; get one; list them, narrowed; delete one; change one; tag one and untag one |
@@ -109,7 +109,7 @@
 //! | `78` | [`volumes::filetree`] |
 //! | `79` | [`postgres::get`] |
 //! | `80` | [`postgres::list`] |
-//! | `81` | [`tools::connect`] |
+//! | `81` | unused |
 //! | `82` | unused |
 //! | `83` | [`civilizations::get`] |
 //! | `84` | [`civilizations::list`] |
@@ -212,16 +212,16 @@
 //! | `182` | [`tools::disk_usage`] |
 //! | `183` | unused |
 //! | `184` | unused |
-//! | `185` | [`accounts::agents::list`] |
-//! | `186` | [`accounts::agents::get`] |
-//! | `187` | [`accounts::agents::create`] |
-//! | `188` | [`accounts::agents::renew`] |
-//! | `189` | [`accounts::agents::delete`] |
-//! | `190` | [`accounts::agents::tag`] |
-//! | `191` | [`accounts::agents::untag`] |
-//! | `192` | [`accounts::agents::attach`] |
-//! | `193` | [`accounts::agents::detach`] |
-//! | `194` | [`agents::delete_external`] |
+//! | `185` | unused |
+//! | `186` | unused |
+//! | `187` | unused |
+//! | `188` | unused |
+//! | `189` | unused |
+//! | `190` | unused |
+//! | `191` | unused |
+//! | `192` | unused |
+//! | `193` | unused |
+//! | `194` | unused |
 //!
 //! One hundred and ninety-four, so far, the value `110` standing empty
 //! where an image's document was once its own request, `91` where a
@@ -232,7 +232,10 @@
 //! as another civilization's held here: `16`, `17`, `19` to `24`, `62` to
 //! `64`, `77`, `101`, `102`, `116`, `119`, `121`, `146` to `156`,
 //! `173`, `179`, `180`, `183` and `184`. A tool is one family now,
-//! [`tools`], and it kept the values its requests had. `125`, `143`
+//! [`tools`], and it kept the values its requests had. `81` stands
+//! empty where a tool was once served to a client over MCP, and `185`
+//! to `194` where the agents an account held here, and this civilization's
+//! agents as other civilizations held them, were once kept. `125`, `143`
 //! and `144` stand empty where a provider's civilizations were once listed,
 //! listened to and sent a message: a civilization dials another itself, and
 //! nothing is carried between civilizations by a provider. `165` stands

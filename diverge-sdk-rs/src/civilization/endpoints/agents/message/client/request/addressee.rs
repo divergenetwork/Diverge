@@ -3,10 +3,10 @@
 use serde::Deserialize;
 
 use super::TAG;
-use super::{Account, Recipient};
+use crate::civilization::reference;
 use crate::shared::relay::Relay;
 
-/// The three members of a message request that say whom it is for and
+/// The two members of a message request that say whom it is for and
 /// where it is served, read off the request's payload with everything
 /// else in it skipped. What a civilization reads as a request arrives, to
 /// give the message its place in the order it came in — see
@@ -22,10 +22,8 @@ use crate::shared::relay::Relay;
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct Addressee {
     /// The agent, as the request names it.
-    pub agent: Recipient,
-    /// The account that holds the agent, when the request names one.
-    #[serde(default)]
-    pub account: Option<Account>,
+    pub agent: reference::Agent,
+
     /// The civilizations the request is relayed along, when it names any.
     #[serde(default)]
     pub relay: Option<Relay>,
