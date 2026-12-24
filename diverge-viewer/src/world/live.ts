@@ -6,7 +6,6 @@ import { civilization, shared } from "@diverge/sdk";
 import { handle, type Route, relayed } from "../lib/wire";
 import { askImages } from "./names";
 import type { Snapshot } from "./snapshot";
-import { presentAgents } from "./model";
 import type { Watching } from "./watch";
 
 type Event = civilization.endpoints.events.Event;
@@ -46,9 +45,8 @@ const e = civilization.endpoints;
  * 3. A list the account may not read is empty, and named among the
  *    `forbidden`.
  * 4. Every image an agent or a tool runs — an agent template's, and a
- *    tool's template's, which its list item carries — never another
- *    civilization's tool's, whose image is that civilization's — is asked its name once,
- *    and whether it serves a frontend, the first time it is seen
+ *    tool's template's, which its list item carries — is asked its name
+ *    once, and whether it serves a frontend, the first time it is seen
  *    (`askImages`); an answer is one more
  *    change. An ask that failed — the image's provider restarting,
  *    no source connected yet — is asked again, first `AGAIN`
@@ -113,7 +111,7 @@ export function follow(route: Route, changed: (world: Snapshot) => void, event: 
   /** The world as it stands. */
   const world = (): Snapshot => ({
     accounts: [...accounts.listing.items],
-    agents: presentAgents(agents.listing.items),
+    agents: [...agents.listing.items],
     tools: [...tools.listing.items],
     agentTemplates: [...agentTemplates.listing.items],
     events: [...events.listing.items],
@@ -129,7 +127,7 @@ export function follow(route: Route, changed: (world: Snapshot) => void, event: 
   const ask = () => {
     const images: Image[] = [
       ...agentTemplates.listing.items.map((listed) => listed.template.image),
-      ...tools.listing.items.flatMap((tool) => (tool.template ? [tool.template.image] : [])),
+      ...tools.listing.items.map((tool) => tool.template.image),
     ].filter((image) => !asked.has(image.digest));
     if (images.length === 0) return;
     for (const image of images) asked.add(image.digest);

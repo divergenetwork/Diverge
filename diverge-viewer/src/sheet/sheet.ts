@@ -1,7 +1,7 @@
 // The bottom sheet: one entity's log, files and console, in HTML over the map.
 
 import type { Route } from "../lib/wire";
-import { away, type Capacity, type Entity, type Subject } from "../world/model";
+import type { Capacity, Entity, Subject } from "../world/model";
 import { CapacityPane } from "./capacity";
 import { CompartmentWatch, type Listed, type Scope, SCOPES } from "./compartments";
 import { Composer } from "./composer";
@@ -35,12 +35,11 @@ const DB: Record<Scope, Tab> = { instance: "db-instance", template: "db-template
 
 /**
  * The tabs an entity has, in order: logs with a log, a template for
- * an agent or a tool of this civilization, a filesystem with
- * files, a console with a container, a frontend with one, a civilization
- * tab for a civilization, and a capacity tab for a provider. Another
- * civilization's tool has its log alone: its files and its container are
- * that civilization's. A provider has its capacity alone: no log, no files, no
- * container of its own; a civilization has its own tab alone.
+ * an agent or a tool, a filesystem with files, a console with a
+ * container, a frontend with one, a civilization tab for a
+ * civilization, and a capacity tab for a provider. A provider has its
+ * capacity alone: no log, no files, no container of its own; a
+ * civilization has its own tab alone.
  */
 export function tabsOf(entity: Entity): Tab[] {
   const tabs: Tab[] = [];
@@ -54,7 +53,7 @@ export function tabsOf(entity: Entity): Tab[] {
   return tabs;
 }
 
-/** The entity's container, when it runs in one here: an agent or a tool of this civilization — never a volume. */
+/** The entity's container, when it runs in one: an agent or a tool — never a volume. */
 function container(entity: Entity): Container | null {
   return entity.files && !("volume" in entity.files) ? entity.files : null;
 }
@@ -67,8 +66,8 @@ const short = (template: string, index: number) => `${template.slice(0, 8)} #${i
 
 /**
  * The header's second line: an agent's template and index; a tool's
- * template and whose it is — the agent it is for, `template` for
- * nobody in particular, or the civilization another civilization's tool is from.
+ * template and whose it is — the agent it is for, or `template` for
+ * nobody in particular.
  */
 function subline(subject: Subject): string {
   switch (subject.type) {
@@ -81,7 +80,7 @@ function subline(subject: Subject): string {
       return subject.name;
     case "tool": {
       const owner = subject.owner;
-      const whose = owner === "template" ? "template" : away(owner) ? `from ${owner.civilization.civilization}` : "template" in owner.agent ? short(owner.agent.template, owner.agent.index) : owner.agent.name;
+      const whose = owner === "template" ? "template" : "template" in owner.agent ? short(owner.agent.template, owner.agent.index) : owner.agent.name;
       return `${subject.template.slice(0, 8)} · ${whose}`;
     }
   }
@@ -106,10 +105,9 @@ function subline(subject: Subject): string {
  *    however many it has, one among them; the fill button; and ✕, which
  *    closes it and tells `closed`.
  * 3. An entity with a log (`subject`) has the logs tab, an agent or a
- *    tool of this civilization (`template`) the template tab, one with files
- *    (`files`) the filesystem tab, one with a container (an agent or a
- *    tool of this civilization — never another civilization's tool, whose
- *    container is that civilization's) the console tab, a tool whose
+ *    tool (`template`) the template tab, one with files (`files`) the
+ *    filesystem tab, one with a container (an agent or a tool) the
+ *    console tab, a tool whose
  *    image declares a frontend (`frontend`) the frontend tab — never an agent, which has none — a civilization
  *    (`civilization`) the civilization tab alone, a provider (`capacity`) the
  *    capacity tab alone (`tabsOf`). It opens on

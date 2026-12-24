@@ -3,7 +3,7 @@
 
 import { civilization, shared } from "@diverge/sdk";
 import { handle } from "../lib/wire";
-import { type Live, accountKey, accountLive, activeLive, agentChange, agentKey, civilizationKey, civilizationLive, providerKey, providerLive, toolKey } from "./model";
+import { type Live, accountKey, accountLive, activeLive, agentKey, civilizationKey, civilizationLive, providerKey, providerLive, toolKey } from "./model";
 
 /** One volume, as the volumes list states it. */
 export type Volume = civilization.endpoints.volumes.list.server.response.Volume;
@@ -121,8 +121,7 @@ export function watch(told: Told, volume: (item: Volume, gone: boolean) => void)
   const e = civilization.endpoints;
   const deployed = (x: { deployed: boolean }) => x.deployed;
   tell({ open: () => e.accounts.list.client.execute(handle, {}), change: e.accounts.list.server.response.change, key: accountKey, live: accountLive, deployed: (a) => a.connected }, told, k);
-  tell({ open: () => e.agents.list.client.execute(handle, {}), change: agentChange, key: agentKey, live: activeLive, deployed }, told, k);
-  // Another civilization's tool is deployed while the civilization holds that civilization's connect on it.
+  tell({ open: () => e.agents.list.client.execute(handle, {}), change: e.agents.list.server.response.change, key: agentKey, live: activeLive, deployed }, told, k);
   tell({ open: () => e.tools.list.client.execute(handle, { arguments: false }), change: e.tools.list.server.response.change, key: toolKey, live: activeLive, deployed }, told, k);
   // A provider is lit while the civilization holds a connection it uses: `connected`, and nothing else.
   tell({ open: () => e.providers.list.client.execute(handle, {}), change: e.providers.list.server.response.change, key: providerKey, live: providerLive, deployed: (p) => providerLive(p).on }, told, k);

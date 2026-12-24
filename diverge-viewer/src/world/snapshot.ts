@@ -5,7 +5,6 @@
 import { civilization, shared } from "@diverge/sdk";
 import { handle } from "../lib/wire";
 import { imageInfo } from "./names";
-import { presentAgents } from "./model";
 
 type Account = civilization.endpoints.accounts.list.server.response.Account;
 type Agent = civilization.endpoints.agents.list.server.response.Agent;
@@ -23,7 +22,7 @@ type Civilization = civilization.endpoints.civilizations.list.server.response.Ci
 export type Snapshot = {
   accounts: Account[];
   agents: Agent[];
-  /** The tools: this civilization's, each with the template it was made from, and other civilizations', held here, which carry none. */
+  /** The tools, each with the template it was made from. */
   tools: Tool[];
   /** The agent templates: what each agent runs. */
   agentTemplates: AgentTemplate[];
@@ -97,8 +96,7 @@ const civilizations = civilization.endpoints.civilizations.list;
 /**
  * The eight lists, read at once side by side, then the names of the
  * images the agents and tools run: an agent's from its template, a
- * tool's from the template its list item carries. Another civilization's
- * tool's image is that civilization's and is not asked.
+ * tool's from the template its list item carries.
  * Throws when the civilization cannot be reached.
  */
 export async function snapshot(): Promise<Snapshot> {
@@ -113,11 +111,11 @@ export async function snapshot(): Promise<Snapshot> {
     once({ name: "civilizations", open: () => civilizations.client.execute(handle, {}), key: civilizations.server.response.key, change: civilizations.server.response.change }),
   ]);
   const named: [string, Read<unknown>][] = [["accounts", a], ["agents", g], ["tools", t], ["events", e], ["volumes", v], ["agent templates", q], ["providers", r], ["civilizations", m]];
-  const images = [...q.items.map((listed) => listed.template.image), ...t.items.flatMap((tool) => (tool.template ? [tool.template.image] : []))];
+  const images = [...q.items.map((listed) => listed.template.image), ...t.items.map((tool) => tool.template.image)];
   const info = await imageInfo(images, []);
   return {
     accounts: a.items,
-    agents: presentAgents(g.items),
+    agents: g.items,
     tools: t.items,
     agentTemplates: q.items,
     events: e.items,

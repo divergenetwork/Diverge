@@ -384,9 +384,8 @@ export class Board extends Phaser.Scene {
 
   /**
    * Rule 4: every node lit as the world says — accounts bright while
-   * connected; agents and tools while deployed, another civilization's
-   * tool while the civilization holds its connect on it, a provider
-   * while connected, a civilization while the civilization is connected to
+   * connected; agents and tools while deployed, a provider while
+   * connected, a civilization while the civilization is connected to
    * it; volumes while mounted into something bright; the trace running
    * while it works — and the open sheet's dot told. A node whose light
    * did not change is not lit again, so its breath runs on.

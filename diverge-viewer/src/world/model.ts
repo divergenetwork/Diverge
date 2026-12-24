@@ -1,7 +1,7 @@
 // What the world shows: every account, agent, tool, volume, provider
 // and civilization, and who has sent to whom.
 
-import { civilization, provider, type shared } from "@diverge/sdk";
+import { civilization, provider } from "@diverge/sdk";
 import type { Snapshot } from "./snapshot";
 
 /** The six kinds of entity. */
@@ -22,9 +22,8 @@ export type Files =
 /**
  * One entity: its key, its kind, the name on its plate, a longer
  * line of detail, an agent's template and index, and — a listed agent's or
- * tool's — whose log it is, and — a listed agent's, a tool's of this
- * civilization or a volume's — whose files. Another civilization's tool's files
- * are that civilization's, and none are here. A provider's or a
+ * tool's — whose log it is, and — a listed agent's, tool's or volume's —
+ * whose files. A provider's or a
  * civilization's `line` is the sheet's second line, where no log names it: a
  * provider's direction and where the civilization stands with it, a
  * civilization's account there and whether the civilization is connected to it. A
@@ -34,7 +33,7 @@ export type Files =
  */
 export type Entity = { key: string; kind: Kind; label: string; detail: string; agent?: { template: string; index: number }; owner?: civilization.key.Owner; subject?: Subject; template?: Template; files?: Files; frontend?: Frontend; compartments?: Compartment[]; live?: Live; line?: string; civilization?: { id: string }; capacity?: Capacity };
 
-/** The template a listed agent, or a tool of this civilization, was made from: whose family's it is, and its id. Another civilization's tool has none here: this civilization knows nothing of what it is made from. */
+/** The template a listed agent or tool was made from: whose family's it is, and its id. */
 export type Template = { kind: "agent" | "tool"; id: string };
 
 /** One of the Postgres compartments a container reaches: its own (`instance`), its template's, or its image's. */
@@ -42,9 +41,9 @@ export type Compartment = civilization.endpoints.postgres.compartments.Compartme
 
 /**
  * The shape an entity is drawn in: its kind, for everything but a
- * tool; for a tool, one of three, by whose it is.
+ * tool; for a tool, one of two, by whose it is.
  */
-export type Form = Exclude<Kind, "tool"> | "template_tool" | "agent_tool" | "civilization_tool";
+export type Form = Exclude<Kind, "tool"> | "template_tool" | "agent_tool";
 
 /**
  * An entity's form.
@@ -55,7 +54,7 @@ export type Form = Exclude<Kind, "tool"> | "template_tool" | "agent_tool" | "civ
  * 2. A tool is still one kind — one chip, one section, one column, one
  *    colour — and only its shape goes by its owner: nobody's in
  *    particular (`template`), `template_tool`; one agent's own,
- *    `agent_tool`; another civilization's, `civilization_tool`.
+ *    `agent_tool`.
  * 3. A tool's owner is part of what names it, so its form never
  *    changes for its life. A tool known only from an event carries the
  *    owner its party names, and is formed the same way.
@@ -65,12 +64,11 @@ export function formOf(entity: Pick<Entity, "kind" | "owner">): Form {
   if (entity.kind !== "tool") return entity.kind;
   // Rule 2.
   const owner = entity.owner;
-  if (owner === undefined || owner === "template") return "template_tool";
-  return away(owner) ? "civilization_tool" : "agent_tool";
+  return owner === undefined || owner === "template" ? "template_tool" : "agent_tool";
 }
 
-/** The kind a form is of: a tool's three forms are the one kind. */
-export const kindOf = (form: Form): Kind => (form === "template_tool" || form === "agent_tool" || form === "civilization_tool" ? "tool" : form);
+/** The kind a form is of: a tool's two forms are the one kind. */
+export const kindOf = (form: Form): Kind => (form === "template_tool" || form === "agent_tool" ? "tool" : form);
 
 /** The form a kind is shown by where one mark stands for the whole kind — a chip, a section's head: a tool's is the one nobody in particular owns. */
 export const kindForm = (kind: Kind): Form => (kind === "tool" ? "template_tool" : kind);
@@ -105,28 +103,6 @@ export type Live = { kind: "active" | "connected"; on: boolean; at?: string };
 type Account = civilization.endpoints.accounts.list.server.response.Account;
 type Agent = civilization.endpoints.agents.list.server.response.Agent;
 
-/**
- * The agents among an agents list's items. What is left of an agent
- * deleted here that another civilization still holds — an item of kind
- * `deleted` — is no node of the board.
- */
-export const presentAgents = (items: readonly civilization.endpoints.agents.list.server.response.Item[]): Agent[] =>
-  items.flatMap((item) => {
-    const agent = civilization.endpoints.agents.list.server.response.agent(item);
-    return agent ? [agent] : [];
-  });
-
-/**
- * An agents list's change as an agent's, with what is left of a
- * deleted agent left out: nothing is told of one, as no node is made
- * of one.
- */
-export function agentChange(frame: civilization.endpoints.agents.list.server.response.Frame): shared.listing.Change<Agent> | null {
-  const change = civilization.endpoints.agents.list.server.response.change(frame);
-  if (change === null || change.kind === "listed") return change;
-  const agent = civilization.endpoints.agents.list.server.response.agent(change.item);
-  return agent ? { kind: change.kind, item: agent } : null;
-}
 type Tool = civilization.endpoints.tools.list.server.response.Listed;
 type Provider = civilization.endpoints.providers.list.server.response.Provider;
 type Civilization = civilization.endpoints.civilizations.list.server.response.Civilization;
@@ -137,20 +113,10 @@ export type Owner = civilization.key.Owner | civilization.reference.Owner;
 /** An agent as one string: its template and index, a name beside them left off; or, one named by name alone, that name. */
 const agentId = (agent: civilization.key.Agent | civilization.reference.Agent) => ("template" in agent ? `${agent.template}:${agent.index}` : `name:${agent.name}`);
 
-/**
- * Whose a tool is, as one string: the agent, `template`, or the other
- * civilization — its ID, and each civilization of the way beyond it after a `.`.
- * A route absent is the empty one it is.
- */
+/** Whose a tool is, as one string: the agent, or `template`. */
 export function ownerId(owner: Owner): string {
-  if (owner === "template") return "template";
-  if ("agent" in owner) return `agent:${agentId(owner.agent)}`;
-  const { civilization, route } = owner.civilization;
-  return `civilization:${[civilization, ...(route ?? [])].join(".")}`;
+  return owner === "template" ? "template" : `agent:${agentId(owner.agent)}`;
 }
-
-/** Whether the tool is another civilization's: one that civilization runs, held here over its connect. */
-export const away = (owner: Owner): owner is { civilization: civilization.reference.Remote } => owner !== "template" && "civilization" in owner;
 
 /** The keys the lists' items are drawn under, one per kind, as `model` makes them. */
 export const accountKey = (a: Account) => `account:${a.identity.issuer}:${a.identity.subject}`;
@@ -162,7 +128,7 @@ export const volumeKey = (v: Volume) => `volume:${v.provider.issuer}:${v.provide
 /** A provider's key, by its identity alone: what a deployment's `provider` names it by, as its record does. */
 export const providerAt = (identity: { issuer: string; subject: string }) => `provider:${identity.issuer}:${identity.subject}`;
 export const providerKey = (p: Provider) => providerAt(p.identity);
-/** A civilization's key, by its record's ID: what the owner of another civilization's tool names it by. */
+/** A civilization's key, by its record's ID. */
 export const civilizationAt = (id: string) => `civilization:${id}`;
 export const civilizationKey = (d: Civilization) => civilizationAt(d.id);
 
@@ -196,7 +162,7 @@ type Volume = civilization.endpoints.volumes.list.server.response.Volume;
 
 /** A tool's owner, as a request names it: the list's key, an agent's name left off. */
 function ownerRef(owner: civilization.key.Owner): civilization.reference.Owner {
-  if (owner === "template" || away(owner)) return owner;
+  if (owner === "template") return owner;
   return { agent: { template: owner.agent.template, index: owner.agent.index } };
 }
 
@@ -210,10 +176,9 @@ const short = (template: string, index: number) => `${template.slice(0, 8)} #${i
 /** A tool's template, as a label: its id's first eight characters. A tool has no index. */
 const brief = (template: string) => template.slice(0, 8);
 
-/** Whose a tool is, in a word or two: the agent, by its name or its template and index; `template`; or the civilization it is from. */
+/** Whose a tool is, in a word or two: the agent, by its name or its template and index; or `template`. */
 function whose(owner: civilization.key.Owner): string {
   if (owner === "template") return "template";
-  if (away(owner)) return `from ${owner.civilization.civilization}`;
   return owner.agent.name ?? short(owner.agent.template, owner.agent.index);
 }
 
@@ -241,37 +206,33 @@ function partyEntity(party: Party): Entity {
  * The rules:
  *
  * 1. It is named by its image's name (`imageNames`) where the image
- *    said one, else by its template's first eight characters. Another
- *    civilization's tool has no image here, and is named by those characters.
- *    Nothing of its run names it: a name does not change as a tool
- *    starts and stops.
- * 2. Its log is the `tool` subject of its template and its owner,
- *    another civilization's tool's too: every call and read this civilization
- *    routed into it.
- * 3. A tool of this civilization has files — its container's — and, where
- *    its image declares one, a frontend. Another civilization's has neither:
- *    its image, its files and its container are that civilization's.
+ *    said one, else by its template's first eight characters. Nothing
+ *    of its run names it: a name does not change as a tool starts and
+ *    stops.
+ * 2. Its log is the `tool` subject of its template and its owner:
+ *    every call and read the civilization routed into it.
+ * 3. It has files — its container's — and, where its image declares
+ *    one, a frontend.
  * 4. It carries its owner, which its shape goes by (`formOf`).
- * 5. A tool of this civilization names the Postgres compartments it reaches:
- *    its own where an agent owns it (a tool nobody in particular owns
- *    has none), its template's, and its image's.
+ * 5. It names the Postgres compartments it reaches: its own where an
+ *    agent owns it (a tool nobody in particular owns has none), its
+ *    template's, and its image's.
  */
 function toolEntity(snapshot: Snapshot, tool: Tool): Entity {
   const reference = { template: tool.id, owner: ownerRef(tool.owner) };
   // Rule 1.
-  const image = tool.template?.image;
-  const label = named(snapshot, image?.digest, brief(tool.id));
+  const image = tool.template.image;
+  const label = named(snapshot, image.digest, brief(tool.id));
   // Rule 2.
   const subject: Subject = { type: "tool", ...reference };
   const detail = `${label} — ${tool.id} · ${whose(tool.owner)}`;
-  if (away(tool.owner)) return { key: toolKey(tool), kind: "tool", label, detail, owner: tool.owner, subject };
   // Rule 3.
-  const frontend = image !== undefined && snapshot.frontends.has(image.digest) ? { tool: reference } : undefined;
+  const frontend = snapshot.frontends.has(image.digest) ? { tool: reference } : undefined;
   // Rule 5.
   const compartments: Compartment[] = [];
-  if (reference.owner !== "template" && "agent" in reference.owner) compartments.push({ instance: { tool: { template: tool.id, owner: { agent: reference.owner.agent } } } });
+  if (reference.owner !== "template") compartments.push({ instance: { tool: { template: tool.id, owner: { agent: reference.owner.agent } } } });
   compartments.push({ template: { kind: "tool", template: tool.id } });
-  if (image !== undefined) compartments.push({ image: { digest: image.digest } });
+  compartments.push({ image: { digest: image.digest } });
   return { key: toolKey(tool), kind: "tool", label, detail, owner: tool.owner, subject, template: { kind: "tool", id: tool.id }, files: { tool: reference }, frontend, compartments };
 }
 
@@ -323,9 +284,7 @@ function civilizationEntity(d: Civilization): Entity {
  * 1. Every listed account, agent and tool is an entity, linked or not,
  *    with its live state (`Live`). A tool is named by its image's name
  *    (`imageNames`) where the image said one (`toolEntity`); each
- *    carries whose log it is (`Subject`), and an agent or a tool of
- *    this civilization whose files (`Files`). Another civilization's tool has no
- *    files here.
+ *    carries whose log it is (`Subject`), and whose files (`Files`).
  * 2. An event's party that no list holds is an entity too, made from
  *    the event, and carries no subject: its log is not asked for.
  * 3. Every event joins its sender to its receiver, that way. An event
@@ -398,8 +357,7 @@ export function model(snapshot: Snapshot): Model {
   }
   const images = new Map<string, string>();
   for (const tool of snapshot.tools) {
-    const digest = tool.template?.image.digest;
-    const name = digest === undefined ? undefined : snapshot.names.get(digest);
+    const name = snapshot.names.get(tool.template.image.digest);
     if (name !== undefined) images.set(tool.id, name);
   }
   return { entities: [...entities.values()], pairs: [...pairs.values()], images };

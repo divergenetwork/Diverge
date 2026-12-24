@@ -42,7 +42,6 @@ is named, so the two can be checked against each other.
 | Agent | ⬡ a hexagon inside a hexagon |
 | Tool, nobody's in particular | ◇ a diamond with a bar across |
 | Tool, one agent's own | □ a small square |
-| Tool, another civilization's | ◈ a diamond held by two linked rings |
 | Volume | ⛁ a cylinder |
 | Provider | ▤ a server rack of three units |
 | civilization | ⊕ a globe: its ring, meridian, equator and two parallels |
@@ -53,19 +52,17 @@ is named, so the two can be checked against each other.
   edge. The shape tells kinds apart. Gold is never a node's: it marks
   only where you are.
 - **Flat.** Every shape is a flat 2px line; nothing glows at rest.
-- **One kind of tool, three shapes.** A tool's shape says whose it
+- **One kind of tool, two shapes.** A tool's shape says whose it
   is, and is the same for the tool's whole life: the small square is
   one agent's own tool (its image's `scope` is `instance`); the
   diamond with the bar is nobody's in particular (`scope` is
-  `template`), the one every agent that has it shares; the diamond
-  held by two rings is another civilization's. All three are tools: one
+  `template`), the one every agent that has it shares. Both are tools: one
   chip, one section of the outliner, one column, one colour, one key.
   A tool known only from an event is shaped the same way, by the
   owner the event names.
 
 - **Who is shown.** Every account, agent, tool (listed by `tools
-  list`; another civilization's tool that an agent here has, reached over
-  a connect of that agent's own, is one of them), volume,
+  list`), volume,
   provider (the record the civilization keeps of a provider it works with,
   listed by `providers list`) and civilization (the record the civilization
   keeps of one account of ours on another civilization, listed by `civilizations
@@ -89,8 +86,7 @@ is named, so the two can be checked against each other.
 - **Names.** Each node has its name beneath it, in the theme's words
   font, 12px on screen at every zoom. A tool is named by its image's
   `DIVERGE.md` `name` when the image gives one, else by the first
-  eight characters of its template's id — as another civilization's tool
-  always is, its image being that civilization's. A tool's name does not
+  eight characters of its template's id. A tool's name does not
   change as it starts and stops.
 - **Starting places.** Nodes first stand in one column per kind
   (`grid/place.ts`), one bold crossing between columns and one between
@@ -106,13 +102,12 @@ is named, so the two can be checked against each other.
   | Kind | Bright when |
   |---|---|
   | Agent, tool | its container is deployed |
-  | Another civilization's tool | the civilization holds a connect to it for an agent here, which it does for as long as an agent lists it and that civilization is reached |
   | Account | it is connected |
   | Volume | an agent or tool it is mounted into is deployed |
   | Provider | the civilization holds a connection to it that it uses (`connected`; not one at a different version) |
   | civilization | the civilization has one connection or more open to it now (`connections` above 0) |
 
-- **Working:** an agent or tool — another civilization's tool included — that is
+- **Working:** an agent or tool that is
   active (its loop running, or a call or read in flight) is traced: a
   line in ink draws itself round the node's own outline, then lets go
   from where it began, every 2.4 s. When the system asks for less
@@ -124,7 +119,7 @@ is named, so the two can be checked against each other.
 | Type | Looks like | Means |
 |---|---|---|
 | Call | solid line in the accent, chevron at the receiver | something sent to something else (an event ran that way) |
-| Attachment | dashed line in the theme's strong edge, no mark | a tool and every agent that has it (the agent's program declares it, the agent's record lists it, or both: one line), a volume to what mounts it, a provider and what it runs (every agent and tool deployed on it), a provider and every volume it holds, and a civilization and its tools held here (every tool of another civilization whose `civilization`, its first hop, is that record; the further civilizations of a tool's `route` are records on other civilizations and draw nothing) |
+| Attachment | dashed line in the theme's strong edge, no mark | a tool and every agent that has it (the agent's program declares it, the agent's record lists it, or both: one line), a volume to what mounts it, a provider and what it runs (every agent and tool deployed on it), and a provider and every volume it holds |
 | Creator | dotted line in the accent, open dot at the maker | who made it: the account, agent or tool that made an agent, tool, account, provider or civilization |
 
 - **Bowed.** Every line bows a little, more the longer it is, at most
@@ -376,10 +371,7 @@ The keys are not printed.
   template and index; a tool by its template alone where it is
   nobody's in particular (`diverge://tools/<template>/<tab>`), or by
   its template and the agent it is for
-  (`diverge://tools/<template>/<agent template>/<agent index>/<tab>`);
-  another civilization's tool by its template, the civilization and each civilization
-  of the way beyond it
-  (`diverge://remote-tools/<template>/<civilization>/…/logs`). The tabs are
+  (`diverge://tools/<template>/<agent template>/<agent index>/<tab>`). The tabs are
   `logs`, `filesystem`, `console` and `frontend`.
 - It works written bare or as a Markdown link, `[words](diverge://…)`.
 - If the thing is not on that civilization, is hidden by the outliner, or has
@@ -434,8 +426,7 @@ The keys are not printed.
   height it was. Closing the sheet puts it back too.
 - **The header:** the node's name, a second line of detail (an agent's
   template and index, a tool's template and whose it is — the agent it
-  is for, `template` for nobody in particular, or the civilization another
-  civilization's tool is from — an account's issuer, a provider's direction —
+  is for, or `template` for nobody in particular — an account's issuer, a provider's direction —
   outgoing to its address, or incoming — and where the civilization stands
   with it, a civilization's account of ours there and how many connections
   the civilization has open to it: `as <subject> · 2 connections`),
@@ -449,17 +440,13 @@ The keys are not printed.
 |---|---|---|---|---|---|---|---|
 | Agent | yes | yes | yes | yes | — | each compartment that exists | — |
 | Tool | yes | yes | yes | yes | when its image declares one | each compartment that exists | — |
-| Another civilization's tool | yes | — | — | — | — | — | — |
 | Account (and admin) | yes | — | — | — | — | — | — |
 | Volume | — | — | yes | — | — | — | — |
 | Provider | — | — | — | — | — | — | — |
 | civilization | — | — | — | — | — | — | yes |
 
 - The tab bar always shows, even for a node with one tab (an account's
-  or another civilization's tool's logs, a volume's filesystem).
-- Another civilization's tool's files, container and image are that
-  civilization's, so its sheet holds its log alone: every call and read this
-  civilization routed into it.
+  logs, a volume's filesystem).
 - **A provider's tab** is **capacity**: it has no log, files or
   container of its own here. It shows what this civilization could still use
   on that provider right now, a row each for volumes, images, container
@@ -670,8 +657,6 @@ An agent's or a tool's sheet has it, after **logs** and before
 - An account that may read the template and not its arguments is
   shown it without them, and a line says so.
 - The text can be selected and copied.
-- Another civilization's tool has no template tab: this civilization knows
-  nothing of what it is made from.
 
 ---
 
@@ -765,10 +750,9 @@ An agent's or a tool's sheet has it, after **logs** and before
   `/frontend`, shown in a frame filling the sheet: every page, form,
   stream and live connection (WebSocket) it uses works as on any
   website.
-- **Which ones.** A tool of this civilization
+- **Which ones.** A tool
   whose image's `DIVERGE.md` says `"frontend": true`. Others have no
-  frontend tab, and neither an agent nor another civilization's tool ever
-  has one. At the registry, `diverge/messenger` is one: its frontend
+  frontend tab, and an agent never has one. At the registry, `diverge/messenger` is one: its frontend
   is where a person reads and writes its conversations.
 - **How it reaches the program.** The app's Rust serves the frame from
   an address of its own on this machine (`127.0.0.1`, a new port for
