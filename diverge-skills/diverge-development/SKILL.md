@@ -1,6 +1,6 @@
 ---
 name: diverge-development
-description: Making an agent or a tool of your own for Diverge and releasing it, from the program to a published image — the working examples to read first (the images at the registry, https://diverge.network/registry, and the repositories they are built from), what the program inside the image must answer (`POST /register`, a tool's `/mcp`, an agent's `/run` and `/enqueue`, on `$PORT` or 8080), the image's `.diverge/DIVERGE.md` and Containerfile, testing the program on your own machine, building the image with `diverge run images build` and testing it with the CLI (a tool by listing it on a test agent with `agents edit` and calling it with `agents connect` or `tools connect`, an agent by `agents message` with `watch`), and publishing at `registry.diverge.network`: getting the token for the registry's API from the CLI (`diverge identity.diverge.network accounts token`), creating the registry repository, adding a GitHub repository as its trusted publisher, the GitHub Actions release workflow (ready to copy, in this skill's `assets/`), recommendations for releases, and stating the version of Diverge an image is built for (`diverge_version`). Load it when asked to write, scaffold, build, test, publish or release a Diverge agent image or tool image, to set up its registry repository, its trusted publisher or its release workflow, or to say or change which version of Diverge an image supports.
+description: Making an agent or a tool of your own for Diverge and releasing it, from the program to a published image — the working examples to read first (the images at the registry, https://diverge.network/registry, and the repositories they are built from), what the program inside the image must answer (`POST /register`, a tool's `/mcp`, an agent's `/run` and `/enqueue`, on `$PORT` or 8080), the image's `.diverge/DIVERGE.md` and Containerfile, testing the program on your own machine, building the image with `diverge run images build` and testing it with the CLI (a tool by listing it on a test agent with `agents edit` and calling it with `agents connect` or `tools connect`, an agent by `agents message` with `watch`), and publishing at `registry.diverge.network`: getting the token for the registry's API from the CLI (`diverge identity.diverge.network accounts token`), creating the registry repository, adding a GitHub repository as its trusted publisher, the GitHub Actions release workflow (ready to copy, in this skill's `assets/`), recommendations for releases, stating the version of Diverge an image is built for (`diverge_version`), and stating the GitHub commit it is built from (`github_source`). Load it when asked to write, scaffold, build, test, publish or release a Diverge agent image or tool image, to set up its registry repository, its trusted publisher or its release workflow, to say or change which version of Diverge an image supports, or to say which source an image is built from.
 ---
 
 # Developing an agent or a tool for Diverge
@@ -16,7 +16,8 @@ an image anyone's civilization can run:
 6. Test the image with the CLI.
 7. Make the registry repository, and name the GitHub repository as its trusted publisher.
 8. Set up the release workflow and release.
-9. State the version of Diverge the image is built for. The release workflow does it.
+9. State the version of Diverge the image is built for, and the source it is built from. The release workflow
+   does both.
 
 Steps 1 to 6 need a running installation and nothing else. Steps 7 to 9 need an account at
 `identity.diverge.network` with a username, and a GitHub repository.
@@ -487,8 +488,9 @@ curl -sS -X POST https://registry.diverge.network/namespaces/ronald/repositories
 - **`"environment":"release"`**, optional, admits only jobs that run in that GitHub environment, which a
   repository can guard with a reviewer or a branch rule. The release job must then say
   `environment: release`.
-- A publisher may push, tag, and state the version of Diverge a manifest is built for. It may not create,
-  change or delete the repository, delete a tag, or see the publishers.
+- A publisher may push, tag, state the version of Diverge a manifest is built for, and state the source it is
+  built from, which must be the publisher's own GitHub repository. It may not create, change or delete the
+  repository, delete a tag, or see the publishers.
 - One GitHub repository that publishes several images is added as a publisher of each registry repository.
 - List them with `GET` of the same address; remove one with `DELETE …/publishers/<id>`. At most 16 to a
   repository.
@@ -522,7 +524,8 @@ version ──┬─ build (linux/amd64) ─┐
 2. **build**, once for each platform, on a machine of that architecture. It builds, then signs in, then
    pushes that platform's image by digest with no tag.
 3. **publish** pushes one index naming both platforms under two tags, `<version>` and `latest`, writes the
-   digest to the run's summary, and states the version of Diverge of that digest (step 9).
+   digest to the run's summary, and states the version of Diverge of that digest (step 9) and the source it
+   is built from (step 10).
 
 Release with `gh workflow run release-<image>.yml` or the Actions page, then `gh run watch`. The summary
 gives the image as a template names it:
@@ -632,6 +635,43 @@ curl -sS 'https://registry.diverge.network/namespaces/ronald/repositories/my-too
 An answer may be fifteen minutes old. A repository's own answer carries `latest_diverge_version`, the
 highest stated of any of its images.
 
+## 10. The source an image is built from
+
+At the registry, each image may also state the GitHub commit it is built from: `github_source`, a
+repository and one commit of it. The registry's page of each image links to the repository at that commit,
+and a repository's page links to the repository itself while its newest image states one. It is stated as
+the version is, of a manifest, by its digest, by whoever may push to the repository.
+
+**In the release workflow, it is this repository at the commit the run built**: `GITHUB_REPOSITORY` and
+`GITHUB_SHA`, stated by the `publish` job's last step, after the version. Nothing has to be set.
+
+- **The registry asks GitHub that it has both**: a public repository, and that commit of it. A private
+  repository's source is refused, and the image is left with none.
+- **A publisher states only its own repository**: the GitHub repository it publishes from, which the
+  workflow's is. Any other is `403`. The namespace's account may state any public repository.
+- **A refusal does not fail the run.** The step warns, the image is published with its version, and the
+  source can be stated by hand. Neither does GitHub's rate limit refusing the registry, which is `503`:
+  state it again a little later.
+
+**By hand**, as the namespace's account, alone or with the version in one body:
+
+```bash
+curl -sS -X PATCH https://registry.diverge.network/namespaces/ronald/repositories/my-tool/manifests/sha256:… \
+  -H "Authorization: Bearer github:$(diverge identity.diverge.network accounts token github 12345)" \
+  -H 'Content-Type: application/json' \
+  -d '{"github_source":{"repository":"ronald/my-tool","commit":"9cd8494d8eb406ade9b018ae2ab857946877ade6"}}'
+# 200: the manifest, with its github_source; {"github_source":null} clears it
+```
+
+- **`repository` is `owner/name`**, and **`commit` is the whole hash**, its 40 hexadecimal digits: a
+  branch, a tag or a short hash is `400`.
+- **A member that is absent changes nothing**: `{"diverge_version":"1.0.5"}` leaves the source, and
+  `{"github_source":…}` the version.
+
+**Reading it**: every item of `…/manifests` and every tag carry `github_source`, `{"repository","commit"}`
+or `null`. A repository's own answer carries `github_source` as `{"repository"}` alone, with no commit: the
+repository its newest image states, or `null` where the newest states none, whatever an older one states.
+
 ## Troubleshooting a release
 
 | the run fails at | cause and fix |
@@ -644,6 +684,7 @@ highest stated of any of its images.
 | `build`, `cargo` says the lockfile needs updating | `Cargo.lock` is behind `Cargo.toml`. Run `cargo check`, commit, release again. |
 | `publish`, the manifest is refused | The image's `DIVERGE.md` is invalid, is the other type than the repository's, or differs between platforms. Fix the image; a repository's type never changes, so an image of the other type needs a new repository. |
 | `publish`, "would not state … as built for Diverge" | Diverge has not released that version. The image is published: state a released version by hand (step 9). |
+| `publish`, a warning "would not state … as built from" | The run did not fail. `400`: the repository is private, or GitHub has not got the commit; `503`: GitHub's rate limit refused the registry; `403`: the source is not this publisher's repository. State it by hand later (step 10). |
 
 ## Not verified
 
