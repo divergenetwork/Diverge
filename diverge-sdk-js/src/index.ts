@@ -26,4 +26,12 @@ export * as postgres_supervisor from "./postgres_supervisor/index.js";
  * adjacent frames, and every receiver is chunk-naive — same content,
  * next frame, append — and never measures.
  */
-export const CHUNK_SIZE = 2 * 1024 * 1024;
+export const CHUNK_SIZE = 64 * 1024;
+
+/**
+ * How many frames a sender may have on one stream that its reader's
+ * consumer has not yet taken: the room every stream opens with — see
+ * `wire/credit.ts`, where it is defined. With `CHUNK_SIZE` it bounds
+ * what one stream may have in flight, `AHEAD × CHUNK_SIZE`.
+ */
+export { AHEAD } from "./wire/credit.js";
