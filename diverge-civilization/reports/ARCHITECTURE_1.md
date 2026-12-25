@@ -65,11 +65,12 @@ Two populations, kept apart by type and by fate:
   another database is another start, and what the old one holds stays
   there. (Ruling of 2026-10-06; the earlier draft wanted a separate
   store and a live mode swap.)
-- **Logs live beside the store, not in it.** Agent logs appended
-  under `agents/<id>/log` with an index, read by streaming. (The
-  content store of resources went on 2026-10-08: a container's content
-  is a provider's volume.) The store holds the index of a thing,
-  never the thing.
+- **Logs live in the store.** Every entry of every agent's, tool's and
+  account's log is a row of the one table `diverge.logs`, read a page at
+  a time, on connections of their own so that a busy log never holds up
+  the records. (Ruling of 2026-12-25; until then they were files beside
+  the store.) A container's content is a provider's volume and is not
+  here.
 - **Counters are records.** The once-and-for-all identity — template and
   index — is a durable, monotonic counter per template, advanced in the
   same transaction that creates the agent or the tool, so a crash

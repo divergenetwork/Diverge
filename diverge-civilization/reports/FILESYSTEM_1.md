@@ -57,7 +57,7 @@ Two things to hold onto before the trees:
 - **The provider and the civilization share the root and nothing else.**
   Neither reads the other's document or the other's directory; they
   talk to each other over the wire. A volume's bytes are the
-  provider's; an agent's log is the civilization's.
+  provider's; an agent's log is the civilization's, in its database.
 - **The civilization's Postgres lives inside the civilization's directory, and is
   told its settings by the civilization.** The civilization runs
   `diverge-postgres --root <root> --max-connections <n>`, from the
@@ -166,21 +166,18 @@ as shares.
 ## 3. The civilization: `<root>/civilization/`
 
 ```text
-<root>/civilization/                      made at start
-├── postgres/                       ONLY when civilization.postgres is {kind: local}; see §4
-└── agents/                         every agent's log, by record id
-    └── <id>/
-        ├── log                     one JSON ItemWrapper per line, appended
-        └── index                   16 bytes per item: offset u64 BE, length u64 BE
+<root>/civilization/                      made with what is in it
+└── postgres/                       ONLY when civilization.postgres is {kind: local}; see §4
 ```
 
-`agents/` is made at every start. The records themselves — accounts,
-roles, providers, agents, tools, templates, tags, grants — are
-not files: they are rows in Postgres, local or remote, under the
-civilization's own schema. Volumes have no files here at all; the civilization
-mirrors each provider's listing in memory and serves FUSE mounts of
-them through the provider. Nothing else of a container's content is
-the civilization's: what a container needs is a provider's volume.
+The records — accounts, administrators among them, roles, providers,
+agents, tools, templates, tags, grants — are not files: they are rows in
+Postgres, local or remote, under the civilization's own schema. So are the
+logs: every entry of every agent's, tool's and account's log is a row of
+`diverge.logs`. Volumes have no files here at all; the civilization mirrors
+each provider's listing in memory and serves FUSE mounts of them through
+the provider. Nothing else of a container's content is the civilization's:
+what a container needs is a provider's volume.
 
 ### 3.1 `civilization.yaml`
 
@@ -197,17 +194,12 @@ database is another start. With `remote` nothing of §4 exists and the
 civilization dials the URL. `max_connections` is handed to the supervisor
 as an argument.
 
-### 3.2 Who writes what, when
+### 3.2 What the start does to the logs
 
-| Path | Made | Written by | Removed |
-|---|---|---|---|
-| `agents/<id>/{log,index}` | first append (the `Active` item of the first run) | every chunk, every loop word, every start error, under the agent's live lock | `agents delete` |
-
-At every start, before a provider is dialled or the port listened on, the civilization makes its logs whole
-(`diverge-civilization/src/integrity/`): a log folder whose record is gone is removed; `log` and `index` are cut
-back to the last whole item, where a civilization that was killed tore their end; and a log that still ends in a
-run that was never closed is closed, its `undeployed` carrying the reason `civilization_died`. A file it cannot
-read or cut fails the start, naming the file.
+The civilization writes no file of its own here. At every start, before a provider is dialled or the port
+listened on, it makes its logs whole (`diverge-civilization/src/integrity/`): a log whose owner is gone is
+deleted, and a log that still ends in a run that was never closed is closed, its `undeployed` carrying the
+reason `civilization_died`.
 
 ## 4. The Postgres supervisor: `<root>/civilization/postgres/`
 
@@ -247,8 +239,7 @@ the last one left, under `init.lock`.
 │   ├── run/{known_hosts, mounts/<uuid>/}
 │   └── podman_data/{ephemeral/<uuid>, …podman's store…}
 └── civilization/
-    ├── postgres/{password, data.ready, data/, bin/<version>/, bin/locks/}
-    └── agents/<id>/{log, index}
+    └── postgres/{password, data.ready, data/, bin/<version>/, bin/locks/}
 
 elsewhere, named by provider.yaml:
 <store.path>/<identity>/{<name>, .<name>}
