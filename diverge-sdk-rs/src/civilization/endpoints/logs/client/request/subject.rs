@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::civilization::endpoints::accounts;
 use crate::civilization::reference;
-use crate::shared::Identity;
 
 /// Whose log: `type` naming the kind, and beside it the members of the
 /// reference its family names it by — `{"type":"agent","name":"alice"}`,
@@ -20,13 +19,8 @@ pub enum Subject {
     /// civilization's tool, which an agent here lists, has one too — every
     /// call and read this civilization routed into it.
     Tool(reference::Tool),
-    /// An account's command log: see
+    /// An account's command log, an administrator's among them: see
     /// [`command_log`](crate::civilization::command_log). Read under the
     /// accounts family's `logs` grant.
     Account(accounts::Reference),
-    /// An administrator's command log, by the identity the civilization's
-    /// configuration names: see
-    /// [`command_log`](crate::civilization::command_log). Read by
-    /// administrators alone.
-    Admin(Identity),
 }

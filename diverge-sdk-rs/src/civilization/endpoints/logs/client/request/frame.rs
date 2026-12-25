@@ -88,8 +88,7 @@ use super::{Subject, Types};
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Frame {
-    /// Whose log: an agent's or a tool's, or an account's or an
-    /// administrator's
+    /// Whose log: an agent's or a tool's, or an account's
     /// commands.
     pub of: Subject,
     /// The first `logs_index` to read, inclusive; absent, the log's

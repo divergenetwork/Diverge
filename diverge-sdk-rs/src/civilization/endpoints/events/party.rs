@@ -17,7 +17,7 @@ use crate::civilization::key;
 #[derive(schemars::JsonSchema)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Party {
-    /// An account, or an administrator, over an endpoint: its
+    /// An account, over an endpoint: its
     /// identity, see [`accounts`](crate::civilization::endpoints::accounts).
     Account {
         /// The identity's issuer.

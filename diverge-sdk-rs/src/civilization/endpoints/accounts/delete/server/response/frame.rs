@@ -52,9 +52,9 @@ pub enum Frame {
     /// The account the request is served for holds no grant allowing
     /// it; nothing changed. Tag `2`.
     Forbidden,
-    /// The account named is an administrator: an identity the civilization's
-    /// configuration names, which is an account that is not stored,
-    /// and so is not deleted. Nothing changed. Tag `4`.
+    /// The account named is an administrator: the civilization's
+    /// configuration names its identity, and an administrator is not
+    /// deleted while it does. Nothing changed. Tag `4`.
     Administrator,
     /// A failure. Tag `3`.
     ///

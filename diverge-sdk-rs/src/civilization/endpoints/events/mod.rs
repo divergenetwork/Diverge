@@ -27,8 +27,6 @@
 //! no other time: an account, an agent or a tool
 //! deleted takes every edge it is an end of, whatever
 //! deleted it — its own delete, or the delete of what it went with.
-//! An administrator is no account and is never deleted, so its edges
-//! stay.
 //!
 //! [`list`] is the one request: it lists the events, narrowed — by a
 //! party on either side, by sender, by receiver — the latest so many

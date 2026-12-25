@@ -38,8 +38,7 @@ pub enum Frame {
     /// Every connection a client had as it was told to close: how many,
     /// which is `0` where none was open. Tag `0`.
     Disconnected(u64),
-    /// No account, and no administrator, is the one named; nothing
-    /// changed. Tag `1`.
+    /// No account is the one named; nothing changed. Tag `1`.
     NotFound,
     /// The account the request is served for holds no grant allowing
     /// it; nothing changed. Tag `2`.

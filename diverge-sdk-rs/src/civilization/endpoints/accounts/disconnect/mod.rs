@@ -1,5 +1,5 @@
 //! Disconnecting an account. One request, one answer. A client names an
-//! account — or an administrator of the configuration's with none — and
+//! account and
 //! the civilization closes every connection a client has as it, answering how
 //! many it closed, or that no account is the one named, forbidden, or
 //! that it failed, and the scope finishes. The rules:

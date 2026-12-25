@@ -10,14 +10,14 @@ use crate::shared::listing::Keyed;
 /// One account: its identity, what it is for, the roles it holds,
 /// whether a client is connected as it now, its tags, when it was
 /// created and by whom, and whether the civilization's configuration names it
-/// an administrator. A list sends them oldest created first, the
-/// administrators the configuration names with no account of their
-/// own after them.
+/// an administrator. A list sends them oldest created first.
 ///
-/// An administrator with no account of its own is listed all the same:
-/// `admin` true, nothing to say of roles, tags or what it is for, and
-/// no `created` or `creator`, since the configuration made it and not a
-/// request.
+/// An administrator is an account like any other, but that it holds
+/// every grant there is, whatever its roles, and is not deleted. The
+/// civilization settles which accounts are administrators at its start, from
+/// its configuration: an identity named there with no account is given
+/// one, and an account no longer named is an administrator no more, and
+/// otherwise as it was.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Account {
@@ -35,8 +35,7 @@ pub struct Account {
     pub connected: bool,
     /// When that last changed: the time the first connection now up
     /// was made, if one is; the time the last one ended, if not;
-    /// absent for an account never connected as. An administrator with
-    /// no account of its own is known only since the civilization started.
+    /// absent for an account never connected as.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_connected: Option<DateTime<Utc>>,
     /// Its tags, sorted bytewise: what
@@ -45,14 +44,14 @@ pub struct Account {
     /// taken off. Absent when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tags: Vec<String>,
-    /// When the create made it. On the wire an RFC 3339 timestamp in
-    /// UTC. Absent for an administrator with no account of its own.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub created: Option<DateTime<Utc>>,
+    /// When it was made. On the wire an RFC 3339 timestamp in
+    /// UTC.
+    pub created: DateTime<Utc>,
     /// Who created it: the client, over an endpoint, or the agent or
     /// the tool of the client's that did so through the civilization. One
     /// [`Creator`](crate::civilization::creator::Creator), the direct maker.
-    /// Absent for an administrator with no account of its own.
+    /// Absent for one the civilization made itself, for an administrator its
+    /// configuration names.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub creator: Option<Creator>,
     /// Whether the civilization's configuration names the identity an

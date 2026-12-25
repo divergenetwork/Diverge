@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize};
 use crate::shared::relay::Relay;
 
 use crate::civilization::endpoints::accounts::Reference;
-/// Ask the civilization to close every connection a client has as an account,
-/// or as an administrator with none: see [`Reference`].
+/// Ask the civilization to close every connection a client has as an
+/// account: see [`Reference`].
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Frame {

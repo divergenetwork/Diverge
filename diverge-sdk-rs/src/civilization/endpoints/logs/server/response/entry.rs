@@ -19,6 +19,4 @@ pub enum Entry {
     Tool(tool_log::ItemWrapper),
     /// An account's.
     Account(command_log::ItemWrapper),
-    /// An administrator's.
-    Admin(command_log::ItemWrapper),
 }
