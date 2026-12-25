@@ -13,7 +13,7 @@ import { Owner } from "../../key/owner.js";
  * `{"kind":"tool","template":…,"owner":…}`.
  */
 export const Party = z.discriminatedUnion("kind", [
-  /** An account, or an administrator, over an endpoint: its identity. */
+  /** An account, over an endpoint: its identity. */
   z.object({ kind: z.literal("account"), issuer: z.string(), subject: z.string() }),
   /** An agent, by its template and its index among the agents made from it. */
   z.object({ kind: z.literal("agent"), template: z.string(), index: z.number().int().nonnegative() }),

@@ -27,7 +27,7 @@ import { Types } from "./types.js";
  * civilization counts back sent after the history. `0` sends no history.
  */
 const Head = z.object({
-  /** Whose log: an agent's or a tool's, or an account's or an administrator's commands. */
+  /** Whose log: an agent's or a tool's, or an account's commands. */
   of: Subject,
   /** The first `logs_index` to read, inclusive; absent, the log's first. */
   logs_index_from: z.number().int().nonnegative().optional(),

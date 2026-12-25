@@ -17,7 +17,5 @@ export const Entry = z.union([
   z.strictObject({ tool: ToolItem }),
   /** An account's. */
   z.strictObject({ account: CommandItem }),
-  /** An administrator's. */
-  z.strictObject({ admin: CommandItem }),
 ]);
 export type Entry = z.infer<typeof Entry>;

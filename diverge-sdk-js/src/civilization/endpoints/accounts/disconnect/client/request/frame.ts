@@ -7,7 +7,7 @@ import { Reference } from "../../../../../../civilization/endpoints/accounts/ref
 
 /**
  * Ask the civilization to close every connection a client has as an account,
- * or as an administrator with none. Every connection made as it is
+ * by its identity. Every connection made as it is
  * closed, whoever dialled it: a client's, and another civilization's that
  * reaches this one as it. The civilization answers without waiting for them
  * to end, so an account may disconnect itself; nothing else changes.

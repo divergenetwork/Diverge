@@ -6,14 +6,14 @@ import { Error } from "../../../../../../shared/error.js";
 
 /**
  * A disconnect's answer: how many connections a client had as the
- * account, or the administrator, were told to close — `0` where none was
+ * account were told to close — `0` where none was
  * open — no account is the one named, forbidden, or a failure. Exactly
  * one per scope, before the finish; the connections are not waited for.
  */
 export const Frame = z.union([
   /** How many connections were told to close. Tag `0`. */
   z.strictObject({ disconnected: z.number().int().nonnegative() }),
-  /** No account, and no administrator, is the one named; nothing changed. Tag `1`. */
+  /** No account is the one named; nothing changed. Tag `1`. */
   z.literal("not_found"),
   /** The account the request is served for holds no grant allowing it; nothing changed. Tag `2`. */
   z.literal("forbidden"),

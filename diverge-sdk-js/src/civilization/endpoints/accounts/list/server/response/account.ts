@@ -11,9 +11,8 @@ import { skipEmpty, skipFalse } from "../../../../../../wire/encode.js";
  * One account: its identity, what it is for, the roles it holds,
  * whether a client is connected as it now, its tags, when it was
  * created and by whom, and whether the civilization's configuration names it
- * an administrator. A list sends them oldest created first, the
- * administrators the configuration names with no account of their own
- * after them — `admin` true, no `created`, no `creator`.
+ * an administrator, which holds every grant there is, whatever its
+ * roles. A list sends them oldest created first.
  */
 export const Account = z.object({
   /** The identity the account is: the `(issuer, subject)` a client's token establishes. */
@@ -28,9 +27,9 @@ export const Account = z.object({
   last_connected: UtcDateTime.optional(),
   /** Its tags, sorted bytewise. Absent when empty. */
   tags: skipEmpty(z.array(z.string())),
-  /** When the create made it: an RFC 3339 timestamp in UTC. Absent for an administrator with no account of its own. */
-  created: UtcDateTime.optional(),
-  /** Who created it, the direct maker. Absent for an administrator with no account of its own. */
+  /** When it was made: an RFC 3339 timestamp in UTC. */
+  created: UtcDateTime,
+  /** Who created it, the direct maker. Absent for one the civilization made itself, for an administrator its configuration names. */
   creator: Creator.optional(),
   /** Whether the civilization's configuration names the identity an administrator. Absent, false. */
   admin: skipFalse(z.boolean()),

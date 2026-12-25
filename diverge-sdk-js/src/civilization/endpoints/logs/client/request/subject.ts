@@ -16,9 +16,7 @@ export const Subject = z.union([
   z.strictObject({ type: z.literal("agent"), template: z.string(), index: z.number().int().nonnegative() }),
   /** A tool's log, by its template and its owner: see `tool_log`. */
   z.strictObject({ type: z.literal("tool"), template: z.string(), owner: Owner }),
-  /** An account's command log, by its identity. */
+  /** An account's command log, by its identity, an administrator's among them. */
   z.strictObject({ type: z.literal("account"), issuer: z.string(), subject: z.string() }),
-  /** An administrator's command log, by the identity the civilization's configuration names. */
-  z.strictObject({ type: z.literal("admin"), issuer: z.string(), subject: z.string() }),
 ]);
 export type Subject = z.infer<typeof Subject>;
