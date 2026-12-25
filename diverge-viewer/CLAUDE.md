@@ -29,8 +29,7 @@ Diverge Viewer: the one Tauri desktop app, empty up-front. It was `diverge-world
   refusal leaves it red until clicked. A listed tool
   opens its own log the same way (folded by `sheet/tool_fold.ts`); both are read through the one root `logs` endpoint,
   each entity carrying its `Subject`. A tool's sheet also holds the commands its container put to the civilization, and
-  clicking an account opens its command log — every request it put to the civilization, marked allowed or refused (an
-  administrator the civilization's `admins` names is listed as an account too, its log the `admin` subject — the world's own):
+  clicking an account opens its command log — every request it put to the civilization, marked allowed or refused:
   every call and read the civilization routed into it, a card each with its answer, joined per caller, and each
   notification under the caller whose MCP session it came on (the proxy opens one session per caller). Clicking another
   agent or tool swaps the sheet to it; clicking it again, or ✕, closes it. The sheet has tabs, `logs`, `template` (an agent's or a tool's, as JSON: `sheet/template.ts`) and

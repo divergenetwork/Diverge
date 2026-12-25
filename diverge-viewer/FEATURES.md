@@ -607,8 +607,7 @@ Older entries are loaded 25 at a time as you scroll up.
 ### An account's log
 
 Every request the account put to the civilization, marked allowed or
-refused, in sections by stretch of time, each with when it began. An
-administrator's log is the civilization's own admin log.
+refused, in sections by stretch of time, each with when it began.
 
 ### Scrolling
 

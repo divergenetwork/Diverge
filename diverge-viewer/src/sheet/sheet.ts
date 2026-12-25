@@ -73,8 +73,6 @@ function subline(subject: Subject): string {
   switch (subject.type) {
     case "account":
       return subject.issuer;
-    case "admin":
-      return `admin at ${subject.issuer}`;
     case "agent":
       if ("template" in subject) return short(subject.template, subject.index);
       return subject.name;
@@ -523,7 +521,7 @@ export class Sheet {
       });
     } else {
       const tool = (entry: Entry) =>
-        "tool" in entry ? entry.tool : "account" in entry ? entry.account : "admin" in entry ? entry.admin : null;
+        "tool" in entry ? entry.tool : "account" in entry ? entry.account : null;
       this.history = new History({
         ...place,
         make: () => new ToolFold(this.log, live),

@@ -309,8 +309,7 @@ export function model(snapshot: Snapshot): Model {
   // Rule 1.
   for (const a of snapshot.accounts) {
     const { issuer, subject } = a.identity;
-    // An administrator the civilization's configuration names reads its log as the `admin` subject.
-    const of: Subject = { type: a.admin ? "admin" : "account", issuer, subject };
+    const of: Subject = { type: "account", issuer, subject };
     put({ key: accountKey(a), kind: "account", label: subject, detail: `${subject} at ${issuer}${a.admin ? " — admin" : ""}`, subject: of, live: accountLive(a) });
   }
   const agentImages = new Map(snapshot.agentTemplates.map((listed) => [listed.id, listed.template.image.digest]));
