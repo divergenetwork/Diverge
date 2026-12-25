@@ -120,8 +120,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, civilizatio
 /// Rule 2 of [`serve`]: whether the request made `to` those is made
 /// of anybody. The rules:
 ///
-/// 1. **Anybody there is.** Every account, every administrator with
-///    no account, every agent and every tool is
+/// 1. **Anybody there is.** Every account, every agent and every tool is
 ///    asked of [`eligible`], which is the judgement a list is made
 ///    by: addressed by `to`, and reached by the `request` grant for
 ///    its kind. So a request passes here exactly where some party
@@ -134,15 +133,8 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, civilizatio
 ///    nothing, a party addressed and not reached, and a tag nobody
 ///    reached carries are one answer, and the caller is not told which.
 async fn sendable(conn: &mut PgConnection, civilization: &Arc<Civilization>, standing: &Standing, to: &To) -> Result<bool, store::Error> {
-    let accounts = accounts::all(conn).await?;
-    for account in &accounts {
+    for account in accounts::all(conn).await? {
         if eligible(conn, civilization, &Party::Account(account.id), to, standing).await? {
-            return Ok(true);
-        }
-    }
-    let admins: Vec<_> = civilization.authenticator.admins().filter(|admin| !accounts.iter().any(|account| account.identity == **admin)).cloned().collect();
-    for admin in admins {
-        if eligible(conn, civilization, &Party::Admin(admin), to, standing).await? {
             return Ok(true);
         }
     }

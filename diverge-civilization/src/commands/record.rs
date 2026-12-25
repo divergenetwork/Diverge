@@ -15,6 +15,7 @@ use crate::containers::tool_log as tool_logs;
 use crate::civilization::Civilization;
 use crate::judge::Who;
 use crate::logs;
+use crate::store::AccountId;
 
 /// Have the request kept when the civilization decides it.
 ///
@@ -32,9 +33,7 @@ pub async fn record(scope: &ScopeHandle, request: &ClientRequest<'_>, payload: &
     if let ClientRequest::Invalid(_) = request {
         return;
     }
-    let Some(commander) = Commander::of(who) else {
-        return;
-    };
+    let commander = Commander::of(who);
     let path = request.path();
     let forbidden = request.forbidden();
     let request = body(path, payload);
@@ -64,18 +63,8 @@ async fn keep(civilization: &Civilization, commander: Commander, command: Comman
             {
                 let log = civilization.live.command_log(commander).await;
                 let _held = log.lock.lock().await;
-                if let Ok(wrapper) = logs::append(&civilization.logs, id, &log.rewrites, command_log::Item::Command(command)).await {
-                    log.latest.send_replace(wrapper.logs_index);
-                }
-            }
-            civilization.live.release_command_log(commander).await;
-        }
-        Commander::Admin(key) => {
-            {
-                let log = civilization.live.command_log(commander).await;
-                let _held = log.lock.lock().await;
-                if let Ok(wrapper) = logs::append(&civilization.logs, key, &log.rewrites, command_log::Item::Command(command)).await {
-                    log.latest.send_replace(wrapper.logs_index);
+                if let Ok(index) = append(civilization, id, command_log::Item::Command(command)).await {
+                    log.latest.send_replace(index);
                 }
             }
             civilization.live.release_command_log(commander).await;
@@ -84,7 +73,13 @@ async fn keep(civilization: &Civilization, commander: Commander, command: Comman
         Commander::Agent(id) => {
             let log = civilization.live.log(&civilization.store, id).await;
             let item = agent_log::Item::Command(agent_log::Command { r#type: Default::default(), command });
-            let _ = lifecycle::note(civilization.logs.clone(), id, log, item).await;
+            let _ = lifecycle::note(civilization.store.clone(), id, log, item).await;
         }
     }
+}
+
+/// One item appended to the account's command log: its `logs_index`.
+async fn append(civilization: &Civilization, account: AccountId, item: command_log::Item) -> Result<u64, logs::Error> {
+    let mut conn = civilization.store.logs().await?;
+    logs::append(&mut conn, account, item).await
 }

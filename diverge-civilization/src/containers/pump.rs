@@ -181,13 +181,22 @@ async fn failed(civilization: &Civilization, run: &AgentRun, words: String) -> E
 async fn numbering<'a>(civilization: &Civilization, run: &AgentRun, decisions: &'a mut Option<Decisions>) -> Result<&'a mut Decisions, logs::Error> {
     if decisions.is_none() {
         let mut read = Decisions::default();
-        let kept = logs::read(&civilization.logs, run.id, &run.log.rewrites, 1, u64::MAX).await?;
-        for entry in kept {
-            match entry.item {
-                Item::UserStructuredDecisions(item) => read.kept_decision(item.id, &item.chunk.decision.key),
-                Item::StructuredDecisionsResponse(item) => read.kept_response(item.id, item.key.as_deref()),
-                _ => {}
+        // The items that carry an id, and no other.
+        let filter = logs::Filter::only(&[log::ItemType::UserStructuredDecisions.name(), log::ItemType::StructuredDecisionsResponse.name()]);
+        let mut next = 1;
+        loop {
+            let page = logs::page(&civilization.store, run.id, None, next, u64::MAX, &filter).await?;
+            for entry in page.items {
+                match entry.item {
+                    Item::UserStructuredDecisions(item) => read.kept_decision(item.id, &item.chunk.decision.key),
+                    Item::StructuredDecisionsResponse(item) => read.kept_response(item.id, item.key.as_deref()),
+                    _ => {}
+                }
             }
+            if !page.more {
+                break;
+            }
+            next = page.next;
         }
         *decisions = Some(read);
     }
@@ -223,7 +232,7 @@ fn say(echo: Option<oneshot::Sender<u64>>, index: Option<u64>) {
 /// its live lock, and the watchers told: its `logs_index`, or `None`
 /// where the log kept nothing.
 async fn kept(civilization: &Civilization, run: &AgentRun, item: Item) -> Option<u64> {
-    lifecycle::note(civilization.logs.clone(), run.id, Arc::clone(&run.log), item).await
+    lifecycle::note(civilization.store.clone(), run.id, Arc::clone(&run.log), item).await
 }
 
 /// One item onto the run's log, as [`kept`] keeps it.
@@ -236,7 +245,7 @@ pub async fn append(civilization: &Civilization, run: &AgentRun, item: Item) -> 
 /// deleted agent's keeps nothing.
 pub async fn append_for(civilization: &Civilization, id: AgentId, item: Item) -> Result<(), logs::Error> {
     let log = civilization.live.log(&civilization.store, id).await;
-    let _ = lifecycle::note(civilization.logs.clone(), id, log, item).await;
+    let _ = lifecycle::note(civilization.store.clone(), id, log, item).await;
     Ok(())
 }
 

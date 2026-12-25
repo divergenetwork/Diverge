@@ -13,7 +13,7 @@ use crate::judge::{self, Standing, Who, filter};
 use crate::logs;
 use crate::serve::stream::{self, Source};
 use crate::serve::reply;
-use crate::store::agents;
+use crate::store::{AgentId, agents};
 
 /// Send the list and its changes, then finish the scope.
 pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civilization: &Civilization) {
@@ -73,17 +73,22 @@ impl Source for Listed<'_> {
                 agents::all(&mut conn).await?
             };
             let states = self.civilization.live.agent_states().await;
-            let mut listed = Vec::new();
-            for agent in &all {
-                let state = states.get(&agent.id).copied().unwrap_or_default();
-                if !judge::agents::over(self.standing, Over::List, agent, state) || !filter::agents::test(self.filter, agent, state) {
-                    continue;
-                }
-                let logs_index = logs::count(&self.civilization.logs, agent.id).await?;
-                let key = (agent.template.clone(), agent.index);
-                listed.push((key, agent.report(state.active, state.deployed, logs_index)));
-            }
-            Ok(listed)
+            let listed: Vec<_> = all
+                .iter()
+                .map(|agent| (agent, states.get(&agent.id).copied().unwrap_or_default()))
+                .filter(|(agent, state)| {
+                    judge::agents::over(self.standing, Over::List, agent, *state) && filter::agents::test(self.filter, agent, *state)
+                })
+                .collect();
+            let ids: Vec<AgentId> = listed.iter().map(|(agent, _)| agent.id).collect();
+            let counts = logs::counts(&self.civilization.store, &ids).await?;
+            Ok(listed
+                .into_iter()
+                .map(|(agent, state)| {
+                    let logs_index = counts.get(&agent.id).copied().unwrap_or(0);
+                    ((agent.template.clone(), agent.index), agent.report(state.active, state.deployed, logs_index))
+                })
+                .collect())
         }
     }
 }

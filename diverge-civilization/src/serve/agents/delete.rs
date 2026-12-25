@@ -126,7 +126,7 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
     }
     containers::tool_log::forget_agent(civilization, agent.key()).await;
     civilization.live.end_log(agent.id).await;
-    logs::remove(&civilization.logs, agent.id).await?;
+    logs::remove(&civilization.store, agent.id).await?;
     civilization.live.changed(Kind::Agents);
     civilization.live.changed(Kind::Tools);
     civilization.live.changed(Kind::Volumes);

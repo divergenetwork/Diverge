@@ -62,7 +62,7 @@ pub async fn agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cause
                     "kind": "start",
                     "error": error.to_string(),
                 })));
-                let _ = lifecycle::note(civilization.logs.clone(), agent.id, log, item).await;
+                let _ = lifecycle::note(civilization.store.clone(), agent.id, log, item).await;
                 civilization.live.changed(Kind::Agents);
                 Err(error)
             }
@@ -317,7 +317,7 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
             stop::undo_agent(civilization, run, false).await;
             return Err(StartError::Tool { name, reason });
         }
-        lifecycle::deployed(civilization.logs.clone(), run.id, Arc::clone(&run.log), run.epoch, identity.clone(), cause).await;
+        lifecycle::deployed(civilization.store.clone(), run.id, Arc::clone(&run.log), run.epoch, identity.clone(), cause).await;
         // From here a failure is the run's undoing: its container, its
         // dependencies, its mounts and its `deployed`. What its program
         // declared it may ask of the civilization is kept on its row.

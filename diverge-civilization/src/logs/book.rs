@@ -1,6 +1,4 @@
-//! Whose log: an agent's or a tool's, and what its entries are.
-
-use std::path::{Path, PathBuf};
+//! Whose log it is, and what its entries are.
 
 use chrono::{DateTime, Utc};
 use diverge_sdk::civilization::agent_log as agent_log;
@@ -10,7 +8,6 @@ use diverge_sdk::shared;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use crate::commands::AdminKey;
 use crate::containers::ToolKey;
 use crate::store::{AccountId, AgentId};
 
@@ -23,17 +20,24 @@ use crate::store::{AccountId, AgentId};
 /// no error has none to count.
 pub trait Entry: Serialize + DeserializeOwned + Clone + PartialEq + Send + Sync + 'static {
     /// What the entry holds.
-    type Item: Send + Sync + 'static;
+    type Item: Serialize + DeserializeOwned + Send + Sync + 'static;
+
+    /// The entry read back: `item` as it was kept, numbered
+    /// `logs_index`, kept at `created`.
+    fn read(logs_index: u64, created: DateTime<Utc>, item: Self::Item) -> Self;
 
     /// The entry numbered `logs_index`, kept at `created`: an error
     /// kept once, so its `count` is `1` and its `latest` is `created`.
     fn wrap(logs_index: u64, created: DateTime<Utc>, item: Self::Item) -> Self;
 
-    /// When it was kept.
-    fn created(&self) -> DateTime<Utc>;
-
     /// Its number in the log.
     fn logs_index(&self) -> u64;
+
+    /// What it holds.
+    fn item(&self) -> &Self::Item;
+
+    /// The kind of `item`, as its `type` names it on the wire.
+    fn kind(item: &Self::Item) -> &'static str;
 
     /// The error `item` is, where it is one.
     fn error_of(item: &Self::Item) -> Option<&shared::error::Error>;
@@ -44,10 +48,6 @@ pub trait Entry: Serialize + DeserializeOwned + Clone + PartialEq + Send + Sync 
     /// The entry's error counted `more` times again, the last of them
     /// kept at `latest`. Nothing, for an entry that holds no error.
     fn count(&mut self, more: u64, latest: DateTime<Utc>);
-
-    /// How many times the entry's error was kept, and when last; the
-    /// entry holding none, `None`.
-    fn counted(&self) -> Option<(u64, DateTime<Utc>)>;
 }
 
 /// An agent's log's error item, `error` whole: its `count` and
@@ -73,6 +73,10 @@ pub fn repeats<E: Entry>(latest: &E, item: &E::Item) -> bool {
 impl Entry for agent_log::ItemWrapper {
     type Item = agent_log::Item;
 
+    fn read(logs_index: u64, created: DateTime<Utc>, item: Self::Item) -> Self {
+        agent_log::ItemWrapper { logs_index, created, item }
+    }
+
     fn wrap(logs_index: u64, created: DateTime<Utc>, mut item: Self::Item) -> Self {
         if let agent_log::Item::Error(error) = &mut item {
             error.count = 1;
@@ -81,12 +85,16 @@ impl Entry for agent_log::ItemWrapper {
         agent_log::ItemWrapper { logs_index, created, item }
     }
 
-    fn created(&self) -> DateTime<Utc> {
-        self.created
-    }
-
     fn logs_index(&self) -> u64 {
         self.logs_index
+    }
+
+    fn item(&self) -> &Self::Item {
+        &self.item
+    }
+
+    fn kind(item: &Self::Item) -> &'static str {
+        agent_log::ItemType::of(item).name()
     }
 
     fn error_of(item: &Self::Item) -> Option<&shared::error::Error> {
@@ -106,29 +114,30 @@ impl Entry for agent_log::ItemWrapper {
             error.latest = latest;
         }
     }
-
-    fn counted(&self) -> Option<(u64, DateTime<Utc>)> {
-        match &self.item {
-            agent_log::Item::Error(error) => Some((error.count, error.latest)),
-            _ => None,
-        }
-    }
 }
 
 /// A command log holds no error.
 impl Entry for command_log::ItemWrapper {
     type Item = command_log::Item;
 
+    fn read(logs_index: u64, created: DateTime<Utc>, item: Self::Item) -> Self {
+        command_log::ItemWrapper { logs_index, created, item }
+    }
+
     fn wrap(logs_index: u64, created: DateTime<Utc>, item: Self::Item) -> Self {
         command_log::ItemWrapper { logs_index, created, item }
     }
 
-    fn created(&self) -> DateTime<Utc> {
-        self.created
-    }
-
     fn logs_index(&self) -> u64 {
         self.logs_index
+    }
+
+    fn item(&self) -> &Self::Item {
+        &self.item
+    }
+
+    fn kind(item: &Self::Item) -> &'static str {
+        command_log::ItemType::of(item).name()
     }
 
     fn error_of(_item: &Self::Item) -> Option<&shared::error::Error> {
@@ -140,14 +149,14 @@ impl Entry for command_log::ItemWrapper {
     }
 
     fn count(&mut self, _more: u64, _latest: DateTime<Utc>) {}
-
-    fn counted(&self) -> Option<(u64, DateTime<Utc>)> {
-        None
-    }
 }
 
 impl Entry for tool_log::ItemWrapper {
     type Item = tool_log::Item;
+
+    fn read(logs_index: u64, created: DateTime<Utc>, item: Self::Item) -> Self {
+        tool_log::ItemWrapper { logs_index, created, item }
+    }
 
     fn wrap(logs_index: u64, created: DateTime<Utc>, mut item: Self::Item) -> Self {
         if let tool_log::Item::Error(error) = &mut item {
@@ -157,12 +166,16 @@ impl Entry for tool_log::ItemWrapper {
         tool_log::ItemWrapper { logs_index, created, item }
     }
 
-    fn created(&self) -> DateTime<Utc> {
-        self.created
-    }
-
     fn logs_index(&self) -> u64 {
         self.logs_index
+    }
+
+    fn item(&self) -> &Self::Item {
+        &self.item
+    }
+
+    fn kind(item: &Self::Item) -> &'static str {
+        tool_log::ItemType::of(item).name()
     }
 
     fn error_of(item: &Self::Item) -> Option<&shared::error::Error> {
@@ -182,66 +195,51 @@ impl Entry for tool_log::ItemWrapper {
             error.latest = latest;
         }
     }
-
-    fn counted(&self) -> Option<(u64, DateTime<Utc>)> {
-        match &self.item {
-            tool_log::Item::Error(error) => Some((error.count, error.latest)),
-            _ => None,
-        }
-    }
 }
 
-/// Whose log: where it lies under the civilization's `<dir>`, and what its
-/// entries are.
-pub trait Book: Copy + Send + 'static {
+/// Whose log it is, and what its entries are. Every log is rows of the
+/// one table `diverge.logs`: see the store's schema.
+pub trait Book: Copy + Send + Sync + 'static {
     /// What one entry is.
     type Entry: Entry;
 
-    /// The log's directory under `root`, the civilization's `<dir>`.
-    fn dir(self, root: &Path) -> PathBuf;
+    /// Which table the owner is a row of, as the rows' `owner_type`
+    /// names it.
+    const OWNER_TYPE: &'static str;
+
+    /// The owner's row id.
+    fn owner(self) -> i64;
 }
 
-/// An agent's log: `<dir>/agents/<id>/`.
+/// An agent's log.
 impl Book for AgentId {
     type Entry = agent_log::ItemWrapper;
 
-    fn dir(self, root: &Path) -> PathBuf {
-        root.join("agents").join(self.0.to_string())
+    const OWNER_TYPE: &'static str = "agent";
+
+    fn owner(self) -> i64 {
+        self.0
     }
 }
 
-/// A tool's log: `<dir>/tool_logs/<id>/`. The rules of the name:
-///
-/// 1. **It is no folder a 1.0.3 civilization made.** That civilization kept tool
-///    logs in three books — `tools`, `dependency_tools` and
-///    `connected_standalone_tools` — by the ids of three tables this
-///    civilization has none of. A tool here is a row of one table, numbered
-///    from one again, so a log kept under an old book's name would be
-///    read as the log of whichever new tool came to have its number.
-/// 2. **The three old books are left as they are**: read by nothing,
-///    and removed by nothing.
+/// A tool's log.
 impl Book for ToolKey {
     type Entry = tool_log::ItemWrapper;
 
-    fn dir(self, root: &Path) -> PathBuf {
-        root.join("tool_logs").join(self.0.to_string())
+    const OWNER_TYPE: &'static str = "tool";
+
+    fn owner(self) -> i64 {
+        self.0
     }
 }
 
-/// An account's command log: `<dir>/accounts/<id>/`.
+/// An account's command log.
 impl Book for AccountId {
     type Entry = command_log::ItemWrapper;
 
-    fn dir(self, root: &Path) -> PathBuf {
-        root.join("accounts").join(self.0.to_string())
-    }
-}
+    const OWNER_TYPE: &'static str = "account";
 
-/// An administrator's command log: `<dir>/admins/<key in hex>/`.
-impl Book for AdminKey {
-    type Entry = command_log::ItemWrapper;
-
-    fn dir(self, root: &Path) -> PathBuf {
-        root.join("admins").join(hex::encode(self.0))
+    fn owner(self) -> i64 {
+        self.0
     }
 }

@@ -1,16 +1,16 @@
 //! Removing a log.
 
-use std::path::Path;
-
 use super::{Book, Error};
+use crate::store::Store;
 
-/// Remove `book`'s log directory, whole; one that was never made is
-/// nothing to remove.
-pub async fn remove<B: Book>(root: &Path, book: B) -> Result<(), Error> {
-    let dir = book.dir(root);
-    match tokio::fs::remove_dir_all(&dir).await {
-        Ok(()) => Ok(()),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(source) => Err(Error::io(&dir, source)),
-    }
+/// Remove `book`'s log, whole; one never appended to is nothing to
+/// remove.
+pub async fn remove<B: Book>(store: &Store, book: B) -> Result<(), Error> {
+    let mut conn = store.logs().await?;
+    sqlx::query("DELETE FROM diverge.logs WHERE owner = $1 AND owner_type = $2::TEXT::diverge.log_owner_type")
+        .bind(book.owner())
+        .bind(B::OWNER_TYPE)
+        .execute(&mut *conn)
+        .await?;
+    Ok(())
 }

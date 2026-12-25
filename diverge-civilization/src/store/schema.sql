@@ -269,10 +269,32 @@ CREATE TABLE IF NOT EXISTS diverge.accounts (
     -- one ended.
     last_connected TIMESTAMPTZ,
     created     TIMESTAMPTZ NOT NULL DEFAULT now(),
-    -- The wire's Creator, as JSON.
-    creator     JSONB NOT NULL,
+    -- The wire's Creator, as JSON. Null for an account the civilization
+    -- made itself, for an administrator its configuration names.
+    creator     JSONB,
+    -- Whether it is an administrator, which holds every grant there is:
+    -- settled at every start, from the configuration.
+    admin       BOOLEAN NOT NULL DEFAULT false,
     UNIQUE (issuer, subject)
 );
+ALTER TABLE diverge.accounts ADD COLUMN IF NOT EXISTS admin BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE diverge.accounts ALTER COLUMN creator DROP NOT NULL;
+
+-- A database of a civilization that kept no account for an administrator,
+-- only its tags: each becomes the account it is, carrying them. One
+-- whose identity has an account already is that account, as it stands.
+-- Which of them the configuration still names is settled right after.
+DO $administrators$
+BEGIN
+    IF to_regclass('diverge.admin_tags') IS NULL THEN
+        RETURN;
+    END IF;
+    INSERT INTO diverge.accounts (issuer, subject, tags, admin)
+        SELECT issuer, subject, tags, true FROM diverge.admin_tags
+        ON CONFLICT (issuer, subject) DO NOTHING;
+    DROP TABLE diverge.admin_tags;
+END
+$administrators$;
 
 CREATE TABLE IF NOT EXISTS diverge.roles (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -643,8 +665,8 @@ CREATE TABLE IF NOT EXISTS diverge.image_icons (
 -- sender and receiver, with a count raised at every occurrence since
 -- the first, and never timed: the id orders the edges by when each
 -- was added. Each end is its kind and the columns that kind uses: an
--- account by its identity, compared by value since an administrator
--- has no account row, its edges deleted by the account's delete; an
+-- account by its identity, compared by value, its edges deleted by
+-- the account's delete; an
 -- agent or a tool by its row, so its
 -- delete — or the delete of what it went with — takes its edges.
 CREATE TABLE IF NOT EXISTS diverge.events (
@@ -686,20 +708,6 @@ CREATE INDEX IF NOT EXISTS events_receiver_agent ON diverge.events (receiver_age
 CREATE INDEX IF NOT EXISTS events_sender_tool ON diverge.events (sender_tool);
 CREATE INDEX IF NOT EXISTS events_receiver_tool ON diverge.events (receiver_tool);
 
--- The tags of an administrator: an identity the civilization's configuration
--- names that is no account's. An administrator is an account that is
--- not stored, so this is all of it there is here, and a row is there
--- only once its tags were asked for to be changed. An identity that
--- has an account is that account, whose tags are its own row's, and a
--- row of it here is read by nothing.
-CREATE TABLE IF NOT EXISTS diverge.admin_tags (
-    issuer  TEXT NOT NULL,
-    subject TEXT NOT NULL,
-    -- Sorted bytewise, deduplicated, rewritten whole.
-    tags    TEXT[] NOT NULL DEFAULT '{}',
-    PRIMARY KEY (issuer, subject)
-);
-
 -- The requests pending: a question one party put to others that no
 -- answer has ended. A row lives exactly as long as its creator's
 -- `requests create` scope: the scope inserts it, and the first answer
@@ -716,4 +724,60 @@ CREATE TABLE IF NOT EXISTS diverge.requests (
     addressed   JSONB NOT NULL,
     creator     JSONB NOT NULL,
     created     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- The logs: every agent's, every tool's, and every account's command
+-- log, one row per entry. The rules:
+--
+-- 1. **Whose** log an entry is in is `owner`, the row's id, in the table
+--    `owner_type` says: `agents`, `tools` or `accounts`.
+-- 2. **`index`** is the entry's `logs_index`: from 1 in each log, with
+--    none left out. Appends to one log are made one at a time, under
+--    its live lock, each numbered one past the latest.
+-- 3. **`type` and `item`** are the entry's item: its type, and its other
+--    members as JSON. `item` never carries `type` itself, nor the
+--    entry's `logs_index` and `created`, which are columns.
+-- 4. **No U+0000 in `item`**, which JSONB refuses: each one an item
+--    carries is kept as U+FFFD.
+-- 5. **No foreign key.** `owner` names a row of one of three tables. A
+--    log is deleted once its owner is and the owner's last entries are
+--    kept, and what a crash leaves is deleted at the next start.
+-- 6. **One index**, the primary key: each more is work at every append.
+--
+-- The types read as their names in a query, and take four bytes. Every
+-- item type of the wire's three logs is one of `log_type`. One the wire
+-- comes to have is added both to the list below and after it, as
+-- ALTER TYPE diverge.log_type ADD VALUE IF NOT EXISTS '...', for the
+-- databases that have the type already.
+DO $types$
+BEGIN
+    IF to_regtype('diverge.log_owner_type') IS NULL THEN
+        CREATE TYPE diverge.log_owner_type AS ENUM ('agent', 'tool', 'account');
+    END IF;
+    IF to_regtype('diverge.log_type') IS NULL THEN
+        CREATE TYPE diverge.log_type AS ENUM (
+            -- A run's life.
+            'deployed', 'active', 'inactive', 'undeployed',
+            -- What an agent was told, and what it said and did.
+            'user_text_content', 'user_image_content', 'user_audio_content', 'user_resource', 'user_resource_link',
+            'user_structured_decisions', 'structured_decisions_response',
+            'assistant_reasoning', 'assistant_text_content', 'assistant_image_content', 'assistant_audio_content',
+            'assistant_tool_call', 'assistant_refusal', 'tool_response',
+            -- What was asked of a tool, and what it answered.
+            'call', 'call_result', 'call_error', 'call_interrupted',
+            'read', 'read_result', 'read_error', 'read_interrupted',
+            -- What more than one kind of log holds.
+            'notification', 'error', 'command'
+        );
+    END IF;
+END
+$types$;
+CREATE TABLE IF NOT EXISTS diverge.logs (
+    index      INTEGER NOT NULL,
+    created    TIMESTAMPTZ NOT NULL,
+    owner      BIGINT NOT NULL,
+    owner_type diverge.log_owner_type NOT NULL,
+    type       diverge.log_type NOT NULL,
+    item       JSONB NOT NULL,
+    PRIMARY KEY (owner, owner_type, index)
 );

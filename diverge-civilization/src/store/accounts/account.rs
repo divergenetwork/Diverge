@@ -8,7 +8,8 @@ use diverge_sdk::shared::Identity;
 use crate::store::AccountId;
 
 /// One account, as the store holds it: the identity it is, what it is
-/// for, the roles it holds, its tags, and when and by whom it was made.
+/// for, the roles it holds, its tags, when and by whom it was made, and whether
+/// it is an administrator.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Account {
     /// The row's id.
@@ -21,13 +22,17 @@ pub struct Account {
     pub roles: Vec<String>,
     /// Its tags, sorted.
     pub tags: Vec<String>,
-    /// When it was made.
     /// When a client's first connection as it last began, or its last
     /// one ended.
     pub last_connected: Option<DateTime<Utc>>,
+    /// When it was made.
     pub created: DateTime<Utc>,
-    /// Who made it.
-    pub creator: Creator,
+    /// Who made it: none, for one the civilization made itself, for an
+    /// administrator its configuration names.
+    pub creator: Option<Creator>,
+    /// Whether it is an administrator: see
+    /// [`sync_admins`](super::sync_admins).
+    pub admin: bool,
 }
 
 impl Account {
@@ -40,9 +45,9 @@ impl Account {
             connected,
             last_connected: self.last_connected,
             tags: self.tags.clone(),
-            created: Some(self.created),
-            creator: Some(self.creator.clone()),
-            admin: false,
+            created: self.created,
+            creator: self.creator.clone(),
+            admin: self.admin,
         }
     }
 }

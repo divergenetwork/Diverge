@@ -42,7 +42,7 @@ use crate::logs;
 /// Rules 1, 2 and 4: keep `ask` on `run`'s log, after `active` if
 /// nothing was open; its index, or `None` when it was not kept.
 pub async fn begin(civilization: &Civilization, run: &ToolRun, ask: tool_log::Item, kind: Ask) -> Option<u64> {
-    let (index, began) = lifecycle::begin(civilization.logs.clone(), run.id, Arc::clone(&run.log), run.epoch, ask, kind).await?;
+    let (index, began) = lifecycle::begin(civilization.store.clone(), run.id, Arc::clone(&run.log), run.epoch, ask, kind).await?;
     if began {
         working(civilization, run.id, true).await;
     }
@@ -56,7 +56,7 @@ pub async fn end(civilization: &Civilization, run: &ToolRun, ask: Option<u64>, a
     let Some(ask) = ask else {
         return;
     };
-    if lifecycle::end(civilization.logs.clone(), run.id, Arc::clone(&run.log), run.epoch, ask, answer(ask)).await {
+    if lifecycle::end(civilization.store.clone(), run.id, Arc::clone(&run.log), run.epoch, ask, answer(ask)).await {
         working(civilization, run.id, false).await;
     }
 }
@@ -76,7 +76,7 @@ pub async fn working(civilization: &Civilization, key: ToolKey, busy: bool) {
 /// Rules 3 and 4: keep `item` — a notification, an error, a command.
 pub async fn note(civilization: &Civilization, key: ToolKey, item: tool_log::Item) {
     let log = civilization.live.tool_log(&civilization.store, key).await;
-    let _ = lifecycle::note(civilization.logs.clone(), key, log, item).await;
+    let _ = lifecycle::note(civilization.store.clone(), key, log, item).await;
 }
 
 /// The tool is deleted: its live log forgotten, which ends every
@@ -84,7 +84,7 @@ pub async fn note(civilization: &Civilization, key: ToolKey, item: tool_log::Ite
 /// left where it lies; the tool is gone either way.
 pub async fn forget(civilization: &Civilization, key: ToolKey) {
     civilization.live.end_tool_log(key).await;
-    let _ = logs::remove(&civilization.logs, key).await;
+    let _ = logs::remove(&civilization.store, key).await;
 }
 
 /// An error in the civilization's words, as the log keeps it.

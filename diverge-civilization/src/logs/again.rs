@@ -10,12 +10,12 @@ use super::Entry;
 ///    and was the log's latest when it was read. Anything sent after it
 ///    takes its place, kept or not.
 /// 2. **Read again at every wake**, with the log's length and before
-///    the items after it, under one hold of the log's
-///    [`Rewrites`](super::Rewrites): see [`watched`](super::watched).
+///    the items after it, in one statement: see
+///    [`page`](super::page).
 /// 3. **Sent again where it changed** — counted since it was sent —
 ///    and kept as it now is.
 /// 4. **Let go once anything follows it**: an entry with an entry
-///    after it, read under the same hold as the length, can be counted
+///    after it, read in the same statement as the length, can be counted
 ///    no more, and what was read of it is final.
 #[derive(Debug)]
 pub struct Again<E> {

@@ -41,6 +41,6 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Civilization) -> 
         return Ok(Frame::Forbidden);
     }
     drop(conn);
-    let logs_index = logs::count(&civilization.logs, agent.id).await?;
+    let logs_index = logs::count(&civilization.store, agent.id).await?;
     Ok(Frame::Found(agent.report(state.active, state.deployed, logs_index)))
 }

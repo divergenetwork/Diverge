@@ -8,6 +8,7 @@ use crate::config::Config;
 use crate::judge::CivilizationAuthenticator;
 use diverge_sdk::file_lock;
 use diverge_sdk::identities::{KeySets, Own};
+use diverge_sdk::shared::Identity;
 use futures_util::future::{self, Either};
 use tokio::sync::watch;
 
@@ -23,8 +24,7 @@ use crate::store;
 /// `max-age`.
 const KEY_SETS: std::time::Duration = std::time::Duration::from_secs(15 * 60);
 
-/// Run the civilization on `config`, the file at `root`, under
-/// `<root>/civilization/`, until Ctrl-C or, on Unix, SIGTERM — or until a
+/// Run the civilization on `config`, the file at `root`, until Ctrl-C or, on Unix, SIGTERM — or until a
 /// loopback `POST /stop` on the port, which is the same stop (see
 /// [`stop`](super::stop)).
 ///
@@ -33,11 +33,12 @@ const KEY_SETS: std::time::Duration = std::time::Duration::from_secs(15 * 60);
 /// refused at once, before anything is made or started, naming the
 /// holder's id where it left one; a lock file a dead civilization left is
 /// taken like any other, since the kernel let its lock go with it —
-/// the directory is made; the database the configuration names is
+/// the database the configuration names is
 /// started, or named; the civilization's identities are opened; the store
-/// is opened on it, its schema applied; what a civilization that ended
-/// without stopping left is made whole — its logs' files, the runs
-/// they still hold deployed: see
+/// is opened on it, its schema applied; the accounts the configuration
+/// names are made its administrators, and no other; what a civilization that ended
+/// without stopping left is made whole — the logs with no owner, the
+/// runs the others still hold deployed: see
 /// [`integrity`](crate::integrity) — before anything is live; the
 /// civilization is built, its stop made here so the signal and the route
 /// send on the one sender; the port is listened on until the
@@ -57,8 +58,6 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
         return Err(Error::Locked { root, holder });
     };
     held.write(std::process::id().to_string().into_bytes()).await.map_err(Error::Lock)?;
-    let dir = root.join("civilization");
-    tokio::fs::create_dir_all(&dir).await.map_err(Error::Directory)?;
     let key_sets = KeySets::new(KEY_SETS).map_err(Error::KeySets)?;
     let own = Own::new(&root, config.identity.clone(), key_sets).await.map_err(Error::Identities)?;
     let (postgres, url) = postgres::start(&config.postgres, &root).await.map_err(Error::Postgres)?;
@@ -69,17 +68,15 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
             return Err(Error::Store(error));
         }
     };
-    let logs = dir.clone();
-    for book in ["agents", "tool_logs", "accounts", "admins"] {
-        if let Err(error) = tokio::fs::create_dir_all(logs.join(book)).await {
-            postgres.stop().await;
-            return Err(Error::Directory(error));
-        }
+    // Before anything reads an account.
+    if let Err(error) = sync_admins(&store, &config.admins).await {
+        postgres.stop().await;
+        return Err(Error::Store(error));
     }
     // Before the civilization is built, and so before any provider is
     // dialled or the port listened on: nothing is live beside a log
     // that is not whole.
-    if let Err(error) = crate::integrity::run(&store, &logs).await {
+    if let Err(error) = crate::integrity::run(&store).await {
         postgres.stop().await;
         return Err(Error::Integrity(error));
     }
@@ -103,12 +100,11 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
             return Err(Error::Store(error));
         }
     };
-    let authenticator = Arc::new(CivilizationAuthenticator::new(own, Arc::clone(&book), config.admins.clone(), store.clone()));
+    let authenticator = Arc::new(CivilizationAuthenticator::new(own, Arc::clone(&book), store.clone()));
     let civilization = Arc::new(Civilization::new(
         store,
         authenticator,
         book,
-        logs,
         std::time::Duration::from_secs(config.idle_seconds),
         config.connections,
         database,
@@ -157,6 +153,15 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
     postgres.stop().await;
     drop(held);
     outcome
+}
+
+/// The configuration's administrators settled in the store, whole or not
+/// at all: see [`sync_admins`](store::accounts::sync_admins).
+async fn sync_admins(store: &store::Store, admins: &[Identity]) -> Result<(), store::Error> {
+    let mut tx = store.begin().await?;
+    store::accounts::sync_admins(&mut tx, admins).await?;
+    tx.commit().await?;
+    Ok(())
 }
 
 /// Resolves on Ctrl-C, and on Unix on SIGTERM too, which is what a

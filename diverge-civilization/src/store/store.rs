@@ -1,4 +1,4 @@
-//! The pool, opened once, and the transactions begun on it.
+//! The two pools, opened once, and the transactions begun on them.
 
 use sqlx::pool::PoolConnection;
 use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions};
@@ -10,14 +10,30 @@ use super::{Error, schema};
 /// runs its own cluster. A remote URL names its database itself.
 const DATABASE: &str = "diverge";
 
-/// How many connections the pool holds at most.
+/// How many connections the records' pool holds at most.
 const CONNECTIONS: u32 = 8;
 
-/// The records, reached through a pool.
+/// How many connections the logs' pool holds at most.
+const LOG_CONNECTIONS: u32 = 8;
+
+/// The records and the logs, each reached through a pool of its own.
+/// The rules:
+///
+/// 1. **A pool each.** Every item a container says is a statement, so
+///    logs never take the connection a request waits for; and a request
+///    that holds one of the records' connections may read a log without
+///    waiting on itself.
+/// 2. **A log's append does not wait for the disk.** The logs' pool
+///    commits with `synchronous_commit` off. An append that was answered
+///    outlives the civilization's death; the death of the database's own
+///    host may take the last moments of them, always the latest and
+///    never one from between.
 #[derive(Debug, Clone)]
 pub struct Store {
-    /// The pool.
+    /// The records' pool.
     pool: PgPool,
+    /// The logs' pool.
+    logs: PgPool,
 }
 
 /// Open the store at `url`, and apply the schema.
@@ -26,7 +42,8 @@ pub struct Store {
 /// `diverge` is made in it if absent — the civilization is its superuser —
 /// and opened. A remote URL is opened exactly as given; the operator
 /// names the database and it exists already. Then, in one
-/// transaction, the schema is applied.
+/// transaction, the schema is applied. The logs' pool opens its
+/// connections as they are asked for.
 pub async fn open(url: &str, local: bool) -> Result<Store, Error> {
     let options: PgConnectOptions = url.parse()?;
     let options = if local {
@@ -35,8 +52,18 @@ pub async fn open(url: &str, local: bool) -> Result<Store, Error> {
     } else {
         options
     };
+    let logs = PgPoolOptions::new()
+        .max_connections(LOG_CONNECTIONS)
+        // Rule 2 of `Store`.
+        .after_connect(|conn, _| {
+            Box::pin(async move {
+                sqlx::query("SET synchronous_commit = off").execute(&mut *conn).await?;
+                Ok(())
+            })
+        })
+        .connect_lazy_with(options.clone());
     let pool = PgPoolOptions::new().max_connections(CONNECTIONS).connect_with(options).await?;
-    let store = Store { pool };
+    let store = Store { pool, logs };
     let mut tx = store.begin().await?;
     schema::apply(&mut tx).await?;
     tx.commit().await?;
@@ -73,5 +100,11 @@ impl Store {
     /// One connection, for a read that needs no transaction.
     pub async fn acquire(&self) -> Result<PoolConnection<Postgres>, Error> {
         Ok(self.pool.acquire().await?)
+    }
+
+    /// One of the logs' connections: what [`logs`](crate::logs) reads
+    /// and appends on.
+    pub async fn logs(&self) -> Result<PoolConnection<Postgres>, Error> {
+        Ok(self.logs.acquire().await?)
     }
 }

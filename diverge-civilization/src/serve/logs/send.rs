@@ -1,29 +1,24 @@
 //! Reading a book, and watching it: the loop the endpoint runs once it
 //! knows whose log it is.
 
-use chrono::{DateTime, Utc};
+use chrono::Utc;
 use diverge_sdk::wire::encode::Encode;
 use diverge_sdk::wire::frame::client::ClientFrame;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 use tokio::sync::watch;
 
 use crate::civilization::Civilization;
-use crate::logs::{self, Book, Entry};
+use crate::logs::{self, Book, Filter};
 use crate::serve::reply;
 
-/// What a logs request says of the span: everything but the type,
-/// which is the endpoint's `keep`.
+/// What a logs request says of the span: everything but the kinds and
+/// the times, which are the [`Filter`]'s.
 pub struct Span {
     /// The first `logs_index` to read.
     pub from: Option<u64>,
     /// The last `logs_index` to read.
     pub to: Option<u64>,
-    /// The earliest `created` to read: where a walk back for `last`
-    /// stops. Whether an item is sent is `keep`'s to say.
-    pub created_from: Option<DateTime<Utc>>,
-    /// The latest `created` to read.
-    pub created_to: Option<DateTime<Utc>>,
-    /// Begin at the last this-many items `keep` lets through.
+    /// Begin at the last this-many items the filter lets through.
     pub last: Option<u64>,
     /// How many items to send at most.
     pub count: Option<u64>,
@@ -32,20 +27,18 @@ pub struct Span {
 }
 
 /// Rules 1 to 3 and 5 to 7: send every item of `book`'s log the span
-/// holds and `keep` lets through, each as `frame` makes it, beginning
+/// holds and `filter` lets through, each as `frame` makes it, beginning
 /// at the last of them where the span says so, watching `latest` if
 /// asked, with `watched` sent once the history is, and the latest
-/// error sent again each time it is counted; `rewrites` is the log's,
-/// shared by every read; `is_cancel` reads a channel request's
-/// payload. The handler finishes the scope after.
+/// error sent again each time it is counted; `is_cancel` reads a
+/// channel request's payload. The handler finishes the scope after.
 pub async fn send<B: Book, F: Encode>(
     scope: &ScopeHandle,
     civilization: &Civilization,
     book: B,
-    rewrites: &logs::Rewrites,
     mut latest: watch::Receiver<u64>,
     span: &Span,
-    keep: impl Fn(&B::Entry) -> bool,
+    filter: &Filter,
     frame: impl Fn(B::Entry) -> F,
     watched: F,
     is_cancel: fn(&[u8]) -> bool,
@@ -57,21 +50,24 @@ pub async fn send<B: Book, F: Encode>(
     // Rule 7.
     let mut again = logs::Again::new();
     // Rule 6: where the last of them begin, found against the client's
-    // cancel, since a filter that lets little through walks far.
+    // cancel, since a filter that lets little through looks far.
     if let Some(last) = span.last {
-        let count = logs::count(&civilization.logs, book).await?;
+        let count = logs::count(&civilization.store, book).await?;
         let to = span.to.unwrap_or(u64::MAX).min(count);
         tokio::select! {
-            start = logs::last(&civilization.logs, book, rewrites, next, to, last, span.created_from, &keep) => next = next.max(start?),
+            start = logs::last(&civilization.store, book, next, to, last, filter) => next = next.max(start?),
             _ = cancel(scope, is_cancel) => return Ok(()),
         }
     }
     let mut live = false;
     loop {
-        if read_through(scope, civilization, book, rewrites, span, &keep, &frame, &mut again, &mut next, &mut sent, cap).await? {
+        // Asked before the read: one begun after the clock passed
+        // `created_to` finds every item there will ever be.
+        let past = filter.created_to.is_some_and(|to| Utc::now() > to);
+        if read_through(scope, civilization, book, span, filter, &frame, &mut again, &mut next, &mut sent, cap).await? {
             return Ok(());
         }
-        if !watching {
+        if !watching || past {
             return Ok(());
         }
         // Rule 5.
@@ -79,7 +75,7 @@ pub async fn send<B: Book, F: Encode>(
             reply::reply(scope, &watched).await;
             live = true;
         }
-        let deadline = span.created_to.and_then(|to| (to - Utc::now()).to_std().ok());
+        let deadline = filter.created_to.map(|to| (to - Utc::now()).to_std().unwrap_or_default());
         tokio::select! {
             changed = latest.changed() => {
                 if changed.is_err() {
@@ -99,18 +95,17 @@ pub async fn send<B: Book, F: Encode>(
 }
 
 /// Send the error kept in `again` once more where it was counted since,
-/// then every item from `next` through the log's end that the filter
-/// yields, moving `next` past what was looked at; `true` when nothing
-/// more can come — the count met, `logs_index_to` reached, or an item
-/// later than `created_to` seen. An item sent again counts toward no
+/// then every item from `next` through the log's end that `filter` lets
+/// through, a page at a time, moving `next` past what was looked at;
+/// `true` when nothing more can come — the count met, or
+/// `logs_index_to` reached. An item sent again counts toward no
 /// `count`.
 async fn read_through<B: Book, F: Encode>(
     scope: &ScopeHandle,
     civilization: &Civilization,
     book: B,
-    rewrites: &logs::Rewrites,
     span: &Span,
-    keep: &impl Fn(&B::Entry) -> bool,
+    filter: &Filter,
     frame: &impl Fn(B::Entry) -> F,
     again: &mut logs::Again<B::Entry>,
     next: &mut u64,
@@ -118,27 +113,29 @@ async fn read_through<B: Book, F: Encode>(
     cap: u64,
 ) -> Result<bool, logs::Error> {
     let to = span.to.unwrap_or(u64::MAX);
-    let watched = logs::watched(&civilization.logs, book, rewrites, again.index(), *next, to).await?;
-    let count = watched.length;
-    // Rule 7.
-    if let Some(counted) = again.read(watched.again, count) {
-        reply::reply(scope, &frame(counted)).await;
-    }
-    for item in watched.items {
-        if span.created_to.is_some_and(|bound| item.created() > bound) {
-            return Ok(true);
+    loop {
+        let page = logs::page(&civilization.store, book, again.index(), *next, to, filter).await?;
+        // Rule 7.
+        if let Some(counted) = again.read(page.again, page.length) {
+            reply::reply(scope, &frame(counted)).await;
         }
-        if keep(&item) {
-            again.sent(&item, count);
-            reply::reply(scope, &frame(item)).await;
-            *sent += 1;
+        for item in page.items {
+            // Rule 2: a count of none is met before anything is sent.
             if *sent >= cap {
                 return Ok(true);
             }
+            again.sent(&item, page.length);
+            reply::reply(scope, &frame(item)).await;
+            *sent += 1;
+        }
+        *next = page.next;
+        if *sent >= cap {
+            return Ok(true);
+        }
+        if !page.more {
+            return Ok(span.to.is_some_and(|bound| page.length >= bound));
         }
     }
-    *next = (*next).max(to.min(count) + 1);
-    Ok(span.to.is_some_and(|bound| count >= bound))
 }
 
 /// Whether the watch is over for the client: it cancelled — the one

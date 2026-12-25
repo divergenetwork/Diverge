@@ -66,8 +66,8 @@
 //! live and shared is [`civilization`]; the local Postgres is [`postgres`];
 //! the connections to providers are [`providers`]; what every file
 //! movement is made of is [`content`]; every agent's
-//! and every tool's log is [`logs`]', under `<dir>/agents/` and
-//! `<dir>/tool_logs/`; what runs, and
+//! and every tool's log is [`logs`]', in the same database as the
+//! records; what runs, and
 //! everything that runs through it, is [`containers`];
 //! and [`serve`] is the civilization running: the port bound, every
 //! connection read, every request dispatched, and the stop.
@@ -78,21 +78,19 @@
 //! database holds, and a fresh database holds none, so a civilization with
 //! no account admits no client and a civilization with no accepted provider
 //! admits no provider: by default the civilization accepts no connection at
-//! all. The first account is made by an administrator: an identity
-//! `civilization.yaml`'s `admins` names, admitted as a client holding every
-//! grant, whether or not it is an account. An administrator with no
-//! account of its own is listed among the accounts all the same, marked
-//! `admin`, as [`serve::accounts::admins`] states — still nothing kept,
-//! read from the configuration each time.
+//! all. The first accounts are its administrators: every identity
+//! `civilization.yaml`'s `admins` names is made an account at the start, if
+//! it is none, and holds every grant while it is named, as
+//! [`store::accounts::sync_admins`] states.
 //!
 //! # The directory
 //!
 //! The root the civilization finds — `--config <dir>`, else `DIVERGE_CONFIG`,
-//! else `~/.diverge/` — holds its `civilization.yaml`, and the civilization
-//! keeps its state under `<root>/civilization/`, which is `<dir>` wherever
-//! this crate says it: `postgres/`, the local cluster's own directory
-//! when the civilization runs one, and `agents/`, every agent's log by its
-//! id.
+//! else `~/.diverge/` — holds its `civilization.yaml` and the identities
+//! signed in on this host. Everything else the civilization keeps is in its
+//! database, the logs among it: a civilization on a remote one keeps nothing
+//! more here, and one that runs its own keeps that under
+//! `<root>/civilization/postgres/`, the local cluster's own directory.
 
 pub mod commands;
 pub mod config;

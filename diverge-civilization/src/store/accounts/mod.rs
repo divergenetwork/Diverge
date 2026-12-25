@@ -5,7 +5,8 @@
 //! its identity, the `(issuer, subject)` a client's token establishes.
 //! [`all`], [`by_identity`] and [`by_id`] load; [`create`], [`update`],
 //! [`set_roles`], [`set_tags`] and [`delete`] write, each one
-//! statement, inside whatever transaction the caller holds. A create
+//! statement, inside whatever transaction the caller holds;
+//! [`sync_admins`] settles, at the start, which are administrators. A create
 //! answers the database's own refusal — an identity already taken — as
 //! a value rather than an error, since that refusal is an answer on
 //! the wire.
@@ -15,6 +16,7 @@
 
 mod account;
 mod activity;
+mod admins;
 mod create;
 mod delete;
 mod edit;
@@ -25,6 +27,7 @@ mod tags;
 
 pub use account::*;
 pub use activity::*;
+pub use admins::*;
 pub use create::*;
 pub use delete::*;
 pub use edit::*;

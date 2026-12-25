@@ -1,122 +1,92 @@
 //! Appending one item to a log, or counting it on the latest.
 
-use std::io::SeekFrom;
-use std::path::Path;
+use chrono::{DateTime, SubsecRound as _, Utc};
+use sqlx::types::Json;
+use sqlx::{PgConnection, Row as _};
 
-use chrono::{DateTime, Utc};
-use tokio::fs::OpenOptions;
-use tokio::io::{AsyncReadExt as _, AsyncSeekExt as _, AsyncWriteExt as _};
+use super::{Book, Entry, Error, repeats, restored, stored, unsigned};
 
-use super::{Book, ENTRY, Entry, Error, Rewrites, repeats, tail};
-
-/// Keep `item` in `book`'s log under `root`, and hand back the entry
-/// as the wire sends it. The caller holds the log's live lock across
-/// this, so that two land one after the other and the index entry
-/// counts are right. The rules:
+/// Keep `item` in `book`'s log, and hand back the `logs_index` it is
+/// kept at. The caller holds the log's live lock across this, so that
+/// two land one after the other and are numbered so. The rules:
 ///
 /// 1. **An error the same as the latest entry is counted on it**, as
 ///    [Repeats](diverge_sdk::civilization::agent_log::Error#repeats) states:
 ///    the latest entry is read, counted once more, its `latest` now,
-///    and written again in its place under `rewrites` held alone; it is
-///    the entry handed back. Only an error has the latest entry read.
+///    and written in its place; its index is the one handed back. Only
+///    an error has the latest entry read, and only one that is an error
+///    is sent. The two are compared as the database keeps them.
 /// 2. **Anything else is appended**, numbered one past the last and
-///    stamped now: its line, then its index entry. The directory is
-///    made on the first append.
-/// 3. **A count is written in an order a death can be mended from**:
-///    the line over the old one, then its length in the index, then
-///    the log cut to the line's end. A death between them leaves the
-///    latest entry naming the old length over a whole new line, which
-///    [`repair`](super::repair) finds again.
+///    stamped now: one statement.
+/// 3. **Now is to the microsecond**, which is what the database keeps.
 ///
-/// The work runs in a task of its own and is waited for: a caller
-/// cancelled midway leaves it done whole, never a line without its
-/// index entry.
-pub async fn append<B: Book>(root: &Path, book: B, rewrites: &Rewrites, item: <B::Entry as Entry>::Item) -> Result<B::Entry, Error> {
-    let root = root.to_path_buf();
-    let rewrites = rewrites.clone();
-    match tokio::spawn(async move { written(&root, book, &rewrites, item).await }).await {
-        Ok(written) => written,
-        Err(error) => Err(Error::Task(error.to_string())),
-    }
-}
-
-/// The append itself.
-async fn written<B: Book>(root: &Path, book: B, rewrites: &Rewrites, item: <B::Entry as Entry>::Item) -> Result<B::Entry, Error> {
-    let dir = book.dir(root);
-    let now = Utc::now();
+/// Each write is one statement, so a caller cancelled midway leaves it
+/// done whole or not at all.
+pub async fn append<B: Book>(conn: &mut PgConnection, book: B, item: <B::Entry as Entry>::Item) -> Result<u64, Error> {
+    // Rule 3.
+    let now = Utc::now().trunc_subsecs(6);
     // Rule 1.
-    if B::Entry::error_of(&item).is_some() {
-        let _alone = rewrites.write().await;
-        if let Some(counted) = counted::<B::Entry>(&dir, &item, now).await? {
-            return Ok(counted);
-        }
+    if B::Entry::error_of(&item).is_some()
+        && let Some(index) = counted(conn, book, &item, now).await?
+    {
+        return Ok(index);
     }
-    // Rule 2.
-    tokio::fs::create_dir_all(&dir).await.map_err(|source| Error::io(&dir, source))?;
-    let log_path = dir.join("log");
-    let index_path = dir.join("index");
-    let mut log = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&log_path)
-        .await
-        .map_err(|source| Error::io(&log_path, source))?;
-    let mut index = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&index_path)
-        .await
-        .map_err(|source| Error::io(&index_path, source))?;
-    let offset = log.metadata().await.map_err(|source| Error::io(&log_path, source))?.len();
-    let entries = index.metadata().await.map_err(|source| Error::io(&index_path, source))?.len() / ENTRY;
-    let wrapper = B::Entry::wrap(entries + 1, now, item);
-    let mut line = serde_json::to_vec(&wrapper).map_err(Error::Json)?;
-    line.push(b'\n');
-    log.write_all(&line).await.map_err(|source| Error::io(&log_path, source))?;
-    log.flush().await.map_err(|source| Error::io(&log_path, source))?;
-    let mut entry = [0u8; 16];
-    entry[..8].copy_from_slice(&offset.to_be_bytes());
-    entry[8..].copy_from_slice(&(line.len() as u64).to_be_bytes());
-    index.write_all(&entry).await.map_err(|source| Error::io(&index_path, source))?;
-    index.flush().await.map_err(|source| Error::io(&index_path, source))?;
-    Ok(wrapper)
+    // Rule 2. The database numbers it, and its number is no part of
+    // what is written of the item.
+    let entry = B::Entry::wrap(0, now, item);
+    let index: i32 = sqlx::query_scalar(
+        "INSERT INTO diverge.logs (index, created, owner, owner_type, type, item)
+         SELECT COALESCE(MAX(index), 0) + 1, $3, $1, $2::TEXT::diverge.log_owner_type, $4::TEXT::diverge.log_type, $5
+           FROM diverge.logs WHERE owner = $1 AND owner_type = $2::TEXT::diverge.log_owner_type
+         RETURNING index",
+    )
+    .bind(book.owner())
+    .bind(B::OWNER_TYPE)
+    .bind(now)
+    .bind(B::Entry::kind(entry.item()))
+    .bind(Json(stored(entry.item()).map_err(Error::Json)?))
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(unsigned(index))
 }
 
-/// Rules 1 and 3: `item` counted on the latest entry of the log in
-/// `dir`, kept at `now`, where that entry is the same error — the entry
-/// as it now stands; `None`, and nothing written, where it is not, or
-/// the log holds nothing.
-async fn counted<E: Entry>(dir: &Path, item: &E::Item, now: DateTime<Utc>) -> Result<Option<E>, Error> {
-    let log_path = dir.join("log");
-    let index_path = dir.join("index");
-    let Some(index_len) = tail::length(&index_path).await? else {
+/// Rule 1: `item` counted on the latest entry of `book`'s log, kept at
+/// `now`, where that entry is the same error — its index; `None`, and
+/// nothing written, where it is not, or the log holds nothing.
+async fn counted<B: Book>(conn: &mut PgConnection, book: B, item: &<B::Entry as Entry>::Item, now: DateTime<Utc>) -> Result<Option<u64>, Error> {
+    let kind = B::Entry::kind(item);
+    let row = sqlx::query(
+        "SELECT index, created, item::TEXT AS item
+           FROM (SELECT index, created, type, item FROM diverge.logs
+                  WHERE owner = $1 AND owner_type = $2::TEXT::diverge.log_owner_type
+                  ORDER BY index DESC LIMIT 1) AS latest
+          WHERE type = $3::TEXT::diverge.log_type",
+    )
+    .bind(book.owner())
+    .bind(B::OWNER_TYPE)
+    .bind(kind)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(row) = row else {
         return Ok(None);
     };
-    let entries = index_len / ENTRY;
-    if entries == 0 {
-        return Ok(None);
-    }
-    let mut index = OpenOptions::new().read(true).write(true).open(&index_path).await.map_err(|source| Error::io(&index_path, source))?;
-    let (offset, length) = tail::entry(&mut index, &index_path, entries).await?;
-    let mut log = OpenOptions::new().read(true).write(true).open(&log_path).await.map_err(|source| Error::io(&log_path, source))?;
-    log.seek(SeekFrom::Start(offset)).await.map_err(|source| Error::io(&log_path, source))?;
-    let mut line = vec![0u8; usize::try_from(length).unwrap_or(0)];
-    log.read_exact(&mut line).await.map_err(|source| Error::io(&log_path, source))?;
-    let mut latest: E = serde_json::from_slice(&line).map_err(Error::Json)?;
-    if !repeats(&latest, item) {
+    let index: i32 = row.try_get("index")?;
+    let kept = restored(kind, row.try_get("item")?).map_err(Error::Json)?;
+    let mut latest = B::Entry::read(unsigned(index), row.try_get("created")?, kept);
+    let new = restored(kind, &stored(item).map_err(Error::Json)?.to_string()).map_err(Error::Json)?;
+    if !repeats(&latest, &new) {
         return Ok(None);
     }
     latest.count(1, now);
-    let mut line = serde_json::to_vec(&latest).map_err(Error::Json)?;
-    line.push(b'\n');
-    let length = line.len() as u64;
-    // Rule 3: the line, its length, the cut.
-    log.seek(SeekFrom::Start(offset)).await.map_err(|source| Error::io(&log_path, source))?;
-    log.write_all(&line).await.map_err(|source| Error::io(&log_path, source))?;
-    log.flush().await.map_err(|source| Error::io(&log_path, source))?;
-    index.seek(SeekFrom::Start((entries - 1) * ENTRY + 8)).await.map_err(|source| Error::io(&index_path, source))?;
-    index.write_all(&length.to_be_bytes()).await.map_err(|source| Error::io(&index_path, source))?;
-    index.flush().await.map_err(|source| Error::io(&index_path, source))?;
-    log.set_len(offset + length).await.map_err(|source| Error::io(&log_path, source))?;
-    Ok(Some(latest))
+    sqlx::query(
+        "UPDATE diverge.logs SET item = $4
+          WHERE owner = $1 AND owner_type = $2::TEXT::diverge.log_owner_type AND index = $3",
+    )
+    .bind(book.owner())
+    .bind(B::OWNER_TYPE)
+    .bind(index)
+    .bind(Json(stored(latest.item()).map_err(Error::Json)?))
+    .execute(&mut *conn)
+    .await?;
+    Ok(Some(unsigned(index)))
 }

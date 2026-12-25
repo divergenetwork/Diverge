@@ -24,16 +24,16 @@ pub struct Config {
     /// every provider it dials. It is an identity of the root's
     /// [`identities`](diverge_sdk::identities), signed in beforehand.
     /// It lists no issuer the civilization trusts: whom the civilization admits is
-    /// its accounts', its administrators' and its providers' records'
+    /// its accounts' and its providers' records'
     /// to say, from whatever issuer each is. Absent, the civilization has no
     /// identity, and completes no handshake.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub identity: Option<Identity>,
-    /// The identities served as administrators: each admitted as a
-    /// client whether or not it is an account, holding every grant
-    /// there is. What makes a fresh civilization, which has no account,
-    /// reachable at all: the first account is made by an administrator.
-    /// Absent, none.
+    /// The identities that are administrators: each an account, made at
+    /// the start where it is none, holding every grant there is. What
+    /// makes a fresh civilization, which has no other account, reachable at
+    /// all. Read at the start: one no longer named is an administrator
+    /// no more, and stays an account. Absent, none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub admins: Vec<Identity>,
     /// The database the civilization keeps its records in and serves to its

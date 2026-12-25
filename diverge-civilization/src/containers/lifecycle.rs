@@ -16,9 +16,9 @@
 //!    rule 4 closes one, with no reason. Where a log stands is held
 //!    in memory, and a civilization just started holds every log
 //!    undeployed: a run whose civilization ended without stopping is closed
-//!    on disk before that, at the start, by
+//!    in its log before that, at the start, by
 //!    [`integrity`](crate::integrity), so the log is undeployed in
-//!    its files as well.
+//!    the database as well.
 //! 2. **Active and inactive only while deployed, only on a change.**
 //!    [`active`] keeps `active` or `inactive` only while the log stands
 //!    deployed under the caller's epoch, and only when it changes what
@@ -52,8 +52,8 @@
 //! 6. **Uncancellable.** Every write here runs in a task of its own,
 //!    holding the lock for its whole length, and is waited for: a
 //!    caller cancelled midway — a task aborted at a run's end, a
-//!    caller gone — neither tears an append nor leaves the log half
-//!    moved. A failed append fails nothing it records: the write is
+//!    caller gone — leaves neither an entry unsaid to the watchers nor
+//!    the log half moved. A failed append fails nothing it records: the write is
 //!    let go, and the state moves as though it had landed.
 //!
 //! [`End`] is how a run is ending, said once by whoever ends it, and
@@ -61,7 +61,6 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use diverge_sdk::civilization::agent_log;
@@ -72,7 +71,7 @@ use tokio::sync::{Mutex, watch};
 
 use super::ToolKey;
 use crate::logs::{self, Book, Entry};
-use crate::store::AgentId;
+use crate::store::{AgentId, Store};
 
 /// Where a run's log stands: what its lock holds.
 #[derive(Debug)]
@@ -141,17 +140,13 @@ impl End {
 }
 
 /// One run's log as it is live — an agent's or a tool's: the lock every
-/// append is made under, holding where the log stands; the lock its
-/// latest entry is counted again under; and the latest index as a
-/// watch, so a reader waiting on more learns of every append and every
+/// append is made under, holding where the log stands; and the latest
+/// index as a watch, so a reader waiting on more learns of every append and every
 /// count. The sender gone — the record deleted — ends every watch.
 #[derive(Debug)]
 pub struct RunLog {
     /// Taken for the length of one write, holding where the log stands.
     pub lock: Mutex<Lifecycle>,
-    /// Shared by every read, held alone by a count: see
-    /// [`Rewrites`](logs::Rewrites).
-    pub rewrites: logs::Rewrites,
     /// The `logs_index` of the latest item kept since the start —
     /// appended, or counted again; `0` before any. What a reader waits
     /// on: sent again on a count, so its readers wake.
@@ -161,12 +156,12 @@ pub struct RunLog {
 impl RunLog {
     /// A log that stands undeployed, nothing appended since the start.
     pub fn new() -> Self {
-        RunLog { lock: Mutex::new(Lifecycle::Undeployed), rewrites: logs::Rewrites::new(), latest: watch::channel(0).0 }
+        RunLog { lock: Mutex::new(Lifecycle::Undeployed), latest: watch::channel(0).0 }
     }
 
     /// A log that stands forgotten: what a deleted record's writers get.
     pub fn forgotten() -> Self {
-        RunLog { lock: Mutex::new(Lifecycle::Forgotten), rewrites: logs::Rewrites::new(), latest: watch::channel(0).0 }
+        RunLog { lock: Mutex::new(Lifecycle::Forgotten), latest: watch::channel(0).0 }
     }
 }
 
@@ -249,9 +244,9 @@ async fn whole<T: Send + 'static>(work: impl Future<Output = T> + Send + 'static
 /// One item kept under the held lock — appended, or an error counted
 /// on the latest — the watchers told; its index, or `None` when it
 /// could not be written.
-async fn write<B: RunBook>(root: &PathBuf, book: B, log: &RunLog, item: <B::Entry as Entry>::Item) -> Option<u64> {
-    let wrapper = logs::append(root, book, &log.rewrites, item).await.ok()?;
-    let index = wrapper.logs_index();
+async fn write<B: RunBook>(store: &Store, book: B, log: &RunLog, item: <B::Entry as Entry>::Item) -> Option<u64> {
+    let mut conn = store.logs().await.ok()?;
+    let index = logs::append(&mut conn, book, item).await.ok()?;
     log.latest.send_replace(index);
     Some(index)
 }
@@ -259,43 +254,43 @@ async fn write<B: RunBook>(root: &PathBuf, book: B, log: &RunLog, item: <B::Entr
 /// Rule 4's closing, under the held lock: every open ask answered as
 /// interrupted, `inactive` when active, `undeployed`; the log left
 /// undeployed. Whether the run was active.
-async fn close<B: RunBook>(root: &PathBuf, book: B, log: &RunLog, state: &mut Lifecycle, reason: Option<Reason>) -> bool {
+async fn close<B: RunBook>(store: &Store, book: B, log: &RunLog, state: &mut Lifecycle, reason: Option<Reason>) -> bool {
     let Lifecycle::Deployed { provider, active, open, .. } = std::mem::replace(state, Lifecycle::Undeployed) else {
         return false;
     };
     for (index, ask) in open {
         if let Some(item) = B::interrupted(index, ask) {
-            write(root, book, log, item).await;
+            write(store, book, log, item).await;
         }
     }
     if active {
-        write(root, book, log, B::inactive()).await;
+        write(store, book, log, B::inactive()).await;
     }
     let undeployed = items::Undeployed { provider: Provider { identity: provider }, reason, interrupted: active };
-    write(root, book, log, B::undeployed(undeployed)).await;
+    write(store, book, log, B::undeployed(undeployed)).await;
     active
 }
 
 /// Rule 1: the run of `epoch` deployed on `provider`, by `cause`.
-pub async fn deployed<B: RunBook>(root: PathBuf, book: B, log: Arc<RunLog>, epoch: u64, provider: Identity, cause: items::Cause) {
+pub async fn deployed<B: RunBook>(store: Store, book: B, log: Arc<RunLog>, epoch: u64, provider: Identity, cause: items::Cause) {
     whole(async move {
         let mut state = log.lock.lock().await;
         match &*state {
             Lifecycle::Forgotten => return,
             Lifecycle::Deployed { .. } => {
-                close(&root, book, &log, &mut state, None).await;
+                close(&store, book, &log, &mut state, None).await;
             }
             Lifecycle::Undeployed => {}
         }
         let deployed = items::Deployed { provider: Provider { identity: provider.clone() }, cause };
-        write(&root, book, &log, B::deployed(deployed)).await;
+        write(&store, book, &log, B::deployed(deployed)).await;
         *state = Lifecycle::Deployed { epoch, provider, active: false, open: BTreeMap::new(), interrupted: BTreeSet::new() };
     })
     .await;
 }
 
 /// Rule 2: the run of `epoch` working, or not. Whether the log moved.
-pub async fn active<B: RunBook>(root: PathBuf, book: B, log: Arc<RunLog>, epoch: u64, working: bool) -> bool {
+pub async fn active<B: RunBook>(store: Store, book: B, log: Arc<RunLog>, epoch: u64, working: bool) -> bool {
     whole(async move {
         let mut state = log.lock.lock().await;
         let Lifecycle::Deployed { epoch: deployed, active, .. } = &mut *state else {
@@ -306,7 +301,7 @@ pub async fn active<B: RunBook>(root: PathBuf, book: B, log: Arc<RunLog>, epoch:
         }
         *active = working;
         let item = if working { B::active() } else { B::inactive() };
-        write(&root, book, &log, item).await;
+        write(&store, book, &log, item).await;
         true
     })
     .await
@@ -315,19 +310,19 @@ pub async fn active<B: RunBook>(root: PathBuf, book: B, log: Arc<RunLog>, epoch:
 
 /// Rule 3a, under the held lock: every open ask marked interrupted
 /// answered as interrupted, in the order asked, and closed.
-async fn settle<B: RunBook>(root: &PathBuf, book: B, log: &RunLog, open: &mut BTreeMap<u64, Ask>, interrupted: &mut BTreeSet<u64>) {
+async fn settle<B: RunBook>(store: &Store, book: B, log: &RunLog, open: &mut BTreeMap<u64, Ask>, interrupted: &mut BTreeSet<u64>) {
     for index in std::mem::take(interrupted) {
         if let Some(ask) = open.remove(&index)
             && let Some(item) = B::interrupted(index, ask)
         {
-            write(root, book, log, item).await;
+            write(store, book, log, item).await;
         }
     }
 }
 
 /// Rule 3: the ask kept for the run of `epoch`, open: its index, and
 /// whether it made the run active; `None` when it was not kept.
-pub async fn begin<B: RunBook>(root: PathBuf, book: B, log: Arc<RunLog>, epoch: u64, ask: <B::Entry as Entry>::Item, kind: Ask) -> Option<(u64, bool)> {
+pub async fn begin<B: RunBook>(store: Store, book: B, log: Arc<RunLog>, epoch: u64, ask: <B::Entry as Entry>::Item, kind: Ask) -> Option<(u64, bool)> {
     whole(async move {
         let mut state = log.lock.lock().await;
         let Lifecycle::Deployed { epoch: deployed, active, open, .. } = &mut *state else {
@@ -339,9 +334,9 @@ pub async fn begin<B: RunBook>(root: PathBuf, book: B, log: Arc<RunLog>, epoch: 
         let began = open.is_empty() && !*active;
         if began {
             *active = true;
-            write(&root, book, &log, B::active()).await;
+            write(&store, book, &log, B::active()).await;
         }
-        let index = write(&root, book, &log, ask).await?;
+        let index = write(&store, book, &log, ask).await?;
         open.insert(index, kind);
         Some((index, began))
     })
@@ -354,7 +349,7 @@ pub async fn begin<B: RunBook>(root: PathBuf, book: B, log: Arc<RunLog>, epoch: 
 /// the run alive: every ask marked interrupted is closed first.
 /// Whether its answer left the run inactive.
 pub async fn end<B: RunBook>(
-    root: PathBuf,
+    store: Store,
     book: B,
     log: Arc<RunLog>,
     epoch: u64,
@@ -375,11 +370,11 @@ pub async fn end<B: RunBook>(
         };
         open.remove(&index);
         interrupted.remove(&index);
-        settle(&root, book, &log, open, interrupted).await;
-        write(&root, book, &log, answer).await;
+        settle(&store, book, &log, open, interrupted).await;
+        write(&store, book, &log, answer).await;
         if open.is_empty() && *active {
             *active = false;
-            write(&root, book, &log, B::inactive()).await;
+            write(&store, book, &log, B::inactive()).await;
             return true;
         }
         false
@@ -390,7 +385,7 @@ pub async fn end<B: RunBook>(
 
 /// Rule 4: the run of `epoch` down, for `reason`. Whether it was
 /// active.
-pub async fn undeployed<B: RunBook>(root: PathBuf, book: B, log: Arc<RunLog>, epoch: u64, reason: Option<Reason>) -> bool {
+pub async fn undeployed<B: RunBook>(store: Store, book: B, log: Arc<RunLog>, epoch: u64, reason: Option<Reason>) -> bool {
     whole(async move {
         let mut state = log.lock.lock().await;
         let Lifecycle::Deployed { epoch: deployed, .. } = &*state else {
@@ -399,7 +394,7 @@ pub async fn undeployed<B: RunBook>(root: PathBuf, book: B, log: Arc<RunLog>, ep
         if *deployed != epoch {
             return false;
         }
-        close(&root, book, &log, &mut state, reason).await
+        close(&store, book, &log, &mut state, reason).await
     })
     .await
     .unwrap_or(false)
@@ -408,13 +403,13 @@ pub async fn undeployed<B: RunBook>(root: PathBuf, book: B, log: Arc<RunLog>, ep
 /// Any other item — a chunk, a notification, an error, a command —
 /// kept under the lock, moving nothing; not on a forgotten log. Its
 /// index, or `None`.
-pub async fn note<B: RunBook>(root: PathBuf, book: B, log: Arc<RunLog>, item: <B::Entry as Entry>::Item) -> Option<u64> {
+pub async fn note<B: RunBook>(store: Store, book: B, log: Arc<RunLog>, item: <B::Entry as Entry>::Item) -> Option<u64> {
     whole(async move {
         let state = log.lock.lock().await;
         if let Lifecycle::Forgotten = &*state {
             return None;
         }
-        write(&root, book, &log, item).await
+        write(&store, book, &log, item).await
     })
     .await
     .flatten()

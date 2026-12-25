@@ -147,7 +147,7 @@ pub(super) async fn admitted(
     let latest = match watched {
         Some(true) => {
             let log = civilization.live.log(&civilization.store, id).await;
-            Some((log.rewrites.clone(), log.latest.subscribe()))
+            Some(log.latest.subscribe())
         }
         _ => None,
     };
@@ -158,7 +158,7 @@ pub(super) async fn admitted(
     // Rule 3.
     arrival.leave().await;
     match latest {
-        Some((rewrites, latest)) => watch::watch(sink, civilization, id, admitted, &rewrites, latest).await,
+        Some(latest) => watch::watch(sink, civilization, id, admitted, latest).await,
         None => {
             let answer = match admitted.fate.await {
                 Ok(message::Fate::Delivered) => Frame::Delivered,

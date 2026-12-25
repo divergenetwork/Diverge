@@ -1,6 +1,5 @@
 //! The civilization's pieces, built once.
 
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -13,12 +12,12 @@ use crate::judge::CivilizationAuthenticator;
 use crate::providers::ProviderBook;
 use crate::store::Store;
 
-/// The civilization: its records, what is live, and where the logs are.
+/// The civilization: its records and its logs, and what is live.
 /// Built once at start and shared behind an `Arc` by every connection
 /// and every scope.
 #[derive(Debug)]
 pub struct Civilization {
-    /// The records.
+    /// The records and the logs.
     pub store: Store,
     /// The civilization's side of every handshake: its own tokens, and whom
     /// it admits.
@@ -30,9 +29,6 @@ pub struct Civilization {
     /// What is exposed at a public URL now: see
     /// [`exposures`](crate::exposures).
     pub exposures: crate::exposures::Exposures,
-    /// `<dir>`, under which every log is — `agents/`, `tool_logs/`,
-    /// `accounts/` and `admins/`: see [`logs`](crate::logs).
-    pub logs: PathBuf,
     /// How long a container may go unused before its run is ended:
     /// `idle_seconds` of the configuration.
     pub idle: Duration,
@@ -52,16 +48,15 @@ pub struct Civilization {
 impl Civilization {
     /// A civilization on an open store, admitting by `authenticator`,
     /// working with the providers whose records `providers` holds,
-    /// holding its agents' logs under `logs`, ending a run unused for `idle`, keeping its pools of connections to `connections`, serving the database
+    /// ending a run unused for `idle`, keeping its pools of connections to `connections`, serving the database
     /// `database`, stopped through `stop`, with nothing live yet.
-    pub fn new(store: Store, authenticator: Arc<CivilizationAuthenticator>, providers: Arc<ProviderBook>, logs: PathBuf, idle: Duration, connections: Connections, database: Target, stop: watch::Sender<bool>) -> Self {
+    pub fn new(store: Store, authenticator: Arc<CivilizationAuthenticator>, providers: Arc<ProviderBook>, idle: Duration, connections: Connections, database: Target, stop: watch::Sender<bool>) -> Self {
         Civilization {
             store,
             authenticator,
             providers,
             live: Live::new(),
             exposures: crate::exposures::Exposures::default(),
-            logs,
             idle,
             connections,
             database,

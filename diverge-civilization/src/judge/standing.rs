@@ -81,8 +81,7 @@ pub struct Standing {
 }
 
 impl Standing {
-    /// A standing that holds nothing within `attached`: an account's,
-    /// or an administrator's.
+    /// A standing that holds nothing within `attached`: an account's.
     fn unattached(identity: Identity, grants: Vec<Grant>, admin: bool) -> Standing {
         Standing {
             creator: Creator::Client(Client { identity: identity.clone() }),
@@ -105,7 +104,7 @@ impl Standing {
     /// to it read fresh.
     pub async fn of(conn: &mut PgConnection, who: Who) -> Result<Option<Standing>, store::Error> {
         match who {
-            Who::Account(id) => Ok(store::of_account(conn, id).await?.map(|(identity, grants)| Standing::unattached(identity, grants, false))),
+            Who::Account(id) => Ok(store::of_account(conn, id).await?.map(|held| Standing::unattached(held.identity, held.grants, held.admin))),
             Who::Container(declared) => {
                 let mut standing = Standing {
                     identity: None,
@@ -143,7 +142,6 @@ impl Standing {
                 }
                 Ok(Some(standing))
             }
-            Who::Admin(identity) => Ok(Some(Standing::unattached(identity, Vec::new(), true))),
         }
     }
 

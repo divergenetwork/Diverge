@@ -14,8 +14,6 @@ use crate::serve::reply;
 use crate::store::{self, accounts};
 use diverge_sdk::shared::Identity;
 
-use super::admins;
-
 /// Send the list and its changes, then finish the scope.
 pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civilization: &Civilization) {
     if let Err(error) = serve(&scope, frame, who, civilization).await {
@@ -29,9 +27,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 /// oldest created first, the first `count` of them, one frame each,
 /// then the word that the list is whole — and from then on each
 /// account added, changed or removed as the records, the roles and the
-/// connections change, until the client cancels. The administrators
-/// the configuration names are listed too, after the accounts, as
-/// [`admins`](super::admins) states. Whether a client is
+/// connections change, until the client cancels. Whether a client is
 /// connected is read afresh at every change.
 async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, civilization: &Civilization) -> Result<(), store::Error> {
     let standing = {
@@ -74,23 +70,13 @@ impl Source for Listed<'_> {
                 accounts::all(&mut conn).await?
             };
             let connected = self.civilization.live.connected().await;
-            let mut listed: Vec<(Identity, Account)> = all
+            Ok(all
                 .iter()
                 .map(|account| (account, connected.contains(&account.id)))
                 .filter(|(account, connected)| judge::accounts::over(self.standing, Over::List, account, *connected))
                 .filter(|(account, connected)| filter::accounts::test(self.filter, account, *connected, self.standing.identity.as_ref()))
-                .map(|(account, connected)| {
-                    // Admins rule 2: a stored account is no
-                    // administrator, whatever the configuration names.
-                    (account.identity.clone(), account.report(connected))
-                })
-                .collect();
-            // Admins rules 1 to 4: the administrators with no account of
-            // their own, after the accounts.
-            for entry in admins::entries(self.civilization, self.standing, Over::List, Some(self.filter), &all).await? {
-                listed.push((entry.identity.clone(), entry));
-            }
-            Ok(listed)
+                .map(|(account, connected)| (account.identity.clone(), account.report(connected)))
+                .collect())
         }
     }
 }

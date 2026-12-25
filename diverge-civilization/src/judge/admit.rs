@@ -1,7 +1,6 @@
 //! The handshake: a verified identity becomes an account, a provider,
 //! a remote civilization, or nothing.
 
-use std::collections::HashSet;
 use std::net::IpAddr;
 use std::sync::Arc;
 
@@ -16,7 +15,7 @@ use crate::store::{self, Store, accounts};
 /// What a verified identity is to this civilization on a socket it accepted.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Admitted {
-    /// A client: an administrator, or the account the identity is.
+    /// A client: the account the identity is.
     Client(Who),
     /// A provider the civilization works with.
     Provider(Identity),
@@ -27,9 +26,8 @@ pub enum Admitted {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Expected {
     /// A socket the civilization accepted: a provider with an enabled,
-    /// incoming record admitting the source address, an administrator
-    /// on `admins`, or an account — a client's, or the one another
-    /// civilization dialled this one as.
+    /// incoming record admitting the source address, or an account — a
+    /// client's, or the one another civilization dialled this one as.
     Admitted,
     /// A provider the civilization dialled: the one its enabled, outgoing
     /// record names.
@@ -67,18 +65,14 @@ pub enum Expected {
 ///    are the provider's [pool](crate::pool), whichever end dialled
 ///    each; an account's are its clients, and the civilizations that
 ///    dialled this one as it. None is refused for another.
-/// 5. **Administrators.** An identity `admins` names that no account
-///    is, is an account that is not stored: it is admitted wherever an
-///    account is — on an accepted socket as a client, and as the
-///    account a civilization reaches this one as — and
-///    holds every grant there is. What makes a fresh civilization, with no
-///    account, reachable: its administrators make the first accounts.
-///    **A stored account wins**: an identity that is an account's is
-///    that account and nothing else, with its roles' grants alone, and
-///    `admins` naming it too says nothing.
+/// 5. **Accounts.** An identity that is an account's is admitted as a
+///    client. An administrator is an account, one that holds every
+///    grant there is: which are is settled at the start — see
+///    [`sync_admins`](accounts::sync_admins) — and is what makes a fresh
+///    civilization reachable, its administrators making the other accounts.
 /// 6. **Refusing.** Anyone else is refused inside the handshake, which
-///    closes the connection with no frame. A civilization with no account, no
-///    administrator and empty lists admits nothing at all.
+///    closes the connection with no frame. A civilization with no account and
+///    empty lists admits nothing at all.
 ///
 /// [`expecting`](Self::expecting) is the authenticator one handshake
 /// is made with; the civilization itself is none, so that no handshake is
@@ -87,18 +81,16 @@ pub enum Expected {
 pub struct CivilizationAuthenticator {
     own: Own,
     providers: Arc<ProviderBook>,
-    admins: HashSet<Identity>,
     store: Store,
 }
 
 impl CivilizationAuthenticator {
     /// The civilization as `own` presents it, its providers' records
-    /// `providers`, its `admins`, admitting the accounts of `store`.
-    pub fn new(own: Own, providers: Arc<ProviderBook>, admins: impl IntoIterator<Item = Identity>, store: Store) -> CivilizationAuthenticator {
+    /// `providers`, admitting the accounts of `store`.
+    pub fn new(own: Own, providers: Arc<ProviderBook>, store: Store) -> CivilizationAuthenticator {
         CivilizationAuthenticator {
             own,
             providers,
-            admins: admins.into_iter().collect(),
             store,
         }
     }
@@ -122,19 +114,6 @@ impl CivilizationAuthenticator {
         Toward { authenticator: self, ours, remote }
     }
 
-    /// The administrators the configuration names.
-    pub fn admins(&self) -> impl Iterator<Item = &Identity> {
-        self.admins.iter()
-    }
-
-    /// Whether the configuration names `identity` an administrator.
-    /// One it names that an account is, is that account and no
-    /// administrator — rule 5 — which is the caller's to have ruled
-    /// out: this is asked of an identity no account was found for.
-    pub fn is_admin(&self, identity: &Identity) -> bool {
-        self.admins.contains(identity)
-    }
-
     /// What `identity` is to this civilization on an accepted socket, past
     /// its handshake: a provider on the list, else the account it is —
     /// see [`account`](Self::account) — else `None`.
@@ -145,15 +124,11 @@ impl CivilizationAuthenticator {
         self.account(identity).await
     }
 
-    /// The account `identity` is, as a client, or `None` — rule 5: the
-    /// stored account it is, where there is one; else the
-    /// administrator `admins` names it; else none.
+    /// The account `identity` is, as a client, or `None`: rule 5.
     pub async fn account(&self, identity: &Identity) -> Result<Option<Admitted>, store::Error> {
         let mut conn = self.store.acquire().await?;
-        if let Some(account) = accounts::by_identity(&mut conn, identity, false).await? {
-            return Ok(Some(Admitted::Client(Who::Account(account.id))));
-        }
-        Ok(self.admins.contains(identity).then(|| Admitted::Client(Who::Admin(identity.clone()))))
+        let account = accounts::by_identity(&mut conn, identity, false).await?;
+        Ok(account.map(|account| Admitted::Client(Who::Account(account.id))))
     }
 
     /// The identity this civilization is, if its configuration names one:
@@ -172,7 +147,7 @@ impl CivilizationAuthenticator {
     /// Rules 3 and 5 for `peer`, connected from `address`, nothing
     /// taken: `Ok` when it is a provider its record admits in this
     /// direction — the one `dialled` names, for a dial — or an account
-    /// a civilization reaches this one as, or an administrator or an account
+    /// a civilization reaches this one as, or an account
     /// on an accepted socket; else why not. Asked of whom a token
     /// claims to be, before the token is verified — rule 2.
     async fn admissible(&self, expected: Expected, peer: &Peer, address: IpAddr, dialled: Option<&Identity>) -> Result<(), String> {
@@ -192,10 +167,9 @@ impl CivilizationAuthenticator {
             Expected::Admitted if self.providers.accepts(peer) => {
                 if self.providers.admits(peer, address) { Ok(()) } else { Err(format!("{peer} may not dial in from {address}")) }
             }
-            Expected::Admitted if self.admins.contains(peer) => Ok(()),
             Expected::Admitted => match self.account(peer).await {
                 Ok(Some(_)) => Ok(()),
-                Ok(None) => Err(format!("{peer} is neither a provider, an administrator nor an account")),
+                Ok(None) => Err(format!("{peer} is neither a provider nor an account")),
                 Err(error) => Err(error.to_string()),
             },
         }

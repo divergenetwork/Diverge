@@ -45,18 +45,12 @@ use crate::volumes::Mirror;
 pub struct Live {
     /// Connections per account, for the accounts with any.
     connected: Mutex<HashMap<AccountId, usize>>,
-    /// Every client connection's closer, by whom it is connected as,
+    /// Every client connection's closer, by the account it is connected as,
     /// each by the key its connection was given: what
     /// [`disconnect`](Self::disconnect) tells.
-    closers: Mutex<HashMap<Connected, HashMap<u64, watch::Sender<bool>>>>,
+    closers: Mutex<HashMap<AccountId, HashMap<u64, watch::Sender<bool>>>>,
     /// The key the next closer is given.
     next_closer: Mutex<u64>,
-    /// The administrators connected now, by identity, and how many
-    /// connections each: they have no account to count by.
-    admins_connected: Mutex<HashMap<Identity, usize>>,
-    /// When each administrator's connections last began or all ended,
-    /// since the civilization started: they have no row to keep it in.
-    admins_last_connected: Mutex<HashMap<Identity, DateTime<Utc>>>,
     /// The tools working now — a call or a read in flight — as their
     /// logs mark them `active`; a tool leaves when it ceases, when its
     /// run ends, and when it is deleted.
@@ -84,7 +78,7 @@ pub struct Live {
     /// there is a pump running, and no entry is none: see
     /// [`admit`](Self::admit).
     outboxes: Mutex<HashMap<AgentId, Vec<Waiting>>>,
-    /// Every account's and configured administrator's command log being
+    /// Every account's command log being
     /// appended to or watched now; a tool's commands are in its tool
     /// log. See [`command_log`](Self::command_log).
     command_logs: Mutex<HashMap<Commander, Arc<Log>>>,
@@ -163,18 +157,14 @@ impl std::fmt::Debug for Live {
     }
 }
 
-/// One command log as it is live — an account's or an administrator's:
+/// One command log as it is live — an account's:
 /// the lock an append is made under, so two land one after the other
-/// with the index right; the lock every read shares, which nothing
-/// holds alone, since a command log holds no error to count; and the
-/// latest index as a watch, so a reader waiting on more learns of every
+/// and are numbered so; and the latest index as a watch, so a reader waiting on more learns of every
 /// append. The sender gone — the account deleted — ends every watch.
 #[derive(Debug)]
 pub struct Log {
     /// Taken for the length of one append.
     pub lock: Mutex<()>,
-    /// Shared by every read: see [`Rewrites`](crate::logs::Rewrites).
-    pub rewrites: crate::logs::Rewrites,
     /// The `logs_index` of the latest item appended since the start;
     /// `0` before any. What a reader waits on.
     pub latest: watch::Sender<u64>,
@@ -183,7 +173,7 @@ pub struct Log {
 impl Log {
     /// A log with nothing appended since the start.
     pub fn new() -> Self {
-        Log { lock: Mutex::new(()), rewrites: crate::logs::Rewrites::new(), latest: watch::channel(0).0 }
+        Log { lock: Mutex::new(()), latest: watch::channel(0).0 }
     }
 }
 
@@ -199,40 +189,40 @@ impl Live {
         Live::default()
     }
 
-    /// A closer for one client connection as `connected`: its key, and
+    /// A closer for one client connection as the account: its key, and
     /// the word that it is to close, which [`disconnect`](Self::disconnect)
     /// turns `true`. The connection forgets it with
     /// [`close`](Self::close) when it ends.
-    pub async fn open(&self, connected: Connected) -> (u64, watch::Receiver<bool>) {
+    pub async fn open(&self, account: AccountId) -> (u64, watch::Receiver<bool>) {
         let key = {
             let mut next = self.next_closer.lock().await;
             *next += 1;
             *next
         };
         let (closer, closing) = watch::channel(false);
-        self.closers.lock().await.entry(connected).or_default().insert(key, closer);
+        self.closers.lock().await.entry(account).or_default().insert(key, closer);
         (key, closing)
     }
 
-    /// The connection of `key`, as `connected`, ended: its closer
+    /// The connection of `key`, as the account, ended: its closer
     /// forgotten.
-    pub async fn close(&self, connected: &Connected, key: u64) {
+    pub async fn close(&self, account: AccountId, key: u64) {
         let mut closers = self.closers.lock().await;
-        if let Some(keyed) = closers.get_mut(connected) {
+        if let Some(keyed) = closers.get_mut(&account) {
             keyed.remove(&key);
             if keyed.is_empty() {
-                closers.remove(connected);
+                closers.remove(&account);
             }
         }
     }
 
-    /// Tell every client connection as `connected` to close: how many
+    /// Tell every client connection as the account to close: how many
     /// there were. It does not wait for them to end — each ends its own
     /// session, its scopes and its count — so a connection may close
     /// itself.
-    pub async fn disconnect(&self, connected: &Connected) -> usize {
+    pub async fn disconnect(&self, account: AccountId) -> usize {
         let closers = self.closers.lock().await;
-        let Some(keyed) = closers.get(connected) else {
+        let Some(keyed) = closers.get(&account) else {
             return 0;
         };
         for closer in keyed.values() {
@@ -279,55 +269,6 @@ impl Live {
             self.changes.changed(Kind::Accounts);
         }
         last
-    }
-
-    /// Count a connection as the administrator in, as
-    /// [`enter`](Self::enter) counts an account's.
-    pub async fn enter_admin(&self, identity: &Identity) {
-        let first = {
-            let mut connected = self.admins_connected.lock().await;
-            let count = connected.entry(identity.clone()).or_insert(0);
-            *count += 1;
-            *count == 1
-        };
-        if first {
-            self.admins_last_connected.lock().await.insert(identity.clone(), Utc::now());
-            self.changes.changed(Kind::Accounts);
-        }
-    }
-
-    /// Count a connection as the administrator out.
-    pub async fn leave_admin(&self, identity: &Identity) {
-        let last = {
-            let mut connected = self.admins_connected.lock().await;
-            match connected.get_mut(identity) {
-                Some(count) => {
-                    *count -= 1;
-                    if *count == 0 {
-                        connected.remove(identity);
-                        true
-                    } else {
-                        false
-                    }
-                }
-                None => false,
-            }
-        };
-        if last {
-            self.admins_last_connected.lock().await.insert(identity.clone(), Utc::now());
-            self.changes.changed(Kind::Accounts);
-        }
-    }
-
-    /// When the administrator's connections last began or all ended,
-    /// since the civilization started.
-    pub async fn admin_last_connected(&self, identity: &Identity) -> Option<DateTime<Utc>> {
-        self.admins_last_connected.lock().await.get(identity).copied()
-    }
-
-    /// Every administrator a client is connected as now.
-    pub async fn admins_connected(&self) -> HashSet<Identity> {
-        self.admins_connected.lock().await.keys().cloned().collect()
     }
 
     /// Whether a client is connected as the account now.
@@ -652,9 +593,7 @@ impl Live {
     ///
     /// 1. **Made for its first user.** An entry is made by the first
     ///    append or watch that asks while there is none; every caller
-    ///    is an account the store has, or an administrator the
-    ///    configuration names — a watch of any other identity's takes
-    ///    a [`Log`] of its own, never kept.
+    ///    is an account the store has.
     /// 2. **Gone with its last.** Every user calls
     ///    [`release_command_log`](Self::release_command_log) once it
     ///    has let go of the log and of its watch, and the entry leaves
@@ -1147,14 +1086,4 @@ async fn on_record(store: &Store, key: Key) -> bool {
         Key::Tool(id) => store::tools::exists(&mut conn, id).await,
     };
     found.unwrap_or(true)
-}
-
-/// Whom a client connection is connected as, for its closer: an account,
-/// or an administrator with none.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum Connected {
-    /// An account.
-    Account(AccountId),
-    /// An administrator the configuration names, by identity.
-    Admin(Identity),
 }

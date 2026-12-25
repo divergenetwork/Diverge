@@ -1,7 +1,5 @@
 //! Who lists and answers.
 
-use diverge_sdk::shared::Identity;
-
 use crate::judge::{Container, Who};
 use crate::store::{AccountId, AgentId, ToolId};
 
@@ -12,8 +10,6 @@ use crate::store::{AccountId, AgentId, ToolId};
 pub enum Party {
     /// An account, by its row.
     Account(AccountId),
-    /// An administrator the configuration names, which has no row.
-    Admin(Identity),
     /// An agent, by its row.
     Agent(AgentId),
     /// A tool, by its row.
@@ -25,7 +21,6 @@ impl Party {
     pub fn of(who: &Who) -> Party {
         match who {
             Who::Account(id) => Party::Account(*id),
-            Who::Admin(identity) => Party::Admin(identity.clone()),
             Who::Container(declared) => match declared.container {
                 Container::Agent(id) => Party::Agent(id),
                 Container::Tool(id) => Party::Tool(id),

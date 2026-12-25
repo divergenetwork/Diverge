@@ -6,7 +6,7 @@ use diverge_sdk::civilization::grant::accounts::Over;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use super::{NamedRoles, named_roles};
-use crate::civilization::{Connected, Civilization, Kind};
+use crate::civilization::{Civilization, Kind};
 use crate::judge::{self, Standing, Who};
 use crate::serve::inner;
 use crate::serve::reply;
@@ -30,6 +30,9 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 /// not at all. The identity is not editable — an account is its
 /// identity — and every connection a client holds as the account is
 /// closed by an edit, so it connects again as the account now stands.
+/// An administrator is edited as any account is: the roles it is given
+/// say nothing while it holds every grant, and are its own once it is an
+/// administrator no more.
 async fn serve(frame: request::Frame, who: Who, civilization: &Civilization) -> Result<Frame, store::Error> {
     let mut tx = civilization.store.begin().await?;
     let Some(standing) = Standing::of(&mut tx, who).await? else {
@@ -39,16 +42,6 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Civilization) -> 
         return Ok(Frame::Forbidden);
     }
     let Some(account) = accounts::by_identity(&mut tx, &frame.account, true).await? else {
-        // An administrator is an account that is not stored: it is
-        // there, judged as an account is, and not edited.
-        if civilization.authenticator.is_admin(&frame.account) {
-            let tags = store::admins::tags(&mut tx, &frame.account, false).await?;
-            let connected = civilization.live.admins_connected().await.contains(&frame.account);
-            return Ok(match judge::accounts::over_admin(&standing, Over::Edit, &frame.account, &tags, connected) {
-                true => Frame::Administrator,
-                false => Frame::Forbidden,
-            });
-        }
         return Ok(Frame::NotFound);
     };
     let connected = civilization.live.is_connected(account.id).await;
@@ -77,7 +70,7 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Civilization) -> 
         accounts::set_roles(&mut tx, account.id, &roles).await?;
     }
     tx.commit().await?;
-    civilization.live.disconnect(&Connected::Account(account.id)).await;
+    civilization.live.disconnect(account.id).await;
     civilization.live.changed(Kind::Accounts);
     civilization.live.changed(Kind::Roles);
     Ok(Frame::Edited)

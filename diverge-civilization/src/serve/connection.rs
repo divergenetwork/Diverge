@@ -16,7 +16,7 @@ use super::agents::message::arrive;
 use super::dispatch;
 use super::relay::Relays;
 use crate::containers::Inflight;
-use crate::civilization::{Connected, Civilization};
+use crate::civilization::Civilization;
 use crate::store::AccountId;
 use crate::judge::{Admitted, Expected, Who};
 use crate::providers;
@@ -99,20 +99,14 @@ pub async fn client(connection: Connection, who: Who, civilization: Arc<Civiliza
                 connected_at(&civilization, *account).await;
             }
         }
-        Who::Admin(identity) => civilization.live.enter_admin(identity).await,
         Who::Container(_) => {}
     }
-    // The connection's closer: an account's and an administrator's may
-    // be told to close — see `accounts disconnect` — and a container's
-    // has none.
-    let connected = match &who {
-        Who::Account(account) => Some(Connected::Account(*account)),
-        Who::Admin(identity) => Some(Connected::Admin(identity.clone())),
-        Who::Container(_) => None,
-    };
-    let (key, mut closing) = match &connected {
-        Some(connected) => {
-            let (key, closing) = civilization.live.open(connected.clone()).await;
+    // The connection's closer: an account's may be told to close — see
+    // `accounts disconnect` — and a container's has none.
+    let connected = who.account();
+    let (key, mut closing) = match connected {
+        Some(account) => {
+            let (key, closing) = civilization.live.open(account).await;
             (Some(key), closing)
         }
         None => (None, tokio::sync::watch::channel(false).1),
@@ -150,8 +144,8 @@ pub async fn client(connection: Connection, who: Who, civilization: Arc<Civiliza
     }
     drop(session);
     while scopes.join_next().await.is_some() {}
-    if let (Some(connected), Some(key)) = (&connected, key) {
-        civilization.live.close(connected, key).await;
+    if let (Some(account), Some(key)) = (connected, key) {
+        civilization.live.close(account, key).await;
     }
     match &who {
         Who::Account(account) => {
@@ -159,7 +153,6 @@ pub async fn client(connection: Connection, who: Who, civilization: Arc<Civiliza
                 connected_at(&civilization, *account).await;
             }
         }
-        Who::Admin(identity) => civilization.live.leave_admin(identity).await,
         Who::Container(_) => {}
     }
 }

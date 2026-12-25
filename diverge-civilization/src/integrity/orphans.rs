@@ -1,83 +1,37 @@
-//! The log folders that are there, less those no record owns.
-
-use std::collections::HashSet;
-use std::path::Path;
+//! The logs whose owner is gone, removed.
 
 use sqlx::PgConnection;
 
-use super::Error;
+use crate::store::Error;
 
-/// The books whose folders are named by a row's id: the folder under
-/// the civilization's directory, and the table the ids are of. The
-/// administrators' book is not among them: its folders are named by
-/// an identity's key, no table holds them, and none is ever removed.
-pub const BOOKS: [(&str, &str); 3] = [
-    ("agents", "agents"),
-    ("tool_logs", "tools"),
-    ("accounts", "accounts"),
-];
-
-/// Every log folder of the book `folder` under `logs` that a row of
-/// `table` owns, by the row's id — every other removed first, whole:
+/// Every log whose owner is no row of the table it names, removed
+/// whole. A delete commits its transaction and then removes the log, so
+/// a death between the two leaves the log.
 ///
-/// - a folder named by a decimal id no row of the table has is one
-///   whose record was deleted, the delete's transaction committed and
-///   the civilization ended before the folder went. It is removed;
-/// - a name that is no decimal id is not a log of the book, and is
-///   left;
-/// - a book's folder that is not there holds no log.
-pub async fn owned(conn: &mut PgConnection, logs: &Path, folder: &str, table: &str) -> Result<Vec<i64>, Error> {
-    let ids: Vec<i64> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT id FROM diverge.{table}")))
-        .fetch_all(&mut *conn)
-        .await
-        .map_err(crate::store::Error::from)?;
-    let ids: HashSet<i64> = ids.into_iter().collect();
-    let dir = logs.join(folder);
-    let mut listed = match tokio::fs::read_dir(&dir).await {
-        Ok(listed) => listed,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(source) => return Err(Error::Folder { path: dir, source }),
-    };
-    let mut owned = Vec::new();
-    loop {
-        let entry = match listed.next_entry().await {
-            Ok(Some(entry)) => entry,
-            Ok(None) => break,
-            Err(source) => return Err(Error::Folder { path: dir, source }),
-        };
-        let Some(id) = entry.file_name().to_str().and_then(|name| name.parse::<i64>().ok()) else {
-            continue;
-        };
-        if ids.contains(&id) {
-            owned.push(id);
-            continue;
-        }
-        let path = entry.path();
-        match tokio::fs::remove_dir_all(&path).await {
-            Ok(()) => {}
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(source) => return Err(Error::Folder { path, source }),
-        }
-    }
-    Ok(owned)
-}
-
-/// Every folder of the administrators' book under `logs`: each one a
-/// command log, none removed.
-pub async fn admins(logs: &Path) -> Result<Vec<std::path::PathBuf>, Error> {
-    let dir = logs.join("admins");
-    let mut listed = match tokio::fs::read_dir(&dir).await {
-        Ok(listed) => listed,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(source) => return Err(Error::Folder { path: dir, source }),
-    };
-    let mut folders = Vec::new();
-    loop {
-        match listed.next_entry().await {
-            Ok(Some(entry)) => folders.push(entry.path()),
-            Ok(None) => break,
-            Err(source) => return Err(Error::Folder { path: dir, source }),
-        }
-    }
-    Ok(folders)
+/// The owners are found one from the last, each by one look into the
+/// primary key, and not by reading every entry there is.
+pub async fn orphans(conn: &mut PgConnection) -> Result<(), Error> {
+    sqlx::query(
+        "WITH RECURSIVE owners (owner, owner_type) AS (
+             (SELECT owner, owner_type FROM diverge.logs ORDER BY owner, owner_type LIMIT 1)
+             UNION ALL
+             SELECT later.owner, later.owner_type
+               FROM owners
+              CROSS JOIN LATERAL (
+                  SELECT kept.owner, kept.owner_type FROM diverge.logs AS kept
+                   WHERE (kept.owner, kept.owner_type) > (owners.owner, owners.owner_type)
+                   ORDER BY kept.owner, kept.owner_type LIMIT 1
+              ) AS later
+         )
+         DELETE FROM diverge.logs AS log USING owners
+          WHERE log.owner = owners.owner AND log.owner_type = owners.owner_type
+            AND NOT CASE owners.owner_type
+                WHEN 'agent' THEN EXISTS (SELECT 1 FROM diverge.agents AS record WHERE record.id = owners.owner)
+                WHEN 'tool' THEN EXISTS (SELECT 1 FROM diverge.tools AS record WHERE record.id = owners.owner)
+                WHEN 'account' THEN EXISTS (SELECT 1 FROM diverge.accounts AS record WHERE record.id = owners.owner)
+            END",
+    )
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
 }

@@ -70,7 +70,7 @@ impl Last {
     }
 }
 
-pub async fn watch(sink: &Sink<'_>, civilization: &Civilization, id: AgentId, admitted: Admitted, rewrites: &logs::Rewrites, mut latest: watch::Receiver<u64>) {
+pub async fn watch(sink: &Sink<'_>, civilization: &Civilization, id: AgentId, admitted: Admitted, mut latest: watch::Receiver<u64>) {
     // Rule 1.
     let fate = tokio::select! {
         fate = admitted.fate => fate,
@@ -95,25 +95,28 @@ pub async fn watch(sink: &Sink<'_>, civilization: &Civilization, id: AgentId, ad
     let mut last = Last::default();
     // Rule 6.
     let mut again = logs::Again::new();
+    let every = logs::Filter::default();
     loop {
-        let watched = match logs::watched(&civilization.logs, id, rewrites, again.index(), next, u64::MAX).await {
-            Ok(watched) => watched,
+        let page = match logs::page(&civilization.store, id, again.index(), next, u64::MAX, &every).await {
+            Ok(page) => page,
             Err(error) => return sink.send(&Frame::Error(reply::failure(&error))).await,
         };
-        let count = watched.length;
         // Rule 6.
-        if let Some(counted) = again.read(watched.again, count) {
+        if let Some(counted) = again.read(page.again, page.length) {
             sink.send(&Frame::Item(Entry::Agent(counted))).await;
         }
-        for item in watched.items {
+        for item in page.items {
             let ended = last.is(&item);
-            again.sent(&item, count);
+            again.sent(&item, page.length);
             sink.send(&Frame::Item(Entry::Agent(item))).await;
             if ended {
                 return;
             }
         }
-        next = next.max(count + 1);
+        next = page.next;
+        if page.more {
+            continue;
+        }
         // Rule 4.
         tokio::select! {
             changed = latest.changed() => {

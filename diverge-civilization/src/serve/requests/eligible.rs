@@ -37,8 +37,7 @@ fn names_agent(reference: &reference::Agent, agent: &agents::Agent) -> bool {
 ///    by its name or its template and index, a
 ///    tool by its template and its owner — or carries a tag
 ///    its own kind's
-///    member names. An administrator is an account, addressed by its
-///    identity and by the tags it carries.
+///    member names.
 /// 2. **Reached.** The creator's `request` grant for the party's kind
 ///    reaches it, as that grant's reach is read everywhere else: an
 ///    account by `accounts`, an agent by `agents`, with whether it
@@ -58,14 +57,6 @@ pub async fn eligible(conn: &mut PgConnection, civilization: &Arc<Civilization>,
                 To::Only(only) => only.accounts.contains(&account.identity) || tagged(&only.account_tags, &account.tags),
             };
             addressed && judge::accounts::over(standing, grant::accounts::Over::Request, &account, true)
-        }
-        Party::Admin(identity) => {
-            let tags = store::admins::tags(conn, identity, false).await?;
-            let addressed = match to {
-                To::All => true,
-                To::Only(only) => only.accounts.contains(identity) || tagged(&only.account_tags, &tags),
-            };
-            addressed && judge::accounts::over_admin(standing, grant::accounts::Over::Request, identity, &tags, true)
         }
         Party::Agent(id) => {
             let Some(agent) = agents::by_id(conn, *id, false).await? else {
@@ -104,13 +95,13 @@ async fn owner(conn: &mut PgConnection, tool: &records::Tool) -> Result<Option<d
     Ok(tool.owner(agent.as_ref()))
 }
 
-/// How `party` is named to a creator as who answered: an account or an administrator as the client it is, by
+/// How `party` is named to a creator as who answered: an account as the client it is, by
 /// `standing`'s own word; an agent and a tool each as what it is, by
 /// its record, never as whoever made it. `None` for an agent or a
 /// tool whose row, or whose owner, is gone.
 pub async fn named(conn: &mut PgConnection, party: &Party, standing: &Standing) -> Result<Option<Creator>, store::Error> {
     Ok(match party {
-        Party::Account(_) | Party::Admin(_) => Some(standing.creator.clone()),
+        Party::Account(_) => Some(standing.creator.clone()),
         Party::Agent(id) => agents::by_id(conn, *id, false).await?.map(|agent| Creator::Agent(agent.snapshot())),
         Party::Tool(id) => {
             let Some(tool) = records::by_id(conn, *id, false).await? else {

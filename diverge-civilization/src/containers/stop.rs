@@ -87,7 +87,7 @@ async fn down_agent(civilization: &Civilization, run: Arc<AgentRun>) {
     // echoed, and every message not echoed is told so now.
     run.messages.lock().await.clear();
     let end = run.end().await;
-    lifecycle::undeployed(civilization.logs.clone(), run.id, Arc::clone(&run.log), run.epoch, end.reason()).await;
+    lifecycle::undeployed(civilization.store.clone(), run.id, Arc::clone(&run.log), run.epoch, end.reason()).await;
     run.loop_active.send_replace(false);
     // Whatever the run still counted — a setup, a message on its way —
     // its hold on its tools is over with it.
@@ -177,7 +177,7 @@ async fn down_tool(civilization: &Civilization, run: Arc<ToolRun>) {
     }
     tool_log::end_sessions(&run).await;
     let end = run.end().await;
-    if lifecycle::undeployed(civilization.logs.clone(), run.id, Arc::clone(&run.log), run.epoch, end.reason()).await {
+    if lifecycle::undeployed(civilization.store.clone(), run.id, Arc::clone(&run.log), run.epoch, end.reason()).await {
         tool_log::working(civilization, run.id, false).await;
     }
     run.ended.send_replace(true);

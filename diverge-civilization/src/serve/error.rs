@@ -43,8 +43,6 @@ pub enum Error {
     Store(store::Error),
     /// The database URL could not be read for where and how to dial.
     Database(database::TargetError),
-    /// The civilization's directory, or one under it, could not be made.
-    Directory(io::Error),
     /// What a civilization that ended without stopping left could not be
     /// made whole: see [`integrity`].
     Integrity(integrity::Error),
@@ -69,7 +67,6 @@ impl fmt::Display for Error {
             Error::KeySets(error) => write!(f, "the key-set cache could not be made: {error}"),
             Error::Store(error) => write!(f, "the store could not be opened: {error}"),
             Error::Database(error) => write!(f, "{error}"),
-            Error::Directory(error) => write!(f, "the civilization's directory could not be made: {error}"),
             Error::Integrity(error) => write!(f, "what the last civilization left could not be made whole: {error}"),
             Error::Bind(error) => write!(f, "the port could not be bound: {error}"),
             Error::Serve(error) => write!(f, "the listener stopped: {error}"),
@@ -86,7 +83,7 @@ impl fmt::Debug for Error {
 impl std::error::Error for Error {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            Error::Runtime(error) | Error::Bind(error) | Error::Serve(error) | Error::Directory(error) => Some(error),
+            Error::Runtime(error) | Error::Bind(error) | Error::Serve(error) => Some(error),
             Error::Config(error) => Some(error),
             Error::Lock(error) => Some(error),
             Error::Locked { .. } => None,

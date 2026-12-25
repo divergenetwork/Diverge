@@ -5,7 +5,7 @@ use diverge_sdk::civilization::endpoints::accounts::disconnect::server::response
 use diverge_sdk::civilization::grant::accounts::Over;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
-use crate::civilization::{Connected, Civilization};
+use crate::civilization::Civilization;
 use crate::judge::{self, Standing, Who};
 use crate::serve::reply;
 use crate::store::{self, accounts};
@@ -26,10 +26,8 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 /// 2. **An account** of the identity named: `Forbidden` where the grants
 ///    do not reach it; else every connection a client has as it told to
 ///    close.
-/// 3. **An administrator** the configuration names, with no account: the
-///    same, judged as an administrator is.
-/// 4. **Neither** is `NotFound`.
-/// 5. **The answer** is how many connections were told to close, `0`
+/// 3. **No account** of it is `NotFound`.
+/// 4. **The answer** is how many connections were told to close, `0`
 ///    where none was open; it is sent without waiting for them to end, so
 ///    an account may disconnect itself.
 async fn serve(frame: request::Frame, who: Who, civilization: &Civilization) -> Result<Frame, store::Error> {
@@ -41,27 +39,16 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Civilization) -> 
     if !judge::accounts::holds(&standing, Over::Disconnect) {
         return Ok(Frame::Forbidden);
     }
-    // Rule 2.
-    if let Some(account) = accounts::by_identity(&mut conn, &frame.account, false).await? {
-        drop(conn);
-        let connected = civilization.live.is_connected(account.id).await;
-        if !judge::accounts::over(&standing, Over::Disconnect, &account, connected) {
-            return Ok(Frame::Forbidden);
-        }
-        let closed = civilization.live.disconnect(&Connected::Account(account.id)).await;
-        return Ok(Frame::Disconnected(closed as u64));
-    }
     // Rule 3.
-    if civilization.authenticator.is_admin(&frame.account) {
-        let tags = store::admins::tags(&mut conn, &frame.account, false).await?;
-        drop(conn);
-        let connected = civilization.live.admins_connected().await.contains(&frame.account);
-        if !judge::accounts::over_admin(&standing, Over::Disconnect, &frame.account, &tags, connected) {
-            return Ok(Frame::Forbidden);
-        }
-        let closed = civilization.live.disconnect(&Connected::Admin(frame.account.clone())).await;
-        return Ok(Frame::Disconnected(closed as u64));
+    let Some(account) = accounts::by_identity(&mut conn, &frame.account, false).await? else {
+        return Ok(Frame::NotFound);
+    };
+    drop(conn);
+    // Rule 2.
+    let connected = civilization.live.is_connected(account.id).await;
+    if !judge::accounts::over(&standing, Over::Disconnect, &account, connected) {
+        return Ok(Frame::Forbidden);
     }
-    // Rule 4.
-    Ok(Frame::NotFound)
+    let closed = civilization.live.disconnect(account.id).await;
+    Ok(Frame::Disconnected(closed as u64))
 }

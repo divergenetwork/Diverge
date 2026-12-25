@@ -74,7 +74,7 @@ answer!(diverge_sdk::civilization::endpoints::tools::api::server::response::Fram
 /// the civilization's own word for whoever put the request. A connect
 /// stamps its own, a client's alone. The rules:
 ///
-/// 1. **An account, or an administrator.** A `client`: the identity
+/// 1. **An account.** A `client`: the identity
 ///    its handshake established, and a scope id minted here, for this
 ///    one scope.
 /// 2. **An agent's container.** The `agent` its own MCP calls are
@@ -88,7 +88,7 @@ answer!(diverge_sdk::civilization::endpoints::tools::api::server::response::Fram
 pub async fn caller(civilization: &Civilization, who: &Who, standing: &Standing) -> Result<Caller, String> {
     match who {
         // Rule 1.
-        Who::Account(..) | Who::Admin(..) => match &standing.identity {
+        Who::Account(..) => match &standing.identity {
             Some(identity) => Ok(Caller::Client { identity: identity.clone(), scope: uuid::Uuid::new_v4().to_string() }),
             None => Err("the requester has no identity".to_string()),
         },

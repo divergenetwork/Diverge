@@ -1,38 +1,25 @@
 //! Why the civilization's state could not be made whole.
 
 use std::fmt;
-use std::io;
-use std::path::PathBuf;
 
 use crate::logs;
 use crate::store;
 
-/// What [`run`](super::run) fails with: the store, a log, a folder,
-/// a log's own `deployed`, or a 1.0.2 log's line.
+/// What [`run`](super::run) fails with: the store, a log, or a log's
+/// own `deployed`.
+#[derive(Debug)]
 pub enum Error {
     /// The store refused.
     Store(store::Error),
-    /// A log's file could not be read, cut or appended to.
+    /// A log could not be read or appended to.
     Logs(logs::Error),
-    /// A folder of logs could not be listed, or one in it removed.
-    Folder {
-        /// Which.
-        path: PathBuf,
-        /// Why.
-        source: io::Error,
-    },
     /// A log's latest `deployed` names no provider that can be read,
     /// so its `undeployed` cannot be written.
-    Deployed(PathBuf),
-    /// A line of a 1.0.2 agent's log that [`upgrade`](super::upgrade)
-    /// could not carry forward.
-    Line {
-        /// The log.
-        path: PathBuf,
-        /// The line's number in it, from `1`.
-        number: u64,
-        /// Why.
-        why: String,
+    Deployed {
+        /// What the log's owner is: an agent, or a tool.
+        owner_type: &'static str,
+        /// Its row.
+        owner: i64,
     },
 }
 
@@ -41,16 +28,8 @@ impl fmt::Display for Error {
         match self {
             Error::Store(error) => write!(f, "{error}"),
             Error::Logs(error) => write!(f, "{error}"),
-            Error::Folder { path, source } => write!(f, "{}: {source}", path.display()),
-            Error::Deployed(path) => write!(f, "{}: its latest `deployed` names no provider", path.display()),
-            Error::Line { path, number, why } => write!(f, "{}: line {number}: {why}", path.display()),
+            Error::Deployed { owner_type, owner } => write!(f, "the log of the {owner_type} {owner}: its latest `deployed` names no provider"),
         }
-    }
-}
-
-impl fmt::Debug for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        fmt::Display::fmt(self, f)
     }
 }
 
@@ -59,8 +38,7 @@ impl std::error::Error for Error {
         match self {
             Error::Store(error) => Some(error),
             Error::Logs(error) => Some(error),
-            Error::Folder { source, .. } => Some(source),
-            Error::Deployed(_) | Error::Line { .. } => None,
+            Error::Deployed { .. } => None,
         }
     }
 }
@@ -68,6 +46,12 @@ impl std::error::Error for Error {
 impl From<store::Error> for Error {
     fn from(error: store::Error) -> Self {
         Error::Store(error)
+    }
+}
+
+impl From<sqlx::Error> for Error {
+    fn from(error: sqlx::Error) -> Self {
+        Error::Store(store::Error::from(error))
     }
 }
 

@@ -246,7 +246,7 @@ async fn start(civilization: &Arc<Civilization>, tool: &Tool, mounted: Option<Mo
             undo_tool(civilization, run, false).await;
             return Err(error.into());
         }
-        crate::containers::lifecycle::deployed(civilization.logs.clone(), run.id, Arc::clone(&run.log), run.epoch, identity.clone(), cause).await;
+        crate::containers::lifecycle::deployed(civilization.store.clone(), run.id, Arc::clone(&run.log), run.epoch, identity.clone(), cause).await;
         if let Ok(mut conn) = civilization.store.acquire().await {
             let _ = crate::store::tools::set_deployed(&mut conn, tool.id, chrono::Utc::now()).await;
         }

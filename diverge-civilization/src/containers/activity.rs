@@ -67,7 +67,7 @@ pub async fn activity(civilization: Arc<Civilization>, run: Arc<AgentRun>) {
         }
         // Rule 2: told at every change — the gate keeps only what moves
         // the log.
-        lifecycle::active(civilization.logs.clone(), run.id, Arc::clone(&run.log), run.epoch, now).await;
+        lifecycle::active(civilization.store.clone(), run.id, Arc::clone(&run.log), run.epoch, now).await;
         // Rules 2 and 3.
         if now != was {
             was = now;

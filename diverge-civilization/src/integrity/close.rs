@@ -1,15 +1,32 @@
 //! A run a log still holds deployed, closed.
 
-use std::collections::{BTreeMap, HashSet};
-use std::path::Path;
+use std::collections::BTreeMap;
 
 use diverge_sdk::civilization::lifecycle::{Provider, Reason, Undeployed};
 use diverge_sdk::shared::Identity;
+use futures_util::TryStreamExt as _;
 use serde_json::Value;
+use sqlx::types::Json;
+use sqlx::{AssertSqlSafe, PgConnection, Row as _};
 
 use super::Error;
 use crate::containers::lifecycle::{Ask, RunBook};
-use crate::logs::{self, Tail};
+use crate::logs;
+
+/// The kinds of item that say where a run stands.
+const KINDS: [&str; 11] = [
+    "deployed",
+    "active",
+    "inactive",
+    "call",
+    "call_result",
+    "call_error",
+    "call_interrupted",
+    "read",
+    "read_result",
+    "read_error",
+    "read_interrupted",
+];
 
 /// A run that was closed here: where it was deployed, and whether its
 /// log held it working.
@@ -21,27 +38,42 @@ pub struct Closed {
     pub active: bool,
 }
 
-/// `book`'s log under `logs` closed, if it stands deployed; `None`
-/// where it does not, which is a log that ends `undeployed`, one with
-/// no `deployed` in it, and one never appended to.
+/// Every log of the books `B` that stands deployed, of an owner in
+/// `records`: the owner, and the index of the `deployed` that stands.
+/// That is the latest of the log's `deployed` and `undeployed` being a
+/// `deployed`; a log with neither stands undeployed.
+pub async fn standing<B: RunBook>(conn: &mut PgConnection, records: &str) -> Result<Vec<(i64, i32)>, Error> {
+    Ok(sqlx::query_as(AssertSqlSafe(format!(
+        "SELECT record.id, latest.index
+           FROM {records} AS record
+          CROSS JOIN LATERAL (
+              SELECT kept.index, kept.type FROM diverge.logs AS kept
+               WHERE kept.owner = record.id AND kept.owner_type = $1::TEXT::diverge.log_owner_type
+                 AND kept.type IN ('deployed', 'undeployed')
+               ORDER BY kept.index DESC LIMIT 1
+          ) AS latest
+          WHERE latest.type = 'deployed'"
+    )))
+    .bind(B::OWNER_TYPE)
+    .fetch_all(&mut *conn)
+    .await?)
+}
+
+/// The run `book`'s log holds deployed since the entry numbered
+/// `deployed`, closed, on the caller's transaction.
 ///
 /// The civilization holds where a log stands in memory, and a civilization just
 /// started holds every log undeployed without reading it: so a run
 /// whose civilization died is one no later run would ever close. Where the
-/// log stands is read here from the log, backwards from its end, by
-/// each item's `type`:
+/// run stands is read here from its log, from its `deployed` on, by
+/// each item's kind:
 ///
-/// - `undeployed` met first: the last run was closed. Nothing is
-///   done.
-/// - `deployed` met first: the run it opened was never closed, and
-///   its `identity` is the provider. The walk ends there, since an
-///   ask is kept only while a run is deployed.
-/// - `active` or `inactive`, the first of either met: whether the run
-///   was working.
-/// - `call` or `read`: an ask. It is open unless an answer met before
-///   it — later in the log — names its `logs_index`: `call_result`,
-///   `call_error` or `call_interrupted` by their `call`, and
-///   `read_result`, `read_error` or `read_interrupted` by their
+/// - `deployed`: its `identity` is the provider.
+/// - `active` or `inactive`, the last of either: whether the run was
+///   working.
+/// - `call` or `read`: an ask, open until an answer names its index:
+///   `call_result`, `call_error` or `call_interrupted` by their `call`,
+///   and `read_result`, `read_error` or `read_interrupted` by their
 ///   `read`.
 ///
 /// Then what the run's own end keeps is kept, in its order — rule 4
@@ -55,64 +87,63 @@ pub struct Closed {
 ///
 /// An agent's log keeps no asks: a structured decision asked and not
 /// answered has no interrupted item, and is left as it is.
-pub async fn close<B: RunBook>(logs: &Path, book: B) -> Result<Option<Closed>, Error> {
-    let dir = book.dir(logs);
-    let Some(mut tail) = Tail::open(&dir).await? else {
-        return Ok(None);
-    };
-    let mut active = None;
-    let mut answered = HashSet::new();
+pub async fn close<B: RunBook>(conn: &mut PgConnection, book: B, deployed: i32) -> Result<Closed, Error> {
+    let mut provider = None;
+    let mut active = false;
     let mut open = BTreeMap::new();
-    let provider = loop {
-        let Some(item) = tail.previous().await? else {
-            return Ok(None);
-        };
-        match item.get("type").and_then(Value::as_str) {
-            Some("undeployed") => return Ok(None),
-            Some("deployed") => {
-                let identity = item.get("identity").cloned().and_then(|identity| serde_json::from_value::<Identity>(identity).ok());
-                match identity {
-                    Some(identity) => break identity,
-                    None => return Err(Error::Deployed(dir.join("log"))),
+    {
+        let mut rows = sqlx::query(
+            "SELECT index, type::TEXT AS type, item FROM diverge.logs
+              WHERE owner = $1 AND owner_type = $2::TEXT::diverge.log_owner_type AND index >= $3 AND type = ANY($4::TEXT[]::diverge.log_type[])
+              ORDER BY index",
+        )
+        .bind(book.owner())
+        .bind(B::OWNER_TYPE)
+        .bind(deployed)
+        .bind(KINDS.as_slice())
+        .fetch(&mut *conn);
+        while let Some(row) = rows.try_next().await? {
+            let index = u64::try_from(row.try_get::<i32, _>("index")?).unwrap_or(0);
+            let kind: String = row.try_get("type")?;
+            match kind.as_str() {
+                "active" => active = true,
+                "inactive" => active = false,
+                "call" => {
+                    open.insert(index, Ask::Call);
                 }
-            }
-            Some(kind @ ("active" | "inactive")) => {
-                active.get_or_insert(kind == "active");
-            }
-            Some(kind @ ("call" | "read")) => {
-                if let Some(index) = item.get("logs_index").and_then(Value::as_u64) {
-                    if !answered.contains(&index) {
-                        open.insert(index, if kind == "call" { Ask::Call } else { Ask::Read });
+                "read" => {
+                    open.insert(index, Ask::Read);
+                }
+                other => {
+                    let Json(item): Json<Value> = row.try_get("item")?;
+                    if other == "deployed" {
+                        provider = item.get("identity").cloned().and_then(|identity| serde_json::from_value::<Identity>(identity).ok());
+                    } else {
+                        let ask = if other.starts_with("call") { "call" } else { "read" };
+                        if let Some(ask) = item.get(ask).and_then(Value::as_u64) {
+                            open.remove(&ask);
+                        }
                     }
                 }
             }
-            Some("call_result" | "call_error" | "call_interrupted") => {
-                answered.extend(item.get("call").and_then(Value::as_u64));
-            }
-            Some("read_result" | "read_error" | "read_interrupted") => {
-                answered.extend(item.get("read").and_then(Value::as_u64));
-            }
-            _ => {}
         }
+    }
+    let Some(provider) = provider else {
+        return Err(Error::Deployed { owner_type: B::OWNER_TYPE, owner: book.owner() });
     };
-    drop(tail);
-    let active = active.unwrap_or(false);
-    // Nothing reads a log while the pass runs, and nothing here is an
-    // error: the lock is the log's own, held by nobody.
-    let rewrites = logs::Rewrites::new();
     for (index, ask) in open {
         if let Some(item) = B::interrupted(index, ask) {
-            logs::append(logs, book, &rewrites, item).await?;
+            logs::append(conn, book, item).await?;
         }
     }
     if active {
-        logs::append(logs, book, &rewrites, B::inactive()).await?;
+        logs::append(conn, book, B::inactive()).await?;
     }
     let undeployed = Undeployed {
         provider: Provider { identity: provider.clone() },
         reason: Some(Reason::CivilizationDied),
         interrupted: active,
     };
-    logs::append(logs, book, &rewrites, B::undeployed(undeployed)).await?;
-    Ok(Some(Closed { provider, active }))
+    logs::append(conn, book, B::undeployed(undeployed)).await?;
+    Ok(Closed { provider, active })
 }

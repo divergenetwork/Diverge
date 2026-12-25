@@ -1,7 +1,5 @@
 //! Who a connection is served for.
 
-use diverge_sdk::shared::Identity;
-
 use super::Declared;
 use crate::store::AccountId;
 
@@ -11,19 +9,14 @@ use crate::store::AccountId;
 /// every request reads them fresh as a [`Standing`](super::Standing);
 /// or a container — an agent's or a tool's — by what its program declared at its registration, which nothing
 /// changes for the run, and which container it is, whose attachments
-/// attaching and detaching change and every request reads fresh; or
-/// an administrator, by its identity, which the configuration fixes
-/// for the civilization's life.
+/// attaching and detaching change and every request reads fresh.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Who {
-    /// A client's account.
+    /// A client's account, an administrator's among them.
     Account(AccountId),
     /// A container, an agent's or a tool's, under the grants its
     /// program declared.
     Container(Declared),
-    /// An administrator the configuration's `admins` names, by its
-    /// identity: no account, and every grant there is.
-    Admin(Identity),
 }
 
 impl Who {
@@ -31,7 +24,7 @@ impl Who {
     pub fn account(&self) -> Option<AccountId> {
         match self {
             Who::Account(id) => Some(*id),
-            Who::Container(_) | Who::Admin(..) => None,
+            Who::Container(_) => None,
         }
     }
 }
