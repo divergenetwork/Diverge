@@ -15,7 +15,7 @@ _U64 = Annotated[int, Field(ge=0, le=0xFFFF_FFFF_FFFF_FFFF)]
 
 
 class Account(Model):
-    """An account, or an administrator, over an endpoint: its identity,
+    """An account, over an endpoint: its identity,
     see `accounts`."""
 
     kind: Literal["account"] = "account"

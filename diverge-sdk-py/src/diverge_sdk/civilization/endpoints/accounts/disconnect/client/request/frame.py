@@ -14,8 +14,8 @@ __all__ = ["Frame", "TAG", "encode", "decode"]
 
 
 class Frame(Model):
-    """Ask the civilization to close every connection a client has as an account,
-    or as an administrator with none: see `Reference`."""
+    """Ask the civilization to close every connection a client has as an
+    account: see `Reference`."""
 
     account: Reference
     """The account: see `Reference`."""

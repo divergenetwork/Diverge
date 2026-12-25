@@ -12,7 +12,7 @@ from diverge_sdk.shared import error as shared_error
 from diverge_sdk.wire.decode import DecodeError, split_tag
 from diverge_sdk.wire.encode import tagged
 
-__all__ = ["Frame", "FRAME", "ErrorVariant", "EDITED", "NOT_FOUND", "NO_ROLE", "FORBIDDEN", "ADMINISTRATOR", "ERROR", "encode", "decode"]
+__all__ = ["Frame", "FRAME", "ErrorVariant", "EDITED", "NOT_FOUND", "NO_ROLE", "FORBIDDEN", "ERROR", "encode", "decode"]
 
 
 class ErrorVariant(Strict):
@@ -24,7 +24,7 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Literal["edited", "not_found", "no_role", "forbidden", "administrator"] | ErrorVariant
+Frame = Literal["edited", "not_found", "no_role", "forbidden"] | ErrorVariant
 """An edit's answer: the account is as the request states, no account
 is the one named, no such role, forbidden, or a failure.
 
@@ -75,8 +75,6 @@ NO_ROLE = 2
 """Tag for `no_role`."""
 FORBIDDEN = 3
 """Tag for `forbidden`."""
-ADMINISTRATOR = 5
-"""Tag for `administrator`."""
 ERROR = 4
 """Tag for `error`."""
 
@@ -85,7 +83,7 @@ def encode(frame: Frame) -> bytes:
     """A tag, then the variant's own JSON, if it has any."""
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
-    return tagged({"edited": EDITED, "not_found": NOT_FOUND, "no_role": NO_ROLE, "forbidden": FORBIDDEN, "administrator": ADMINISTRATOR}[frame])
+    return tagged({"edited": EDITED, "not_found": NOT_FOUND, "no_role": NO_ROLE, "forbidden": FORBIDDEN}[frame])
 
 
 def decode(data: bytes) -> Frame:
@@ -100,8 +98,6 @@ def decode(data: bytes) -> Frame:
         return "no_role"
     if tag == FORBIDDEN:
         return "forbidden"
-    if tag == ADMINISTRATOR:
-        return "administrator"
     if tag == ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     raise DecodeError("unexpected_tag", tag)

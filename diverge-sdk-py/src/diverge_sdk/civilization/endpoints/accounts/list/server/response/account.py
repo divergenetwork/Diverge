@@ -23,14 +23,8 @@ class Account(Model):
     """One account: its identity, what it is for, the roles it holds,
     whether a client is connected as it now, its tags, when it was
     created and by whom, and whether the civilization's configuration names it
-    an administrator. A list sends them oldest created first, the
-    administrators the configuration names with no account of their own
-    after them.
-
-    An administrator with no account of its own is listed all the same:
-    `admin` true, nothing to say of roles, tags or what it is for, and no
-    `created` or `creator`, since the configuration made it and not a
-    request."""
+    an administrator, which holds every grant there is, whatever its
+    roles. A list sends them oldest created first."""
 
     identity: Identity
     """The identity the account is: the `(issuer, subject)` a client's
@@ -50,12 +44,11 @@ class Account(Model):
     tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Its tags, sorted bytewise: what `tag` put on it and `untag` has
     not taken off. Absent when empty."""
-    created: UtcDateTime | None = Field(default=None, exclude_if=is_none)
-    """When the create made it, an RFC 3339 timestamp in UTC. Absent for
-    an administrator with no account of its own."""
+    created: UtcDateTime
+    """When it was made, an RFC 3339 timestamp in UTC."""
     creator: Creator | None = Field(default=None, exclude_if=is_none)
-    """Who created it: one `Creator`, the direct maker. Absent for an
-    administrator with no account of its own."""
+    """Who created it: one `Creator`, the direct maker. Absent for one
+    the civilization made itself, for an administrator its configuration names."""
     admin: bool = Field(default=False, exclude_if=_not)
     """Whether the civilization's configuration names the identity an
     administrator, holding every grant there is. Absent, `False`."""

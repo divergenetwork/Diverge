@@ -15,7 +15,6 @@ __all__ = [
     "Agent",
     "Tool",
     "Account",
-    "Admin",
 ]
 
 
@@ -37,15 +36,9 @@ class Account(Strict):
     account: command_log.ItemWrapper
 
 
-class Admin(Strict):
-    """An administrator's."""
-
-    admin: command_log.ItemWrapper
-
-
-Entry = Agent | Tool | Account | Admin
+Entry = Agent | Tool | Account
 """One entry of the log read: one member, naming the subject's kind,
 over the entry as that kind's book keeps it. Every entry of one read is
 of the kind its `Subject` named."""
 
-ENTRY: TypeAdapter[Agent | Tool | Account | Admin] = TypeAdapter(Entry)
+ENTRY: TypeAdapter[Agent | Tool | Account] = TypeAdapter(Entry)
