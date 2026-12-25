@@ -8,7 +8,7 @@ A grant is `{"<kind>": <permission>}`. The permission's shapes:
 - **Attach** (`tools_templates` only): `{"actions":["attach"|"detach", …], "within": "any" | <tool template filter>, "agents": "any" | <agent filter>}`
 - **The one thing** (`postgres`, `events`, `images`): `["<action>", …]`
 
-An administrator (an identity in the civilization's `admins` setting) is allowed everything and needs no grant.
+An administrator (an account the civilization's `admins` setting names) is allowed everything and needs no grant.
 `diverge run info` needs no grant. Print the authoritative schema with
 `diverge run roles create request-schema --jq '."$defs"'`.
 
@@ -236,9 +236,7 @@ whether or not anything uses them, so `connected` reads "reached now", never "in
 `created_to`. `{"self":true}` reaches the account that holds the grant, for every action above: one role
 can give each of its holders `{"accounts":{"actions":["get","logs","disconnect"],"within":{"self":true}}}`
 over itself alone. It counts as naming records, so it never stands beside tags or `identities`. An
-administrator is reached through `identities`, `connected` and its tags.
-An administrator's command log is read like any account's (`of.type` = `account`, with `logs` over
-accounts reaching it); the older `of.type` = `admin` form is read by administrators alone.
+administrator is an account, reached and its command log read as any other's.
 
 ## roles
 

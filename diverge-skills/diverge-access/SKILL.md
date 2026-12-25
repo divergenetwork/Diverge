@@ -20,24 +20,20 @@ Every body may also carry `relay` (see the `diverge-civilizations` skill).
 1. **An identity is `(issuer, subject)`**, written `{"issuer":"https://identity.diverge.network","subject":"ronald.alice"}`.
    It is what a client's access token establishes in the handshake, once the client has proven it holds
    the key that token is bound to. The civilization keeps no list of
-   trusted issuers: an identity from any issuer connects once a record (account, administrator, provider) names it.
+   trusted issuers: an identity from any issuer connects once a record (account, provider) names it.
 2. **An account is one identity the civilization admits**, with a description, roles and tags. One account per
-   identity; the identity is the account's name and never changes. An identity that is no account, no
-   administrator and no provider is refused in the handshake: the connection closes with no frame.
-3. **Administrators** are the identities in the civilization's `admins` setting (`diverge civilization admins get`)
-   **that have no stored account**. An administrator is an account in every respect except that it is not
-   stored: it is admitted wherever an account is (directly, and when another civilization connects as it), it is
-   listed, tagged, disconnected and sent requests like one, and every judgment allows it everything without
-   reading a grant. A fresh civilization has no account, so its first accounts are made by an administrator.
-   `admins` is read once at the civilization's start (see `diverge-config` to change it).
-   - **A stored account wins.** One identity is one account. If an identity in `admins` also has a stored
-     account, it is that account and nothing more: it holds only what its roles grant, and the `admins`
-     entry does nothing until the stored account is deleted.
-   - An administrator cannot be created as an account (`accounts create` answers `"exists"`), and cannot be
-     edited or deleted (`"administrator"`). To stop it being an administrator, take it out of `admins`.
+   identity; the identity is the account's name and never changes. An identity that is no account
+   and no provider is refused in the handshake: the connection closes with no frame.
+3. **An administrator is an account that holds every grant.** Which accounts are administrators is the
+   civilization's `admins` setting (`diverge civilization admins get`), read once at its start (see `diverge-config`
+   to change it): every identity named there is one, and is made an account if it is none. So a fresh
+   civilization's first accounts are its administrators, and they make the others.
+   - Its roles are kept and say nothing while it is an administrator. They may be edited all the same.
+   - It cannot be deleted (`"administrator"`), and `accounts create` of its identity answers `"exists"`.
+   - **Taken out of `admins`, it stays an account** after the next start, with the roles, tags and log it has.
+     With no roles it may do nothing. To keep it from connecting at all, delete it then.
 4. **Admin status is local to one civilization.** Being an administrator of civilization A gives nothing on civilization B.
-   A request relayed to B is served as whatever the presented identity is **on B**: a stored account there,
-   or one of B's own administrators. B knows nothing of who it was relayed for, and judges that account
+   A request relayed to B is served as whatever account the presented identity is **on B**. B knows nothing of who it was relayed for, and judges that account
    alone.
 5. **A role holds grants; an account holds roles.** A role holds no roles. An account with no role may do
    nothing (it can still connect, and `info` needs no grant). A role's edit takes effect at each holder's
@@ -243,8 +239,9 @@ diverge run accounts create '{"identity":{"issuer":"https://identity.diverge.net
 diverge run accounts get '{"account":{"issuer":"https://identity.diverge.network","subject":"ronald.alice"}}'
 # -> {"found":{"identity":{…},"description":…,"roles":[…],"connected":false,"last_connected":…,"tags":[…],
 #              "created":…,"creator":{…}}}   (an administrator also carries "admin":true)
+#    `creator` is absent for an account the civilization made itself, from `admins`
 
-diverge run accounts list                                  # every account the grants reach, then the admins
+diverge run accounts list                                  # every account the grants reach, oldest first
 diverge run accounts list '{"roles":["operator"],"connected":true}'
 
 # Edit: a JSON Patch over {"description":…,"roles":[…]}. The identity is not editable.
@@ -256,7 +253,7 @@ diverge run accounts tag   '{"account":{"issuer":"…","subject":"ronald.alice"}
 diverge run accounts untag '{"account":{"issuer":"…","subject":"ronald.alice"},"tags":["team-a"]}'   # -> "untagged"
 
 diverge run accounts disconnect '{"account":{"issuer":"…","subject":"ronald.alice"}}'   # -> {"disconnected":2}
-diverge run accounts delete     '{"account":{"issuer":"…","subject":"ronald.alice"}}'   # -> "deleted" | "not_found" | "forbidden"
+diverge run accounts delete     '{"account":{"issuer":"…","subject":"ronald.alice"}}'   # -> "deleted" | "administrator" | "not_found" | "forbidden"
 ```
 
 What to know:
@@ -272,15 +269,11 @@ What to know:
   `accounts delete` closes them too. What a deleted account created stays, keeping its creator.
 - **`accounts disconnect`** closes every connection made as the account (a client's, and every one
   another civilization dialled as it), answers the count (`0` if none) without waiting, and
-  changes nothing else: the account may reconnect at once. An account may disconnect itself. It also works
-  on an administrator. Use it to force a reconnect or to cut a session off; to keep
+  changes nothing else: the account may reconnect at once. An account may disconnect itself. Use it to force a reconnect or to cut a session off; to keep
   someone out, delete the account or take its roles away.
-- **Administrators in lists.** `accounts list` and `get` show each administrator with `"admin":true`, its
-  tags, and no roles, `created` or `creator`. `accounts tag` and `untag` work on it as on any account.
-  `edit` and `delete` answer `"administrator"`: it is not stored, so there is nothing to change or remove.
-  A grant's `within` reaches an administrator through `identities`, `connected` and its tags, never through
-  a filter on roles, creators or times. An identity in `admins` that has a stored account shows as that
-  account, with `"admin":false`.
+- **Administrators** are listed among the rest, with `"admin":true`, and every request here works on one as on
+  any account, but `accounts delete`, which answers `"administrator"`. A grant's `within` reaches one as it
+  reaches any account.
 - List filter members for accounts: `identities`, `self`, `roles`, `connected`, `creators`, `all_tags`,
   `any_tags`, `created_from`, `created_to`, plus `count`. `accounts list` takes `--watch` (an account's
   `connected` flipping arrives as `changed`).
@@ -451,8 +444,7 @@ For `"forbidden"`, work through this list:
 6. **Tagging:** the grant's `tags` must cover every tag in the request, or be `"any"`.
 7. **Relayed?** With `relay`, `forbidden` can come from this civilization (no `relay` grant reaching the record)
    or from the remote, which judges the request as the account the record names, by *its* roles there. If
-   that identity is one of the remote's administrators (and has no stored account there), it is allowed
-   everything there.
+   that account is an administrator there, it is allowed everything there.
 8. **Is the requester a container?** A tool's container and an agent's container each hold only what
    their image's program declared at registration, and are no account. No request is closed to a
    container as such: `frontend` and `api` are judged for it as for an account. See
@@ -466,7 +458,7 @@ For `"forbidden"`, work through this list:
    ```
 
    `allowed:false` is exactly a `forbidden`; `path` is the request (`agents/message`), `request` its body.
-   An administrator's own log is `{"type":"admin","issuer":…,"subject":…}` and only administrators read it.
+   An administrator's log is read the same way.
    See `diverge-logs`.
 
 Fixes, in order of preference: tag the record so an existing grant reaches it; add a narrowly scoped grant

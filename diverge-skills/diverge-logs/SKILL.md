@@ -1,6 +1,6 @@
 ---
 name: diverge-logs
-description: Observing a running Diverge civilization. Covers `diverge run logs` (the one log read for an agent, a tool, an account's command log or an administrator's; index and time ranges, `types` to include or exclude, `last`, `count`, `watch`; what every log entry type means), `diverge run events list` (the graph of who sent to whom, parties and counts), `--watch` on list commands and the added / changed / removed / listed frames, `diverge run info`, and `--jq` recipes for common questions. Load it when asked what an agent said or did, whether an agent or tool is deployed or active, why a container stopped, who messaged whom, which tool calls were made, which requests an account made or was refused, to follow a log or a list live, to wait for an agent's reply, or to check that a civilization is up and which version it is.
+description: Observing a running Diverge civilization. Covers `diverge run logs` (the one log read for an agent, a tool or an account's command log; index and time ranges, `types` to include or exclude, `last`, `count`, `watch`; what every log entry type means), `diverge run events list` (the graph of who sent to whom, parties and counts), `--watch` on list commands and the added / changed / removed / listed frames, `diverge run info`, and `--jq` recipes for common questions. Load it when asked what an agent said or did, whether an agent or tool is deployed or active, why a container stopped, who messaged whom, which tool calls were made, which requests an account made or was refused, to follow a log or a list live, to wait for an agent's reply, or to check that a civilization is up and which version it is.
 ---
 
 # Diverge logs, events, watching
@@ -8,7 +8,7 @@ description: Observing a running Diverge civilization. Covers `diverge run logs`
 The civilization keeps three kinds of record of what happened, all read-only over the wire:
 
 - **Logs**, one per agent, per tool and per requester. An agent's log is its whole conversation plus its
-  container's life. A tool's log is every call and read routed into it. An account's (or administrator's)
+  container's life. A tool's log is every call and read routed into it. An account's
   **command log** is every request it put to the civilization and whether it was let through; a container's own
   requests are `command` items in its own log, a tool's in the tool log and an agent's in the agent log.
 - **Events**, one graph: an edge per (sender, receiver) pair with a count. It says that exchanges happened
@@ -61,7 +61,6 @@ subject that does not exist is an error, not `not_found`).
 | `agent` | `"name":…` or `"template":…,"index":…` | agent log | `logs` over agents |
 | `tool` | `"template":"<tool template id>","owner":…` where owner is `{"agent":{"name":…}}` (or `{"agent":{"template":…,"index":…}}`) or `"template"` | tool log | `logs` over tools |
 | `account` | `"issuer":…,"subject":…` | command log | `logs` over accounts |
-| `admin` | `"issuer":…,"subject":…` | an administrator's command log | administrators only |
 
 The `{"template","index"}` form names an agent once and for all; a name is reusable after a delete. A tool
 has no name and no index: its template and its owner are all that names it. Logs are removed with their
@@ -182,7 +181,7 @@ diverge run events list --watch                              # then {"changed":{
   into a tool, and an MCP resource read into a tool (receiver is a tool). The event does not say which; the receiver's kind implies it. Nothing else is recorded: no body, no arguments, no
   result, no time.
 - **Parties** are named by what never changes, never by name:
-  `{"kind":"account","issuer":…,"subject":…}` (an account or an administrator),
+  `{"kind":"account","issuer":…,"subject":…}`,
   `{"kind":"agent","template":…,"index":…}`, `{"kind":"tool","template":…,"owner":…}` (owner
   `"template"` or `{"agent":{"template":…,"index":…}}`). To turn an agent party into a name, match `template` and
   `index` against `agents list`; a tool party is already how `tools get` names the tool.
@@ -302,8 +301,8 @@ diverge run logs '{"of":{"type":"account","issuer":"https://identity.diverge.net
   --jq '.item.account | select(.allowed == false) | {created, path, request}'
 
 # My own requests as an administrator in the last hour
-diverge run logs '{"of":{"type":"admin","issuer":"https://identity.diverge.network","subject":"ronald.admin"},"created_from":"2026-11-10T06:00:00Z"}' \
-  --jq '.item.admin | select(.path=="agents/message") | {created, to: .request.agent, allowed}'
+diverge run logs '{"of":{"type":"account","issuer":"https://identity.diverge.network","subject":"ronald.admin"},"created_from":"2026-11-10T06:00:00Z"}' \
+  --jq '.item.account | select(.path=="agents/message") | {created, to: .request.agent, allowed}'
 
 # Is the provider connected?
 diverge run providers list --jq '.added? | {subject: .identity.subject, status: .status.type}'

@@ -144,8 +144,7 @@ The civilization's own record of every exchange it routed into the tool; never t
 - A request that was let through and then came to `not_found` or an error is `allowed: true`; the outcome
   is not kept.
 - A request the civilization could not read is not kept.
-- An account's log is read with the `logs` grant over accounts reaching that account. An administrator
-  with no account has its log under `{"type":"admin",…}`, read by administrators only.
+- An account's log is read with the `logs` grant over accounts reaching that account.
 - A container's own requests are in its own log as `command` entries, not here: a tool's in the tool log,
   an agent's in the agent log.
 

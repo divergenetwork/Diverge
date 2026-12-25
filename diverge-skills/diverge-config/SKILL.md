@@ -90,8 +90,10 @@ diverge civilization postgres set remote --url postgres://diverge@db.example.com
 - `identity` is who the civilization is: the one identity it presents on every connection. It must be signed in
   under this root. With none, the civilization completes no handshake. `identity set` takes both flags and replaces
   it whole; it cannot be cleared. It does not check that the identity is signed in.
-- `admins` are admitted as clients whether or not they are accounts, and hold every grant. A fresh civilization has
-  no account, so the first account is made by an administrator. `admins add` refuses one already listed.
+- `admins` are the accounts that hold every grant. At its start the civilization makes an account of each that is
+  none, so a fresh civilization has its administrators and they make the other accounts. One taken out of the list
+  stays an account, with only its roles' grants: to shut it out, delete it (`diverge run accounts delete`) after
+  the next start. `admins add` refuses one already listed.
 - `idle_seconds`: a container unused this long is stopped; the next use starts it again.
 - `postgres set` writes the whole choice and carries nothing over: `set local` without `--max-connections`
   writes 8192, and `set remote` without `--password` writes no password, whatever was set before. `--url` is

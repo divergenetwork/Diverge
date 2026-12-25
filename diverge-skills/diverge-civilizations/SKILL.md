@@ -263,9 +263,9 @@ The record:
    dialled; B needs no record of A and never dials A for A's uses.
 2. **The civilization that answers there is the record's `civilization`**: B's own identity (`diverge civilization identity
    get` on B's root), signed in on B's host.
-3. The identity A presents (the record's `identity`) is an **account on B**: a stored account, with roles
-   for exactly what A should be able to do on B, or one of B's administrators (an identity in B's `admins`
-   with no stored account), which is allowed everything on B.
+3. The identity A presents (the record's `identity`) is an **account on B**, with roles
+   for exactly what A should be able to do on B. One of B's administrators (B's `admins` setting) is
+   allowed everything on B.
 4. A's host holds the `identity` signed in. B keeps no list of trusted issuers: its account (item 3) is what
    admits that identity.
 
