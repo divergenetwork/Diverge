@@ -15,9 +15,13 @@
 //    listed once, and its file is not read.
 // 3. **Every one,** whether or not the civilization presents it anywhere,
 //    whether or not it is signed out.
-// 4. **No token.** Nothing of an identity is read but its name, and no
+// 4. **The missing too.** An identity in neither place that has tags, or
+//    that a record of a remote civilization names as our account there, is
+//    listed as `missing`: it is signed in again as any other the
+//    civilization has, or deleted.
+// 5. **No token.** Nothing of an identity is read but its name, and no
 //    token is ever answered.
-// 5. **A snapshot.** Each listing, and each get, is one answer and the
+// 6. **A snapshot.** Each listing, and each get, is one answer and the
 //    finish: nothing is watched, so nothing is kept open.
 
 export * as delete from "./delete/index.js";
