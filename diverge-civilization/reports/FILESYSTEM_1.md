@@ -57,7 +57,9 @@ Two things to hold onto before the trees:
 - **The provider and the civilization share the root and nothing else.**
   Neither reads the other's document or the other's directory; they
   talk to each other over the wire. A volume's bytes are the
-  provider's; an agent's log is the civilization's, in its database.
+  provider's; an agent's log is the civilization's, in its database, and
+  so is every identity signed in through it. The root's identities are
+  read besides, unless `filesystem_identities` is `false`.
 - **The civilization's Postgres lives inside the civilization's directory, and is
   told its settings by the civilization.** The civilization runs
   `diverge-postgres --root <root> --max-connections <n>`, from the
