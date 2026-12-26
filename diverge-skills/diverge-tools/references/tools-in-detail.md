@@ -15,8 +15,7 @@ declares is its own, written into its program or taken from its arguments. Check
   "image": {"digest": "sha256:…", "references": [{"registry": "registry.diverge.network", "name": "<namespace>/<image>"}]},
   "extra_memory": 0,
   "extra_disk": 0,
-  "arguments": {},
-  "agent_fuse_directory_mounts": [{"agent_path": ["workspace"], "tool_path": ["workspace"]}]
+  "arguments": {}
 }
 ```
 
