@@ -185,6 +185,11 @@ A provider that uses podman needs podman 6.0.0 or later. It checks at every star
 does not start with an earlier podman or with one whose version it cannot read; the error names the version
 it found. On macOS and Windows it checks the podman on the host and the podman inside its machine.
 
+On Linux, a provider with containers enabled needs a range of user ids to give its containers, 65536 to each:
+the line `containers:2147483647:2147483648` in both `/etc/subuid` and `/etc/subgid`, or another range that
+nothing on the host uses. Without it the provider does not start, and the error names the file. These are the
+host's own files: ask the user before changing them. On macOS and Windows there is nothing to do.
+
 ```bash
 diverge provider podman registries get                      # {"index":0,"host":"docker.io"}   one line per registry
 diverge provider podman registries add registry.example.com:5000

@@ -84,7 +84,8 @@ impl ContainerDeployer {
     /// machine brought to what the configuration says, seeing `dir` and
     /// the executable's directory, and the podman
     /// inside it found to be such a version too, next, since
-    /// everything after asks podman; the proxy
+    /// everything after asks podman; the ids containers are mapped to
+    /// there to give, where the provider runs containers; the proxy
     /// binary found beside the executable, where the provider runs
     /// containers; `run/`
     /// made; every container
@@ -110,6 +111,9 @@ impl ContainerDeployer {
             }
             super::machine::ensure(containers.as_ref().map(|containers| containers.memory), &podman.storage_path, &shares).await?;
             super::version::ensure_machine().await?;
+        }
+        if containers.is_some() {
+            super::userns::ensure().await?;
         }
         let label = format!("diverge.provider={}", dir.display());
         let run_dir = dir.join("run");
