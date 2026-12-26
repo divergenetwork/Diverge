@@ -54,6 +54,7 @@ pub mod structured_decisions;
 pub mod terminal;
 pub mod dependencies;
 pub mod transfer;
+pub mod upload;
 pub mod usage;
 pub mod write_bytes;
 pub mod write_path;

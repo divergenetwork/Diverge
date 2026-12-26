@@ -5,7 +5,7 @@ import { CHUNK_SIZE } from "../../index.js";
 import type { Decode, Encode } from "../../wire/index.js";
 import { decodeServerFrame } from "../../wire/frame/server.js";
 import type { Handle, Scope } from "../../wire/client/index.js";
-import * as channel_response from "../../provider/endpoints/volumes/write/client/channel_response/frame.js";
+import * as channel_response from "../../shared/containers/upload/frame.js";
 import { OpenError } from "./error.js";
 import type { OneShotErrorKind } from "./error.js";
 import { open } from "./one_shot.js";

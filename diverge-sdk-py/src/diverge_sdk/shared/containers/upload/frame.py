@@ -1,5 +1,4 @@
-"""What a client's channel response frame carries on a write's content
-channel."""
+"""One file's content, as whoever has it sends it."""
 
 from __future__ import annotations
 
@@ -43,8 +42,8 @@ JSON.
 | an error, then a finish | the full content was not streamed |
 
 Only a finish ends it. A write whose content ended in an error is
-abandoned: the provider discards what it wrote, and answers the scope
-with an error of its own. The failure is this scope's; the bytes are
+abandoned: whoever was writing it discards what it wrote, and answers
+the scope with an error of its own. The failure is this scope's; the bytes are
 not."""
 
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)

@@ -8,7 +8,7 @@ from collections.abc import AsyncIterable, Callable
 from typing import TypeAlias, TypeVar
 
 from diverge_sdk import CHUNK_SIZE
-from diverge_sdk.provider.endpoints.volumes.write.client import channel_response
+from diverge_sdk.shared.containers import upload as channel_response
 from diverge_sdk.wire.client.handle import Handle
 from diverge_sdk.wire.client.scope import Scope
 from diverge_sdk.wire.decode import Decode
@@ -224,7 +224,7 @@ async def _pieces(handle: Handle, scope: int, channel: int, piece: bytes) -> boo
 
 
 async def _refuse(handle: Handle, scope: int, channel: int, message: str) -> bool:
-    """The channel's own error (the provider's `volumes.write` channel
+    """The channel's own error (the `shared.containers.upload`
     response, which the civilization's uploads carry): the civilization gives up the
     file. Whether it was taken."""
     return await _deliver(handle, scope, channel, channel_response.encode(channel_response.ErrorVariant(error=message)))

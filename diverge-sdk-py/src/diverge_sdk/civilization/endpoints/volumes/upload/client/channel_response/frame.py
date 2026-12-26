@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TypeAlias
 
-from diverge_sdk.provider.endpoints.volumes.write.client import channel_response as write
+from diverge_sdk.shared.containers import upload as write
 
 __all__ = ["Frame", "encode", "decode"]
 

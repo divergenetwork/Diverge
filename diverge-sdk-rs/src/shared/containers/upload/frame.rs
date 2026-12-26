@@ -1,5 +1,4 @@
-//! What a client's channel response frame carries on a write's
-//! content channel.
+//! One file's content, as whoever has it sends it.
 
 use std::fmt;
 
@@ -23,8 +22,8 @@ use crate::shared::error::Error;
 /// | an [`Error`](Self::Error), then a finish | the full content was not streamed |
 ///
 /// Only a finish ends it. A write whose content ended in an error is
-/// abandoned: the provider discards what it wrote, and answers the
-/// scope with an error of its own.
+/// abandoned: whoever was writing it discards what it wrote, and
+/// answers the scope with an error of its own.
 ///
 /// # The failure is this scope's, the bytes are not
 ///
@@ -97,7 +96,7 @@ impl<'a> Decode<'a> for Frame<'a> {
     }
 }
 
-/// A volume write content frame that could not be read.
+/// An upload content frame that could not be read.
 #[derive(Debug)]
 pub enum FrameError {
     /// No bytes at all, so not even a tag.
@@ -115,13 +114,13 @@ impl fmt::Display for FrameError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             FrameError::Empty => {
-                f.write_str("volume write content frame is empty")
+                f.write_str("upload content frame is empty")
             }
             FrameError::UnknownTag(tag) => {
-                write!(f, "unknown volume write content frame tag {tag}")
+                write!(f, "unknown upload content frame tag {tag}")
             }
             FrameError::Error(error) => {
-                write!(f, "volume write content error did not parse: {error}")
+                write!(f, "upload content error did not parse: {error}")
             }
         }
     }

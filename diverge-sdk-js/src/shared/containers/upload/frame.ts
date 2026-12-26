@@ -1,10 +1,9 @@
-// What a client's channel response frame carries on a write's
-// content channel.
+// One file's content, as whoever has it sends it.
 
-import { DecodeError, jsonOf, splitTag } from "../../../../../../wire/decode.js";
-import { json, tagged } from "../../../../../../wire/encode.js";
-import { Error } from "../../../../../../shared/error.js";
-import * as write_bytes from "../../../../../../shared/containers/write_bytes/response/frame.js";
+import { DecodeError, jsonOf, splitTag } from "../../../wire/decode.js";
+import { json, tagged } from "../../../wire/encode.js";
+import { Error } from "../../error.js";
+import * as write_bytes from "../write_bytes/response/frame.js";
 
 /**
  * A piece of the file being written, or the news that there will not
@@ -15,8 +14,8 @@ import * as write_bytes from "../../../../../../shared/containers/write_bytes/re
  * The channel ends with bodies, then a finish — that was the whole
  * content — or with an `error`, then a finish — the full content was
  * not streamed. Only a finish ends it. A write whose content ended
- * in an error is abandoned: the server discards what it wrote, and
- * answers the scope with an error of its own. Each body is at most
+ * in an error is abandoned: whoever was writing it discards what it
+ * wrote, and answers the scope with an error of its own. Each body is at most
  * `CHUNK_SIZE`, appended to the pieces before it; the error beside
  * it is the exchange's own — the client cannot supply the content it
  * was asked for: its source went away, the read it was piping

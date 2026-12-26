@@ -21,6 +21,7 @@ export * as postgres from "./postgres/index.js";
 export * as read from "./read/index.js";
 export * as registration from "./registration/index.js";
 export * as transfer from "./transfer/index.js";
+export * as upload from "./upload/index.js";
 export * as usage from "./usage/index.js";
 export * as write_path from "./write_path/index.js";
 export * as dependencies from "./dependencies/index.js";

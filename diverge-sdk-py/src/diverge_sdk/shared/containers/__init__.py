@@ -60,6 +60,7 @@ if TYPE_CHECKING:
         structured_decisions as structured_decisions,
         terminal as terminal,
         transfer as transfer,
+        upload as upload,
         usage as usage,
         write_bytes as write_bytes,
         write_path as write_path,
@@ -71,6 +72,6 @@ if not TYPE_CHECKING:
         (
             'api', 'civilization', 'dependencies', 'enqueue', 'exec', 'filetree', 'frontend', 'fuse', 'fuse_mount',
             'icon', 'info', 'oci', 'postgres', 'read', 'registration', 'request', 'response',
-            'structured_decisions', 'terminal', 'transfer', 'usage', 'write_bytes', 'write_path',
+            'structured_decisions', 'terminal', 'transfer', 'upload', 'usage', 'write_bytes', 'write_path',
         ),
     )
