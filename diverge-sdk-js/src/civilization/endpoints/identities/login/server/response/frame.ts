@@ -29,9 +29,9 @@ export type Pending = z.infer<typeof Pending>;
 export const Frame = z.union([
   /** The login begun: what a person needs to approve it. Tag `0`. */
   z.strictObject({ pending: Pending }),
-  /** Approved as the identity named, and written on the civilization's host, replacing one already there. Tag `1`. */
+  /** Approved as the identity named, and written to the civilization's database, replacing one already there. Tag `1`. */
   z.strictObject({ signed_in: Identity }),
-  /** Another login of the identity, or a reader of it, holds its lock: nothing was asked of the issuer. Tag `2`. */
+  /** Another login of the identity is under way at the civilization: nothing was asked of the issuer. Tag `2`. */
   z.literal("held"),
   /** The person denied the code; nothing was written. Tag `3`. */
   z.literal("denied"),

@@ -1,10 +1,26 @@
-// The host's identities: the credentials signed in under the root's
-// `identities/`, each one subject at one issuer. `list` answers them,
-// each with its tags, read from the files as they are then; `get`
-// answers one of them, likewise; `tag` and
-// `untag` change an identity's tags, which the civilization keeps; `login`
-// signs one in on the civilization's host. No token is ever answered.
+// The civilization's identities: the credentials it is signed in with, each one
+// subject at one issuer.
+//
+// `list` lists them, each with its tags; `get` answers one of
+// them, as the list would; `tag` and `untag`
+// change an identity's tags; `login` signs one in; `delete` deletes one.
+// The rules:
+//
+// 1. **Where they are kept.** The civilization keeps identities in its
+//    database, where `login` signs them in. Where its configuration's
+//    `filesystem_identities` says so, it uses those its host's files hold
+//    too, as `diverge identities login` signs them in there. Each says which
+//    it is, as its `source`.
+// 2. **The database's first.** An identity in both is the database's: it is
+//    listed once, and its file is not read.
+// 3. **Every one,** whether or not the civilization presents it anywhere,
+//    whether or not it is signed out.
+// 4. **No token.** Nothing of an identity is read but its name, and no
+//    token is ever answered.
+// 5. **A snapshot.** Each listing, and each get, is one answer and the
+//    finish: nothing is watched, so nothing is kept open.
 
+export * as delete from "./delete/index.js";
 export * as get from "./get/index.js";
 export * as list from "./list/index.js";
 export * as login from "./login/index.js";

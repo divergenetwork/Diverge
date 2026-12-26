@@ -1,11 +1,11 @@
-// Getting one of the host's identities.
+// Getting one of the civilization's identities.
 
 import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";
 import { Relay } from "../../../../../../shared/relay.js";
 import { Identity } from "../../../../../../shared/identity.js";
 
-/** Ask the civilization for one of the host's identities, by its issuer and its subject. */
+/** Ask the civilization for one of the civilization's identities, by its issuer and its subject. */
 export const Frame = z.object({
   /** The identity: its issuer and its subject, as `list` answers them. */
   identity: Identity,

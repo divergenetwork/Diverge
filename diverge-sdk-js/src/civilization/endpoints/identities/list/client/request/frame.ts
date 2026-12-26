@@ -1,4 +1,4 @@
-// Listing the host's identities, each with its tags.
+// Listing the civilization's identities, each with its tags.
 
 import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";

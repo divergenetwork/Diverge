@@ -1,4 +1,4 @@
-// Grants over the host's identities.
+// Grants over the civilization's identities.
 //
 // `Permission` is one grant's worth over the identities, reaching by
 // the family's own list filter; the actions are `shared.permission`'s.

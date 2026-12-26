@@ -1,12 +1,11 @@
-// Signing an identity in on the civilization's host.
+// Signing an identity in at the civilization.
 
 import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";
 import { Relay } from "../../../../../../shared/relay.js";
 
 /**
- * Ask the civilization to sign an identity in on its host, as `diverge
- * identities login` signs one in on the host it runs on: by the
+ * Ask the civilization to sign an identity in, kept in its database, by the
  * device authorization grant.
  */
 export const Frame = z.object({

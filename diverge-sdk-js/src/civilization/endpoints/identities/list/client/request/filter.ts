@@ -1,11 +1,11 @@
-// What narrows a list of the host's identities.
+// What narrows a list of the civilization's identities.
 
 import { z } from "zod";
 import { Identity as Named } from "../../../../../../shared/identity.js";
 import { skipEmpty } from "../../../../../../wire/encode.js";
 
 /**
- * The filter over the host's identities: every member optional, and
+ * The filter over the civilization's identities: every member optional, and
  * every one a condition an identity passes or does not. In a list
  * request it narrows what the civilization sends; in a grant it is how far
  * the grant reaches. A member that lists candidates matches an identity

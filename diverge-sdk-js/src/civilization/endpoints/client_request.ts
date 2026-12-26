@@ -97,6 +97,7 @@ import * as images_build from "./images/build/client/request/index.js";
 import * as volumes_fuse_serve from "./volumes/fuse_serve/client/request/index.js";
 import * as images_list from "./images/list/client/request/index.js";
 import * as images_push from "./images/push/client/request/index.js";
+import * as identities_delete from "./identities/delete/client/request/index.js";
 import * as identities_get from "./identities/get/client/request/index.js";
 import * as images_get from "./images/get/client/request/index.js";
 import * as images_delete from "./images/delete/client/request/index.js";
@@ -286,13 +287,13 @@ export type ClientRequest =
   | { readonly kind: "tools_frontend"; readonly frame: tools_frontend.Frame }
   /** Tag `124`. MCP exchanges as an agent's own. */
   | { readonly kind: "agents_connect"; readonly frame: agents_connect.Frame }
-  /** Tag `126`. The host's identities, each with its tags. */
+  /** Tag `126`. The civilization's identities, each with its tags. */
   | { readonly kind: "identities_list"; readonly frame: identities_list.Frame }
-  /** Tag `127`. Tags put on one of the host's identities. */
+  /** Tag `127`. Tags put on one of the civilization's identities. */
   | { readonly kind: "identities_tag"; readonly frame: identities_tag.Frame }
-  /** Tag `128`. An identity signed in on the civilization's host. */
+  /** Tag `128`. An identity signed in at the civilization. */
   | { readonly kind: "identities_login"; readonly frame: identities_login.Frame }
-  /** Tag `129`. Tags taken off one of the host's identities. */
+  /** Tag `129`. Tags taken off one of the civilization's identities. */
   | { readonly kind: "identities_untag"; readonly frame: identities_untag.Frame }
   /** Tag `130`. A remote civilization recorded. */
   | { readonly kind: "civilizations_add"; readonly frame: civilizations_add.Frame }
@@ -330,7 +331,8 @@ export type ClientRequest =
   | { readonly kind: "images_list"; readonly frame: images_list.Frame }
   /** Tag `160`. Push an image into the civilization's Store on a provider. */
   | { readonly kind: "images_push"; readonly frame: images_push.Frame }
-  /** Tag `161`. Get one of the host's identities, with its tags. */
+  /** Tag `161`. Get one of the civilization's identities, with its tags. */
+  | { readonly kind: "identities_delete"; readonly frame: identities_delete.Frame }
   | { readonly kind: "identities_get"; readonly frame: identities_get.Frame }
   /** Tag `162`. Get one image in a Store of the civilization's. */
   | { readonly kind: "images_get"; readonly frame: images_get.Frame }
@@ -395,6 +397,7 @@ const TABLE: readonly Row[] = [
   { tag: 13, kind: "agents_templates_tag", path: "agents/templates/tag", request: agents_templates_tag },
   { tag: 14, kind: "agents_templates_untag", path: "agents/templates/untag", request: agents_templates_untag },
   { tag: 15, kind: "requests_respond", path: "requests/respond", request: requests_respond },
+  { tag: 16, kind: "identities_delete", path: "identities/delete", request: identities_delete },
   { tag: 25, kind: "tools_templates_create", path: "tools/templates/create", request: tools_templates_create },
   { tag: 26, kind: "tools_templates_get", path: "tools/templates/get", request: tools_templates_get },
   { tag: 27, kind: "tools_templates_list", path: "tools/templates/list", request: tools_templates_list },

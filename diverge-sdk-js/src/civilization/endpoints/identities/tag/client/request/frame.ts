@@ -1,4 +1,4 @@
-// Putting tags on one of the host's identities.
+// Putting tags on one of the civilization's identities.
 
 import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";
@@ -6,7 +6,7 @@ import { Relay } from "../../../../../../shared/relay.js";
 import { Identity } from "../../../../../../shared/identity.js";
 
 /**
- * Ask the civilization to put tags on one of the host's identities. A tag held already is held still, and
+ * Ask the civilization to put tags on one of the civilization's identities. A tag held already is held still, and
  * is not a failure. A tag is a string of the caller's choosing,
  * compared and not read; what is held is a set of them, which the
  * list item reports.

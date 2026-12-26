@@ -1,4 +1,4 @@
-// One grant's worth over the host's identities.
+// One grant's worth over the civilization's identities.
 
 import { z } from "zod";
 import { Tagging } from "../../../shared/permission/tagging.js";
@@ -8,7 +8,7 @@ import { Over } from "../../../shared/permission/identities/over.js";
 import { Filter } from "../../endpoints/identities/list/client/request/filter.js";
 
 /**
- * What one grant over the host's identities allows, in one of three shapes told
+ * What one grant over the civilization's identities allows, in one of three shapes told
  * apart on the wire by their very form: a bare array of `Make` actions; an
  * object of `Over` actions and how far they reach — `"any"`, or the
  * family's list `Filter` read as a test; or an object of tagging

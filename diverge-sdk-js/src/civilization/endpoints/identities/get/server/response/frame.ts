@@ -7,12 +7,12 @@ import { Identity } from "../../../../../../civilization/endpoints/identities/li
 
 /**
  * A get's answer: the identity as a list would report it, no identity
- * on the host is the one named, forbidden, or a failure.
+ * the civilization has is the one named, forbidden, or a failure.
  */
 export const Frame = z.union([
   /** The identity, as the list reports it: its tags, and no token. Tag `0`. */
   z.strictObject({ found: Identity }),
-  /** No identity on the host is the one named. Tag `1`. */
+  /** No identity of the civilization's is the one named. Tag `1`. */
   z.literal("not_found"),
   /** The account the request is served for holds no grant allowing it; nothing changed. Tag `2`. */
   z.literal("forbidden"),
