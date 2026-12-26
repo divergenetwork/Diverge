@@ -2,7 +2,7 @@
 //! ours on one of them.
 //!
 //! A record names the remote by the identity it answers a handshake as,
-//! our account there by the identity of the host's this civilization presents,
+//! our account there by the one of its identities this civilization presents,
 //! and is keyed by the
 //! [`CivilizationId`](diverge_sdk::civilization::endpoints::civilizations::CivilizationId) those
 //! two hash to — kept as a `BIGINT`, see [`to_column`]; it carries the

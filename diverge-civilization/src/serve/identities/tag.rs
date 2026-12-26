@@ -1,4 +1,4 @@
-//! Tagging one of the host's identities.
+//! Tagging one of the civilization's identities.
 
 use diverge_sdk::civilization::endpoints::identities::tag::client::request;
 use diverge_sdk::civilization::endpoints::identities::tag::server::response::Frame;
@@ -22,7 +22,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 }
 
 /// `Forbidden` with no `tag` grant at all; `NotFound` for an identity
-/// not on the host; `Error` for files that could not be read;
+/// the civilization does not have; `Error` for files that could not be read;
 /// `Forbidden` for an identity the grants do not reach, or a tag the
 /// grant does not cover; else the tags on the identity — the civilization's,
 /// kept by its issuer and subject — a tag held already held still, and an

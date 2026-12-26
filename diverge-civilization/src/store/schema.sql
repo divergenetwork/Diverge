@@ -630,9 +630,31 @@ CREATE TABLE IF NOT EXISTS diverge.tools_holds (
 );
 CREATE INDEX IF NOT EXISTS tools_holds_agent ON diverge.tools_holds (agent);
 
--- The tags on the host's identities: an identity is a file under the
--- root's identities/, never a record, so its tags are kept here by its
--- issuer and its subject, one row per tagged identity.
+-- The identities the civilization is signed in with, one row each, whole:
+-- how it refreshes, its tokens, and the 32-byte seed of the ML-DSA-87 key
+-- they are bound to. Both times are seconds since the Unix epoch.
+-- THIS TABLE HOLDS SECRETS. Nothing but the civilization reads it: whatever
+-- is ever given to read this schema is not given this table.
+CREATE TABLE IF NOT EXISTS diverge.identities (
+    issuer         TEXT NOT NULL,
+    subject        TEXT NOT NULL,
+    client_id      TEXT NOT NULL,
+    token_endpoint TEXT NOT NULL,
+    scope          TEXT NOT NULL,
+    resource       TEXT,
+    refresh_token  TEXT NOT NULL,
+    access_token   TEXT NOT NULL,
+    access_expires BIGINT NOT NULL,
+    id_token       TEXT,
+    id_expires     BIGINT,
+    key            BYTEA NOT NULL,
+    PRIMARY KEY (issuer, subject)
+);
+
+-- The tags on the civilization's identities, one row per tagged identity,
+-- by its issuer and its subject: apart from diverge.identities, since an
+-- identity that is a file of the root's is tagged too, and one deleted and
+-- signed in again has its tags still.
 CREATE TABLE IF NOT EXISTS diverge.identity_tags (
     issuer      TEXT NOT NULL,
     subject     TEXT NOT NULL,

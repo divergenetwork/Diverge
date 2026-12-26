@@ -1,18 +1,21 @@
-//! What the civilization keeps of the host's identities: their tags, and
-//! nothing else.
+//! The civilization's identities: those its database keeps, and the tags on
+//! every one of them.
 //!
-//! An identity is a file under the root's `identities/`, signed in on
-//! the host and never recorded here; what the civilization adds to one is the
-//! tags a client puts on it, kept by its issuer and its subject — the
-//! one row there is per tagged identity. [`of_identity`] and [`all`]
-//! load; [`set_tags`] writes an identity's tags whole, and an identity
-//! whose tags are all taken off has no row. An identity removed from the
-//! host keeps its row, and one signed in again under the same issuer and
+//! [`Kept`] is the identities signed in at the civilization, each a row, as
+//! the SDK keeps them fresh; [`names`] lists them. An identity may be a
+//! file of the root's instead, which has no row among those. The tags a
+//! client puts on one, of either kind, are kept apart by its issuer and its
+//! subject — the one row there is per tagged identity. [`of_identity`] and
+//! [`all`] load; [`set_tags`] writes an identity's tags whole, and an
+//! identity whose tags are all taken off has no row. An identity deleted
+//! keeps its tags, and one signed in again under the same issuer and
 //! subject finds those tags on it: it is the same identity.
 //!
 //! Its own files are flattened into it, so everything is named
 //! through this module and not through the file it lives in.
 
+mod kept;
 mod tags;
 
+pub use kept::*;
 pub use tags::*;

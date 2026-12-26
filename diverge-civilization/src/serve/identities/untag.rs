@@ -1,4 +1,4 @@
-//! Untagging one of the host's identities.
+//! Untagging one of the civilization's identities.
 
 use diverge_sdk::civilization::endpoints::identities::untag::client::request;
 use diverge_sdk::civilization::endpoints::identities::untag::server::response::Frame;
@@ -22,7 +22,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 }
 
 /// `Forbidden` with no `untag` grant at all; `NotFound` for an identity
-/// not on the host; `Error` for files that could not be read;
+/// the civilization does not have; `Error` for files that could not be read;
 /// `Forbidden` for an identity the grants do not reach, or a tag the
 /// grant does not cover; else the tags off the identity — the civilization's,
 /// kept by its issuer and subject — a tag it does not hold no failure, and an

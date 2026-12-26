@@ -4,7 +4,7 @@
 use std::net::IpAddr;
 use std::sync::Arc;
 
-use diverge_sdk::identities::{Identities, Own};
+use diverge_sdk::identities::{Identities, KeySets, Own};
 use diverge_sdk::shared::Identity;
 use diverge_sdk::wire::handshake::{Authenticator, Judged, Peer, Presented};
 use futures_util::future::BoxFuture;
@@ -80,19 +80,30 @@ pub enum Expected {
 #[derive(Debug)]
 pub struct CivilizationAuthenticator {
     own: Own,
+    /// The identities the civilization's database keeps.
+    identities: Identities,
+    /// The root's identities, where the civilization uses them.
+    files: Option<Identities>,
     providers: Arc<ProviderBook>,
     store: Store,
 }
 
 impl CivilizationAuthenticator {
-    /// The civilization as `own` presents it, its providers' records
-    /// `providers`, admitting the accounts of `store`.
-    pub fn new(own: Own, providers: Arc<ProviderBook>, store: Store) -> CivilizationAuthenticator {
-        CivilizationAuthenticator {
-            own,
+    /// The civilization that is `own`, if its configuration names one,
+    /// verifying by `key_sets`; its providers' records `providers`;
+    /// admitting the accounts of `store`. It presents the identities that
+    /// store keeps, and those of `files` it does not, where there are any.
+    pub fn new(own: Option<Identity>, key_sets: KeySets, files: Option<Identities>, providers: Arc<ProviderBook>, store: Store) -> Result<CivilizationAuthenticator, diverge_sdk::identities::Error> {
+        let identities = Identities::with(Arc::new(store::identities::Kept::new(store.clone())))?;
+        // The database's first: an identity in both is the database's.
+        let kept = std::iter::once(identities.clone()).chain(files.clone()).collect();
+        Ok(CivilizationAuthenticator {
+            own: Own::of(kept, own, key_sets),
+            identities,
+            files,
             providers,
             store,
-        }
+        })
     }
 
     /// The authenticator for one handshake for `expected` — see rule
@@ -138,10 +149,17 @@ impl CivilizationAuthenticator {
         self.own.identity()
     }
 
-    /// Every identity on the host, as the civilization opened them at its
-    /// start: what a listing of them reads.
+    /// The identities the civilization's database keeps: what is signed in
+    /// and deleted by request.
     pub fn identities(&self) -> &Identities {
-        self.own.identities()
+        &self.identities
+    }
+
+    /// The root's identities, where the configuration's
+    /// `filesystem_identities` has the civilization use them: only read,
+    /// and only for an identity the database does not have.
+    pub fn files(&self) -> Option<&Identities> {
+        self.files.as_ref()
     }
 
     /// Rules 3 and 5 for `peer`, connected from `address`, nothing
@@ -218,9 +236,9 @@ impl Authenticator for Judging<'_> {
 /// The civilization's authenticator for reaching one remote civilization as one
 /// account of ours there, as a record of it names the two. The rules:
 ///
-/// 1. **Presenting.** The access token of `ours`, one of the host's
-///    identities, whatever the civilization's own `identity` is, and that
-///    identity's key on this host.
+/// 1. **Presenting.** The access token of `ours`, one of the
+///    civilization's identities, whatever its own `identity` is, and that
+///    identity's key.
 /// 2. **Verifying.** The answer's token is verified against the remote's
 ///    issuer's keys, that issuer trusted for this answer alone, and
 ///    must be bound to a key, which the handshake holds the remote to.

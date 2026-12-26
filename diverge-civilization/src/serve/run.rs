@@ -7,7 +7,7 @@ use std::sync::Arc;
 use crate::config::Config;
 use crate::judge::CivilizationAuthenticator;
 use diverge_sdk::file_lock;
-use diverge_sdk::identities::{KeySets, Own};
+use diverge_sdk::identities::{Identities, KeySets};
 use diverge_sdk::shared::Identity;
 use futures_util::future::{self, Either};
 use tokio::sync::watch;
@@ -34,8 +34,8 @@ const KEY_SETS: std::time::Duration = std::time::Duration::from_secs(15 * 60);
 /// holder's id where it left one; a lock file a dead civilization left is
 /// taken like any other, since the kernel let its lock go with it —
 /// the database the configuration names is
-/// started, or named; the civilization's identities are opened; the store
-/// is opened on it, its schema applied; the accounts the configuration
+/// started, or named, the root's identities opened before it where the
+/// configuration has them used; the store is opened on it, its schema applied; the accounts the configuration
 /// names are made its administrators, and no other; what a civilization that ended
 /// without stopping left is made whole — the logs with no owner, the
 /// runs the others still hold deployed: see
@@ -59,7 +59,10 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
     };
     held.write(std::process::id().to_string().into_bytes()).await.map_err(Error::Lock)?;
     let key_sets = KeySets::new(KEY_SETS).map_err(Error::KeySets)?;
-    let own = Own::new(&root, config.identity.clone(), key_sets).await.map_err(Error::Identities)?;
+    let files = match config.filesystem_identities {
+        true => Some(Identities::open(&root).await.map_err(Error::Identities)?),
+        false => None,
+    };
     let (postgres, url) = postgres::start(&config.postgres, &root).await.map_err(Error::Postgres)?;
     let store = match store::open(&url, postgres.is_local()).await {
         Ok(store) => store,
@@ -100,7 +103,13 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
             return Err(Error::Store(error));
         }
     };
-    let authenticator = Arc::new(CivilizationAuthenticator::new(own, Arc::clone(&book), store.clone()));
+    let authenticator = match CivilizationAuthenticator::new(config.identity.clone(), key_sets, files, Arc::clone(&book), store.clone()) {
+        Ok(authenticator) => Arc::new(authenticator),
+        Err(error) => {
+            postgres.stop().await;
+            return Err(Error::Identities(error));
+        }
+    };
     let civilization = Arc::new(Civilization::new(
         store,
         authenticator,

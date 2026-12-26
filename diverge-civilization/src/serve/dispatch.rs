@@ -151,6 +151,7 @@ pub async fn dispatch(scope: ScopeHandle, payload: &[u8], arrival: Option<Arriva
         ClientRequest::VolumesFuseServe(frame) => volumes::fuse_serve::handle(scope, frame, who, civilization).await,
         ClientRequest::ImagesList(frame) => images::list::handle(scope, frame, who, civilization).await,
         ClientRequest::ImagesPush(frame) => images::push::handle(scope, frame, who, civilization).await,
+        ClientRequest::IdentitiesDelete(frame) => identities::delete::handle(scope, frame, who, civilization).await,
         ClientRequest::IdentitiesGet(frame) => identities::get::handle(scope, frame, who, civilization).await,
         ClientRequest::ImagesGet(frame) => images::get::handle(scope, frame, who, civilization).await,
         ClientRequest::ImagesDelete(frame) => images::delete::handle(scope, frame, who, civilization).await,

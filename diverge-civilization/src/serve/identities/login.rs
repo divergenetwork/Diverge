@@ -1,4 +1,4 @@
-//! Signing an identity in on the civilization's host.
+//! Signing an identity in at the civilization, kept in its database.
 
 use diverge_sdk::civilization::endpoints::identities::login::client::request;
 use diverge_sdk::civilization::endpoints::identities::login::server::response::{Frame, Pending};
@@ -22,25 +22,26 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 
 /// The rules:
 ///
-/// 1. **Judged.** An identity not on the host needs the making `login`;
-///    one already there, a grant of `login` that reaches it, by its tags
-///    among the rest. Else one `Forbidden`.
-/// 2. **Never waiting.** The identity's lock is taken only if nobody
-///    holds it: `Held` at once if another login or a reader does, and
-///    nothing asked of the issuer. A login that cannot begin otherwise —
+/// 1. **Judged.** An identity the civilization does not have needs the
+///    making `login`; one it has already, in its database or as a file, a
+///    grant of `login` that reaches it, by its tags among the rest. Else
+///    one `Forbidden`.
+/// 2. **Never waiting.** One login of an identity at a time: `Held` at
+///    once while another is under way, and nothing asked of the issuer. A login that cannot begin otherwise —
 ///    the issuer unreached, its document lacking a device endpoint, its
 ///    refusal — is the one `Error`.
 /// 3. **The code.** Begun, exactly one `Pending`: the user code and where
 ///    it is approved, never the device code.
 /// 4. **The outcome.** The issuer polled until the code is decided or
-///    expires: `SignedIn` once the identity is written — replacing
-///    one already there — `Denied`, `Expired`, `OtherSubject` for an
+///    expires: `SignedIn` once the identity is in the database —
+///    replacing one already there, and used from then on in place of a
+///    file of the same identity, which is left as it is — `Denied`, `Expired`, `OtherSubject` for an
 ///    approval as another identity, which writes nothing, or `Error`.
 /// 5. **A cancel**, or the client's connection ending, ends the poll:
-///    the login dropped, its lock let go, nothing written, and no
+///    the login dropped, another free to begin, nothing written, and no
 ///    outcome sent.
 /// 6. **Not presented.** Which identity the civilization is stays its
-///    configuration's: a new identity is the host's, and only that.
+///    configuration's: a new identity is one it has, and only that.
 async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, civilization: &Civilization) -> Result<(), store::Error> {
     let standing = {
         let mut conn = civilization.store.acquire().await?;

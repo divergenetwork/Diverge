@@ -53,7 +53,7 @@
 //! [`providers`]. A client is an account: an `(issuer, subject)` the
 //! civilization holds, and none by default. Another civilization is a record too,
 //! and is dialled at the address its record names, as a client of
-//! it, [`civilizations`] — an identity of this host's one of its accounts
+//! it, [`civilizations`] — one of this civilization's identities one of its accounts
 //! — over a [`pool`] of connections kept to it, each use a scope on
 //! one of them: a
 //! request relayed, an image looked for, a volume mounted. No provider carries any of

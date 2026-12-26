@@ -417,7 +417,7 @@ impl Standing {
         })
     }
 
-    /// Every grant over the host's identities the standing holds.
+    /// Every grant over the civilization's identities the standing holds.
     pub fn identities(&self) -> impl Iterator<Item = &grant::identities::Permission> {
         self.grants.iter().filter_map(|grant| match grant {
             Grant::Identities(permission) => Some(permission),

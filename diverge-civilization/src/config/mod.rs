@@ -24,6 +24,7 @@
 //! identity:
 //!   issuer: https://auth.example.com
 //!   subject: civilization-1
+//! filesystem_identities: true
 //! admins:
 //!   - issuer: https://auth.example.com
 //!     subject: alice

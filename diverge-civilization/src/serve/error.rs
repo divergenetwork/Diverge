@@ -35,7 +35,7 @@ pub enum Error {
     /// The local Postgres could not be started, or the remote's
     /// password could not be read.
     Postgres(postgres::Error),
-    /// The root's identities could not be opened.
+    /// The civilization's identities could not be opened.
     Identities(diverge_sdk::identities::Error),
     /// The key-set cache could not be made.
     KeySets(diverge_sdk::identities::VerifyError),

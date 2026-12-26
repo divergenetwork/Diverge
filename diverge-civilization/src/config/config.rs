@@ -21,14 +21,22 @@ pub struct Config {
     /// Who the civilization is: the one identity whose token it presents on
     /// every connection it accepts — to a client, a provider and
     /// another civilization alike, whatever issuer theirs is from — and to
-    /// every provider it dials. It is an identity of the root's
-    /// [`identities`](diverge_sdk::identities), signed in beforehand.
+    /// every provider it dials. It is one of the civilization's
+    /// identities — of its database, or of the root's where
+    /// `filesystem_identities` is set — read at each connection, and so
+    /// signed in at any time.
     /// It lists no issuer the civilization trusts: whom the civilization admits is
     /// its accounts' and its providers' records'
     /// to say, from whatever issuer each is. Absent, the civilization has no
     /// identity, and completes no handshake.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub identity: Option<Identity>,
+    /// Whether the civilization uses the root's
+    /// [`identities`](diverge_sdk::identities), the files every program on
+    /// the host shares, besides those its database keeps. An identity in
+    /// both is the database's. Unset, no file of them is read or listed.
+    /// Absent means true.
+    pub filesystem_identities: bool,
     /// The identities that are administrators: each an account, made at
     /// the start where it is none, holding every grant there is. What
     /// makes a fresh civilization, which has no other account, reachable at
@@ -54,14 +62,15 @@ pub struct Config {
 }
 
 /// What a civilization runs on before it has written a line of
-/// configuration: the port one above the provider's, no identity, no
-/// administrator, a Postgres of its own, ten seconds of idleness, and
+/// configuration: the port one above the provider's, no identity, the
+/// root's identities used, no administrator, a Postgres of its own, ten seconds of idleness, and
 /// the connections' defaults.
 impl Default for Config {
     fn default() -> Self {
         Config {
             port: DEFAULT_PORT,
             identity: None,
+            filesystem_identities: true,
             admins: Vec::new(),
             postgres: Postgres::default(),
             idle_seconds: 10,

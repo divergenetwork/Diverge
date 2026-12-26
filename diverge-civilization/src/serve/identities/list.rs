@@ -1,4 +1,4 @@
-//! Listing the host's identities, each with its tags.
+//! Listing the civilization's identities, each with its tags.
 
 use diverge_sdk::civilization::endpoints::identities::list::client::request;
 use diverge_sdk::civilization::endpoints::identities::list::server::response::Frame;
@@ -21,8 +21,8 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
     scope.send_response_finish().await;
 }
 
-/// `Forbidden` with no `list` grant at all; else every identity on the
-/// host that the request's filter lets through and a grant of `list`
+/// `Forbidden` with no `list` grant at all; else every identity the
+/// civilization has that the request's filter lets through and a grant of `list`
 /// reaches, each with its tags, by issuer and then subject; the files
 /// that could not be read the `Error`.
 async fn serve(frame: request::Frame, who: Who, civilization: &Civilization) -> Result<Frame, store::Error> {

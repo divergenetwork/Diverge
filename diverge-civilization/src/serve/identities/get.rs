@@ -1,4 +1,4 @@
-//! Getting one of the host's identities, with its tags.
+//! Getting one of the civilization's identities, with its tags.
 
 use diverge_sdk::civilization::endpoints::identities::get::client::request;
 use diverge_sdk::civilization::endpoints::identities::get::server::response::Frame;
@@ -22,7 +22,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 }
 
 /// `Forbidden` with no `get` grant at all; `Error` for files that could
-/// not be read; `NotFound` for an identity not on the host; `Forbidden`
+/// not be read; `NotFound` for an identity the civilization does not have; `Forbidden`
 /// for an identity the grants do not reach; else the identity as a list
 /// reports it, with its tags.
 async fn serve(frame: request::Frame, who: Who, civilization: &Civilization) -> Result<Frame, store::Error> {

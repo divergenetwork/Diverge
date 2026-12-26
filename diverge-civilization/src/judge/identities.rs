@@ -1,8 +1,8 @@
-//! Judging requests over the host's identities.
+//! Judging requests over the civilization's identities.
 //!
 //! The shape of [`volumes`](super::volumes): a making action — a login
-//! of an identity not on the host yet — is held or it is not, judged by
-//! nothing else; an action over an identity on the host is allowed by a
+//! of an identity the civilization does not have yet — is held or it is not,
+//! judged by nothing else; an action over one it has is allowed by a
 //! grant that holds it and whose `within` reaches the identity — `any`,
 //! or the identities list filter as [`filter::identities::test`] reads
 //! it, over the identity as a list answers it, its tags included; a
