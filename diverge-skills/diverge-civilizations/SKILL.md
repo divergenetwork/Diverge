@@ -161,7 +161,7 @@ Pitfalls, all of which stop running work:
 ## 2. Remote civilization records (`diverge run civilizations …`)
 
 A record says: *that* civilization (`civilization`, the identity it answers as), reached as *this* account of ours
-(`identity`, one of this host's signed-in identities, from any issuer), dialled at *this* `address`. It is
+(`identity`, one of this civilization's signed-in identities, from any issuer), dialled at *this* `address`. It is
 known by its **CivilizationId**: a base62 string of 1 to 11 characters that is the hash of `civilization` and
 `identity`, and of nothing else. There are no names.
 
@@ -199,8 +199,8 @@ The record:
   record keeps the address it had. Change an address with `edit`.
 - Several records may name the same remote: each is another account of ours there. One remote as one
   account is one record.
-- `identity` and `civilization` may be from different issuers. `identity` must be signed in on this civilization's
-  host (`diverge run identities list`) for the record to work; `add` does not check it.
+- `identity` and `civilization` may be from different issuers. `identity` must be one this civilization is
+  signed in with (`diverge run identities list`) for the record to work; `add` does not check it.
 - **`address`** is a `host:port`, dialled as `ws://host:port/`, or a URL with its own scheme (such as
   `wss://…`), dialled as written. It is the other civilization's host and the port that civilization accepts
   connections on (`14980` unless that civilization was given another). It is not checked when it is given, and

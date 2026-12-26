@@ -296,14 +296,15 @@ Example: `{"postgres_compartments":{"actions":["get","list"],"within":"any"}}`.
 
 ## identities
 
-The identities signed in on the civilization's host.
+The identities the civilization is signed in with, in its database or on its host.
 
 | Shape | Action | Allows |
 |---|---|---|
-| Make | `login` | `identities login` of an identity not on the host yet |
+| Make | `login` | `identities login` of an identity the civilization does not have yet |
 | Over | `get` | `identities get` |
 | Over | `list` | `identities list` |
-| Over | `login` | `identities login` replacing an identity already on the host |
+| Over | `login` | `identities login` of an identity the civilization already has |
+| Over | `delete` | `identities delete` |
 | Tagging | `tag`, `untag` | `identities tag` / `untag` |
 
 `within`: `identities` (exact), `issuers`, `subjects`, `all_tags`, `any_tags`.

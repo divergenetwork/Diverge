@@ -1,6 +1,6 @@
 ---
 name: diverge-config
-description: Configuring and operating a Diverge installation. Load it to choose the config root (`--config`, `DIVERGE_CONFIG`, `~/.diverge`); to read or change any setting of the civilization (`diverge civilization port|idle_seconds|admins|identity|postgres|connections …`), the provider (`diverge provider port|identity|incoming|outgoing|podman|containers|volumes|images|expose …`), the viewer (`diverge viewer port|redial|civilizations|default …`) or the CLI itself (`diverge cli civilizations …`, `diverge cli default …`); to move or wipe the provider's podman data, a volume store or the image Store; to sign an identity in, list or remove one (`diverge identities login`; the accounts at Diverge's own issuer, `diverge identity.diverge.network …`; `diverge run identities …` on the civilization's host); to start or stop the civilization, the provider or the viewer; or to work out what must be restarted after a change and why a connection or handshake is refused.
+description: Configuring and operating a Diverge installation. Load it to choose the config root (`--config`, `DIVERGE_CONFIG`, `~/.diverge`); to read or change any setting of the civilization (`diverge civilization port|idle_seconds|admins|identity|filesystem_identities|postgres|connections …`), the provider (`diverge provider port|identity|incoming|outgoing|podman|containers|volumes|images|expose …`), the viewer (`diverge viewer port|redial|civilizations|default …`) or the CLI itself (`diverge cli civilizations …`, `diverge cli default …`); to move or wipe the provider's podman data, a volume store or the image Store; to sign an identity in, list or remove one (`diverge identities login`; the accounts at Diverge's own issuer, `diverge identity.diverge.network …`; `diverge run identities …` in the civilization's database); to start or stop the civilization, the provider or the viewer; or to work out what must be restarted after a change and why a connection or handshake is refused.
 ---
 
 # Diverge: settings, identities, start and stop
@@ -8,7 +8,7 @@ description: Configuring and operating a Diverge installation. Load it to choose
 Everything a Diverge program is told is a **setting**, and every setting is read and changed with a `diverge`
 command. This skill covers every command that is not a request to a civilization's records — the settings of the
 civilization, the provider, the viewer and the CLI, the identities signed in on this host, and starting and stopping
-the servers — plus `diverge run identities`, the same identity work done on a civilization's host.
+the servers — plus `diverge run identities`, the identities a civilization keeps in its database.
 
 If you have not loaded the `diverge` skill in this task, load it first.
 
@@ -35,7 +35,8 @@ Every Diverge program on a host is told which **config root** to use. All of the
 - A server started by the CLI runs on the root the CLI was given.
 - One civilization and one provider per root. A second civilization on the same host is a second root, with its own
   settings and its own signed-in identities.
-- Identities are per root: a program uses only the identities signed in under its own root.
+- Identities are per root: a program uses only the identities signed in under its own root. A civilization has more,
+  in its database (`diverge run identities`).
 - That is all there is to know about the root. What is inside it is not yours to look at.
 
 ## Ports
@@ -76,6 +77,8 @@ diverge civilization port get                 # 14980
 diverge civilization port set 15000
 diverge civilization idle_seconds get         # 10
 diverge civilization idle_seconds set 300
+diverge civilization filesystem_identities get    # true
+diverge civilization filesystem_identities set false
 diverge civilization admins get               # {"index":0,"issuer":"https://identity.diverge.network","subject":"ronald.admin"}   one line per administrator
 diverge civilization admins add --issuer https://identity.diverge.network --subject ronald.other
 diverge civilization admins delete 0
@@ -87,9 +90,12 @@ diverge civilization postgres set local --max-connections 200
 diverge civilization postgres set remote --url postgres://diverge@db.example.com:5432/diverge --password s3cret
 ```
 
-- `identity` is who the civilization is: the one identity it presents on every connection. It must be signed in
-  under this root. With none, the civilization completes no handshake. `identity set` takes both flags and replaces
+- `identity` is who the civilization is: the one identity it presents on every connection. It must be signed in,
+  under this root or in the civilization's database. With none, the civilization completes no handshake. `identity set` takes both flags and replaces
   it whole; it cannot be cleared. It does not check that the identity is signed in.
+- `filesystem_identities` is whether the civilization uses the identities signed in under this root, besides those
+  in its database, which it always uses and prefers. `true` by default. Before setting it to `false`, sign the
+  civilization's own `identity` in with `diverge run identities login`: it completes no handshake without it.
 - `admins` are the accounts that hold every grant. At its start the civilization makes an account of each that is
   none, so a fresh civilization has its administrators and they make the other accounts. One taken out of the list
   stays an account, with only its roles' grants: to shut it out, delete it (`diverge run accounts delete`) after
@@ -636,29 +642,32 @@ curl -sS -H "Authorization: Bearer $(diverge identities token --issuer https://i
 Removing the identity a running civilization or provider presents (its `identity`) breaks every later handshake of
 that program. Removing one that a CLI account or the viewer names breaks that account.
 
-## Identities on the civilization's host: `diverge run identities`
+## The civilization's identities: `diverge run identities`
 
-The same identities, on the host of the civilization you dial — for when the civilization runs somewhere you have no shell.
+The identities the civilization you dial is signed in with. Each has a `source`: `"postgres"`, kept in its database,
+or `"filesystem"`, signed in under its root and used while `filesystem_identities` is `true`. `login` and `delete`
+work on the database alone. One in both is listed once, as `"postgres"`, and that one is used.
 These are requests to the civilization: they need an account with grants over `identities` (an admin has them), take
 the usual `run` flags and `relay`, and answer `"forbidden"` otherwise.
 
 ```bash
-diverge run identities list                                   # {"listed":[{"issuer":…,"subject":…,"tags":[…]}, …]}
+diverge run identities list                                   # {"listed":[{"issuer":…,"subject":…,"tags":[…],"source":"postgres"}, …]}
 diverge run identities list --issuer https://identity.diverge.network   # also --subject; body: issuers, subjects, all_tags, any_tags
 diverge run identities get   '{"identity":{"issuer":"https://identity.diverge.network","subject":"ronald.civilization-a"}}'                  # {"found":{…}} | "not_found"
 diverge run identities tag   '{"identity":{"issuer":"https://identity.diverge.network","subject":"ronald.civilization-a"},"tags":["prod"]}'   # "tagged" | "not_found"
 diverge run identities untag '{"identity":{"issuer":"https://identity.diverge.network","subject":"ronald.civilization-a"},"tags":["prod"]}'   # "untagged" | "not_found"
 diverge run identities login --issuer https://identity.diverge.network --subject ronald.civilization-a --client-id diverge
 # {"signed_in":{"issuer":"https://identity.diverge.network","subject":"ronald.civilization-a"}}
+diverge run identities delete '{"identity":{"issuer":"https://identity.diverge.network","subject":"ronald.old"}}'   # "deleted" | "filesystem" | "own" | "not_found"
 ```
 
 - `list` is one snapshot (`{"listed":[…]}`), not a stream; there is no `--watch`. Tags exist only so grants can
   reach some identities and not others (skill `diverge-access`).
 - `login` takes `--issuer --subject --client-id [--scope --resource]`, or the same members in a BODY
-  (`issuer`, `subject`, `client_id`, `scope`, `resource`). The civilization starts a device login on its own host.
+  (`issuer`, `subject`, `client_id`, `scope`, `resource`). The civilization does the device login itself and keeps the identity in its database.
   What happens next depends on the issuer, exactly as for `diverge identities login` above.
 - **At `https://identity.diverge.network`** the command approves the code itself and waits. It prints
-  `{"signed_in":{…}}`, or why not. The civilization's host does the sign-in, but the approval uses the account
+  `{"signed_in":{…}}`, or why not. The civilization does the sign-in, but the approval uses the account
   signed in under **the CLI's own root**, on the machine where you run the command. The same rules apply:
   exact issuer string, subject `<username>.<name>`, the account with that username signed in here first.
 - **At any other issuer** the command prints `{"pending":{"user_code",…}}` and ends. A background process of
@@ -666,6 +675,10 @@ diverge run identities login --issuer https://identity.diverge.network --subject
   `diverge run identities list`; it is never printed.
 - Where the login could not begin, either way: `"held"` (another login of that identity is under way; try
   again), `"forbidden"`, or `{"error":…}` (issuer unreachable, or it has no device authorization endpoint).
+- An identity signed in this way is the civilization's alone: no other program on its host can use it.
+- `delete`: `"filesystem"` means the identity is only on the civilization's host, where `diverge identities remove`
+  removes it; `"own"` means it is the one the civilization is, which is never deleted. A remote civilization
+  reached as a deleted identity is reached no more.
 - Signing an identity in does not make the civilization present it: which identity the civilization presents is its
   `identity` setting, read at start.
 
@@ -776,7 +789,7 @@ No server notices a changed setting while it runs, and its settings cannot be ch
 | Any provider setting | `diverge provider stop`, change it, `diverge provider start`. Stopping the provider removes every container it ran; connected civilizations show it `disconnected`, redial every 5 seconds, and start containers again on next use. |
 | A CLI setting | The next CLI command. Nothing to restart. |
 | A viewer setting | `diverge viewer stop`, change it, `diverge viewer start`. |
-| `diverge identities login` of an identity a running program already uses | No restart. |
+| `diverge identities login` or `diverge run identities login` of an identity a running program already uses | No restart. |
 | Records in the civilization (providers, accounts, roles, agents, …) | Immediate; those are `diverge run` requests, not settings. |
 
 Before stopping anything, say what it will interrupt and make sure the user asked for it.
@@ -842,7 +855,7 @@ start it. (Images: skill `diverge-images`.)
 | `no account was named, and the civilization … has no default` | The CLI's civilization has no default account (this stops even `request-schema`) | `diverge cli civilizations <INDEX> accounts add …` and `default set`, or pass `--account` |
 | `no civilization is named …` / `the civilization … has no account named …` | `--civilization` / `--account` name nothing the CLI has | `diverge cli civilizations get`, then `diverge cli civilizations <INDEX> accounts get` |
 | `the civilization could not be dialled: …` | Civilization down, or wrong address in the CLI's civilization entry | `diverge civilization start`, or `diverge cli civilizations <INDEX> address set …` |
-| `the handshake did not complete: …` | The account's identity is not signed in under this root, is signed out, the issuer is unreachable, the civilization has no `identity` or its identity is not signed in under the civilization's root, or the CLI's civilization entry states an `identity` that is not the one that answered | `diverge identities list`; log in again; check `diverge civilization identity get` and `diverge cli civilizations <INDEX> identity get` |
+| `the handshake did not complete: …` | The account's identity is not signed in under this root, is signed out, the issuer is unreachable, the civilization has no `identity` or its identity is signed in neither under the civilization's root nor in its database, or the CLI's civilization entry states an `identity` that is not the one that answered | `diverge identities list`; log in again; check `diverge civilization identity get` and `diverge cli civilizations <INDEX> identity get` |
 | `the civilization closed the connection without answering: the account may be none of the civilization's` | The identity is neither an administrator nor an account on that civilization | `diverge civilization admins add …` (civilization stopped), or have an admin create the account |
 | A provider record stays `disconnected` | The civilization's identity is missing from the provider's `incoming`; the civilization or the provider has no `identity`, or it is not signed in; the provider's `identity` is not the one the record names; the provider is down | Fix the setting, restart the provider; the civilization redials by itself |
 | A setting command fails saying a setting it did not touch is invalid | The installation's settings are damaged | Tell the user. Do not try to repair it yourself |

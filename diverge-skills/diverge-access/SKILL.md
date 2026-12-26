@@ -1,6 +1,6 @@
 ---
 name: diverge-access
-description: Who may do what on a Diverge civilization. Covers accounts (an (issuer, subject) identity the civilization admits), the civilization's administrators, roles and grants (every grant kind, every action, the make / over / tagging shapes, the attach grant that gives agents tools, `within`, `{"self":true}` and tags), creators, requests (a question put to accounts and tools, and the one answer it gets), the host's identities as the civilization lists them, and how to diagnose a `forbidden` answer or a connection the civilization closes. Load it before running any `diverge run accounts …`, `diverge run roles …`, `diverge run requests …` or `diverge run identities …` command, when creating an account or a role for a person, an agent host or another civilization, when writing or narrowing a grant, when tagging records so grants can reach them, when disconnecting an account, when asking an account or a tool a question and waiting for its answer, when listing and answering the questions asked of this account, or whenever a Diverge request answers `forbidden`.
+description: Who may do what on a Diverge civilization. Covers accounts (an (issuer, subject) identity the civilization admits), the civilization's administrators, roles and grants (every grant kind, every action, the make / over / tagging shapes, the attach grant that gives agents tools, `within`, `{"self":true}` and tags), creators, requests (a question put to accounts and tools, and the one answer it gets), the civilization's own identities, and how to diagnose a `forbidden` answer or a connection the civilization closes. Load it before running any `diverge run accounts …`, `diverge run roles …`, `diverge run requests …` or `diverge run identities …` command, when creating an account or a role for a person, an agent host or another civilization, when writing or narrowing a grant, when tagging records so grants can reach them, when disconnecting an account, when asking an account or a tool a question and waiting for its answer, when listing and answering the questions asked of this account, or whenever a Diverge request answers `forbidden`.
 ---
 
 # Diverge access: accounts, roles, grants
@@ -172,7 +172,7 @@ that reach. With `"arguments": false` the list is judged as any other and no ite
 - **Tags** are plain strings on a record, put on with the family's `tag` request and taken off with `untag`.
   They exist so grants (and list filters) can reach groups of records without naming them. Agents, both
   kinds of template, tools, providers, remote civilization records, accounts,
-  roles, volumes and the host's identities all carry tags.
+  roles, volumes and the civilization's identities all carry tags.
 - A tagging grant limits *which* tags: `{"roles":{"actions":["tag"],"within":"any","tags":["team-a"]}}`
   lets the holder put only `team-a` on roles. Putting several tags in one request needs one grant that
   covers all of them.
@@ -348,21 +348,32 @@ diverge run requests respond '{"id":"7c0e…","response":[{"type":"text","text":
   `{"type":"agent","template":…,"index":…,"name":…}` for an agent,
   `{"type":"tool","template":…,"owner":…}` for a tool.
 
-## The host's identities (`diverge run identities …`)
+## The civilization's identities (`diverge run identities …`)
 
-These are the OIDC identities signed in **on the civilization's host**, as
+These are the OIDC identities the civilization itself is **signed in with**, as
 opposed to accounts, which are identities the civilization *admits*. The civilization presents exactly one of them
 (its `identity` setting) on every connection it accepts and to every provider it dials, and uses others as "our account" on remote civilizations (`diverge-civilizations`). No
 request ever answers a token.
 
+Each has a `source`, which says where it is kept:
+
+| `source` | Kept | Signed in with | Deleted with |
+|---|---|---|---|
+| `"postgres"` | in the civilization's database | `diverge run identities login` | `diverge run identities delete` |
+| `"filesystem"` | on the civilization's host, shared with the other Diverge programs there | `diverge identities login`, run on that host | `diverge identities remove`, run on that host |
+
+An identity in both is listed once, as `"postgres"`, and the one on the host is not used. The civilization uses the
+ones on its host only while its `filesystem_identities` setting is `true`, the default (`diverge-config`).
+
 ```bash
-diverge run identities list                         # -> {"listed":[{"issuer":…,"subject":…,"tags":[…]}, …]}
+diverge run identities list                         # -> {"listed":[{"issuer":…,"subject":…,"tags":[…],"source":"postgres"}, …]}
 diverge run identities list '{"issuers":["https://identity.diverge.network"],"any_tags":["peer"]}'
 diverge run identities get   '{"identity":{"issuer":"…","subject":"ronald.civilization-a"}}'                  # {"found":{…}} | "not_found"
 diverge run identities tag   '{"identity":{"issuer":"…","subject":"ronald.civilization-a"},"tags":["peer"]}'   # "tagged" | "not_found"
 diverge run identities untag '{"identity":{"issuer":"…","subject":"ronald.civilization-a"},"tags":["peer"]}'   # "untagged"
+diverge run identities delete '{"identity":{"issuer":"…","subject":"ronald.old"}}'   # "deleted" | "filesystem" | "own" | "not_found"
 
-# Sign an identity in on the civilization's host. At Diverge's own issuer the command approves the code
+# Sign an identity in, kept in the civilization's database. At Diverge's own issuer the command approves the code
 # itself and waits; the account whose username is ronald must be signed in under the CLI's root first.
 diverge run identities login --issuer https://identity.diverge.network --subject ronald.civilization-a --client-id diverge
 # -> {"signed_in":{"issuer":…,"subject":…}}
@@ -387,14 +398,19 @@ diverge run identities list
   the connection the login lives on until the code is approved, denied or expires, and prints nothing. The
   outcome is read from `identities list`: the identity is there once the login was approved as the subject
   named.
-- A login replaces an identity already on the host. `held` means another login or a reader holds the
-  identity's lock; nothing was asked of the issuer.
+- A login replaces the identity if the civilization's database has it already. `held` means another login of the
+  identity is under way; nothing was asked of the issuer.
+- An identity signed in this way is the civilization's alone: the CLI, the provider and the viewer on its host do
+  not have it.
+- `delete` answers `"filesystem"` for an identity that is only on the civilization's host, and `"own"` for the one
+  the civilization is, which is never deleted. Its tags are kept, and are on it again if it is signed in again. A
+  remote civilization reached as a deleted identity is reached no more.
 - Signing an identity in does not make the civilization present it: which identity the civilization presents
   stays the civilization's `identity` setting.
-- Grants: `{"identities":["login"]}` for an identity not yet on the host;
-  `{"identities":{"actions":["get","list","login"],"within":…}}` for those there (filter members `issuers`,
+- Grants: `{"identities":["login"]}` for an identity the civilization does not have yet;
+  `{"identities":{"actions":["get","list","login","delete"],"within":…}}` for those it has (filter members `issuers`,
   `subjects`, `all_tags`, `any_tags`); the tagging shape for `tag`/`untag`.
-- This is not `diverge identities login` (no `run`), which signs in on the host the CLI runs on. See
+- This is not `diverge identities login` (no `run`), which signs in on the host the CLI runs on and for the programs there. See
   `diverge-config`.
 
 ## Worked example: a narrow account for one team
