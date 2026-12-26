@@ -360,6 +360,7 @@ Each has a `source`, which says where it is kept:
 | `source` | Kept | Signed in with | Deleted with |
 |---|---|---|---|
 | `"postgres"` | in the civilization's database | `diverge run identities login` | `diverge run identities delete` |
+| `"missing"` | in neither: the civilization only knows of it, by its tags or by a remote civilization record that names it as our account there | signed in again with either | `diverge run identities delete` |
 | `"filesystem"` | on the civilization's host, shared with the other Diverge programs there | `diverge identities login`, run on that host | `diverge identities remove`, run on that host |
 
 An identity in both is listed once, as `"postgres"`, and the one on the host is not used. The civilization uses the
@@ -371,7 +372,7 @@ diverge run identities list '{"issuers":["https://identity.diverge.network"],"an
 diverge run identities get   '{"identity":{"issuer":"…","subject":"ronald.civilization-a"}}'                  # {"found":{…}} | "not_found"
 diverge run identities tag   '{"identity":{"issuer":"…","subject":"ronald.civilization-a"},"tags":["peer"]}'   # "tagged" | "not_found"
 diverge run identities untag '{"identity":{"issuer":"…","subject":"ronald.civilization-a"},"tags":["peer"]}'   # "untagged"
-diverge run identities delete '{"identity":{"issuer":"…","subject":"ronald.old"}}'   # "deleted" | "filesystem" | "own" | "not_found"
+diverge run identities delete '{"identity":{"issuer":"…","subject":"ronald.old"}}'   # "deleted" | "in_use" | "filesystem" | "own" | "not_found"
 
 # Sign an identity in, kept in the civilization's database. At Diverge's own issuer the command approves the code
 # itself and waits; the account whose username is ronald must be signed in under the CLI's root first.
@@ -396,15 +397,19 @@ diverge run identities list
   approves the code as that account, waits, and prints `signed_in`. See `diverge-config`.
 - **At any other issuer** the command ends once `pending` is printed. A background process of the CLI keeps
   the connection the login lives on until the code is approved, denied or expires, and prints nothing. The
-  outcome is read from `identities list`: the identity is there once the login was approved as the subject
-  named.
+  outcome is read from `identities list`: the identity is there, with `source` `"postgres"`, once the login was
+  approved as the subject named.
 - A login replaces the identity if the civilization's database has it already. `held` means another login of the
   identity is under way; nothing was asked of the issuer.
 - An identity signed in this way is the civilization's alone: the CLI, the provider and the viewer on its host do
   not have it.
 - `delete` answers `"filesystem"` for an identity that is only on the civilization's host, and `"own"` for the one
-  the civilization is, which is never deleted. Its tags are kept, and are on it again if it is signed in again. A
-  remote civilization reached as a deleted identity is reached no more.
+  the civilization is, which is never deleted. `"in_use"` means a remote civilization record names it as our
+  account there, whether the identity is there or missing: delete that record first (`diverge-civilizations`).
+  A delete takes the identity's tags with it, unless the identity is on the civilization's host too: that one is
+  used from then on, with the tags.
+- A `"missing"` identity cannot be presented until it is signed in again. With `filesystem_identities` set to
+  `false`, one that is only on the host is `"missing"` as well, if it has tags or a record names it.
 - Signing an identity in does not make the civilization present it: which identity the civilization presents
   stays the civilization's `identity` setting.
 - Grants: `{"identities":["login"]}` for an identity the civilization does not have yet;

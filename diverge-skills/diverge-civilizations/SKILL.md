@@ -200,7 +200,8 @@ The record:
 - Several records may name the same remote: each is another account of ours there. One remote as one
   account is one record.
 - `identity` and `civilization` may be from different issuers. `identity` must be one this civilization is
-  signed in with (`diverge run identities list`) for the record to work; `add` does not check it.
+  signed in with (`diverge run identities list`) for the record to work; `add` does not check it. While the record is there the
+  identity cannot be deleted, and is listed as `"missing"` if this civilization does not have it.
 - **`address`** is a `host:port`, dialled as `ws://host:port/`, or a URL with its own scheme (such as
   `wss://…`), dialled as written. It is the other civilization's host and the port that civilization accepts
   connections on (`14980` unless that civilization was given another). It is not checked when it is given, and

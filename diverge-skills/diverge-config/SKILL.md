@@ -645,8 +645,8 @@ that program. Removing one that a CLI account or the viewer names breaks that ac
 ## The civilization's identities: `diverge run identities`
 
 The identities the civilization you dial is signed in with. Each has a `source`: `"postgres"`, kept in its database,
-or `"filesystem"`, signed in under its root and used while `filesystem_identities` is `true`. `login` and `delete`
-work on the database alone. One in both is listed once, as `"postgres"`, and that one is used.
+or `"filesystem"`, signed in under its root and used while `filesystem_identities` is `true`. `"missing"` is one in neither,
+known by its tags or by a remote civilization record that names it. `login` and `delete` work on the database alone. One in both is listed once, as `"postgres"`, and that one is used.
 These are requests to the civilization: they need an account with grants over `identities` (an admin has them), take
 the usual `run` flags and `relay`, and answer `"forbidden"` otherwise.
 
@@ -658,7 +658,7 @@ diverge run identities tag   '{"identity":{"issuer":"https://identity.diverge.ne
 diverge run identities untag '{"identity":{"issuer":"https://identity.diverge.network","subject":"ronald.civilization-a"},"tags":["prod"]}'   # "untagged" | "not_found"
 diverge run identities login --issuer https://identity.diverge.network --subject ronald.civilization-a --client-id diverge
 # {"signed_in":{"issuer":"https://identity.diverge.network","subject":"ronald.civilization-a"}}
-diverge run identities delete '{"identity":{"issuer":"https://identity.diverge.network","subject":"ronald.old"}}'   # "deleted" | "filesystem" | "own" | "not_found"
+diverge run identities delete '{"identity":{"issuer":"https://identity.diverge.network","subject":"ronald.old"}}'   # "deleted" | "in_use" | "filesystem" | "own" | "not_found"
 ```
 
 - `list` is one snapshot (`{"listed":[…]}`), not a stream; there is no `--watch`. Tags exist only so grants can
@@ -677,8 +677,8 @@ diverge run identities delete '{"identity":{"issuer":"https://identity.diverge.n
   again), `"forbidden"`, or `{"error":…}` (issuer unreachable, or it has no device authorization endpoint).
 - An identity signed in this way is the civilization's alone: no other program on its host can use it.
 - `delete`: `"filesystem"` means the identity is only on the civilization's host, where `diverge identities remove`
-  removes it; `"own"` means it is the one the civilization is, which is never deleted. A remote civilization
-  reached as a deleted identity is reached no more.
+  removes it; `"own"` means it is the one the civilization is, which is never deleted; `"in_use"` means a
+  remote civilization record names it, and that record is deleted first. The identity's tags go with it.
 - Signing an identity in does not make the civilization present it: which identity the civilization presents is its
   `identity` setting, read at start.
 
