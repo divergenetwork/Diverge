@@ -93,8 +93,7 @@
 }
 .sheet .fill,
 .sheet .exit,
-.sheet .frontend .bar button,
-.sheet .files .again {
+.sheet .frontend .bar button {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -112,11 +111,9 @@
 :root:not([data-input="keys"]) .sheet .fill:hover,
 :root:not([data-input="keys"]) .sheet .exit:hover,
 :root:not([data-input="keys"]) .sheet .frontend .bar button:hover,
-:root:not([data-input="keys"]) .sheet .files .again:hover,
 .sheet .fill:focus-visible,
 .sheet .exit:focus-visible,
-.sheet .frontend .bar button:focus-visible,
-.sheet .files .again:focus-visible {
+.sheet .frontend .bar button:focus-visible {
   border-color: var(--line-hover);
 }
 

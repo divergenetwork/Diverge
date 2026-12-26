@@ -10,7 +10,6 @@ import type { Ask } from "../ask.js";
 import type { Encoders } from "../encoders.js";
 import type { Writes } from "../writes.js";
 import * as civilization from "./civilization.js";
-import * as fuse from "./fuse.js";
 import * as mcp from "./mcp.js";
 import * as oci from "./oci.js";
 import * as postgres from "./postgres.js";
@@ -64,24 +63,6 @@ function dispatch(handle: Handle, scope: number, channel: number, ask: Ask, imag
       return mcp.readResource(handle, scope, channel, ask.params, answerers.mcp);
     case "mcp_notifications":
       return mcp.notifications(handle, scope, channel, answerers.mcp);
-    case "fuse_read":
-      return fuse.read(handle, scope, channel, ask.id, ask.path, ask.offset, ask.length, answerers.fuse);
-    case "fuse_write":
-      return fuse.write(handle, scope, channel, ask.id, ask.path, ask.offset, ask.bytes, answerers.fuse);
-    case "fuse_list":
-      return fuse.list(handle, scope, channel, ask.id, ask.path, answerers.fuse);
-    case "fuse_remove":
-      return fuse.remove(handle, scope, channel, ask.id, ask.path, answerers.fuse);
-    case "fuse_rename":
-      return fuse.rename(handle, scope, channel, ask.id, ask.from, ask.to, answerers.fuse);
-    case "fuse_mkdir":
-      return fuse.mkdir(handle, scope, channel, ask.id, ask.path, answerers.fuse);
-    case "fuse_stat":
-      return fuse.stat(handle, scope, channel, ask.id, ask.path, answerers.fuse);
-    case "fuse_truncate":
-      return fuse.truncate(handle, scope, channel, ask.id, ask.path, ask.size, answerers.fuse);
-    case "fuse_setattr":
-      return fuse.setattr(handle, scope, channel, ask.id, ask.path, ask.attrs, answerers.fuse);
   }
 }
 

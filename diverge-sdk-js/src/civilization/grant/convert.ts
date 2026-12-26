@@ -11,7 +11,6 @@ import type { Filter as PostgresCompartmentsFilter } from "../endpoints/postgres
 import type { Filter as RolesFilter } from "../endpoints/roles/list/client/request/filter.js";
 import type { Filter as ToolsFilter } from "../endpoints/tools/list/client/request/filter.js";
 import type { Filter as ToolsTemplatesFilter } from "../endpoints/tools/templates/list/client/request/filter.js";
-import type { Filter as VolumesFilter } from "../endpoints/volumes/list/client/request/filter.js";
 import type { Grant } from "./grant.js";
 import type * as accounts from "./accounts/index.js";
 import type * as agents from "./agents/index.js";
@@ -23,7 +22,6 @@ import type * as providers from "./providers/index.js";
 import type * as roles from "./roles/index.js";
 import type * as tools from "./tools/index.js";
 import type * as tools_templates from "./tools_templates/index.js";
-import type * as volumes from "./volumes/index.js";
 import type { Reach as ProvidersReach } from "./providers/reach.js";
 
 /**
@@ -317,10 +315,6 @@ function civilizationGrant(grant: permission.Grant, attached: Attached, own: Own
     const p = shaped(grant.roles, (within: permission.Reach<permission.roles.Listed>) => ({ within: rolesWithin(within) }), {});
     return p === null ? null : { roles: p as roles.Permission };
   }
-  if ("volumes" in grant) {
-    const p = shaped(grant.volumes, (within: permission.Reach<permission.volumes.Listed>) => ({ within: volumesWithin(within) }), {});
-    return p === null ? null : { volumes: p as volumes.Permission };
-  }
   if ("postgres" in grant) {
     return { postgres: grant.postgres };
   }
@@ -404,10 +398,6 @@ function civilizationsWithin(within: permission.Reach<permission.civilizations.L
 
 function identitiesWithin(within: permission.Reach<permission.identities.Listed>): Within<IdentitiesFilter> {
   return reach(within, "identities", (listed) => ({ identities: listed.identities }));
-}
-
-function volumesWithin(within: permission.Reach<permission.volumes.Listed>): Within<VolumesFilter> {
-  return reach(within, "volumes", (listed) => ({ volumes: listed.volumes }));
 }
 
 function postgresCompartmentsWithin(within: permission.Reach<permission.postgres_compartments.Listed>): Within<PostgresCompartmentsFilter> {

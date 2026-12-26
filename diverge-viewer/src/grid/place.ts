@@ -5,7 +5,7 @@ import type { Entity, Kind } from "../world/model";
 import { CELL, type Cell, cellKey } from "./cells";
 
 /** The columns, left to right. */
-const COLUMNS: Kind[] = ["account", "agent", "tool", "civilization", "volume", "provider"];
+const COLUMNS: Kind[] = ["account", "agent", "tool", "civilization", "provider"];
 
 /**
  * Where a node that came after the first places stands, never on a

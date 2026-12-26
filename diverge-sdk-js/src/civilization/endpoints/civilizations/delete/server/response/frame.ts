@@ -10,8 +10,6 @@ export const Frame = z.union([
   z.literal("deleted"),
   /** No record has the ID; nothing changed. Tag `1`. */
   z.literal("not_found"),
-  /** A FUSE mount names it; nothing changed. Tag `2`. */
-  z.literal("in_use"),
   /** The account the request is served for holds no grant allowing it; nothing changed. Tag `3`. */
   z.literal("forbidden"),
   /** A failure; nothing changed. See `shared.error.Error` for why it says so little. Tag `4`. */
@@ -27,8 +25,6 @@ export function decode(bytes: Uint8Array): Frame {
       return "deleted";
     case 1:
       return "not_found";
-    case 2:
-      return "in_use";
     case 3:
       return "forbidden";
     case 4:

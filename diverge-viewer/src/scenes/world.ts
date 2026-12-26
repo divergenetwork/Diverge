@@ -93,7 +93,7 @@ export class World extends Phaser.Scene {
       if (!entity) return;
       entity.live = live ?? undefined;
       lights.set(key, live);
-    }, () => {});
+    });
     this.selection = makeSelection(this);
     // The hex map lights only the live state: its dot is that.
     // The hex map is our own civilization's: a civilization's tab is one hop from it.
@@ -105,11 +105,10 @@ export class World extends Phaser.Scene {
     );
     const size = extent(map.columns, map.rows);
     controls(this, size.width, size.height);
-    const counts: Counts = { account: 0, agent: 0, tool: 0, volume: 0, provider: 0, civilization: 0, call: 0, attachment: 0, creator: 0 };
+    const counts: Counts = { account: 0, agent: 0, tool: 0, provider: 0, civilization: 0, call: 0, attachment: 0, creator: 0 };
     for (const e of map.entities) counts[e.kind]++;
     for (const p of map.pairs) {
       counts.call += (p.ab ? 1 : 0) + (p.ba ? 1 : 0);
-      if (p.mount) counts.attachment++;
     }
     this.registry.set(STATUS, { kind: "drawn", counts, forbidden: read.forbidden } satisfies Status);
   }

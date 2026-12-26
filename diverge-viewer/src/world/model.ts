@@ -1,28 +1,27 @@
-// What the world shows: every account, agent, tool, volume, provider
+// What the world shows: every account, agent, tool, provider
 // and civilization, and who has sent to whom.
 
-import { civilization, provider } from "@diverge/sdk";
+import type { civilization } from "@diverge/sdk";
 import type { Snapshot } from "./snapshot";
 
-/** The six kinds of entity. */
-export type Kind = "account" | "agent" | "tool" | "volume" | "provider" | "civilization";
+/** The five kinds of entity. */
+export type Kind = "account" | "agent" | "tool" | "provider" | "civilization";
 
 /** Whose log an entity is: what the root `logs` read names. */
 export type Subject = civilization.endpoints.logs.client.request.Subject;
 
 /**
- * Whose files an entity's are: a container's — an agent's, a tool's —
- * or a volume's, as each family's `filetree` names it.
+ * Whose files an entity's are: a container's — an agent's or a tool's —
+ * as each family's `filetree` names it.
  */
 export type Files =
   | { agent: civilization.reference.Agent }
-  | { tool: civilization.reference.Tool }
-  | { volume: civilization.reference.Volume };
+  | { tool: civilization.reference.Tool };
 
 /**
  * One entity: its key, its kind, the name on its plate, a longer
  * line of detail, an agent's template and index, and — a listed agent's or
- * tool's — whose log it is, and — a listed agent's, tool's or volume's —
+ * tool's — whose log it is and
  * whose files. A provider's or a
  * civilization's `line` is the sheet's second line, where no log names it: a
  * provider's direction and where the civilization stands with it, a
@@ -75,18 +74,17 @@ export const kindForm = (kind: Kind): Form => (kind === "tool" ? "template_tool"
 
 /**
  * A provider's capacity, as its list has it now: whether the civilization
- * is connected to it; the four amounts the provider last said the
+ * is connected to it; the three amounts the provider last said the
  * civilization could still use, absent until it has answered once and
  * whenever it is not connected; and which of them mean anything —
- * `offers`, by what the provider's capabilities hold out: volumes
- * with a volume mode, images with a Store, containers with containers,
- * fuse with an ephemeral volume's FUSE serve.
- * A provider that states no capabilities is taken to offer all four.
+ * `offers`, by what the provider's capabilities hold out: images with a
+ * Store, containers with containers.
+ * A provider that states no capabilities is taken to offer both.
  */
 export type Capacity = {
   connected: boolean;
-  amounts?: { volumes_disk: number; images_disk: number; container_memory: number; container_disk: number; fuse_disk: number };
-  offers: { volumes: boolean; images: boolean; containers: boolean; fuse: boolean };
+  amounts?: { images_disk: number; container_memory: number; container_disk: number };
+  offers: { images: boolean; containers: boolean };
 };
 
 /** Whose frontend an entity serves: a tool's, as the civilization's `frontend` names it. An agent has none. */
@@ -124,7 +122,6 @@ export const agentKey = (a: Agent) => `agent:${a.template}:${a.index}`;
 /** A tool's key, by what names it once and for all: its template and whose it is (`ownerId`). A tool has no name and no index. */
 export const toolAt = (tool: { template: string; owner: Owner }) => `tool:${tool.template}:${ownerId(tool.owner)}`;
 export const toolKey = (t: Tool) => toolAt({ template: t.id, owner: t.owner });
-export const volumeKey = (v: Volume) => `volume:${v.provider.issuer}:${v.provider.subject}:${v.name}`;
 /** A provider's key, by its identity alone: what a deployment's `provider` names it by, as its record does. */
 export const providerAt = (identity: { issuer: string; subject: string }) => `provider:${identity.issuer}:${identity.subject}`;
 export const providerKey = (p: Provider) => providerAt(p.identity);
@@ -148,7 +145,7 @@ export const connectionsOf = (d: Civilization): string => (d.connections === 0 ?
  * Two entities joined: `a` before `b` by key, and which ways something
  * has passed between them — `ab` from `a` to `b`, `ba` from `b` to `a`.
  */
-export type Pair = { a: string; b: string; ab: boolean; ba: boolean; mount?: boolean };
+export type Pair = { a: string; b: string; ab: boolean; ba: boolean };
 
 /**
  * The world as entities and the pairs among them, and the image name
@@ -158,7 +155,6 @@ export type Pair = { a: string; b: string; ab: boolean; ba: boolean; mount?: boo
 export type Model = { entities: Entity[]; pairs: Pair[]; images: Map<string, string> };
 
 type Party = civilization.endpoints.events.Party;
-type Volume = civilization.endpoints.volumes.list.server.response.Volume;
 
 /** A tool's owner, as a request names it: the list's key, an agent's name left off. */
 function ownerRef(owner: civilization.key.Owner): civilization.reference.Owner {
@@ -253,12 +249,10 @@ function providerEntity(p: Provider): Entity {
   const said = "info" in p.status ? p.status.info.capabilities : undefined;
   const offers = said
     ? {
-        volumes: provider.endpoints.info.server.response.volumes(said),
         images: said.images?.store !== undefined,
         containers: said.containers !== undefined,
-        fuse: said.volumes_ephemeral?.fuse_serve === true,
       }
-    : { volumes: true, images: true, containers: true, fuse: true };
+    : { images: true, containers: true };
   const capacity: Capacity = { connected: p.status.type === "connected", amounts: p.capacity, offers };
   return { key: providerKey(p), kind: "provider", label: p.description || subject, detail: `${issuer} ${subject} — ${line}`, line, capacity };
 }
@@ -291,13 +285,9 @@ function civilizationEntity(d: Civilization): Entity {
  *    whose sender is its receiver joins nothing.
  * 4. All the events between two entities, either way, are one pair,
  *    which says which ways they ran.
- * 5. Every listed volume is an entity, with no subject — it has no log —
- *    but its files,
- *    and every agent that names it in its mounts joins it by a mount: a
- *    pair of its own, never merged with the events between the two.
- * 6. Every listed provider is an entity, with its live state —
+ * 5. Every listed provider is an entity, with its live state —
  *    connected — and no subject, files or container (`providerEntity`).
- * 7. Every listed civilization is an entity, with its live state —
+ * 6. Every listed civilization is an entity, with its live state —
  *    connected — its record's ID, and no subject, files or container
  *    (`civilizationEntity`).
  */
@@ -322,13 +312,9 @@ export function model(snapshot: Snapshot): Model {
     put({ key: agentKey(a), kind: "agent", label, detail: `${label} — ${a.template} #${a.index}`, agent, subject: { type: "agent", ...agent }, template: { kind: "agent", id: a.template }, files: { agent }, compartments, live: activeLive(a) });
   }
   for (const tool of snapshot.tools) put({ ...toolEntity(snapshot, tool), live: activeLive(tool) });
-  for (const v of snapshot.volumes) {
-    const mib = Math.round(v.bytes / 1048576);
-    put({ key: volumeKey(v), kind: "volume", label: v.name, detail: `${v.name} — ${mib} MiB, ${v.mode}`, files: { volume: { provider: v.provider, name: v.name } } });
-  }
-  // Rule 6.
+  // Rule 5.
   for (const p of snapshot.providers) put({ ...providerEntity(p), live: providerLive(p) });
-  // Rule 7.
+  // Rule 6.
   for (const d of snapshot.civilizations) put({ ...civilizationEntity(d), live: civilizationLive(d) });
   // Rules 2 to 4.
   const pairs = new Map<string, Pair>();
@@ -344,15 +330,6 @@ export function model(snapshot: Snapshot): Model {
     if (from.key === a) pair.ab = true;
     else pair.ba = true;
     pairs.set(id, pair);
-  }
-  // Rule 5: a mount is a pair of its own, never one an event made.
-  for (const v of snapshot.volumes) {
-    for (const agent of v.agents ?? []) {
-      const a = agentKey(agent as Agent);
-      const b = volumeKey(v);
-      if (!entities.has(a)) continue;
-      pairs.set(`m\n${a}\n${b}`, { a, b, ab: false, ba: false, mount: true });
-    }
   }
   const images = new Map<string, string>();
   for (const tool of snapshot.tools) {

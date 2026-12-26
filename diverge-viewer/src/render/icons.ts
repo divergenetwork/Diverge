@@ -24,11 +24,11 @@ const WHITE = 0xffffff;
  * its lower ones, and outlined in ink, with a white glyph — a smiley
  * face for an account, a robot's head for an agent, a hammer for a
  * tool that is nobody's in particular, a gear for an agent's own tool
- * — the two on the one tool colour — a drum for a volume, a server
+ * — the two on the one tool colour — a server
  * rack for a provider, a globe for a civilization.
  */
 export function makeIcons(scene: Phaser.Scene): void {
-  const forms: Form[] = ["account", "agent", "template_tool", "agent_tool", "volume", "provider", "civilization"];
+  const forms: Form[] = ["account", "agent", "template_tool", "agent_tool", "provider", "civilization"];
   const c = CELL / 2;
   const at = (radius: number) => corners(radius).map((p) => new Phaser.Math.Vector2(c + p.x, c + p.y));
   const outer = at(SIZE - 1);
@@ -109,17 +109,6 @@ const glyph: Record<Form, (g: Phaser.GameObjects.Graphics, c: number) => void> =
     g.fillCircle(c, c, 3.2);
   },
 
-  volume: (g, c) => {
-    g.fillStyle(WHITE, 1);
-    g.fillRect(c - 8, c - 6, 16, 12);
-    g.fillEllipse(c, c + 6, 16, 6);
-    g.fillEllipse(c, c - 6, 16, 6);
-    g.lineStyle(1.4, KIND.volume, 1);
-    g.strokeEllipse(c, c - 6, 16, 6);
-    g.beginPath();
-    g.arc(c, c, 8, 0.1 * Math.PI, 0.9 * Math.PI);
-    g.strokePath();
-  },
   provider: (g, c) => {
     const units = [-7, 0, 7];
     g.fillStyle(WHITE, 1);

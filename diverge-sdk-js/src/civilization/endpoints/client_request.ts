@@ -41,19 +41,7 @@ import * as roles_untag from "./roles/untag/client/request/index.js";
 import * as agents_download from "./agents/download/client/request/index.js";
 import * as agents_upload from "./agents/upload/client/request/index.js";
 import * as agents_transfer from "./agents/transfer/client/request/index.js";
-import * as volumes_create from "./volumes/create/client/request/index.js";
-import * as volumes_get from "./volumes/get/client/request/index.js";
-import * as volumes_list from "./volumes/list/client/request/index.js";
-import * as volumes_delete from "./volumes/delete/client/request/index.js";
-import * as volumes_edit from "./volumes/edit/client/request/index.js";
-import * as volumes_tag from "./volumes/tag/client/request/index.js";
-import * as volumes_untag from "./volumes/untag/client/request/index.js";
-import * as volumes_stat from "./volumes/stat/client/request/index.js";
-import * as volumes_download from "./volumes/download/client/request/index.js";
-import * as volumes_upload from "./volumes/upload/client/request/index.js";
-import * as volumes_transfer from "./volumes/transfer/client/request/index.js";
 import * as agents_filetree from "./agents/filetree/client/request/index.js";
-import * as volumes_filetree from "./volumes/filetree/client/request/index.js";
 import * as postgres_get from "./postgres/get/client/request/index.js";
 import * as postgres_list from "./postgres/list/client/request/index.js";
 import * as civilizations_get from "./civilizations/get/client/request/index.js";
@@ -93,8 +81,6 @@ import * as providers_disable from "./providers/disable/client/request/index.js"
 import * as providers_tag from "./providers/tag/client/request/index.js";
 import * as providers_untag from "./providers/untag/client/request/index.js";
 import * as images_read from "./images/read/client/request/index.js";
-import * as images_build from "./images/build/client/request/index.js";
-import * as volumes_fuse_serve from "./volumes/fuse_serve/client/request/index.js";
 import * as images_list from "./images/list/client/request/index.js";
 import * as images_push from "./images/push/client/request/index.js";
 import * as identities_delete from "./identities/delete/client/request/index.js";
@@ -219,32 +205,8 @@ export type ClientRequest =
   | { readonly kind: "agents_upload"; readonly frame: agents_upload.Frame }
   /** Tag `61`. Copy files out of an agent's container elsewhere. */
   | { readonly kind: "agents_transfer"; readonly frame: agents_transfer.Frame }
-  /** Tag `65`. Create a volume on a provider. */
-  | { readonly kind: "volumes_create"; readonly frame: volumes_create.Frame }
-  /** Tag `66`. Get one volume. */
-  | { readonly kind: "volumes_get"; readonly frame: volumes_get.Frame }
-  /** Tag `67`. List the volumes, narrowed. */
-  | { readonly kind: "volumes_list"; readonly frame: volumes_list.Frame }
-  /** Tag `68`. Delete a volume. */
-  | { readonly kind: "volumes_delete"; readonly frame: volumes_delete.Frame }
-  /** Tag `69`. Change a volume's size or mode. */
-  | { readonly kind: "volumes_edit"; readonly frame: volumes_edit.Frame }
-  /** Tag `70`. Put tags on a volume. */
-  | { readonly kind: "volumes_tag"; readonly frame: volumes_tag.Frame }
-  /** Tag `71`. Take tags off a volume. */
-  | { readonly kind: "volumes_untag"; readonly frame: volumes_untag.Frame }
-  /** Tag `72`. Walk a volume for its use and its hash. */
-  | { readonly kind: "volumes_stat"; readonly frame: volumes_stat.Frame }
-  /** Tag `73`. Send the client files out of a volume. */
-  | { readonly kind: "volumes_download"; readonly frame: volumes_download.Frame }
-  /** Tag `74`. Put files into a volume. */
-  | { readonly kind: "volumes_upload"; readonly frame: volumes_upload.Frame }
-  /** Tag `75`. Copy files out of a volume elsewhere. */
-  | { readonly kind: "volumes_transfer"; readonly frame: volumes_transfer.Frame }
   /** Tag `76`. Watch an agent's container whole. */
   | { readonly kind: "agents_filetree"; readonly frame: agents_filetree.Frame }
-  /** Tag `78`. See a volume's tree, once. */
-  | { readonly kind: "volumes_filetree"; readonly frame: volumes_filetree.Frame }
   /** Tag `79`. Read which database the civilization serves. */
   | { readonly kind: "postgres_get"; readonly frame: postgres_get.Frame }
   /** Tag `80`. List the container connections open through the database. */
@@ -323,10 +285,6 @@ export type ClientRequest =
   | { readonly kind: "providers_untag"; readonly frame: providers_untag.Frame }
   /** Tag `145`. Whether the civilization can supply an image, and its parts. */
   | { readonly kind: "images_read"; readonly frame: images_read.Frame }
-  /** Tag `157`. Build an image on a provider, from a Containerfile. */
-  | { readonly kind: "images_build"; readonly frame: images_build.Frame }
-  /** Tag `158`. Serve a volume over FUSE, through the civilization. */
-  | { readonly kind: "volumes_fuse_serve"; readonly frame: volumes_fuse_serve.Frame }
   /** Tag `159`. List the images in the civilization's Stores. */
   | { readonly kind: "images_list"; readonly frame: images_list.Frame }
   /** Tag `160`. Push an image into the civilization's Store on a provider. */
@@ -423,19 +381,7 @@ const TABLE: readonly Row[] = [
   { tag: 59, kind: "agents_download", path: "agents/download", request: agents_download },
   { tag: 60, kind: "agents_upload", path: "agents/upload", request: agents_upload },
   { tag: 61, kind: "agents_transfer", path: "agents/transfer", request: agents_transfer },
-  { tag: 65, kind: "volumes_create", path: "volumes/create", request: volumes_create },
-  { tag: 66, kind: "volumes_get", path: "volumes/get", request: volumes_get },
-  { tag: 67, kind: "volumes_list", path: "volumes/list", request: volumes_list },
-  { tag: 68, kind: "volumes_delete", path: "volumes/delete", request: volumes_delete },
-  { tag: 69, kind: "volumes_edit", path: "volumes/edit", request: volumes_edit },
-  { tag: 70, kind: "volumes_tag", path: "volumes/tag", request: volumes_tag },
-  { tag: 71, kind: "volumes_untag", path: "volumes/untag", request: volumes_untag },
-  { tag: 72, kind: "volumes_stat", path: "volumes/stat", request: volumes_stat },
-  { tag: 73, kind: "volumes_download", path: "volumes/download", request: volumes_download },
-  { tag: 74, kind: "volumes_upload", path: "volumes/upload", request: volumes_upload },
-  { tag: 75, kind: "volumes_transfer", path: "volumes/transfer", request: volumes_transfer },
   { tag: 76, kind: "agents_filetree", path: "agents/filetree", request: agents_filetree },
-  { tag: 78, kind: "volumes_filetree", path: "volumes/filetree", request: volumes_filetree },
   { tag: 79, kind: "postgres_get", path: "postgres/get", request: postgres_get },
   { tag: 80, kind: "postgres_list", path: "postgres/list", request: postgres_list },
   { tag: 83, kind: "civilizations_get", path: "civilizations/get", request: civilizations_get },
@@ -475,8 +421,6 @@ const TABLE: readonly Row[] = [
   { tag: 141, kind: "providers_tag", path: "providers/tag", request: providers_tag },
   { tag: 142, kind: "providers_untag", path: "providers/untag", request: providers_untag },
   { tag: 145, kind: "images_read", path: "images/read", request: images_read },
-  { tag: 157, kind: "images_build", path: "images/build", request: images_build },
-  { tag: 158, kind: "volumes_fuse_serve", path: "volumes/fuse_serve", request: volumes_fuse_serve },
   { tag: 159, kind: "images_list", path: "images/list", request: images_list },
   { tag: 160, kind: "images_push", path: "images/push", request: images_push },
   { tag: 161, kind: "identities_get", path: "identities/get", request: identities_get },

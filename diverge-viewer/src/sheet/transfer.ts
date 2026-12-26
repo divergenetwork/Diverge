@@ -13,7 +13,6 @@ export type Outcome =
   | { kind: "cancelled" }
   | { kind: "not_found" }
   | { kind: "forbidden" }
-  | { kind: "held" }
   | { kind: "exists"; path: string }
   | { kind: "failed"; why: string };
 

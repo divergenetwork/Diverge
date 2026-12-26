@@ -7,10 +7,7 @@ import { Inner } from "../../../../../../civilization/create/inner.js";
 
 /**
  * Ask the civilization to make an agent: from a template by its id, under
- * a name if one is given,
- * pinned to a provider with that provider's volumes mounted, and
- * with providers' volumes served live over FUSE — `create.Inner`,
- * flattened, and the name. The tools its program declares are
+ * a name if one is given — `create.Inner`, flattened, and the name. The tools its program declares are
  * deployed by the civilization when its container starts, and the tools its
  * record lists are given it by an `edit`: nothing of either is named
  * here. Nothing runs: the container is work made from the record on

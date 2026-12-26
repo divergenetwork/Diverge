@@ -5,22 +5,18 @@ import { DecodeError, jsonOf, splitTag } from "../../../../../../wire/decode.js"
 import { Error } from "../../../../../../shared/error.js";
 
 /**
- * A transfer's answer: it landed, no tool is the one named or
- * nothing is at the path, no agent, tool or volume is the
- * destination's, a volume at either end is held, forbidden, or a
- * failure. Exactly one per scope, before the
- * finish; a file is at the destination whole or as it was, never
- * the half between, and files that landed before a failure stay.
+ * A transfer's answer: it landed, no tool is the one named or nothing is at the
+ * path, no agent or tool is the destination's, forbidden, or a failure. Exactly
+ * one per scope, before the finish; a file is at the destination whole or as it
+ * was, never the half between, and files that landed before a failure stay.
  */
 export const Frame = z.union([
   /** Everything landed. Tag `0`. */
   z.literal("transferred"),
   /** No tool is the one named, or nothing is at the path; nothing landed. Tag `1`. */
   z.literal("not_found"),
-  /** The destination names an agent, a tool or a volume that is none; nothing landed. Tag `2`. */
+  /** The destination names an agent or a tool that is none; nothing landed. Tag `2`. */
   z.literal("no_destination"),
-  /** A volume at either end is held: a running container has it, or another download, upload or transfer is on it; nothing landed. Tag `3`. */
-  z.literal("held"),
   /** The account the request is served for holds no grant allowing it; nothing changed. Tag `4`. */
   z.literal("forbidden"),
   /** A failure. See `shared.error.Error` for why it says so little. Tag `5`. */
@@ -31,7 +27,6 @@ export type Frame = z.infer<typeof Frame>;
 const TRANSFERRED = 0;
 const NOT_FOUND = 1;
 const NO_DESTINATION = 2;
-const HELD = 3;
 const FORBIDDEN = 4;
 const ERROR = 5;
 
@@ -50,8 +45,6 @@ export function decode(bytes: Uint8Array): Frame {
       return "not_found";
     case NO_DESTINATION:
       return "no_destination";
-    case HELD:
-      return "held";
     case FORBIDDEN:
       return "forbidden";
     case ERROR:

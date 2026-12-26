@@ -16,8 +16,7 @@ import { skipEmpty } from "../../../../../../wire/encode.js";
  * Everything here the civilization holds for the agent's life, so a list
  * costs no more than the agents it names. What an agent has SAID is its
  * `logs`, read separately; what it was made from is its template's,
- * named by id, and its mounts are the create's, and neither is repeated
- * here.
+ * named by id, and is not repeated here.
  */
 export const Agent = z.object({
   /** The name, as its create gave it, if it gave one; absent for an agent made with none, which is reached by its template and its index alone. */

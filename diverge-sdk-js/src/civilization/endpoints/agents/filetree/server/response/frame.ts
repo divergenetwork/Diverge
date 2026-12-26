@@ -7,13 +7,12 @@ import * as filetree from "../../../../../../shared/filetree/response/frame.js";
 
 /**
  * A filetree's answer: one frame of the tree, no agent is the one
- * named, forbidden, or a failure. First one `snapshot`, then one
- * frame per change for the scope's life, until the client's cancel
- * or the agent's deletion; or the scope is exactly one `not_found`
- * or `forbidden`; or exactly one `error`, last. On the wire a frame
- * is postcard, as a filetree travels everywhere; as JSON it is the
- * tagged frame, `{"filetree":{"type":"snapshot",…}}`. Every
- * directory under a FUSE mount has `changes` `true`.
+ * named, forbidden, or a failure. First one `snapshot`, then one frame
+ * per change for the scope's life, until the client's cancel or the
+ * agent's deletion; or the scope is exactly one `not_found` or
+ * `forbidden`; or exactly one `error`, last. On the wire a frame is
+ * postcard, as a filetree travels everywhere; as JSON it is the tagged
+ * frame, `{"filetree":{"type":"snapshot",…}}`.
  */
 export const Frame = z.union([
   /** One frame of the tree: the snapshot, or one change. Tag `0`. */

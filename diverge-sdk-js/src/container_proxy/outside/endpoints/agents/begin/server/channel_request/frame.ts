@@ -26,13 +26,11 @@ import * as read_resource from "../../../../../../../shared/mcp/read_resource/re
  * | `5` | `mcp_notifications`: everything they say on their own account |
  * | `6` | `civilization`: a civilization connection the program opened, by the id the proxy minted — the proxy's half, on which comes everything the CIVILIZATION says; its finish is the connection closed, an empty finish the connection declined |
  *
- * Seven: everything an agent container asks of the world outside —
- * its database connections, its tool calls outward to the caller's
- * MCP servers, its civilization connection — which the server relays to the
- * caller as the provider protocol's own channel requests. A tool
- * container's begin has the first and the last, and no tool call
- * outward. The fuse asks are not here; each rides the scope of the
- * mount it belongs to.
+ * Seven: everything an agent container asks of the world outside — its
+ * database connections, its tool calls outward to the caller's MCP servers,
+ * its civilization connection — which the server relays to the caller as
+ * the provider protocol's own channel requests. A tool container's begin
+ * has the first and the last, and no tool call outward.
  */
 export type Frame =
   | { readonly postgres: connect.Connect }

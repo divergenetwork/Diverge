@@ -2,12 +2,9 @@
 // arguments, or without them.
 
 import { z } from "zod";
-import { Mount } from "../../../../shared/containers/dependencies/mount.js";
 import { Image } from "../../../../shared/containers/request/image.js";
 import { skipEmpty } from "../../../../wire/encode.js";
 import { Expose } from "../../../expose/expose.js";
-import { FuseMount } from "../../agents/create/client/request/fuse_mount.js";
-import { Provider } from "../../agents/create/client/request/provider.js";
 
 /**
  * A tool `Template` as an answer carries it: every member of it, the
@@ -34,16 +31,6 @@ export const Shown = z.object({
   extra_disk: z.number().int().nonnegative(),
   /** The template's `arguments`, where the request said `"arguments": true`. Absent where it said `false`: absent is not shown, and never a template without arguments, which has none. */
   arguments: z.json().optional(),
-  /** The template's `provider`, with its volume mounts. Absent, the template names none. */
-  provider: Provider.optional(),
-  /** The template's `fuse_file_mounts`. Absent when empty. */
-  fuse_file_mounts: skipEmpty(z.array(FuseMount)),
-  /** The template's `fuse_directory_mounts`. Absent when empty. */
-  fuse_directory_mounts: skipEmpty(z.array(FuseMount)),
-  /** The template's `agent_fuse_file_mounts`. Absent when empty. */
-  agent_fuse_file_mounts: skipEmpty(z.array(Mount)),
-  /** The template's `agent_fuse_directory_mounts`. Absent when empty. */
-  agent_fuse_directory_mounts: skipEmpty(z.array(Mount)),
   /** The template's `expose`. Absent when empty. */
   expose: skipEmpty(z.array(Expose)),
 });

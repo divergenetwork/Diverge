@@ -11,7 +11,6 @@ type Agent = civilization.endpoints.agents.list.server.response.Agent;
 type Tool = civilization.endpoints.tools.list.server.response.Listed;
 type AgentTemplate = civilization.endpoints.agents.templates.list.server.response.Listed;
 type Event = civilization.endpoints.events.Event;
-type Volume = civilization.endpoints.volumes.list.server.response.Volume;
 type Provider = civilization.endpoints.providers.list.server.response.Provider;
 type Civilization = civilization.endpoints.civilizations.list.server.response.Civilization;
 
@@ -27,7 +26,6 @@ export type Snapshot = {
   /** The agent templates: what each agent runs. */
   agentTemplates: AgentTemplate[];
   events: Event[];
-  volumes: Volume[];
   /** The providers: the records the civilization keeps of those it works with, and where it stands with each. */
   providers: Provider[];
   /** The civilizations: the records the civilization keeps of our accounts on other civilizations, and whether it is connected to each. */
@@ -88,7 +86,6 @@ const accounts = civilization.endpoints.accounts.list;
 const agents = civilization.endpoints.agents.list;
 const tools = civilization.endpoints.tools.list;
 const events = civilization.endpoints.events.list;
-const volumes = civilization.endpoints.volumes.list;
 const agentTemplates = civilization.endpoints.agents.templates.list;
 const providers = civilization.endpoints.providers.list;
 const civilizations = civilization.endpoints.civilizations.list;
@@ -100,17 +97,16 @@ const civilizations = civilization.endpoints.civilizations.list;
  * Throws when the civilization cannot be reached.
  */
 export async function snapshot(): Promise<Snapshot> {
-  const [a, g, t, e, v, q, r, m] = await Promise.all([
+  const [a, g, t, e, q, r, m] = await Promise.all([
     once({ name: "accounts", open: () => accounts.client.execute(handle, {}), key: accounts.server.response.key, change: accounts.server.response.change }),
     once({ name: "agents", open: () => agents.client.execute(handle, {}), key: agents.server.response.key, change: agents.server.response.change }),
     once({ name: "tools", open: () => tools.client.execute(handle, { arguments: false }), key: tools.server.response.key, change: tools.server.response.change }),
     once({ name: "events", open: () => events.client.execute(handle, {}), key: civilization.endpoints.events.key, change: events.server.response.change }),
-    once({ name: "volumes", open: () => volumes.client.execute(handle, {}), key: volumes.server.response.key, change: volumes.server.response.change }),
     once({ name: "agent templates", open: () => agentTemplates.client.execute(handle, { arguments: false }), key: agentTemplates.server.response.key, change: agentTemplates.server.response.change }),
     once({ name: "providers", open: () => providers.client.execute(handle, {}), key: providers.server.response.key, change: providers.server.response.change }),
     once({ name: "civilizations", open: () => civilizations.client.execute(handle, {}), key: civilizations.server.response.key, change: civilizations.server.response.change }),
   ]);
-  const named: [string, Read<unknown>][] = [["accounts", a], ["agents", g], ["tools", t], ["events", e], ["volumes", v], ["agent templates", q], ["providers", r], ["civilizations", m]];
+  const named: [string, Read<unknown>][] = [["accounts", a], ["agents", g], ["tools", t], ["events", e], ["agent templates", q], ["providers", r], ["civilizations", m]];
   const images = [...q.items.map((listed) => listed.template.image), ...t.items.map((tool) => tool.template.image)];
   const info = await imageInfo(images, []);
   return {
@@ -119,7 +115,6 @@ export async function snapshot(): Promise<Snapshot> {
     tools: t.items,
     agentTemplates: q.items,
     events: e.items,
-    volumes: v.items,
     providers: r.items,
     civilizations: m.items,
     forbidden: named.filter(([, read]) => read.forbidden).map(([name]) => name),

@@ -163,10 +163,10 @@ supplies — a `Uint8Array`, or an async iterable of them:
 ```ts
 import { civilization } from "@diverge/sdk";
 
-const volume = { provider: { issuer: "https://auth.example.com", subject: "provider-1" }, name: "data" };
-const uploaded = await civilization.endpoints.volumes.upload.client.execute(
+const agent = { name: "echo" };
+const uploaded = await civilization.endpoints.agents.upload.client.execute(
   handle,
-  { kind: "directory", volume, path: ["site"], files: ["index.html", "css/main.css"] },
+  { kind: "directory", agent, path: ["site"], files: ["index.html", "css/main.css"] },
   (path) => (path === null ? null : new TextEncoder().encode(`<!-- ${path} -->`)),
 );
 console.log(uploaded); // "uploaded", or why not
@@ -204,9 +204,9 @@ used where the Rust uses rmcp and never renamed.
 
 Every endpoint of the civilization's table has its folder, and every
 schema is checked against the JSON Schema the civilization's own CLI
-prints. Accounts, roles, providers, volumes, the
-database, the events and the file exchanges over a volume have run
-live against a civilization from this package. Agents, tools and the
+prints. Accounts, roles, providers, the
+database and the events have run live
+against a civilization from this package. Agents, tools and the
 connect have not yet: they are mirrored and
 schema-checked, and their live run waits on a provider with an image
 to run. The proxy handle has listed agents and templates live through the

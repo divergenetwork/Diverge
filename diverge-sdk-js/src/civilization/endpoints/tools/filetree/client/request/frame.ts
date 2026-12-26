@@ -6,14 +6,10 @@ import { Relay } from "../../../../../../shared/relay.js";
 import { Tool } from "../../../../../../civilization/reference/tool.js";
 
 /**
- * Ask the civilization for a tool's container's tree,
- * and every change to it for as long as the scope is open: the
- * container's own filesystem with each FUSE mount's subtree spliced
- * in at its mount point. There is no path to narrow it, since a
- * watch is of the whole container. A tool whose
- * container is not running is deployed for it, and held up meanwhile;
- * a tool that mounts its agent's files brings its agent's container up
- * with it, and such a tool its agent then has no longer is `not_found`.
+ * Ask the civilization for a tool's container's tree, and every change to it
+ * for as long as the scope is open: the container's whole filesystem. There is
+ * no path to narrow it, since a watch is of the whole container. A tool whose
+ * container is not running is deployed for it, and held up meanwhile.
  */
 export const Frame = z.object({
   /** The tool: its template by id, and whose it is. */

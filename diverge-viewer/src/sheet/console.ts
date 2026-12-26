@@ -9,8 +9,8 @@ import { css } from "../lib/theme";
 import { handle, type Route, relayed } from "../lib/wire";
 import type { Files } from "../world/model";
 
-/** A container's files, which are whose shell it is: an agent's or a tool's. */
-export type Container = Exclude<Files, { volume: unknown }>;
+/** Whose shell it is: an agent's or a tool's, as its files are named. */
+export type Container = Files;
 
 /** One answer of a terminal, as the two families answer it alike. */
 type Item = civilization.endpoints.agents.terminal.server.response.Item;

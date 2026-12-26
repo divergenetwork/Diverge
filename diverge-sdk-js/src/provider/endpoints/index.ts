@@ -9,19 +9,18 @@
 //
 // | tag | request |
 // |-----|---------|
-// | `0`–`2` | `containers`: the agents' run, the tools' run, the FUSE serve |
-// | `3`–`13` | `volumes`: list, stat, read, write, filetree, fuse_serve, create_capacity, create, edit_capacity, edit, delete |
-// | `14`–`21` | `images`: list, stat, build, push, merge, publish, delete, read |
+// | `0`–`1` | `containers`: the agents' run, the tools' run |
+// | `2`–`13` | unused |
+// | `14`–`15` | `images`: list, stat |
+// | `16` | unused |
+// | `17`–`21` | `images`: push, merge, publish, delete, read |
 // | `22` | `info` |
 // | `23` | `capacity` |
 // | `24` | `generation` |
 // | `25`–`29` | unused |
 // | `30`–`31` | `expose`: url, run |
 //
-// Twenty-seven, grouped by endpoint and ordered within it. The five
-// values `25` through `29` are unused: a provider carries nothing
-// between civilizations, and a civilization dials another itself. `generation`
-// took the lowest unused value, `24`, by rule 3. Nothing derives
+// Fourteen, grouped by endpoint and ordered within it. Nothing derives
 // meaning from adjacency, and the grouping is for whoever reads the
 // table. The rules of a value:
 //
@@ -35,11 +34,11 @@
 //
 // # One open at a time
 //
-// Two scopes are held at most one of each per connection: the
-// whole-connection views `volumes.list` and `images.list`. The rules:
+// One scope is held at most once per connection: the whole-connection
+// view `images.list`. The rules:
 //
-// 1. One at a time. On one connection, at most one scope of each of
-//    the two is open at a time.
+// 1. One at a time. On one connection, at most one scope of it is open at a
+//    time.
 // 2. Refused, not queued. A request opening a second while the first
 //    is open is answered with exactly one response, the endpoint's
 //    `already_open`, and the finish follows it. Nothing else is done
@@ -49,11 +48,11 @@
 // 4. Free before the finish. The server lets the scope go before it
 //    sends the finish, so a client that reads the finish and opens
 //    another at once is never refused.
-// 5. Per endpoint, per connection. The two are independent of one
-//    another, and of every other connection.
+// 5. Per connection. One connection's is independent of every other
+//    connection's.
 //
-// An `expose.run` is neither of the two: one connection holds any
-// number of them open at once, each exposing a path of its own.
+// An `expose.run` is no such scope: one connection holds any number of
+// them open at once, each exposing a path of its own.
 
 export * from "./client_request.js";
 
@@ -63,4 +62,3 @@ export * as expose from "./expose/index.js";
 export * as generation from "./generation/index.js";
 export * as images from "./images/index.js";
 export * as info from "./info/index.js";
-export * as volumes from "./volumes/index.js";

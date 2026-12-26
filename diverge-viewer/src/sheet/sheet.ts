@@ -53,9 +53,9 @@ export function tabsOf(entity: Entity): Tab[] {
   return tabs;
 }
 
-/** The entity's container, when it runs in one: an agent or a tool — never a volume. */
+/** The entity's container, when it runs in one: an agent or a tool. */
 function container(entity: Entity): Container | null {
-  return entity.files && !("volume" in entity.files) ? entity.files : null;
+  return entity.files ?? null;
 }
 
 /** The tab last chosen, for the page: the next sheet opens on it when it has it. */
@@ -97,8 +97,7 @@ function subline(subject: Subject): string {
  *    the civilization is connected to it; else its detail), and
  *    its green dot, lit exactly while its node on the board is bright
  *    (`bright`, then `told`): an agent or a tool deployed, an account,
- *    a provider or a civilization connected, a volume mounted into a
- *    deployed container;
+ *    a provider or a civilization connected;
  *    its tabs, `logs`, `template`, `filesystem`, `console`, `frontend`, `civilization` and `capacity`, those it has, shown
  *    however many it has, one among them; the fill button; and ✕, which
  *    closes it and tells `closed`.

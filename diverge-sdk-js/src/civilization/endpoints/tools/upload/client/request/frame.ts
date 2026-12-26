@@ -6,18 +6,16 @@ import { Relay } from "../../../../../../shared/relay.js";
 import { Tool } from "../../../../../../civilization/reference/tool.js";
 
 /**
- * Ask the civilization to put files into a tool's
- * container: one file at a path, or a directory of files at a path.
- * JSON-tagged by `kind`. A `file` names the file's destination, and
- * the civilization opens one content channel for it. A `directory` names
- * the directory's destination and every file in it, by path from
- * the directory's root, `/`-separated, no component empty, `.` or
- * `..`, no path twice, and at least one; the civilization opens one
- * content channel per path, and each file lands at the destination
- * joined with its path, replaced whole, every parent made. A tool whose
- * container is not running is deployed for it, and held up meanwhile;
- * a tool that mounts its agent's files brings its agent's container up
- * with it, and such a tool its agent then has no longer is `not_found`.
+ * Ask the civilization to put files into a tool's container: one file at
+ * a path, or a directory of files at a path. JSON-tagged by `kind`. A
+ * `file` names the file's destination, and the civilization opens one
+ * content channel for it. A `directory` names the directory's
+ * destination and every file in it, by path from the directory's root,
+ * `/`-separated, no component empty, `.` or `..`, no path twice, and at
+ * least one; the civilization opens one content channel per path, and
+ * each file lands at the destination joined with its path, replaced
+ * whole, every parent made. A tool whose container is not running is
+ * deployed for it, and held up meanwhile.
  */
 export const Frame = z.discriminatedUnion("kind", [
   /** One file. */

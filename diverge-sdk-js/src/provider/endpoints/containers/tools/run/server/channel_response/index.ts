@@ -5,7 +5,6 @@
 export * as civilization from "./civilization/index.js";
 export * as exec from "./exec/index.js";
 export * as filetree from "./filetree/index.js";
-export * as fuse_mount from "./fuse_mount/index.js";
 export * as mcp_call_tool from "./mcp_call_tool/index.js";
 export * as mcp_list_resources from "./mcp_list_resources/index.js";
 export * as mcp_list_tools from "./mcp_list_tools/index.js";

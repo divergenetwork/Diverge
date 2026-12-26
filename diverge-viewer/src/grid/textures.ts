@@ -16,7 +16,7 @@ export const DETAIL = 4;
 const STROKE = 2;
 
 /** How far from a node's middle a line to it stops: its shape's reach. */
-export const REACH: Record<Form, number> = { account: 17, agent: 20, template_tool: 18, agent_tool: 13, volume: 15, provider: 19, civilization: 16 };
+export const REACH: Record<Form, number> = { account: 17, agent: 20, template_tool: 18, agent_tool: 13, provider: 19, civilization: 16 };
 
 /** Each texture's key: a form's shape bright, or faint. */
 export const nodeKey = (form: Form, bright = true) => `grid-${form}${bright ? "" : "-faint"}`;
@@ -32,9 +32,6 @@ const polygon = (n: number, r: number, turn: number) => Array.from({ length: n }
 /** An arc of radius `r` from `a` to `b`, as points. */
 const arc = (r: number, a: number, b: number, steps = 24) => Array.from({ length: steps + 1 }, (_, i) => v(r * Math.cos(a + ((b - a) * i) / steps), r * Math.sin(a + ((b - a) * i) / steps)));
 
-/** A squashed arc: the cylinder's top and foot, flattened to `squash` and lifted by `dy`. */
-const flat = (r: number, a: number, b: number, squash: number, dy: number) => arc(r, a, b).map((p) => new Phaser.Math.Vector2(p.x, C + (p.y - C) * squash + dy));
-
 /** Each form's outline. A tool's two: nobody's in particular, and one agent's own. */
 const SHAPES: Record<Form, Shape> = {
   agent: [
@@ -49,12 +46,6 @@ const SHAPES: Record<Form, Shape> = {
   account: [
     { points: arc(17, -Math.PI * 0.35, Math.PI * 1.35), closed: false },
     { points: arc(7, 0, 2 * Math.PI), closed: true },
-  ],
-  volume: [
-    { points: flat(13, 0, 2 * Math.PI, 0.35, -9), closed: true },
-    { points: flat(13, 0, Math.PI, 0.35, 9), closed: false },
-    { points: [v(-13, -9), v(-13, 9)], closed: false },
-    { points: [v(13, -9), v(13, 9)], closed: false },
   ],
   // A server rack: a tall block of three units, each with its light.
   provider: [
@@ -81,9 +72,7 @@ export type Offset = { x: number; y: number };
 /**
  * Each form's outline as one path about its middle, for the trace that
  * runs round a working node (`live`): the shape's outer line, start to
- * end, closed back to its start where the shape is closed. A volume's is
- * its silhouette: down one side, round the front of its foot, up the
- * other, and across the back of its top.
+ * end, closed back to its start where the shape is closed.
  */
 export const OUTLINE: Record<Form, Offset[]> = (() => {
   const off = (points: Phaser.Math.Vector2[]) => points.map((p) => ({ x: p.x - C, y: p.y - C }));
@@ -93,7 +82,6 @@ export const OUTLINE: Record<Form, Offset[]> = (() => {
     const outer = SHAPES[form][0];
     made[form] = outer.closed ? closed(outer.points) : off(outer.points);
   }
-  made.volume = off([v(-13, -9), ...flat(13, Math.PI, 0, 0.35, 9), v(13, -9), ...flat(13, 0, -Math.PI, 0.35, -9)]);
   return made;
 })();
 

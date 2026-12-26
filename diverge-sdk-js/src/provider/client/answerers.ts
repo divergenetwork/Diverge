@@ -2,14 +2,13 @@
 // value.
 
 import type { Civilization } from "./civilization.js";
-import type { FuseServer } from "./fuse_server.js";
 import type { McpServer } from "./mcp_server.js";
 import type { OciStore } from "./oci_store.js";
 import type { PostgresDialer } from "./postgres_dialer.js";
 import type { Registrar } from "./registrar.js";
 
 /**
- * The six things a provider opens channels back into a caller for
+ * The five things a provider opens channels back into a caller for
  * while a container runs, assembled once.
  *
  * A run's `execute` takes one of these and answers every
@@ -17,8 +16,7 @@ import type { Registrar } from "./registrar.js";
  * the container's registration — its dependencies deployed, its
  * permissions held — from `registrar`, the container's database
  * connections through `postgres`, its civilization connection through
- * `civilization`, its tool calls through `mcp`, and the files it mounted
- * live through `fuse`. Every ask is answered on its own, as it comes:
+ * `civilization`, and its tool calls through `mcp`. Every ask is answered on its own, as it comes:
  * answers may be given in any order, and an agent making several
  * calls at once is the ordinary case. A caller that serves nothing of
  * a kind implements that interface as the empty answer: `undefined`,
@@ -35,6 +33,4 @@ export interface Answerers {
   readonly civilization: Civilization;
   /** The MCP servers the container calls. */
   readonly mcp: McpServer;
-  /** The files and directories mounted live. */
-  readonly fuse: FuseServer;
 }

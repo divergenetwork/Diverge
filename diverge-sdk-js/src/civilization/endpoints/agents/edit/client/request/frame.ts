@@ -7,12 +7,10 @@ import { Agent } from "../../../../../../civilization/reference/agent.js";
 import { Patch } from "../../../../../../civilization/patch/operation.js";
 
 /**
- * Ask the civilization to change an agent: a JSON Patch over its
- * `Editable`, applied whole or not at all. A running agent takes
- * only FUSE mounts appended to either list, mounted into the running
- * container before the edit persists; any other difference is
- * `active`. The image, the limits, the provider and the arguments
- * are never editable.
+ * Ask the civilization to change an agent: a JSON Patch over its `Editable`,
+ * applied whole or not at all. While the agent runs its `tools` may change and
+ * nothing else may: any other difference is `active`. The image, the limits and
+ * the arguments are never editable.
  */
 export const Frame = z.object({
   /** The agent: by name, or by template and index. */

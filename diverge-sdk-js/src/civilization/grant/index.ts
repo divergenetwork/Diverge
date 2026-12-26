@@ -2,12 +2,11 @@
 //
 // A GRANT is one permission over one kind of thing the civilization holds —
 // agents, agent templates, tools, tool templates, providers, civilizations,
-// accounts, roles, volumes, the database, its compartments, the
-// events, images, the host's identities — and a role is a list of
-// them, held by accounts. On the wire a grant is one object with one
-// member, named for the kind, whose value is the kind's permission:
-// `{"agents":…}`, `{"providers":…}`. Every kind's permission takes
-// one of these shapes, and the shape is the logic:
+// accounts, roles, the database, its compartments, the events, images, the
+// host's identities — and a role is a list of them, held by accounts. On the
+// wire a grant is one object with one member, named for the kind, whose value
+// is the kind's permission: `{"agents":…}`, `{"providers":…}`. Every kind's
+// permission takes one of these shapes, and the shape is the logic:
 //
 // - **To make.** A bare array of the kind's making actions — the ones
 //   that bring something into being: a create, an add, a login —
@@ -73,39 +72,29 @@
 // roles, a tool template and an agent — is allowed when every one of
 // them is.
 //
-// Moving files is two-sided. A download takes `download` over its
-// source; an upload takes `upload` over the agent, the tool or the
-// volume it lands in; a transfer takes `transfer` over its source and
-// `upload` over the agent, the tool or the volume it lands in. A grant
-// reaches a container or a volume whole: which paths within it may be
-// read or written is not a grant's to narrow. A tool is reached as its
-// own record, by the tools list filter, whichever agent has it and
-// however it came to be.
-//
-// Mounting is two-sided the same way: naming a volume in a container's
-// mounts — a volume mount of the provider it is pinned to, or a FUSE
-// mount of a file or a directory in it — at an agent's create or
-// edit, or at an agent template's or a tool template's create, takes
-// `mount` over the volume, beside the `create` or `edit` grant the
-// request takes.
+// Moving files is two-sided. A download takes `download` over its source; an
+// upload takes `upload` over the agent or the tool it lands in; a transfer
+// takes `transfer` over its source and `upload` over the agent or the tool it
+// lands in. A grant reaches a container whole: which paths within it may be
+// read or written is not a grant's to narrow. A tool is reached as its own
+// record, by the tools list filter, whichever agent has it and however it came
+// to be.
 //
 // # The actions are the shared ones
 //
-// Every kind's `Make` and `Over`, with `Tagging` and `Within`, are
-// defined once in `shared.permission` and re-exported here: the grants
-// a container's program declares are made of the same actions,
-// reaching all, the records listed or by tags, and a grant here
-// reaches by the kind's own filter. The kinds that carry tags —
-// agents, agent templates, tools, tool templates, providers, remote
-// civilizations, accounts, roles, volumes, the database's compartments and
-// the host's identities — have the tagging shape, and all of them but
-// tools and compartments the making shape: a tool comes to be by an
-// agent's having it, and a compartment's `create` reaches as its other
-// actions do. The database and the events carry none, and their grants
-// are bare lists of actions. A grant a container's program declares
-// becomes one of these by `convert`: the same actions, reaching by a
-// filter that names the records it listed, or one of its tags alone,
-// which is how a container's requests are judged.
+// Every kind's `Make` and `Over`, with `Tagging` and `Within`, are defined once
+// in `shared.permission` and re-exported here: the grants a container's program
+// declares are made of the same actions, reaching all, the records listed or by
+// tags, and a grant here reaches by the kind's own filter. The kinds that carry
+// tags — agents, agent templates, tools, tool templates, providers, remote
+// civilizations, accounts, roles, the database's compartments and the host's
+// identities — have the tagging shape, and all of them but tools and
+// compartments the making shape: a tool comes to be by an agent's having it,
+// and a compartment's `create` reaches as its other actions do. The database
+// and the events carry none, and their grants are bare lists of actions. A
+// grant a container's program declares becomes one of these by `convert`: the
+// same actions, reaching by a filter that names the records it listed, or one
+// of its tags alone, which is how a container's requests are judged.
 //
 // The providers' grants are the exception: the providers list filter
 // names no tags, so a grant over providers, or through them — the
@@ -126,7 +115,6 @@ export * as providers from "./providers/index.js";
 export * as civilizations from "./civilizations/index.js";
 export * as accounts from "./accounts/index.js";
 export * as roles from "./roles/index.js";
-export * as volumes from "./volumes/index.js";
 export * as postgres from "../../shared/permission/postgres/index.js";
 export * as postgres_compartments from "./postgres_compartments/index.js";
 export * as events from "../../shared/permission/events/index.js";

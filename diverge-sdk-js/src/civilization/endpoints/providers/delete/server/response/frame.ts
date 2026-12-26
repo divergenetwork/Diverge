@@ -6,13 +6,13 @@ import { Error } from "../../../../../../shared/error.js";
 
 /** Exactly one per scope, before the finish. */
 export const Frame = z.union([
-  /** The record is gone, and its volumes' tags. Tag `0`. */
+  /** The record is gone. Tag `0`. */
   z.literal("deleted"),
   /** No record has the identity; nothing changed. Tag `1`. */
   z.literal("not_found"),
   /** The provider is enabled: disable it first; nothing changed. Tag `2`. */
   z.literal("enabled"),
-  /** An agent, a tool or a template is pinned to the provider or mounts one of its volumes; nothing changed. Tag `3`. */
+  /** A tool template's `expose` names the provider; nothing changed. Tag `3`. */
   z.literal("in_use"),
   /** The account the request is served for holds no grant allowing it; nothing changed. Tag `4`. */
   z.literal("forbidden"),

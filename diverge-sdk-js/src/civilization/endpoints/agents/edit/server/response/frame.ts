@@ -41,7 +41,7 @@ export const Frame = z.union([
   z.literal("edited"),
   /** No agent is the one named; nothing changed. Tag `1`. */
   z.literal("not_found"),
-  /** The agent runs, and the patch changes more than appending FUSE mounts; nothing changed. Tag `2`. */
+  /** The agent runs, and the patch changes more than its `tools`; nothing changed. Tag `2`. */
   z.literal("active"),
   /** The name the patch gives is another agent's; nothing changed. Tag `3`. */
   z.literal("in_use"),

@@ -20,8 +20,7 @@ import { naming } from "../requests/hub";
 import { Sheet, type Tab, tabsOf } from "../sheet/sheet";
 import { names } from "../world/link";
 import { follow } from "../world/live";
-import { accountKey, agentKey, civilizationKey, type Entity, formOf, type Kind, type Model, model, providerKey, providerLive, toolKey, volumeKey } from "../world/model";
-import { mountsOf } from "../world/mounts";
+import { accountKey, agentKey, civilizationKey, type Entity, formOf, type Kind, type Model, model, providerKey, providerLive, toolKey } from "../world/model";
 import type { Snapshot } from "../world/snapshot";
 import type { Watching } from "../world/watch";
 import { controls } from "./camera";
@@ -106,7 +105,7 @@ const PAN = 400;
  */
 export class Board extends Phaser.Scene {
   private sheet: Sheet | null = null;
-  /** Every listed node's brightness, by key: deployed, connected, or mounted into something deployed. */
+  /** Every listed node's brightness, by key: deployed or connected. */
   private readonly bright = new Map<string, boolean>();
   private here: Here | null = null;
   /** The zoom the nodes' names were last fitted to. */
@@ -146,7 +145,7 @@ export class Board extends Phaser.Scene {
     this.say(STATUS, { kind: "waiting", reason: null } satisfies Status);
     // Rule 10: set by the first board, shared by the rest.
     if (this.registry.get(LINES) === undefined) this.registry.set(LINES, { call: true, attachment: true, creator: true, ...(kept<Partial<Lines>>("lines") ?? {}) } satisfies Lines);
-    if (this.registry.get(KINDS) === undefined) this.registry.set(KINDS, { account: true, agent: true, tool: true, volume: true, provider: true, civilization: true, ...(kept<Partial<Kinds>>("kinds") ?? {}) } satisfies Kinds);
+    if (this.registry.get(KINDS) === undefined) this.registry.set(KINDS, { account: true, agent: true, tool: true, provider: true, civilization: true, ...(kept<Partial<Kinds>>("kinds") ?? {}) } satisfies Kinds);
     this.say(OUTLINE, [] satisfies Outline);
     this.say(SELECTED, null);
     if (this.route.length === 0) this.scene.launch("ui");
@@ -386,7 +385,7 @@ export class Board extends Phaser.Scene {
    * Rule 4: every node lit as the world says — accounts bright while
    * connected; agents and tools while deployed, a provider while
    * connected, a civilization while the civilization is connected to
-   * it; volumes while mounted into something bright; the trace running
+   * it; the trace running
    * while it works — and the open sheet's dot told. A node whose light
    * did not change is not lit again, so its breath runs on.
    */
@@ -399,7 +398,6 @@ export class Board extends Phaser.Scene {
     for (const t of read.tools) bright.set(toolKey(t), t.deployed);
     for (const p of read.providers) bright.set(providerKey(p), providerLive(p).on);
     for (const d of read.civilizations) bright.set(civilizationKey(d), d.connections > 0);
-    for (const v of read.volumes) bright.set(volumeKey(v), mountsOf(v).some((container) => bright.get(container) === true));
     for (const entity of made.entities) {
       const on = bright.get(entity.key);
       const signature = JSON.stringify([entity.live?.kind ?? null, entity.live?.on ?? null, on ?? null]);
@@ -416,7 +414,7 @@ export class Board extends Phaser.Scene {
   /** Rule 3: the outliner's counts, as the world has them; rule 8: the outliner's nodes. */
   private count(read: Snapshot, made: Model) {
     this.say(OUTLINE, made.entities.map((e) => ({ key: e.key, kind: e.kind, form: formOf(e), label: e.label, bright: this.bright.get(e.key) === true })) satisfies Outline);
-    const counts: Counts = { account: 0, agent: 0, tool: 0, volume: 0, provider: 0, civilization: 0, call: 0, attachment: 0, creator: 0 };
+    const counts: Counts = { account: 0, agent: 0, tool: 0, provider: 0, civilization: 0, call: 0, attachment: 0, creator: 0 };
     for (const e of made.entities) counts[e.kind]++;
     for (const e of this.edges) counts[e.type]++;
     this.say(STATUS, { kind: "drawn", counts, forbidden: read.forbidden } satisfies Status);

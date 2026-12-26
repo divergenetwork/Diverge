@@ -7,21 +7,8 @@ import { NONE } from "../../wire/cancel.js";
 
 import * as containers_agents_run from "./containers/agents/run/client/request/index.js";
 import * as containers_tools_run from "./containers/tools/run/client/request/index.js";
-import * as containers_fuse_serve from "./containers/fuse_serve/client/request/index.js";
-import * as volumes_list from "./volumes/list/client/request/index.js";
-import * as volumes_stat from "./volumes/stat/client/request/index.js";
-import * as volumes_read from "./volumes/read/client/request/index.js";
-import * as volumes_write from "./volumes/write/client/request/index.js";
-import * as volumes_filetree from "./volumes/filetree/client/request/index.js";
-import * as volumes_fuse_serve from "./volumes/fuse_serve/client/request/index.js";
-import * as volumes_create_capacity from "./volumes/create_capacity/client/request/index.js";
-import * as volumes_create from "./volumes/create/client/request/index.js";
-import * as volumes_edit_capacity from "./volumes/edit_capacity/client/request/index.js";
-import * as volumes_edit from "./volumes/edit/client/request/index.js";
-import * as volumes_delete from "./volumes/delete/client/request/index.js";
 import * as images_list from "./images/list/client/request/index.js";
 import * as images_stat from "./images/stat/client/request/index.js";
-import * as images_build from "./images/build/client/request/index.js";
 import * as images_push from "./images/push/client/request/index.js";
 import * as images_merge from "./images/merge/client/request/index.js";
 import * as images_publish from "./images/publish/client/request/index.js";
@@ -35,18 +22,11 @@ import * as expose_run from "./expose/run/client/request/index.js";
 
 import { CANCELS as containers_agents_run_cancels } from "./containers/agents/run/client/channel_request/frame.js";
 import { CANCELS as containers_tools_run_cancels } from "./containers/tools/run/client/channel_request/frame.js";
-import { CANCELS as containers_fuse_serve_cancels } from "./containers/fuse_serve/client/channel_request/frame.js";
-import { CANCELS as volumes_list_cancels } from "./volumes/list/client/channel_request/frame.js";
-import { CANCELS as volumes_read_cancels } from "./volumes/read/client/channel_request/frame.js";
-import { CANCELS as volumes_fuse_serve_cancels } from "./volumes/fuse_serve/client/channel_request/frame.js";
 import { CANCELS as images_list_cancels } from "./images/list/client/channel_request/frame.js";
-import { CANCELS as images_build_cancels } from "./images/build/client/channel_request/frame.js";
 import { CANCELS as images_push_cancels } from "./images/push/client/channel_request/frame.js";
 import { CANCELS as images_publish_cancels } from "./images/publish/client/channel_request/frame.js";
 import { CANCELS as images_read_cancels } from "./images/read/client/channel_request/frame.js";
 import { CANCELS as expose_run_cancels } from "./expose/run/client/channel_request/frame.js";
-import { CANCELS as volumes_write_cancels } from "./volumes/write/client/channel_request/frame.js";
-import { CANCELS as volumes_filetree_cancels } from "./volumes/filetree/client/channel_request/frame.js";
 
 /**
  * The payload of a request frame, decoded: one variant per scope, in
@@ -71,36 +51,10 @@ export type ClientRequest =
   | { readonly kind: "containers_agents_run"; readonly frame: containers_agents_run.Frame }
   /** Tag `1`. Run a tool server in a container. */
   | { readonly kind: "containers_tools_run"; readonly frame: containers_tools_run.Frame }
-  /** Tag `2`. Serve a subtree of a running container live. */
-  | { readonly kind: "containers_fuse_serve"; readonly frame: containers_fuse_serve.Frame }
-  /** Tag `3`. List the volumes a provider offers. */
-  | { readonly kind: "volumes_list"; readonly frame: volumes_list.Frame }
-  /** Tag `4`. Examine one of them. */
-  | { readonly kind: "volumes_stat"; readonly frame: volumes_stat.Frame }
-  /** Tag `5`. Read one file out of one. */
-  | { readonly kind: "volumes_read"; readonly frame: volumes_read.Frame }
-  /** Tag `6`. Write one file into one. */
-  | { readonly kind: "volumes_write"; readonly frame: volumes_write.Frame }
-  /** Tag `7`. See what one holds. */
-  | { readonly kind: "volumes_filetree"; readonly frame: volumes_filetree.Frame }
-  /** Tag `8`. Serve one's files live. */
-  | { readonly kind: "volumes_fuse_serve"; readonly frame: volumes_fuse_serve.Frame }
-  /** Tag `9`. Ask how large a volume may be made. */
-  | { readonly kind: "volumes_create_capacity"; readonly frame: volumes_create_capacity.Frame }
-  /** Tag `10`. Make a volume. */
-  | { readonly kind: "volumes_create"; readonly frame: volumes_create.Frame }
-  /** Tag `11`. Ask how far one may grow. */
-  | { readonly kind: "volumes_edit_capacity"; readonly frame: volumes_edit_capacity.Frame }
-  /** Tag `12`. Change how much one reserves, or whether it keeps what is written into it. */
-  | { readonly kind: "volumes_edit"; readonly frame: volumes_edit.Frame }
-  /** Tag `13`. Destroy one. */
-  | { readonly kind: "volumes_delete"; readonly frame: volumes_delete.Frame }
   /** Tag `14`. List the images in the caller's Store. */
   | { readonly kind: "images_list"; readonly frame: images_list.Frame }
   /** Tag `15`. Examine one of them. */
   | { readonly kind: "images_stat"; readonly frame: images_stat.Frame }
-  /** Tag `16`. Build one. */
-  | { readonly kind: "images_build"; readonly frame: images_build.Frame }
   /** Tag `17`. Push one, without building it. */
   | { readonly kind: "images_push"; readonly frame: images_push.Frame }
   /** Tag `18`. Make one of the platforms of several. */
@@ -145,27 +99,14 @@ interface Row {
 }
 
 /**
- * The table, in tag order. `25` through `29` are unused: see the
- * table in `provider.endpoints`.
+ * The table, in tag order. `2` through `13`, `16` and `25`
+ * through `29` are unused: see the table in `provider.endpoints`.
  */
 const TABLE: readonly Row[] = [
   { tag: 0, kind: "containers_agents_run", format: "json", request: containers_agents_run },
   { tag: 1, kind: "containers_tools_run", format: "json", request: containers_tools_run },
-  { tag: 2, kind: "containers_fuse_serve", format: "json", request: containers_fuse_serve },
-  { tag: 3, kind: "volumes_list", format: null, request: volumes_list },
-  { tag: 4, kind: "volumes_stat", format: "postcard", request: volumes_stat },
-  { tag: 5, kind: "volumes_read", format: "postcard", request: volumes_read },
-  { tag: 6, kind: "volumes_write", format: "postcard", request: volumes_write },
-  { tag: 7, kind: "volumes_filetree", format: "postcard", request: volumes_filetree },
-  { tag: 8, kind: "volumes_fuse_serve", format: "postcard", request: volumes_fuse_serve },
-  { tag: 9, kind: "volumes_create_capacity", format: null, request: volumes_create_capacity },
-  { tag: 10, kind: "volumes_create", format: "postcard", request: volumes_create },
-  { tag: 11, kind: "volumes_edit_capacity", format: "postcard", request: volumes_edit_capacity },
-  { tag: 12, kind: "volumes_edit", format: "postcard", request: volumes_edit },
-  { tag: 13, kind: "volumes_delete", format: "postcard", request: volumes_delete },
   { tag: 14, kind: "images_list", format: null, request: images_list },
   { tag: 15, kind: "images_stat", format: "postcard", request: images_stat },
-  { tag: 16, kind: "images_build", format: "postcard", request: images_build },
   { tag: 17, kind: "images_push", format: "json", request: images_push },
   { tag: 18, kind: "images_merge", format: "postcard", request: images_merge },
   { tag: 19, kind: "images_publish", format: "postcard", request: images_publish },
@@ -221,9 +162,9 @@ export type ClientRequestEncodeErrorKind = "json" | "postcard";
 
 /**
  * A request that could not be written. Named for the encoding rather
- * than for the request, because twenty-one requests share two of them
- * and a kind per request would be twenty-one names that mean the same
- * failure — twenty-one, because the other six use neither.
+ * than for the request, because the requests share two of them
+ * and a kind per request would be many names that mean the same
+ * failure.
  */
 export class ClientRequestEncodeError extends Error {
   /** Which. */
@@ -254,18 +195,8 @@ export function cancels(payload: Uint8Array): Cancels {
       return containers_agents_run_cancels;
     case 1:
       return containers_tools_run_cancels;
-    case 2:
-      return containers_fuse_serve_cancels;
-    case 3:
-      return volumes_list_cancels;
-    case 5:
-      return volumes_read_cancels;
-    case 8:
-      return volumes_fuse_serve_cancels;
     case 14:
       return images_list_cancels;
-    case 16:
-      return images_build_cancels;
     case 17:
       return images_push_cancels;
     case 19:
@@ -274,10 +205,6 @@ export function cancels(payload: Uint8Array): Cancels {
       return images_read_cancels;
     case 31:
       return expose_run_cancels;
-    case 6:
-      return volumes_write_cancels;
-    case 7:
-      return volumes_filetree_cancels;
     default:
       return NONE;
   }

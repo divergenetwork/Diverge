@@ -35,8 +35,8 @@ const e = civilization.endpoints;
  *
  * The rules:
  *
- * 1. The eight lists — accounts, agents, agent templates, tools,
- *    events, volumes, providers, civilizations — are each kept
+ * 1. The seven lists — accounts, agents, agent templates, tools,
+ *    events, providers, civilizations — are each kept
  *    open and folded into a listing. A list that ends, fails or is
  *    refused is opened again `AGAIN` milliseconds later, until `stop`.
  * 2. A list opened again tells every item it holds once more, and
@@ -94,7 +94,6 @@ export function follow(route: Route, changed: (world: Snapshot) => void, event: 
   const agentTemplates = kept(e.agents.templates.list.server.response.key);
   const tools = kept(e.tools.list.server.response.key);
   const events = kept(e.events.key);
-  const volumes = kept(e.volumes.list.server.response.key);
   const providers = kept(e.providers.list.server.response.key);
   const civilizations = kept(e.civilizations.list.server.response.key);
   const all: [string, { listed: boolean; forbidden: boolean }][] = [
@@ -103,7 +102,6 @@ export function follow(route: Route, changed: (world: Snapshot) => void, event: 
     ["agent templates", agentTemplates],
     ["tools", tools],
     ["events", events],
-    ["volumes", volumes],
     ["providers", providers],
     ["civilizations", civilizations],
   ];
@@ -115,7 +113,6 @@ export function follow(route: Route, changed: (world: Snapshot) => void, event: 
     tools: [...tools.listing.items],
     agentTemplates: [...agentTemplates.listing.items],
     events: [...events.listing.items],
-    volumes: [...volumes.listing.items],
     providers: [...providers.listing.items],
     civilizations: [...civilizations.listing.items],
     forbidden: all.filter(([, list]) => list.forbidden).map(([name]) => name),
@@ -251,7 +248,6 @@ export function follow(route: Route, changed: (world: Snapshot) => void, event: 
     // Rule 6, once the list was whole: what it told before is the baseline, not a pulse.
     if (events.listed) waiting.push(change);
   });
-  keep({ name: "volumes", open: () => e.volumes.list.client.execute(handle, { ...relayed(route) }), key: e.volumes.list.server.response.key, change: e.volumes.list.server.response.change }, volumes);
   keep({ name: "providers", open: () => e.providers.list.client.execute(handle, { ...relayed(route) }), key: e.providers.list.server.response.key, change: e.providers.list.server.response.change }, providers);
   keep({ name: "civilizations", open: () => e.civilizations.list.client.execute(handle, { ...relayed(route) }), key: e.civilizations.list.server.response.key, change: e.civilizations.list.server.response.change }, civilizations);
 

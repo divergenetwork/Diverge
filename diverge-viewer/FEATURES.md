@@ -7,7 +7,7 @@ is named, so the two can be checked against each other.
 
 ## At a glance
 
-- A dark grid with every account, agent, tool, volume, provider and civilization on it as a
+- A dark grid with every account, agent, tool, provider and civilization on it as a
   node, and lines for how they are connected — all of it live: what is
   made appears, what changes is redrawn, what is deleted goes. It is in
   the theme it shares with the viewer (`diverge-theme/theme.css`): the same five
@@ -42,12 +42,11 @@ is named, so the two can be checked against each other.
 | Agent | ⬡ a hexagon inside a hexagon |
 | Tool, nobody's in particular | ◇ a diamond with a bar across |
 | Tool, one agent's own | □ a small square |
-| Volume | ⛁ a cylinder |
 | Provider | ▤ a server rack of three units |
 | civilization | ⊕ a globe: its ring, meridian, equator and two parallels |
 
-- **One colour.** Every node that is up — deployed, connected, or
-  mounted into something deployed — is in the accent, whatever its
+- **One colour.** Every node that is up — deployed or
+  connected — is in the accent, whatever its
   kind (`grid/palette.ts`); every node that is not is in the strong
   edge. The shape tells kinds apart. Gold is never a node's: it marks
   only where you are.
@@ -62,7 +61,7 @@ is named, so the two can be checked against each other.
   owner the event names.
 
 - **Who is shown.** Every account, agent, tool (listed by `tools
-  list`), volume,
+  list`),
   provider (the record the civilization keeps of a provider it works with,
   listed by `providers list`) and civilization (the record the civilization
   keeps of one account of ours on another civilization, listed by `civilizations
@@ -71,10 +70,10 @@ is named, so the two can be checked against each other.
   be opened.
 - **Live.** The board follows the civilization (`world/live.ts`): every list
   stays open.
-  - **Appears:** something made — an agent, a tool, an account, a
-    volume, a provider, a civilization — appears as a node without a reload, and so do its lines.
+  - **Appears:** something made — an agent, a tool, an account,
+    a provider, a civilization — appears as a node without a reload, and so do its lines.
   - **Changes:** something renamed is relabelled; a tool an agent
-    comes to have or has no longer, a volume mounted or unmounted, and
+    comes to have or has no longer, and
     a first message each gain or lose their line.
   - **Goes:** something deleted disappears with its lines; if its sheet
     was open, the sheet closes.
@@ -103,7 +102,6 @@ is named, so the two can be checked against each other.
   |---|---|
   | Agent, tool | its container is deployed |
   | Account | it is connected |
-  | Volume | an agent or tool it is mounted into is deployed |
   | Provider | the civilization holds a connection to it that it uses (`connected`; not one at a different version) |
   | civilization | the civilization has one connection or more open to it now (`connections` above 0) |
 
@@ -119,7 +117,7 @@ is named, so the two can be checked against each other.
 | Type | Looks like | Means |
 |---|---|---|
 | Call | solid line in the accent, chevron at the receiver | something sent to something else (an event ran that way) |
-| Attachment | dashed line in the theme's strong edge, no mark | a tool and every agent that has it (the agent's program declares it, the agent's record lists it, or both: one line), a volume to what mounts it, a provider and what it runs (every agent and tool deployed on it), and a provider and every volume it holds |
+| Attachment | dashed line in the theme's strong edge, no mark | a tool and every agent that has it (the agent's program declares it, the agent's record lists it, or both: one line), and a provider and what it runs (every agent and tool deployed on it) |
 | Creator | dotted line in the accent, open dot at the maker | who made it: the account, agent or tool that made an agent, tool, account, provider or civilization |
 
 - **Bowed.** Every line bows a little, more the longer it is, at most
@@ -256,7 +254,7 @@ on it, or the wheel over it, does not move the view.
 
 ### The list
 
-- **By kind:** accounts, agents, tools, civilizations, volumes, providers —
+- **By kind:** accounts, agents, tools, civilizations, providers —
   every kind, even one with none. Each kind's head shows how many it lists and folds its
   rows away; the groups stand a little apart.
 - **Rows:** every node shown, by name, hung under its kind's head, with
@@ -311,11 +309,10 @@ The keys are not printed.
 | `2` | agents |
 | `3` | tools |
 | `4` | civilizations |
-| `5` | volumes |
-| `6` | providers |
-| `7` | calls |
-| `8` | attachments |
-| `9` | creators |
+| `5` | providers |
+| `6` | calls |
+| `7` | attachments |
+| `8` | creators |
 
 ---
 
@@ -441,19 +438,16 @@ The keys are not printed.
 | Agent | yes | yes | yes | yes | — | each compartment that exists | — |
 | Tool | yes | yes | yes | yes | when its image declares one | each compartment that exists | — |
 | Account (and admin) | yes | — | — | — | — | — | — |
-| Volume | — | — | yes | — | — | — | — |
 | Provider | — | — | — | — | — | — | — |
 | civilization | — | — | — | — | — | — | yes |
 
 - The tab bar always shows, even for a node with one tab (an account's
-  logs, a volume's filesystem).
+  logs).
 - **A provider's tab** is **capacity**: it has no log, files or
   container of its own here. It shows what this civilization could still use
-  on that provider right now, a row each for volumes, images, container
-  memory, container disk and ephemeral FUSE disk. Container disk is
-  the room a container's own disk and an ephemeral volume it mounts
-  come out of. Ephemeral FUSE disk is the room an ephemeral volume
-  served over FUSE comes out of.
+  on that provider right now, a row each for images, container
+  memory and container disk. Container disk is the room a
+  container's own disk comes out of.
   - The amounts follow the provider: the civilization asks it every ten
     seconds, and at once after anything that changes them, and the tab
     changes as the answer does. Nothing is reloaded.
@@ -694,13 +688,6 @@ An agent's or a tool's sheet has it, after **logs** and before
   last tree.
 - **Gone:** a tool that is on record no more says "not found".
 
-### Volumes
-
-- **A snapshot:** a volume's files are read once, not watched. **↻**
-  in the header reads them again.
-- **In use:** a volume mounted by a running container can't be read
-  while it runs, and says "in use by a running container".
-
 ### Download
 
 1. Right-click a row and choose **Download** (or **Download folder** on
@@ -716,8 +703,7 @@ An agent's or a tool's sheet has it, after **logs** and before
   directory, or the root on empty space. The target directory and its
   open contents light up, and a banner says where they will land.
 - Files of the same name are replaced.
-- A volume's tree is read again once the upload lands. A container's
-  updates by itself.
+- The tree updates by itself.
 
 ### The transfers panel (`sheet/strip.ts`)
 
