@@ -50,13 +50,13 @@ which (`0` edited, `1` not_found, `2` active, `3` in_use, `4` forbidden,
 `5` error, `6` partly_edited) and only the last two carry anything after
 it.
 
-`not_found`, `active` and `in_use` are ANSWERS: the civilization looked, and
-no agent of the caller's is the one named, or one is and its container is
-running while the result differs in anything but FUSE mounts added, or
-the name requested is another's, and in each case nothing changed and
-nothing is retried. An `error` is the absence of an answer: the civilization
-could not make the change, and the agent is as it was. The request is
-applied whole or not at all, but for its changes to the agent's `tools`.
+`not_found`, `active` and `in_use` are ANSWERS: the civilization looked, and no
+agent of the caller's is the one named, or one is and its container is running
+while the result differs in anything but its tools, or the name requested is
+another's, and in each case nothing changed and nothing is retried. An `error`
+is the absence of an answer: the civilization could not make the change, and the
+agent is as it was. The request is applied whole or not at all, but for its
+changes to the agent's `tools`.
 
 # Each tool stands alone
 

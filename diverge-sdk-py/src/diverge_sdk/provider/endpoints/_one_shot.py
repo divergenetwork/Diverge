@@ -30,8 +30,8 @@ class ExecuteError(Exception):
     """A one-answer exchange that did not succeed: the machinery's
     kinds, a one-answer exchange's (`send`, `request`, `closed`,
     `frame`, `unanswered`, `misrouted`, `response`), or one of the
-    endpoint's own refusals (`mounted`, `held`, `unsupported`, a
-    `provider` carrying the provider's error, and the like), whose value
+    endpoint's own refusals (`in_use`, `unsupported`, a `provider`
+    carrying the provider's error, and the like), whose value
     is `refusal`."""
 
     kind: str

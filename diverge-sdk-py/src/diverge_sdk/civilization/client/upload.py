@@ -85,16 +85,15 @@ async def execute(
 
     The content travels on channels the CIVILIZATION opens (only a responder
     can finish a channel), one per file. Each ask names the file, as the
-    request named it, or nothing for a file upload; `source` is asked for
-    that file's content, which goes out as the channel's responses in
-    pieces of at most `CHUNK_SIZE`, and the channel finishes. A file
-    `source` has no content for, or content that raises partway, sends
-    the channel's own error and finishes it; the civilization gives up that
-    file and answers the scope with its error. The first frame on the
-    scope's response receiver is the answer, whichever the civilization chose,
-    and this returns it; a civilization that answers before asking for
-    anything (a volume it cannot find, forbidden) is read the same way,
-    and no content is sent.
+    request named it, or nothing for a file upload; `source` is asked for that
+    file's content, which goes out as the channel's responses in pieces of at
+    most `CHUNK_SIZE`, and the channel finishes. A file `source` has no
+    content for, or content that raises partway, sends the channel's own error
+    and finishes it; the civilization gives up that file and answers the scope
+    with its error. The first frame on the scope's response receiver is the
+    answer, whichever the civilization chose, and this returns it; a
+    civilization that answers before asking for anything (an agent it cannot
+    find, forbidden) is read the same way, and no content is sent.
 
     Content channels are answered in tasks of their own, so files stream
     at once; one still streaming when the answer arrives ends with the

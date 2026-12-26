@@ -109,8 +109,7 @@ Seven: everything an agent container asks of the world outside (its
 database connections, its tool calls outward to the caller's MCP
 servers, its civilization connection) which the server relays to the caller
 as the provider protocol's own channel requests. A tool container's
-begin has the first and the last, and no tool call outward. The fuse
-asks are not here; each rides the scope of the mount it belongs to."""
+begin has the first and the last, and no tool call outward."""
 
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 

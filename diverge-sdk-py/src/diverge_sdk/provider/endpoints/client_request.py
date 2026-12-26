@@ -24,21 +24,8 @@ __all__ = [
 ClientRequestKind = Literal[
     "containers_agents_run",
     "containers_tools_run",
-    "containers_fuse_serve",
-    "volumes_list",
-    "volumes_stat",
-    "volumes_read",
-    "volumes_write",
-    "volumes_filetree",
-    "volumes_fuse_serve",
-    "volumes_create_capacity",
-    "volumes_create",
-    "volumes_edit_capacity",
-    "volumes_edit",
-    "volumes_delete",
     "images_list",
     "images_stat",
-    "images_build",
     "images_push",
     "images_merge",
     "images_publish",
@@ -64,21 +51,21 @@ _Row = tuple[ClientRequestKind, str, _Format, bool]
 _TABLE: tuple[_Row | None, ...] = (
     ("containers_agents_run", "containers.agents.run", "json", True),
     ("containers_tools_run", "containers.tools.run", "json", True),
-    ("containers_fuse_serve", "containers.fuse_serve", "json", True),
-    ("volumes_list", "volumes.list", None, True),
-    ("volumes_stat", "volumes.stat", "postcard", False),
-    ("volumes_read", "volumes.read", "postcard", True),
-    ("volumes_write", "volumes.write", "postcard", True),
-    ("volumes_filetree", "volumes.filetree", "postcard", True),
-    ("volumes_fuse_serve", "volumes.fuse_serve", "postcard", True),
-    ("volumes_create_capacity", "volumes.create_capacity", None, False),
-    ("volumes_create", "volumes.create", "postcard", False),
-    ("volumes_edit_capacity", "volumes.edit_capacity", "postcard", False),
-    ("volumes_edit", "volumes.edit", "postcard", False),
-    ("volumes_delete", "volumes.delete", "postcard", False),
+    None,  # `2`: unused
+    None,  # `3`: unused
+    None,  # `4`: unused
+    None,  # `5`: unused
+    None,  # `6`: unused
+    None,  # `7`: unused
+    None,  # `8`: unused
+    None,  # `9`: unused
+    None,  # `10`: unused
+    None,  # `11`: unused
+    None,  # `12`: unused
+    None,  # `13`: unused
     ("images_list", "images.list", None, True),
     ("images_stat", "images.stat", "postcard", False),
-    ("images_build", "images.build", "postcard", True),
+    None,  # `16`: unused
     ("images_push", "images.push", "json", True),
     ("images_merge", "images.merge", "postcard", False),
     ("images_publish", "images.publish", "postcard", True),
@@ -106,8 +93,8 @@ builds no other's models. The rules:
    no row is ever moved.
 2. **An unused value is a row of `None`.** It holds the position, so
    every row after it keeps its tag, and a payload that leads with it
-   is no request: `25` through `29` are unused, see the table in
-   `provider.endpoints`.
+   is no request: `2` through `13`, `16` and `25` through `29` are
+   unused, see the table in `provider.endpoints`.
 3. **A request added takes the lowest `None` row**, before one past
    the last."""
 
@@ -144,8 +131,8 @@ class ClientRequest:
     `invalid` rather than a failure, so a server always has a request to
     answer and a malformed one is a scope like any other. A server
     finishes the scope over it with nothing in front, which every
-    executor reads as its own `unanswered`: twenty-seven endpoints have
-    twenty-seven error vocabularies, and an invalid request names none
+    executor reads as its own `unanswered`: fourteen endpoints have
+    fourteen error vocabularies, and an invalid request names none
     of them. It carries no reason: a server that wants one has the bytes
     and can ask the specific request to decode them."""
 

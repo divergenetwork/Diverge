@@ -23,8 +23,7 @@ class Agent(Model):
     Everything here the civilization holds for the agent's life, so a list
     costs no more than the agents it names. What an agent has SAID is
     its `logs`, read separately; what it was made from is its
-    template's, named by id, and the mounts it added are its create's
-    and its edits', and neither is repeated here."""
+    template's, named by id, and is not repeated here."""
 
     name: str | None = Field(default=None, exclude_if=is_none)
     """The name, as its create gave it, if it gave one; absent for an

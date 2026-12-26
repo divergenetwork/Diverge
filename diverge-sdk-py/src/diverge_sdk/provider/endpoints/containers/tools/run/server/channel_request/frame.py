@@ -7,12 +7,6 @@ from pydantic import TypeAdapter
 
 from diverge_sdk._model import Strict
 from diverge_sdk.shared.containers.civilization.request import civilization as civilization_request
-from diverge_sdk.shared.containers.fuse import target
-from diverge_sdk.shared.containers.fuse.read.request import request as fuse_read_request
-from diverge_sdk.shared.containers.fuse.rename.request import request as fuse_rename_request
-from diverge_sdk.shared.containers.fuse.setattr.request import request as fuse_setattr_request
-from diverge_sdk.shared.containers.fuse.truncate.request import request as fuse_truncate_request
-from diverge_sdk.shared.containers.fuse.write.request import request as fuse_write_request
 from diverge_sdk.shared.containers.oci.blob.request import request as oci_blob_request
 from diverge_sdk.shared.containers.oci.has.request import request as oci_has_request
 from diverge_sdk.shared.containers.oci.manifest.request import request as oci_manifest_request
@@ -32,15 +26,6 @@ __all__ = [
     "Write",
     "Postgres",
     "Civilization",
-    "FuseRead",
-    "FuseWrite",
-    "FuseList",
-    "FuseRemove",
-    "FuseRename",
-    "FuseMkdir",
-    "FuseStat",
-    "FuseTruncate",
-    "FuseSetattr",
     "Registration",
     "OciProve",
     "encode",
@@ -111,73 +96,6 @@ class Civilization(Strict):
     civilization: civilization_request.Civilization
 
 
-class FuseRead(Strict):
-    """Read a piece of a file the caller mounted live, by the mount's id,
-    the file's path in it, an offset and a length. Tag `6`.
-
-    The container's proxy asking on behalf of a FUSE mount: every
-    `read(2)` of the file. See `shared.containers.fuse`."""
-
-    fuse_read: fuse_read_request.Request
-
-
-class FuseWrite(Strict):
-    """Write a piece of a file the caller mounted live, in place at an
-    offset. Tag `7`. Every `write(2)` of the file."""
-
-    fuse_write: fuse_write_request.Request
-
-
-class FuseList(Strict):
-    """List a directory of a tree the caller mounted live. Tag `8`. Every
-    listing in a directory mount: names and kinds."""
-
-    fuse_list: target.Target
-
-
-class FuseRemove(Strict):
-    """Remove a file or an empty directory of such a tree. Tag `9`."""
-
-    fuse_remove: target.Target
-
-
-class FuseRename(Strict):
-    """Rename an entry within such a tree. Tag `10`."""
-
-    fuse_rename: fuse_rename_request.Request
-
-
-class FuseMkdir(Strict):
-    """Make a directory in such a tree. Tag `11`."""
-
-    fuse_mkdir: target.Target
-
-
-class FuseStat(Strict):
-    """What an entry the caller mounted live is: kind, size, mode, owner,
-    group and times. Tag `12`.
-
-    Every attribute of a file mount, and every lookup and attribute of an
-    entry in a directory mount: a `stat` costs fifty-seven bytes back,
-    not the file."""
-
-    fuse_stat: target.Target
-
-
-class FuseTruncate(Strict):
-    """Set a file the caller mounted live to a length. Tag `13`. Every
-    `truncate(2)`, `ftruncate(2)` and `O_TRUNC` open."""
-
-    fuse_truncate: fuse_truncate_request.Request
-
-
-class FuseSetattr(Strict):
-    """Set some attributes of an entry the caller mounted live. Tag `14`.
-    Every `chmod(2)`, `chown(2)` and `utimensat(2)`."""
-
-    fuse_setattr: fuse_setattr_request.Request
-
-
 class Registration(Strict):
     """Register the container: hold it to the permissions it declared.
     Tag `15`.
@@ -212,15 +130,6 @@ Frame = (
     | Write
     | Postgres
     | Civilization
-    | FuseRead
-    | FuseWrite
-    | FuseList
-    | FuseRemove
-    | FuseRename
-    | FuseMkdir
-    | FuseStat
-    | FuseTruncate
-    | FuseSetattr
     | Registration
     | OciProve
 )
@@ -237,26 +146,26 @@ variant's own bytes.
 | `3` | `Write` |
 | `4` | `Postgres` |
 | `5` | `Civilization` |
-| `6` | `FuseRead` |
-| `7` | `FuseWrite` |
-| `8` | `FuseList` |
-| `9` | `FuseRemove` |
-| `10` | `FuseRename` |
-| `11` | `FuseMkdir` |
-| `12` | `FuseStat` |
-| `13` | `FuseTruncate` |
-| `14` | `FuseSetattr` |
+| `6` | unused |
+| `7` | unused |
+| `8` | unused |
+| `9` | unused |
+| `10` | unused |
+| `11` | unused |
+| `12` | unused |
+| `13` | unused |
+| `14` | unused |
 | `15` | `Registration` |
 | `16` | `OciProve` |
 
-Seventeen. Six are the provider's own asks (whether the caller holds an
-image, its manifest and blobs, a write's content, the container's
-registration, and the proof that the caller holds the image, the last
-two numbered after the rest because they came last) and the rest are
-the CONTAINER's, relayed: its database connections, its civilization
-connection, and the files the caller mounted live. No tool call
-outward: a tool container makes none, and only an agent container asks
-the caller's MCP servers; and no dependencies in the registration,
+Eight. Six are the provider's own asks (whether the caller holds an image, its
+manifest and blobs, a write's content, the container's registration, and the
+proof that the caller holds the image, the last two numbered after the rest
+because they came last) and the rest are the CONTAINER's, relayed: its database
+connections and its civilization connection. The unused tags once carried what a
+mount asked of the caller, and are never given to another request. No tool call
+outward: a tool container makes none, and only an agent container asks the
+caller's MCP servers; and no dependencies in the registration,
 which a tool container never declares."""
 
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
@@ -267,15 +176,6 @@ _OCI_HAS = 2
 _WRITE = 3
 _POSTGRES = 4
 _CIVILIZATION = 5
-_FUSE_READ = 6
-_FUSE_WRITE = 7
-_FUSE_LIST = 8
-_FUSE_REMOVE = 9
-_FUSE_RENAME = 10
-_FUSE_MKDIR = 11
-_FUSE_STAT = 12
-_FUSE_TRUNCATE = 13
-_FUSE_SETATTR = 14
 _REGISTRATION = 15
 _OCI_PROVE = 16
 
@@ -284,9 +184,7 @@ def encode(frame: Frame) -> bytes:
     """One byte of tag, then the ask's own bytes: JSON for the OCI asks
     and the registration, four big-endian bytes for a write's or a
     civilization connection's id, the same four then the scope's one byte
-    for a database connection, the FUSE vocabulary's own bytes for the FUSE asks.
-    A FUSE id or path too long for its prefix raises the FUSE
-    vocabulary's error."""
+    for a database connection."""
     if isinstance(frame, OciManifest):
         return tagged(_OCI_MANIFEST, oci_manifest_request.encode(frame.oci_manifest))
     if isinstance(frame, OciBlob):
@@ -299,24 +197,6 @@ def encode(frame: Frame) -> bytes:
         return tagged(_POSTGRES, connect_request.encode_connect(frame.postgres))
     if isinstance(frame, Civilization):
         return tagged(_CIVILIZATION, civilization_request.encode(frame.civilization))
-    if isinstance(frame, FuseRead):
-        return tagged(_FUSE_READ, fuse_read_request.encode(frame.fuse_read))
-    if isinstance(frame, FuseWrite):
-        return tagged(_FUSE_WRITE, fuse_write_request.encode(frame.fuse_write))
-    if isinstance(frame, FuseList):
-        return tagged(_FUSE_LIST, target.encode_target(frame.fuse_list))
-    if isinstance(frame, FuseRemove):
-        return tagged(_FUSE_REMOVE, target.encode_target(frame.fuse_remove))
-    if isinstance(frame, FuseRename):
-        return tagged(_FUSE_RENAME, fuse_rename_request.encode(frame.fuse_rename))
-    if isinstance(frame, FuseMkdir):
-        return tagged(_FUSE_MKDIR, target.encode_target(frame.fuse_mkdir))
-    if isinstance(frame, FuseStat):
-        return tagged(_FUSE_STAT, target.encode_target(frame.fuse_stat))
-    if isinstance(frame, FuseTruncate):
-        return tagged(_FUSE_TRUNCATE, fuse_truncate_request.encode(frame.fuse_truncate))
-    if isinstance(frame, FuseSetattr):
-        return tagged(_FUSE_SETATTR, fuse_setattr_request.encode(frame.fuse_setattr))
     if isinstance(frame, Registration):
         return tagged(_REGISTRATION, registration_request.encode(frame.registration))
     return tagged(_OCI_PROVE, oci_prove_request.encode(frame.oci_prove))
@@ -347,24 +227,6 @@ def _decode(tag: int, rest: bytes) -> Frame:
         return Postgres(postgres=connect_request.decode_connect(rest))
     if tag == _CIVILIZATION:
         return Civilization(civilization=civilization_request.decode(rest))
-    if tag == _FUSE_READ:
-        return FuseRead(fuse_read=fuse_read_request.decode(rest))
-    if tag == _FUSE_WRITE:
-        return FuseWrite(fuse_write=fuse_write_request.decode(rest))
-    if tag == _FUSE_LIST:
-        return FuseList(fuse_list=target.decode_target(rest))
-    if tag == _FUSE_REMOVE:
-        return FuseRemove(fuse_remove=target.decode_target(rest))
-    if tag == _FUSE_RENAME:
-        return FuseRename(fuse_rename=fuse_rename_request.decode(rest))
-    if tag == _FUSE_MKDIR:
-        return FuseMkdir(fuse_mkdir=target.decode_target(rest))
-    if tag == _FUSE_STAT:
-        return FuseStat(fuse_stat=target.decode_target(rest))
-    if tag == _FUSE_TRUNCATE:
-        return FuseTruncate(fuse_truncate=fuse_truncate_request.decode(rest))
-    if tag == _FUSE_SETATTR:
-        return FuseSetattr(fuse_setattr=fuse_setattr_request.decode(rest))
     if tag == _REGISTRATION:
         return Registration(registration=registration_request.decode(rest))
     if tag == _OCI_PROVE:

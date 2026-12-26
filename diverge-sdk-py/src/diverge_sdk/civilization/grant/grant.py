@@ -19,7 +19,6 @@ from . import (
     roles,
     tools,
     tools_templates,
-    volumes,
 )
 
 __all__ = [
@@ -33,7 +32,6 @@ __all__ = [
     "Civilizations",
     "Accounts",
     "Roles",
-    "Volumes",
     "Postgres",
     "PostgresCompartments",
     "Events",
@@ -49,7 +47,6 @@ _providers = providers.Permission
 _civilizations = civilizations.Permission
 _accounts = accounts.Permission
 _roles = roles.Permission
-_volumes = volumes.Permission
 _postgres = _postgres_kind.Permission
 _postgres_compartments = postgres_compartments.Permission
 _events = _events_kind.Permission
@@ -106,12 +103,6 @@ class Roles(Strict):
     roles: _roles
 
 
-class Volumes(Strict):
-    """Over volumes: see `volumes.Permission`."""
-
-    volumes: _volumes
-
-
 class Postgres(Strict):
     """Over the database: see `postgres.Permission`."""
 
@@ -152,7 +143,6 @@ Grant = (
     | Civilizations
     | Accounts
     | Roles
-    | Volumes
     | Postgres
     | PostgresCompartments
     | Events

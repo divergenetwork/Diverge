@@ -20,7 +20,6 @@ from . import (
     roles,
     tools,
     tools_templates,
-    volumes,
 )
 
 __all__ = [
@@ -34,7 +33,6 @@ __all__ = [
     "Civilizations",
     "Accounts",
     "Roles",
-    "Volumes",
     "Postgres",
     "PostgresCompartments",
     "Events",
@@ -50,7 +48,6 @@ _providers = providers.Permission
 _civilizations = civilizations.Permission
 _accounts = accounts.Permission
 _roles = roles.Permission
-_volumes = volumes.Permission
 _postgres = postgres.Permission
 _postgres_compartments = postgres_compartments.Permission
 _events = events.Permission
@@ -107,12 +104,6 @@ class Roles(Strict):
     roles: _roles
 
 
-class Volumes(Strict):
-    """Over volumes: see `volumes.Permission`."""
-
-    volumes: _volumes
-
-
 class Postgres(Strict):
     """Over the database: see `postgres.Permission`."""
 
@@ -153,7 +144,6 @@ Grant = (
     | Civilizations
     | Accounts
     | Roles
-    | Volumes
     | Postgres
     | PostgresCompartments
     | Events
@@ -161,14 +151,14 @@ Grant = (
     | Identities
 )
 """One grant: a permission over one kind of thing the civilization holds,
-reaching all, the records it lists, or by tags (or, over agents and the
-tool kinds, by the words their `Within` adds). Externally tagged by the
-kind's name: one object with one member, `{"agents":...}`,
-`{"volumes":...}`, whose value is that kind's `Permission`. Snake case
-on the wire: `"agents"`, `"agents_templates"`, `"tools"`,
-`"tools_templates"`, `"providers"`, `"civilizations"`, `"accounts"`,
-`"roles"`, `"volumes"`, `"postgres"`, `"postgres_compartments"`,
-`"events"`, `"images"`, `"identities"`: the kinds of the civilization's
+reaching all, the records it lists, or by tags (or, over agents and the tool
+kinds, by the words their `Within` adds). Externally tagged by the kind's name:
+one object with one member, `{"agents":...}`, `{"tools":...}`, whose value is
+that kind's `Permission`. Snake case on the wire: `"agents"`,
+`"agents_templates"`, `"tools"`, `"tools_templates"`, `"providers"`,
+`"civilizations"`, `"accounts"`, `"roles"`, `"postgres"`,
+`"postgres_compartments"`, `"events"`, `"images"`, `"identities"`: the kinds of
+the civilization's
 `Grant`, which is made of these."""
 
 GRANT: TypeAdapter[Grant] = TypeAdapter(Grant)

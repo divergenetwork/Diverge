@@ -7,9 +7,6 @@ from typing import Annotated
 from pydantic import AfterValidator, Field
 
 from diverge_sdk._model import Strict, by_key
-from diverge_sdk.civilization.endpoints.agents.create.client.request.fuse_mount import FuseMount
-from diverge_sdk.civilization.endpoints.agents.create.client.request.volume_mount import VolumeMount
-from diverge_sdk.shared.identity import Identity
 
 from .listing import Listing
 
@@ -22,11 +19,9 @@ class Editable(Strict):
     member present, a member the patch takes away read as absent or empty,
     and no member this type does not have.
 
-    The agent's own, and nothing of its template: every member here is what
-    the agent's create named beside its template, as `civilization.create.Inner`
-    states it. The template's provider and the template's mounts are not
-    in this document, and no patch reaches them: an edit adds to what the
-    template says, and takes away only what the agent added.
+    The agent's own, and nothing of its template: nothing the template
+    says is in this document, and no patch reaches it: the image, the
+    limits and the arguments are the agent's for its life.
 
     # The tools
 
@@ -49,26 +44,6 @@ class Editable(Strict):
     """The name, unique among the caller's agents; another's is the edit's
     `in_use`. `None`, the agent has no name, and is reached once and for
     all only."""
-    provider: Identity | None = None
-    """The agent's own provider, where its template names none. `None`, it
-    has none, and the civilization chooses a provider at each start. A result
-    that names one, the template naming one, is the edit's error. A result
-    whose provider differs, the agent's container running, is answered
-    `active`."""
-    volume_mounts: list[VolumeMount] = Field(default_factory=list[VolumeMount])
-    """Volumes of the provider in effect (the template's, or this
-    document's) as the agent is to mount them after its template's own: see
-    `VolumeMount`. Ordered, and applied in order; no mount's path, in any
-    list, is a prefix of another's. With no provider in effect, an entry
-    is the edit's error; so is one naming a volume the provider in effect
-    does not list."""
-    fuse_file_mounts: list[FuseMount] = Field(default_factory=list[FuseMount])
-    """Files of providers' volumes served live across the civilization, mounted
-    one each over FUSE after the template's own: see `FuseMount`."""
-    fuse_directory_mounts: list[FuseMount] = Field(default_factory=list[FuseMount])
-    """Directories of providers' volumes served live across the civilization,
-    mounted one each over FUSE after the template's own: see
-    `FuseMount`."""
     tools: Annotated[dict[str, Listing], AfterValidator(by_key)] = Field(default_factory=dict[str, Listing])
     """The tools the agent's record lists, each keyed by the id of the
     tool template it is made from, its value `{}`. See `Listing`. One

@@ -16,19 +16,15 @@ __all__ = ["Frame", "TAG", "encode", "decode"]
 class Frame(Inner):
     """Ask the civilization to create an agent under a name, from a template.
 
-    What every agent made from the template shares (the image, the
-    limits, the arguments, and a provider and mounts where the template
-    names them) is the `template`, named by its id; what is this agent's
-    own is here: a provider where the template names none, mounts beside
-    the template's, and the name the agent is held under from then on.
-    The `Inner` is flattened in, so its members are this object's own. No
-    account: an agent container holds none. The tools its program
-    declares are deployed by the civilization when its container starts, and
-    the tools its record lists are given it by an `edit`: nothing of
-    either is named here. What a
-    caller may not choose (the container's name, its ports, its
-    entrypoint, its environment) is not here at all rather than here and
-    ignored: the mounts are the caller's only provisioning channel.
+    What every agent made from the template shares (the image, the limits, and
+    the arguments) is the `template`, named by its id; what is this agent's own
+    is here: the name the agent is held under from then on. The `Inner` is
+    flattened in, so its members are this object's own. No account: an agent
+    container holds none. The tools its program declares are deployed by the
+    civilization when its container starts, and the tools its record lists are
+    given it by an `edit`: nothing of either is named here. What a caller may
+    not choose (the container's name, its ports, its entrypoint, its
+    environment) is not here at all rather than here and ignored.
 
     The name is optional: a string of the caller's choosing, unique among
     the caller's agents. The civilization refuses a request whose name is an

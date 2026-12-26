@@ -3,15 +3,14 @@ template and owner.
 
 # A tool, and what makes one
 
-A tool template (`templates`) says what a tool is made from: an image
-whose document's `type` is `tool`, its arguments, what is added to the
-image's own limits, and its mounts. It is held by its id, the hash of
-its canonical bytes. A TOOL is that template under one OWNER, which the
-image's `scope` decides: a template of an image whose scope is
-`instance` is one tool per agent, owned by that agent; one whose scope
-is `template` is one tool, owned by nobody. A tool has no name and no
-index: its template and its owner, a `civilization.reference.Tool`, are all it
-is named by.
+A tool template (`templates`) says what a tool is made from: an image whose
+document's `type` is `tool`, its arguments, what is added to the image's own
+limits, and what it exposes. It is held by its id, the hash of its canonical
+bytes. A TOOL is that template under one OWNER, which the image's `scope`
+decides: a template of an image whose scope is `instance` is one tool per agent,
+owned by that agent; one whose scope is `template` is one tool, owned by nobody.
+A tool has no name and no index: its template and its owner, a
+`civilization.reference.Tool`, are all it is named by.
 
 No request makes a tool, changes one or deletes one. The rules:
 
@@ -59,15 +58,14 @@ it and the one run from it, if its container is up; `tag` and `untag`
 change one tool's tags, which are the tool's and not in the template's
 hash.
 
-Six reach a running tool's container: `filetree` watches it whole;
-`download` sends the client a file or a directory out of it, `upload`
-puts files into it, and `transfer` copies out of it into an agent, a
-tool or a volume, the bytes never reaching the client; `exec` runs one
-command in it and `terminal` opens a shell. Each deploys a tool that is
-not running, and holds it up while it runs. `frontend` sends one HTTP
-request to the pages its program serves, and `api` one to the API it
-serves. `logs` reads what the civilization kept of every call and read it
-routed into one, running or not.
+Six reach a running tool's container: `filetree` watches it whole; `download`
+sends the client a file or a directory out of it, `upload` puts files into it,
+and `transfer` copies out of it into an agent or a tool, the bytes never
+reaching the client; `exec` runs one command in it and `terminal` opens a shell.
+Each deploys a tool that is not running, and holds it up while it runs.
+`frontend` sends one HTTP request to the pages its program serves, and `api` one
+to the API it serves. `logs` reads what the civilization kept of every call and
+read it routed into one, running or not.
 
 `memory_usage` and `disk_usage` ask how much memory, and how much of its
 own disk, one's container is using now: see `civilization.usage`."""

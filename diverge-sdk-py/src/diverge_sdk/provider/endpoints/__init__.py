@@ -6,9 +6,8 @@ channel `0`.
 
 | endpoint | scopes |
 |----------|--------|
-| `containers` | run an agent or a tool server in a container; serve a subtree of a container live |
-| `images` | list the images in the caller's Store, and keep the listing; examine one; build one; push one without building it; make one of the platforms of several; send one to a registry; destroy one; ask whether one image can be supplied, and read it |
-| `volumes` | list what a provider offers, and keep the listing; examine one; read, write or walk one; serve one's files live; ask how large one may be made; make one; ask how far one may grow; resize it; destroy it |
+| `containers` | run an agent or a tool server in a container |
+| `images` | list the images in the caller's Store, and keep the listing; examine one; push one; make one of the platforms of several; send one to a registry; destroy one; ask whether one image can be supplied, and read it |
 | `info` | ask what a provider is: its version, and what it does |
 | `capacity` | ask how much the caller may still use |
 | `generation` | state which of the caller's connections are its own now, and have the provider end those of a generation before |
@@ -24,21 +23,21 @@ request from another.
 |-----|---------|
 | `0` | `containers.agents.run` |
 | `1` | `containers.tools.run` |
-| `2` | `containers.fuse_serve` |
-| `3` | `volumes.list` |
-| `4` | `volumes.stat` |
-| `5` | `volumes.read` |
-| `6` | `volumes.write` |
-| `7` | `volumes.filetree` |
-| `8` | `volumes.fuse_serve` |
-| `9` | `volumes.create_capacity` |
-| `10` | `volumes.create` |
-| `11` | `volumes.edit_capacity` |
-| `12` | `volumes.edit` |
-| `13` | `volumes.delete` |
+| `2` | unused |
+| `3` | unused |
+| `4` | unused |
+| `5` | unused |
+| `6` | unused |
+| `7` | unused |
+| `8` | unused |
+| `9` | unused |
+| `10` | unused |
+| `11` | unused |
+| `12` | unused |
+| `13` | unused |
 | `14` | `images.list` |
 | `15` | `images.stat` |
-| `16` | `images.build` |
+| `16` | unused |
 | `17` | `images.push` |
 | `18` | `images.merge` |
 | `19` | `images.publish` |
@@ -55,10 +54,10 @@ request from another.
 | `30` | `expose.url` |
 | `31` | `expose.run` |
 
-Twenty-seven, grouped by endpoint and ordered within it: the three
-container scopes, the eleven of `volumes`, the eight of `images`, then
-`info`, `capacity` and `generation`, and last the two of `expose`. The
-five values before them, `25` through `29`, stand unused: a provider
+Fourteen, grouped by endpoint and ordered within it: the two container
+scopes, the seven of `images`, then `info`, `capacity` and `generation`,
+and last the two of `expose`. `2` through `13` and `16` stand unused, and
+so do the five values before the last two, `25` through `29`: a provider
 carries nothing between civilizations, and a civilization dials another itself.
 `generation` took the lowest unused value, `24`, by rule 3 below.
 
@@ -81,11 +80,11 @@ of them.
 
 # One open at a time
 
-Two scopes are held at most one of each per connection: the
-whole-connection views `volumes.list` and `images.list`. The rules:
+One scope is held at most once per connection: the whole-connection view
+`images.list`. The rules:
 
-1. **One at a time.** On one connection, at most one scope of each of
-   the two is open at a time.
+1. **One at a time.** On one connection, at most one scope of it is open at a
+   time.
 2. **Refused, not queued.** A request opening a second while the first
    is open is answered with exactly one response, the endpoint's
    `already_open`, and the finish follows it. Nothing else is done for
@@ -93,13 +92,13 @@ whole-connection views `volumes.list` and `images.list`. The rules:
 3. **Open until its finish.** A scope counts as open from the server
    reading its request until the server sends its finish.
 4. **Free before the finish.** The server lets the scope go before it
-   sends the finish, so a client that reads the finish and opens
-   another at once is never refused.
-5. **Per endpoint, per connection.** The two are independent of one
-   another, and of every other connection.
+   sends the finish, so a client that reads the finish and opens another at once
+   is never refused.
+5. **Per connection.** It is independent of every other
+   connection.
 
-An `expose.run` is neither of the two: one connection holds any number
-of them open at once, each exposing a path of its own.
+An `expose.run` is no such scope: one connection holds any number of
+them open at once, each exposing a path of its own.
 """
 
 from typing import TYPE_CHECKING
@@ -116,10 +115,9 @@ if TYPE_CHECKING:
         generation as generation,
         images as images,
         info as info,
-        volumes as volumes,
     )
 
 if not TYPE_CHECKING:
     __getattr__, __dir__ = submodules(
-        __name__, ("capacity", "containers", "expose", "generation", "images", "info", "volumes")
+        __name__, ("capacity", "containers", "expose", "generation", "images", "info")
     )

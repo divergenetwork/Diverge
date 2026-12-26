@@ -17,9 +17,8 @@ class Frame(Template):
     """Ask the civilization to make an agent template.
 
     The template and nothing else, flat: its members are the request's.
-    There is no name to choose, since the template's id is its hash, and
-    no mounts of the agent's own, since those are an agent's create's.
-    The civilization answers the id whether the template is new or was made
+    There is no name to choose, since the template's id is its hash. The
+    civilization answers the id whether the template is new or was made
     before, so a caller that creates the same template twice holds
     one."""
 

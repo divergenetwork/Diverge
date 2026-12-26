@@ -18,7 +18,6 @@ __all__ = [
     "TRANSFERRED",
     "NOT_FOUND",
     "NO_DESTINATION",
-    "HELD",
     "FORBIDDEN",
     "ERROR",
     "encode",
@@ -33,22 +32,19 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Literal["transferred", "not_found", "no_destination", "held", "forbidden"] | ErrorVariant
+Frame = Literal["transferred", "not_found", "no_destination", "forbidden"] | ErrorVariant
 """A transfer's answer: it landed (`transferred`), no tool is the one named or
-nothing is at the path (`not_found`), the destination names an agent, a
-tool, a tool or a volume that is none (`no_destination`), a
-volume at either end is held (`held`: a running container has it, or
-another download, upload or transfer is on it), forbidden, or a failure.
+nothing is at the path (`not_found`), the destination names an agent or a tool that is none
+(`no_destination`), forbidden, or a failure.
 
 One question and one reply, sent once everything has landed, so there is
 exactly one of these per scope, before the finish that ends it. A
 payload leads with one byte saying which (`0` transferred, `1`
-not_found, `2` no_destination, `3` held, `4` forbidden, `5` error) and
-the rest is that variant's own JSON: nothing for the first five; the
+not_found, `2` no_destination, `4` forbidden, `5` error) and
+the rest is that variant's own JSON: nothing for the first four; the
 error for the last.
 
-`not_found`, `no_destination` and `held` are ANSWERS: in each case
-nothing landed and nothing is retried. An `error` is the absence of an
+`not_found` and `no_destination` are ANSWERS: in each case nothing landed and nothing is retried. An `error` is the absence of an
 answer: the civilization could not copy, or could not finish copying; a file
 is at the destination whole or as it was, never the half between, and
 files that landed before the failure stay.
@@ -65,7 +61,6 @@ FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 TRANSFERRED = 0
 NOT_FOUND = 1
 NO_DESTINATION = 2
-HELD = 3
 FORBIDDEN = 4
 ERROR = 5
 
@@ -73,7 +68,6 @@ _BARE: dict[str, int] = {
     "transferred": TRANSFERRED,
     "not_found": NOT_FOUND,
     "no_destination": NO_DESTINATION,
-    "held": HELD,
     "forbidden": FORBIDDEN,
 }
 
@@ -95,8 +89,6 @@ def decode(data: bytes) -> Frame:
         return "not_found"
     if tag == NO_DESTINATION:
         return "no_destination"
-    if tag == HELD:
-        return "held"
     if tag == FORBIDDEN:
         return "forbidden"
     if tag == ERROR:

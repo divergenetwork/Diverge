@@ -14,7 +14,6 @@ Reason = Literal[
     "civilization_died",
     "exited",
     "failed",
-    "mount_lost",
 ]
 """Why a run ended without anyone asking it to, as its `Undeployed`
 says. Exactly one per unexpected end; an expected end carries none.
@@ -33,6 +32,4 @@ Snake case on the wire.
   kept at its next start, and stamped then.
 - `exited`: the container exited on its own.
 - `failed`: the run's stream failed; the `error` item kept before this
-  one says how.
-- `mount_lost`: a FUSE mount of the run's lost its serve, so the run was
-  ended."""
+  one says how."""

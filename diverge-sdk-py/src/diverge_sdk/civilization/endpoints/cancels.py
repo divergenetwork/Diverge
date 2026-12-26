@@ -19,9 +19,6 @@ _CANCELS: dict[int, str] = {
     54: "diverge_sdk.civilization.endpoints.roles.list",
     59: "diverge_sdk.civilization.endpoints.agents.download",
     60: "diverge_sdk.civilization.endpoints.agents.upload",
-    67: "diverge_sdk.civilization.endpoints.volumes.list",
-    73: "diverge_sdk.civilization.endpoints.volumes.download",
-    74: "diverge_sdk.civilization.endpoints.volumes.upload",
     76: "diverge_sdk.civilization.endpoints.agents.filetree",
     80: "diverge_sdk.civilization.endpoints.postgres.list",
     84: "diverge_sdk.civilization.endpoints.civilizations.list",
@@ -38,8 +35,6 @@ _CANCELS: dict[int, str] = {
     122: "diverge_sdk.civilization.endpoints.tools.frontend",
     124: "diverge_sdk.civilization.endpoints.agents.connect",
     145: "diverge_sdk.civilization.endpoints.images.read",
-    157: "diverge_sdk.civilization.endpoints.images.build",
-    158: "diverge_sdk.civilization.endpoints.volumes.fuse_serve",
     159: "diverge_sdk.civilization.endpoints.images.list",
     160: "diverge_sdk.civilization.endpoints.images.push",
     164: "diverge_sdk.civilization.endpoints.images.publish",
@@ -50,8 +45,6 @@ _CANCELS: dict[int, str] = {
     176: "diverge_sdk.civilization.endpoints.postgres.compartments.connect",
     174: "diverge_sdk.civilization.endpoints.tools.api",
     61: "diverge_sdk.civilization.endpoints.agents.transfer",
-    75: "diverge_sdk.civilization.endpoints.volumes.transfer",
-    78: "diverge_sdk.civilization.endpoints.volumes.filetree",
     97: "diverge_sdk.civilization.endpoints.tools.transfer",
 }
 """Each request that has a `client.channel_request`, by tag: the module

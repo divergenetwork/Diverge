@@ -6,16 +6,15 @@ comes back on channel `0`.
 
 | endpoint | scopes |
 |----------|--------|
-| `agents` | create an agent under a name; get one; delete one; send one a message; list them, narrowed; change one's name, its mounts and the tools its record lists; tag one and untag one; make, get, list, delete, tag and untag the templates agents are made from; download files out of one, upload files into one, transfer files out of one; watch one's container whole |
+| `agents` | create an agent under a name; get one; delete one; send one a message; list them, narrowed; change one's name and the tools its record lists; tag one and untag one; make, get, list, delete, tag and untag the templates agents are made from; download files out of one, upload files into one, transfer files out of one; watch one's container whole |
 | `tools` | make, get, list, delete, tag and untag the templates tools are made from; list the tools agents declare and list, one per template and owner, narrowed, each with the agents that have it and its run; get one; tag one and untag one; watch a running one's container whole; download files out of one, upload files into one, transfer files out of one; run a command in one, open a terminal in one, reach its frontend and its API; read what one's container uses |
 | `providers` | add a provider's record, get one, list them, edit one, delete a disabled one, enable one, disable one, tag one and untag one |
 | `civilizations` | record a remote civilization, get one, list them, edit one, delete one, tag one and untag one |
 | `accounts` | create an account - a name, a credential, or both - with its roles; get one; list them, narrowed; delete one; change one; tag one and untag one |
 | `roles` | create a role, a named list of grants; get one; list them, narrowed; delete one; change one; tag one and untag one |
-| `volumes` | create a volume on a provider; get one; list them across providers, narrowed; delete one; change its size or mode; walk one for its use and its hash; download files out of one, upload files into one, transfer files out of one; see one's tree |
 | `postgres` | see which database containers are served, the civilization's own or a remote one, as the civilization is configured; list the container connections open through it; list the compartments those connections reach, get one, tag one and untag one, make one early, open a Postgres connection into one, and delete one |
 | `events` | list the events - who sent what to whom through the civilization, a message, an MCP call or an MCP read, and how often - narrowed, the latest so many, and keep the list |
-| `images` | ask whether an image can be supplied, and read it: its manifests, its blobs, its proof and its DIVERGE.md; build one on a provider, push one there, list the civilization's Stores and get one image of them |
+| `images` | ask whether an image can be supplied, and read it: its manifests, its blobs, its proof and its DIVERGE.md; push one to a provider, list the civilization's Stores and get one image of them |
 | `info` | say what the civilization is: its version |
 | `logs` | read an agent's or a tool's log, narrowed, and watch it |
 
@@ -93,20 +92,20 @@ telling one request from another.
 | `62` | unused |
 | `63` | unused |
 | `64` | unused |
-| `65` | `volumes.create` |
-| `66` | `volumes.get` |
-| `67` | `volumes.list` |
-| `68` | `volumes.delete` |
-| `69` | `volumes.edit` |
-| `70` | `volumes.tag` |
-| `71` | `volumes.untag` |
-| `72` | `volumes.stat` |
-| `73` | `volumes.download` |
-| `74` | `volumes.upload` |
-| `75` | `volumes.transfer` |
+| `65` | unused |
+| `66` | unused |
+| `67` | unused |
+| `68` | unused |
+| `69` | unused |
+| `70` | unused |
+| `71` | unused |
+| `72` | unused |
+| `73` | unused |
+| `74` | unused |
+| `75` | unused |
 | `76` | `agents.filetree` |
 | `77` | unused |
-| `78` | `volumes.filetree` |
+| `78` | unused |
 | `79` | `postgres.get` |
 | `80` | `postgres.list` |
 | `81` | unused |
@@ -184,8 +183,8 @@ telling one request from another.
 | `154` | unused |
 | `155` | unused |
 | `156` | unused |
-| `157` | `images.build` |
-| `158` | `volumes.fuse_serve` |
+| `157` | unused |
+| `158` | unused |
 | `159` | `images.list` |
 | `160` | `images.push` |
 | `161` | `identities.get` |
@@ -223,31 +222,28 @@ telling one request from another.
 | `193` | unused |
 | `194` | unused |
 
-One hundred and ninety-four, so far, the value `110` standing empty
-where an image's document was once its own request, `91` where a
-tool template's tools were once deleted by a request of their
-own, `103` to `108` where a vault's keys were once kept, `123`
-where an agent once had a frontend, and every value a tool once
-took as a record of its own, attached and detached by request, or
-as another civilization's held here: `17`, `19` to `24`, `62` to
-`64`, `77`, `101`, `102`, `116`, `119`, `121`, `146` to `156`,
-`173`, `179`, `180`, `183` and `184`. A tool is one family now,
-`tools`, and it kept the values its requests had. `125`, `143`
-and `144` stand empty where a provider's civilizations were once listed,
-listened to and sent a message: a civilization dials another itself, and
-nothing is carried between civilizations by a provider. `165` stands
-empty where the requests made of a party were once heard, and
-answered, on one held listen. `81` and `185` to `194` stand empty
-too. Every one of them carries the optional
-member `relay` - see `Relay` - by
-which a civilization serves it on another civilization, as an account it holds
-there, as a conduit; the member is taken out before the request
-goes on, so it is never relayed twice. Tags are handed out in the order scopes are defined
-and nothing reads them in order; a new scope takes the next value
-wherever it belongs conceptually. This table is the whole
-allocation: each request states its own value and points here,
-because a value chosen in one module has to be checked against every
-other, and no module can see the others.
+One hundred and ninety-four, so far, the value `110` standing empty where an
+image's document was once its own request, `91` where a tool template's tools
+were once deleted by a request of their own, `103` to `108` where a vault's keys
+were once kept, `123` where an agent once had a frontend, and every value a tool
+once took as a record of its own, attached and detached by request, or as
+another civilization's held here: `17`, `19` to `24`, `62` to `64`, `77`, `101`,
+`102`, `116`, `119`, `121`, `146` to `156`, `173`, `179`, `180`, `183` and
+`184`. A tool is one family now, `tools`, and it kept the values its requests
+had. `125`, `143` and `144` stand empty where a provider's civilizations were
+once listed, listened to and sent a message: a civilization dials another
+itself, and nothing is carried between civilizations by a provider. `65` to
+`75`, `78` and `158` stand empty where a provider's volumes were once kept, and
+`157` where an image was once built. `165` stands empty where the requests made
+of a party were once heard, and answered, on one held listen. `81` and `185` to
+`194` stand empty too. Every one of them carries the optional member `relay` -
+see `Relay` - by which a civilization serves it on another civilization, as an
+account it holds there, as a conduit; the member is taken out before the request
+goes on, so it is never relayed twice. Tags are handed out in the order scopes
+are defined and nothing reads them in order; a new scope takes the next value
+wherever it belongs conceptually. This table is the whole allocation: each
+request states its own value and points here, because a value chosen in one
+module has to be checked against every other, and no module can see the others.
 
 `ClientRequest` is the same table as a type: one variant per row,
 in tag order, plus an `Invalid` for a
@@ -306,7 +302,6 @@ if TYPE_CHECKING:
         requests as requests,
         roles as roles,
         tools as tools,
-        volumes as volumes,
     )
 
 if not TYPE_CHECKING:
@@ -326,6 +321,5 @@ if not TYPE_CHECKING:
             "requests",
             "roles",
             "tools",
-            "volumes",
         ),
     )

@@ -4,12 +4,10 @@ channel the provider opens.
 `oci_has` says whether the caller holds the image and under what name,
 `oci_manifest` and `oci_blob` hand it over when the provider takes it
 from there, and `oci_prove` proves the caller holds it; `write_bytes`
-streams the content of a file being written. The rest answer the
-CONTAINER, relayed: `postgres` is what its database said, `civilization` the
-server frames that answer a frame of its civilization connection, the five
-`mcp_*` what the caller's MCP servers answered its tool calls with, and
-the nine `fuse_*` what the files and directories it mounted live hold,
-what an entry of them is, and whether a change to one took."""
+streams the content of a file being written. The rest answer the CONTAINER,
+relayed: `postgres` is what its database said, `civilization` the server frames
+that answer a frame of its civilization connection, and the five `mcp_*` what
+the caller's MCP servers answered its tool calls with."""
 
 from typing import TYPE_CHECKING
 
@@ -18,15 +16,6 @@ from diverge_sdk._lazy import submodules
 if TYPE_CHECKING:
     from . import (
         civilization as civilization,
-        fuse_list as fuse_list,
-        fuse_mkdir as fuse_mkdir,
-        fuse_read as fuse_read,
-        fuse_remove as fuse_remove,
-        fuse_rename as fuse_rename,
-        fuse_setattr as fuse_setattr,
-        fuse_stat as fuse_stat,
-        fuse_truncate as fuse_truncate,
-        fuse_write as fuse_write,
         mcp_call_tool as mcp_call_tool,
         mcp_list_resources as mcp_list_resources,
         mcp_list_tools as mcp_list_tools,
@@ -45,15 +34,6 @@ if not TYPE_CHECKING:
         __name__,
         (
             "civilization",
-            "fuse_list",
-            "fuse_mkdir",
-            "fuse_read",
-            "fuse_remove",
-            "fuse_rename",
-            "fuse_setattr",
-            "fuse_stat",
-            "fuse_truncate",
-            "fuse_write",
             "mcp_call_tool",
             "mcp_list_resources",
             "mcp_list_tools",

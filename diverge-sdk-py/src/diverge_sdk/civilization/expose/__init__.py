@@ -12,9 +12,8 @@ answer. The rules:
    container running or not: while an agent has the tool, declared or
    listed.
 2. **The provider** is the one the entry names, and no other. Of an
-   entry that names none it is picked once: the tool's own, where it has
-   one that is connected and offers `expose`; else one at random among
-   those that are and do. The pick is kept on no record.
+   entry that names none it is picked once: one at random among those
+   that are connected and offer `expose`. The pick is kept on no record.
 3. **The path** is the one the entry names; else thirty-two lowercase
    hexadecimal characters, the beginning of a hash of the door and of
    what names the tool once and for all: its template and its owner, an

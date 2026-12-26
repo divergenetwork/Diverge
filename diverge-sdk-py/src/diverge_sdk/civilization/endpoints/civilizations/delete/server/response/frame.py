@@ -22,14 +22,12 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Literal["deleted"] | Literal["not_found"] | Literal["in_use"] | Literal["forbidden"] | ErrorVariant
-"""A civilizations delete's answer: deleted, no such record, in use,
-forbidden, or a failure.
+Frame = Literal["deleted"] | Literal["not_found"] | Literal["forbidden"] | ErrorVariant
+"""A civilizations delete's answer: deleted, no such record, forbidden, or a failure.
 
-One question and one reply, so there is exactly one of these per
-scope, before the finish that ends it. A payload leads with one byte
-saying which, in the order of the variants, and the error carries its
-JSON after it.
+One question and one reply, so there is exactly one of these per scope, before
+the finish that ends it. A payload leads with one byte saying which, and the
+error carries its JSON after it.
 
 # Forbidden
 
@@ -42,7 +40,6 @@ FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 
 DELETED = 0
 NOT_FOUND = 1
-IN_USE = 2
 FORBIDDEN = 3
 ERROR = 4
 
@@ -55,8 +52,6 @@ def encode(frame: Frame) -> bytes:
         return tagged(DELETED)
     if frame == "not_found":
         return tagged(NOT_FOUND)
-    if frame == "in_use":
-        return tagged(IN_USE)
     return tagged(FORBIDDEN)
 
 
@@ -68,8 +63,6 @@ def decode(data: bytes) -> Frame:
         return "deleted"
     if tag == NOT_FOUND:
         return "not_found"
-    if tag == IN_USE:
-        return "in_use"
     if tag == FORBIDDEN:
         return "forbidden"
     if tag == ERROR:

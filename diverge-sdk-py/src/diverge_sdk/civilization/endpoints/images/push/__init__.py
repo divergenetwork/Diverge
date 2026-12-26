@@ -1,5 +1,4 @@
-"""Pushing an image into the civilization's Store on a provider, without
-building it. One request, a stream of answers — each blob pulled, each
+"""Pushing an image into the civilization's Store on a provider. One request, a stream of answers — each blob pulled, each
 set of platforms added, and how it ended — and the channels the civilization
 opens to ask for the image.
 
@@ -9,10 +8,9 @@ bytes may be fetched — and where its bytes come from, and the civilization
 asks that provider's push as itself. The rules:
 
 1. **Into the civilization's Store.** The civilization is the provider's caller,
-   so what is pushed the civilization owns there, as it owns what an
-   `images.build` builds: every container the civilization runs on that
-   provider naming the digest runs it from the Store, and an
-   `images.list` shows it.
+   so what is pushed the civilization owns there: every container the
+   civilization runs on that provider naming the digest runs it from the Store,
+   and an `images.list` shows it.
 2. **Where the image comes from is the provider's order.** A digest
    the civilization owns there already is `Exists`, and nothing moves. A
    reference naming a registry the provider uses, which serves the
