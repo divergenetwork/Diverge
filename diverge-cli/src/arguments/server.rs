@@ -232,9 +232,8 @@ pub enum Containers {
     /// its settings with it. Refused while the provider is running on
     /// the root: stop it first.
     Disable,
-    /// Read or write the most every running container's disk, and
-    /// every ephemeral volume a container mounts, may take together,
-    /// `containers.container_overlay_disk`.
+    /// Read or write the most every running container's disk may take
+    /// together, `containers.container_overlay_disk`.
     #[command(name = "container_overlay_disk", subcommand)]
     ContainerOverlayDisk(Bytes),
     /// Read or write the most every running container's memory may
