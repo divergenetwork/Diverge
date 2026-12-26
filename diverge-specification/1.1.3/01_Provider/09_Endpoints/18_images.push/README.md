@@ -138,7 +138,7 @@ finish.
 - **The client.** The client is the identity under which the
   connection was authorized, as [Authorization](../../04_Authorization/)
   provides. The image enters that identity's Store, as an image the
-  client built enters it, and that identity alone can examine it,
+  client made by a merge enters it, and that identity alone can examine it,
   pull it, delete it, or run it from its Store.
 - **No eviction.** The end of the scope, and the end of every
   connection of the client, leave a pushed image in the Store. The

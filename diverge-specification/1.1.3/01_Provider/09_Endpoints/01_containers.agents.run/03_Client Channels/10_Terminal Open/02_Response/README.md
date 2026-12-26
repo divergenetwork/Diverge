@@ -15,7 +15,7 @@ response finish.
 - **The id.** After the byte `0`, exactly four bytes: the id, an
   unsigned 32-bit integer, big-endian.
 - **The error.** After the byte `1`, exactly one JSON value in the form
-  defined on the [volumes.list response](../../../../04_volumes.list/02_Response/) page. It states that the
+  defined on the [images.list response](../../../../15_images.list/02_Response/) page. It states that the
   proxy did not open the terminal.
 
 The channel response is defined by `diverge-sdk-rs/src/shared/containers/terminal/session.rs`:

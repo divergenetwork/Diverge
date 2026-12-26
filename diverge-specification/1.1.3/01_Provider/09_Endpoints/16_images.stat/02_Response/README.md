@@ -24,21 +24,12 @@ finish follows the response, and no frame follows the finish.
   [Notation](../../#notation) provides: the image as the
   [images.list response](../../15_images.list/02_Response/) defines
   it — `digest`, `bytes`, `created`,
-  `manifest_platforms`, `platforms`, `references` — followed by
-  `containerfile` as the byte `0`, or as the byte `1` followed by a
-  varint byte length and that many bytes of UTF-8.
+  `manifest_platforms`, `platforms`, `references` — and nothing after
+  it.
 - **`digest`, `bytes`, `created`,
   `manifest_platforms`, `platforms`, `references`.** The image as
   the client's listing reports it. The six values equal those the
   listing reports for the image at the time of the response.
-- **`containerfile`.** For an image that entered the client's Store
-  by an [images.build](../../17_images.build/) request, the byte
-  `1` followed by the Containerfile the image was built from, UTF-8:
-  the `containerfile` of that request, verbatim. For an image that
-  entered the client's Store by an
-  [images.push](../../18_images.push/) request or an
-  [images.merge](../../19_images.merge/) request, the byte `0` and
-  no Containerfile.
 - **Unsupported.** A payload that is the byte `1` and nothing else
   states that the server holds out no
   [`images.store`](../../../06_Capabilities/#imagesstore) capability and keeps
@@ -48,7 +39,7 @@ finish follows the response, and no frame follows the finish.
 - **The error.** A payload whose first byte is `2` carries an error
   after that byte, running to the end of the payload. The error is
   exactly one JSON value, in the form defined on the
-  [volumes.list response](../../04_volumes.list/02_Response/) page.
+  [images.list response](../../15_images.list/02_Response/) page.
   This revision prescribes nothing about its content.
 - **Malformed.** A payload with no byte, a payload whose first byte
   is none of `0`, `1` and `2`, a payload whose bytes after `0` do not

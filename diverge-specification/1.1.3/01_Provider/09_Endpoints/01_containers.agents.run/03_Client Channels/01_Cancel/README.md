@@ -10,5 +10,3 @@ The client ends the scope by opening this channel. The server answers with the c
   [Response](02_Response/) states the sequence.
 - **The effect.** When the server receives the channel request, it
   ends the run: it stops the container, ends every channel task, and sends the response finish of the scope. The server reads no further channel request on the scope.
-- **The volume and the mounts.** The cancel does not alter a volume
-  or a mount.

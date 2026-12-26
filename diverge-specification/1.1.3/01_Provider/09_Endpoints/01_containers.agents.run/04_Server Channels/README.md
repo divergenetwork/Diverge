@@ -19,15 +19,15 @@ The server opens each of these channels on the scope, as [Channels](../../../03_
 | `8` | [mcp-call-tool](09_MCP%20call%20tool/) |
 | `9` | [mcp-read-resource](10_MCP%20read%20resource/) |
 | `10` | [mcp-notifications](11_MCP%20notifications/) |
-| `11` | [fuse-read](12_FUSE%20read/) |
-| `12` | [fuse-write](13_FUSE%20write/) |
-| `13` | [fuse-list](14_FUSE%20list/) |
-| `14` | [fuse-remove](15_FUSE%20remove/) |
-| `15` | [fuse-rename](16_FUSE%20rename/) |
-| `16` | [fuse-mkdir](17_FUSE%20mkdir/) |
-| `17` | [fuse-stat](18_FUSE%20stat/) |
-| `18` | [fuse-truncate](19_FUSE%20truncate/) |
-| `19` | [fuse-setattr](20_FUSE%20setattr/) |
+| `11` | unused |
+| `12` | unused |
+| `13` | unused |
+| `14` | unused |
+| `15` | unused |
+| `16` | unused |
+| `17` | unused |
+| `18` | unused |
+| `19` | unused |
 | `20` | [oci-prove](21_OCI%20prove/) |
 | `21` | [civilization](22_Civilization/) |
 

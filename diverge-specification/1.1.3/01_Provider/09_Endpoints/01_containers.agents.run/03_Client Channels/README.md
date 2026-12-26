@@ -17,7 +17,7 @@ The client opens each of these channels on the scope, as [Channels](../../../03_
 | `6` | unused |
 | `7` | [enqueue](07_Enqueue/) |
 | `8` | unused |
-| `9` | [fuse-mount](08_FUSE%20Mount/) |
+| `9` | unused |
 | `10` | unused |
 | `11` | [exec](09_Exec/) |
 | `12` | [terminal-open](10_Terminal%20Open/) |

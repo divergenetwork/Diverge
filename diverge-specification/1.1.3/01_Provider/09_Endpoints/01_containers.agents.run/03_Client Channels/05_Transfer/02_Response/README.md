@@ -18,7 +18,7 @@ files:
 - **Transferred.** The byte `0` and nothing after it: the proxy of the
   container named answered that the file is at the destination,
   whole.
-- **The error.** After the byte `1`, exactly one JSON value in the form defined on the [volumes.list response](../../../../04_volumes.list/02_Response/) page: the refusal of
+- **The error.** After the byte `1`, exactly one JSON value in the form defined on the [images.list response](../../../../15_images.list/02_Response/) page: the refusal of
   either proxy, the rule of the channel not met, or the server's own
   error. The destination is as it was before the request.
 

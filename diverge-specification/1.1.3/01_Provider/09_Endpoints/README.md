@@ -1,5 +1,5 @@
 ---
-summary: 'A request’s payload begins with one tag byte designating the endpoint; twenty-seven endpoints are defined, the tag values 25 to 29 designate none, and a request the server cannot read is answered by a bare response finish.'
+summary: 'A request’s payload begins with one tag byte designating the endpoint; fourteen endpoints are defined, the tag values 2 to 13, 16 and 25 to 29 designate none, and a request the server cannot read is answered by a bare response finish.'
 files:
   source: diverge-sdk-rs/src/shared/containers/response/source.rs
 ---
@@ -13,21 +13,21 @@ endpoint's request content, in the form the endpoint defines.
 |-----|----------|
 | `0` | [containers.agents.run](01_containers.agents.run/) |
 | `1` | [containers.tools.run](02_containers.tools.run/) |
-| `2` | [containers.fuse_serve](03_containers.fuse_serve/) |
-| `3` | [volumes.list](04_volumes.list/) |
-| `4` | [volumes.stat](05_volumes.stat/) |
-| `5` | [volumes.read](06_volumes.read/) |
-| `6` | [volumes.write](07_volumes.write/) |
-| `7` | [volumes.filetree](08_volumes.filetree/) |
-| `8` | [volumes.fuse_serve](09_volumes.fuse_serve/) |
-| `9` | [volumes.create_capacity](10_volumes.create_capacity/) |
-| `10` | [volumes.create](11_volumes.create/) |
-| `11` | [volumes.edit_capacity](12_volumes.edit_capacity/) |
-| `12` | [volumes.edit](13_volumes.edit/) |
-| `13` | [volumes.delete](14_volumes.delete/) |
+| `2` | unused |
+| `3` | unused |
+| `4` | unused |
+| `5` | unused |
+| `6` | unused |
+| `7` | unused |
+| `8` | unused |
+| `9` | unused |
+| `10` | unused |
+| `11` | unused |
+| `12` | unused |
+| `13` | unused |
 | `14` | [images.list](15_images.list/) |
 | `15` | [images.stat](16_images.stat/) |
-| `16` | [images.build](17_images.build/) |
+| `16` | unused |
 | `17` | [images.push](18_images.push/) |
 | `18` | [images.merge](19_images.merge/) |
 | `19` | [images.publish](20_images.publish/) |
@@ -44,7 +44,7 @@ endpoint's request content, in the form the endpoint defines.
 | `30` | [expose.url](31_expose.url/) |
 | `31` | [expose.run](32_expose.run/) |
 
-The table defines exactly twenty-seven endpoints. The tag values are
+The table defines exactly fourteen endpoints. The tag values are
 normative as tabulated. Each endpoint has its own
 section. Every section of this layer states requirements of the
 server only: a sentence describing what the client sends states the
@@ -55,9 +55,10 @@ input the server serves, and imposes no requirement on the client.
   or content that does not conform to the endpoint's form — is
   answered by a response finish with no response preceding it. The
   scope opens and closes; the client observes an unanswered request.
-- **The unused values.** The five tag values `25`, `26`, `27`, `28`
-  and `29` designate no endpoint. A request whose payload begins with
-  one of the five is a request whose tag the server does not define.
+- **The unused values.** The eighteen tag values `2` to `13`, `16`
+  and `25` to `29` designate no endpoint. A request whose payload
+  begins with one of the eighteen is a request whose tag the server
+  does not define.
 - **A value is an endpoint's for good.** The tag value of an endpoint
   never changes. The addition of an endpoint changes the tag value of
   no other endpoint, and the removal of an endpoint changes the tag
@@ -82,31 +83,29 @@ input the server serves, and imposes no requirement on the client.
 
 ## One open at a time
 
-Exactly two endpoints are held at most once each per connection:
-[volumes.list](04_volumes.list/) and
+Exactly one endpoint is held at most once per connection:
 [images.list](15_images.list/).
 
-- **One at a time.** On one connection, at most one scope of each of
-  the two endpoints is open at a time.
-- **Open until its finish.** A scope of one of the two is open from
-  the moment the server reads its request until the server sends its
+- **One at a time.** On one connection, at most one images.list scope
+  is open at a time.
+- **Open until its finish.** An images.list scope is open from the
+  moment the server reads its request until the server sends its
   response finish.
-- **Refused, not queued.** The server answers a request for one of
-  the two endpoints, on a connection on which a scope of that
-  endpoint is open, with exactly one response, the endpoint's
-  already-open response, which its response page defines. The
+- **Refused, not queued.** The server answers an images.list request,
+  on a connection on which an images.list scope is open, with exactly
+  one response, the already-open response, which the
+  [response page](15_images.list/02_Response/) defines. The
   response finish follows it, and no other frame bearing the scope
   precedes or follows it. The server lists nothing for the refused
   request, and the open scope is unaffected.
-- **Free before the finish.** The server ceases to hold a scope of
-  one of the two open before it sends that scope's response finish.
-  A request for the same endpoint that the server reads after it has
+- **Free before the finish.** The server ceases to hold an
+  images.list scope open before it sends that scope's response
+  finish. An images.list request that the server reads after it has
   sent that finish is not refused under this section.
-- **Per endpoint, per connection.** The two endpoints are
-  independent of one another. A scope open on one connection has no
-  bearing on a request read on another connection.
-- **No other endpoint.** No endpoint other than the two is held at
-  most once per connection. One connection holds any number of
+- **Per connection.** A scope open on one connection has no bearing
+  on a request read on another connection.
+- **No other endpoint.** No other endpoint is held at most once per
+  connection. One connection holds any number of
   [expose.run](32_expose.run/) scopes open at once, each with its
   own path.
 
@@ -118,8 +117,7 @@ of a [containers.tools.run](02_containers.tools.run/)
 request and of an [images.push](18_images.push/) request from
 exactly one **source**. The image is the image the request's `digest`
 names. The Store of a client is the set of images that the client
-owns on the server: every image the client built by
-[images.build](17_images.build/), pushed by
+owns on the server: every image the client pushed by
 [images.push](18_images.push/) or made by
 [images.merge](19_images.merge/), and has not deleted by
 [images.delete](21_images.delete/). An image is in a

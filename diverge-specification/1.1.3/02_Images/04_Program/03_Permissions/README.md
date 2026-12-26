@@ -1,5 +1,5 @@
 ---
-summary: 'A program declares, in the answer to its registration, zero or more grants: each exactly one JSON object of exactly one member, named for one of fourteen kinds, whose value states the actions held and how far they reach; the grants are every permission the program holds over the civilization for the life of its container.'
+summary: 'A program declares, in the answer to its registration, zero or more grants: each exactly one JSON object of exactly one member, named for one of thirteen kinds, whose value states the actions held and how far they reach; the grants are every permission the program holds over the civilization for the life of its container.'
 files:
   permission: diverge-sdk-rs/src/shared/permission/mod.rs
   grant: diverge-sdk-rs/src/shared/permission/grant.rs
@@ -21,7 +21,7 @@ A **permission** is what a program may ask of the civilization. A program
 declares its permissions as an array of **grants**, in the member
 `permissions` of the answer to its
 [registration](../01_Registration/#the-answer). This section states
-what a declaration is, the form of a grant, the fourteen kinds, how
+what a declaration is, the form of a grant, the thirteen kinds, how
 far a grant reaches, the words a reach may be, and the grant that
 gives an agent a tool.
 
@@ -96,14 +96,13 @@ permission, in exactly one of the following shapes.
 | `civilizations` | `add` | `get`, `list`, `edit`, `delete`, `relay` | yes | `ids` |
 | `accounts` | `create` | `get`, `list`, `delete`, `edit`, `logs`, `disconnect`, `request` | yes | `identities` |
 | `roles` | `create` | `get`, `list`, `delete`, `edit`, `grant` | yes | `names` |
-| `volumes` | `create` | `get`, `list`, `delete`, `edit`, `stat`, `download`, `upload`, `transfer`, `mount`, `filetree`, `fuse_serve` | yes | `volumes` |
 | `postgres_compartments` | none | `get`, `list`, `delete`, `create`, `connect` | yes | `compartments` |
-| `images` | none | `build`, `push`, `get`, `list`, `delete`, `publish`, `merge` | no | `identities` |
+| `images` | none | `push`, `get`, `list`, `delete`, `publish`, `merge` | no | `identities` |
 | `identities` | `login` | `get`, `list`, `login`, `delete` | yes | `identities` |
 | `postgres` | the one thing: `get`, `list` | | no | |
 | `events` | the one thing: `list` | | no | |
 
-- **Fourteen kinds.** No other name is a kind, and an object whose
+- **Thirteen kinds.** No other name is a kind, and an object whose
   one member bears another name is no grant.
 - **The shapes of a kind.** A kind has the making shape where the
   table states a making action, the tagging shape where the table
@@ -158,7 +157,6 @@ two.
 | `ids`, of `agents_templates` and of `tools_templates` | a string: the id of a template |
 | `ids`, of `civilizations` | the id of the caller's record of another civilization |
 | `names`, of `roles` | a string: the name of a role |
-| `volumes` | an object of exactly two members: `provider`, an identity, and `name`, a string |
 | `compartments` | a compartment of the caller's Postgres server, as the reference crate defines one |
 | `identities` | an identity: an object of exactly two members, `issuer`, a string, and `subject`, a string |
 

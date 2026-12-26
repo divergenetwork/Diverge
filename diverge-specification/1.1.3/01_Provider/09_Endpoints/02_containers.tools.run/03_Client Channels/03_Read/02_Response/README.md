@@ -20,7 +20,7 @@ files:
 - **The bytes.** After the byte `0`, the bytes of the piece,
   verbatim, running to the end of the payload. A file of zero bytes
   is exactly one channel response with nothing after the byte `0`.
-- **The error.** After the byte `1`, exactly one JSON value in the form defined on the [volumes.list response](../../../../04_volumes.list/02_Response/) page: the proxy's
+- **The error.** After the byte `1`, exactly one JSON value in the form defined on the [images.list response](../../../../15_images.list/02_Response/) page: the proxy's
   error as the server received it, or the server's own.
 
 The channel response is defined by `diverge-sdk-rs/src/provider/endpoints/containers/tools/run/server/channel_response/read/frame.rs`:

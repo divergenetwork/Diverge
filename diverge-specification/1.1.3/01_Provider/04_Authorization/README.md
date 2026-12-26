@@ -81,31 +81,24 @@ connection is sealed, as [Sealing](../05_Sealing/) states.
   connection, of that identity or of any other. A handshake that does
   not complete ends no connection.
 - **A connection's end is its own.** The end of a connection ends
-  every scope that was opened on that connection. It ends a scope
-  that was opened on another connection only where the end of a scope
-  of the ended connection ends that scope, as the end of a run ends
-  every [containers.fuse_serve](../09_Endpoints/03_containers.fuse_serve/)
-  scope of its container. Where a page of the
+  every scope that was opened on that connection. It ends no scope
+  that was opened on another connection. Where a page of the
   [Endpoints](../09_Endpoints/) layer states what the server does
   when the client's connection ends, the connection is the connection
   on which the scope was opened.
-- **One identity is one caller.** Every connection of one identity is
-  a connection of one caller, and the provider serves every scope on
-  each under that identity. A container that a request on one
-  connection runs is found by a request that names it on another
-  connection of the identity, as
-  [containers.fuse_serve](../09_Endpoints/03_containers.fuse_serve/)
-  states. An exposure that a request on one connection opens is an
-  exposure of the identity, and its path is taken on every connection
-  of the identity, as [expose.run](../09_Endpoints/32_expose.run/)
-  states. A change that a request on one connection makes to the
-  volumes of the identity, or to its Store, is sent on every
-  [volumes.list](../09_Endpoints/04_volumes.list/) scope and every
+- **One identity is one caller.** Every connection of one identity is a
+  connection of one caller, and the provider serves every scope on each
+  under that identity. A container that a request on one connection runs
+  is found by a request that names it on another connection of the
+  identity. An exposure that a request on one connection opens is an
+  exposure of the identity, and its path is taken on every connection of
+  the identity, as [expose.run](../09_Endpoints/32_expose.run/) states.
+  A change that a request on one connection makes to the Store of the
+  identity is sent on every
   [images.list](../09_Endpoints/15_images.list/) scope that another
-  connection of the identity holds open, as those pages state.
-- **One listing of each per connection.** At most one
-  [volumes.list](../09_Endpoints/04_volumes.list/) scope and at most
-  one [images.list](../09_Endpoints/15_images.list/) scope are open
+  connection of the identity holds open, as that page states.
+- **One listing per connection.** At most one
+  [images.list](../09_Endpoints/15_images.list/) scope is open
   on one connection at a time, as
   [One open at a time](../09_Endpoints/#one-open-at-a-time) provides.
   A listing open on one connection of an identity has no bearing on a

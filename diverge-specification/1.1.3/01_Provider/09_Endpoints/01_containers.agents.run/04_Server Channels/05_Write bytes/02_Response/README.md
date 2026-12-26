@@ -16,7 +16,7 @@ files:
   the last channel response, and the write does not happen. The
   channel response finish ends the content. A channel response
   finish that no channel response precedes is a file of zero bytes.
-- **The error.** After the byte `1`, exactly one JSON value in the form defined on the [volumes.list response](../../../../04_volumes.list/02_Response/) page. The server
+- **The error.** After the byte `1`, exactly one JSON value in the form defined on the [images.list response](../../../../15_images.list/02_Response/) page. The server
   relays it as the error of the client's write channel.
 
 The channel response is defined by `diverge-sdk-rs/src/provider/endpoints/containers/agents/run/client/channel_response/write_bytes/frame.rs`:

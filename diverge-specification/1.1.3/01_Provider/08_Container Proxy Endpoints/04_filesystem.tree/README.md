@@ -1,9 +1,9 @@
 ---
-summary: 'Tag 3: the client names the paths to leave out; the server sends the filesystem of the container from its root as a snapshot and one response per change, until the client cancels it or the server ends.'
+summary: 'Tag 3: the client asks for the filesystem of the container; the server sends it from its root, without `/proc`, `/sys` and `/dev`, as a snapshot and one response per change, until the client cancels it or the server ends.'
 ---
 
 The client opens the scope with a request whose payload is the tag
-byte `3` followed by the paths to leave out, as JSON. The server sends
+byte `3` followed by a JSON object of no member. The server sends
 the tree as a snapshot, one response, and after it one response per
 change, for as long as the scope lives; the client asks for the end
 by opening one channel on it, the cancel, and the server ends the scope
@@ -39,8 +39,8 @@ by the response finish.
 ## The rules that hold throughout
 
 - **Left out.** `/proc`, `/sys` and `/dev` are left out of every tree,
-  and every path the request names. A path left out is absent from
-  the snapshot, never watched, and a change under it is not sent.
+  and nothing else is. A path left out is absent from the snapshot,
+  never watched, and a change under it is not sent.
 - **The form.** Each response carries one frame of the
   [filetree](../../09_Endpoints/01_containers.agents.run/03_Client%20Channels/02_Filetree/)
   stream, as that channel defines it, over the root of the container.

@@ -1,5 +1,5 @@
 ---
-summary: 'The normative definition of the Diverge Provider Protocol, revision 1.1.3: the protocol by which a caller directs a provider’s server to run agent and tool containers, to manage volumes and to check images, over one framed WebSocket connection; and the external interface of the proxy the provider places inside every container.'
+summary: 'The normative definition of the Diverge Provider Protocol, revision 1.1.3: the protocol by which a caller directs a provider’s server to run agent and tool containers and to manage images, over one framed WebSocket connection; and the external interface of the proxy the provider places inside every container.'
 ---
 
 This document is the Diverge Provider Protocol Specification, revision
@@ -21,15 +21,14 @@ A container the protocol runs is one of two kinds. An **agent
 container** runs an agent: a program that, given a prompt, converses
 with a model and with tools in a loop, and reports every step of that
 conversation to the caller as it happens. A **tool container** runs a
-server of the [Model Context Protocol](https://modelcontextprotocol.io/specification/2025-11-25),
+server of the
+[Model Context Protocol](https://modelcontextprotocol.io/specification/2025-11-25),
 whose tools and resources the caller, and other parties the caller
-admits, call. Every container runs from an **image**, which the
-provider holds or fetches, and may mount **volumes**, storage the
-provider keeps for a caller across runs, and files the caller serves
-live. Inside every container the provider places one program, the
-**container proxy**, through which the container reaches the world
-outside it and the provider reaches the container; this document
-defines the proxy's external interface as well.
+admits, call. Every container runs from an **image**, which the provider
+holds or fetches. Inside every container the provider places one
+program, the **container proxy**, through which the container reaches
+the world outside it and the provider reaches the container; this
+document defines the proxy's external interface as well.
 
 On the connection the caller is the **client** and the provider's
 server is the **server**. This document uses those two words for the
@@ -54,8 +53,8 @@ more.
 | [Sealing](../05_Sealing/) | the encryption of every message after those three frames, under keys the handshake yields |
 | [Capabilities](../06_Capabilities/) | the parts of the Endpoints layer a server holds out, and what it answers past them |
 | [Container Proxy](../07_Container%20Proxy/) | the one connection between the provider's server and the proxy inside a container |
-| [Container Proxy Endpoints](../08_Container%20Proxy%20Endpoints/) | the eleven scopes on that connection |
-| [Endpoints](../09_Endpoints/) | the twenty-seven scopes a client opens on the Protocol, served as the server's capabilities state |
+| [Container Proxy Endpoints](../08_Container%20Proxy%20Endpoints/) | the nine scopes on that connection |
+| [Endpoints](../09_Endpoints/) | the fourteen scopes a client opens on the Protocol, served as the server's capabilities state |
 | [Shared](../10_Shared/) | the forms and procedures that more than one endpoint carries, among them the nonce check |
 
 The reference crate, [`diverge-sdk`](https://docs.rs/diverge-sdk),
@@ -68,7 +67,7 @@ of this specification.
 
 - **What binds.** Every sentence of this specification that states
   what the server or the proxy does, does not do, sends, holds,
-  refuses, ignores, relays, verifies, mounts, stops or ends is a
+  refuses, ignores, relays, verifies, stops or ends is a
   requirement on the provider that operates the server. A sentence
   stating what the server may do is a permission. A sentence stating
   that a matter is not prescribed reserves it to the provider.

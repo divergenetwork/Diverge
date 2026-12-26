@@ -116,8 +116,7 @@ Nothing else holds a container of a `lazy` image. A container of an
   the memory or on the filesystem of its container is not carried to
   the next container by anything this part provides. A program that
   is to keep something across containers keeps it in a
-  [compartment](../../05_Proxy/03_Postgres/), or in a volume its template
-  mounts.
+  [compartment](../../05_Proxy/03_Postgres/).
 
 ## The scope
 
@@ -149,10 +148,6 @@ of one template.
 
 ### What the scope determines
 
-- **The agent's files.** A tool template states an
-  [agent mount](../../04_Program/02_Dependencies/#an-agent-mount)
-  only of an image whose `mode` is `lazy` and whose `scope` is
-  `instance`.
 - **The compartments.** A program has the compartments of the three
   [scopes](../../05_Proxy/03_Postgres/#the-three-scopes) of Postgres
   whatever its `scope`, with one exception: the program of a tool

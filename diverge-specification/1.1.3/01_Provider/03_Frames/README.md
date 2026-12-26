@@ -81,10 +81,7 @@ states; the frame that is sealed is the frame this layer defines.
     `[1][error JSON …]`.
   - **One postcard value.** The layer defining the payload marks such
     data as `postcard` in its layout, as in
-    `[0][filetree frame, postcard …]` or `[0][volume, postcard …]`.
-  - **One directory listing.** The data of a FUSE list response whose
-    layout is `[0][count: u32, big-endian][entry …]`: the entries of
-    one directory.
+    `[0][filetree frame, postcard …]` or `[0][image, postcard …]`.
   - **One OCI manifest.** The data of an OCI manifest response whose
     layout is
     `[media_type_len: u16, big-endian][media_type: utf8 …][manifest bytes …]`:

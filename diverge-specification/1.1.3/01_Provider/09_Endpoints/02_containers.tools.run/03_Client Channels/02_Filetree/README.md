@@ -1,5 +1,5 @@
 ---
-summary: 'Tag 1: the client asks for the filesystem of the container, watched; the server sends a snapshot of a tree that leaves out every FUSE mount and contains every volume mount, and one channel response per change, until the scope ends.'
+summary: 'Tag 1: the client asks for the filesystem of the container, watched; the server sends a snapshot of the whole tree but `/proc`, `/sys` and `/dev`, and one channel response per change, until the scope ends.'
 ---
 
 The client opens this channel to watch the filesystem of the
@@ -11,21 +11,9 @@ container.
   the channel response finish when the scope ends.
   [Response](02_Response/) states the
   sequence.
-- **What the tree leaves out.** Every FUSE mount of the container,
-  and no other mount. The tree the client receives contains no FUSE
-  mount and reports no change under one.
-- **What the tree contains.** Every volume mount of the container is
-  in the tree, and a change under one is reported as any other change
-  is. A volume is observed live by this channel of a container it is
-  mounted in; while it is mounted nowhere, once, by a
-  [volumes.filetree](../../../08_volumes.filetree/) of its own; and
-  while it is served, as the FUSE serve sees it, by the
-  [filetree](../../../09_volumes.fuse_serve/03_Client%20Channels/11_filetree/) channel of the
-  serve. How
-  the server watches a volume mount is not prescribed.
-- **Not before the mounts.** The server does not open a tree scope
-  before the last FUSE mount of the container is complete. A
-  filetree channel opened earlier waits.
+- **What the tree leaves out.** `/proc`, `/sys` and `/dev`, and
+  nothing else. The tree the client receives contains none of the
+  three and reports no change under one.
 - **Every channel is whole.** Each filetree channel is its own tree
   scope on the proxy, beginning with a snapshot. Two filetree
   channels are two scopes.

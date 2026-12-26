@@ -81,7 +81,7 @@ files:
   container's MCP server that names itself otherwise later is not
   asked again, and no later response carries another name.
 - **The error.** After the byte `1`, exactly one JSON value in the
-  form defined on the [volumes.list response](../../../09_Endpoints/04_volumes.list/02_Response/)
+  form defined on the [images.list response](../../../09_Endpoints/15_images.list/02_Response/)
   page. Refused arguments carry the container's own words. A name
   that could not be read is the object
   `{"kind":"program","error":<reason>}`, in which `<reason>` is a

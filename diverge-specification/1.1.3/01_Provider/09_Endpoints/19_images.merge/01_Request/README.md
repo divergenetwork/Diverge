@@ -23,7 +23,7 @@ part:  [digest_len: varint][digest: utf8 …][platforms: varint][platform_len: v
   its byte length as a varint.
 - **`platforms`.** Of each part: a varint count, at least `1`,
   followed by that many platforms, each in the form the `platforms`
-  of an [images.build request](../../17_images.build/01_Request/)
+  of an [images.push request](../../18_images.push/01_Request/)
   has, none appearing twice within the part. A part with no platform
   does not decode.
 - **No description.** The request carries no description of the new

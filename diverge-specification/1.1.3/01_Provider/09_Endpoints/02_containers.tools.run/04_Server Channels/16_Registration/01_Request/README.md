@@ -21,9 +21,7 @@ files:
 - **`id`.** A string: the id of the run the container is registered
   for, as the server minted it and as the response carries it after
   the channel has ended. The server has
-  entered the container among those it runs when it sends this, so a
-  [containers.fuse_serve](../../../../03_containers.fuse_serve/) naming the id is
-  answered while the channel is open.
+  entered the container among those it runs when it sends this.
 - **`dependencies`.** Absent. A tool container declares no
   dependencies, and the server carries none on a tools-run scope.
 - **`permissions`.** An array of grants, in the order the program
@@ -47,8 +45,8 @@ files:
   identities, for providers and
   for images; `ids` for agent templates, for tool templates and for
   remote civilizations; `agents` for agents; `tools` for tools; `names` for
-  roles; `compartments` for the
-  Postgres compartments; and `volumes` for volumes. An agent is
+  roles; and `compartments` for the
+  Postgres compartments. An agent is
   listed as an object of exactly two members, `template`, a string,
   and `index`, an unsigned integer: the agent of that index among
   the agents made from that template. A tool is listed as an object
@@ -64,8 +62,8 @@ files:
   object. Over agents alone, it may also be the string
   `never_active`, in either object. The kinds are `agents`,
   `agents_templates`, `tools`, `tools_templates`, `providers`,
-  `civilizations`, `accounts`, `roles`, `volumes`,
-  `postgres`, `postgres_compartments`, `events`, `images` and
+  `civilizations`, `accounts`, `roles`, `postgres`,
+  `postgres_compartments`, `events`, `images` and
   `identities`, and no other name is a kind. The server relays the array as the
   proxy sent it and reads none of it.
 

@@ -25,8 +25,7 @@ A connection holds at most one images.list scope open at a time, as
 - **The listing.** The listing is zero or more images. The listing
   contains every image in the client's Store, as
   [Image sources](../#image-sources) defines it — every image
-  the client built by an [images.build](../17_images.build/)
-  request, pushed by an [images.push](../18_images.push/)
+  the client pushed by an [images.push](../18_images.push/)
   request or made by an [images.merge](../19_images.merge/)
   request, and has not deleted by an
   [images.delete](../21_images.delete/) request — and no other
@@ -38,9 +37,7 @@ A connection holds at most one images.list scope open at a time, as
   container request. No image has a name. An image absent from the
   listing is one the client cannot name in an
   [images.stat](../16_images.stat/) or
-  [images.delete](../21_images.delete/) request. The Containerfile an image
-  was built from is reported by [images.stat](../16_images.stat/),
-  one image at a time.
+  [images.delete](../21_images.delete/) request.
 - **The client.** The client is the identity under which the
   connection was authorized, as [Authorization](../../04_Authorization/)
   provides. The listing is that identity's Store, and contains no
@@ -64,9 +61,8 @@ A connection holds at most one images.list scope open at a time, as
    step 2 and before any other response.
 4. **The server keeps the listing.** For the life of the scope: when
    the server has sent the byte `1` of an
-   [images.build](../17_images.build/) request by the client,
-   the byte `1` of an [images.push](../18_images.push/) request
-   by the client, or the byte `0` of an
+   [images.push](../18_images.push/) request by the client, or the
+   byte `0` of an
    [images.merge](../19_images.merge/) request by the client, it
    sends the image as added; when an
    [images.push](../18_images.push/) request by the client has
@@ -93,7 +89,7 @@ A connection holds at most one images.list scope open at a time, as
   ending, and an error are the only ends.
 - **Once per digest.** The server sends an image as added exactly
   once while it is listed, and as removed exactly once, only after it
-  was sent as added. An image deleted and then built or pushed again
+  was sent as added. An image deleted and then pushed or made again
   is sent as removed and then as added.
 - **What changes.** The server sends an image as changed only after
   it was sent as added and before it is sent as removed, and only

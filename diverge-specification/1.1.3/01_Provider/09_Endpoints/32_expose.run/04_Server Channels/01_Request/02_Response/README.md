@@ -31,7 +31,7 @@ scope.
   pieces, concatenated in order, are the response's body.
 - **The error.** After the byte `2`, exactly one JSON value in the
   form defined on the
-  [volumes.list response](../../../../04_volumes.list/02_Response/)
+  [images.list response](../../../../15_images.list/02_Response/)
   page. It states that the client does not serve the request. The
   server sends the caller no part of it: where no head precedes it
   the server answers the caller with the status `502`, and where a
