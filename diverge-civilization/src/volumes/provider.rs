@@ -6,18 +6,12 @@ use diverge_sdk::provider::endpoints::volumes::list::server::response::Volume;
 
 use super::Fail;
 use crate::civilization::Civilization;
+use crate::images;
 use crate::pool::Picked;
 
-/// A connection to the provider, which must be connected now, picked
-/// for the one operation that asks: what every operation on a volume
-/// or an image rides, taken immediately before it is asked and kept
-/// for its whole length — see [`Picked`].
+/// A connection to the provider: see [`images::handle`].
 pub async fn handle(civilization: &Civilization, identity: &Identity) -> Result<Picked, Fail> {
-    civilization
-        .live
-        .provider(identity)
-        .await
-        .map_err(|down| Fail::Error(format!("the provider is not connected now: {down}")))
+    images::handle(civilization, identity).await.map_err(|error| Fail::Error(error.0))
 }
 
 /// Every volume the provider lists for the civilization, by name: the

@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use diverge_sdk::civilization::endpoints::volumes::upload::server::channel_request;
+use diverge_sdk::civilization::endpoints::agents::upload::server::channel_request;
 use diverge_sdk::civilization::reference;
 use diverge_sdk::wire::encode::{Encode, Writer};
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;

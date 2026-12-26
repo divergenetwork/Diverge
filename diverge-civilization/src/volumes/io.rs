@@ -25,7 +25,7 @@ pub async fn read(civilization: &Civilization, volume: &reference::Volume, path:
         .map_err(|error| Fail::failed(&error))?;
     Ok(Box::pin(stream.map(|piece: Result<Bytes, _>| match piece {
         Ok(bytes) => Ok(bytes),
-        Err(read_execute::ExecuteStreamError::Refused(error)) => Err(super::describe(&error)),
+        Err(read_execute::ExecuteStreamError::Refused(error)) => Err(crate::images::describe(&error)),
         Err(
             read_execute::ExecuteStreamError::Mounted | read_execute::ExecuteStreamError::FuseServed | read_execute::ExecuteStreamError::Held,
         ) => Err(Fail::Held.to_string()),
@@ -48,7 +48,7 @@ pub async fn write(civilization: &Civilization, volume: &reference::Volume, path
         Err(write_execute::ExecuteError::Refused(error)) => Err(Fail::refusal(&error)),
         Err(write_execute::ExecuteError::Mounted | write_execute::ExecuteError::FuseServed | write_execute::ExecuteError::Held) => Err(Fail::Held),
         Err(write_execute::ExecuteError::Unsupported) => Err(Fail::Unsupported("the provider keeps no volume".to_string())),
-        Err(write_execute::ExecuteError::Source(error)) => Err(Fail::Error(super::describe(&error))),
+        Err(write_execute::ExecuteError::Source(error)) => Err(Fail::Error(crate::images::describe(&error))),
         Err(error) => Err(Fail::failed(&error)),
     }
 }

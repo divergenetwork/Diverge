@@ -22,7 +22,7 @@ use crate::civilization::Civilization;
 use crate::judge::{self, Standing, Who};
 use crate::serve::reply;
 use crate::store;
-use crate::volumes;
+use crate::images;
 
 /// Answer the publish — what happened as it happened, then how it
 /// ended — and finish the scope.
@@ -96,7 +96,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, civilizatio
     }
     // Rule 5.
     let provider = most(&able, &held, &parts);
-    let handle = match volumes::handle(civilization, &provider).await {
+    let handle = match images::handle(civilization, &provider).await {
         Ok(handle) => handle,
         Err(fail) => return Ok(Frame::Error(fail.error())),
     };

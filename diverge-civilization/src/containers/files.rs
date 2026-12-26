@@ -13,8 +13,7 @@ use futures_util::{StreamExt as _, stream};
 
 use super::Opened;
 use super::fuse::Mounts;
-use crate::content::Pieces;
-use crate::volumes::{self, Found};
+use crate::content::{self, Found, Pieces};
 
 /// The container's tree, whole: the provider's snapshot with every
 /// mount spliced in at its path.
@@ -41,7 +40,7 @@ pub async fn entry_at(opened: &Opened, path: &[String]) -> Result<Found, String>
     if path.is_empty() {
         return Ok(Found::Directory(nodes));
     }
-    Ok(match volumes::at(&nodes, path) {
+    Ok(match content::at(&nodes, path) {
         Some(node @ Node::File { .. }) => Found::File(node.clone()),
         Some(Node::Directory { children, .. }) => Found::Directory(children.clone()),
         Some(Node::Symlink { .. }) | None => Found::Missing,

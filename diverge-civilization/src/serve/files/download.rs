@@ -8,7 +8,7 @@ use futures_util::StreamExt as _;
 
 use crate::civilization::Civilization;
 use crate::transfers::{Fail, Source};
-use crate::volumes::{self, Found};
+use crate::content::{self, Found};
 
 /// How a family sends one chunk: its path relative to what was asked
 /// for, and a piece of the file.
@@ -25,7 +25,7 @@ pub type SendChunk<'a> = &'a (dyn for<'b> Fn(&'b ScopeHandle, &'b [String], &'b 
 pub async fn download(scope: &ScopeHandle, civilization: &Civilization, source: &Source, path: &[String], send: SendChunk<'_>) -> Result<(), Fail> {
     let files: Vec<Vec<String>> = match source.entry_at(civilization, path).await? {
         Found::File(_) => vec![Vec::new()],
-        Found::Directory(nodes) => volumes::files_under(&nodes),
+        Found::Directory(nodes) => content::files_under(&nodes),
         Found::Missing => return Err(Fail::NotFound),
     };
     for relative in files {

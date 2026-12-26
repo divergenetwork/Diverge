@@ -15,7 +15,7 @@ use crate::judge::{self, Standing, Who, filter};
 use crate::serve::reply;
 use crate::serve::stream::{self, Source};
 use crate::store;
-use crate::volumes::Whole;
+use crate::images::Whole;
 
 /// Send the list and its changes, then finish the scope.
 pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civilization: &Civilization) {

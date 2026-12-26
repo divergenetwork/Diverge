@@ -18,7 +18,7 @@ use crate::judge::{self, Standing, Who};
 use crate::serve::volumes::{Located, locate};
 use crate::serve::reply;
 use crate::store;
-use crate::volumes;
+use crate::images;
 
 /// Answer the build — its output as it comes, then how it ended — and
 /// finish the scope.
@@ -87,7 +87,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, civilizatio
     drop(conn);
     scope.allowed().await;
     // Rule 4.
-    let handle = match volumes::handle(civilization, &frame.provider).await {
+    let handle = match images::handle(civilization, &frame.provider).await {
         Ok(handle) => handle,
         Err(fail) => return Ok(Frame::Error(fail.error())),
     };

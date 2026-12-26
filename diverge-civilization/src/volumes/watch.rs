@@ -99,7 +99,7 @@ async fn watch(civilization: &Arc<Civilization>, provider: &Identity, mirror: &A
                 changed
             }
             Err(execute::ExecuteStreamError::Refused(error)) => {
-                mirror.failed(super::describe(&error));
+                mirror.failed(crate::images::describe(&error));
                 true
             }
             Err(error) => {
@@ -112,7 +112,7 @@ async fn watch(civilization: &Arc<Civilization>, provider: &Identity, mirror: &A
         }
     }
     // The stream ended: nothing feeds the mirror from here.
-    if !matches!(mirror.whole(), super::Whole::Failed(_)) {
+    if !matches!(mirror.whole(), crate::images::Whole::Failed(_)) {
         mirror.failed("the provider's listing ended".to_string());
         civilization.live.changed(Kind::Volumes);
     }

@@ -13,7 +13,7 @@ use crate::civilization::Civilization;
 use crate::judge::{self, Standing, Who};
 use crate::serve::reply;
 use crate::store;
-use crate::volumes;
+use crate::images;
 
 /// Answer the delete and finish the scope.
 pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civilization: &Civilization) {
@@ -65,7 +65,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, civilizatio
     }
     scope.allowed().await;
     // Rule 3.
-    let handle = match volumes::handle(civilization, &frame.provider).await {
+    let handle = match images::handle(civilization, &frame.provider).await {
         Ok(handle) => handle,
         Err(fail) => return Ok(Frame::Error(fail.error())),
     };

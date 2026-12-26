@@ -11,7 +11,8 @@ use crate::civilization::Civilization;
 use crate::judge::{self, Standing, Who};
 use crate::serve::reply;
 use crate::store;
-use crate::volumes::{self, Found};
+use crate::content::Found;
+use crate::volumes;
 
 /// Answer the filetree and finish the scope.
 pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civilization: &Civilization) {

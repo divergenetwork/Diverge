@@ -9,7 +9,8 @@ use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 use super::{Fail, Sink, Source};
 use crate::containers::files;
 use crate::civilization::{Civilization, VolumeHold};
-use crate::volumes::{self, Found};
+use crate::content::{self, Found};
+use crate::volumes;
 
 /// Copy what is at `path` in `source` to `destination`: the
 /// destination resolved, every volume at either end taken, the
@@ -57,7 +58,7 @@ pub async fn copy(civilization: &Arc<Civilization>, scope: &ScopeHandle, source:
 async fn land(civilization: &Arc<Civilization>, source: &Source, path: &[String], sink: &Sink) -> Result<(), Fail> {
     let files: Vec<Vec<String>> = match source.entry_at(civilization, path).await? {
         Found::File(_) => vec![Vec::new()],
-        Found::Directory(nodes) => volumes::files_under(&nodes),
+        Found::Directory(nodes) => content::files_under(&nodes),
         Found::Missing => return Err(Fail::NotFound),
     };
     match sink {

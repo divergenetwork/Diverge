@@ -4,6 +4,7 @@ use std::fmt;
 
 use diverge_sdk::shared::error::Error;
 
+use crate::images::describe;
 use crate::serve::reply;
 
 /// What a provider's answer about a volume comes to: no such volume
@@ -64,14 +65,5 @@ impl fmt::Display for Fail {
             Fail::Unsupported(what) => f.write_str(what),
             Fail::Error(error) => f.write_str(error),
         }
-    }
-}
-
-/// A provider's error as one sentence: its `error` member when it has
-/// one, else the whole value.
-pub fn describe(error: &Error) -> String {
-    match error.0.get("error").and_then(|text| text.as_str()) {
-        Some(text) => text.to_string(),
-        None => error.0.to_string(),
     }
 }

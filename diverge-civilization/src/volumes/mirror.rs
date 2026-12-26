@@ -6,21 +6,7 @@ use diverge_sdk::provider::endpoints::volumes::list::server::response::{Frame, V
 use tokio::sync::{Mutex, watch};
 
 use super::Fail;
-
-/// How far a provider's listing has come.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Whole {
-    /// The volumes running when the listing opened are still
-    /// arriving.
-    Listing,
-    /// The provider said the listing is whole; every change since is
-    /// in the mirror.
-    Listed,
-    /// The listing ended in the provider's error, or short: the
-    /// mirror is not to be trusted until the provider connects and
-    /// lists again.
-    Failed(String),
-}
+use crate::images::{Whole, describe};
 
 /// One connected provider's volumes, as its `volumes::list` stream
 /// tells them: added, changed and removed as they come, from one
@@ -59,7 +45,7 @@ impl Mirror {
                 true
             }
             Frame::Error(error) => {
-                self.failed(super::describe(&error));
+                self.failed(describe(&error));
                 true
             }
             Frame::AlreadyOpen => {

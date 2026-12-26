@@ -336,13 +336,13 @@ impl Live {
         // nobody waits on a listing nothing feeds.
         let gone = || "the provider is not connected now".to_string();
         if let Some(mirror) = self.volumes.lock().await.remove(identity) {
-            if !matches!(mirror.whole(), crate::volumes::Whole::Failed(_)) {
+            if !matches!(mirror.whole(), crate::images::Whole::Failed(_)) {
                 mirror.failed(gone());
             }
             self.changes.changed(Kind::Volumes);
         }
         if let Some(mirror) = self.images.lock().await.remove(identity) {
-            if !matches!(mirror.whole(), crate::volumes::Whole::Failed(_)) {
+            if !matches!(mirror.whole(), crate::images::Whole::Failed(_)) {
                 mirror.failed(gone());
             }
             self.changes.changed(Kind::Images);
