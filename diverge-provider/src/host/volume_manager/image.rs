@@ -27,7 +27,7 @@ use sha2::{Digest as _, Sha256};
 use tokio::fs::{self, OpenOptions};
 use tokio::sync::mpsc;
 
-use super::{Error, Line, Walked, sparse, walk};
+use super::{Error, Line, Walked, walk};
 
 /// Reserve the image at `path`, `bytes` long: the file made, marked
 /// sparse where that takes telling, and set to its length. The bytes
@@ -51,7 +51,7 @@ pub async fn reserve_image(path: &Path, bytes: u64) -> Result<(), Error> {
 /// The reserved file marked sparse and sized, in that order: a dense
 /// file sized first would have taken its bytes.
 async fn size(file: &fs::File, bytes: u64) -> Result<(), Error> {
-    sparse::sparse(file).await?;
+    crate::host::relocate::sparse(file).await?;
     file.set_len(bytes).await?;
     Ok(())
 }

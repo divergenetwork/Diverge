@@ -7,7 +7,6 @@ use std::sync::Arc;
 
 use tokio::fs;
 
-use super::sparse;
 use crate::host::{Held, Limit};
 
 /// Where a container's ephemeral mount keeps its layer, a file each:
@@ -81,7 +80,7 @@ impl Scratch {
         #[cfg(windows)]
         options.custom_flags(windows_sys::Win32::Storage::FileSystem::FILE_FLAG_DELETE_ON_CLOSE);
         let file = options.open(&path).await?;
-        sparse::sparse(&file).await?;
+        crate::host::relocate::sparse(&file).await?;
         #[cfg(not(windows))]
         fs::remove_file(&path).await?;
         Ok(file.into_std().await)

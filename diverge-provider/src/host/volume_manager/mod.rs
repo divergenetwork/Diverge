@@ -71,7 +71,7 @@
 //! stores and the bytes reserved in
 //! each, kept in memory and taken by compare-and-swap, shared by the
 //! manager that creates and every volume that grows or shrinks.
-//! [`sparse`] marks a new image sparse where the filesystem needs
+//! [`sparse`](crate::host::relocate::sparse) marks a new image sparse where the filesystem needs
 //! telling, [`ok`] says which names a volume may have, and [`Error`]
 //! is what any of it fails with.
 //!
@@ -89,7 +89,6 @@ mod overlay;
 mod reservation;
 mod scratch;
 mod served;
-mod sparse;
 mod volume;
 mod volume_manager;
 mod walk;
@@ -103,7 +102,6 @@ pub use overlay::*;
 pub use reservation::*;
 pub use scratch::*;
 pub use served::*;
-pub use sparse::*;
 pub use volume::*;
 pub use volume_manager::*;
 pub use walk::*;

@@ -132,6 +132,7 @@ mod mounts;
 mod root;
 mod shared;
 mod source;
+mod tool_path;
 #[cfg(not(target_os = "linux"))]
 mod tunnel;
 mod version;
@@ -140,8 +141,9 @@ pub use container::*;
 pub use container_deployer::*;
 pub use error::*;
 pub use images::*;
-pub use mounts::{descend, tool_path};
+pub use mounts::descend;
 pub use shared::*;
 pub use source::*;
+pub use tool_path::tool_path;
 #[cfg(not(target_os = "linux"))]
 pub use tunnel::*;

@@ -100,7 +100,7 @@ pub fn build(
 impl Job {
     /// The whole build; `Err` is the one error the stream ends with.
     async fn run(&self, sender: &Sender<Result<Progress, Error>>) -> Result<(), Error> {
-        let dir = self.deployer.mounts_dir().with_file_name("builds").join(uuid::Uuid::new_v4().to_string());
+        let dir = self.deployer.run_dir().join("builds").join(uuid::Uuid::new_v4().to_string());
         fs::create_dir_all(&dir).await?;
         let outcome = self.in_dir(&dir, sender).await;
         let _ = fs::remove_dir_all(&dir).await;

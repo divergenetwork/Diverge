@@ -12,7 +12,7 @@ use futures_util::future;
 use super::deploy::deploy;
 use super::info::read_file;
 use crate::protocol::image_info::ImageInfo;
-use super::mounts::tool_path;
+use super::tool_path;
 use super::{Container, Error, Images, Shared, name_ok};
 use crate::host::Limit;
 use crate::host::image_manager::Store;
@@ -49,6 +49,9 @@ pub struct ContainerDeployer {
     /// `None` where the provider runs no containers, and the binary
     /// was not looked for.
     pub(super) proxy_path: Option<String>,
+    /// What this run of the provider keeps on disk, `run/`, on this
+    /// host.
+    pub(super) run_dir: PathBuf,
     /// Where stored volumes are loop-mounted, `run/mounts/`, on this
     /// host.
     pub(super) mounts_dir: PathBuf,
@@ -167,6 +170,7 @@ impl ContainerDeployer {
             scratch_dir,
             podman,
             proxy_path,
+            run_dir,
             mounts_dir,
             store,
             registry,
@@ -197,6 +201,11 @@ impl ContainerDeployer {
     pub async fn stop_machine(&self) {
         #[cfg(not(target_os = "linux"))]
         let _ = super::machine::stop().await;
+    }
+
+    /// What this run of the provider keeps on disk, `run/`.
+    pub fn run_dir(&self) -> &Path {
+        &self.run_dir
     }
 
     /// Where stored volumes are loop-mounted, `run/mounts/`: what a

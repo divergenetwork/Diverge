@@ -223,7 +223,7 @@ async fn sparse(from: &Path, to: &Path, length: u64) -> Result<(), Error> {
         const SPARSE: u32 = 0x200;
         let attributes = source.metadata().await.map_err(|error| Error::io(from, error))?.file_attributes();
         if attributes & SPARSE != 0 {
-            crate::host::volume_manager::sparse(&target).await.map_err(|error| Error::io(to, error))?;
+            super::sparse(&target).await.map_err(|error| Error::io(to, error))?;
         }
     }
     let mut block = vec![0u8; BLOCK];

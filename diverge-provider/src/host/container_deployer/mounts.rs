@@ -10,7 +10,7 @@ use diverge_sdk::provider::endpoints::volumes::Mode;
 use crate::protocol::volume_manager::VolumeManager as _;
 use futures_util::future;
 
-use super::{ContainerDeployer, Error};
+use super::{ContainerDeployer, Error, tool_path};
 use crate::host::volume_manager::Volume;
 
 /// One mount made ready: the `--volume` argument podman is handed,
@@ -234,16 +234,3 @@ pub fn descend(base: &str, components: &[String]) -> String {
     path
 }
 
-/// A host path as the tool and podman see it: on Linux, the path
-/// itself.
-#[cfg(target_os = "linux")]
-pub fn tool_path(path: &Path) -> String {
-    path.to_string_lossy().into_owned()
-}
-
-/// A host path as the tool and podman see it: the machine's view of
-/// it.
-#[cfg(not(target_os = "linux"))]
-pub fn tool_path(path: &Path) -> String {
-    crate::host::tools::podman::path(path)
-}

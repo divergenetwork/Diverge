@@ -97,6 +97,7 @@ mod moving;
 mod released;
 mod rewrite;
 mod space;
+mod sparse;
 mod transfer;
 mod wipe;
 
@@ -110,5 +111,6 @@ pub mod wsl;
 pub use error::*;
 pub use moving::remove;
 pub use released::*;
+pub use sparse::*;
 pub use transfer::*;
 pub use wipe::*;
