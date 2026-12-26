@@ -1,15 +1,13 @@
 # The lists that become streams
 
-Which of the civilization wire's eleven lists ([`LISTS_1.md`](LISTS_1.md))
+Which of the civilization wire's lists ([`LISTS_1.md`](LISTS_1.md))
 become streams kept open, in what order, and what each needs. The
 purpose is a visual client: one that opens a list once and is told
 every change as it occurs, rather than asking again.
 
 ## 1. The one shape
 
-Every list that becomes a stream takes the shape the provider wire's
-two listings took on 2026-10-07 (`containers::tools::list_for`,
-`volumes::list`):
+Every list that becomes a stream takes one shape:
 
 - **The request** is what it was: the filter and the count where the
   list has them. A count caps what is sent before the word that the
@@ -37,7 +35,6 @@ two listings took on 2026-10-07 (`containers::tools::list_for`,
 |---|---|---|---|
 | 1 | — | `tools list_for` | **Removed 2026-10-09** with the provider's listing. |
 | 2 | 78 | `postgres list` | `Live.connections`: a connection opened or closed. **Built 2026-10-08.** |
-| 3 | 67 | `volumes list` | Each connected provider's own stream, merged; a provider connecting or leaving; the records that mount a volume (an agent or tool created, edited, deleted). **Built 2026-10-08: the civilization mirrors one listing per connected provider (`volumes::Mirror`, `volumes::watch`).** |
 | 4 | 5 | `agents list` | The record (create, edit, tag, untag, delete, attach, detach, a tool renamed); `Live.agents` (a run starting or ending, its loop active or inactive, a start failed). **Built 2026-10-08.** The log's length is read at those changes and not per line: see §3. |
 | 5 | 22 | `tools list` | The record (create, register, edit, tag, untag, delete, attach, detach, an agent renamed); `Live.tools` (a run inserted or removed). **Built 2026-10-08.** |
 | 6 | — | `tools routes list` | **Removed 2026-10-09** with the routes feature. |
@@ -62,10 +59,9 @@ every transition that reaches an item (`Live.enter`/`leave`,
 its loop's `watch`, a log appended, a database connection opened or
 closed). A stream of a kind subscribes to its word before it reads
 the records, reads them again on every word, and tells the
-difference — the shape the provider's `volumes::list` has, where the
-word says when to look and the store is the truth. Which kinds a
+difference: the word says when to look and the store is the truth. Which kinds a
 write touches is part of the handler's knowledge: an attach touches
-agents and tools; a mount named touches volumes; a route set
+agents and tools; a route set
 touches routes and tools.
 
 **Not per log line.** A log grows by one item per chunk, and chunks are
@@ -78,13 +74,12 @@ The log as it grows is `agents logs`, which has its own per-agent watch.
 ## 4. What stays as it is
 
 `get` endpoints answer one item once. `agents logs` and the two
-`filetree` watches stream already. The provider wire is done: both
-of its listings are streams; `volumes list` is mirrored, one per
-connected provider, and `tools list_for` is gone (2026-10-09).
+`filetree` watches stream already. On the provider wire,
+`tools list_for` is gone (2026-10-09).
 
 ## 5. Done
 
-All eleven are built — ten as of 2026-10-08 (the resources list went with the resources feature the same day), the civilization records list on 2026-10-10 — in the one shape of §1: a
+All are built — ten as of 2026-10-08 (the resources list went with the resources feature the same day), the civilization records list on 2026-10-10 — in the one shape of §1: a
 word per kind (`civilization::Kind`, `Live::changed`), one loop
 (`serve::stream::listing` over a `Source`, the difference told by
 key), the client's cancel as the end, and the agents rule of §3 —

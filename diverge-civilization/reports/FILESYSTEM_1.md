@@ -43,20 +43,19 @@ its own:
   another's document.
 - **A relative path resolves against the root**, the directory that
   holds the file, never the working directory. The provider's `load`
-  resolves every path as it reads — `podman.storage_path`,
-  each store's and each fixed volume's `path`, `images.path` — so it
-  holds every path absolute. The default `storage_path` is
+  resolves every path as it reads — `podman.storage_path`
+  and `images.path` — so it holds every path absolute. The default `storage_path` is
   `provider/podman_data`.
 - **`config` reads; the program checks its own disk.** What a document
-  names on disk — a store to make, a fixed volume that must exist, a
-  capacity that must not be `0` — is checked by the program at its
+  names on disk — a directory to make, a capacity that must not be
+  `0` — is checked by the program at its
   start, with its own errors.
 
 Two things to hold onto before the trees:
 
 - **The provider and the civilization share the root and nothing else.**
   Neither reads the other's document or the other's directory; they
-  talk to each other over the wire. A volume's bytes are the
+  talk to each other over the wire. An image's bytes are the
   provider's; an agent's log is the civilization's, in its database, and
   so is every identity signed in through it. The root's identities are
   read besides, unless `filesystem_identities` is `false`.
@@ -85,27 +84,9 @@ NEXT TO ITS OWN EXECUTABLE, not under `<root>`:
 │       ├── hook.yaml               {windows|macos|linux: [argv…]}, no shell
 │       └── …                       the program argv[0] names, resolved in this folder
 ├── run/                            made at start; the provider's own scratch
-│   ├── mounts/                     where stored volumes are loop-mounted
-│   │   └── <uuid>/                 one mount point per attached volume image
 │   └── known_hosts                 macOS/Windows only: the podman machine's ssh key
 └── podman_data/                    provider.podman.storage_path, DEFAULT location
-    ├── ephemeral/                  scratch of every ephemeral volume serve, swept at start
-    │   └── <uuid>                  a sparse file; unlinked at once on Unix
     └── …                           podman's own store (Linux: --root); the machine (macOS/Windows)
-```
-
-And, wherever the block points them — relative to the root when
-relative, so `stores/a` is `<root>/stores/a`:
-
-```text
-<store.path>/                       one per volumes.stores[]; made at start
-└── <identity>/                     made on an identity's first create
-    ├── <name>                      the volume: a sparse ext4 image file
-    └── .<name>                     its mode: {"mode":"persistent"|"ephemeral"|"read_only"}
-
-<fixed.path>/                       one per volumes.fixed[]; must exist already
-└── …                               the directory IS the volume; writes land as
-                                    .<name>.<uuid> temporaries renamed into place
 ```
 
 ### 2.1 `provider.yaml`
@@ -131,38 +112,27 @@ podman:                           # read only with containers or images; absent 
 containers:                       # absent = the provider runs no containers
   container_overlay_disk: 34359738368
   memory: 8589934592              # 8 GiB
-volumes:                          # absent = no volume can exist
-  stores:                         # made at the provider's start; capacity 0 refused
-    - {path: /srv/volumes, capacity: 1099511627776}
-  fixed:                          # must be existing directories; names unique
-    - {name: datasets, path: /srv/datasets, bytes: 0, mode: read_only, authorize_hook: "<name>"}
 images:                           # absent = no client image store
   path: provider/images           # relative → <root>/provider/images; root/ and meta/ inside
   capacity: 274877906944          # 256 GiB over every client image; 0 refused
 ```
 
 What the provider checks at its start, in `serve::Provider::start`:
-`<root>/provider/`, `hooks/`, `run/`, `storage_path` and every store
-made if absent; a store whose capacity is `0`, a fixed path that is
-not an existing directory, and a fixed name that is not a volume name
-or repeats, each refused with the provider's own error.
+`<root>/provider/`, `hooks/`, `run/` and `storage_path` made if
+absent; a capacity of `0` refused with the provider's own error.
 
 ### 2.2 Who writes what, when
 
 | Path | Made | Written by | Removed |
 |---|---|---|---|
 | `hooks/` | `Provider::start`, every start | the operator | never by the provider |
-| `run/mounts/` | deployer start | `Volume::attach` makes `<uuid>/` and loop-mounts an image on it | swept at start (an earlier life's mounts), unmounted when the last container detaches |
 | `run/known_hosts` | tunnel open (macOS/Windows) | emptied every start | — |
 | `<storage_path>/` | `Provider::start` | podman, as `--root` on Linux; the machine's disk elsewhere | a path changed by hand leaves the old store as it was; `diverge provider podman storage_path set` moves it |
-| `<storage_path>/ephemeral/` | `Scratch::sweep` at start | one sparse file per ephemeral serve | every entry removed at start |
-| `<store>/<identity>/` | first `volumes::create` by that identity | `<name>` image + `.<name>` mode | `volumes::delete` removes both |
 
 The provider also labels every container it runs
 `diverge.provider=<root>/provider`, which is how it finds and sweeps
 the containers of an earlier life. The podman machine on macOS and
-Windows is made under `storage_path` and is handed every store path,
-every fixed path, the provider's directory and the proxy's directory
+Windows is made under `storage_path` and is handed the provider's directory and the proxy's directory
 as shares.
 
 ## 3. The civilization: `<root>/civilization/`
@@ -176,10 +146,8 @@ The records — accounts, administrators among them, roles, providers,
 agents, tools, templates, tags, grants — are not files: they are rows in
 Postgres, local or remote, under the civilization's own schema. So are the
 logs: every entry of every agent's, tool's and account's log is a row of
-`diverge.logs`. Volumes have no files here at all; the civilization mirrors
-each provider's listing in memory and serves FUSE mounts of them through
-the provider. Nothing else of a container's content is the civilization's:
-what a container needs is a provider's volume.
+`diverge.logs`. What a container keeps is in Postgres too, in the
+compartments the civilization serves it; its own disk goes with it.
 
 ### 3.1 `civilization.yaml`
 
@@ -238,14 +206,10 @@ the last one left, under `init.lock`.
 ├── cli.yaml
 ├── provider/
 │   ├── hooks/<name>/hook.yaml
-│   ├── run/{known_hosts, mounts/<uuid>/}
-│   └── podman_data/{ephemeral/<uuid>, …podman's store…}
+│   ├── run/known_hosts
+│   └── podman_data/…podman's store…
 └── civilization/
     └── postgres/{password, data.ready, data/, bin/<version>/, bin/locks/}
-
-elsewhere, named by provider.yaml:
-<store.path>/<identity>/{<name>, .<name>}
-<fixed.path>/…
 
 beside the executables:
 <provider exe dir>/diverge-container-proxy
@@ -254,14 +218,13 @@ beside the executables:
 
 ## 6. What is NOT on disk, for the diagram's sake
 
-- The civilization keeps no provider path, volume path, or container path.
+- The civilization keeps no provider path and no container path.
   Everything of a provider's it knows arrives on the wire and lives in
   memory or in Postgres.
-- The provider keeps no record: its volumes are read off the stores
-  on an identity's first ask and held in memory; its containers are
+- The provider keeps no record of what it runs: its containers are
   podman's, found again by label.
 - Neither program writes a log file, a pid file or a socket of its
   own. The supervisor's `postmaster.pid` is Postgres's.
 - The container proxy, inside a container, writes nothing to the
-  host: its mounts are FUSE over the wire, its database is a socket to
+  host: its database is a socket to
   the civilization.

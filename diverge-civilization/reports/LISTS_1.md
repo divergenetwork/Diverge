@@ -9,8 +9,7 @@ open, in the one shape `STREAMS_1.md` states; the rows below say so.
 
 ## 1. One shape
 
-Ten lists are over the civilization's records, and one over its
-providers' volumes. Every one is the same exchange:
+Every list is over the civilization's records or its live state. Every one is the same exchange:
 
 - **The request** is one frame: a `filter`, flattened, whose every
   member is optional and absent means any; and `count`, the most to
@@ -23,8 +22,7 @@ providers' volumes. Every one is the same exchange:
   what was sent. Nothing, then the finish, is an answer: no record
   matched.
 - **The order** is `created, id` — oldest first, ties by id — for
-  every record list. Volumes are in provider-record order, each
-  provider's volumes in the order it listed them. A `count` caps what
+  every record list. A `count` caps what
   is sent after judging and filtering, so it is the first `count`
   matches, not the first `count` records.
 - **The handler** (`serve/<kind>/list.rs`) loads every record of the
@@ -51,7 +49,6 @@ One list is not over records, and has no filter and no count:
 | 28 | `tools templates list` | `Listed` | ids, creators, in_use, all_tags, any_tags, created_from, created_to | `in_use` (filter only); a stream since 2026-10-08 |
 | 5 | `agents list` | `Agent` | names, templates, creators, active, all_tags, any_tags, created_from, created_to | `active`, `logs_index`; a stream since 2026-10-08 |
 | 22 | `tools list` | `Tool` | names, templates, creators, kind, modes, active, agents, all_tags, any_tags, created_from, created_to | `active`; every dependency tool running now, as an item of its own while it runs (2026-10-09); a stream since 2026-10-08 |
-| 68 | `volumes list` | `Volume` | providers, names, modes, mounted, all_tags, any_tags, created_from, created_to | `mounted` (filter only); a stream since 2026-10-08, over the civilization's mirror of each connected provider's listing |
 | 80 | `postgres list` | `Connection` | none | all of it; a stream since 2026-10-08 |
 
 
@@ -83,7 +80,7 @@ are read at list time.
   the item: it is a filter member, read from the records that name the
   template (agents or tools made from it).
 - **`Agent`** — `name`, `template`, `index`, `creator`,
-  `created`, `provider` (pinned, if any),
+  `created`, `provider` (the one it last ran on),
   `last_active` (record), `tools` (keys of the attached tools, joined),
   `tags`; live: `active` (`Live.agents`, the run's loop), `logs_index`
   (the log's length on disk).
@@ -98,12 +95,6 @@ are read at list time.
   `Live.tools` and gone after — always `active`, attached to the one
   agent it was deployed for, no tags, made by itself as
   `Creator::Tool(Dependency)` when it was deployed (2026-10-09).
-- **`Volume`** — `provider`, `name`, `bytes`, `mode`, `created` (the
-  provider's listing), `agents` and `tools` (keys of the records that
-  mount it, running or not), `tags` (the civilization's, kept in
-  `volume_tags` beside the listing). `mounted` is a filter member:
-  either list non-empty. The whole item is read from the provider at list time; a
-  provider not connected contributes nothing.
 - **`Connection`** (postgres) — `container` (as the database names
   it), `opened`; entirely `Live.connections`.
 
@@ -117,8 +108,7 @@ itself.
 kind, and — for items that join other records — an attach or detach
 (agents' `tools`, tools' `agents`), a role assigned or
 unassigned (accounts' `roles`, roles' `accounts`), a template's use
-(templates' `in_use`), a mount named (volumes'
-`agents`/`tools`), a dial opening or closing (`last_connected`), a
+(templates' `in_use`), a dial opening or closing (`last_connected`), a
 run (`last_active`). The store is written by the handler of each
 request, in its transaction; nothing is told afterwards but the
 kind's word.
@@ -129,12 +119,10 @@ connection to a civilization opened or ended (`connected`), an
 agent's or a tool's run starting, its loop going active or inactive,
 or ending (`active`), a dependency deployed or ended with its agent
 (a tools item added or removed), a line appended to a log (`logs_index`), a
-database connection opening or closing (`Connection`), a provider's
-listing of its volumes changing under it (`Volume`). `Live` is a set
+database connection opening or closing (`Connection`). `Live` is a set
 of maps behind mutexes, written in place; the only things watched in
-it today are each log's `latest` (a `watch`), each run's `loop_active`
-(a `watch`), and the mounts' change feed (a `broadcast`), none of them
-a list.
+it today are each log's `latest` (a `watch`) and each run's `loop_active`
+(a `watch`), neither of them a list.
 
 ## 5. What streams already
 
@@ -150,21 +138,14 @@ list would be shaped after.
 - **`agents filetree` (76), `tools filetree` (77)** — a `Snapshot`
   frame of the whole tree first, then `Inserted`, `Modified`, `Removed`
   frames, each naming a path, until cancel, the run's end, or an
-  error. The civilization merges the provider's stream with its own mounts'
-  changes, and sends the tree whole again when it lost track.
+  error. The civilization relays the provider's stream.
 - **The cancel** — one channel the client opens on the scope, carrying
   one frame `Cancel`, read and never answered; the inbox closing is
   not a cancel. Every streaming endpoint shares it.
 
 ## 6. What is not here
 
-`volumes list` is a provider's answer, not the civilization's: the
-provider's `volumes list` is a stream since 2026-10-07, with a volume
-changed beside added and removed. (`tools list_for`, the provider's
-other listing, was removed from both wires on 2026-10-09, and the
-provider's `containers::tools::connect` on 2026-10-10.)
-The civilization holds one `volumes list` of each connected
-provider for the connection's life, mirrored in `Live`, which every
-reading of a provider's volumes on the civilization reads — no scope per
-call. `get` endpoints answer one item as a
+(`tools list_for`, the provider's own listing, was removed from both
+wires on 2026-10-09, and the provider's `containers::tools::connect` on
+2026-10-10.) `get` endpoints answer one item as a
 list would, and are not lists.
