@@ -12,7 +12,7 @@ tables. Bare answers are JSON strings; answers with a payload are one-member obj
 
 | leaf | body | answers |
 |---|---|---|
-| `create` | `image`, `extra_memory`, `extra_disk`, `arguments`, optional `provider` (`{identity, volume_mounts}`), `fuse_file_mounts`, `fuse_directory_mounts`, `agent_fuse_file_mounts`, `agent_fuse_directory_mounts`, `expose` (`[{door, provider?, path?}]`) | `{"created":"<id>"}`, `{"exists":"<id>"}` (made before, by a create or by an agent's image declaring it) |
+| `create` | `image`, `extra_memory`, `extra_disk`, `arguments`, optional `expose` (`[{door, provider?, path?}]`) | `{"created":"<id>"}`, `{"exists":"<id>"}` (made before, by a create or by an agent's image declaring it) |
 | `get` | `{"id","arguments":<bool>}` (required; `true` needs the `arguments` grant, else `"forbidden"`) | `{"found":{id, created, creator, tags, template}}`, `"not_found"` |
 | `list` (`--watch`) | `arguments` (required bool; `true` is `"forbidden"` unless the grant reaches every template shown), `ids`, `creators`, `in_use`, `all_tags`, `any_tags`, `created_from`, `created_to`, `count` | `{"added":…}`…, `"listed"`; with `--watch` also `{"changed":…}`, `{"removed":…}` |
 | `delete` | `{"id"}` | `"deleted"`, `"not_found"`, `"in_use"` (a tool is made from it) |
@@ -30,7 +30,7 @@ tables. Bare answers are JSON strings; answers with a payload are one-member obj
 | `filetree` | `--watch` | `{"tool":<tool>}` | `{"filetree":{"type":"snapshot",…}}`, changes with `--watch`; `"not_found"` |
 | `download` | `--path <LOCAL>` (required) | `{"tool":<tool>,"path":[…]}` | one line per file written; `"not_found"` |
 | `upload` | `--path <LOCAL>` (required) | `{"kind":"file","tool":<tool>,"path":[…]}` or `{"kind":"directory","tool":<tool>,"path":[…],"files":[…]}` | `"uploaded"`, `"not_found"` |
-| `transfer` | | `{"tool":<tool>,"path":[…],"to":<destination>}` | `"transferred"`, `"not_found"`, `"no_destination"`, `"held"` |
+| `transfer` | | `{"tool":<tool>,"path":[…],"to":<destination>}` | `"transferred"`, `"not_found"`, `"no_destination"` |
 | `exec` | `--raw` | `{"tool":<tool>,"argv":[…],"cwd":[…]?,"env":{…}?}` | `{"stdout":"<base64>"}`, `{"stderr":"<base64>"}`…, then `{"exited":<code>}` or `{"signaled":<n>}`; `"not_found"` |
 | `terminal` | | `{"tool":<tool>,"cols":<n>,"rows":<n>}` | shell output raw on stdout; other answers as a JSON line on stderr |
 | `frontend` | | `{"tool":<tool>,"method":…,"path":"/frontend/…","headers":[[name,value]…]}`, body on stdin | head as a JSON line on stderr, body raw on stdout; `"not_found"`, `"forbidden"`, `"no_frontend"`, `{"error":…}` on stderr |
@@ -50,8 +50,7 @@ List filter: `tools`, `ids`, `owners`, `creators`, `modes`, `scopes`, `declared`
 `agents` (agent names; had by every one), `in_use` (bool), `all_tags`, `any_tags`, `created_from`,
 `created_to`; plus `count`.
 
-Transfer `<destination>`: `{"agent":<agent>,"path":[…]}`, `{"tool":<tool>,"path":[…]}`,
-`{"volume":{"provider":{"issuer","subject"},"name":…},"path":[…]}`. The path has at least one component. A
+Transfer `<destination>`: `{"agent":<agent>,"path":[…]}`, `{"tool":<tool>,"path":[…]}`. The path has at least one component. A
 file source lands at the path; a directory source lands as the path, and files already there that the
 source lacks stay. A tool is a destination only while it runs (`"no_destination"` otherwise).
 
@@ -71,8 +70,8 @@ Each entry of `failed` is `{"template":"<id>","reason":<reason>}`:
 | `"not_found"` | adding: no tool template has that id |
 | `{"error":…}` | the tool could not be made or deployed; nothing of that entry was kept |
 
-`"partly_edited"` says the rest of the request was made. A patch that also changes the agent's name,
-provider or mounts has that part judged first: if it is refused (`"forbidden"`, `"active"`, `"in_use"`,
+`"partly_edited"` says the rest of the request was made. A patch that also changes the agent's name
+has that part judged first: if it is refused (`"forbidden"`, `"active"`, `"in_use"`,
 `{"error":…}`), nothing of the request is made, its tools included.
 
 ## What starts or holds a tool's container
@@ -93,14 +92,14 @@ provider or mounts has that part judged first: if it is refused (`"forbidden"`, 
 | nothing holding it for `idle_seconds` | undeployed |
 | nothing **has** it any more (no agent declares or lists it) | the tool is deleted, its container stopped |
 
-A tool that mounts its agent's files brings its agent's container up with it and holds it up. None of these
+None of these
 makes a tool `active`: only an unanswered call or read does.
 
 ## Grants by leaf
 
 | leaf | grant |
 |---|---|
-| `tools templates create` | `create` over `tools_templates`; plus `mount` over each volume named |
+| `tools templates create` | `create` over `tools_templates` |
 | `tools templates get` / `list` / `delete` / `tag` / `untag` | the same action over `tools_templates`; a `get` or `list` with `"arguments": true` also needs `arguments` |
 | `tools get`, `list`, `tag`, `untag`, `download`, `upload`, `transfer`, `filetree`, `frontend`, `api` | the same action over `tools`; a `get` or `list` with `"arguments": true` also needs `arguments` |
 | `tools exec`, `terminal` | `exec` over `tools` |
@@ -109,7 +108,7 @@ makes a tool `active`: only an unanswered call or read does.
 | `agents edit` removing from `/tools` | the same with `detach` |
 | `agents edit` changing anything else | `edit` over the agent, for that part |
 | reading a tool's log | `logs` over the tool |
-| a transfer's destination | `upload` over the agent, tool or volume it lands in |
+| a transfer's destination | `upload` over the agent or tool it lands in |
 
 There is no making action over `tools`: nothing makes a tool but an agent having it. Grant shapes, `within`,
 tags and diagnosing `"forbidden"` are in `diverge-access`.

@@ -37,7 +37,6 @@ uses the container afterwards is not recorded.
 | `attachment` | tool | An agent came to have it: an eager tool an agent now declares or lists, or any tool listed on an agent (`agents edit`) while that agent's container runs. |
 | `restart` | eager agent, tool | An eager agent, or an eager tool still held, was started again: after its container ended, or at the civilization's start. A lazy tool whose container ended without being asked to while something held it (an agent that has it starting, with a message on its way or active) was started again. |
 | `create` | eager agent | The agent was created, and its container started with it. |
-| `dependency_tool` | agent | A tool of the agent's that mounts the agent's files was deployed while the agent's container was down. |
 | `download`, `upload`, `transfer`, `filetree`, `exec`, `terminal` | agent, tool | That request into the container. A transfer's destination says `transfer`. |
 | `frontend`, `api` | tool | That request into the tool's program. |
 
@@ -50,7 +49,6 @@ uses the container afterwards is not recorded.
 | `provider_edited` | The provider's record was edited so that its `ips` no longer admit the source address of the connection the run was on, which closes that connection. No other edit closes one. |
 | `civilization_stopped` | The civilization stopped. |
 | `civilization_died` | The civilization ended without stopping (killed, or its host went down), so the run's end was never written. The civilization wrote it at its next start, before dialling any provider: any open call or read answered interrupted, `inactive` if it was working, then this `undeployed`. **Its `created` is the restart's time, not when the run really ended.** |
-| `mount_lost` | A FUSE mount of the run's lost its serve: a connection the serve was on ended, to the provider holding the mounted volume or to the civilization the volume is on, at any hop. |
 | `exited` | The container exited on its own. |
 | `failed` | The run's stream failed; the `error` entry kept just before says how. |
 

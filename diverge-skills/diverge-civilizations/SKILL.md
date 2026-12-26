@@ -1,28 +1,27 @@
 ---
 name: diverge-civilizations
-description: Connecting a Diverge civilization to providers and to other civilizations. Covers provider records (`diverge run providers add|get|list|edit|delete|enable|disable|tag|untag`, incoming vs outgoing direction, ips and address, the pool of connections the civilization keeps to each, what an edit and a disable do to its connections and to the runs on them, status, capabilities and capacity), remote civilization records (`diverge run civilizations add|get|list|edit|delete|tag|untag`, the required `address` a civilization is dialled at, the id as the hash of the two identities, `connections`), how one civilization reaches another (it dials the record's address itself and keeps a pool of connections open there, which every use shares; the other civilization must be reachable there and must have this civilization's identity as an account), what a delete and an address edit do, the `relay` member every request may carry to have another civilization serve it, and mounting a volume that is on another civilization. Load it when a provider shows `disconnected`, when adding or changing a provider, when making two civilizations talk, when a request should run on another civilization, or when an agent needs a volume that lives on another civilization.
+description: Connecting a Diverge civilization to providers and to other civilizations. Covers provider records (`diverge run providers add|get|list|edit|delete|enable|disable|tag|untag`, incoming vs outgoing direction, ips and address, the pool of connections the civilization keeps to each, what an edit and a disable do to its connections and to the runs on them, status, capabilities and capacity), remote civilization records (`diverge run civilizations add|get|list|edit|delete|tag|untag`, the required `address` a civilization is dialled at, the id as the hash of the two identities, `connections`), how one civilization reaches another (it dials the record's address itself and keeps a pool of connections open there, which every use shares; the other civilization must be reachable there and must have this civilization's identity as an account), what a delete and an address edit do, the `relay` member every request may carry to have another civilization serve it. Load it when a provider shows `disconnected`, when adding or changing a provider, when making two civilizations talk, or when a request should run on another civilization.
 ---
 
-# Diverge civilizations: providers, remote civilizations, relay, remote volumes
+# Diverge civilizations: providers, remote civilizations, relay
 
-A **provider** is where containers run and volumes live; a civilization works with the providers it has records
+A **provider** is where containers run and images are kept; a civilization works with the providers it has records
 of. A provider carries nothing between civilizations. A civilization reaches another civilization by **dialling it**, at the
 address its **remote civilization record** names (one account of ours on another civilization). With such a record a
-civilization may serve any request **on** the remote (`relay`), mount a volume that is on the remote, and
-look for images there.
+civilization may serve any request **on** the remote (`relay`), and look for images there.
 
 All commands are `diverge run <family> <request> '<JSON body>'`, one compact JSON line per answer. Run
 `<command> request-schema` / `response-schema` for exact shapes. An identity is always
 `{"issuer":"…","subject":"…"}`. Grants named below are explained in `diverge-access`.
 
-**What has never been run live:** everything civilization-to-civilization. One civilization dialling another, `relay`
-and a volume mounted from another civilization are described from the source only. Provider records with an outgoing provider are live-proven. Expect to debug the two-civilization flow; see
+**What has never been run live:** everything civilization-to-civilization. One civilization dialling another and `relay`
+are described from the source only. Provider records with an outgoing provider are live-proven. Expect to debug the two-civilization flow; see
 "Not verified" at the end.
 
 ## 1. Provider records (`diverge run providers …`)
 
 One record per provider identity. The record says which end dials and whether the civilization works with the
-provider (`enabled`). A provider runs this civilization's containers, keeps its volumes and its images, and
+provider (`enabled`). A provider runs this civilization's containers, keeps its images, and
 exposes its tools. Another civilization is never reached through a provider.
 
 ### Add
@@ -89,21 +88,18 @@ A provider item: `identity`, `direction` (+ `address` or `ips`), `enabled`, `des
   the civilization cures.
   `info` is what the provider answered: `version` and `capabilities`. A provider counts as `connected`
   only once that answer is cached. **`different_version`** means one connection is held open, no other
-  is opened, and the provider is used for nothing (no container, volume or image) until civilization and
+  is opened, and the provider is used for nothing (no container and no image) until civilization and
   provider are the same version.
 - `capabilities` says which optional parts the provider serves: `containers` (an object, there when it
   runs containers: `platforms`, the platforms it runs, such as `["linux/amd64"]`, and `memory_usage` and
   `disk_usage`, each `true` when it says how much of that a running container is using), `images` (an object:
-  `store`, there when it keeps a Store, with `build` there when it builds and naming the `platforms` it
-  builds for; and `registries`, the registries it pulls from), `volumes_persistent` / `volumes_ephemeral` /
-  `volumes_read_only` (each an object of `create`, `mount`, `fuse_serve`, `mount_many`, `fuse_serve_many`,
-  `mount_and_fuse_serve`), and `expose`
+  `store`, an empty object, there when it keeps a Store; and `registries`, the registries it pulls
+  from), and `expose`
   (an empty object, present only when the provider serves frontends and APIs to the public). A member
   absent is the capability absent. The civilization asks a provider nothing its capabilities exclude.
 - `capacity` is the provider's latest answer, polled every ten seconds (fixed; not configurable):
-  `volumes_disk`, `images_disk`, `container_memory`, `container_disk`, `fuse_disk`, in bytes.
-  `container_disk` is the room a container's `disk` and its ephemeral volume mounts' `overlay_disk` are
-  reserved from. `fuse_disk` is a separate room, for an ephemeral FUSE serve's `overlay_disk`. Absent unless
+  `images_disk`, `container_memory`, `container_disk`, in bytes. `container_disk` is the room
+  containers' `disk` is reserved from. Absent unless
   `connected`.
 - List filter members: `identities`, `connected`, `enabled`, plus `count`. `providers list --watch` keeps
   the list open: a status or capacity change arrives as `{"changed":{…}}`.
@@ -151,8 +147,7 @@ Pitfalls, all of which stop running work:
   (`reason: "provider_disabled"`), stops the dials and refuses a dial in. `enable` dials or admits it
   again; containers start again on their next use.
 - **`delete` stops nothing and so refuses to**: it answers `enabled` unless the record is disabled first,
-  and `in_use` while any agent, tool or template names the provider or mounts its volumes. Deleting also
-  drops the tags the civilization kept on that provider's volumes.
+  and `in_use` while a tool template's `expose` names the provider: delete the template first.
 - `enabled` is changed only by `enable` / `disable`, and tags only by `tag` / `untag`, never by `edit`.
 - Grants: `get`, `list`, `edit`, `enable`, `disable`, `delete` over providers, and the tagging shape; a
   providers grant's `within` is `"any"`, the providers named by identity, or a tags test over the record's
@@ -212,8 +207,7 @@ The record:
   any number of them share one connection. The list filter's `connected` is `true` for a count above
   zero and `false` for zero, so it says that the remote is reached, not that anything is using it.
 - Grants: `{"civilizations":["add"]}`; `get`, `list`, `edit`, `delete`, `relay` over civilizations. `relay` is the one
-  grant to **use** a remote civilization: relaying a request, FUSE-mounting a volume on it, and asking it
-  for images
+  grant to **use** a remote civilization: relaying a request, and asking it for images
   (`within` filter members `ids`, `issuers`, `creators`, `connected`, tags, created range); tagging shape.
 
 ### How this civilization reaches the remote
@@ -235,7 +229,6 @@ The record:
   |---|---|
   | a relayed request | for that request |
   | an image looked for on the remote (`images read`, a push or a run that searches for an image) | while the remote is asked and taken from |
-  | a volume on the remote, mounted over FUSE | for the length of the mount |
 
   While this civilization has no connection to the remote, and for fifteen seconds after the first one is made,
   each use gets a connection of its own, up to `connections max`.
@@ -253,8 +246,7 @@ The record:
   that leaves no room for a connection at the new address, they are closed at once, and what was on
   them ends as on a dropped connection.
 - **`delete` closes every connection open to the remote**, and what was running on them ends as on a
-  dropped connection. `delete` answers `in_use` while an agent's or a template's FUSE mount names the
-  record; take those mounts out first.
+  dropped connection.
 
 ### What civilization B needs before A can reach it
 
@@ -323,47 +315,7 @@ Consequences:
   the same ID.
 - A relay to an address that never answers waits for the network to give up; bound it with `--timeout`.
 
-## 4. Mounting a volume that is on another civilization
-
-An agent or a tool on this civilization can FUSE-mount a file or a directory of a volume that belongs
-to a provider of **another civilization's**. The mount entry, on an agent's create or edit, on an agent template
-or on a tool template, names the remote civilization:
-
-```json
-"fuse_directory_mounts": [
-  {"civilization": "3kTq9ZbW1xY", "route": [],
-   "provider": {"issuer": "…", "subject": "ronald.provider-of-b"},
-   "volume_name": "shared", "volume_relative_path": [],
-   "volume_mode": "read_only", "container_path": ["shared"]}
-]
-```
-
-- `civilization` is this civilization's record of the remote; `route` (optional) names further records beyond it, each
-  a record held by the civilization before it, as the IDs after the first in a `relay` are. A `route` without a `civilization`
-  is the create's error. `provider` and `volume_name` name the volume **as the last civilization names it**.
-- **A create by a request checks one thing: `relay` over the `civilization` record.** A tool template that an
-  agent's image declares is asked no grant: the record must exist. It does not look at the remote volume,
-  its provider, its path or its mode. A wrong name is not the create's error.
-- **At the container's start** this civilization opens the remote's `volumes fuse_serve` of the volume, on one
-  of the connections it keeps to the remote as the account the record names, and forwards every file
-  operation to it. The serve is held open for the length of the mount. The remote refuses with its own
-  answers (`forbidden`, `not_found`, `mounted`, `fuse_served`, `held`, a mode mismatch, `unsupported`); any
-  of them is the start's error, in the agent's or tool's log.
-- **The account on the remote needs `fuse_serve` over the volume there**:
-  `{"volumes":{"actions":["fuse_serve"],"within":…}}`. `mount` there is not enough. For a `route`, the
-  account at each hop needs `relay` over the next record.
-- While the serve is open the remote counts the volume as in use: `volumes delete` there answers `in_use`
-  and the at-rest requests answer `held`.
-- **A lost serve ends the run.** A serve is on one connection at each step of its way: from this civilization
-  to the remote, along the route, and from the last civilization to the volume's provider. If any of those
-  ends, the container is stopped and the run ends as `undeployed` with reason `mount_lost`, whatever
-  other connections are open. The same holds for a FUSE mount of a local provider's volume: its serve is
-  on one of this civilization's connections to that provider.
-- `diverge run volumes fuse-serve` exists as a command so its `request-schema` and `response-schema` can be
-  read, but the request itself is refused by the CLI: it holds a scope open and answers a filesystem, which
-  a command cannot do. It is what one civilization asks of another.
-
-## 5. Worked example: A records B and relays to it
+## 4. Worked example: A records B and relays to it
 
 Civilization A is the CLI's default civilization; civilization B is `--civilization b`, a civilization the CLI was given with `diverge cli civilizations add`. B's civilization accepts
 connections at `127.0.0.1:14982`, which A's host can reach. A's civilization presents `ronald.civilization-a`; B's presents `ronald.civilization-b`. You are an
@@ -414,16 +366,12 @@ account may do there. Messages and log reads are covered in `diverge-agents` and
 | Relayed request answers `"forbidden"` | Caller lacks `relay` over the record on A, or the account on B lacks the grant for the request itself. |
 | A relayed request does not answer | Nothing answers at the address and nothing refuses the connection (a firewall that drops it, for example). The civilization sets no deadline on a dial and waits until the network gives up: end the command, or run it with `--timeout`, and fix the address or the network. |
 | `civilizations get` shows `connections` at `0` | The remote is not reached: this civilization keeps connections open to it whenever it can. Nothing answers at the record's address, or the address is empty; the civilization that answers there is not the record's `civilization`; it has no account for the record's `identity`; or that identity is not signed in on this host. This civilization dials again five seconds after each attempt that fails. A relayed `info` answers `{"error":…}` with why. |
-| `civilizations delete` answers `in_use` | An agent's or a template's FUSE mount names the record. |
-| A run ends `undeployed` with reason `mount_lost` | A FUSE mount's serve ended under the running container: a connection it was on ended, to the volume's civilization at some hop or to the volume's provider. Message again; where the civilization or the provider is not reached, make it reachable first. |
-| A container with a remote FUSE mount fails at start | The account on the remote lacks `fuse_serve` over the volume; wrong provider or volume name there; the volume is in another mode; the remote could not be dialled. Read the start error in the log. |
-| Relayed requests and mounts on a remote ended at once | They were on one connection, and it was lost: a lost connection ends everything that was on it. Or the record was deleted: a delete closes every connection open to the remote. Or the account was disconnected, edited or deleted on the remote, which closes them all. This civilization dials the remote again by itself, and the remote admits and judges each new use as the account then stands. |
+| Relayed requests to a remote ended at once | They were on one connection, and it was lost: a lost connection ends everything that was on it. Or the record was deleted: a delete closes every connection open to the remote. Or the account was disconnected, edited or deleted on the remote, which closes them all. This civilization dials the remote again by itself, and the remote admits and judges each new use as the account then stands. |
 
 ## Not verified
 
-- **Civilization-to-civilization has never been run live**: one civilization dialling another, `relay` (single or multi-hop),
-  and FUSE mounts of a volume on another civilization (`volumes fuse_serve`, `route` on a mount). Everything in
-  sections 2 to 5 is from the SDK, the civilization source and the CLI schemas. Expect debugging.
+- **Civilization-to-civilization has never been run live**: one civilization dialling another, and `relay` (single or multi-hop).
+  Everything in sections 2 to 4 is from the SDK, the civilization source and the CLI schemas. Expect debugging.
 - Incoming-direction providers have not been run live either.
 - The pool of connections to a provider and to a remote civilization has not been run live: how many are kept,
   which one a use is put on, what a lost connection ends, and what an address edit does to the connections

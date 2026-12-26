@@ -60,31 +60,18 @@ one or with one whose version it cannot read.
 | Setting | Default | Meaning |
 |---|---|---|
 | `containers` | disabled | Whether the provider runs containers. Disabled, every agent and tool run is refused as unsupported. |
-| `containers container_overlay_disk` | `34359738368` (32 GiB) | The room containers write into, reserved up front: every running container's `disk`, plus the `overlay_disk` of every ephemeral volume a container mounts. A run that would take the total past it is refused. An ephemeral volume served over FUSE is **not** counted here; that is `volumes ephemeral_fuse`. |
+| `containers container_overlay_disk` | `34359738368` (32 GiB) | The room containers write into, reserved up front: every running container's `disk`. A run that would take the total past it is refused. |
 | `containers memory` | `8589934592` (8 GiB) | The sum of every running container's `memory` never exceeds it; a run that would is refused. On macOS the podman machine is given exactly this much. |
 | `containers memory_usage` | `true` | Whether the provider says how much memory a running container is using. It is measured only when a caller asks. Off, the ask is answered unsupported. |
-| `containers disk_usage` | `true` | Whether the provider says how much a running container has written to its own disk (not its image, not its mounted volumes). It is measured only when a caller asks, and takes longer the more the container has written. Off, the ask is answered unsupported. |
-
-### volumes (off by default)
-
-| Setting | Default | Meaning |
-|---|---|---|
-| `volumes` | disabled | Whether the two lists below exist. The provider keeps volumes when either has something; with both empty it keeps none. |
-| `volumes stores` | none | Places new volumes are created, in order of preference. Each is a `path` and a `capacity`: the most the volumes in it may reserve together (`0` is refused at start). With one or more, clients can create volumes of every mode. With none, no client can create a volume. |
-| `volumes fixed` | none | Existing directories on the host that the provider offers as volumes as they are. Each: `name` (unique; never given to a created volume), `path` (must already be a directory, or the provider refuses to start), `bytes` (a declared size, not enforced), `mode` (`persistent`, `ephemeral` or `read_only`), and `authorized` (who it is listed to: `all`, the default, or a list of identities). Clients see one as `"provided": true` and can neither edit nor delete it. With fixed volumes and no store, only the modes they are in are offered, and nothing can be created. |
-| `volumes ephemeral_fuse` | `<root>/provider/ephemeral_fuse`, `34359738368` (32 GiB): on whenever volumes are enabled | Where an ephemeral volume served over FUSE keeps what is written through it, and how much: a `path` and a `capacity` in bytes. Each serve reserves its `overlay_disk` from the capacity and is refused if it does not fit. **Deleted, the provider serves no ephemeral volume over FUSE** and does not advertise that it can; `set` turns it back on. It does not depend on containers being enabled. |
-
-A fixed volume's `authorized` says which identities are shown it. `all`, the default, is every identity that
-connects. A list is exactly the identities named, each by issuer and subject; anyone else is not shown the
-volume and is not told it exists. An empty list is nobody.
+| `containers disk_usage` | `true` | Whether the provider says how much a running container has written to its own disk (not its image). It is measured only when a caller asks, and takes longer the more the container has written. Off, the ask is answered unsupported. |
 
 ### images (off by default)
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `images` | disabled | Whether the provider keeps a Store: the images clients build or push on it. Disabled, a build or push is refused, a listing is empty, and an image comes only from podman's cache, a listed registry, or the caller. |
+| `images` | disabled | Whether the provider keeps a Store: the images clients push to it. Disabled, a push is refused, a listing is empty, and an image comes only from podman's cache, a listed registry, or the caller. |
 | `images path` | inside the config root | Where the Store is kept. Changing it moves the Store. |
-| `images capacity` | `34359738368` (32 GiB) | The most the Store may hold, every piece counted once. A push or build that would pass it is refused as insufficient capacity. Nothing a client owns is ever evicted. |
+| `images capacity` | `34359738368` (32 GiB) | The most the Store may hold, every piece counted once. A push that would pass it is refused as insufficient capacity. Nothing a client owns is ever evicted. |
 
 ### expose (off by default)
 

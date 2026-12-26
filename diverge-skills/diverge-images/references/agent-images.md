@@ -10,8 +10,8 @@ Conventions used below:
 
 - `<digest>` is the image's manifest digest. For an image at the registry, fetch the latest:
   `curl -s https://registry.diverge.network/namespaces/<namespace>/repositories/<image>/tags/latest`
-  answers `{"digest":…,"diverge_version":…}`. For an image built with `diverge run images build`, it is
-  the digest the build printed in its last line (`{"built":{"digest":…}}`).
+  answers `{"digest":…,"diverge_version":…}`. For an image of your own, it is
+  the digest its push gave.
 - Every body carries a `references` entry naming a registry the provider lists:
   `registry.diverge.network` for an image from the registry, which every provider lists by default.
 - `extra_memory` and `extra_disk` are **bytes** and are required on every template: what the container
@@ -72,9 +72,7 @@ One entry:
 | `image` | the tool's image, same shape as everywhere. It must be a `tool` image: an agent image here fails the registration |
 | `extra_memory`, `extra_disk` | required, in bytes: what the tool container gets beyond the `memory` and `disk` its image's `DIVERGE.md` states. The container's limit is the sum; `0` is what the image needs and no more |
 | `arguments` | handed to the tool's program verbatim; what it may be is the tool image's `DIVERGE.md` schema. A credential the tool needs is a member of them |
-| `provider`, `fuse_file_mounts`, `fuse_directory_mounts` | optional: the provider the tool runs on with its volume mounts, and FUSE mounts of providers' volumes, shaped as on an agent or tool template. Any mode and scope. See `diverge-tools` |
 | `expose` | optional: public URLs for the tool's frontend or API. See `diverge-tools` |
-| `agent_fuse_file_mounts`, `agent_fuse_directory_mounts` | optional: the agent's own paths served into the tool (below) |
 
 An entry states no `mode` and no `scope`. The tool image's own `DIVERGE.md` states both, and no entry
 says another: read them with `diverge run images read --info`.
@@ -85,18 +83,8 @@ deployed when the agent's container starts, or by the first thing that uses it. 
 it is one container for every agent that has it, deployed when an agent that has it starts or by the
 first thing that uses it.
 
-Where the tool image's document says `"mode":"lazy"` and `"scope":"instance"`, and only there, an entry
-may mount the agent's own files, live over FUSE; an entry that names an agent mount of an image of any
-other mode or scope is refused:
-
-```json
-"agent_fuse_file_mounts":      [{ "agent_path": ["root", "notes.md"], "tool_path": ["data", "notes.md"] }],
-"agent_fuse_directory_mounts": [{ "agent_path": ["workspace"],        "tool_path": ["workspace"] }]
-```
-
 `"mode":"eager"` in the tool image's document — started when the first agent comes to have it, and held
-as well while any agent has it, running or not. It mounts
-nothing of any agent's. The document's `scope` says whose the tool is, and so how far its container is shared:
+as well while any agent has it, running or not. The document's `scope` says whose the tool is, and so how far its container is shared:
 
 | `scope` | one tool per |
 |---|---|
@@ -107,7 +95,7 @@ Rules:
 
 - An entry is a **tool template**: the same template `diverge run tools templates create` makes, with the
   same id. It has no name. Its id is the hash of the entry (image digest without references,
-  `extra_memory`, `extra_disk`, arguments, mounts, exposures). Declaring the same entry twice in one list
+  `extra_memory`, `extra_disk`, arguments, exposures). Declaring the same entry twice in one list
   is refused. The same template under the same owner is the same tool.
 - A declaration makes the template on the civilization if it has none, and the template stays there until it is
   deleted by hand (`tools templates delete`).

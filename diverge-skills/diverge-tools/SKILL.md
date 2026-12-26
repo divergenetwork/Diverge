@@ -1,6 +1,6 @@
 ---
 name: diverge-tools
-description: Diverge tools (MCP-server containers served to agents) through `diverge run tools` — tool templates (`tools templates create|get|list|delete|tag|untag`, `extra_memory`, `extra_disk`, mounts, `expose`, the required `arguments` choice on `get` and `list`), how an agent comes to have a tool (its image declares the template, or its record lists it — `diverge run agents edit` with a JSON Patch on `/tools/<tool template id>`), adding and taking a tool while the agent runs, per-tool failures (`partly_edited`, `active`), a tool's owner and the image's `mode` (lazy or eager) and `scope` (instance or template), why a tool exists only while something has it, `tools get|list|tag|untag`, how an agent sees a tool's MCP tools (the prefix is the tool server's own name), tool logs, a tool's permissions, and tool files/exec/terminal/frontend/api/usage (`filetree|download|upload|transfer|exec|terminal|frontend|api|memory-usage|disk-usage`; `frontend` is a website for people, `api` is plain HTTP for a caller that knows the protocol; both are a tool's alone). Load it when asked to give an agent a tool, take one away, make a tool template, inspect or debug a tool, or find a tool image to use (the registry's tools, https://diverge.network/registry/tools).
+description: Diverge tools (MCP-server containers served to agents) through `diverge run tools` — tool templates (`tools templates create|get|list|delete|tag|untag`, `extra_memory`, `extra_disk`, `expose`, the required `arguments` choice on `get` and `list`), how an agent comes to have a tool (its image declares the template, or its record lists it — `diverge run agents edit` with a JSON Patch on `/tools/<tool template id>`), adding and taking a tool while the agent runs, per-tool failures (`partly_edited`, `active`), a tool's owner and the image's `mode` (lazy or eager) and `scope` (instance or template), why a tool exists only while something has it, `tools get|list|tag|untag`, how an agent sees a tool's MCP tools (the prefix is the tool server's own name), tool logs, a tool's permissions, and tool files/exec/terminal/frontend/api/usage (`filetree|download|upload|transfer|exec|terminal|frontend|api|memory-usage|disk-usage`; `frontend` is a website for people, `api` is plain HTTP for a caller that knows the protocol; both are a tool's alone). Load it when asked to give an agent a tool, take one away, make a tool template, inspect or debug a tool, or find a tool image to use (the registry's tools, https://diverge.network/registry/tools).
 ---
 
 # Diverge tools
@@ -14,7 +14,7 @@ There is **one family of tools**, `diverge run tools …`. Three things to keep 
 
 | thing | what it is | made by |
 |---|---|---|
-| **tool template** | what a tool is made from: an image, its arguments, extra limits, mounts, exposures. Named by its id, a hash | you (`tools templates create`), or an agent's image declaring it. Same template, same id, either way |
+| **tool template** | what a tool is made from: an image, its arguments, extra limits, exposures. Named by its id, a hash | you (`tools templates create`), or an agent's image declaring it. Same template, same id, either way |
 | **tool** | one tool template under one **owner**. No name, no index | nothing you run. It exists because an agent **has** it |
 | **having a tool** | an agent has a tool when its image **declares** the template (a dependency) or its record **lists** the template | the agent's image, or you with `agents edit` |
 
@@ -87,8 +87,7 @@ as `dependencies` (a list of template ids), and no edit changes it.
 **Adding** (`"value":{}`):
 
 - The template must already exist on the civilization, or that entry fails with `"not_found"`. Create it first.
-- The template is checked as an image's declaration of it is: its image must be a tool image, and it may
-  mount the agent's files only where the image says `"mode":"lazy"` and `"scope":"instance"`.
+- The template is checked as an image's declaration of it is: its image must be a tool image.
 - The tool is found or made under the owner the image's `scope` gives it.
 - **Agent's container running:** the tool is deployed and waited for, then served to the agent, and the
   agent is told its tool list changed. If the tool cannot be deployed, the add is undone and that entry fails.
@@ -103,11 +102,11 @@ as `dependencies` (a list of template ids), and no edit changes it.
 - A tool nothing has any more is deleted at once.
 
 **While the agent runs.** A `tools` change is allowed whether the agent's container is down, up, or in the
-middle of a turn. Every other member of the agent keeps its old rule (`"active"` when changed while the
-container runs, except FUSE mounts appended; see `diverge-agents`).
+middle of a turn. The agent's name is not: changed while the
+container runs, it answers `"active"` (see `diverge-agents`).
 
-**Each tool change stands alone.** Everything else in the patch (name, provider, mounts) is judged and made
-first, whole; if that part is refused, nothing of the request is made, the tools included. Then every entry
+**Each tool change stands alone.** A change of the name in the same patch is judged and made
+first; if that part is refused, nothing of the request is made, the tools included. Then every entry
 taken, then every entry added, each by itself:
 
 ```json
@@ -138,12 +137,9 @@ A tool template is one JSON object:
 | `image` | `{"digest":…,"references":[…]}`. Must be a tool image (`"type":"tool"` in its `DIVERGE.md`) |
 | `extra_memory`, `extra_disk` | bytes, required: what the container gets beyond what its image's document says it needs. The limit is the sum; `0` is what the image needs and no more |
 | `arguments` | whatever the image's `DIVERGE.md` schema says; `{}` for an image that takes none. A credential an image takes as an argument is a member of them |
-| `provider` | optional: `{"identity":{…},"volume_mounts":[…]}`, the one provider the tool runs on and that provider's volumes mounted in it. Never a provider alone |
-| `fuse_file_mounts`, `fuse_directory_mounts` | optional: files or directories of any provider's volume, served live |
-| `agent_fuse_file_mounts`, `agent_fuse_directory_mounts` | optional: each `{"agent_path":[…],"tool_path":[…]}`, a path of the **agent's** container served live into the tool. Only where the image says `"mode":"lazy"` and `"scope":"instance"` |
 | `expose` | optional: public URLs for the tool's frontend or API (see `expose` below) |
 
-- These members and no others. There is no `type`, no name, no description, no `mode`, no `scope`, no
+- These members and no others. There is no provider to run on: the civilization chooses one at each start. There is no `type`, no name, no description, no `mode`, no `scope`, no
   `memory` and no `disk`: the image's `DIVERGE.md` states those.
 - The **id** is the lowercase hex SHA-256 of the template's canonical JSON (compact, keys sorted, absent
   members omitted, image references dropped). Change any member and it is a different template, so a
@@ -155,9 +151,6 @@ A tool template is one JSON object:
 - **Nothing cleans a template up.** It stays until you delete it, however it was made. The delete answers
   `"in_use"` while any tool is made from it. Deleting the template is also the only thing that removes its
   `template` database (`diverge-storage`).
-- A template holds the volumes it names: they answer `"in_use"` to a delete until the template is deleted.
-  `tools templates create` needs `mount` over each volume it names; a declaration by an agent's image asks
-  no grant.
 - Agent templates and tool templates are two namespaces; an id of one is not found by the other family.
 
 | command | body | answers |
@@ -193,8 +186,6 @@ taken from its arguments; its `DIVERGE.md` says. One entry of the list:
 - Declared and listed at once is one tool, served once.
 - **A changed argument is a different template, so a different tool.** The old tool is deleted with its
   data when it is no longer declared, unless the agent's record lists it.
-- What a declared template names (provider, volumes) is checked when the agent registers: an unknown
-  provider or a missing volume fails the agent's start. No `mount` grant is asked.
 - Declaring the same template twice in one list, or an agent image, fails the registration.
 - A tool declares no dependencies of its own.
 
@@ -251,9 +242,6 @@ tool is started again the same way for as long as rule 7 holds.
   when its tool holds live state between calls (open sockets, timers).
 - An `instance` tool has its own idle time. It can go down while its agent's container is up and idle, and
   the next message for the agent brings it back before it is delivered.
-- An `instance` tool that mounts its agent's files needs the agent's container: deploying it starts that
-  container if it is down, it holds that container up for as long as it is up itself, and it goes down
-  when that container does.
 - A tool that will not deploy fails the agent's start, whatever it is: declared or listed, of either scope
   and mode. The message (or the file operation or connect that asked for the start)
   answers `{"error":…}` and the agent's log keeps an `error` naming the tool.
@@ -379,10 +367,8 @@ echo '{"q":"hello"}' | diverge run tools api '{"tool":{"template":"<id>","owner"
 ```
 
 - A tool whose container is not running is **deployed** for the operation and held up while it runs;
-  undeployed `idle_seconds` after nothing holds it. One that mounts its agent's files brings its agent's
-  container up with it; if that agent, started, no longer has the tool, the answer is `"not_found"`.
-- A transfer's destination is `{"agent":<agent>,"path":[…]}`, `{"tool":<tool>,"path":[…]}` or
-  `{"volume":{…},"path":[…]}`. A tool is written only while it runs: one that does not is
+  undeployed `idle_seconds` after nothing holds it.
+- A transfer's destination is `{"agent":<agent>,"path":[…]}` or `{"tool":<tool>,"path":[…]}`. A tool is written only while it runs: one that does not is
   `"no_destination"`, and nothing is started for it.
 - Grants: `download`, `upload`, `transfer`, `filetree`, `exec` (also `terminal`), `frontend`, `api`, each over
   `tools`.
@@ -395,8 +381,7 @@ diverge run tools disk-usage   '{"tool":{"template":"<id>","owner":{"agent":{"na
 ```
 
 - One poll each: the provider's reading of the tool's container right now, in bytes. `memory-usage` is the
-  memory it holds; `disk-usage` is what it has written to its own disk, without its image or its mounted
-  volumes.
+  memory it holds; `disk-usage` is what it has written to its own disk, without its image.
 - **Unlike every leaf above, these deploy nothing.** A tool with no container running answers
   `"not_deployed"`, and a poll neither holds a container up nor counts as use of it.
 - `"unsupported"`: the provider does not measure that number.
@@ -464,7 +449,7 @@ civilization does the rest.
 | member | meaning |
 |---|---|
 | `door` | `"frontend"` or `"api"`. The image's `DIVERGE.md` must declare that door, or every request is refused. |
-| `provider` | optional: the provider that serves the URL. Absent, the civilization picks once: the tool's own provider if it exposes, else one at random among the connected providers that do. It keeps that pick while the provider stays connected; if the provider goes, or the civilization restarts, it picks again and the URL changes. Name the provider when the URL must not move. |
+| `provider` | optional: the provider that serves the URL. Absent, the civilization picks once: one at random among the connected providers that do. It keeps that pick while the provider stays connected; if the provider goes, or the civilization restarts, it picks again and the URL changes. Name the provider when the URL must not move. It says who serves the URL, not where the tool runs; a provider named here cannot be deleted (`providers delete` answers `"in_use"`) until the template is. |
 | `path` | optional: the last part of the URL (letters, digits, `-`, `.`, `_`, `~`; one segment). Absent, the civilization derives a fixed 32-character one from the tool (its template and its owner), the same after every restart. |
 
 - `expose` is part of the template, so part of its id, and cannot be changed: another list is another

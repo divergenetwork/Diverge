@@ -39,15 +39,15 @@ After installation, the command `diverge update <skills directory>` replaces the
 
 **Containers.** An agent is a container that receives messages and answers them. The program inside an agent's container is a model harness, a script, or a web page at which a person answers. A tool is a container that serves the [Model Context Protocol](https://modelcontextprotocol.io). Neither an agent nor a tool is installed on the host system. A container is started when there is work for it and is stopped when there is none.
 
-**Images.** Each agent and each tool is an OCI image, identified by its digest. An agent or a tool is put into use by one command, and no file of the host system is modified by doing so. An agent or a tool is removed by deleting it, and no part of it remains on the host system after its removal. Everything that an agent does, it does inside its own container, within the memory and disk allotted to that container and the volumes mounted into it.
+**Images.** Each agent and each tool is an OCI image, identified by its digest. An agent or a tool is put into use by one command, and no file of the host system is modified by doing so. An agent or a tool is removed by deleting it, and no part of it remains on the host system after its removal. Everything that an agent does, it does inside its own container, within the memory and disk allotted to that container.
 
 **Tool control.** An agent is able to perform exactly those actions that its tools permit, and no others. Different agents are given different tools. One agent reads a codebase; a second agent holds the credential that deploys it; a third agent is able only to send messages. A system is therefore composed of specialised agents, each of which holds the minimum set of tools its task requires, and not of a single agent that holds every tool.
 
 **Communication between agents.** The capacity of one agent to send a message to another is not a property of the agent. It is a tool, which is served to the agents to which it is attached and which operates through the civilization. Whether one agent is able to communicate with another is accordingly determined by which tools each agent holds. Each message so sent is recorded by the civilization as an event.
 
-**Providers.** A provider runs containers, holds volumes and stores images. A civilization operates with every provider connected to it and places each container on a provider that is able to run that container. Any program that conforms to the [Diverge Provider Protocol](https://protocol.diverge.network) is a provider. The provider in this repository runs containers by means of podman. A party may implement a provider of its own.
+**Providers.** A provider runs containers and stores images. A civilization operates with every provider connected to it and places each container on a provider that is able to run that container. Any program that conforms to the [Diverge Provider Protocol](https://protocol.diverge.network) is a provider. The provider in this repository runs containers by means of podman. A party may implement a provider of its own.
 
-**The network.** Two civilizations that are connected to the same provider are able to reach one another through that provider. A civilization is able to have a request served by another civilization, to mount a volume held by another civilization, and to supply to its own agents a tool that runs on a machine operated by another party. The provider carries the connection between the two civilizations and is not able to read its contents.
+**The network.** Two civilizations that are connected to the same provider are able to reach one another through that provider. A civilization is able to have a request served by another civilization and to supply to its own agents a tool that runs on a machine operated by another party. The provider carries the connection between the two civilizations and is not able to read its contents.
 
 **Accounts, roles and grants.** Every party that connects to a civilization is an account. An account is a person, another civilization, or a tool acting in its own name. An account holds one or more roles. A role is a list of grants. A grant names an action and the extent of the records the action may be applied to: every record of a kind, specified records, or the records that bear a specified tag. No action is permitted that no grant permits.
 
@@ -65,8 +65,8 @@ After installation, the command `diverge update <skills directory>` replaces the
 |---|---|
 | `diverge` | The command-line program. Each setting and each request is one command, which accepts and returns JSON. |
 | `diverge-civilization` | The civilization. It holds accounts, roles, agents, tools, templates, events and logs in a Postgres database of its own, and it starts and stops containers on providers. |
-| `diverge-provider` | The provider. It runs containers by means of podman, serves volumes and maintains an image store. |
-| `diverge-viewer` | A desktop application. It displays the current state of one civilization: every agent, tool, account, volume and provider, the relations between them, and their logs, files and consoles. |
+| `diverge-provider` | The provider. It runs containers by means of podman and maintains an image store. |
+| `diverge-viewer` | A desktop application. It displays the current state of one civilization: every agent, tool, account and provider, the relations between them, and their logs, files and consoles. |
 | `diverge-container-proxy` | The program that the provider places in every container. It carries messages, tool calls and database connections between the provider and the program inside the container. |
 | `diverge-postgres` | The supervisor of the civilization's Postgres database. |
 

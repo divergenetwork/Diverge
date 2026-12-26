@@ -19,7 +19,7 @@ carry `relay`. `<ref>` is an agent reference: `{"name":…}` or `{"template":…
 
 | leaf | body | answers |
 |---|---|---|
-| `agents templates create` | the template: `type:"agent"`, `image`, `extra_memory`, `extra_disk`, `arguments`, optional `provider` (`{identity, volume_mounts}`), `fuse_file_mounts`, `fuse_directory_mounts` | `{"created":"<id>"}`, `{"exists":"<id>"}` |
+| `agents templates create` | the template: `type:"agent"`, `image`, `extra_memory`, `extra_disk`, `arguments` | `{"created":"<id>"}`, `{"exists":"<id>"}` |
 | `agents templates get` | `{"id","arguments":<bool>}` | `{"found":<listed>}`, `"not_found"` |
 | `agents templates list` (`--watch`) | `{"arguments":<bool>}` + filter + `count` | `{"added":<listed>}`…, `"listed"`, then with `--watch` `{"added"}`, `{"changed"}`, `{"removed"}` |
 | `agents templates delete` | `{"id"}` | `"deleted"`, `"not_found"`, `"in_use"` |
@@ -38,7 +38,7 @@ Template list filter: `ids`, `creators`, `in_use` (bool: some agent was made fro
 
 | leaf | body | answers |
 |---|---|---|
-| `agents create` | `template`, optional `name`, and the agent's own beside the template's: `provider` (an identity; only when the template names none), `volume_mounts`, `fuse_file_mounts`, `fuse_directory_mounts` | `{"created":{"name"?,"template","index"}}`, `"in_use"`; `{"error":{"kind":"image",…}}` when the template's image has no valid `DIVERGE.md` the civilization can find, or its `DIVERGE.md` says a `type` other than `"agent"` |
+| `agents create` | `template`, optional `name` | `{"created":{"name"?,"template","index"}}`, `"in_use"`; `{"error":{"kind":"image",…}}` when the template's image has no valid `DIVERGE.md` the civilization can find, or its `DIVERGE.md` says a `type` other than `"agent"` |
 | `agents get` | `{"agent":<ref>}` | `{"found":<agent>}`, `"not_found"` |
 | `agents list` (`--watch`) | filter + `count` | `{"added":<agent>}`…, `"listed"`, then with `--watch` `{"added"}`, `{"changed"}`, `{"removed"}` |
 | `agents edit` | `{"agent":<ref>,"patch":[…]}`; a tool is given with `{"op":"add","path":"/tools/<tool template id>","value":{}}` and taken with `{"op":"remove","path":"/tools/<tool template id>"}` | `"edited"`, `{"partly_edited":{"failed":[{"template":"<id>","reason":"active"\|"forbidden"\|"not_found"\|{"error":…}}]}}` (the changes to `tools` named were not made; everything else was), `"not_found"`, `"active"`, `"in_use"` |
@@ -91,7 +91,7 @@ cannot be opened; otherwise the line printed is the MCP result.
 | `agents filetree` | `--watch` | `{"agent":<ref>}` | `{"filetree":{"type":"snapshot",…}}`, then changes with `--watch`; `"not_found"` |
 | `agents download` | `--path <LOCAL>` (required) | `{"agent":<ref>,"path":[…]}` | one line per file written; `"not_found"` |
 | `agents upload` | `--path <LOCAL>` (required) | `{"kind":"file","agent":<ref>,"path":[…]}` or `{"kind":"directory","agent":<ref>,"path":[…],"files":["a","b/c"]}` | `"uploaded"`, `"not_found"` |
-| `agents transfer` | | `{"agent":<ref>,"path":[…],"to":<destination>}` | `"transferred"`, `"not_found"`, `"no_destination"`, `"held"` |
+| `agents transfer` | | `{"agent":<ref>,"path":[…],"to":<destination>}` | `"transferred"`, `"not_found"`, `"no_destination"` |
 
 On a failure part-way, files that already landed stay; each file is whole or as it was, never half.
 

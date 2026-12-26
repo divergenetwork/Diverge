@@ -55,7 +55,7 @@ parse; it is not `forbidden`).
 | **Tagging** | `{"agents":{"actions":["tag","untag"],"within":"any","tags":["crew"]}}` | `tag`/`untag`, how far, and which tags (`"any"` or a list). |
 | **Attach** | `{"tools_templates":{"actions":["attach","detach"],"within":"any","agents":"any"}}` | For `tools_templates` only: giving agents tools and taking them. Two reaches, the templates (`within`) and the agents (`agents`), and one grant must reach both. |
 | **The one thing** | `{"events":["list"]}` | For `postgres` and `events`: a bare array; nothing to narrow. |
-| **Through a provider** | `{"images":{"actions":["build","push","list"],"within":{"identities":[…]}}}` | For `providers` and `images`: `within` is `"any"` or a provider reach, by identity, by the provider record's tags, or both. `images` has no bare-array form. |
+| **Through a provider** | `{"images":{"actions":["push","list"],"within":{"identities":[…]}}}` | For `providers` and `images`: `within` is `"any"` or a provider reach, by identity, by the provider record's tags, or both. `images` has no bare-array form. |
 
 Mixing shapes is malformed: `tag` among `actions` without `tags`, or `create` inside an Over object, does
 not decode. Write a making grant and an over grant as two separate grants.
@@ -67,7 +67,7 @@ not decode. Write a making grant and an over grant as two separate grants.
 | Reach | `within` | Reaches |
 |---|---|---|
 | All | `"any"` | every record of the kind |
-| Specific records | the kind's naming member, e.g. `{"ids":[…]}`, `{"volumes":[…]}` | exactly those records |
+| Specific records | the kind's naming member, e.g. `{"ids":[…]}`, `{"names":[…]}` | exactly those records |
 | Tags | `{"all_tags":[…]}`, `{"any_tags":[…]}` or both | records carrying every one of `all_tags` and any one of `any_tags` |
 
 - **Naming records and tags in one grant is refused**, and so is naming records by two different members. The
@@ -88,7 +88,7 @@ not decode. Write a making grant and an over grant as two separate grants.
 {"agents":{"actions":["get","list","message","logs"],"within":{"all_tags":["crew"]}}}
 {"agents":{"actions":["message"],"within":{"agents":[{"template":"<agent template id>","index":3}]}}}
 {"agents":{"actions":["delete"],"within":{"creators":[{"type":"client","identity":{"issuer":"https://identity.diverge.network","subject":"ronald.alice"}}]}}}
-{"volumes":{"actions":["get","stat"],"within":{"volumes":[{"provider":{"issuer":"…","subject":"ronald.provider"},"name":"datasets"}]}}}
+{"roles":{"actions":["get","grant"],"within":{"names":["operator"]}}}
 ```
 
 Which member names records differs per kind; the table and the narrowing members per kind are in
@@ -98,7 +98,7 @@ Which member names records differs per kind; the table and the narrowing members
 ### The kinds
 
 `agents`, `agents_templates`, `tools`, `tools_templates`, `providers`, `civilizations`,
-`accounts`, `roles`, `volumes`,
+`accounts`, `roles`,
 `postgres`, `postgres_compartments`, `events`, `images`, `identities`. There is no separate `logs`, `frontend`, `api`, `exec` or `terminal`
 kind: those are *actions* inside the kinds that have them (`logs` over agents, tools and accounts;
 `exec` over agents and tools; `frontend` and `api` over tools only; a terminal is judged as `exec`; `usage`
@@ -142,14 +142,9 @@ A request naming several things is allowed only when every one is:
 - `accounts create` / `accounts edit` naming roles: `create` (or `edit`) over accounts **and** `grant` over
   each role named. An edit that changes the roles needs `grant` over every role in the resulting list, the
   ones kept included; an edit that leaves the roles as they were needs none.
-- `agents edit` that changes both `tools` and something else (name, provider, mounts): `edit` over the
-  agent for the rest **and** an attach grant for each tool entry. The rest is judged first; if it is
+- `agents edit` that changes both `tools` and the agent's name: `edit` over the
+  agent for the name **and** an attach grant for each tool entry. The name is judged first; if it is
   refused, nothing is made.
-- `tools templates create` naming volumes: `create` over tool templates **and** `mount` over each volume.
-- Mounting a volume in a container's create or edit: the container's grant **and** `mount` over the volume.
-  A FUSE mount of a volume on **another civilization** (the mount names `civilization`): the container's grant **and**
-  `relay` over that civilization's record, and nothing over the volume here; the other civilization judges its own
-  `fuse_serve` grant for the account the record names.
 - Seeing a template's arguments (`"arguments": true` on `agents templates get|list`,
   `tools templates get|list`, `tools get|list`): the `get` or `list` grant **and**
   `arguments` over the same template or tool. Arguments carry credentials, so give `arguments` narrowly.
@@ -172,7 +167,7 @@ that reach. With `"arguments": false` the list is judged as any other and no ite
 - **Tags** are plain strings on a record, put on with the family's `tag` request and taken off with `untag`.
   They exist so grants (and list filters) can reach groups of records without naming them. Agents, both
   kinds of template, tools, providers, remote civilization records, accounts,
-  roles, volumes and the civilization's identities all carry tags.
+  roles and the civilization's identities all carry tags.
 - A tagging grant limits *which* tags: `{"roles":{"actions":["tag"],"within":"any","tags":["team-a"]}}`
   lets the holder put only `team-a` on roles. Putting several tags in one request needs one grant that
   covers all of them.
@@ -212,7 +207,7 @@ or not at all. The name is not editable (a new name is a new role).
 ```bash
 # Append one grant
 diverge run roles edit '{"name":"operator","patch":[
-  {"op":"add","path":"/grants/-","value":{"volumes":{"actions":["get","list"],"within":"any"}}}]}'
+  {"op":"add","path":"/grants/-","value":{"tools":{"actions":["get","list"],"within":"any"}}}]}'
 # Replace all grants
 diverge run roles edit '{"name":"operator","patch":[{"op":"replace","path":"/grants","value":[{"events":["list"]}]}]}'
 # Remove the third grant, only if it is what you think it is
@@ -461,7 +456,7 @@ For `"forbidden"`, work through this list:
    not carry reaches nothing. `forbidden` is also what a record that exists but is out of reach answers;
    with no grant of the action at all, `forbidden` comes before the record is even looked up.
 5. **Does the request name a second thing?** See "Requests that need more than one grant": roles named in
-   an account, a volume mounted, a template's `arguments` asked for, a transfer's destination, the first `relay` ID.
+   an account, a template's `arguments` asked for, a transfer's destination, the first `relay` ID.
 6. **Tagging:** the grant's `tags` must cover every tag in the request, or be `"any"`.
 7. **Relayed?** With `relay`, `forbidden` can come from this civilization (no `relay` grant reaching the record)
    or from the remote, which judges the request as the account the record names, by *its* roles there. If

@@ -29,8 +29,7 @@ declares is its own, written into its program or taken from its arguments. Check
 }
 ```
 
-The first is an image whose `DIVERGE.md` says `"mode":"lazy","scope":"instance"`, so it may name an agent
-mount. The second is the `diverge/messenger` image, whose document says `"mode":"lazy","scope":"template"`:
+The first is an image whose `DIVERGE.md` says `"mode":"lazy","scope":"instance"`. The second is the `diverge/messenger` image, whose document says `"mode":"lazy","scope":"template"`:
 with `"extra_memory":134217728` its container's memory limit is the sum of the image's `memory` and
 134217728 bytes.
 
@@ -39,29 +38,19 @@ with `"extra_memory":134217728` its container's memory limit is the sum of the i
 | `image` | digest and references, as in any template. References are not in the id. The image must ship a valid `DIVERGE.md` that the civilization can read, and that document's `type` must be `tool`; otherwise a registration that declares it fails (the agent does not start), and an `agents edit` that lists it fails for that entry. `tools templates create` does not read the image. |
 | `extra_memory`, `extra_disk` | bytes, required: what the container gets beyond the `memory` and `disk` its image's document says it needs. The limit is the sum. `0` is what the image needs and no more. |
 | `arguments` | handed to the tool's program verbatim; the tool image's `DIVERGE.md` gives the schema. A credential the tool needs is a member of them. |
-| `provider` | optional: `{"identity":{"issuer","subject"},"volume_mounts":[…]}`, the one provider the tool runs on and that provider's volumes mounted in it, shaped as on an agent template. `volume_mounts` must not be empty. Absent, the civilization picks a provider at each start. Allowed for any mode and scope. |
-| `fuse_file_mounts`, `fuse_directory_mounts` | optional: files or directories of any provider's **volume**, served live through the civilization, shaped as on an agent template (`provider`, `volume_name`, `volume_relative_path`, `volume_mode`, `container_path`, and `overlay_disk` for an ephemeral volume). Allowed for any mode and scope. |
 | `expose` | optional: `[{"door":"frontend"\|"api","provider"?:{…},"path"?:"…"}]`, public URLs for the tool's frontend or API (see `expose` in the main file). Open while the tool exists; the tool's list item shows them under `exposures`. Allowed for any mode and scope. |
-| `agent_fuse_file_mounts`, `agent_fuse_directory_mounts` | optional. Allowed only where the tool image's document says `"mode":"lazy"` and `"scope":"instance"`; a template that names a mount of an image of any other mode or scope is refused where an agent comes to have it. Each `{"agent_path":[…],"tool_path":[…]}`: a file or a directory of the **agent's** container served live into the tool's container. Nothing is copied; both containers see the same path while both run. Neither path may be the root. |
 
 There is no `type`, no name and no description, and there is no `mode` and no `scope`: the tool image's own
 `DIVERGE.md` states those two (`"mode"`: `"lazy"`, or `"eager"`, held up as well while any agent has the
 tool; `"scope"`: `"instance"` or `"template"`, whose the tool is
 and so how far its container is shared).
 Read them with `diverge run images read --info`. The **id** is the lowercase hex SHA-256 of the template's
-canonical JSON: compact, keys sorted at every depth, absent members omitted, image references dropped, the
-provider, every mount and every exposure included. Declaring the same template twice in one registration is
+canonical JSON: compact, keys sorted at every depth, absent members omitted, image references dropped,
+every exposure included. Declaring the same template twice in one registration is
 refused.
 
-**Volumes of a tool template.** What a **declared** template's `provider`, `fuse_file_mounts` and
-`fuse_directory_mounts` name is checked when the agent registers: the provider must be one the civilization knows
-and each volume must exist, or the registration fails and the agent does not start (the reason is in its
-log). No `mount` grant is asked for a declaration. `tools templates create` checks the same things at once
-(an unknown provider or a missing volume answers `{"error":…}`) and does need `mount` over each volume it
-names, else `"forbidden"`. A template holds the volumes it names for as long as the
-template exists: they answer `"in_use"` to a delete until the template itself is deleted. A tool that names
-a provider runs only there; if that provider is not connected, the tool does not start. Losing a volume's
-FUSE serve ends the tool's run (`mount_lost`).
+**No member says where a tool runs.** The civilization chooses a provider at each start. An `expose` entry's `provider`
+says only who serves that URL.
 
 ## Mode, scope, owner
 
@@ -89,8 +78,7 @@ container does (see `postgres` in `diverge-storage`):
   `SKILL.md`. An agent merely having it holds an eager tool and no other. An eager tool whose container
   ends is started again while any agent has it, and at every civilization start while an agent has it.
 - An `instance` tool can go down while its agent's container is up and idle; the next message for
-  the agent brings it back before it is delivered. One that mounts its agent's files holds that container
-  up while it is up, and goes down with it.
+  the agent brings it back before it is delivered.
 - In a request you may name an agent owner either way (`{"agent":{"name":"echo"}}` works); answers always use
   the template-and-index form.
 - The same template under the same owner is the same tool: a second agent that comes to have a
@@ -173,10 +161,6 @@ makes the tool active.
 
 `memory-usage` and `disk-usage` take the same `"tool"` and are the exception: they deploy nothing, and
 a tool that is not running answers `"not_deployed"`.
-
-A tool that mounts its agent's files brings its agent's container up with it. That start is an ordinary
-start: the agent's program declares its dependencies again, and if the agent no longer has this tool the
-request answers `"not_found"`.
 
 ```bash
 ID="$(diverge run tools list --jq '.added.id // empty' '{"arguments":false,"owners":[{"agent":{"name":"echo"}}]}' | tr -d '"' | head -1)"

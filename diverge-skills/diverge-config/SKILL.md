@@ -1,6 +1,6 @@
 ---
 name: diverge-config
-description: Configuring and operating a Diverge installation. Load it to choose the config root (`--config`, `DIVERGE_CONFIG`, `~/.diverge`); to read or change any setting of the civilization (`diverge civilization port|idle_seconds|admins|identity|filesystem_identities|postgres|connections …`), the provider (`diverge provider port|identity|incoming|outgoing|podman|containers|volumes|images|expose …`), the viewer (`diverge viewer port|redial|civilizations|default …`) or the CLI itself (`diverge cli civilizations …`, `diverge cli default …`); to move or wipe the provider's podman data, a volume store or the image Store; to sign an identity in, list or remove one (`diverge identities login`; the accounts at Diverge's own issuer, `diverge identity.diverge.network …`; `diverge run identities …` in the civilization's database); to start or stop the civilization, the provider or the viewer; or to work out what must be restarted after a change and why a connection or handshake is refused.
+description: Configuring and operating a Diverge installation. Load it to choose the config root (`--config`, `DIVERGE_CONFIG`, `~/.diverge`); to read or change any setting of the civilization (`diverge civilization port|idle_seconds|admins|identity|filesystem_identities|postgres|connections …`), the provider (`diverge provider port|identity|incoming|outgoing|podman|containers|images|expose …`), the viewer (`diverge viewer port|redial|civilizations|default …`) or the CLI itself (`diverge cli civilizations …`, `diverge cli default …`); to move or wipe the provider's podman data or the image Store; to sign an identity in, list or remove one (`diverge identities login`; the accounts at Diverge's own issuer, `diverge identity.diverge.network …`; `diverge run identities …` in the civilization's database); to start or stop the civilization, the provider or the viewer; or to work out what must be restarted after a change and why a connection or handshake is refused.
 ---
 
 # Diverge: settings, identities, start and stop
@@ -216,8 +216,8 @@ diverge provider podman storage_path delete                 # DELETES podman's d
   - `--no-transfer` leaves the old data where it is and starts podman empty at the new path. On Windows it is
     refused while the old machine exists; run `storage_path delete` first.
   - `delete` wipes podman's data at the current path so the next `provider start` sets it up from scratch.
-    There is no undo and no prompt. Every image built or pulled into it must be built or pulled again. The
-    image Store and the volumes are separate and untouched.
+    There is no undo and no prompt. Every image pulled into it must be pulled again. The
+    image Store is separate and untouched.
 
 ### containers
 
@@ -247,57 +247,6 @@ diverge provider containers disk_usage enable|disable
   provider's `containers` capability. Off, a caller that asks is answered unsupported. Like the two numbers,
   each is refused while containers are disabled.
 
-### volumes
-
-```bash
-diverge provider volumes enabled
-diverge provider volumes enable
-diverge provider volumes disable
-diverge provider volumes stores get                         # {"index":0,"path":"/mnt/volumes","capacity":107374182400}   one line each
-diverge provider volumes stores capacity_used               # {"index":0,"capacity":…,"used":…,"free":…}   one line each
-diverge provider volumes stores add --path /mnt/volumes --capacity 107374182400
-diverge provider volumes stores edit 0 --capacity 214748364800
-diverge provider volumes stores edit 0 --path /mnt/big/volumes    # MOVES the store and every volume in it
-diverge provider volumes stores delete 0                    # DELETES the store and every volume in it
-diverge provider volumes ephemeral_fuse get                 # {"path":"…/provider/ephemeral_fuse","capacity":34359738368} by default; null once deleted
-diverge provider volumes ephemeral_fuse set --path /mnt/fuse-scratch --capacity 34359738368
-diverge provider volumes ephemeral_fuse delete              # the provider serves no ephemeral volume over FUSE
-diverge provider volumes fixed get                          # {"index":0,"name":"datasets","path":"/srv/datasets","bytes":…,"mode":"read_only","authorized":"all"}
-diverge provider volumes fixed add --name datasets --path /srv/datasets --bytes 107374182400 --mode read_only
-diverge provider volumes fixed delete 0                     # removes the entry, never the directory it names
-diverge provider volumes fixed 0 authorized get             # "all", or {"index":0,"issuer":"…","subject":"…"} a line each
-diverge provider volumes fixed 0 authorized add --issuer https://identity.diverge.network --subject ronald.civilization
-diverge provider volumes fixed 0 authorized delete 0        # by the identity's index in that volume's list
-diverge provider volumes fixed 0 authorized set all         # listed to everyone again
-```
-
-- Two lists. `stores` are places new volumes are created. `fixed` are existing directories on the host that
-  the provider offers as volumes as they are.
-- The provider keeps volumes when either list has something. With both empty it keeps none, enabled or not: so
-  `volumes enabled` only says the section is switched on.
-- With a store, clients can create volumes of every mode. With fixed volumes only, clients see those and can
-  create none. A fixed volume shows to clients as `"provided": true`, and they can neither edit nor delete it.
-- A `get` prints nothing when there is none. `add`, `edit` and `delete` are refused while volumes are disabled.
-- `stores add` refuses a path already in use by a store. `capacity` is the most the volumes in the store may
-  reserve together, in plain bytes.
-- `stores capacity_used`: `used` is what the volumes in the store *reserve* (the sum of their sizes), which is
-  what counts against `capacity`; `free` is the rest. `stores edit --capacity` is refused below `used`.
-- `stores edit --path` moves the store exactly as `podman storage_path set` moves podman's data (rename on one
-  drive, checked copy across drives, all or nothing, run again to resume). `stores delete` has no undo and no
-  prompt.
-- `fixed add` takes `--name`, `--path` (an existing directory), `--bytes` (a declared size, not measured),
-  `--mode` (`persistent`, `ephemeral` or `read_only`). It refuses a name already listed. A new fixed volume
-  is listed to every identity.
-- **Who a fixed volume is listed to** is its `authorized`, worked on with the volume's index first:
-  `fixed 0 authorized …`. The index is the one `fixed get` prints.
-  - It is `all` (everyone who connects) or a list of identities.
-  - `authorized add` on a volume listed to `all` turns it into a list of that one identity: from then on
-    nobody else is shown the volume. Add every identity that should see it.
-  - `authorized delete` takes the identity's index from `authorized get`. Deleting the last leaves an empty
-    list, which shows the volume to nobody. It is refused on a volume listed to `all`.
-  - `authorized set all` opens it to everyone again and forgets the list.
-  - An identity not listed is not told the volume exists: mounting it by name fails as an unknown volume.
-
 ### images
 
 ```bash
@@ -313,7 +262,7 @@ diverge provider images capacity set 214748364800
 diverge provider images capacity_used                       # {"capacity":…,"used":…,"cached":…,"free":…}, or null while disabled
 ```
 
-- The Store is where clients build and push images on the provider. Disabled, a build or push is refused.
+- The Store is where clients push images on the provider. Disabled, a push is refused.
 - `enable` on an already enabled provider changes nothing. `disable` keeps the images; enabling again finds
   them.
 - `path set` moves the Store as `podman storage_path set` does. `path delete` empties it, with no undo.
@@ -838,11 +787,7 @@ setting: the provider record is added with `diverge run providers add` (skill `d
 
 **Keep containers up longer.** `diverge civilization stop`, `diverge civilization idle_seconds set 300`, `diverge civilization start`.
 
-**Give the provider volumes.** With the provider stopped: `diverge provider volumes enable`, then
-`diverge provider volumes stores add --path <an absolute path> --capacity 107374182400`, then start it.
-(Volumes themselves: skill `diverge-storage`.)
-
-**Let the provider build and hold images.** With the provider stopped: `diverge provider images enable`, then
+**Let the provider hold images.** With the provider stopped: `diverge provider images enable`, then
 start it. (Images: skill `diverge-images`.)
 
 ## When something refuses
@@ -850,7 +795,7 @@ start it. (Images: skill `diverge-images`.)
 | Message | Cause | Fix |
 |---|---|---|
 | `the civilization is running on this root … stop it first` (or `the provider …`, `the viewer …`) | A setting was written while the program runs | Stop it, change the setting, start it |
-| `` `containers` is disabled … enable it first `` (or `volumes`, `images`, `expose`) | A setting of a part that is switched off | `diverge provider <part> enable` |
+| `` `containers` is disabled … enable it first `` (or `images`, `expose`) | A setting of a part that is switched off | `diverge provider <part> enable` |
 | `` the URL ends with `/` … `` / `the URL is not an http or https URL with a host …` / `the port is the provider's own port …` | An `expose` value the provider would not start with | Give a URL of that form, or another port |
 | `no account was named, and the civilization … has no default` | The CLI's civilization has no default account (this stops even `request-schema`) | `diverge cli civilizations <INDEX> accounts add …` and `default set`, or pass `--account` |
 | `no civilization is named …` / `the civilization … has no account named …` | `--civilization` / `--account` name nothing the CLI has | `diverge cli civilizations get`, then `diverge cli civilizations <INDEX> accounts get` |

@@ -1,6 +1,6 @@
 ---
 name: diverge-images
-description: Container images in Diverge — what an image reference is (`{digest, references:[{registry,name}]}`), where a provider gets an image from (its Store, its podman cache, a listed registry, the caller), how to build an image on a provider with `diverge run images build` and get its digest, the image's `/.diverge/DIVERGE.md` (frontmatter `type` of `agent` or `tool`, `name`, `description`, `schema`, `memory`, `disk`, `mode`, a tool's `scope`, `frontend` and `api`; a tool's MCP server must name itself), the `diverge run images read` command (the one way to an image's `DIVERGE.md`), and where agent and tool images are published — the registry (https://diverge.network/registry, its images pulled from `registry.diverge.network`), fetching an image's latest digest from it, finding what `arguments` an image takes and the credential among them, what every agent image shares (its mode, runs of its own, the tools its program declares) and the `diverge/python-agent` image with a minimal template body. Load it when you need an image digest for a template, when you look for an agent or tool image to use, when a deploy fails with the image unavailable or "the provider pulls from no registry the image's references name", when you need to know what `arguments` an image takes or which of them carries its credential, when you build or rebuild an image, or when you read an image's DIVERGE.md.
+description: Container images in Diverge — what an image reference is (`{digest, references:[{registry,name}]}`), where a provider gets an image from (its Store, its podman cache, a listed registry, the caller), how to build an image of your own and have a provider run it, the civilization's Stores (`diverge run images push|list|get|delete|merge|publish`), the image's `/.diverge/DIVERGE.md` (frontmatter `type` of `agent` or `tool`, `name`, `description`, `schema`, `memory`, `disk`, `mode`, a tool's `scope`, `frontend` and `api`; a tool's MCP server must name itself), the `diverge run images read` command (the one way to an image's `DIVERGE.md`), and where agent and tool images are published — the registry (https://diverge.network/registry, its images pulled from `registry.diverge.network`), fetching an image's latest digest from it, finding what `arguments` an image takes and the credential among them, what every agent image shares (its mode, runs of its own, the tools its program declares) and the `diverge/python-agent` image with a minimal template body. Load it when you need an image digest for a template, when you look for an agent or tool image to use, when a deploy fails with the image unavailable or "the provider pulls from no registry the image's references name", when you need to know what `arguments` an image takes or which of them carries its credential, when you build or rebuild an image, or when you read an image's DIVERGE.md.
 ---
 
 # Diverge images
@@ -11,14 +11,14 @@ tag. A template names it by **manifest digest**, plus a list of **references** t
 may be fetched. The civilization keeps no record of images; it reaches one through a provider or a remote civilization
 that can supply it.
 
-This skill covers: the image reference, where a provider finds an image, building one into the
-provider's store, `/.diverge/DIVERGE.md`, the `images read` command, and where agent and tool images are
+This skill covers: the image reference, where a provider finds an image, building one and
+having a provider run it, `/.diverge/DIVERGE.md`, the `images read` command, and where agent and tool images are
 published and how to learn what one takes. Templates, agents and tools themselves are in `diverge-agents` and `diverge-tools`.
 
 ## The image reference
 
 Every place that names an image (an agent template, a tool template, an agent image's dependency entry,
-`images read`, `images build`) uses the same object:
+`images read`, `images push`) uses the same object:
 
 ```json
 {
@@ -54,11 +54,11 @@ under its `info`'s `capabilities`). A provider passes when
 - An image whose references name only unlisted registries fails it ("the provider pulls from no
   registry the image's references name").
 - When no connected provider passes, the civilization falls back to asking whether a provider's Store or a
-  remote civilization holds the image. An image built with `diverge run images build` is in the Store and is
-  found this way.
+  remote civilization holds the image. An image put there with `diverge run images push` is found
+  this way.
 
-So an image is named one of two ways: by its digest alone, when it was built into the Store with
-`diverge run images build`; or by its digest plus a reference naming a listed registry that really
+So an image is named one of two ways: by its digest alone, when it is in the civilization's Store on
+a provider; or by its digest plus a reference naming a listed registry that really
 serves it. An image that exists only in a provider's local cache, built or loaded behind the provider's
 back, is not an image the civilization can read: `images read` does not hold it, so it has no readable
 `DIVERGE.md`, and an agent or tool cannot be created from it.
@@ -67,8 +67,8 @@ back, is not an image the civilization can read: `images read` does not hold it,
 
 For a run, the provider looks in this order and takes the first that has the digest:
 
-1. **The caller's Store.** A digest the calling civilization owns in the provider's image Store (one built
-   or pushed on that provider through the provider protocol). Answered as source `store`.
+1. **The caller's Store.** A digest the calling civilization owns in the provider's image Store (one pushed
+   to that provider through the provider protocol). Answered as source `store`.
 2. **The provider's podman cache, then a listed registry.** If podman already holds an image with
    that digest under a name that does **not** start with `127.0.0.1:`, it is run as it is with nothing
    pulled. Otherwise every reference that names a registry in the provider's configuration is asked
@@ -85,76 +85,31 @@ which source answered; no CLI answer reports it, so read it off the order above.
 
 ## Building an image
 
-`diverge run images build` builds an image from a Containerfile on a provider, into the civilization's Store
-there. This is the only way to build one: the provider's container runtime is the provider's own, and
-an image put into it by any other means is not in the Store.
+Diverge builds no image. Build it with a tool of your own (docker or podman on your machine, a workflow on
+GitHub), push it to a registry the provider lists, and name it by the digest the push gives:
 
 ```bash
-diverge run images build '{
-  "provider": {"issuer": "http://127.0.0.1:14981", "subject": "provider"},
-  "platforms": ["linux/amd64"],
-  "containerfile": "FROM docker.io/library/alpine\nCOPY .diverge /.diverge\n",
-  "context": {"volume": "my-source", "path": ["tool"]}
-}' > build.log
-# {"output":"[1/2] STEP 1/6: FROM …"}        one line per line the build says
-# {"built":{"digest":"sha256:…","bytes":7675239}}
+docker buildx build --platform linux/amd64 --provenance=false \
+  --file my-tool/Containerfile --tag registry.diverge.network/ronald/my-tool:dev \
+  --push --metadata-file build.json .
+jq -r '."containerimage.digest"' build.json          # sha256:…  the digest a template names
 ```
 
-- **`provider`**: which provider builds and holds the image, by its identity (`diverge run providers list`).
-- **`containerfile`**: the Containerfile's whole text, not a path.
-- **`platforms`**: required, one or more, each `os/architecture` (`linux/amd64`, `linux/arm64`). Each
-  must be a platform the provider builds for: `capabilities.images.store.build.platforms` in
-  `diverge run providers list`. The default provider builds for its own machine's platform only.
-- **`context`**: a directory of a volume on that same provider, as `{"volume":"<name>","path":[…]}`. The
-  Containerfile's `COPY` and `ADD` read from it. Omit it for a Containerfile that copies nothing.
-- **No description here.** An image's one-line description is its own: the `description` in its
-  `DIVERGE.md` (below). No request gives an image one: a `description` in a body is ignored.
-- **The last line is the result**:
-  - `{"built":{"digest":…,"bytes":…}}`: the image is in the Store. The digest is what a template names.
-  - `{"exists":{"digest":…}}`: the build produced a digest already in the Store; nothing was added.
-  - `"insufficient_capacity"`: the Store is full. `"context_held"`: something has the context volume to
-    itself. `"unsupported"`: the provider has no Store (its `images` are not enabled).
-    `"platform_unsupported"`: the provider does not build for a platform named; nothing was built.
-  - `"forbidden"`: no `build` grant over images reaching that provider, or no `mount` grant over the
-    context volume. The grant is `{"images":{"actions":["build"],"within":"any"}}`, or narrowed to
-    providers by identity or tag (see `diverge-access`).
-    `"not_found"`: no such provider, or no such volume on it.
-  - `{"error":…}`: the build failed; the `output` lines before it say why.
-- A build cannot be cancelled. Stopping the command leaves it running on the provider.
-- Each image that compiles Rust takes roughly ten minutes. Run builds one at a time, in the background,
-  with output to a file.
+- **The platform is the one the provider runs**: `capabilities.containers.platforms` in
+  `diverge run providers list`.
+- **The registry must be one the provider lists, and the image public**: the provider pulls as nobody. The
+  default provider lists `registry.diverge.network`, `docker.io`, `ghcr.io` and `quay.io`.
+- **An image that is only on your machine cannot be run.** Neither can one put into the provider's container
+  runtime behind its back: that runtime is the provider's own.
+- A repository at `registry.diverge.network`, signing in to it, and releases for every platform are in
+  `diverge-development`.
 
-### Getting source in front of a build
-
-A build reads its context from a volume. For source on the provider's own host, list the folder as a
-fixed, read-only volume of the provider, with the provider stopped, and start it again:
-
-```bash
-diverge provider stop
-diverge provider volumes enable          # only if `diverge provider volumes enabled` prints false
-diverge provider volumes fixed add --name my-source --path C:/path/to/source --bytes 34359738368 --mode read_only
-diverge provider start
-```
-
-The provider needs a Store to build into, and one that builds. In `diverge run providers list`, a
-connected provider's `capabilities.images.store` is an object when it keeps a Store, and that object's
-`build` is there when it builds, naming the platforms it builds for:
-`"images":{"store":{"build":{"platforms":["linux/amd64"]}},"registries":[…]}`. A provider with a Store
-and no `build` takes pushes and refuses builds. If there is no `store`:
-
-```bash
-diverge provider stop
-diverge provider images enable           # a Store of 32 GiB
-diverge provider start
-```
-
-Otherwise create a volume and upload the source to it (`diverge-files`).
+To keep the image on the provider itself, so that it runs with nothing pulled and without the registry, push
+it on into the civilization's Store there: `diverge run images push`, below.
 
 ### Rules
 
-- **A Containerfile sees only its context.** One that copies from several folders needs a context that
-  holds them all, such as the root of a workspace whose crates it copies.
-- **The Store is the civilization's.** An image built here runs for this civilization on that provider with nothing
+- **The Store is the civilization's.** An image in it runs for this civilization on that provider with nothing
   pulled. Another civilization does not see it.
 - **Rebuild images whenever the inside-container contract changes** (the SDK's
   `container_proxy::inside`, the container proxy, or the loop crate). An image built against an older
@@ -164,14 +119,14 @@ Otherwise create a volume and upload the source to it (`diverge-files`).
 - **A tool's MCP server must name itself.** A tool whose server gives no `serverInfo.name` does not start
   (see "A tool's MCP server must name itself" below).
 
-Then use the digest in a template (see `diverge-agents` / `diverge-tools`). An image the civilization holds in
-a Store is found by its digest, so it needs no `references`:
+Then use the digest in a template (see `diverge-agents` / `diverge-tools`), with a reference to where it was
+pushed. An image the civilization holds in a Store is found by its digest, and needs no `references`:
 
 ```json
 {"type":"agent",
- "image":{"digest":"sha256:…"},
+ "image":{"digest":"sha256:…","references":[{"registry":"registry.diverge.network","name":"ronald/my-agent"}]},
  "extra_memory":0,"extra_disk":0,
- "arguments":{"python":"[{\"type\":\"assistant_text_content\",\"text\":\"hello\"}]"}}
+ "arguments":{}}
 ```
 
 ## Listing the civilization's Stores: `diverge run images list`
@@ -196,13 +151,13 @@ diverge run images list --watch                            # stays open: added /
 - **`manifest_platforms`** is every platform the image is for; **`platforms`** is the ones the civilization
   holds on that provider. The two equal, the image is whole there. Fewer held, push the missing ones
   (below). `references` is where the image was published from that provider, absent until it is.
-- What is listed is what the **civilization** owns on each provider: images built with `images build` or pushed
-  with `images push`. It is not the provider's pull cache, and not another civilization's Store.
+- What is listed is what the **civilization** owns on each provider: images put there with
+  `images push` or made there by `images merge`. It is not the provider's pull cache, and not another civilization's Store.
 - A provider that is not connected, that has no Store (its `images` are not enabled), or whose
   listing is not whole yet contributes nothing; it appears when it is.
 - Grant: `list` over images, reaching the provider.
 
-## Pushing an image that is already built: `diverge run images push`
+## Pushing an image into a Store: `diverge run images push`
 
 ```bash
 diverge run images push '{
@@ -215,7 +170,7 @@ diverge run images push '{
 # {"pushed":{"digest":"sha256:…","bytes":123456789,"source":{"registry":{"reference":"ghcr.io/acme/worker@sha256:…"}},"platforms":["linux/amd64","linux/arm64"]}}
 ```
 
-Puts an image into the civilization's Store on a provider without building it.
+Puts an image into the civilization's Store on a provider.
 
 **`platforms` is required**: one or more, each `os/architecture`. Those platforms of the image are what
 the provider takes.
@@ -283,8 +238,8 @@ diverge run images delete '{"provider":{…},"digest":"sha256:…","platforms":[
 # "deleted"
 ```
 
-Takes an image out of the civilization's Store on a provider. It cannot be undone; build or push the image
-again to have it back.
+Takes an image out of the civilization's Store on a provider. It cannot be undone; push the image again to
+have it back.
 
 - **No `platforms`, the whole image goes.** With `platforms`, only those go.
 - **The digest does not change** when some platforms stay. `images list` then shows `platforms` shorter
@@ -844,7 +799,7 @@ An agent's program declares tool templates when its container registers: a list 
 serves to the agent as MCP servers. Which tools they are is the image's own, written into its program or
 taken from its arguments, as its `DIVERGE.md` says. Each is an ordinary tool template, the same one
 `diverge run tools templates create` would make, with the same id. Each entry is
-`{"image":{…},"extra_memory":N,"extra_disk":N,"arguments":{…}}`, optionally with a `provider` and volume mounts or mounts of the agent's own paths, and its image must be a `tool` image. It states no `mode` and no `scope`: the tool image's own document does. A credential a
+`{"image":{…},"extra_memory":N,"extra_disk":N,"arguments":{…}}`, optionally with `expose`, and its image must be a `tool` image. It states no `mode` and no `scope`: the tool image's own document does. A credential a
 dependency needs is a member of its own `arguments`. Details and lifecycle are in `diverge-tools`; the entry shape is in
 [references/agent-images.md](references/agent-images.md).
 
@@ -853,10 +808,10 @@ dependency needs is a member of its own `arguments`. Details and lifecycle are i
 | symptom | cause and fix |
 |---|---|
 | Start error "the provider pulls from no registry the image's references name" or "the image names no registry" | The image body has no `references` entry naming a registry the provider lists. Add one (`docker.io` for the default provider). |
-| Start error saying the image is unavailable | The digest is not in the civilization's Store on that provider and no listed registry serves it. Build it with `diverge run images build` on that provider and use the digest it prints. |
+| Start error saying the image is unavailable | The digest is not in the civilization's Store on that provider and no listed registry serves it. Push the image to a registry the provider lists, make it public, and name that registry in `references`. |
 | The image deploys but its program misbehaves against the proxy | The image predates the current inside-container contract. Rebuild it from current source. |
 | Start error naming an argument, or saying a credential is missing or empty | The template's `arguments` lack the credential member the image requires (see the image's `DIVERGE.md`). Make a new template that carries it (a new template id) and a new agent from it. |
-| `images read` answers `"not_found"` for a local image | No connected provider has the image in the civilization's Store or serves it from a listed registry, and no remote civilization holds it. An image only in a provider's cache does not count. Build it on a connected provider with `diverge run images build`. |
+| `images read` answers `"not_found"` for a local image | No connected provider has the image in the civilization's Store or serves it from a listed registry, and no remote civilization holds it. An image only on your machine, or only in a provider's cache, does not count. Push it to a registry the provider lists. |
 | A rebuilt image has the same tag but templates still run the old one | Templates name digests. A rebuild is a new digest: make a new template with it. |
 
 ## Not verified
@@ -865,10 +820,9 @@ dependency needs is a member of its own `arguments`. Details and lifecycle are i
   has been run live. A push whose bytes a client supplies has no caller in this repository; a push fed
   from a provider or a civilization is the civilization's own piping, and has not been run either.
 - The provider protocol also has `images::stat` over the caller's Store, which the civilization does not
-  expose: the Containerfile an image was built from cannot be read back from the CLI.
+  expose.
 - Running a container from a Store image whose template names no `references` is from the civilization's
   code (it asks who holds the digest when no registry matches), not run live.
-- macOS and Linux build commands are from code and the setup report, not run live.
 
 ## When this task is done
 

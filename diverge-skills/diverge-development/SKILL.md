@@ -1,6 +1,6 @@
 ---
 name: diverge-development
-description: Making an agent or a tool of your own for Diverge and releasing it, from the program to a published image — the working examples to read first (the images at the registry, https://diverge.network/registry, and the repositories they are built from), what the program inside the image must answer (`POST /register`, a tool's `/mcp`, an agent's `/run` and `/enqueue`, on `$PORT` or 8080), the image's `.diverge/DIVERGE.md` and Containerfile, testing the program on your own machine, building the image with `diverge run images build` and testing it with the CLI (a tool by listing it on a test agent with `agents edit` and calling it with `agents connect`, an agent by `agents message` with `watch`), and publishing at `registry.diverge.network`: getting the token for the registry's API from the CLI (`diverge identity.diverge.network accounts token`), creating the registry repository, adding a GitHub repository as its trusted publisher, the GitHub Actions release workflow (ready to copy, in this skill's `assets/`), recommendations for releases, stating the version of Diverge an image is built for (`diverge_version`), and stating the GitHub commit it is built from (`github_source`). Load it when asked to write, scaffold, build, test, publish or release a Diverge agent image or tool image, to set up its registry repository, its trusted publisher or its release workflow, to say or change which version of Diverge an image supports, or to say which source an image is built from.
+description: Making an agent or a tool of your own for Diverge and releasing it, from the program to a published image — the working examples to read first (the images at the registry, https://diverge.network/registry, and the repositories they are built from), what the program inside the image must answer (`POST /register`, a tool's `/mcp`, an agent's `/run` and `/enqueue`, on `$PORT` or 8080), the image's `.diverge/DIVERGE.md` and Containerfile, testing the program on your own machine, building the image with docker, pushing it to the registry and testing it with the CLI (a tool by listing it on a test agent with `agents edit` and calling it with `agents connect`, an agent by `agents message` with `watch`), and publishing at `registry.diverge.network`: getting the token for the registry's API from the CLI (`diverge identity.diverge.network accounts token`), creating the registry repository, adding a GitHub repository as its trusted publisher, the GitHub Actions release workflow (ready to copy, in this skill's `assets/`), recommendations for releases, stating the version of Diverge an image is built for (`diverge_version`), and stating the GitHub commit it is built from (`github_source`). Load it when asked to write, scaffold, build, test, publish or release a Diverge agent image or tool image, to set up its registry repository, its trusted publisher or its release workflow, to say or change which version of Diverge an image supports, or to say which source an image is built from.
 ---
 
 # Developing an agent or a tool for Diverge
@@ -12,15 +12,15 @@ an image anyone's civilization can run:
 2. Write the program: an HTTP server that answers the container contract.
 3. Write the image's `.diverge/DIVERGE.md` and its Containerfile.
 4. Test the program on your own machine.
-5. Build the image with the CLI.
+5. Make the registry repository, build the image, and push it there.
 6. Test the image with the CLI.
-7. Make the registry repository, and name the GitHub repository as its trusted publisher.
+7. Name the GitHub repository as the registry repository's trusted publisher.
 8. Set up the release workflow and release.
 9. State the version of Diverge the image is built for, and the source it is built from. The release workflow
    does both.
 
-Steps 1 to 6 need a running installation and nothing else. Steps 7 to 9 need an account at
-`identity.diverge.network` with a username, and a GitHub repository.
+Steps 1 to 4 need nothing but your machine. Step 5 needs docker, and an account at `identity.diverge.network`
+with a username; step 6 a running installation; steps 7 to 9 a GitHub repository.
 
 This skill carries every command the path needs. The full account of each command is in the skill named
 beside it: images in `diverge-images`, tools in `diverge-tools`, agents in `diverge-agents`, accounts and
@@ -210,151 +210,10 @@ curl -sS -X POST http://127.0.0.1:18080/mcp -H 'Content-Type: application/json' 
 - What the program asks of the proxy (the civilization, Postgres, an agent's tools) is not there on your machine.
   A program that touches the proxy only when a tool is called can be tested this far; the rest is step 6.
 
-## 5. Build the image with the CLI
+## 5. Build the image and push it
 
-`diverge run images build` builds a Containerfile on a provider, into the civilization's Store there, and answers
-the digest. It is the only build an installation can run an image from: an image put into the provider's
-container runtime any other way cannot be read by the civilization.
-
-**The provider must build.** In `diverge run providers list`, a connected provider's
-`capabilities.images.store.build.platforms` names what it builds for. No `store`, or no `build`: see
-"Building an image" in `diverge-images`.
-
-**The source must be in a volume on that provider.** The Containerfile's `COPY` reads from a directory of a
-volume, and sees nothing else. Either:
-
-- the provider is on this host: list the source folder as a fixed, read-only volume of the provider. The
-  provider is stopped for it, which removes every container it runs, so do it only when the user agrees:
-  ```bash
-  diverge provider stop
-  diverge provider volumes enable          # only if `diverge provider volumes enabled` prints false
-  diverge provider volumes fixed add --name my-source --path /path/to/repository --bytes 34359738368 --mode read_only
-  diverge provider start > start.out 2>&1; cat start.out
-  ```
-  A build then reads the folder as it is at that moment: edit, build again, nothing to upload.
-- or create a volume and upload the source to it (`diverge-storage`). The CLI uploads only the files a
-  request lists:
-  ```bash
-  diverge run volumes create '{"provider":{"issuer":"…","subject":"…"},"name":"my-source","bytes":1073741824,"mode":"persistent"}'
-  FILES="$(git ls-files | jq -R . | jq -s -c .)"
-  diverge run volumes upload --path . "{\"kind\":\"directory\",\"volume\":{\"provider\":{\"issuer\":\"…\",\"subject\":\"…\"},\"name\":\"my-source\"},\"path\":[],\"files\":$FILES}"
-  ```
-
-**Build.** The body carries the Containerfile's whole text, not a path. Let `jq` quote it:
-
-```bash
-BODY="$(jq -n --rawfile containerfile my-tool/Containerfile '{
-  provider: {issuer: "https://identity.diverge.network", subject: "ronald.provider"},
-  platforms: ["linux/amd64"],
-  containerfile: $containerfile,
-  context: {volume: "my-source", path: []}
-}')"
-diverge run images build "$BODY" > build.log 2>&1
-tail -n 1 build.log
-# {"built":{"digest":"sha256:…","bytes":7675239}}      or {"exists":{"digest":"sha256:…"}}
-DIGEST="$(tail -n 1 build.log | jq -r '(.built // .exists).digest')"
-```
-
-- `context.path` is the directory of the volume the build reads from: `[]` is the volume's root. A crate in
-  a workspace is built from the workspace's root, so the context is the root and the Containerfile names
-  the folders.
-- `platforms` are ones the provider builds for. The default provider builds for its own machine only. Every
-  platform is built by the release (step 8), not here.
-- A build that fails ends with `{"error":…}`; the `{"output":…}` lines before it say why. Other last lines
-  (`"forbidden"`, `"not_found"`, `"context_held"`, `"insufficient_capacity"`, `"platform_unsupported"`) are
-  in `diverge-images`.
-- A build cannot be cancelled, and a Rust image takes minutes. Run it in the background with its output in
-  a file.
-
-**Read the document back.** This is the check that the image is one Diverge accepts:
-
-```bash
-diverge run images read --info --jq '.info? // empty | del(.body)' "{\"image\":{\"digest\":\"$DIGEST\"}}"
-# {"type":"tool","name":"my-tool","description":"…","schema":{…},"memory":…,"disk":…,"mode":"lazy","scope":"instance"}
-```
-
-`{"error":…}` here is the document breaking a rule, and says which. `"missing"` is an image with no
-`/.diverge/DIVERGE.md`: the Containerfile did not copy the folder.
-
-## 6. Test the image with the CLI
-
-An image in the civilization's Store is named by its digest alone. It needs no `references` until it is published.
-
-### A tool
-
-A tool exists only while an agent has it, so testing a tool takes an agent. Any agent does for `tester`:
-`diverge/python-agent`, from the registry, needs no model and no credential (`diverge-images`).
-
-```bash
-# a template of the image; nothing runs yet, and no tool exists yet
-TPL="$(diverge run tools templates create --jq '.created // .exists'   "{\"image\":{\"digest\":\"$DIGEST\"},\"extra_memory\":0,\"extra_disk\":0,\"arguments\":{}}" | tr -d '"')"
-
-# give the agent the tool: this makes the tool. On a running agent it is deployed at once, so the
-# registration runs here; on a stopped agent the agent's next start deploys it.
-diverge run agents edit "{\"agent\":{\"name\":\"tester\"},\"patch\":[{\"op\":\"add\",\"path\":\"/tools/$TPL\",\"value\":{}}]}"
-# "edited", or {"partly_edited":{"failed":[{"template":"…","reason":{"error":…}}]}} with the start error
-
-# call it as the agent, by its prefixed name: <your server's name, folded>_<tool>
-diverge run agents connect list-tools '{"agent":{"name":"tester"}}'
-diverge run agents connect call-tool --name my-tool_hello --arguments '{}' '{"agent":{"name":"tester"}}'
-
-# name the tool itself: its template and its owner. The owner is {"agent":{"name":"tester"}} where your
-# DIVERGE.md says "scope":"instance", and "template" where it says "scope":"template".
-T="\"tool\":{\"template\":\"$TPL\",\"owner\":{\"agent\":{\"name\":\"tester\"}}}"
-
-# what happened, the start error among it
-diverge run logs "{\"of\":{\"type\":\"tool\",\"template\":\"$TPL\",\"owner\":{\"agent\":{\"name\":\"tester\"}}}}"
-```
-
-- **Each `agents connect` command is one exchange.** It starts the tool if it is down and keeps nothing
-  running after it. The tool sees the caller as the agent `tester`.
-- **The prefix is your server's name.** If `list-tools` shows another prefix than you expect, it is what
-  your server answers as `serverInfo.name`, folded.
-- **Look inside the container** when an answer is not enough:
-  `diverge run tools exec --raw "{$T,\"argv\":[\"ls\",\"-la\",\"/\"]}"`.
-- **A frontend or an API** is tested with `tools frontend` and `tools api` (`diverge-tools`).
-- **A tool an agent's image declares** is the same tool template and the same program: test it listed on an
-  agent first, then through an agent whose arguments declare it (`diverge-tools`).
-- **Clean up:** take the tool from the agent (`{"op":"remove","path":"/tools/<id>"}`), which deletes the
-  tool, then `diverge run tools templates delete '{"id":"<id>"}'`.
-
-### An agent
-
-```bash
-TPL="$(diverge run agents templates create --jq '.created // .exists' \
-  "{\"type\":\"agent\",\"image\":{\"digest\":\"$DIGEST\"},\"extra_memory\":0,\"extra_disk\":0,\"arguments\":{…}}" | tr -d '"')"
-diverge run agents create "{\"template\":\"$TPL\",\"name\":\"my-agent-test\"}"   # {"created":{"name":"my-agent-test","template":…,"index":1}}
-
-# send a message and print what the agent did with it, to the end of that run
-diverge run agents message --timeout 300 '{"agent":{"name":"my-agent-test"},"type":"chat","watch":true,
-  "content":[{"type":"text","text":"hello"}]}'
-
-diverge run logs '{"of":{"type":"agent","name":"my-agent-test"}}'
-```
-
-- The first line is your message echoed, then every entry of the run. `"dropped"` means the program
-  accepted the message and never echoed it: the echo is missing from its `/run`.
-- A credential the image needs is a member of `arguments`. Build the body from a file; never type the value
-  into a command or print it.
-- `diverge run agents connect list-tools '{"agent":{"name":"my-agent-test"}}'` shows the tools the agent is
-  served, its declared dependencies among them.
-
-### What to check, and what each failure means
-
-| what you see | what it means |
-|---|---|
-| `{"error":…}` on the first exchange or message, naming the arguments | `/register` refused them: the template's `arguments` break the schema, or the program's check and the schema disagree |
-| `{"error":…}` saying the image is unavailable, or `"not_found"` from `images read` | the digest is not in the civilization's Store on a connected provider: it was built somewhere else, or not by `images build` |
-| the create is refused for the image's document | `DIVERGE.md` is invalid, or its `type` is not the family's: an agent image made into a tool, or the reverse |
-| calls work at first and fail once the tool has been quiet for some minutes | the MCP server's session timeouts are on (step 2) |
-| `{"error":…}` on start that names no argument | the program was not there to answer `/register`: check that it listens on `127.0.0.1` at `PORT`, and that it does not end. The tool's or agent's log has the error. |
-
-**Every change is a new image.** A rebuild is a new digest, a new digest is a new template, and a new
-template is a new tool or agent. The old ones stay until they are deleted. When the test is over, tell the
-user which templates, tools, agents and images the test made, and delete those, and only those, once they
-agree: a delete is final.
-
-## 7. The registry repository and its trusted publisher
+A civilization runs an image from a registry its provider pulls from, so an image is pushed before it is tested. Any
+public registry the provider lists will do; this is `registry.diverge.network`, where the releases go too.
 
 `registry.diverge.network` holds images under `<namespace>/<repository>`. A namespace is an account's
 username: the one it set at `identity.diverge.network`, once. Only that account creates, changes and
@@ -401,9 +260,123 @@ curl -sS -X POST https://registry.diverge.network/namespaces/ronald/repositories
   `403`: it is an account's, and the namespace is another's.
 - **A repository is an agent's or a tool's**, fixed for good by the first image pushed to it. One image
   per repository: an agent and the tool it depends on are two repositories.
-- A release does not make the repository. Make it before the first release.
+- Neither a push nor a release makes the repository. Make it before the first of either.
 
-### Name the GitHub repository as a trusted publisher
+### Build and push
+
+Sign docker in as the account. The user is `github` or `google`, and the password the token of the kind above:
+
+```bash
+diverge identity.diverge.network accounts token github 12345 \
+  | docker login registry.diverge.network --username github --password-stdin
+
+docker buildx build --platform linux/amd64 --provenance=false \
+  --file my-tool/Containerfile --tag registry.diverge.network/ronald/my-tool:dev \
+  --push --metadata-file build.json . > build.log 2>&1
+DIGEST="$(jq -r '."containerimage.digest"' build.json)"
+```
+
+- **The platform is the one the provider runs**: `capabilities.containers.platforms` of a connected provider
+  in `diverge run providers list`. Every platform is built by the release (step 8), not here.
+- **The last argument is the context**, the folder the Containerfile's `COPY` reads from. A crate in a
+  workspace is built from the workspace's root, and the Containerfile names the folders.
+- **Tag it `dev`**, not a version and not `latest`: those are the release's. A template names the digest,
+  never the tag.
+- **What is pushed to a public repository is public**, `dev` included. Leave nothing in the image that may not be.
+- docker keeps what it signed in with until `docker logout registry.diverge.network`: sign out when you are
+  done.
+- A Rust image takes minutes to build. Run it in the background with its output in a file.
+
+**Read the document back.** This is the check that the image is one Diverge accepts:
+
+```bash
+IMAGE="{\"digest\":\"$DIGEST\",\"references\":[{\"registry\":\"registry.diverge.network\",\"name\":\"ronald/my-tool\"}]}"
+diverge run images read --info --jq '.info? // empty | del(.body)' "{\"image\":$IMAGE}"
+# {"type":"tool","name":"my-tool","description":"…","schema":{…},"memory":…,"disk":…,"mode":"lazy","scope":"instance"}
+```
+
+`{"error":…}` here is the document breaking a rule, and says which. `"missing"` is an image with no
+`/.diverge/DIVERGE.md`: the Containerfile did not copy the folder.
+
+## 6. Test the image with the CLI
+
+The image is named by its digest and a reference to where it was pushed: `$IMAGE` of step 5.
+
+### A tool
+
+A tool exists only while an agent has it, so testing a tool takes an agent. Any agent does for `tester`:
+`diverge/python-agent`, from the registry, needs no model and no credential (`diverge-images`).
+
+```bash
+# a template of the image; nothing runs yet, and no tool exists yet
+TPL="$(diverge run tools templates create --jq '.created // .exists'   "{\"image\":$IMAGE,\"extra_memory\":0,\"extra_disk\":0,\"arguments\":{}}" | tr -d '"')"
+
+# give the agent the tool: this makes the tool. On a running agent it is deployed at once, so the
+# registration runs here; on a stopped agent the agent's next start deploys it.
+diverge run agents edit "{\"agent\":{\"name\":\"tester\"},\"patch\":[{\"op\":\"add\",\"path\":\"/tools/$TPL\",\"value\":{}}]}"
+# "edited", or {"partly_edited":{"failed":[{"template":"…","reason":{"error":…}}]}} with the start error
+
+# call it as the agent, by its prefixed name: <your server's name, folded>_<tool>
+diverge run agents connect list-tools '{"agent":{"name":"tester"}}'
+diverge run agents connect call-tool --name my-tool_hello --arguments '{}' '{"agent":{"name":"tester"}}'
+
+# name the tool itself: its template and its owner. The owner is {"agent":{"name":"tester"}} where your
+# DIVERGE.md says "scope":"instance", and "template" where it says "scope":"template".
+T="\"tool\":{\"template\":\"$TPL\",\"owner\":{\"agent\":{\"name\":\"tester\"}}}"
+
+# what happened, the start error among it
+diverge run logs "{\"of\":{\"type\":\"tool\",\"template\":\"$TPL\",\"owner\":{\"agent\":{\"name\":\"tester\"}}}}"
+```
+
+- **Each `agents connect` command is one exchange.** It starts the tool if it is down and keeps nothing
+  running after it. The tool sees the caller as the agent `tester`.
+- **The prefix is your server's name.** If `list-tools` shows another prefix than you expect, it is what
+  your server answers as `serverInfo.name`, folded.
+- **Look inside the container** when an answer is not enough:
+  `diverge run tools exec --raw "{$T,\"argv\":[\"ls\",\"-la\",\"/\"]}"`.
+- **A frontend or an API** is tested with `tools frontend` and `tools api` (`diverge-tools`).
+- **A tool an agent's image declares** is the same tool template and the same program: test it listed on an
+  agent first, then through an agent whose arguments declare it (`diverge-tools`).
+- **Clean up:** take the tool from the agent (`{"op":"remove","path":"/tools/<id>"}`), which deletes the
+  tool, then `diverge run tools templates delete '{"id":"<id>"}'`.
+
+### An agent
+
+```bash
+TPL="$(diverge run agents templates create --jq '.created // .exists' \
+  "{\"type\":\"agent\",\"image\":$IMAGE,\"extra_memory\":0,\"extra_disk\":0,\"arguments\":{…}}" | tr -d '"')"
+diverge run agents create "{\"template\":\"$TPL\",\"name\":\"my-agent-test\"}"   # {"created":{"name":"my-agent-test","template":…,"index":1}}
+
+# send a message and print what the agent did with it, to the end of that run
+diverge run agents message --timeout 300 '{"agent":{"name":"my-agent-test"},"type":"chat","watch":true,
+  "content":[{"type":"text","text":"hello"}]}'
+
+diverge run logs '{"of":{"type":"agent","name":"my-agent-test"}}'
+```
+
+- The first line is your message echoed, then every entry of the run. `"dropped"` means the program
+  accepted the message and never echoed it: the echo is missing from its `/run`.
+- A credential the image needs is a member of `arguments`. Build the body from a file; never type the value
+  into a command or print it.
+- `diverge run agents connect list-tools '{"agent":{"name":"my-agent-test"}}'` shows the tools the agent is
+  served, its declared dependencies among them.
+
+### What to check, and what each failure means
+
+| what you see | what it means |
+|---|---|
+| `{"error":…}` on the first exchange or message, naming the arguments | `/register` refused them: the template's `arguments` break the schema, or the program's check and the schema disagree |
+| `{"error":…}` saying the image is unavailable, or `"not_found"` from `images read` | no connected provider can pull the digest: it was not pushed, the repository is private, `references` names another one, or the provider does not list that registry |
+| the create is refused for the image's document | `DIVERGE.md` is invalid, or its `type` is not the family's: an agent image made into a tool, or the reverse |
+| calls work at first and fail once the tool has been quiet for some minutes | the MCP server's session timeouts are on (step 2) |
+| `{"error":…}` on start that names no argument | the program was not there to answer `/register`: check that it listens on `127.0.0.1` at `PORT`, and that it does not end. The tool's or agent's log has the error. |
+
+**Every change is a new image.** A rebuild is a new digest, a new digest is a new template, and a new
+template is a new tool or agent. The old ones stay until they are deleted. When the test is over, tell the
+user which templates, tools, agents and images the test made, and delete those, and only those, once they
+agree: a delete is final.
+
+## 7. The registry repository's trusted publisher
 
 A trusted publisher is a GitHub repository whose workflows may push to the registry repository. No secret
 is stored anywhere: each run proves to `identity.diverge.network` which GitHub repository it is, and is
@@ -479,6 +452,7 @@ gives the image as a template names it:
 Check it from an installation, which pulls it as anyone would:
 
 ```bash
+IMAGE="{\"digest\":\"$DIGEST\",\"references\":[{\"registry\":\"registry.diverge.network\",\"name\":\"ronald/my-tool\"}]}"
 diverge run images read --info --jq '.info? // empty | del(.body)' \
   '{"image":{"digest":"sha256:…","references":[{"registry":"registry.diverge.network","name":"ronald/my-tool"}]}}'
 ```
@@ -622,7 +596,7 @@ repository its newest image states, or `null` where the newest states none, what
 | `version`, a message from `diverge_version.py` | The SDK dependency is missing, is a `git` or `path` dependency with no version, or names a range. Depend on one exact version. |
 | `version`, "the job has no `id-token: write` permission" | The calling workflow lacks `permissions: id-token: write`. |
 | `version`, "answered no publisher token" | `identity.diverge.network` refused the run's token; the message carries its reason. |
-| `version`, "would not take a push" | The registry repository does not exist, or this GitHub repository is not its publisher, or the publisher names an environment the job does not run in. Step 7. The `NAMESPACE` and `NAME` in the workflow must be the registry's. |
+| `version`, "would not take a push" | The registry repository does not exist, or this GitHub repository is not its publisher, or the publisher names an environment the job does not run in. Steps 5 and 7. The `NAMESPACE` and `NAME` in the workflow must be the registry's. |
 | `build`, `cargo` says the lockfile needs updating | `Cargo.lock` is behind `Cargo.toml`. Run `cargo check`, commit, release again. |
 | `publish`, the manifest is refused | The image's `DIVERGE.md` is invalid, is the other type than the repository's, or differs between platforms. Fix the image; a repository's type never changes, so an image of the other type needs a new repository. |
 | `publish`, "would not state … as built for Diverge" | Diverge has not released that version. The image is published: state a released version by hand (step 9). |
@@ -630,13 +604,12 @@ repository its newest image states, or `null` where the newest states none, what
 
 ## Not verified
 
-- The local test of step 4, the registry requests of step 7 with a GitHub account's token, and the release
+- The local test of step 4, the registry requests of steps 5 and 7 with a GitHub account's token, and the release
   workflow with its version step have each been run and seen to work. The workflow as shipped here differs
   from the one that ran in one thing: the namespace is an input.
 - A Google account's token at the registry (`--id`, `Bearer google:`) is from the registry's own account of
   itself, not run.
-- The upload of a whole source tree with `git ls-files` (step 5) is from the upload command's rules, not
-  run. Whether one request may list a very large number of files was not established.
+- Signing docker in with an account's token (step 5) is from the registry's own account of itself, not run.
 - A publisher that names an `environment` has not been run.
 - The workflow has released Rust images only. The changes for another language are not written.
 - `@diverge/sdk`'s side of the container contract was not read for this skill.

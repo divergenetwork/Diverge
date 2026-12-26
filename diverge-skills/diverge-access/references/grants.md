@@ -21,7 +21,7 @@ Command names below are `diverge run …` leaves.
 | Reach | `within` | Reaches |
 |---|---|---|
 | All | `"any"` | every record of the kind |
-| Specific records | the kind's naming member, e.g. `{"ids":[…]}`, `{"volumes":[…]}` | exactly those records |
+| Specific records | the kind's naming member, e.g. `{"ids":[…]}`, `{"names":[…]}` | exactly those records |
 | Tags | `{"all_tags":[…]}`, `{"any_tags":[…]}` or both | records carrying every one of `all_tags` and any one of `any_tags` |
 
 - **Naming records and tags in one grant is refused**, and so is naming records by two different members. The
@@ -44,12 +44,11 @@ What names one exact record, per kind. The same in a role's grant and in a tool'
 | `civilizations` | `ids` | the remote civilization's id |
 | `identities` | `identities` | `{"issuer":…,"subject":…}` |
 | `roles` | `names` | the role's name |
-| `volumes` | `volumes` | `{"provider":{"issuer":…,"subject":…},"name":"<name>"}` |
 | `providers`, `images` | `identities` | the provider, `{"issuer":…,"subject":…}` |
 
 - `template`, `index`, a civilization's id and a tool's `id` and `owner` are what each record's list item shows.
 - In a role's grant these also count as naming records, and so are never written with tags or with each other:
-  `names` (agents, volumes) and `subjects` (identities). A name can be given
+  `names` (agents) and `subjects` (identities). A name can be given
   to another record later; the members in the table cannot.
 - An empty list reaches nothing.
 
@@ -60,7 +59,7 @@ What names one exact record, per kind. The same in a role's grant and in a tool'
 | Make | `create` | `agents create` |
 | Over | `get` | `agents get` |
 | Over | `list` | `agents list` (sends what the grant reaches) |
-| Over | `edit` | `agents edit` of the agent's name, provider or mounts. **Not** needed for a patch that changes only the agent's `tools`: that is judged by an attach grant over `tools_templates` alone |
+| Over | `edit` | `agents edit` of the agent's name. **Not** needed for a patch that changes only the agent's `tools`: that is judged by an attach grant over `tools_templates` alone |
 | Over | `delete` | `agents delete` |
 | Over | `message` | `agents message` (a chat message and a structured decision alike) |
 | Over | `logs` | `logs` with `of.type` = `agent` |
@@ -113,7 +112,7 @@ record lists it). There is no `create`, `edit` or `delete` action.
 
 | Shape | Action | Allows |
 |---|---|---|
-| Make | `create` | `tools templates create` (plus `mount` over each volume the template names) |
+| Make | `create` | `tools templates create` |
 | Over | `get`, `list`, `delete` | the request of the same name |
 | Over | `arguments` | a `get` or `list` whose body says `"arguments": true` being answered with the template's arguments; held beside `get` / `list`, never instead |
 | Attach | `attach` | an `agents edit` that **adds** an entry to the agent's `tools` |
@@ -136,7 +135,7 @@ filter above).
   tool's template and reaches the agent. Grants add up everywhere else, but never across this pair: one
   grant reaching the template and another reaching the agent allow nothing together.
 - **It is the whole permission.** No `edit` over the agent and no other grant over the template is asked for
-  a change to `tools`. A patch that also changes the agent's name, provider or mounts needs `edit` over the
+  a change to `tools`. A patch that also changes the agent's name needs `edit` over the
   agent for that part.
 - Each entry of a patch is judged by itself: one refused is reported in `partly_edited` with reason
   `"forbidden"`, and the others are made.
@@ -181,12 +180,11 @@ of `any_tags`), and never both in one grant: that is refused. Write a grant for 
 ## images
 
 The civilization's Stores: the images it owns on each provider. Over shape only; `within` is `"any"` or a provider
-reach (identities, tags, or both: see `providers` above). **A bare array, `{"images":["build"]}`, does not
+reach (identities, tags, or both: see `providers` above). **A bare array, `{"images":["push"]}`, does not
 decode.**
 
 | Action | Allows |
 |---|---|
-| `build` | `images build` on a provider the grant reaches (plus `mount` over the context volume, where one is named) |
 | `push` | `images push` to a provider the grant reaches. Its `source` needs no grant: `civilization` has the civilization find the image as itself, as it does for a run |
 | `get` | `images get` of an image in the Store on a provider the grant reaches |
 | `delete` | `images delete` of an image, or some of its platforms, in the Store on a provider the grant reaches |
@@ -198,8 +196,8 @@ Every action is judged by the provider alone, never by the image's digest. The S
 civilization's: every account whose grant reaches the provider sees and adds to the same Store. `images read`, an
 image's DIVERGE.md included, is not held here: it is judged by `read` over providers and `relay` over civilizations.
 
-Examples: `{"images":{"actions":["build","push","list"],"within":"any"}}`,
-`{"images":{"actions":["build"],"within":{"all_tags":["build"]}}}`.
+Examples: `{"images":{"actions":["push","list"],"within":"any"}}`,
+`{"images":{"actions":["push"],"within":{"all_tags":["release"]}}}`.
 
 ## civilizations
 
@@ -209,7 +207,7 @@ Remote civilizations' records.
 |---|---|---|
 | Make | `add` | `civilizations add` |
 | Over | `get`, `list`, `edit`, `delete` | the request of the same name |
-| Over | `relay` | **using** the remote civilization, whatever the use: any request whose `relay` starts with the record's ID; naming it as `civilization` in a container's FUSE mount; `images read`, which asks only the remote civilizations the grant reaches |
+| Over | `relay` | **using** the remote civilization, whatever the use: any request whose `relay` starts with the record's ID; `images read`, which asks only the remote civilizations the grant reaches |
 | Tagging | `tag`, `untag` | `civilizations tag` / `untag` |
 
 `relay` is the one permission to use a remote civilization. There is no `connect` or `read` over civilizations: a role
@@ -252,20 +250,6 @@ administrator is an account, reached and its command log read as any other's.
 Note the escalation paths: `edit` over a role lets the holder rewrite the grants of a role it may itself
 hold; `create` over roles plus `grant` within `"any"` plus `edit` over accounts is full control. Scope
 `grant` and `edit` with `within`.
-
-## volumes
-
-| Shape | Action | Allows |
-|---|---|---|
-| Make | `create` | `volumes create` |
-| Over | `get`, `list`, `edit`, `delete`, `stat` | the request of the same name |
-| Over | `download`, `upload`, `transfer`, `filetree` | the file requests; `upload` also covers a transfer landing in the volume |
-| Over | `mount` | naming the volume in a container's mounts at its create or edit (beside the container's grant) |
-| Over | `fuse_serve` | `volumes fuse_serve`: having the volume served over FUSE to the caller. What **another civilization's account** needs here so that its containers can FUSE-mount the volume. `mount` does not imply it |
-| Tagging | `tag`, `untag` | `volumes tag` / `untag` |
-
-`within`: `volumes` (exact), `providers`, `names`, `modes`, `mounted`, `all_tags`, `any_tags`, `created_from`, `created_to`.
-A grant reaches a volume or a container whole; it cannot narrow by path.
 
 ## postgres, events (bare arrays)
 
@@ -321,7 +305,6 @@ The identities the civilization is signed in with, in its database or on its hos
  {"civilizations":{"actions":["get","list"],"within":"any"}},
  {"accounts":{"actions":["get","list"],"within":"any"}},
  {"roles":{"actions":["get","list"],"within":"any"}},
- {"volumes":{"actions":["get","list","stat"],"within":"any"}},
  {"postgres":["get","list"]},
  {"postgres_compartments":{"actions":["get","list"],"within":"any"}},
  {"events":["list"]},
@@ -333,11 +316,11 @@ The identities the civilization is signed in with, in its database or on its hos
 A container is not an account. A tool's container and an agent's container each hold the grants their
 program declared at registration, declared again at every start, written in the same vocabulary; an agent
 may declare any grant a tool may. For every kind, `within` is one of the three reaches above and nothing
-else: `"any"`, the kind's naming member from the table (`{"ids":[…]}`, `{"volumes":[…]}`,
+else: `"any"`, the kind's naming member from the table (`{"ids":[…]}`, `{"tools":[…]}`,
 `{"identities":[…]}`, …), or tags. A declared grant has no narrowing members.
 
 - An image never fixes a list of records: a record is one civilization's. A program whose **arguments** name
-  records (the agents to message, the civilization to relay to, the volume to read) declares those, so the same
+  records (the agents to message, the civilization to relay to) declares those, so the same
   image declares one list here and another there.
 
 Four kinds have one word more, `"attached"`, in the `within` of an Over grant and of a tagging grant alike.
