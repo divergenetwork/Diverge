@@ -14,7 +14,6 @@ use tokio::sync::{Mutex, OnceCell};
 use tokio::time::{Duration, sleep};
 
 use super::source::{from_client, from_registry, from_store};
-use super::userns::USERNS;
 use super::{Container, ContainerDeployer, Error};
 use crate::host::Held;
 use crate::host::image_registry::Digest;
@@ -174,8 +173,7 @@ pub(super) async fn pull(deployer: &ContainerDeployer, reference: &str, own: boo
 
 /// `podman run`, detached, named, labelled as this provider's, from
 /// the store alone; the request's memory as the ceiling with no swap
-/// past it, its disk as the storage size; a user namespace of its
-/// own, as [`USERNS`] says; port `14979` published to a
+/// past it, its disk as the storage size; port `14979` published to a
 /// loopback port podman picks; the proxy bound read-only; the
 /// request's environment, entry by entry, and nothing else; the image, by its id.
 async fn run(
@@ -203,8 +201,6 @@ async fn run(
         &memory,
         "--storage-opt",
         &disk,
-        "--userns",
-        USERNS,
         "--publish",
         &publish,
         "--volume",

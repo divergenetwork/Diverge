@@ -94,9 +94,6 @@ pub enum Error {
     /// On Linux, the provider is not running as root, and podman run
     /// from its account would not be rootful.
     Root,
-    /// On Linux, the file named gives `containers` too few ids for a
-    /// container's user namespace.
-    Ids(&'static str),
     /// The provider uses no podman — it has neither a `containers`
     /// section nor an `images` section — or runs no containers, and
     /// was asked for what needs one.
@@ -143,10 +140,6 @@ impl fmt::Display for Error {
                 podman::REQUIRED
             ),
             Error::Root => write!(f, "the provider is not root, and podman on this host is run as the provider"),
-            Error::Ids(file) => write!(
-                f,
-                "`{file}` gives `containers` no range of 65536 ids or more, and every container is given 65536 of them: add the line `containers:2147483647:2147483648` to `/etc/subuid` and to `/etc/subgid`, or another range that nothing on this host uses"
-            ),
             Error::NoPodman => write!(f, "the provider runs no containers"),
         }
     }
@@ -182,7 +175,6 @@ impl std::error::Error for Error {
             Error::Old { .. } => None,
             Error::Unversioned { .. } => None,
             Error::Root => None,
-            Error::Ids(_) => None,
             Error::NoPodman => None,
         }
     }
@@ -223,7 +215,6 @@ impl From<Error> for error::Error {
             Error::Old { .. } => "podman_version",
             Error::Unversioned { .. } => "podman_version",
             Error::Root => "root",
-            Error::Ids(_) => "ids",
             Error::NoPodman => "no_podman",
         };
         error::Error(json!({

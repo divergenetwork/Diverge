@@ -26,12 +26,6 @@
 //! container's life, so its end is seen. The proxy reads no
 //! environment and takes no argument.
 //!
-//! # The user namespace
-//!
-//! Every container has one of its own, so that root inside it is an
-//! id on the host that owns nothing outside it, and no two
-//! containers share an id: `userns` states the rules.
-//!
 //! # The version
 //!
 //! Podman must be [`REQUIRED`](crate::host::tools::podman::REQUIRED)
@@ -114,7 +108,6 @@
 //! started, [`Error`] what a deploy fails with. [`Limit`](crate::host::Limit) is one cap
 //! with a count against it, [`Images`] the image cache's bookkeeping,
 //! `source` the three places an image is taken from, and `deploy`,
-//! `userns` the ids a container is mapped to, and
 //! `root` on Linux and `machine` and `tunnel` on the hosts with a
 //! machine the steps.
 //!
@@ -136,7 +129,6 @@ mod source;
 mod tool_path;
 #[cfg(not(target_os = "linux"))]
 mod tunnel;
-mod userns;
 mod version;
 
 pub use container::*;
