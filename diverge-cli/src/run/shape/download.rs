@@ -1,4 +1,4 @@
-//! One question, the files out of a container or a volume, written
+//! One question, the files out of a container, written
 //! under a local path.
 
 use std::collections::HashMap;
@@ -34,7 +34,7 @@ pub trait Download {
 /// it is.
 pub trait Downloaded {
     /// The answer the item is when it is no chunk: the three every
-    /// download has, or a volume's four.
+    /// download has.
     type Answer: Serialize;
     /// The chunk's path and body, or the answer the item is when it is
     /// no chunk.

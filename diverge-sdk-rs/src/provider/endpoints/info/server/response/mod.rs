@@ -2,7 +2,7 @@
 //!
 //! One frame, once: the version and the capabilities — see
 //! [`Frame`], and [`Capabilities`] with its
-//! [`ContainersCapabilities`], [`ImagesCapabilities`], [`VolumeCapabilities`]
+//! [`ContainersCapabilities`], [`ImagesCapabilities`]
 //! and [`ExposeCapabilities`] for what the
 //! provider holds out.
 //!
@@ -14,11 +14,9 @@ mod containers_capabilities;
 mod expose_capabilities;
 mod frame;
 mod images_capabilities;
-mod volume_capabilities;
 
 pub use capabilities::*;
 pub use containers_capabilities::*;
 pub use expose_capabilities::*;
 pub use frame::*;
 pub use images_capabilities::*;
-pub use volume_capabilities::*;

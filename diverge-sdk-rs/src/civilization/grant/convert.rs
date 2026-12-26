@@ -1,6 +1,6 @@
 //! A container's declared grants, as grants of the civilization's.
 
-use super::{Grant, accounts, agents, agents_templates, civilizations, identities, images, postgres_compartments, providers, roles, tools, tools_templates, volumes};
+use super::{Grant, accounts, agents, agents_templates, civilizations, identities, images, postgres_compartments, providers, roles, tools, tools_templates};
 use crate::shared::permission::{self, Tags, Within};
 
 /// A container's grants — a tool's or an agent's — as its program
@@ -387,18 +387,6 @@ fn civilization_grant(grant: permission::Grant, attached: &mut Attached, own: &m
                 tags,
             },
         }),
-        permission::Grant::Volumes(permission) => Grant::Volumes(match permission {
-            permission::volumes::Permission::Make(makes) => volumes::Permission::Make(makes),
-            permission::volumes::Permission::Over { actions, within } => volumes::Permission::Over {
-                actions,
-                within: volumes_within(within),
-            },
-            permission::volumes::Permission::Tags { actions, within, tags } => volumes::Permission::Tags {
-                actions,
-                within: volumes_within(within),
-                tags,
-            },
-        }),
         permission::Grant::Postgres(permission) => Grant::Postgres(permission),
         permission::Grant::Events(permission) => Grant::Events(permission),
         permission::Grant::Images(permission) => Grant::Images(match permission {
@@ -568,21 +556,6 @@ fn identities_within(within: permission::Reach<permission::identities::Listed>) 
             ..Default::default()
         },
         |tags| crate::civilization::endpoints::identities::list::client::request::Filter {
-            all_tags: tags.all_tags,
-            any_tags: tags.any_tags,
-            ..Default::default()
-        },
-    )
-}
-
-fn volumes_within(within: permission::Reach<permission::volumes::Listed>) -> Within<crate::civilization::endpoints::volumes::list::client::request::Filter> {
-    reach(
-        within,
-        |listed| crate::civilization::endpoints::volumes::list::client::request::Filter {
-            volumes: listed.volumes,
-            ..Default::default()
-        },
-        |tags| crate::civilization::endpoints::volumes::list::client::request::Filter {
             all_tags: tags.all_tags,
             any_tags: tags.any_tags,
             ..Default::default()

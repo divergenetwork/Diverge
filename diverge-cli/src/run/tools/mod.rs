@@ -54,7 +54,7 @@ pub enum Tools {
     /// Putting tags on a tool.
     Tag(tag::Arguments),
     /// Copying a file or a directory out of a tool's
-    /// container into an agent, a tool or a volume,
+    /// container into an agent or a tool,
     /// without the client in between.
     Transfer(transfer::Arguments),
     /// The requests over tool templates.

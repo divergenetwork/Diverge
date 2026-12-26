@@ -4,22 +4,11 @@
 use std::sync::Arc;
 
 use diverge_sdk::civilization::endpoints::agents::upload::server::channel_request;
-use diverge_sdk::civilization::reference;
 use diverge_sdk::wire::encode::{Encode, Writer};
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
-use crate::containers::{Opened, files};
+use crate::containers::Opened;
 use crate::content;
-use crate::civilization::Civilization;
-use crate::volumes;
-
-/// Where the upload lands.
-pub enum Into<'a> {
-    /// A container.
-    Opened(&'a Opened),
-    /// A volume.
-    Volume(&'a reference::Volume),
-}
 
 /// What is uploaded: one file at `path`, or the files named at their
 /// paths under `path`.
@@ -40,7 +29,7 @@ pub enum What<'a> {
 /// gone, ends it where it is: the write under way is let go, which
 /// cancels it at its destination — that file is as it was — and no
 /// further file is asked for.
-pub async fn upload(scope: Arc<ScopeHandle>, civilization: &Civilization, into: Into<'_>, path: &[String], what: What<'_>) -> Result<(), String> {
+pub async fn upload(scope: Arc<ScopeHandle>, opened: &Opened, path: &[String], what: What<'_>) -> Result<(), String> {
     let files: Vec<(Option<String>, Vec<String>)> = match what {
         What::File => {
             if path.is_empty() {
@@ -64,13 +53,8 @@ pub async fn upload(scope: Arc<ScopeHandle>, civilization: &Civilization, into: 
         let mut destination = path.to_vec();
         destination.extend(components);
         let landing = async {
-            match into {
-                Into::Opened(opened) => {
-                    opened.touch();
-                    files::write(opened, &destination, pieces).await
-                }
-                Into::Volume(volume) => volumes::write(civilization, volume, &destination, pieces).await.map_err(|fail| fail.to_string()),
-            }
+            opened.touch();
+            opened.write(destination, pieces).await
         };
         tokio::select! {
             landed = landing => landed?,

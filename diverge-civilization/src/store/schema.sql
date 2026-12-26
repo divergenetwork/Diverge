@@ -385,22 +385,14 @@ CREATE TABLE IF NOT EXISTS diverge.postgres_compartments_made (
     role        TEXT PRIMARY KEY
 );
 
--- An agent: a template plus what its create added. The container is
+-- An agent: a template, and the name its create gave it, if it gave
+-- one. No account: an agent holds none. The container is
 -- work made from the row, never the row.
 CREATE TABLE IF NOT EXISTS diverge.agents (
     id                    BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     template              TEXT NOT NULL,
     index                 BIGINT NOT NULL,
     name                  TEXT UNIQUE,
-    -- What the agent has beside its template: its own provider, an
-    -- identity, where the template names none; volume mounts on the
-    -- provider in effect; FUSE mounts. The template's own are the
-    -- template's, and are never copied here. No account: an agent
-    -- holds none.
-    provider              JSONB,
-    volume_mounts         JSONB NOT NULL DEFAULT '[]',
-    fuse_file_mounts      JSONB NOT NULL DEFAULT '[]',
-    fuse_directory_mounts JSONB NOT NULL DEFAULT '[]',
     -- What its container declared it may ask of the civilization at its
     -- registration when it last started; empty for none.
     permissions           JSONB NOT NULL DEFAULT '[]',
@@ -415,16 +407,6 @@ CREATE TABLE IF NOT EXISTS diverge.agents (
     created               TIMESTAMPTZ NOT NULL DEFAULT now(),
     creator               JSONB NOT NULL,
     UNIQUE (template, index)
-);
-
--- The tags on a volume: the one thing the civilization keeps of one, which
--- is its provider's and listed by it. One row per tagged volume; a
--- volume whose tags are all taken off has none.
-CREATE TABLE IF NOT EXISTS diverge.volume_tags (
-    provider    JSONB NOT NULL,
-    name        TEXT NOT NULL,
-    tags        TEXT[] NOT NULL DEFAULT '{}',
-    PRIMARY KEY (provider, name)
 );
 
 -- The providers the civilization works with: one record per provider
@@ -804,3 +786,134 @@ CREATE TABLE IF NOT EXISTS diverge.logs (
     item       JSONB NOT NULL,
     PRIMARY KEY (owner, owner_type, index)
 );
+
+-- A database a 1.1.2 civilization made, brought forward: once, and for
+-- good. A 1.1.2 civilization mounted providers' volumes, and files served
+-- live, into what it ran; built images on a provider; and ran an agent
+-- or a tool on the one provider it named. This civilization does none of
+-- it. The rules:
+--
+-- 1. **Asked by one name.** `volume_tags` is a table this schema never
+--    makes: where it is not there, nothing below is run.
+-- 2. **A template that names a provider, or any mount, is deleted**, one
+--    marked deleted already included. A template is the hash of its
+--    content and is never changed, so it cannot be made one that names
+--    none. `expose`, whose entries may name a provider, is no part of
+--    this.
+-- 3. **What was made from such a template goes with it**: every agent,
+--    and every tool. So does an agent with a mount of its own, and
+--    every tool it owns. Their holds and their events go with their
+--    rows; their logs are deleted at this start, as any log no row owns
+--    is; a tool nothing has any more is removed at this start too.
+-- 4. **What only named a provider, or had such a tool, is kept.** An
+--    agent whose own record named a provider runs from then on where the
+--    civilization chooses, and one that listed a tool deleted here lists
+--    it no more.
+-- 5. **The compartments go**: each deleted agent's and tool's own, and
+--    each deleted template's, taken off record here, and its database
+--    dropped once this has committed. An image's stays, as it does when
+--    the last thing made from the image is deleted.
+-- 6. **What is granted loses what is gone.** A role's grants, and what
+--    each agent's and each tool's container last declared, lose every
+--    grant over volumes, and the `build` action of a grant over images,
+--    which this civilization would refuse the whole record for. A grant
+--    left with no action is taken out whole.
+-- 7. **Two words a log could hold are gone**: an `undeployed` whose
+--    reason is `mount_lost`, and a `deployed` whose cause is
+--    `dependency_tool`. Those entries are deleted, and the entries
+--    after them keep their `index`: a log that held one has that
+--    number left out.
+-- 8. **The columns and the table go**, last, and with the table what
+--    rule 1 asks by.
+-- 9. **In one statement.** The block is one transaction of its own: a
+--    start cut short leaves the database as 1.1.2 left it, and the next
+--    start does all of it.
+DO $unmounted$
+DECLARE
+    gone_agents_templates TEXT[];
+    gone_tools_templates  TEXT[];
+    gone_agents           BIGINT[];
+BEGIN
+    -- Rule 1.
+    IF to_regclass('diverge.volume_tags') IS NULL THEN
+        RETURN;
+    END IF;
+    -- Rule 2. A member that is absent, null or an empty list names
+    -- nothing.
+    CREATE FUNCTION pg_temp.diverge_unmounted_names(template JSONB) RETURNS BOOLEAN LANGUAGE sql AS $names$
+        SELECT EXISTS (
+            SELECT 1 FROM jsonb_each(template) AS member(name, value)
+             WHERE member.name IN ('provider', 'volume_mounts', 'fuse_file_mounts', 'fuse_directory_mounts',
+                                   'agent_fuse_file_mounts', 'agent_fuse_directory_mounts')
+               AND member.value NOT IN ('null'::jsonb, '[]'::jsonb)
+        )
+    $names$;
+    SELECT COALESCE(array_agg(id), '{}') INTO gone_agents_templates
+      FROM diverge.agents_templates WHERE pg_temp.diverge_unmounted_names(template);
+    SELECT COALESCE(array_agg(id), '{}') INTO gone_tools_templates
+      FROM diverge.tools_templates WHERE pg_temp.diverge_unmounted_names(template);
+    DROP FUNCTION pg_temp.diverge_unmounted_names(JSONB);
+    -- Rule 3: whose they are, before any row goes.
+    SELECT COALESCE(array_agg(id), '{}') INTO gone_agents
+      FROM diverge.agents
+     WHERE template = ANY(gone_agents_templates)
+        OR volume_mounts <> '[]'::jsonb
+        OR fuse_file_mounts <> '[]'::jsonb
+        OR fuse_directory_mounts <> '[]'::jsonb;
+    -- Rule 5: before the agents they are named by.
+    WITH gone AS (
+        DELETE FROM diverge.postgres_compartments AS held
+         WHERE held.compartment #>> '{instance,tool,template}' = ANY(gone_tools_templates)
+            OR (held.compartment #>> '{template,kind}' = 'agent'
+                AND held.compartment #>> '{template,template}' = ANY(gone_agents_templates))
+            OR (held.compartment #>> '{template,kind}' = 'tool'
+                AND held.compartment #>> '{template,template}' = ANY(gone_tools_templates))
+            OR EXISTS (
+                SELECT 1 FROM diverge.agents AS agent
+                 WHERE agent.id = ANY(gone_agents)
+                   AND ((held.compartment #>> '{instance,agent,template}' = agent.template
+                         AND held.compartment #>> '{instance,agent,index}' = agent.index::text)
+                     OR (held.compartment #>> '{instance,tool,owner,agent,template}' = agent.template
+                         AND held.compartment #>> '{instance,tool,owner,agent,index}' = agent.index::text))
+            )
+        RETURNING held.role
+    )
+    INSERT INTO diverge.postgres_compartments_dropping (role)
+    SELECT role FROM gone ON CONFLICT (role) DO NOTHING;
+    -- Rules 2 and 3. A tool an agent owns goes with the agent's row.
+    DELETE FROM diverge.tools WHERE template = ANY(gone_tools_templates);
+    DELETE FROM diverge.agents WHERE id = ANY(gone_agents);
+    DELETE FROM diverge.tools_templates WHERE id = ANY(gone_tools_templates);
+    DELETE FROM diverge.agents_templates WHERE id = ANY(gone_agents_templates);
+    -- Rule 6.
+    CREATE FUNCTION pg_temp.diverge_unmounted_grants(grants JSONB) RETURNS JSONB LANGUAGE sql AS $grants$
+        SELECT COALESCE(jsonb_agg(kept.granted ORDER BY kept.place), '[]'::jsonb)
+          FROM (
+            SELECT given.place,
+                   CASE
+                       WHEN jsonb_typeof(given.granted #> '{images,actions}') = 'array' THEN
+                           jsonb_set(given.granted, '{images,actions}', (given.granted #> '{images,actions}') - 'build')
+                       ELSE given.granted
+                   END AS granted
+              FROM jsonb_array_elements(grants) WITH ORDINALITY AS given(granted, place)
+             WHERE NOT (given.granted ? 'volumes')
+          ) AS kept
+         WHERE (kept.granted #> '{images,actions}') IS DISTINCT FROM '[]'::jsonb
+    $grants$;
+    UPDATE diverge.roles SET grants = pg_temp.diverge_unmounted_grants(grants);
+    UPDATE diverge.agents SET permissions = pg_temp.diverge_unmounted_grants(permissions);
+    UPDATE diverge.tools SET permissions = pg_temp.diverge_unmounted_grants(permissions);
+    DROP FUNCTION pg_temp.diverge_unmounted_grants(JSONB);
+    -- Rule 7.
+    DELETE FROM diverge.logs
+     WHERE (type = 'undeployed' AND item ->> 'reason' = 'mount_lost')
+        OR (type = 'deployed' AND item ->> 'cause' = 'dependency_tool');
+    -- Rules 4 and 8.
+    ALTER TABLE diverge.agents
+        DROP COLUMN provider,
+        DROP COLUMN volume_mounts,
+        DROP COLUMN fuse_file_mounts,
+        DROP COLUMN fuse_directory_mounts;
+    DROP TABLE diverge.volume_tags;
+END
+$unmounted$;

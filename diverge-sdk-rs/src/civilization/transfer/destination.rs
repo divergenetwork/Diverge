@@ -1,15 +1,13 @@
-//! The three places a transfer lands.
+//! The two places a transfer lands.
 
 use serde::{Deserialize, Serialize};
 
 use crate::civilization::reference;
 
 /// Where a transfer puts what it copies: at a path in an agent's
-/// container, at a path in a tool's,
-/// or at a path in a volume. Untagged JSON, told apart by its members
-/// — `{"agent":…,"path":…}`, `{"tool":…,"path":…}`,
-/// `{"volume":…,"path":…}` — and an
-/// object with members of more than one does not decode.
+/// container, or at a path in a tool's. Untagged JSON, told apart by its members
+/// — `{"agent":…,"path":…}`, `{"tool":…,"path":…}` — and an
+/// object with members of both does not decode.
 ///
 /// # What lands where
 ///
@@ -18,11 +16,7 @@ use crate::civilization::reference;
 /// directory source lands as `path`: each file of it at `path` joined
 /// with the file's path within the source, every parent made, and
 /// nothing already at the destination removed — a file there that the
-/// source has no file for stays. A volume is written at rest, as the
-/// provider's
-/// [`volumes::write`](crate::provider::endpoints::volumes::write)
-/// writes it: one a running container has, or another download, upload
-/// or transfer is on, is the transfer's `Held`. An agent or a tool
+/// source has no file for stays. An agent or a tool
 /// that is not running is started for the transfer, and held up until
 /// it finishes. Another civilization's
 /// tool is no destination: its container is that civilization's, and naming
@@ -44,14 +38,6 @@ pub enum Destination {
         /// The tool: see [`reference::Tool`].
         tool: reference::Tool,
         /// The destination, as components from the container's root; at
-        /// least one, each a name.
-        path: Vec<String>,
-    },
-    /// A path in a volume.
-    Volume {
-        /// The volume: see [`reference::Volume`].
-        volume: reference::Volume,
-        /// The destination, as components from the volume's root; at
         /// least one, each a name.
         path: Vec<String>,
     },

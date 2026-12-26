@@ -19,7 +19,6 @@ use super::image_manager::ImageManager;
 use super::oci_store::OciStore;
 use diverge_sdk::wire::server::received::Received;
 use diverge_sdk::wire::server::session::Session;
-use super::volume_manager::VolumeManager;
 use diverge_sdk::shared::Identity;
 use diverge_sdk::wire::decode::Decode;
 use crate::protocol::endpoints;
@@ -50,12 +49,10 @@ use diverge_sdk::shared::error::Error;
 /// boxed behind one pointer — the [`CapacityReporter`] among them,
 /// which `capacity` asks for the caller's room; the [`Capabilities`]
 /// it holds out, which `info` answers and every handler that serves
-/// an optional part of the protocol enforces — the Store, the registries, the FUSE
-/// mounts and serves, the volume modes and what may hold a volume of
-/// each; the [`Directory`], one per provider,
-/// through which a FUSE serve or a transfer on this connection finds a run
-/// on any other of the same caller's; the two [`Changes`], one for
-/// volumes and one for images, through which a listing on this
+/// an optional part of the protocol enforces — the Store, the registries, the
+/// containers; the [`Directory`], one per provider,
+/// through which a transfer on this connection finds a run
+/// on any other of the same caller's; the [`Changes`], through which a listing on this
 /// connection hears of a change made on any other; and the [`Exposures`], one per
 /// provider that exposes and `None` on one that does not, which an
 /// `expose::run` on this connection enters, an `expose::url` reads the
@@ -76,7 +73,7 @@ use diverge_sdk::shared::error::Error;
 ///
 /// # One open at a time
 ///
-/// Two scopes are held at most one of each per connection — see
+/// One scope is held at most once per connection — see
 /// [the endpoints](diverge_sdk::provider::endpoints#one-open-at-a-time)
 /// — and this is where they are claimed: the connection's own
 /// [`Singles`], made here and never shared, claimed in the arm that
@@ -93,17 +90,15 @@ use diverge_sdk::shared::error::Error;
 /// [`HandleError::InvalidAuthorize`]: serving stops, the teardown below
 /// runs exactly as it would for the connection ending, and the error
 /// says why it ran early.
-pub async fn handle<D, V, M, O, C>(
+pub async fn handle<D, M, O, C>(
     mut session: Session,
     client_identity: Arc<Identity>,
     address: IpAddr,
     deployer: Arc<D>,
-    volume_manager: Arc<V>,
     image_manager: Arc<M>,
     oci_store: Arc<O>,
     capacity: Arc<C>,
     directory: Arc<Directory>,
-    volume_changes: Arc<Changes>,
     image_changes: Arc<Changes>,
     exposures: Option<Arc<Exposures>>,
     generations: Arc<Generations>,
@@ -114,8 +109,6 @@ pub async fn handle<D, V, M, O, C>(
 where
     D: ContainerDeployer + 'static,
     D::Error: Into<Error>,
-    V: VolumeManager + 'static,
-    V::Error: Into<Error>,
     M: ImageManager + 'static,
     M::Error: Into<Error>,
     O: OciStore + 'static,
@@ -130,7 +123,7 @@ where
     // same teardown below, which is why this is a variable rather than
     // two exits.
     let mut outcome = Ok(());
-    // This connection's two slots, and only its: see "One open at a
+    // This connection's slot, and only its: see "One open at a
     // time" above.
     let singles = Singles::default();
 
@@ -169,12 +162,11 @@ where
             ClientRequest::ContainersAgentsRun(frame) => {
                 let identity = Arc::clone(&client_identity);
                 let deployer = Arc::clone(&deployer);
-                let manager = Arc::clone(&volume_manager);
                 let directory = Arc::clone(&directory);
                 let capabilities = Arc::clone(&capabilities);
                 scopes.spawn(async move {
                     endpoints::containers::agents::handle(
-                        scope, frame, &identity, &*deployer, &*manager, &capabilities, directory,
+                        scope, frame, &identity, &*deployer, &capabilities, directory,
                     )
                     .await;
                 });
@@ -182,151 +174,11 @@ where
             ClientRequest::ContainersToolsRun(frame) => {
                 let identity = Arc::clone(&client_identity);
                 let deployer = Arc::clone(&deployer);
-                let manager = Arc::clone(&volume_manager);
                 let directory = Arc::clone(&directory);
                 let capabilities = Arc::clone(&capabilities);
                 scopes.spawn(async move {
                     endpoints::containers::tools::handle(
-                        scope, frame, &identity, &*deployer, &*manager, &capabilities, directory,
-                    )
-                    .await;
-                });
-            }
-            ClientRequest::ContainersFuseServe(frame) => {
-                let identity = Arc::clone(&client_identity);
-                let directory = Arc::clone(&directory);
-                scopes.spawn(async move {
-                    endpoints::containers::fuse_serve::handle(scope, frame, &identity, directory).await;
-                });
-            }
-            ClientRequest::VolumesList(_) => {
-                let scope = match singles.volumes_list.claim(scope) {
-                    Ok(single) => single,
-                    Err(scope) => {
-                        scopes.spawn(endpoints::volumes::list::refuse(scope));
-                        continue;
-                    }
-                };
-                let identity = Arc::clone(&client_identity);
-                let manager = Arc::clone(&volume_manager);
-                let changes = Arc::clone(&volume_changes);
-                let capabilities = Arc::clone(&capabilities);
-                scopes.spawn(async move {
-                    endpoints::volumes::list::handle(
-                        scope, &identity, &*manager, changes, &capabilities,
-                    )
-                    .await;
-                });
-            }
-            ClientRequest::VolumesStat(frame) => {
-                let identity = Arc::clone(&client_identity);
-                let manager = Arc::clone(&volume_manager);
-                let capabilities = Arc::clone(&capabilities);
-                scopes.spawn(async move {
-                    endpoints::volumes::stat::handle(
-                        scope, frame, &identity, &*manager, &capabilities,
-                    )
-                    .await;
-                });
-            }
-            ClientRequest::VolumesRead(frame) => {
-                let identity = Arc::clone(&client_identity);
-                let manager = Arc::clone(&volume_manager);
-                let capabilities = Arc::clone(&capabilities);
-                scopes.spawn(async move {
-                    endpoints::volumes::read::handle(
-                        scope, frame, &identity, &*manager, &capabilities,
-                    )
-                    .await;
-                });
-            }
-            ClientRequest::VolumesWrite(frame) => {
-                let identity = Arc::clone(&client_identity);
-                let manager = Arc::clone(&volume_manager);
-                let capabilities = Arc::clone(&capabilities);
-                scopes.spawn(async move {
-                    endpoints::volumes::write::handle(
-                        scope, frame, &identity, &*manager, &capabilities,
-                    )
-                    .await;
-                });
-            }
-            ClientRequest::VolumesFiletree(frame) => {
-                let identity = Arc::clone(&client_identity);
-                let manager = Arc::clone(&volume_manager);
-                let capabilities = Arc::clone(&capabilities);
-                scopes.spawn(async move {
-                    endpoints::volumes::filetree::handle(
-                        scope, frame, &identity, &*manager, &capabilities,
-                    )
-                    .await;
-                });
-            }
-            ClientRequest::VolumesFuseServe(frame) => {
-                let identity = Arc::clone(&client_identity);
-                let manager = Arc::clone(&volume_manager);
-                let capabilities = Arc::clone(&capabilities);
-                scopes.spawn(async move {
-                    endpoints::volumes::fuse_serve::handle(
-                        scope, frame, &identity, &*manager, &capabilities,
-                    )
-                    .await;
-                });
-            }
-            ClientRequest::VolumesCreateCapacity(_) => {
-                let identity = Arc::clone(&client_identity);
-                let manager = Arc::clone(&volume_manager);
-                let capabilities = Arc::clone(&capabilities);
-                scopes.spawn(async move {
-                    endpoints::volumes::create_capacity::handle(
-                        scope, &identity, &*manager, &capabilities,
-                    )
-                    .await;
-                });
-            }
-            ClientRequest::VolumesCreate(frame) => {
-                let identity = Arc::clone(&client_identity);
-                let manager = Arc::clone(&volume_manager);
-                let changes = Arc::clone(&volume_changes);
-                let capabilities = Arc::clone(&capabilities);
-                scopes.spawn(async move {
-                    endpoints::volumes::create::handle(
-                        scope, frame, &identity, &*manager, changes, &capabilities,
-                    )
-                    .await;
-                });
-            }
-            ClientRequest::VolumesEditCapacity(frame) => {
-                let identity = Arc::clone(&client_identity);
-                let manager = Arc::clone(&volume_manager);
-                let capabilities = Arc::clone(&capabilities);
-                scopes.spawn(async move {
-                    endpoints::volumes::edit_capacity::handle(
-                        scope, frame, &identity, &*manager, &capabilities,
-                    )
-                    .await;
-                });
-            }
-            ClientRequest::VolumesEdit(frame) => {
-                let identity = Arc::clone(&client_identity);
-                let manager = Arc::clone(&volume_manager);
-                let changes = Arc::clone(&volume_changes);
-                let capabilities = Arc::clone(&capabilities);
-                scopes.spawn(async move {
-                    endpoints::volumes::edit::handle(
-                        scope, frame, &identity, &*manager, changes, &capabilities,
-                    )
-                    .await;
-                });
-            }
-            ClientRequest::VolumesDelete(frame) => {
-                let identity = Arc::clone(&client_identity);
-                let manager = Arc::clone(&volume_manager);
-                let changes = Arc::clone(&volume_changes);
-                let capabilities = Arc::clone(&capabilities);
-                scopes.spawn(async move {
-                    endpoints::volumes::delete::handle(
-                        scope, frame, &identity, &*manager, changes, &capabilities,
+                        scope, frame, &identity, &*deployer, &capabilities, directory,
                     )
                     .await;
                 });
@@ -353,16 +205,6 @@ where
                 let capabilities = Arc::clone(&capabilities);
                 scopes.spawn(async move {
                     endpoints::images::stat::handle(scope, frame, &identity, &*manager, &capabilities).await;
-                });
-            }
-            ClientRequest::ImagesBuild(frame) => {
-                let identity = Arc::clone(&client_identity);
-                let manager = Arc::clone(&image_manager);
-                let volumes = Arc::clone(&volume_manager);
-                let changes = Arc::clone(&image_changes);
-                let capabilities = Arc::clone(&capabilities);
-                scopes.spawn(async move {
-                    endpoints::images::build::handle(scope, frame, &identity, &*manager, &*volumes, changes, &capabilities).await;
                 });
             }
             ClientRequest::ImagesPush(frame) => {

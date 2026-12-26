@@ -8,9 +8,9 @@
 //! the directory is removed, the id keeps its cap. The next podman to
 //! make a directory gives it the lowest id above every one still in
 //! use, which is often an id a removed container had, and asks for no
-//! cap when it has none to set — a build's steps, which name no size —
-//! so the old cap stays, and the build runs out of space with the disk
-//! nearly empty.
+//! cap when it has none to set — a container made with no size named —
+//! so the old cap stays, and that container runs out of space with the
+//! disk nearly empty.
 //!
 //! The rules:
 //!

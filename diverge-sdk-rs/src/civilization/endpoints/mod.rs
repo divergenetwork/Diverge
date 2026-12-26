@@ -6,16 +6,15 @@
 //!
 //! | endpoint | scopes |
 //! |----------|--------|
-//! | [`agents`] | create an agent under a name; get one; delete one; send one a message; list them, narrowed; change one's name, its mounts and the tools its record lists; tag one and untag one; make, get, list, delete, tag and untag the templates agents are made from; download files out of one, upload files into one, transfer files out of one; watch one's container whole |
+//! | [`agents`] | create an agent under a name; get one; delete one; send one a message; list them, narrowed; change one's name and the tools its record lists; tag one and untag one; make, get, list, delete, tag and untag the templates agents are made from; download files out of one, upload files into one, transfer files out of one; watch one's container whole |
 //! | [`tools`] | make, get, list, delete, tag and untag the templates tools are made from; list the tools agents declare and list, one per template and owner, narrowed, each with the agents that have it and its run; get one; tag one and untag one; watch a running one's container whole; download files out of one, upload files into one, transfer files out of one; run a command in one, open a terminal in one, reach its frontend and its API; read what one's container uses |
 //! | [`providers`] | add a provider's record, get one, list them, edit one, delete a disabled one, enable one, disable one, tag one and untag one |
 //! | [`civilizations`] | record a remote civilization, get one, list them, edit one, delete one, tag one and untag one |
 //! | [`accounts`] | create an account — a name, a credential, or both — with its roles; get one; list them, narrowed; delete one; change one; tag one and untag one |
 //! | [`roles`] | create a role, a named list of grants; get one; list them, narrowed; delete one; change one; tag one and untag one |
-//! | [`volumes`] | create a volume on a provider; get one; list them across providers, narrowed; delete one; change its size or mode; walk one for its use and its hash; download files out of one, upload files into one, transfer files out of one; see one's tree |
 //! | [`postgres`] | see which database containers are served, the civilization's own or a remote one, as the civilization is configured; list the container connections open through it; list the compartments those connections reach, get one, tag one and untag one, make one early, open a Postgres connection into one, and delete one |
 //! | [`events`] | list the events — who sent what to whom through the civilization, a message, an MCP call or an MCP read, and how often — narrowed, the latest so many, and keep the list |
-//! | [`images`] | ask whether an image can be supplied, and read it: its manifests, its blobs, its proof and its DIVERGE.md; build one on a provider, push one there, list the civilization's Stores and get one image of them |
+//! | [`images`] | ask whether an image can be supplied, and read it: its manifests, its blobs, its proof and its DIVERGE.md; push one to a provider, list the civilization's Stores and get one image of them |
 //! | [`info`] | say what the civilization is: its version |
 //! | [`logs`] | read an agent's or a tool's log, narrowed, and watch it |
 //!
@@ -93,20 +92,20 @@
 //! | `62` | unused |
 //! | `63` | unused |
 //! | `64` | unused |
-//! | `65` | [`volumes::create`] |
-//! | `66` | [`volumes::get`] |
-//! | `67` | [`volumes::list`] |
-//! | `68` | [`volumes::delete`] |
-//! | `69` | [`volumes::edit`] |
-//! | `70` | [`volumes::tag`] |
-//! | `71` | [`volumes::untag`] |
-//! | `72` | [`volumes::stat`] |
-//! | `73` | [`volumes::download`] |
-//! | `74` | [`volumes::upload`] |
-//! | `75` | [`volumes::transfer`] |
+//! | `65` | unused |
+//! | `66` | unused |
+//! | `67` | unused |
+//! | `68` | unused |
+//! | `69` | unused |
+//! | `70` | unused |
+//! | `71` | unused |
+//! | `72` | unused |
+//! | `73` | unused |
+//! | `74` | unused |
+//! | `75` | unused |
 //! | `76` | [`agents::filetree`] |
 //! | `77` | unused |
-//! | `78` | [`volumes::filetree`] |
+//! | `78` | unused |
 //! | `79` | [`postgres::get`] |
 //! | `80` | [`postgres::list`] |
 //! | `81` | unused |
@@ -184,8 +183,8 @@
 //! | `154` | unused |
 //! | `155` | unused |
 //! | `156` | unused |
-//! | `157` | [`images::build`] |
-//! | `158` | [`volumes::fuse_serve`] |
+//! | `157` | unused |
+//! | `158` | unused |
 //! | `159` | [`images::list`] |
 //! | `160` | [`images::push`] |
 //! | `161` | [`identities::get`] |
@@ -238,7 +237,9 @@
 //! agents as other civilizations held them, were once kept. `125`, `143`
 //! and `144` stand empty where a provider's civilizations were once listed,
 //! listened to and sent a message: a civilization dials another itself, and
-//! nothing is carried between civilizations by a provider. `165` stands
+//! nothing is carried between civilizations by a provider. `65` to `75`,
+//! `78` and `158` stand empty where a provider's volumes were once kept,
+//! and `157` where an image was once built. `165` stands
 //! empty where the requests made of a party were once heard, and
 //! answered, on one held listen. Every one of them carries the optional
 //! member `relay` — see [`Relay`](crate::shared::relay::Relay) — by
@@ -302,4 +303,3 @@ pub mod providers;
 pub mod requests;
 pub mod roles;
 pub mod tools;
-pub mod volumes;

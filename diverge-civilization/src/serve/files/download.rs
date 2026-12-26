@@ -6,7 +6,6 @@ use std::pin::Pin;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 use futures_util::StreamExt as _;
 
-use crate::civilization::Civilization;
 use crate::transfers::{Fail, Source};
 use crate::content::{self, Found};
 
@@ -22,8 +21,8 @@ pub type SendChunk<'a> = &'a (dyn for<'b> Fn(&'b ScopeHandle, &'b [String], &'b 
 /// midway is the error after what was sent. The client's cancel, or its
 /// connection gone, ends it where it is: the read is let go, which
 /// cancels it at its source, and no further file is read.
-pub async fn download(scope: &ScopeHandle, civilization: &Civilization, source: &Source, path: &[String], send: SendChunk<'_>) -> Result<(), Fail> {
-    let files: Vec<Vec<String>> = match source.entry_at(civilization, path).await? {
+pub async fn download(scope: &ScopeHandle, source: &Source, path: &[String], send: SendChunk<'_>) -> Result<(), Fail> {
+    let files: Vec<Vec<String>> = match source.entry_at(path).await? {
         Found::File(_) => vec![Vec::new()],
         Found::Directory(nodes) => content::files_under(&nodes),
         Found::Missing => return Err(Fail::NotFound),
@@ -32,7 +31,7 @@ pub async fn download(scope: &ScopeHandle, civilization: &Civilization, source: 
         let mut full = path.to_vec();
         full.extend_from_slice(&relative);
         let mut pieces = tokio::select! {
-            pieces = source.read(civilization, &full) => pieces?,
+            pieces = source.read(&full) => pieces?,
             _ = scope.over() => return Ok(()),
         };
         let mut sent = false;

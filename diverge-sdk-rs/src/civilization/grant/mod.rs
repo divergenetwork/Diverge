@@ -2,7 +2,7 @@
 //!
 //! A GRANT is one permission over one kind of thing the civilization holds —
 //! agents, agent templates, tools, tool templates, providers, civilizations,
-//! accounts, roles, volumes, the database, its compartments, the
+//! accounts, roles, the database, its compartments, the
 //! events, images, the host's identities — and a
 //! [role](crate::civilization::endpoints::roles) is a
 //! list of them, held by
@@ -78,21 +78,14 @@
 //! tool template and an agent — is allowed when every one of them is.
 //!
 //! Moving files is two-sided. A download takes `download` over its
-//! source; an upload takes `upload` over the agent, the tool or the
-//! volume it lands in; a transfer takes
-//! `transfer` over its source and `upload` over the agent, the tool
-//! or the volume it lands in. A grant reaches
-//! a container or a volume whole: which paths within it may be read
+//! source; an upload takes `upload` over the agent or the
+//! tool it lands in; a transfer takes
+//! `transfer` over its source and `upload` over the agent or the
+//! tool it lands in. A grant reaches
+//! a container whole: which paths within it may be read
 //! or written is not a grant's to narrow. A tool is reached as its
 //! own record, by the tools list filter, whichever agent has it and
 //! however it came to be.
-//!
-//! Mounting is two-sided the same way: naming a volume in a container's
-//! mounts — a volume mount of the provider it is pinned to, or a FUSE
-//! mount of a file or a directory in it — at an agent's create or
-//! edit, or at an agent template's or a tool template's create, takes
-//! `mount` over the volume, beside the `create` or `edit`
-//! grant the request takes.
 //!
 //! # The actions are the shared ones
 //!
@@ -103,7 +96,7 @@
 //! by tags, and a grant here reaches by the kind's own filter. The kinds that carry tags —
 //! agents, agent templates, tools, tool templates,
 //! providers, remote
-//! civilizations, accounts, roles, volumes, the database's compartments and
+//! civilizations, accounts, roles, the database's compartments and
 //! the host's
 //! identities — have the tagging shape, and all of them but tools and
 //! compartments the making shape: a tool comes to be by an agent's
@@ -136,7 +129,6 @@ pub mod providers;
 pub mod civilizations;
 pub mod accounts;
 pub mod roles;
-pub mod volumes;
 pub use crate::shared::permission::postgres;
 pub mod postgres_compartments;
 pub use crate::shared::permission::events;

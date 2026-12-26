@@ -5,7 +5,7 @@
 //!
 //! A [tool template](templates) says what a tool is made from: an image
 //! whose document's `type` is `tool`, its arguments, what is added to
-//! the image's own limits, and its mounts. It is held by its id, the
+//! the image's own limits, and what it exposes. It is held by its id, the
 //! hash of its canonical bytes. A TOOL is that template under one
 //! OWNER, which the image's `scope` decides: a template of an image
 //! whose scope is `instance` is one tool per agent, owned by that
@@ -65,7 +65,7 @@
 //! Six reach a running tool's container: [`filetree`] watches it
 //! whole; [`download`] sends the client a file or a directory out of
 //! it, [`upload`] puts files into it, and [`transfer`] copies out of it
-//! into an agent, a tool or a volume, the bytes never reaching the
+//! into an agent or a tool, the bytes never reaching the
 //! client; [`exec`] runs one command in it and [`terminal`] opens a
 //! shell. Each deploys a tool that is not running, and holds it up
 //! while it runs. [`frontend`] sends one HTTP request to the pages its

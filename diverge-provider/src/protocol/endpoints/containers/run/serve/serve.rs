@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use super::super::family::{Opened, Runs};
 use super::super::run::Run;
-use super::{civilization, door, exec, filetree, fuse_mount, postgres, read, terminal, transfer, usage, write};
+use super::{civilization, door, exec, filetree, postgres, read, terminal, transfer, usage, write};
 use diverge_sdk::wire::decode::Decode as _;
 use diverge_sdk::wire::frame::client::ClientFrame;
 
@@ -87,9 +87,6 @@ pub(crate) async fn serve<F: Runs>(run: &Arc<Run>) -> End {
             }
             Opened::Postgres(connection_id) => {
                 run.spawn(postgres::postgres(Arc::clone(&run), channel, connection_id)).await
-            }
-            Opened::FuseMount(request) => {
-                run.spawn(fuse_mount::fuse_mount::<F>(Arc::clone(&run), channel, request)).await
             }
             Opened::Exchange(exchange) => run.spawn(F::serve(Arc::clone(&run), channel, exchange)).await,
             Opened::ChannelCancel => run.finish(channel).await,

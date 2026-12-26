@@ -1,4 +1,4 @@
-//! The transfer response: landed, no such agent or path, no such destination, a volume held,
+//! The transfer response: landed, no such agent or path, no such destination,
 //! forbidden, or a failure.
 
 mod frame;

@@ -12,9 +12,9 @@
 //! The rules:
 //!
 //! 1. **The civilization's Stores.** An image listed is one the CIVILIZATION owns
-//!    on a provider: built there by an
-//!    [`images::build`](super::build), or pushed there by an
-//!    [`images::push`](super::push). The Store is the civilization's, not an
+//!    on a provider: pushed there by an
+//!    [`images::push`](super::push), or merged there by an
+//!    [`images::merge`](super::merge). The Store is the civilization's, not an
 //!    account's: every account whose grant reaches the provider is
 //!    listed the same images there.
 //! 2. **Each as the provider lists it**, with the provider it is on:

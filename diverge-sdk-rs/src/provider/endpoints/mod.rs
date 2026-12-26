@@ -6,11 +6,10 @@
 //!
 //! | endpoint | scopes |
 //! |----------|--------|
-//! | [`containers`] | run an agent or a tool server in a container; serve a subtree of a container live |
-//! | [`images`] | list the images in the caller's Store, and keep the listing; examine one; build one; push one without building it; make one of the platforms of several; send one to a registry; destroy one; ask whether one image can be supplied, and read it: its manifests, its blobs, its proof and its DIVERGE.md |
-//! | [`volumes`] | list what a provider offers, and keep the listing; examine one; read, write or walk one; serve one's files live and watch them as served; ask how large one may be made; make one; ask how far one may grow; resize it; destroy it |
+//! | [`containers`] | run an agent or a tool server in a container |
+//! | [`images`] | list the images in the caller's Store, and keep the listing; examine one; push one; make one of the platforms of several; send one to a registry; destroy one; ask whether one image can be supplied, and read it: its manifests, its blobs, its proof and its DIVERGE.md |
 //! | [`info`] | ask what a provider is: its version, and what it does |
-//! | [`capacity`] | ask how much the caller may still use: room for a volume, room in the Store, memory and disk a run could reserve |
+//! | [`capacity`] | ask how much the caller may still use: room in the Store, memory and disk a run could reserve |
 //! | [`generation`] | state which of the caller's connections are its own now, and have the provider end those of a generation before |
 //! | [`expose`] | ask for the base URL the caller's exposures are beneath; expose one path beneath it, served by a container's door or by the caller |
 //!
@@ -25,21 +24,21 @@
 //! |-----|---------|
 //! | `0` | [`containers::agents::run`] |
 //! | `1` | [`containers::tools::run`] |
-//! | `2` | [`containers::fuse_serve`] |
-//! | `3` | [`volumes::list`] |
-//! | `4` | [`volumes::stat`] |
-//! | `5` | [`volumes::read`] |
-//! | `6` | [`volumes::write`] |
-//! | `7` | [`volumes::filetree`] |
-//! | `8` | [`volumes::fuse_serve`] |
-//! | `9` | [`volumes::create_capacity`] |
-//! | `10` | [`volumes::create`] |
-//! | `11` | [`volumes::edit_capacity`] |
-//! | `12` | [`volumes::edit`] |
-//! | `13` | [`volumes::delete`] |
+//! | `2` | unused |
+//! | `3` | unused |
+//! | `4` | unused |
+//! | `5` | unused |
+//! | `6` | unused |
+//! | `7` | unused |
+//! | `8` | unused |
+//! | `9` | unused |
+//! | `10` | unused |
+//! | `11` | unused |
+//! | `12` | unused |
+//! | `13` | unused |
 //! | `14` | [`images::list`] |
 //! | `15` | [`images::stat`] |
-//! | `16` | [`images::build`] |
+//! | `16` | unused |
 //! | `17` | [`images::push`] |
 //! | `18` | [`images::merge`] |
 //! | `19` | [`images::publish`] |
@@ -56,16 +55,10 @@
 //! | `30` | [`expose::url`] |
 //! | `31` | [`expose::run`] |
 //!
-//! Twenty-seven, grouped by endpoint and ordered within it. The three
-//! container scopes lead: the agents' run, the tools' run, and the
-//! serve that answers a running container's files live. The eleven volume
-//! scopes follow in the
-//! order a caller uses them: find one, examine it, read a file out of
-//! it, write one in, see its tree, serve its files live, ask how large
-//! one may be made, make one, ask how far one may grow, resize it,
-//! destroy it.
-//! Then the eight of [`images`]: the caller's Store — list, examine,
-//! build, push, merge, publish, destroy; and the read scope of one
+//! Fourteen, grouped by endpoint and ordered within it. The two
+//! container scopes lead: the agents' run and the tools' run.
+//! Then the seven of [`images`]: the caller's Store — list, examine,
+//! push, merge, publish, destroy; and the read scope of one
 //! image, which
 //! asks whether the provider can supply it and, where it can, serves
 //! its manifests, its blobs, its proof and its DIVERGE.md.
@@ -97,10 +90,11 @@
 //!    is, before one past the last.
 //!
 //! Before these rules a removed scope took its value with it and
-//! the scopes after it moved down, which is how the container FUSE
-//! serve came to sit at `2`, the volumes at `3` through `13`, the
-//! images at `14` through `21`, and [`capacity`] at `23` beside
-//! [`info`]. The two of [`expose`] are at `30` and `31`.
+//! the scopes after it moved down, which is how the images
+//! came to sit at `14` through `21`, and [`capacity`] at `23` beside
+//! [`info`]. The two of [`expose`] are at `30` and `31`. `2` through
+//! `13` stand unused where a container's files and a provider's volumes
+//! were once served, and `16` where an image was once built.
 //!
 //! This table is the whole allocation. Each request states its own
 //! value and points here, because a value chosen in one module has to
@@ -118,18 +112,15 @@
 //! for an agent, or MCP. Everything else a container scope carries —
 //! the arguments a container is made with among it — is the same wire
 //! in both, defined
-//! once in [`shared::containers`](crate::shared::containers). A
-//! [`containers::fuse_serve`] reaches into either family's container the
-//! same way, and carries the volume FUSE serve's own asks.
+//! once in [`shared::containers`](crate::shared::containers).
 //!
 //! # One open at a time
 //!
-//! Two scopes are held at most one of each per connection: the
-//! whole-connection views [`volumes::list`] and [`images::list`].
-//! The rules:
+//! One scope is held at most once per connection: the
+//! whole-connection view [`images::list`]. The rules:
 //!
-//! 1. **One at a time.** On one connection, at most one scope of each
-//!    of the two is open at a time.
+//! 1. **One at a time.** On one connection, at most one scope of it is
+//!    open at a time.
 //! 2. **Refused, not queued.** A request opening a second while the
 //!    first is open is answered with exactly one response, the
 //!    endpoint's `AlreadyOpen`, and the finish follows it. Nothing else
@@ -139,10 +130,9 @@
 //! 4. **Free before the finish.** The server lets the scope go before
 //!    it sends the finish, so a client that reads the finish and opens
 //!    another at once is never refused.
-//! 5. **Per endpoint, per connection.** The two are independent of
-//!    one another, and of every other connection.
+//! 5. **Per connection.** It is independent of every other connection.
 //!
-//! An [`expose::run`] is neither of the two: one connection holds any
+//! An [`expose::run`] is no such scope: one connection holds any
 //! number of them open at once, each exposing a path of its own.
 
 mod client_request;
@@ -155,4 +145,3 @@ pub mod expose;
 pub mod generation;
 pub mod images;
 pub mod info;
-pub mod volumes;

@@ -2,26 +2,23 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::shared::platform;
-
-/// What a provider does with images: whether it keeps a Store, what
-/// its Store does, and the registries it pulls from. A member absent
+/// What a provider does with images: whether it keeps a Store,
+/// and the registries it pulls from. A member absent
 /// is that part absent, so a provider that does nothing with images
 /// sends no object, or an empty one.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct ImagesCapabilities {
-    /// The provider keeps the Store for its callers, and what its
-    /// Store does: see [`StoreCapabilities`]. With the object there —
-    /// whatever its members — the provider answers
+    /// The provider keeps the Store for its callers: see
+    /// [`StoreCapabilities`]. With the object there the provider
+    /// answers
     /// [`images::list`](crate::provider::endpoints::images::list),
     /// [`stat`](crate::provider::endpoints::images::stat),
     /// [`push`](crate::provider::endpoints::images::push) and
     /// [`delete`](crate::provider::endpoints::images::delete), and
     /// [`images::read`](crate::provider::endpoints::images::read) looks
     /// in it first. Absent — no object — each of the four answers
-    /// `Unsupported`, as [`images::build`](crate::provider::endpoints::images::build)
-    /// does, and `read` answers `Unsupported` when
+    /// `Unsupported`, and `read` answers `Unsupported` when
     /// [`registries`](ImagesCapabilities::registries) is empty as
     /// well.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -41,49 +38,9 @@ pub struct ImagesCapabilities {
     pub registries: Vec<String>,
 }
 
-impl ImagesCapabilities {
-    /// Whether the provider builds: it keeps a Store, and its Store
-    /// builds.
-    pub fn builds(&self) -> bool {
-        self.store.as_ref().is_some_and(|store| store.build.is_some())
-    }
-}
-
-/// What a provider's Store does beyond being kept. The Store itself —
-/// listing it, pushing into it, merging and publishing what is in it,
-/// and deleting from it — is this object being there at all.
+/// A provider's Store. The object being there is the capability —
+/// listing the Store, pushing into it, merging and publishing what is
+/// in it, and deleting from it — and it has no member.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
-pub struct StoreCapabilities {
-    /// The provider builds into the Store, and for which platforms: it
-    /// answers
-    /// [`images::build`](crate::provider::endpoints::images::build).
-    /// See [`BuildCapabilities`]. Absent — no object — a build answers
-    /// `Unsupported`, the first and only response of its scope, and
-    /// nothing is built; every other endpoint of the Store is served
-    /// as it is with the object there.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub build: Option<BuildCapabilities>,
-}
-
-/// The provider builds, and the platforms it builds for. The object
-/// being there is the capability: a provider that does not build
-/// sends none. The rules:
-///
-/// 1. **At least one platform.** `platforms` names one or more, each
-///    once, each a [platform string](crate::shared::platform::of). An
-///    object whose list is empty does not decode.
-/// 2. **A build names its platforms**, and each must be one listed
-///    here: a build naming any other is answered
-///    [`PlatformUnsupported`](crate::provider::endpoints::images::build::server::response::Frame::PlatformUnsupported),
-///    and nothing is built.
-/// 3. **Building is not running.** The platforms built for need not be
-///    the platforms
-///    [`containers`](super::Capabilities::containers) runs.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[derive(schemars::JsonSchema)]
-pub struct BuildCapabilities {
-    /// The platforms the provider builds for: one or more, each once.
-    #[serde(deserialize_with = "platform::some")]
-    pub platforms: Vec<String>,
-}
+pub struct StoreCapabilities {}

@@ -7,11 +7,9 @@
 //! — and the tree of files
 //! under this module is the same tree, one folder per family and one
 //! file per request, each file holding the request's arguments and its
-//! run. What a request alone takes is on its own leaf: the eight that
+//! run. What a request alone takes is on its own leaf: those that
 //! read or write files take `--path`, the connect holds its scope for
-//! the one MCP exchange its own subcommand names; and one request,
-//! `volumes fuse-serve`, is stated and never put, since it answers a
-//! filesystem for as long as its scope is held; nothing is checked at
+//! the one MCP exchange its own subcommand names; nothing is checked at
 //! run time that the command line did not already shape.
 //! Beneath every request are `request-schema`, which prints the JSON
 //! Schema of the body it takes as the SDK states it, and
@@ -93,7 +91,6 @@ pub mod providers;
 pub mod requests;
 pub mod roles;
 pub mod tools;
-pub mod volumes;
 
 pub use below::*;
 pub use body::*;
@@ -217,15 +214,15 @@ pub enum Command {
     /// The requests over agents, and their templates.
     #[command(subcommand)]
     Agents(agents::Agents),
-    /// The requests over the remote civilizations' records: relays and
-    /// FUSE mounts of volumes on other civilizations name them.
+    /// The requests over the remote civilizations' records: relays name
+    /// them.
     #[command(subcommand)]
     Civilizations(civilizations::Civilizations),
     /// The requests over events: the graph of who sent what to whom
     /// through the civilization.
     #[command(subcommand)]
     Events(events::Events),
-    /// The requests over images: building one, pushing one, listing
+    /// The requests over images: pushing one, listing
     /// the civilization's Stores, getting one of them, and reading one.
     #[command(subcommand)]
     Images(images::Images),
@@ -254,9 +251,6 @@ pub enum Command {
     /// The requests over tools, and their templates.
     #[command(subcommand)]
     Tools(tools::Tools),
-    /// The requests over volumes.
-    #[command(subcommand)]
-    Volumes(volumes::Volumes),
 }
 
 /// Put the request `run` names to the civilization `selected` names, as
@@ -305,6 +299,5 @@ pub async fn dispatch(
         Command::Requests(command) => requests::run(command, target, emitter).await,
         Command::Roles(command) => roles::run(command, target, emitter).await,
         Command::Tools(command) => tools::run(command, target, emitter).await,
-        Command::Volumes(command) => volumes::run(command, target, emitter).await,
     }
 }

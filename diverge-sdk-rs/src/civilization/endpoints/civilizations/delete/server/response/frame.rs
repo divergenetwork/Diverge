@@ -7,12 +7,12 @@ use crate::shared::error::Error;
 use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 
-/// A civilizations delete's answer: deleted, no such record, in use,
+/// A civilizations delete's answer: deleted, no such record,
 /// forbidden, or a failure.
 ///
 /// One question and one reply, so there is exactly one of these per
 /// scope, before the finish that ends it. A payload leads with one byte
-/// saying which, in the order of the variants, and the error carries its
+/// saying which, and the error carries its
 /// JSON after it.
 ///
 /// # Forbidden
@@ -30,9 +30,6 @@ pub enum Frame {
     Deleted,
     /// No record has the ID; nothing changed. Tag `1`.
     NotFound,
-    /// A FUSE mount names it; nothing
-    /// changed. Tag `2`.
-    InUse,
     /// The account the request is served for holds no grant allowing
     /// it; nothing changed. Tag `3`.
     Forbidden,
@@ -47,8 +44,6 @@ pub enum Frame {
 const DELETED: u8 = 0;
 /// Tag for [`Frame::NotFound`].
 const NOT_FOUND: u8 = 1;
-/// Tag for [`Frame::InUse`].
-const IN_USE: u8 = 2;
 /// Tag for [`Frame::Forbidden`].
 const FORBIDDEN: u8 = 3;
 /// Tag for [`Frame::Error`].
@@ -69,10 +64,6 @@ impl Encode for Frame {
             }
             Frame::NotFound => {
                 out.extend_from_slice(&[NOT_FOUND]);
-                Ok(())
-            }
-            Frame::InUse => {
-                out.extend_from_slice(&[IN_USE]);
                 Ok(())
             }
             Frame::Forbidden => {
@@ -97,7 +88,6 @@ impl Decode<'_> for Frame {
         match *tag {
             DELETED => Ok(Frame::Deleted),
             NOT_FOUND => Ok(Frame::NotFound),
-            IN_USE => Ok(Frame::InUse),
             FORBIDDEN => Ok(Frame::Forbidden),
             ERROR => Error::decode(rest).map(Frame::Error).map_err(FrameError::Error),
             tag => Err(FrameError::UnknownTag(tag)),

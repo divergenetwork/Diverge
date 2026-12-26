@@ -6,7 +6,7 @@ use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use std::sync::Arc;
 
-use super::{accounts, agents, civilizations, events, identities, images, info, logs, postgres, providers, relay, requests, roles, tools, usage, volumes};
+use super::{accounts, agents, civilizations, events, identities, images, info, logs, postgres, providers, relay, requests, roles, tools, usage};
 use crate::containers::Arrival;
 use crate::civilization::Civilization;
 use crate::judge::Who;
@@ -86,17 +86,6 @@ pub async fn dispatch(scope: ScopeHandle, payload: &[u8], arrival: Option<Arriva
         ClientRequest::AgentsDownload(frame) => agents::download::handle(scope, frame, who, civilization).await,
         ClientRequest::AgentsUpload(frame) => agents::upload::handle(scope, frame, who, civilization).await,
         ClientRequest::AgentsTransfer(frame) => agents::transfer::handle(scope, frame, who, civilization).await,
-        ClientRequest::VolumesCreate(frame) => volumes::create::handle(scope, frame, who, civilization).await,
-        ClientRequest::VolumesGet(frame) => volumes::get::handle(scope, frame, who, civilization).await,
-        ClientRequest::VolumesList(frame) => volumes::list::handle(scope, frame, who, civilization).await,
-        ClientRequest::VolumesDelete(frame) => volumes::delete::handle(scope, frame, who, civilization).await,
-        ClientRequest::VolumesEdit(frame) => volumes::edit::handle(scope, frame, who, civilization).await,
-        ClientRequest::VolumesStat(frame) => volumes::stat::handle(scope, frame, who, civilization).await,
-        ClientRequest::VolumesDownload(frame) => volumes::download::handle(scope, frame, who, civilization).await,
-        ClientRequest::VolumesUpload(frame) => volumes::upload::handle(scope, frame, who, civilization).await,
-        ClientRequest::VolumesTransfer(frame) => volumes::transfer::handle(scope, frame, who, civilization).await,
-        ClientRequest::VolumesTag(frame) => volumes::tag::handle(scope, frame, who, civilization).await,
-        ClientRequest::VolumesUntag(frame) => volumes::untag::handle(scope, frame, who, civilization).await,
         ClientRequest::AgentsFiletree(frame) => agents::filetree::handle(scope, frame, who, civilization).await,
         ClientRequest::AgentsExec(frame) => agents::exec::handle(scope, frame, who, civilization).await,
         ClientRequest::AgentsMemoryUsage(frame) => agents::usage::handle(scope, frame.agent, usage::Which::Memory, who, civilization).await,
@@ -121,7 +110,6 @@ pub async fn dispatch(scope: ScopeHandle, payload: &[u8], arrival: Option<Arriva
         ClientRequest::CivilizationsTag(frame) => civilizations::tag::handle(scope, frame, who, civilization).await,
         ClientRequest::CivilizationsUntag(frame) => civilizations::untag::handle(scope, frame, who, civilization).await,
         ClientRequest::IdentitiesLogin(frame) => identities::login::handle(scope, frame, who, civilization).await,
-        ClientRequest::VolumesFiletree(frame) => volumes::filetree::handle(scope, frame, who, civilization).await,
         ClientRequest::PostgresGet(frame) => postgres::get::handle(scope, frame, who, civilization).await,
         ClientRequest::PostgresList(frame) => postgres::list::handle(scope, frame, who, civilization).await,
         ClientRequest::PostgresCompartmentsList(frame) => postgres::compartments::list::handle(scope, frame, who, civilization).await,
@@ -147,8 +135,6 @@ pub async fn dispatch(scope: ScopeHandle, payload: &[u8], arrival: Option<Arriva
         ClientRequest::ToolsTransfer(frame) => tools::transfer::handle(scope, frame, who, civilization).await,
         ClientRequest::EventsList(frame) => events::list::handle(scope, frame, who, civilization).await,
         ClientRequest::ImagesRead(frame) => images::read::handle(scope, frame, who, civilization).await,
-        ClientRequest::ImagesBuild(frame) => images::build::handle(scope, frame, who, civilization).await,
-        ClientRequest::VolumesFuseServe(frame) => volumes::fuse_serve::handle(scope, frame, who, civilization).await,
         ClientRequest::ImagesList(frame) => images::list::handle(scope, frame, who, civilization).await,
         ClientRequest::ImagesPush(frame) => images::push::handle(scope, frame, who, civilization).await,
         ClientRequest::IdentitiesDelete(frame) => identities::delete::handle(scope, frame, who, civilization).await,

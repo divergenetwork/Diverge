@@ -6,11 +6,10 @@ use diverge_sdk::civilization::lifecycle::Cause;
 use futures_util::future;
 use tokio::sync::Mutex;
 
-use super::{Mounted, short, tool};
-use crate::containers::mcp::{How, Kind, Served};
-use crate::containers::{StartError, ToolKey, tools};
+use super::short;
+use crate::containers::mcp::{How, Served};
+use crate::containers::{StartError, tools};
 use crate::civilization::Civilization;
-use crate::store;
 
 /// What deploys a tool an agent is served, by how the agent has it.
 #[derive(Debug, Clone, Copy)]
@@ -35,9 +34,7 @@ impl Causes {
 
 /// Every tool in `served` that is down, deployed: what an agent's
 /// start does once its registration is over, and what a message does
-/// before it is delivered to an agent that was up already. `mounted`
-/// is the agent's container, which a tool that mounts the agent's
-/// files is deployed against. The rules:
+/// before it is delivered to an agent that was up already. The rules:
 ///
 /// 1. **Every kind.** A tool the agent's program declared and one its
 ///    record lists — lazy or eager, of either scope. None is left for
@@ -54,13 +51,10 @@ impl Causes {
 ///    first eight characters of its template's id — and the
 ///    reason. Every other one that came up is left up, to its own
 ///    holds and its idle clock: nothing is stopped here.
-/// 5. **No start of the agent's is waited for.** A tool that mounts
-///    the agent's files is deployed against `mounted` directly, and
-///    never by the way that starts its agent first —
-///    [`use_tool`](tools::use_tool) — so this may run
-///    inside the agent's own start, under its start lock, and wait
-///    on nothing that waits on that lock. A tool's start waits for no
-///    agent's otherwise.
+/// 5. **No start of the agent's is waited for.** A tool's start waits
+///    for no agent's — see [`use_tool`](tools::use_tool) — so this may
+///    run inside the agent's own start, under its start lock, and wait
+///    on nothing that waits on that lock.
 /// 6. **Nothing is held by this.** The agent holds every tool it is
 ///    served while this runs — it is in setup, or a message is on its
 ///    way — as [`Holding`](crate::containers::Holding) states; that,
@@ -73,7 +67,7 @@ impl Causes {
 ///    each served tool with no prefix yet whose run is live is named
 ///    by it, in the order the agent is served them: rule 2 of
 ///    [`Served`].
-pub async fn served(civilization: &Arc<Civilization>, served: &Mutex<Served>, mounted: &Mounted, causes: Causes) -> Result<(), (String, String)> {
+pub async fn served(civilization: &Arc<Civilization>, served: &Mutex<Served>, causes: Causes) -> Result<(), (String, String)> {
     // Rule 2: read under the served lock, and acted on after it.
     let mut down = Vec::new();
     {
@@ -86,23 +80,23 @@ pub async fn served(civilization: &Arc<Civilization>, served: &Mutex<Served>, mo
                 How::Declared => causes.declared,
                 How::Listed => causes.attached,
             };
-            down.push((key, set.prefix(key).unwrap_or_else(|| short(&entry.template)), entry.kind, cause));
+            down.push((key, set.prefix(key).unwrap_or_else(|| short(&entry.template)), cause));
         }
     }
     // Rule 7: before anything is deployed.
-    for (key, name, _, _) in &down {
+    for (key, name, _) in &down {
         if let Err(why) = civilization.exposures.green(*key).await {
             return Err((name.clone(), StartError::Exposure(why).to_string()));
         }
     }
     let mut starting = Vec::new();
-    for (key, name, kind, cause) in down {
+    for (key, name, cause) in down {
         if civilization.live.tool_run(key).await.is_none() {
-            starting.push((key, name, kind, cause));
+            starting.push((key, name, cause));
         }
     }
     // Rule 3.
-    let started = future::join_all(starting.into_iter().map(|(key, name, kind, cause)| async move { (name, one(civilization, key, kind, mounted, cause).await) })).await;
+    let started = future::join_all(starting.into_iter().map(|(key, name, cause)| async move { (name, tools::use_tool(civilization, key, cause).await) })).await;
     // Rule 8, and what the notifications relay keeps in step with: a
     // served tool's run started.
     {
@@ -124,23 +118,4 @@ pub async fn served(civilization: &Arc<Civilization>, served: &Mutex<Served>, mo
         Some(failed) => Err(failed),
         None => Ok(()),
     }
-}
-
-/// Rule 5 of [`served`]: one tool deployed — against the
-/// agent's container where it is the agent's own and mounts the
-/// agent's files, and as any other use of it deploys it otherwise.
-pub async fn one(civilization: &Arc<Civilization>, key: ToolKey, kind: Kind, mounted: &Mounted, cause: Cause) -> Result<(), StartError> {
-    if kind == Kind::Own {
-        let row = {
-            let mut conn = civilization.store.acquire().await?;
-            store::tools::by_id(&mut conn, key, false).await?
-        };
-        let Some(row) = row else {
-            return Err(StartError::Gone);
-        };
-        if row.declared.agent_mounts() {
-            return tool(civilization, &row, Some(mounted.clone()), cause).await.map(|_| ());
-        }
-    }
-    tools::use_tool(civilization, key, cause).await.map(|_| ())
 }

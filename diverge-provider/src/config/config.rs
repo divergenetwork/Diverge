@@ -10,13 +10,12 @@ use super::containers::Containers;
 use super::expose::Expose;
 use super::images::Images;
 use super::podman::Podman;
-use super::volumes::Volumes;
 
 /// The whole of `provider.yaml`: what the provider is told.
 ///
 /// An absent file is this type's [`Default`], and the provider runs
 /// on it: the proxy's own port, no identity of its own, no peer
-/// admitted, no peer dialled, no containers, no volume, no Store,
+/// admitted, no peer dialled, no containers, no Store,
 /// no exposing — and so no podman. Every section may be absent, meaning
 /// what its doc says. An unknown key is an error, so a misspelled
 /// setting is refused rather than ignored.
@@ -67,15 +66,9 @@ pub struct Config {
     /// answered `Unsupported`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub containers: Option<Containers>,
-    /// Where volumes may be created, and which exist already. Absent
-    /// means no volume can be created and none exists: the provider
-    /// keeps no volume mode, and every volume endpoint answers
-    /// `Unsupported`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub volumes: Option<Volumes>,
-    /// Where the images clients build on the provider are kept, and
+    /// Where the images clients push to the provider are kept, and
     /// how much they may take. Absent means no Store: a
-    /// build is refused, a listing is empty, and no image is held for
+    /// push is refused, a listing is empty, and no image is held for
     /// a caller but one a registry the provider uses serves.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub images: Option<Images>,
@@ -97,7 +90,7 @@ pub struct Config {
 /// What a provider runs on before it has written a line of
 /// configuration: the proxy's port, no identity, nobody admitted,
 /// nobody dialled, the [`Podman`] defaults — which nothing reads —
-/// no containers, no volume, no Store, no exposing; and its log
+/// no containers, no Store, no exposing; and its log
 /// kept.
 impl Default for Config {
     fn default() -> Self {
@@ -108,7 +101,6 @@ impl Default for Config {
             outgoing: Vec::new(),
             podman: Podman::default(),
             containers: None,
-            volumes: None,
             images: None,
             expose: None,
             logging: logging(),
@@ -121,10 +113,9 @@ impl Config {
     /// it runs a single podman command, at its start or after:
     ///
     /// - a `containers` section: podman runs the containers;
-    /// - an `images` section: podman builds an image into the Store,
-    ///   and reads a file out of one for an `images::read`;
+    /// - an `images` section: podman reads a file out of an image for
+    ///   an `images::read`;
     /// - neither: no podman. Nothing the provider then does — its
-    ///   volumes, its FUSE serves, its
     ///   exposures — runs
     ///   it, the `podman` section is not read, and the host needs no
     ///   podman installed.

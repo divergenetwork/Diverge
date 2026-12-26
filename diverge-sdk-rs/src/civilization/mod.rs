@@ -14,7 +14,7 @@
 //! [`create`](mod@create), and what an edit carries, a
 //! [`patch`](mod@patch) — the providers
 //! it dials and the credentials of
-//! those that dial it, the volumes those providers hold, and the one
+//! those that dial it, and the one
 //! [database](endpoints::postgres) it serves into every container, its
 //! own or a remote one. Who may ask for any of it is an
 //! [account](endpoints::accounts), holding [roles](endpoints::roles) of

@@ -77,23 +77,18 @@ impl JsonSchema for Chunk<'_> {
 }
 
 /// The schema of a download's answer as JSON writes it — the shape
-/// the four download response frames and the four download items
+/// the download response frames and the download items
 /// share: `"not_found"`, `"forbidden"`, `{"error":…}`, or
-/// `{"chunk":{"path":…,"bytes":…}}` — and, for a volume's, which may
-/// be `held`, `"held"` among them.
-pub fn answer_schema(generator: &mut SchemaGenerator, held: bool) -> Schema {
+/// `{"chunk":{"path":…,"bytes":…}}`.
+pub fn answer_schema(generator: &mut SchemaGenerator) -> Schema {
     let error = generator.subschema_for::<crate::shared::error::Error>();
     let chunk = generator.subschema_for::<ChunkJson>();
-    let mut any_of = vec![
-        serde_json::json!({ "type": "string", "const": "not_found" }),
-        serde_json::json!({ "type": "string", "const": "forbidden" }),
-    ];
-    if held {
-        any_of.push(serde_json::json!({ "type": "string", "const": "held" }));
-    }
-    any_of.push(serde_json::json!({ "type": "object", "properties": { "error": error }, "required": ["error"], "additionalProperties": false }));
-    any_of.push(serde_json::json!({ "type": "object", "properties": { "chunk": chunk }, "required": ["chunk"], "additionalProperties": false }));
-    schemars::json_schema!({ "anyOf": any_of })
+    schemars::json_schema!({ "anyOf": [
+        { "type": "string", "const": "not_found" },
+        { "type": "string", "const": "forbidden" },
+        { "type": "object", "properties": { "error": error }, "required": ["error"], "additionalProperties": false },
+        { "type": "object", "properties": { "chunk": chunk }, "required": ["chunk"], "additionalProperties": false },
+    ] })
 }
 
 impl Encode for Chunk<'_> {

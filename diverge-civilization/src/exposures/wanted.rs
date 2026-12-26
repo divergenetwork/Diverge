@@ -24,9 +24,6 @@ pub(super) struct Entry {
     pub door: Door,
     /// The provider the entry names, if it names one.
     pub named: Option<Identity>,
-    /// The tool's own provider — its template's, or its own — if it
-    /// has one: what an entry naming none is opened on first.
-    pub own: Option<Identity>,
     /// The path, by rule 2 of [`entries`].
     pub path: String,
 }
@@ -73,19 +70,17 @@ pub(super) async fn entries(conn: &mut PgConnection) -> Result<Vec<Entry>, store
                 None => continue,
             },
         };
-        let own = tool.declared.provider.as_ref().map(|provider| provider.identity.clone());
         let named = json!({ "template": tool.template, "owner": owner });
         for entry in &tool.declared.expose {
-            all.push(entry_of(tool.id, entry, own.clone(), &named)?);
+            all.push(entry_of(tool.id, entry, &named)?);
         }
     }
     Ok(all)
 }
 
 /// One entry of `tool`'s, with its path by rule 2 of [`entries`]:
-/// `own` the tool's own provider, and `named` what names the tool
-/// once and for all.
-fn entry_of(tool: ToolKey, entry: &Expose, own: Option<Identity>, named: &Value) -> Result<Entry, store::Error> {
+/// `named` what names the tool once and for all.
+fn entry_of(tool: ToolKey, entry: &Expose, named: &Value) -> Result<Entry, store::Error> {
     let path = match &entry.path {
         Some(path) => path.clone(),
         None => {
@@ -97,7 +92,6 @@ fn entry_of(tool: ToolKey, entry: &Expose, own: Option<Identity>, named: &Value)
         tool,
         door: entry.door,
         named: entry.provider.clone(),
-        own,
         path,
     })
 }
@@ -124,9 +118,8 @@ pub(super) async fn exposing(civilization: &Civilization) -> Vec<Identity> {
 ///    tool, door and path, for as long as that provider is connected
 ///    and offers `expose`. It is kept here and on no record: it is
 ///    made anew by a civilization started again.
-/// 3. **None named, and no pick that stands: picked now.** The tool's
-///    own provider, where it is connected and offers `expose`; else
-///    one at random among those that are and do. The pick is kept, by
+/// 3. **None named, and no pick that stands: picked now.** One
+///    at random among those that are connected and offer `expose`. The pick is kept, by
 ///    rule 2. None that is and does: none, and no pick is kept.
 pub(super) fn resolve(entry: &Entry, exposing: &[Identity], picks: &mut HashMap<Pick, Identity>) -> Wanted {
     let provider = match &entry.named {
@@ -142,7 +135,7 @@ pub(super) fn resolve(entry: &Entry, exposing: &[Identity], picks: &mut HashMap<
             // Rule 2.
             let standing = picks.get(&key).filter(|picked| exposing.contains(picked)).cloned();
             // Rule 3.
-            let picked = standing.or_else(|| entry.own.as_ref().filter(|own| exposing.contains(own)).cloned()).or_else(|| exposing.choose(&mut rand::rng()).cloned());
+            let picked = standing.or_else(|| exposing.choose(&mut rand::rng()).cloned());
             match picked {
                 Some(picked) => {
                     picks.insert(key, picked.clone());

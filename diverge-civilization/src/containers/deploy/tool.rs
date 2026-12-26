@@ -4,7 +4,6 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Instant;
 
-use diverge_sdk::civilization::agent_log::Identity;
 use diverge_sdk::civilization::creator::{self, Creator};
 use diverge_sdk::civilization::lifecycle::Cause;
 use diverge_sdk::provider::endpoints::containers::tools::run::client::{execute as tools_run, request as tools_request};
@@ -13,49 +12,15 @@ use diverge_sdk::shared::mcp::prefix::fold;
 use tokio::sync::{Mutex, watch};
 
 use crate::containers::answerers::{Answerer, Registration};
-use crate::containers::capable::{self, Needs};
-use crate::containers::effective::Effective;
-use crate::containers::fuse::Mounts;
+use crate::containers::capable::Needs;
 use crate::containers::images::Pulls;
 use crate::containers::mcp::Served;
 use crate::containers::start::Starting;
-use crate::containers::{AgentRun, Holding, Inflight, Key, StartError, ToolHandle, ToolRun, build, idle, lost, permissions, provider, pump_tool, undo_tool};
+use crate::containers::{Holding, Inflight, Key, StartError, ToolHandle, ToolRun, build, idle, permissions, provider, pump_tool, undo_tool};
 use crate::civilization::{Civilization, Kind};
 use crate::judge::Container;
 use crate::store::agents;
 use crate::store::tools::Tool;
-
-/// The agent's container a tool mounts from: what a tool
-/// that mounts its agent's files is deployed against. An agent's run
-/// once it is live — [`Mounted::of`] — or, at the agent's
-/// registration, when no run is made yet, what its answerer holds.
-#[derive(Debug, Clone)]
-pub struct Mounted {
-    /// The provider the agent's container runs on: where its paths
-    /// are served from.
-    pub provider: Identity,
-    /// The agent's container's id there.
-    pub container: String,
-    /// The agent's uses in progress: the tool's run is one, for its
-    /// own life, so the agent's container is up for as long as the
-    /// tool's is.
-    pub files: Arc<Inflight>,
-    /// Where a use of the agent's container is noted: at the end of
-    /// the tool's use of it.
-    pub touched: watch::Sender<Instant>,
-}
-
-impl Mounted {
-    /// The agent's run, as a tool mounts from it.
-    pub fn of(run: &AgentRun) -> Mounted {
-        Mounted {
-            provider: run.provider.clone(),
-            container: run.container.clone(),
-            files: Arc::clone(&run.files),
-            touched: run.touched.clone(),
-        }
-    }
-}
 
 /// The tool's run, deployed now if it was not up, `cause`
 /// being what deployed it: any tool's — lazy or eager, of
@@ -66,42 +31,32 @@ impl Mounted {
 /// 1. One start at a time per tool: a second, meanwhile, waits and
 ///    finds the run the first made. A run live under the row is the
 ///    answer, and nothing is started.
-/// 2. The container is the template's image, limits and arguments. A
-///    tool that mounts its agent's files — only a lazy tool of the
-///    `instance` scope may — is deployed against `mounted`, the
-///    agent's container, its mounts the agent's paths served live
-///    from there; a mount that cannot be served is the start's
-///    failure. Every other tool has no agent mount, and `mounted` is
-///    not read. A tool of any mode and scope has the volume mounts
-///    its template names, each served by its volume's provider; a
-///    serve of one lost ends the run.
-/// 3. It runs on the provider its template names, where it names one,
-///    and on no other; else on the first candidate provider that will. It runs under the
+/// 2. The container is the template's image, limits and arguments,
+///    and it is started alone: the agent whose own it is need not be
+///    up.
+/// 3. It runs on the first candidate provider that will. It runs under the
 ///    grants its program declared at its registration, kept on its
 ///    row, its run entered as live under its row with its pump.
 /// 4. Its run has the idle clock every tool's run has —
 ///    [`idle_tool`](crate::containers::idle::idle_tool) — whatever its
 ///    mode and scope.
-/// 5. A tool that mounts its agent's files holds a use on its agent's
-///    run from the moment its run is made until it is down, so the
-///    agent's container is up for as long as the tool's is.
-/// 6. A per-agent tool whose agent is gone cannot be named and is not
+/// 5. A per-agent tool whose agent is gone cannot be named and is not
 ///    started. A failure once the run is made undoes it as
 ///    [`undo_tool`](crate::containers::undo_tool) states.
 ///
 /// The start runs in a task of its own, waited for: a caller
 /// cancelled midway neither tears it nor orphans what it opened.
-pub async fn tool(civilization: &Arc<Civilization>, tool: &Tool, mounted: Option<Mounted>, cause: Cause) -> Result<Arc<ToolRun>, StartError> {
+pub async fn tool(civilization: &Arc<Civilization>, tool: &Tool, cause: Cause) -> Result<Arc<ToolRun>, StartError> {
     let (civilization, tool) = (Arc::clone(civilization), tool.clone());
     let started = tokio::spawn(async move {
         // Rule 1.
         let _starting = Starting::hold(&civilization, Key::Tool(tool.id)).await;
-        start(&civilization, &tool, mounted, cause).await
+        start(&civilization, &tool, cause).await
     });
     started.await.unwrap_or_else(|error| Err(StartError::Unfinished(error.to_string())))
 }
 
-async fn start(civilization: &Arc<Civilization>, tool: &Tool, mounted: Option<Mounted>, cause: Cause) -> Result<Arc<ToolRun>, StartError> {
+async fn start(civilization: &Arc<Civilization>, tool: &Tool, cause: Cause) -> Result<Arc<ToolRun>, StartError> {
     let key = tool.id;
     if let Some(run) = civilization.live.tool_run(key).await {
         return Ok(run);
@@ -123,40 +78,13 @@ async fn start(civilization: &Arc<Civilization>, tool: &Tool, mounted: Option<Mo
         owner: owner.clone(),
     });
     let limits = tool.limits().map_err(StartError::Document)?;
-    // The provider and the volumes are the template's own, whole: a
-    // template that names a provider is run on it and on no other.
-    let effective = Effective::of_dependency(&tool.declared);
     let needs = Needs {
-        volume_modes: effective.volume_mounts.iter().map(|mount| mount.volume_mode).collect(),
         image: Some(tool.declared.image.clone()),
         memory: limits.0,
-        disk: capable::overlay(limits.1, &effective.volume_mounts),
+        disk: limits.1,
     };
-    let candidates = provider::candidates(civilization, effective.provider.as_ref(), &needs).await.map_err(StartError::Provider)?;
-    // Rule 2.
-    let mounted = if tool.declared.agent_mounts() {
-        let Some(mounted) = mounted else {
-            return Err(StartError::Mounts("the tool mounts its agent's files, and its agent's container is not up".to_string()));
-        };
-        Some(mounted)
-    } else {
-        None
-    };
-    // The volume mounts first, each served by its volume's provider;
-    // then the agent's paths, served from the agent's container, into
-    // the same table. A failure of either lets go what both opened.
-    let mounts = Arc::new(
-        Mounts::build(civilization, &effective.fuse_file_mounts, &effective.fuse_directory_mounts)
-            .await
-            .map_err(StartError::mounts)?,
-    );
-    if let Some(agent) = &mounted {
-        mounts
-            .add_agent(civilization, &agent.provider, &agent.container, &tool.declared.agent_fuse_file_mounts, &tool.declared.agent_fuse_directory_mounts)
-            .await
-            .map_err(StartError::mounts)?;
-    }
-    let container = build::tool_container(&tool.template, owner.clone(), &tool.declared, limits, &mounts).await;
+    let candidates = provider::candidates(civilization, &needs).await.map_err(StartError::Provider)?;
+    let container = build::tool_container(&tool.template, owner.clone(), &tool.declared, limits);
     let attestation = attestation::Tool {
         image: container.image.clone(),
         template: tool.template.clone(),
@@ -183,12 +111,10 @@ async fn start(civilization: &Arc<Civilization>, tool: &Tool, mounted: Option<Mo
             container: Container::Tool(tool.id),
             permissions: Mutex::new(Vec::new()),
             provider: identity.clone(),
-            mounts: Arc::clone(&mounts),
             served: Arc::new(Mutex::new(Served::new())),
             pulls: Arc::new(Pulls::new()),
             touched: touched.clone(),
             inflight: Arc::new(Inflight::new()),
-            files: Arc::new(Inflight::new()),
             scopes: Arc::new(Inflight::new()),
             holding: Holding::new(),
             kept: Mutex::new(None),
@@ -220,13 +146,9 @@ async fn start(civilization: &Arc<Civilization>, tool: &Tool, mounted: Option<Mo
             eager: tool.is_eager(),
             holds: civilization.live.holds(key).await,
             scopes: Arc::clone(&answerer.scopes),
-            // Rule 5.
-            agent: Mutex::new(mounted.as_ref().map(|agent| agent.files.enter_use(agent.touched.clone()))),
             inflight: Arc::new(Inflight::new()),
             files: Arc::new(Inflight::new()),
             touched: touched.clone(),
-            mounts: Arc::clone(&mounts),
-            volumes: effective.volumes(),
             ended: watch::channel(false).0,
             tasks: Mutex::new(Vec::new()),
             edits: Mutex::new(()),
@@ -259,15 +181,11 @@ async fn start(civilization: &Arc<Civilization>, tool: &Tool, mounted: Option<Mo
             let mut tasks = run.tasks.lock().await;
             if civilization.live.is_tool_run(&run).await {
                 tasks.push(tokio::spawn(pump_tool::pump_tool(Arc::clone(civilization), Arc::clone(&run), stream)).abort_handle());
-                // A volume mount's serve lost is the run's end: see
-                // `lost_tool`. An agent path's serve is not watched.
-                tasks.push(tokio::spawn(lost::lost_tool(Arc::clone(&run))).abort_handle());
                 // Rule 4.
                 tasks.push(tokio::spawn(idle::idle_tool(Arc::clone(civilization), Arc::clone(&run))).abort_handle());
             }
         }
         return Ok(run);
     }
-    mounts.stop().await;
     Err(StartError::Run(last))
 }

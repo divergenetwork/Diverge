@@ -60,26 +60,25 @@ pub enum Error {
     /// absent from the document: the feature is off.
     Disabled {
         /// The section, as the document names it: `containers`,
-        /// `volumes`, `images`, `messages`, `expose`.
+        /// `images`, `messages`, `expose`.
         section: &'static str,
         /// The program whose document it is, as the CLI names it.
         program: Program,
     },
-    /// Podman's data, or a volume store, could not be moved to its
+    /// Podman's data, or the image Store, could not be moved to its
     /// new path. Nothing was moved, and nothing was written.
     Relocate(relocate::Error),
-    /// Podman's data, or a volume store, is at its new path and the
+    /// Podman's data, or the image Store, is at its new path and the
     /// path is written, but what was left at the old path could not
     /// be removed.
     Leftover(relocate::Error),
-    /// Podman's data at the storage path, or a volume store, could
+    /// Podman's data at the storage path, or the image Store, could
     /// not be deleted, or not all of it.
     Wipe(relocate::Error),
     /// A capacity was not written, because what it is the capacity
     /// of holds more than it.
     Capacity {
-        /// What holds it, as the error begins: "the volumes in store
-        /// 0 reserve", "the images clients own in the Store take".
+        /// What holds it, as the error begins: "the images clients own in the Store take".
         holder: String,
         /// The capacity asked for, in bytes.
         capacity: u64,
@@ -112,8 +111,7 @@ pub enum Error {
     /// Nothing was written.
     NoItem {
         /// The list, as the document names it: `admins`, `incoming`,
-        /// `outgoing`, `podman.registries`, `volumes.fixed`,
-        /// `volumes.stores`, `civilizations`, `accounts`.
+        /// `outgoing`, `podman.registries`, `civilizations`, `accounts`.
         list: &'static str,
         /// The index named.
         index: usize,

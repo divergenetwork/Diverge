@@ -31,10 +31,4 @@ pub enum Reason {
     /// The run's stream failed; the `error` item kept before this one
     /// says how.
     Failed,
-    /// A FUSE mount of the run's lost its serve: the connection the
-    /// serve was on ended — to the provider that holds the mounted
-    /// volume, or to the civilization the volume is on, at any hop. The
-    /// container could no longer read or write what it mounted, so
-    /// the run was ended.
-    MountLost,
 }

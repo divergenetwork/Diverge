@@ -1,7 +1,6 @@
 //! The proxy's asks, carried to the caller and answered back.
 //!
-//! Every channel the proxy opens on the begin scope, and every ask a
-//! mount makes on its own scope, arrives as the proxy's channel
+//! Every channel the proxy opens on the begin scope arrives as the proxy's channel
 //! number and an ask. Here each becomes a channel this end opens on
 //! the run scope — the family's frame for it — whose answers become
 //! channel responses on the proxy's channel, finished when the
@@ -14,7 +13,6 @@
 mod activity;
 mod chunks;
 mod civilization;
-mod fuse;
 mod one;
 mod postgres;
 mod relay;
@@ -22,5 +20,4 @@ mod stream;
 
 pub(crate) use activity::*;
 pub(crate) use chunks::*;
-pub(crate) use fuse::*;
 pub(crate) use relay::*;

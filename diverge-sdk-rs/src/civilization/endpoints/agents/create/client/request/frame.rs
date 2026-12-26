@@ -10,12 +10,11 @@ use crate::civilization::create::Inner;
 /// Ask the civilization to create an agent under a name, from a template.
 ///
 /// What every agent made from the template shares — the image, the
-/// limits, the arguments, and a provider and mounts where the
-/// template names them — is the
+/// limits, the arguments — is the
 /// [`template`](Inner::template), named by its id; what is this
-/// agent's own is here: a provider where the template names none,
-/// mounts beside the template's, and the name
-/// the agent is held under from then on. The tools its program
+/// agent's own is here: the name
+/// the agent is held under from then on. Where it runs is the
+/// civilization's to choose, at each start. The tools its program
 /// declares are deployed by the civilization when its container starts, and
 /// the tools its record lists are given it by an
 /// [`edit`](crate::civilization::endpoints::agents::edit):
@@ -23,8 +22,8 @@ use crate::civilization::create::Inner;
 /// all rather than here and ignored: the container's name, its ports,
 /// its entrypoint and its environment are the provider's, because they
 /// are how the provider reaches the container and how the container
-/// reaches back. There is no environment: the mounts are the caller's
-/// only provisioning channel, and a field that is accepted and ignored
+/// reaches back. There is no environment: the template's arguments are the
+/// caller's only provisioning channel, and a field that is accepted and ignored
 /// is a field callers will believe in.
 ///
 /// # The name
@@ -41,8 +40,7 @@ use crate::civilization::create::Inner;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Frame {
-    /// The template, and
-    /// what the container has beyond it: see [`Inner`].
+    /// The template: see [`Inner`].
     /// Flattened, so its members are this object's own. No account:
     /// an agent container holds none.
     #[serde(flatten)]

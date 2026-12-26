@@ -21,8 +21,7 @@ use tokio::sync::Notify;
 /// # Nudged, not awaited
 ///
 /// Whoever does something that changes the provider's capacity — a
-/// run started or ended, a volume made, resized or dropped, a FUSE
-/// serve opened or closed — nudges the cell, and the poller asks
+/// run started or ended — nudges the cell, and the poller asks
 /// again at once instead of waiting out its interval. A nudge keeps
 /// one permit, so one that arrives while the poller is mid-ask fires
 /// its next wait at once; nobody waits for the answer.

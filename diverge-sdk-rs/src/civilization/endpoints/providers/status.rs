@@ -31,7 +31,7 @@ use crate::provider::endpoints::info::server::response::Frame as Info;
 /// # A different version is a socket kept and nothing more
 ///
 /// A provider whose `version` is not the civilization's is used for
-/// nothing — no container, no volume, no image, no civilization reached
+/// nothing — no container, no image, no civilization reached
 /// through it — for as long as the versions differ; the civilization keeps
 /// one socket so the provider is not dialled again and again, opens
 /// no other meanwhile, and reports it so, with the answer that says

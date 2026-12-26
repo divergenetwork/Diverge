@@ -15,7 +15,7 @@ use crate::store::{self, Store, providers};
 /// [`reconcile`](super::reconcile). The rules:
 ///
 /// 1. **A record.** A provider is the civilization's when it has a record,
-///    enabled or not: a run may be pinned to it, its volumes listed,
+///    enabled or not: a run may go to it, its Store listed,
 ///    its status reported.
 /// 2. **Enabled and in its direction.** A connection is admitted only
 ///    for an enabled record, in the record's direction — see

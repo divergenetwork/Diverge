@@ -3,7 +3,7 @@
 use std::convert::Infallible;
 use std::fmt;
 
-use super::{capacity, containers, expose, generation, images, info, volumes};
+use super::{capacity, containers, expose, generation, images, info};
 use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 
@@ -34,37 +34,10 @@ pub enum ClientRequest<'a> {
     ContainersAgentsRun(containers::agents::run::client::request::Frame),
     /// Tag `1`. Run a tool server in a container.
     ContainersToolsRun(containers::tools::run::client::request::Frame),
-    /// Tag `2`. Serve a subtree of a running container live.
-    ContainersFuseServe(containers::fuse_serve::client::request::Frame),
-    /// Tag `3`. List the volumes a provider offers.
-    VolumesList(volumes::list::client::request::Frame),
-    /// Tag `4`. Examine one of them.
-    VolumesStat(volumes::stat::client::request::Frame),
-    /// Tag `5`. Read one file out of one.
-    VolumesRead(volumes::read::client::request::Frame),
-    /// Tag `6`. Write one file into one.
-    VolumesWrite(volumes::write::client::request::Frame),
-    /// Tag `7`. See what one holds.
-    VolumesFiletree(volumes::filetree::client::request::Frame),
-    /// Tag `8`. Serve one's files live.
-    VolumesFuseServe(volumes::fuse_serve::client::request::Frame),
-    /// Tag `9`. Ask how large a volume may be made.
-    VolumesCreateCapacity(volumes::create_capacity::client::request::Frame),
-    /// Tag `10`. Make a volume.
-    VolumesCreate(volumes::create::client::request::Frame),
-    /// Tag `11`. Ask how far one may grow.
-    VolumesEditCapacity(volumes::edit_capacity::client::request::Frame),
-    /// Tag `12`. Change how much one reserves, or whether it keeps
-    /// what is written into it.
-    VolumesEdit(volumes::edit::client::request::Frame),
-    /// Tag `13`. Destroy one.
-    VolumesDelete(volumes::delete::client::request::Frame),
     /// Tag `14`. List the images in the caller's Store.
     ImagesList(images::list::client::request::Frame),
     /// Tag `15`. Examine one of them.
     ImagesStat(images::stat::client::request::Frame),
-    /// Tag `16`. Build one.
-    ImagesBuild(images::build::client::request::Frame),
     /// Tag `17`. Push one, without building it.
     ImagesPush(images::push::client::request::Frame),
     /// Tag `18`. Make one of the platforms of several.
@@ -134,55 +107,12 @@ impl Encode for ClientRequest<'_> {
             ClientRequest::ContainersToolsRun(frame) => {
                 frame.encode(out).map_err(ClientRequestEncodeError::Json)
             }
-            ClientRequest::ContainersFuseServe(frame) => {
-                frame.encode(out).map_err(ClientRequestEncodeError::Json)
-            }
-            ClientRequest::VolumesList(frame) => {
-                // Its error is `Infallible`, and an empty match on one
-                // is how you say so: there is no value to handle.
-                frame.encode(out).map_err(|error| match error {})
-            }
-            ClientRequest::VolumesStat(frame) => {
-                frame.encode(out).map_err(ClientRequestEncodeError::Postcard)
-            }
-            ClientRequest::VolumesRead(frame) => {
-                frame.encode(out).map_err(ClientRequestEncodeError::Postcard)
-            }
-            ClientRequest::VolumesWrite(frame) => {
-                frame.encode(out).map_err(ClientRequestEncodeError::Postcard)
-            }
-            ClientRequest::VolumesFiletree(frame) => {
-                frame.encode(out).map_err(ClientRequestEncodeError::Postcard)
-            }
-            ClientRequest::VolumesFuseServe(frame) => {
-                frame.encode(out).map_err(ClientRequestEncodeError::Postcard)
-            }
-            ClientRequest::VolumesCreateCapacity(frame) => {
-                // Its error is `Infallible`, and an empty match on one
-                // is how you say so: there is no value to handle.
-                frame.encode(out).map_err(|error| match error {})
-            }
-            ClientRequest::VolumesCreate(frame) => {
-                frame.encode(out).map_err(ClientRequestEncodeError::Postcard)
-            }
-            ClientRequest::VolumesEditCapacity(frame) => {
-                frame.encode(out).map_err(ClientRequestEncodeError::Postcard)
-            }
-            ClientRequest::VolumesEdit(frame) => {
-                frame.encode(out).map_err(ClientRequestEncodeError::Postcard)
-            }
-            ClientRequest::VolumesDelete(frame) => {
-                frame.encode(out).map_err(ClientRequestEncodeError::Postcard)
-            }
             ClientRequest::ImagesList(frame) => {
                 // Its error is `Infallible`, and an empty match on one
                 // is how you say so: there is no value to handle.
                 frame.encode(out).map_err(|error| match error {})
             }
             ClientRequest::ImagesStat(frame) => {
-                frame.encode(out).map_err(ClientRequestEncodeError::Postcard)
-            }
-            ClientRequest::ImagesBuild(frame) => {
                 frame.encode(out).map_err(ClientRequestEncodeError::Postcard)
             }
             ClientRequest::ImagesPush(frame) => {
@@ -241,50 +171,11 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
             1 => containers::tools::run::client::request::Frame::decode(bytes)
                 .map(ClientRequest::ContainersToolsRun)
                 .ok(),
-            2 => containers::fuse_serve::client::request::Frame::decode(bytes)
-                .map(ClientRequest::ContainersFuseServe)
-                .ok(),
-            3 => volumes::list::client::request::Frame::decode(bytes)
-                .map(ClientRequest::VolumesList)
-                .ok(),
-            4 => volumes::stat::client::request::Frame::decode(bytes)
-                .map(ClientRequest::VolumesStat)
-                .ok(),
-            5 => volumes::read::client::request::Frame::decode(bytes)
-                .map(ClientRequest::VolumesRead)
-                .ok(),
-            6 => volumes::write::client::request::Frame::decode(bytes)
-                .map(ClientRequest::VolumesWrite)
-                .ok(),
-            7 => volumes::filetree::client::request::Frame::decode(bytes)
-                .map(ClientRequest::VolumesFiletree)
-                .ok(),
-            8 => volumes::fuse_serve::client::request::Frame::decode(bytes)
-                .map(ClientRequest::VolumesFuseServe)
-                .ok(),
-            9 => volumes::create_capacity::client::request::Frame::decode(bytes)
-                .map(ClientRequest::VolumesCreateCapacity)
-                .ok(),
-            10 => volumes::create::client::request::Frame::decode(bytes)
-                .map(ClientRequest::VolumesCreate)
-                .ok(),
-            11 => volumes::edit_capacity::client::request::Frame::decode(bytes)
-                .map(ClientRequest::VolumesEditCapacity)
-                .ok(),
-            12 => volumes::edit::client::request::Frame::decode(bytes)
-                .map(ClientRequest::VolumesEdit)
-                .ok(),
-            13 => volumes::delete::client::request::Frame::decode(bytes)
-                .map(ClientRequest::VolumesDelete)
-                .ok(),
             14 => images::list::client::request::Frame::decode(bytes)
                 .map(ClientRequest::ImagesList)
                 .ok(),
             15 => images::stat::client::request::Frame::decode(bytes)
                 .map(ClientRequest::ImagesStat)
-                .ok(),
-            16 => images::build::client::request::Frame::decode(bytes)
-                .map(ClientRequest::ImagesBuild)
                 .ok(),
             17 => images::push::client::request::Frame::decode(bytes)
                 .map(ClientRequest::ImagesPush)
@@ -381,18 +272,11 @@ pub fn cancels(payload: &[u8]) -> crate::wire::cancel::Cancels {
     match *tag {
         0 => containers::agents::run::client::channel_request::CANCELS,
         1 => containers::tools::run::client::channel_request::CANCELS,
-        2 => containers::fuse_serve::client::channel_request::CANCELS,
-        3 => volumes::list::client::channel_request::CANCELS,
-        5 => volumes::read::client::channel_request::CANCELS,
-        8 => volumes::fuse_serve::client::channel_request::CANCELS,
         14 => images::list::client::channel_request::CANCELS,
-        16 => images::build::client::channel_request::CANCELS,
         17 => images::push::client::channel_request::CANCELS,
         19 => images::publish::client::channel_request::CANCELS,
         21 => images::read::client::channel_request::CANCELS,
         31 => expose::run::client::channel_request::CANCELS,
-        6 => volumes::write::client::channel_request::CANCELS,
-        7 => volumes::filetree::client::channel_request::CANCELS,
         _ => crate::wire::cancel::Cancels::NONE,
     }
 }

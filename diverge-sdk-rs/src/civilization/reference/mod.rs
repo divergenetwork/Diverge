@@ -1,4 +1,4 @@
-//! Naming an agent, a tool or a volume.
+//! Naming an agent or a tool.
 //!
 //! Every request that acts on an agent of the caller's — a delete, an
 //! edit, a message, a logs read, a tag, an untag — names it one of two
@@ -19,17 +19,11 @@
 //! made from, by id, and its [`Owner`] — the agent it is for, named
 //! either way, or nobody in particular —
 //! `{"template":…,"owner":…}`.
-//!
-//! A volume is named one way only, by [`Volume`]: the provider that
-//! holds it and the name that provider lists it under,
-//! `{"provider":…,"name":…}`.
 
 mod agent;
 mod owner;
 mod tool;
-mod volume;
 
 pub use agent::*;
 pub use owner::*;
 pub use tool::*;
-pub use volume::*;

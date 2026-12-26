@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 
-/// Examine one image in the caller's Store: what it was built from.
+/// Examine one image in the caller's Store, as a listing reports it.
 ///
 /// # A digest, and the same access model as everything else
 ///
@@ -35,8 +35,7 @@ pub struct Frame {
 /// at once.
 const TAG: u8 = 15;
 
-/// Postcard, matching [`volumes`](crate::provider::endpoints::volumes) and the
-/// rest of this family's store.
+/// Postcard, as the rest of this family's store.
 impl Encode for Frame {
     /// Postcard's own failure. The tag cannot fail.
     type Error = postcard::Error;

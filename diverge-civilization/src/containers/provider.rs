@@ -13,29 +13,14 @@ use crate::civilization::Civilization;
 /// Why no provider could be had.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NoProvider {
-    /// The record pins the container to a provider that is not
-    /// connected now.
-    NotConnected(Identity),
-    /// The record pins the container to a provider whose capabilities
-    /// do not hold out what the run needs: what it lacks, in a
-    /// sentence.
-    Unsupported(Identity, String),
-    /// The record pins it to nothing, and no provider is connected.
+    /// No provider is connected.
     None,
-    /// The record pins it to nothing, and no connected provider's
-    /// capabilities hold out what the run needs: what the last one
-    /// asked lacked.
+    /// No connected provider's capabilities hold out what the run
+    /// needs: what the last one asked lacked.
     NoneCapable(String),
-    /// The provider cannot source the run's image — pinned to it, or
-    /// pinned to nothing and no capable provider can: why, in a
+    /// No capable provider can source the run's image: why, in a
     /// sentence, see [`capable::registry`] and [`candidates`].
-    NoSource {
-        /// The provider the record pins the container to, where it
-        /// does; `None` where every capable provider was judged.
-        pinned: Option<Identity>,
-        /// Why the image cannot be sourced.
-        what: String,
-    },
+    NoSource(String),
 }
 
 impl NoProvider {
@@ -43,8 +28,8 @@ impl NoProvider {
     /// sentence the civilization's `unsupported` error carries.
     pub fn unsupported(&self) -> Option<&str> {
         match self {
-            NoProvider::Unsupported(_, what) | NoProvider::NoneCapable(what) => Some(what),
-            NoProvider::NotConnected(_) | NoProvider::None | NoProvider::NoSource { .. } => None,
+            NoProvider::NoneCapable(what) => Some(what),
+            NoProvider::None | NoProvider::NoSource(_) => None,
         }
     }
 
@@ -52,8 +37,8 @@ impl NoProvider {
     /// sentence the civilization's `no_source` error carries.
     pub fn no_source(&self) -> Option<&str> {
         match self {
-            NoProvider::NoSource { what, .. } => Some(what),
-            _ => None,
+            NoProvider::NoSource(what) => Some(what),
+            NoProvider::None | NoProvider::NoneCapable(_) => None,
         }
     }
 }
@@ -61,27 +46,24 @@ impl NoProvider {
 impl std::fmt::Display for NoProvider {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            NoProvider::NotConnected(identity) => write!(f, "the provider {identity} is not connected now"),
-            NoProvider::Unsupported(identity, what) => write!(f, "the provider {identity} cannot run it: {what}"),
             NoProvider::None => f.write_str("no provider is connected"),
             NoProvider::NoneCapable(what) => write!(f, "no connected provider can run it: {what}"),
-            NoProvider::NoSource { pinned: Some(identity), what } => write!(f, "the provider {identity} cannot source the image: {what}"),
-            NoProvider::NoSource { pinned: None, what } => write!(f, "no connected provider can source the image: {what}"),
+            NoProvider::NoSource(what) => write!(f, "no connected provider can source the image: {what}"),
         }
     }
 }
 
 /// The providers a container may run on, in the order to try them:
-/// the one its record pins it to, which must be connected now, whose
-/// capabilities must hold out what the run `needs`, and which must be
-/// able to source the run's image, and no other; or, pinned to none,
-/// every provider with a record that is connected now and passes the
-/// same judgements, the one with the most room for the run first —
+/// every provider with a record that is connected now, whose
+/// capabilities let it run containers and which is able to source the
+/// run's image, the one with the most room for the run first —
 /// see below — and a start that fails on one goes on to the next.
+/// Nothing names a provider for a container: the civilization always
+/// chooses.
 ///
 /// # The most room first
 ///
-/// Unpinned, the candidates are sorted by the room their last
+/// The candidates are sorted by the room their last
 /// capacity answer holds for the run — [`capable::headroom`], the
 /// scarcer of memory and disk, in runs' worth — greatest first, so
 /// that runs land where they fit best and spread as room is used;
@@ -89,8 +71,7 @@ impl std::fmt::Display for NoProvider {
 /// its capacity yet comes last. A provider short of room by its last
 /// answer is sorted after every one with room and is STILL tried:
 /// the answer may be up to a poll old, and the provider's own refusal
-/// is the one that counts. The pinned path reads no capacity: the
-/// one provider is tried whatever its room.
+/// is the one that counts.
 ///
 /// # Registries before the store, and nothing waited for needlessly
 ///
@@ -113,15 +94,10 @@ impl std::fmt::Display for NoProvider {
 ///
 /// # What is refused, and why
 ///
-/// A pinned provider is judged the same way, since it is asked
-/// nothing it cannot do: failing its capabilities — among them one
-/// that runs no containers, see [`capable::check`] — is
-/// [`NoProvider::Unsupported`]; listing no registry, and the ask
-/// finding no store with the image, [`NoProvider::NoSource`].
-/// Unpinned, nothing connected is [`NoProvider::None`]; nothing left
+/// Nothing connected is [`NoProvider::None`]; nothing left
 /// is [`NoProvider::NoSource`] when some capable provider was stopped
 /// by the image alone, else [`NoProvider::NoneCapable`].
-pub async fn candidates(civilization: &Arc<Civilization>, pinned: Option<&Identity>, needs: &Needs) -> Result<Vec<Identity>, NoProvider> {
+pub async fn candidates(civilization: &Arc<Civilization>, needs: &Needs) -> Result<Vec<Identity>, NoProvider> {
     let asked = needs.image.as_ref().map(|image| {
         let civilization = Arc::clone(civilization);
         let image = image.clone();
@@ -135,24 +111,6 @@ pub async fn candidates(civilization: &Arc<Civilization>, pinned: Option<&Identi
             true
         })
     });
-    if let Some(identity) = pinned {
-        if !civilization.live.is_provider_connected(identity).await {
-            return Err(NoProvider::NotConnected(identity.clone()));
-        }
-        match judge(civilization, identity, needs).await {
-            Judged::Fit => {}
-            Judged::Lacks(what) => return Err(NoProvider::Unsupported(identity.clone(), what)),
-            Judged::Unlisted(reason) => {
-                if !held(asked).await {
-                    return Err(NoProvider::NoSource {
-                        pinned: Some(identity.clone()),
-                        what: no_source(&reason, needs),
-                    });
-                }
-            }
-        }
-        return Ok(vec![identity.clone()]);
-    }
     let on_record = civilization.providers.identities();
     let mut listed = Vec::with_capacity(on_record.len());
     let mut unlisted = Vec::new();
@@ -180,10 +138,7 @@ pub async fn candidates(civilization: &Arc<Civilization>, pinned: Option<&Identi
     };
     if candidates.is_empty() {
         return Err(match (reason, lacked) {
-            (Some(reason), _) => NoProvider::NoSource {
-                pinned: None,
-                what: no_source(&reason, needs),
-            },
+            (Some(reason), _) => NoProvider::NoSource(no_source(&reason, needs)),
             (None, Some(what)) => NoProvider::NoneCapable(what),
             (None, None) => NoProvider::None,
         });
@@ -217,7 +172,7 @@ enum Judged {
 }
 
 /// One provider judged, capabilities first — whether it runs
-/// containers at all, then its volume modes, see [`capable::check`]
+/// containers at all, see [`capable::check`]
 /// — and the registry second, from its cached info; a provider whose info the civilization has not
 /// cached — not connected, read between two looks — is judged fit
 /// and refused by the run instead.
@@ -225,7 +180,7 @@ async fn judge(civilization: &Civilization, identity: &Identity, needs: &Needs) 
     let Some(info) = civilization.live.capabilities(identity).await else {
         return Judged::Fit;
     };
-    if let Err(what) = capable::check(&info, needs) {
+    if let Err(what) = capable::check(&info) {
         return Judged::Lacks(what);
     }
     if let Some(image) = &needs.image {

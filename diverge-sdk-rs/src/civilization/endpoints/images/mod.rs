@@ -6,10 +6,9 @@
 //! be — and the civilization reaches it through what it does hold: a
 //! provider, or a remote civilization, that can supply it.
 //!
-//! [`build`] makes one: a Containerfile, built on a provider the
-//! client names, into the civilization's own Store there, so that every
-//! container the civilization runs on that provider can name its digest.
-//! [`push`] puts one there that is built already: from a registry the
+//! [`push`] puts one in the civilization's own Store on a provider the
+//! client names, so that every container the civilization runs on that
+//! provider can name its digest: from a registry the
 //! provider uses, or from the client, which the provider asks for it
 //! through the civilization. [`list`] is what the civilization owns in its Stores,
 //! provider by provider, kept open; [`get`] is one of them, as the
@@ -19,10 +18,8 @@
 //! and merging first where there are several. [`merge`] makes one
 //! image of the platforms of several, in the Store. The civilization keeps
 //! no word about an image and passes none to a provider: what an
-//! image is, the image says, in its own DIVERGE.md. The seven are held
-//! by the images grant, each reaching the providers its `within` lets through; a
-//! build also takes `mount` over the volume it reads its context from,
-//! where it reads one.
+//! image is, the image says, in its own DIVERGE.md. The six are held
+//! by the images grant, each reaching the providers its `within` lets through.
 //!
 //! [`read`] is the image itself: whether the civilization can supply it, from
 //! a provider or a remote civilization it asks, and, where it can, everything
@@ -32,7 +29,6 @@
 //! `civilizations` grants, over the sources it asks, and by no action of the
 //! images grant: see [`grant::images`](crate::civilization::grant::images).
 
-pub mod build;
 pub mod delete;
 pub mod get;
 pub mod list;

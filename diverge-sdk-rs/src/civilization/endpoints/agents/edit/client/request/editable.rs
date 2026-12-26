@@ -4,9 +4,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::civilization::agent_log::Identity;
 use super::Listing;
-use crate::civilization::endpoints::agents::create::client::request::{FuseMount, VolumeMount};
 
 /// The members of an agent an edit may change, as one JSON document:
 /// what a patch is applied to, and what its result must be again —
@@ -15,11 +13,9 @@ use crate::civilization::endpoints::agents::create::client::request::{FuseMount,
 ///
 /// # The agent's own, and nothing of its template
 ///
-/// Every member here is what the agent's create named beside its
-/// template, as [`Inner`](crate::civilization::create::Inner) states it.
-/// The template's provider and the template's mounts are not in this
-/// document, and no patch reaches them: an edit adds to what the
-/// template says, and takes away only what the agent added.
+/// Nothing the template says is in this document, and no patch
+/// reaches it: the image, the limits and the arguments are the
+/// agent's for its life.
 ///
 /// # The tools
 ///
@@ -48,31 +44,6 @@ pub struct Editable {
     /// once and for all only.
     #[serde(default)]
     pub name: Option<String>,
-    /// The agent's own provider, where its template names none.
-    /// `null`, it has none, and the civilization chooses a provider at each
-    /// start. A result that names one, the template naming one, is
-    /// the edit's error. A result whose provider differs, the agent's
-    /// container running, is answered `Active`.
-    #[serde(default)]
-    pub provider: Option<Identity>,
-    /// Volumes of the provider in effect — the template's, or this
-    /// document's — as the agent is to mount them after its
-    /// template's own: see [`VolumeMount`]. Ordered, and applied in
-    /// order; no mount's path, in any list, is a prefix of another's.
-    /// With no provider in effect, an entry is the edit's error; so
-    /// is one naming a volume the provider in effect does not list.
-    #[serde(default)]
-    pub volume_mounts: Vec<VolumeMount>,
-    /// Files of providers' volumes served live across the civilization,
-    /// mounted one each over FUSE after the template's own: see
-    /// [`FuseMount`].
-    #[serde(default)]
-    pub fuse_file_mounts: Vec<FuseMount>,
-    /// Directories of providers' volumes served live across the
-    /// civilization, mounted one each over FUSE after the template's own:
-    /// see [`FuseMount`].
-    #[serde(default)]
-    pub fuse_directory_mounts: Vec<FuseMount>,
     /// The tools the agent's record lists, each keyed by the id of the
     /// tool template it is made from, its value `{}`. See [`Listing`].
     #[serde(default)]

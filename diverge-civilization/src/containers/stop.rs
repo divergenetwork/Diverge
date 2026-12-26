@@ -4,12 +4,11 @@ use std::sync::Arc;
 
 use chrono::Utc;
 use diverge_sdk::civilization::lifecycle::Reason;
-use futures_util::future;
 
 use super::lifecycle::{self, End};
 use super::{AgentRun, ToolRun, eager, tool_log};
 use crate::civilization::{Civilization, Kind};
-use crate::store::{AgentId, ToolId, agents};
+use crate::store::{AgentId, agents};
 
 /// Stop the agent's run, if one is up, as asked: the container is told
 /// to stop, and the pump hears the end.
@@ -43,11 +42,9 @@ pub fn end_tool(civilization: Arc<Civilization>, run: Arc<ToolRun>) {
 /// tasks ended — never the task this runs in: see [`end_agent`] — the
 /// log told it went down, with the reason the run's [`End`] gives and
 /// whether it was working, before anything else; its hold on every
-/// tool it was served let go; the tools of its own that
-/// mount its files stopped as the agent ended — all at once, every
-/// container told at the same time — since what they mount is gone;
-/// every other tool it was served left to its own holds and its idle
-/// clock — its mounts let go, and the provider's capacity asked again,
+/// tool it was served let go, and each
+/// left to its own holds and its idle
+/// clock; and the provider's capacity asked again,
 /// since the run's reservation is freed. Done once, and only for the
 /// run live under the agent: a second call for one run, or a late one
 /// for a run a newer one replaced, does nothing.
@@ -93,9 +90,6 @@ async fn down_agent(civilization: &Civilization, run: Arc<AgentRun>) {
     // its hold on its tools is over with it.
     drop(run.arrival.lock().await.take());
     run.holding.forget(civilization).await;
-    let own = run.served.lock().await.own();
-    stop_mounted(civilization, &own, end).await;
-    run.mounts.stop().await;
     if let Ok(mut conn) = civilization.store.acquire().await {
         let _ = agents::set_deployed(&mut conn, run.id, &run.provider, Utc::now()).await;
     }
@@ -104,44 +98,12 @@ async fn down_agent(civilization: &Civilization, run: Arc<AgentRun>) {
     run.ended.send_replace(true);
 }
 
-/// Of the tools `own`, an agent's own, every one whose run
-/// is up and mounts its agent's files stopped at once, ending as `end`
-/// says — its agent's end, or a deploy's undoing — since the
-/// container it mounts from is going. One that mounts nothing is left
-/// to its own holds and its idle clock.
-pub async fn stop_mounted(civilization: &Civilization, own: &[ToolId], end: End) {
-    let mut mounted = Vec::new();
-    for id in own {
-        if let Some(run) = civilization.live.tool_run(*id).await
-            && run.agent.lock().await.is_some()
-        {
-            mounted.push(run);
-        }
-    }
-    stop_dependencies(civilization, mounted, end).await;
-}
-
-/// Every one of the tools' runs stopped at once, ending as
-/// `end` says: each told to stop, each waited for, each taken down.
-pub async fn stop_dependencies(civilization: &Civilization, dependencies: Vec<Arc<ToolRun>>, end: End) {
-    future::join_all(dependencies.iter().map(|run| async move {
-        run.end_as(end).await;
-        run.handle.stop().await;
-        run.handle.wait().await;
-    }))
-    .await;
-    for run in dependencies {
-        ended_tool(civilization, run).await;
-    }
-}
-
 /// The tool's run has ended: forgotten as live, its tasks ended —
 /// never the task this runs in: see [`end_tool`] — the log told it
 /// went down, with the reason the run's [`End`] gives, the open asks
 /// answered interrupted first, and the tool marked not working when it
 /// was; the
-/// word that it ended said — its mounts let go, and the use it held on its agent's run, where
-/// it mounted its agent's files; a record's told where and when it
+/// word that it ended said; a record's told where and when it
 /// last ran; its place in every served set kept for the next run,
 /// which the next use deploys, or an eager tool's supervisor while any
 /// agent is attached; its holds forgotten where they hold nothing.
@@ -181,8 +143,6 @@ async fn down_tool(civilization: &Civilization, run: Arc<ToolRun>) {
         tool_log::working(civilization, run.id, false).await;
     }
     run.ended.send_replace(true);
-    run.mounts.stop().await;
-    drop(run.agent.lock().await.take());
     if let Ok(mut conn) = civilization.store.acquire().await {
         let _ = crate::store::tools::set_deployed(&mut conn, run.id, Utc::now()).await;
     }

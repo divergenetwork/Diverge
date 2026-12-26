@@ -8,7 +8,6 @@ use clap::Subcommand;
 
 use crate::run::{Emitter, Error, Target};
 
-pub mod build;
 pub mod delete;
 pub mod get;
 pub mod list;
@@ -20,8 +19,6 @@ pub mod read;
 /// The requests over images.
 #[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
 pub enum Images {
-    /// Build an image on a provider, from a Containerfile.
-    Build(build::Arguments),
     /// Delete an image in a Store of the civilization's, or some of its
     /// platforms.
     Delete(delete::Arguments),
@@ -50,7 +47,6 @@ pub enum Images {
 /// The request put, by its subcommand.
 pub async fn run(command: Images, target: &Target<'_>, emitter: &mut Emitter) -> Result<(), Error> {
     match command {
-        Images::Build(arguments) => build::run(arguments, target, emitter).await,
         Images::Delete(arguments) => delete::run(arguments, target, emitter).await,
         Images::Get(arguments) => get::run(arguments, target, emitter).await,
         Images::List(arguments) => list::run(arguments, target, emitter).await,

@@ -1,45 +1,22 @@
-//! Where a transfer, a download or a filetree reads from.
-
-use diverge_sdk::civilization::reference;
+//! Where a transfer or a download reads from.
 
 use super::Fail;
 use crate::containers::{Opened, files};
-use crate::content::Pieces;
-use crate::civilization::Civilization;
-use crate::content::Found;
-use crate::volumes;
+use crate::content::{Found, Pieces};
 
-/// What is read.
+/// What is read: a container, opened for the operation.
 #[derive(Clone)]
-pub enum Source {
-    /// A container, opened for the operation.
-    Opened(Opened),
-    /// A volume, at rest.
-    Volume(reference::Volume),
-}
+pub struct Source(pub Opened);
 
 impl Source {
-    /// The volume at this end, if one.
-    pub fn volume(&self) -> Option<&reference::Volume> {
-        match self {
-            Source::Volume(volume) => Some(volume),
-            _ => None,
-        }
-    }
-
     /// What is at `path` in the source.
-    pub async fn entry_at(&self, civilization: &Civilization, path: &[String]) -> Result<Found, Fail> {
-        match self {
-            Source::Opened(opened) => files::entry_at(opened, path).await.map_err(Fail::Error),
-            Source::Volume(volume) => volumes::entry_at(civilization, volume, path).await.map_err(Fail::from),
-        }
+    pub async fn entry_at(&self, path: &[String]) -> Result<Found, Fail> {
+        files::entry_at(&self.0, path).await.map_err(Fail::Error)
     }
 
     /// The file at `path` in the source, in pieces.
-    pub async fn read(&self, civilization: &Civilization, path: &[String]) -> Result<Pieces, Fail> {
-        match self {
-            Source::Opened(opened) => files::read(opened, path).await.map_err(Fail::Error),
-            Source::Volume(volume) => volumes::read(civilization, volume, path).await.map_err(Fail::from),
-        }
+    pub async fn read(&self, path: &[String]) -> Result<Pieces, Fail> {
+        self.0.touch();
+        self.0.read(path.to_vec()).await.map_err(Fail::Error)
     }
 }

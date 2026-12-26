@@ -19,9 +19,8 @@
 //!    at its own start, when a provider connects or goes, and when
 //!    the exposure ends by itself.
 //! 2. **The provider** is the one the entry names, and no other. Of
-//!    an entry that names none it is picked once: the tool's own,
-//!    where it has one that is connected and offers `expose`; else
-//!    one at random among the providers that are and do. The pick is
+//!    an entry that names none it is picked once: one at random among
+//!    the providers that are connected and offer `expose`. The pick is
 //!    kept for as long as that provider is connected, and on no
 //!    record: when the provider goes another is picked, and a civilization
 //!    started again picks anew, so the URL of such an entry changes.

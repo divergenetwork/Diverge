@@ -7,8 +7,8 @@
 //! The rules:
 //!
 //! 1. **The civilization's own image.** The civilization is the provider's caller,
-//!    so what is deleted is what the civilization owns there: an image it
-//!    built or was pushed. Another owner's image of the same digest is
+//!    so what is deleted is what the civilization owns there: an image
+//!    pushed or merged there. Another owner's image of the same digest is
 //!    not touched.
 //! 2. **No platform named, the whole image.** With `platforms` absent
 //!    or empty the image goes. With platforms named, those go and the

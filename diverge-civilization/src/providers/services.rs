@@ -15,8 +15,8 @@ use crate::pool::{Pool, Standing};
 /// [`Provider::end`](super::Provider::end). The rules:
 ///
 /// 1. **Of the provider, and of no connection.** The provider's
-///    capacity is asked by one poller, and its volumes and the
-///    civilization's Store on it are each listed once, whatever the number
+///    capacity is asked by one poller, and the
+///    civilization's Store on it listed once, whatever the number
 ///    of connections: each picks a connection from the pool when it
 ///    asks, and opens its listing again on another when the one under
 ///    it ends.
@@ -24,7 +24,7 @@ use crate::pool::{Pool, Standing};
 ///    comes to have one, in the capabilities the provider answered
 ///    then, and end when its era is over: the pool left with none,
 ///    however briefly. What they kept is let go then — the capacity,
-///    the two mirrors — so that nothing reads what nothing feeds.
+///    the mirror — so that nothing reads what nothing feeds.
 /// 3. **The lists are told** when the provider comes to be connected
 ///    and when it is so no more, and, while it is not, whenever why
 ///    it is not changes.
@@ -63,11 +63,6 @@ pub async fn serve(civilization: Arc<Civilization>, identity: Identity, pool: Ar
         let kept = async {
             tokio::join!(
                 poll_capacity(&civilization, &pool, &cell),
-                async {
-                    if capabilities.volumes() {
-                        crate::volumes::keep(&civilization, &identity, &pool).await;
-                    }
-                },
                 async {
                     if capabilities.images.store.is_some() {
                         crate::images::keep(&civilization, &identity, &pool).await;

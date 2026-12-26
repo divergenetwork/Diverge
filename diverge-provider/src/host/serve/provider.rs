@@ -1,6 +1,5 @@
 //! What every connection is served with.
 
-use std::collections::HashSet;
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 use std::pin::pin;
@@ -23,7 +22,6 @@ use diverge_sdk::wire::server::session::Session;
 
 use crate::config::Config;
 use crate::config::images::Images;
-use crate::config::volumes::Volumes;
 
 use super::Error;
 use crate::host::capacity_reporter::CapacityReporter;
@@ -34,8 +32,6 @@ use crate::host::image_registry::ImageRegistry;
 use crate::host::registry_client::RegistryClient;
 use crate::host::tools::podman;
 use crate::host::authenticator::ProviderAuthenticator;
-use crate::host::volume_manager::{self, Scratch, VolumeManager};
-use crate::host::Limit;
 use crate::log::Log;
 
 /// The provider's pieces, built once and shared by every connection:
@@ -52,8 +48,6 @@ pub struct Provider {
     /// The deployer, held to the end so its tunnel lives as long:
     /// `None` on a provider that uses no podman.
     pub(super) deployer: Arc<Option<Arc<ContainerDeployer>>>,
-    /// The volumes.
-    volumes: Arc<VolumeManager>,
     /// The Store's manager, which is the OCI store too: the image
     /// served to a caller's pull, held and proven from one
     /// resolution.
@@ -70,8 +64,6 @@ pub struct Provider {
     /// Where exposures are served, on a provider that exposes: see
     /// [`Exposing`].
     pub(super) exposing: Option<Exposing>,
-    /// Every change to any caller's volumes, for the listings open.
-    volume_changes: Arc<Changes>,
     /// Every change to any caller's images, for the listings open.
     image_changes: Arc<Changes>,
     /// What this provider holds out, answered by `info` and enforced
@@ -93,19 +85,16 @@ pub struct Provider {
 impl Provider {
     /// Everything made, in the order its parts depend on each other:
     /// the provider's disk readied — `dir`, `<root>/provider/`, with
-    /// `run/`, podman's `storage_path` and every store
-    /// made, every fixed volume found to be a directory, every store's
-    /// capacity and every fixed name checked; the Store, where the configuration names one — else
+    /// `run/`, podman's `storage_path` and the Store's directory
+    /// made; the Store, where the configuration names one — else
     /// the deployer's own under `run/`, with no room — made and its
-    /// `tmp/` swept first of all, since the registry serves it; the
-    /// container overlay cap and the scratch directory, swept; the
-    /// volumes; then, on a provider that uses podman and on no other
+    /// `tmp/` swept first of all, since the registry serves it; then, on a provider that uses podman and on no other
     /// — see [`Config::podman_in_use`] — podman told where its data
     /// is, the registry started, since the deployer mints its tokens
     /// and holds it for its life, and the deployer, which
-    /// brings the machine up, sweeps an earlier life away, writes the
-    /// auth file and opens the tunnel; the capacity reporter, given the
-    /// volumes, the store and the deployer; the registry client, ONE
+    /// brings the machine up, sweeps an earlier life away
+    /// and opens the tunnel; the capacity reporter, given the
+    /// store and the deployer; the registry client, ONE
     /// for the provider, which a push and a pull both fetch with;
     /// the image manager — the OCI store too — given the store, the blob store, the deployer and
     /// the registry client; the directory; and, where the
@@ -144,11 +133,7 @@ impl Provider {
         });
         let podman_in_use = config.podman_in_use();
         let registries = registries(&config).to_vec();
-        let mut shares = config.volumes.as_ref().map(Volumes::paths).unwrap_or_default();
-        let store = config.images.as_ref().map(|images| {
-            shares.push(images.path.clone());
-            Arc::new(Store::new(images))
-        });
+        let store = config.images.as_ref().map(|images| Arc::new(Store::new(images)));
         // The Store the deployer and the registry keep every blob a
         // run takes from a caller in: the configured one, or — with no
         // `images` section — one of the deployer's own under `run/`,
@@ -162,27 +147,6 @@ impl Provider {
             })),
         };
         blobs.sweep().await.map_err(Error::Store)?;
-        // The containers' overlay cap: their `disk`, and their
-        // ephemeral mounts' `overlay_disk`. `0` where the provider
-        // runs none.
-        let disk = Arc::new(Limit::new(config.containers.as_ref().map_or(0, |containers| containers.container_overlay_disk)));
-        // Where a container's ephemeral mount keeps its layer: under
-        // podman's storage path, which a podman machine must see for
-        // the layer to be mounted inside it. Only a provider that
-        // runs containers has one.
-        if config.containers.is_some() {
-            shares.push(volume_manager::scratch_dir(&config.podman.storage_path));
-        }
-        // The FUSE serves' own: where an ephemeral serve keeps its
-        // layer, and the cap those layers count against. With no
-        // `volumes.ephemeral_fuse` there is neither, and no serve of
-        // an ephemeral volume is taken: see `capabilities`.
-        let ephemeral_fuse = config.volumes.as_ref().and_then(|volumes| volumes.ephemeral_fuse.clone());
-        let fuse_disk = Arc::new(Limit::new(ephemeral_fuse.as_ref().map_or(0, |ephemeral_fuse| ephemeral_fuse.capacity)));
-        let scratch = Scratch::new(ephemeral_fuse.map(|ephemeral_fuse| ephemeral_fuse.path), Arc::clone(&fuse_disk));
-        scratch.sweep().await.map_err(Error::Scratch)?;
-        let resizable = cfg!(target_os = "linux") || podman_in_use;
-        let volumes = Arc::new(VolumeManager::new(config.volumes, scratch, resizable));
         // Podman, and everything that is there for it — the registry
         // it pulls a caller's image from, and the deployer — only on
         // a provider that uses it: see `Config::podman_in_use`. One
@@ -191,27 +155,25 @@ impl Provider {
             podman::configure(config.podman.storage_path.clone());
             let registry = Arc::new(ImageRegistry::start(Arc::clone(&blobs)).await.map_err(Error::Registry)?);
             Some(Arc::new(
-                ContainerDeployer::new(config.podman, config.containers, dir, Arc::clone(&volumes), registry, shares, disk, Arc::clone(&blobs))
+                ContainerDeployer::new(config.podman, config.containers, dir, registry, Arc::clone(&blobs))
                     .await
                     .map_err(Error::Deployer)?,
             ))
         } else {
             None
         };
-        let capacity = Arc::new(CapacityReporter::new(Arc::clone(&volumes), store.clone(), deployer.clone(), Arc::clone(&fuse_disk)));
+        let capacity = Arc::new(CapacityReporter::new(store.clone(), deployer.clone()));
         let client = Arc::new(RegistryClient::new(&registries).map_err(Error::RegistryClient)?);
-        let images = Arc::new(ImageManager::new(store, blobs, Arc::clone(&volumes), deployer.clone(), client));
+        let images = Arc::new(ImageManager::new(store, blobs, deployer.clone(), client));
         let deployer = Arc::new(deployer);
         Ok(Provider {
             authenticator,
             deployer,
-            volumes,
             images,
             directory: Arc::new(Directory::new()),
             generations: Arc::new(Generations::default()),
             exposures,
             exposing,
-            volume_changes: Arc::new(Changes::new()),
             image_changes: Arc::new(Changes::new()),
             capabilities,
             capacity,
@@ -296,12 +258,10 @@ impl Provider {
             client_identity,
             address,
             Arc::clone(&self.deployer),
-            Arc::clone(&self.volumes),
             Arc::clone(&self.images),
             Arc::clone(&self.images),
             Arc::clone(&self.capacity),
             Arc::clone(&self.directory),
-            Arc::clone(&self.volume_changes),
             Arc::clone(&self.image_changes),
             self.exposures.clone(),
             Arc::clone(&self.generations),
@@ -362,14 +322,9 @@ pub struct Exposing {
 
 /// The provider's disk, as its block names it: `dir` with `run/`
 /// inside it, podman's `storage_path` — on a provider
-/// that uses podman, and on no other — and every store made if
-/// absent, the Store's directory made if absent and
-/// `run/builds/` swept; a fixed
-/// volume whose path is not an existing directory refused, since a
-/// fixed volume is content the operator already has; a store whose
-/// capacity is `0` refused, and the Store's likewise; a fixed
-/// volume whose name is not one a volume may have, or is another
-/// fixed volume's, refused; an `expose` section whose `url` is not
+/// that uses podman, and on no other — and the Store's directory made
+/// if absent; a Store whose
+/// capacity is `0` refused; an `expose` section whose `url` is not
 /// one [`expose::address`] reads, or whose `port` is the provider's
 /// own, refused. What the file said is the SDK's to read; what it names
 /// here is the provider's to check.
@@ -381,9 +336,6 @@ async fn ready(config: &Config, dir: &Path) -> Result<(), Error> {
     for made in made {
         tokio::fs::create_dir_all(&made).await.map_err(|source| Error::Directory(made, source))?;
     }
-    let builds = dir.join("run").join("builds");
-    let _ = tokio::fs::remove_dir_all(&builds).await;
-    tokio::fs::create_dir_all(&builds).await.map_err(|source| Error::Directory(builds, source))?;
     if let Some(images) = &config.images {
         if images.capacity == 0 {
             return Err(Error::ImageCapacity(images.path.clone()));
@@ -398,34 +350,6 @@ async fn ready(config: &Config, dir: &Path) -> Result<(), Error> {
         }
         if section.port == config.port {
             return Err(Error::ExposePort(section.port));
-        }
-    }
-    let Some(volumes) = &config.volumes else {
-        return Ok(());
-    };
-    for store in volumes.stores.iter() {
-        if store.capacity == 0 {
-            return Err(Error::Capacity(store.path.clone()));
-        }
-        tokio::fs::create_dir_all(&store.path)
-            .await
-            .map_err(|source| Error::Directory(store.path.clone(), source))?;
-    }
-    // An ephemeral FUSE scratch with no room serves nothing, and is
-    // refused as a store with none is; its directory is the scratch's
-    // own to make, when it is swept.
-    if let Some(ephemeral_fuse) = &volumes.ephemeral_fuse {
-        if ephemeral_fuse.capacity == 0 {
-            return Err(Error::Capacity(ephemeral_fuse.path.clone()));
-        }
-    }
-    let mut names = HashSet::new();
-    for fixed in volumes.fixed.iter() {
-        if !tokio::fs::metadata(&fixed.path).await.is_ok_and(|found| found.is_dir()) {
-            return Err(Error::FixedMissing(fixed.path.clone()));
-        }
-        if !volume_manager::ok(&fixed.name) || !names.insert(fixed.name.as_str()) {
-            return Err(Error::FixedName(fixed.name.clone()));
         }
     }
     Ok(())

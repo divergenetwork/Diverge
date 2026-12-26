@@ -385,14 +385,6 @@ impl Standing {
         })
     }
 
-    /// The grants over volumes.
-    pub fn volumes(&self) -> impl Iterator<Item = &grant::volumes::Permission> {
-        self.grants.iter().filter_map(|grant| match grant {
-            Grant::Volumes(permission) => Some(permission),
-            _ => None,
-        })
-    }
-
     /// The grants over the database's compartments.
     pub fn postgres_compartments(&self) -> impl Iterator<Item = &grant::postgres_compartments::Permission> {
         self.grants.iter().filter_map(|grant| match grant {

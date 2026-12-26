@@ -30,8 +30,6 @@ pub enum Kind {
     /// Tools: the rows, which agents have each, which run and which
     /// are busy.
     Tools,
-    /// Volumes: a provider's listing, and the records that mount one.
-    Volumes,
     /// Images: a provider's listing of the civilization's Store on it.
     Images,
     /// The container connections open through the database.

@@ -35,8 +35,8 @@
 //! nothing, and no other is opened while it is — [`hold_different`].
 //!
 //! What is a provider's and no one connection's — its capacity, asked
-//! again and again by [`poll_capacity`], and the listings of its
-//! volumes and of the civilization's Store on it — is kept by one task to a
+//! again and again by [`poll_capacity`], and the listing of
+//! the civilization's Store on it — is kept by one task to a
 //! provider while it is connected: [`serve`]. A connection is closed
 //! for its record only when the record is disabled, or edited so that
 //! its `ips` no longer admit the connection's [`Source`]. [`url`] is

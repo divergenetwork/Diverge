@@ -76,11 +76,10 @@
 //!
 //! # A folder that is not podman's
 //!
-//! A volume store is moved and deleted by the same hand, and is
+//! The image Store is moved and deleted by the same hand, and is
 //! simpler: files and folders, which nothing outside names by path.
 //! [`folder`] carries one by the rules above that are not podman's,
-//! [`remove`] deletes one, and [`released`] is what the caller asks
-//! first: that no image in it is still mounted.
+//! and [`remove`] deletes one.
 //!
 //! # Deleted, not carried
 //!
@@ -94,7 +93,6 @@
 
 mod error;
 mod moving;
-mod released;
 mod rewrite;
 mod space;
 mod sparse;
@@ -110,7 +108,6 @@ pub mod wsl;
 
 pub use error::*;
 pub use moving::remove;
-pub use released::*;
 pub use sparse::*;
 pub use transfer::*;
 pub use wipe::*;

@@ -30,8 +30,6 @@ use crate::shared::mcp;
 /// the caller as the provider protocol's own channel requests. A
 /// tool container's begin has the first and the last, and no tool
 /// call outward.
-/// The fuse asks are not here; each rides the scope of the mount it
-/// belongs to.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Frame {
     /// The proxy's half of a database connection the container's

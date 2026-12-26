@@ -24,7 +24,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 /// `Forbidden` with no `filetree` grant at all; `NotFound`;
 /// `Forbidden` for an agent the grants do not reach; the container
 /// started if it was not up, which failing is the `Error`; else a
-/// snapshot of the whole tree, the civilization's mounts spliced in, then
+/// snapshot of the whole tree, then
 /// every change until the client cancels, the run ends, or the stream
 /// fails. The watch is a file use for its whole length: it holds the
 /// container up, and the idle clock counts from its end.

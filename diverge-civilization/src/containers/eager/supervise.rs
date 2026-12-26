@@ -93,7 +93,7 @@ async fn start(civilization: &Arc<Civilization>, id: ToolKey, cause: Cause) -> S
         Err(error) => Err(error),
     };
     match tool {
-        Ok(Some(tool)) => match crate::containers::deploy::tool(civilization, &tool, None, cause).await {
+        Ok(Some(tool)) => match crate::containers::deploy::tool(civilization, &tool, cause).await {
             Ok(run) => Started::Run(run),
             Err(error) => Started::Failed(error.to_string()),
         },

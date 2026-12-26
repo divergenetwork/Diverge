@@ -7,10 +7,8 @@ use std::sync::Arc;
 
 use diverge_sdk::civilization::lifecycle::Cause;
 
-use super::deploy::Mounted;
-use super::{StartError, ToolKey, ToolRun, deploy, eager, start};
+use super::{StartError, ToolKey, ToolRun, deploy, eager};
 use crate::civilization::Civilization;
-use crate::store::agents;
 use crate::store::tools;
 
 /// The tool's run: deployed now if it was not running,
@@ -32,20 +30,9 @@ use crate::store::tools;
 ///    supervisor, which starts it: who has it is read anew, and
 ///    its next start is waited for.
 /// 4. **Eager with none, or lazy of the `template` scope.**
-///    Deployed alone, with no mount.
-/// 5. **Lazy of the `instance` scope, mounting nothing.** Deployed
-///    alone, its agent left as it is.
-/// 6. **Lazy of the `instance` scope, mounting its agent's files.**
-///    Its agent's container is what its mounts are served from, so
-///    the agent is started first if it is down — the ordinary start,
-///    which deploys every tool the agent has, this one among them if
-///    it still has it. Then, in order:
-///    the run live under the row is the answer; an agent that no
-///    longer has the tool is served it no more, and the answer is
-///    [`StartError::Gone`]; otherwise — the agent was up already and
-///    the tool had gone idle — it is deployed now, mounting from the
-///    agent's run. Its run holds a use on its agent's run for as long
-///    as it is up.
+///    Deployed alone.
+/// 5. **Lazy of the `instance` scope.** Deployed
+///    alone, its agent left as it is, running or not.
 pub async fn use_tool(civilization: &Arc<Civilization>, id: ToolKey, cause: Cause) -> Result<Arc<ToolRun>, StartError> {
     // Rule 1.
     if let Some(run) = civilization.live.tool_run(id).await {
@@ -73,37 +60,8 @@ pub async fn use_tool(civilization: &Arc<Civilization>, id: ToolKey, cause: Caus
             return civilization.live.tool_run(id).await.ok_or_else(|| StartError::Run("the eager tool is not running now".to_string()));
         }
         // Rule 4.
-        return deploy::tool(civilization, &tool, None, cause).await;
+        return deploy::tool(civilization, &tool, cause).await;
     }
     // Rules 4 and 5.
-    if !tool.declared.agent_mounts() {
-        return deploy::tool(civilization, &tool, None, cause).await;
-    }
-    // Rule 6.
-    let Some(owner) = tool.owner_agent else {
-        return Err(StartError::Gone);
-    };
-    let agent = {
-        let mut conn = civilization.store.acquire().await?;
-        agents::by_id(&mut conn, owner, false).await?
-    };
-    let Some(agent) = agent else {
-        return Err(StartError::Gone);
-    };
-    let agent = start::agent_for(Arc::clone(civilization), agent, Cause::DependencyTool).await?;
-    if let Some(run) = civilization.live.tool_run(id).await {
-        run.touch();
-        return Ok(run);
-    }
-    let had = {
-        let mut conn = civilization.store.acquire().await?;
-        match tools::by_id(&mut conn, id, false).await? {
-            Some(tool) => tools::holds::of(&mut conn, id, owner).await?.is_some().then_some(tool),
-            None => None,
-        }
-    };
-    let Some(tool) = had else {
-        return Err(StartError::Gone);
-    };
-    deploy::tool(civilization, &tool, Some(Mounted::of(&agent)), cause).await
+    deploy::tool(civilization, &tool, cause).await
 }

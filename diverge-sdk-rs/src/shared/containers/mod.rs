@@ -9,15 +9,14 @@
 //! each scope's frames wrap or alias it.
 //!
 //! [`request`] is the part of asking for a container that does not
-//! vary between the kinds: the image, the limits, the mounts, the
+//! vary between the kinds: the image, the limits, the
 //! arguments. What a run answers with is [`response`]: its id. The rest is what happens once a container
 //! exists, split by who asks.
 //!
 //! The CALLER asks the container: [`read`] one file out,
 //! [`write_path`] one file in — its content on a channel the provider
 //! opens, [`write_bytes`] — [`transfer`] one file into another
-//! container it is running, [`fuse_mount`] one more file or directory
-//! served into it while it runs, and [`filetree`] for its filesystem; [`exec`] one command run in it, its output
+//! container it is running, and [`filetree`] for its filesystem; [`exec`] one command run in it, its output
 //! streamed; and a [`terminal`], an interactive shell on a pseudo-terminal.
 //!
 //! The CONTAINER asks the caller, through the provider: [`postgres`]
@@ -40,8 +39,6 @@ pub mod enqueue;
 pub mod exec;
 pub mod filetree;
 pub mod frontend;
-pub mod fuse;
-pub mod fuse_mount;
 pub mod icon;
 pub mod info;
 pub mod oci;

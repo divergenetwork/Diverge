@@ -9,8 +9,7 @@ use diverge_sdk::shared::permission::Grant;
 use super::{Answerer, Registration};
 use crate::containers::deploy;
 
-/// The one ask a provider makes before the container's id is out, the
-/// id told here, answered in order:
+/// The one ask a provider makes before the container's id is out, answered in order:
 ///
 /// 1. The permissions the container's program declared kept on the
 ///    answerer, an agent's or a tool's alike: what its `/civilization`
@@ -24,11 +23,11 @@ use crate::containers::deploy;
 ///    steps came to: what the program's own asks of the civilization were
 ///    waiting on — see [`Answerer::settled`].
 impl Registrar for Answerer {
-    async fn register(&self, id: String, dependencies: Vec<Template>, permissions: Vec<Grant>) -> Result<(), Error> {
+    async fn register(&self, _id: String, dependencies: Vec<Template>, permissions: Vec<Grant>) -> Result<(), Error> {
         *self.permissions.lock().await = permissions;
         let deployed = match dependencies.is_empty() {
             true => Ok(()),
-            false => deploy::deploy(self, id, dependencies).await,
+            false => deploy::deploy(self, dependencies).await,
         };
         // Rule 3.
         self.registration.send_replace(match deployed {

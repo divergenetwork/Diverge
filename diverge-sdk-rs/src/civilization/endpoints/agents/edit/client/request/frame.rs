@@ -9,7 +9,7 @@ use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 
 /// Ask the civilization to change an agent: a patch to its editable
-/// members — its name, its own provider, its own mounts and its tools.
+/// members — its name and its tools.
 ///
 /// The agent is named by its name or by its template and its index, as
 /// [`reference`](crate::civilization::reference) states. The patch is
@@ -18,14 +18,9 @@ use crate::wire::encode::{Encode, Writer};
 /// whole or not at all, and then each tool by itself, as
 /// [`edit`](crate::civilization::endpoints::agents::edit) states. Its tools
 /// apart, an agent whose container
-/// is running takes one kind of change: FUSE mounts appended to
-/// either list, each mounted into the running container before the
-/// edit persists — the edit answers once the provider has mounted
-/// them, and what the provider mounted is what persists; a result
-/// differing in anything else is answered `Active`, and nothing
-/// changed. What the agent's template says — the image, the limits,
-/// the arguments, a provider and mounts where it names them — is not
-/// edited: it is the agent's for its life.
+/// is running takes no change: a result that differs is answered
+/// `Active`, and nothing changed. What the agent's template says —
+/// the image, the limits, the arguments — is not edited: it is the agent's for its life.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Frame {

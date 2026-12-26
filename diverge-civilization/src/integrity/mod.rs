@@ -28,14 +28,6 @@
 //!    are now. Rules 2 and 3 are one transaction for each run, many
 //!    runs at once.
 //!
-//! # What it does not mend
-//!
-//! A volume's tags, where the provider that held the volume no longer
-//! has it: which volumes there are is the providers' to say, and none
-//! is dialled yet. Those are swept when each provider's listing is
-//! whole, once per connection: see
-//! [`volumes::watch`](crate::volumes::watch).
-//!
 //! # A failure
 //!
 //! The store refusing, or a log that cannot be read, is the pass's

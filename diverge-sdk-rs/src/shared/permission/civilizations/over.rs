@@ -34,9 +34,7 @@ pub enum Over {
     /// 2. Give an agent a tool it runs: an entry of the agent's
     ///    `tools` that names it, added by an
     ///    [`agents::edit`](crate::civilization::endpoints::agents::edit).
-    /// 3. Name a volume on it in a container's FUSE mounts, at the
-    ///    container's create or edit.
-    /// 4. Ask it for images, as
+    /// 3. Ask it for images, as
     ///    [`images::read`](crate::civilization::endpoints::images::read)
     ///    does: the civilization asks only the remote civilizations whose records
     ///    the grant reaches.

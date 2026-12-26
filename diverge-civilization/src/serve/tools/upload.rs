@@ -12,7 +12,7 @@ use super::{reaches, resolve};
 use crate::containers::StartError;
 use crate::civilization::Civilization;
 use crate::judge::{self, Standing, Who};
-use crate::serve::files::{Into, What};
+use crate::serve::files::What;
 use crate::serve::{files, reply};
 use crate::store;
 
@@ -63,7 +63,7 @@ async fn serve(scope: Arc<ScopeHandle>, frame: request::Frame, who: Who, civiliz
         Err(error) => return Ok(Frame::Error(reply::failure(&error))),
     };
     opened.touch();
-    Ok(match files::upload(scope, civilization, Into::Opened(&opened), path, what).await {
+    Ok(match files::upload(scope, &opened, path, what).await {
         Ok(()) => Frame::Uploaded,
         Err(error) => Frame::Error(reply::failure(&error)),
     })

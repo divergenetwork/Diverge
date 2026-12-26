@@ -9,7 +9,7 @@ use diverge_sdk::civilization::endpoints::agents::edit::server::response::ToolRe
 use diverge_sdk::civilization::grant::tools_templates::Attach;
 use diverge_sdk::civilization::lifecycle::Cause;
 
-use crate::containers::deploy::{self, Mounted};
+use crate::containers::deploy;
 use crate::containers::mcp::Kind as Served;
 use crate::containers::{self, AgentRun, ToolKey, eager, images, tool_log};
 use crate::civilization::{Civilization, Kind};
@@ -147,9 +147,7 @@ pub async fn take(change: &Change<'_>, template: &str) -> Result<(), ToolRefusal
 ///    says, and one that is not open is the error.
 /// 5. **Deployed before it is served**, on an agent whose container is
 ///    up: the agent holds the tool as it holds every tool it is
-///    served, the tool's run is found or started and waited for — an
-///    agent's own tool that mounts its files against the agent's
-///    container — and then the agent is served it, named by its
+///    served, the tool's run is found or started and waited for — and then the agent is served it, named by its
 ///    server, which tells the agent its tool list changed. On an agent
 ///    whose container is down nothing is deployed: its next start
 ///    deploys what it lists.
@@ -171,9 +169,9 @@ pub async fn add(change: &Change<'_>, template: &str) -> Result<(), ToolRefusal>
     // Rule 5.
     if let Some(run) = run {
         containers::hold(civilization, run, tool).await;
-        let deployed = deploy::one(civilization, tool, kind, &Mounted::of(run), Cause::Attachment).await;
+        let deployed = containers::use_tool(civilization, tool, Cause::Attachment).await;
         let served = match deployed {
-            Ok(()) => civilization.live.tool_run(tool).await.ok_or_else(|| "the tool's run ended as it started".to_string()),
+            Ok(_) => civilization.live.tool_run(tool).await.ok_or_else(|| "the tool's run ended as it started".to_string()),
             Err(error) => Err(error.to_string()),
         };
         match served {

@@ -13,8 +13,7 @@ use crate::containers::{Guard, Inflight, ToolKey};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
     /// A lazy tool that is the agent's alone, its image's scope
-    /// `instance`: the one kind that may mount the agent's files, and
-    /// that goes down with the agent's container where it does.
+    /// `instance`.
     Own,
     /// A lazy tool the agent shares with whoever else has it, its
     /// image's scope `template`.
@@ -297,9 +296,7 @@ impl Served {
         self.order.clone()
     }
 
-    /// Every lazy tool that is the agent's alone, in no order: those
-    /// among them that mount the agent's files go down with the
-    /// agent's container.
+    /// Every lazy tool that is the agent's alone, in no order.
     pub fn own(&self) -> Vec<ToolKey> {
         self.of(Kind::Own)
     }

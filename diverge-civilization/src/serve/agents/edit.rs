@@ -1,6 +1,5 @@
-//! Editing an agent: a patch to its name, its own provider, its
-//! own mounts and its tools — while its container runs, to its FUSE
-//! mounts, and only by addition, and to its tools. Nothing of its
+//! Editing an agent: a patch to its name and its tools — while
+//! its container runs, to its tools alone. Nothing of its
 //! template's is reached.
 
 use std::sync::Arc;
@@ -13,13 +12,13 @@ use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use super::tools::{self, Change};
 use super::state;
-use crate::containers::{AgentRun, Key, Starting};
+use crate::containers::{Key, Starting};
 use crate::civilization::{Civilization, Kind};
 use crate::judge::{self, Standing, Who};
-use crate::serve::inner::{self, Checked, Mounted, Outcome, Which};
+use crate::serve::inner;
 use crate::serve::reply;
 use crate::store::agents::Agent;
-use crate::store::{self, agents, agents_templates};
+use crate::store::{self, agents};
 
 /// Answer the edit and finish the scope.
 pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civilization: &Arc<Civilization>) {
@@ -47,9 +46,8 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 /// 4. **The patch, applied to the record as it is now.** One that
 ///    cannot be applied, or whose result is not an agent's editable
 ///    members, is the `patch` error.
-/// 5. **Everything but the tools, first and whole** — the name, the
-///    provider, the mounts: judged by `edit` over the agent, else
-///    `Forbidden`, and made as [`others`] states. Where it is not
+/// 5. **Everything but the tools, first and whole** — the name: judged by `edit` over the agent, else
+///    `Forbidden`, and made as [`rename`] states. Where it is not
 ///    made — any answer of its but `Edited` — that is the edit's
 ///    answer, and nothing of the tools is touched. A patch that
 ///    changes nothing at all is judged the same way.
@@ -96,10 +94,6 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
     };
     let current = Editable {
         name: agent.name.clone(),
-        provider: agent.provider.clone(),
-        volume_mounts: agent.volume_mounts.clone(),
-        fuse_file_mounts: agent.fuse_file_mounts.clone(),
-        fuse_directory_mounts: agent.fuse_directory_mounts.clone(),
         tools: agent.tools.clone(),
     };
     let result = match inner::patched(&current, &frame.patch) {
@@ -108,17 +102,13 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
     };
     let state = state(civilization, agent.id).await;
     let (taken, added) = tools::changes(&current.tools, &result.tools);
-    let other = result.name != current.name
-        || result.provider != current.provider
-        || result.volume_mounts != current.volume_mounts
-        || result.fuse_file_mounts != current.fuse_file_mounts
-        || result.fuse_directory_mounts != current.fuse_directory_mounts;
+    let renamed = result.name != current.name;
     // Rule 5.
-    if other || (taken.is_empty() && added.is_empty()) {
+    if renamed || (taken.is_empty() && added.is_empty()) {
         if !judge::agents::over(&standing, Over::Edit, &agent, state) {
             return Ok(Frame::Forbidden);
         }
-        match others(civilization, &standing, &agent, run.as_ref(), current.clone(), result.clone()).await? {
+        match rename(civilization, &agent, run.is_some(), result.name).await? {
             Frame::Edited => {}
             answer => return Ok(answer),
         }
@@ -146,149 +136,38 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
     Ok(if failed.is_empty() { Frame::Edited } else { Frame::PartlyEdited { failed } })
 }
 
-/// Everything of an edit but the tools: the name, the provider and the
-/// mounts, from `current` to `result`, for an agent the caller may
-/// edit. `Active` for a result that, while the agent's
-/// container runs, differs in anything but FUSE mounts added — the
-/// name, the provider, the volume mounts, a FUSE mount removed,
-/// replaced or reordered; the error for a provider that is not
-/// there, a provider named beside a template that names one, or
-/// volumes named with no provider in effect — see
-/// [`pin`](inner::pin); `InUse` for a
-/// name another agent has; else the agent as the result states,
-/// whole or not at all.
+/// Everything of an edit but the tools: the agent named `name`, or
+/// left with none, for an agent the caller may edit. The rules:
 ///
-/// The rules while the container runs:
-///
-/// 1. The result may differ from the record only by FUSE mounts
-///    appended to either list; anything else is `Active`, nothing
-///    changed. No addition is `Edited`, nothing done.
-/// 2. The additions are checked as a create's mounts are — the
-///    providers on record, the volumes listed, the grants, the
-///    capabilities — before anything is opened.
-/// 3. The transaction is let go with nothing written, and each
-///    addition in order — the files, then the directories — is served
-///    and asked of the agent's provider, which is waited for: see
-///    [`runtime_mount`](inner::runtime_mount).
-/// 4. What the provider mounted is what persists: the record's lists
-///    with every addition made, written in a transaction of their
-///    own. The first addition refused or failed ends the edit with
-///    the `mount` error, or the civilization's own, after what was made
-///    before it is persisted; every addition made is `Edited`.
-async fn others(civilization: &Arc<Civilization>, standing: &Standing, agent: &Agent, run: Option<&Arc<AgentRun>>, current: Editable, result: Editable) -> Result<Frame, store::Error> {
+/// 1. A name that is the agent's already is `Edited`, nothing done.
+/// 2. `Active`, and nothing changed, while the agent's container runs:
+///    `running`.
+/// 3. `InUse` for a name another agent has, and nothing changed.
+/// 4. The name changes hands under the name guard, from the write to
+///    the commit: rule 8 of [`Arrivals`](crate::containers::Arrivals).
+async fn rename(civilization: &Arc<Civilization>, agent: &Agent, running: bool, name: Option<String>) -> Result<Frame, store::Error> {
+    // Rule 1.
+    if name == agent.name {
+        return Ok(Frame::Edited);
+    }
+    // Rule 2.
+    if running {
+        return Ok(Frame::Active);
+    }
     let mut tx = civilization.store.begin().await?;
     // The row locked for the write: the record was read under the
     // start lock, which every edit and every start of the agent holds.
     if agents::by_id(&mut tx, agent.id, true).await?.is_none() {
         return Ok(Frame::NotFound);
     }
-    let Some(template) = agents_templates::by_id(&mut tx, &agent.template, false).await? else {
-        return Ok(Frame::Error(reply::failure(&"the agent's template is none the civilization has")));
-    };
-    let run = run.cloned();
-    let mounts_changed = result.provider != current.provider
-        || result.volume_mounts != current.volume_mounts
-        || result.fuse_file_mounts != current.fuse_file_mounts
-        || result.fuse_directory_mounts != current.fuse_directory_mounts;
-    let added = match &run {
-        None => None,
-        Some(_) => {
-            if result.name != current.name || result.provider != current.provider || result.volume_mounts != current.volume_mounts {
-                return Ok(Frame::Active);
-            }
-            match inner::additions(&current.fuse_file_mounts, &result.fuse_file_mounts, &current.fuse_directory_mounts, &result.fuse_directory_mounts) {
-                Some(added) => Some(added),
-                None => return Ok(Frame::Active),
-            }
-        }
-    };
-    // What the result names is the agent's own, beside the template's.
-    let pin = match inner::pin(template.template.provider.as_ref(), result.provider.as_ref(), &result.volume_mounts) {
-        Ok(pin) => pin,
-        Err(why) => return Ok(Frame::Error(reply::failure(&why))),
-    };
-    if mounts_changed {
-        match inner::providers(&mut tx, pin.as_ref(), &result.fuse_file_mounts, &result.fuse_directory_mounts).await? {
-            Checked::Ok(()) => {}
-            Checked::Error(error) => return Ok(Frame::Error(reply::failure(&error))),
-        }
-        match inner::mounts(&mut tx, Some(standing), civilization, pin.as_ref(), &result.fuse_file_mounts, &result.fuse_directory_mounts).await? {
-            Mounted::Ok => {}
-            Mounted::Forbidden => return Ok(Frame::Forbidden),
-            Mounted::Error(error) => return Ok(Frame::Error(reply::failure(&error))),
-            Mounted::Unsupported(what) => return Ok(Frame::Error(reply::unsupported(&what))),
-        }
+    // Rule 4: taken with the transaction in hand, and nothing is
+    // acquired under it.
+    let _renaming = civilization.live.arrivals.renaming().await;
+    // Rule 3.
+    if let agents::Updated::InUse = agents::rename(&mut tx, agent.id, name.as_deref()).await? {
+        return Ok(Frame::InUse);
     }
-    let Some((run, (files, directories))) = run.zip(added) else {
-        // Not running: the result is the agent, whole or not at all.
-        let columns = agents::Columns {
-            name: result.name,
-            provider: result.provider,
-            volume_mounts: result.volume_mounts,
-            fuse_file_mounts: result.fuse_file_mounts,
-            fuse_directory_mounts: result.fuse_directory_mounts,
-        };
-        // A name that changes hands is changed under the name guard,
-        // from here to the commit: rule 8 of
-        // [`Arrivals`](crate::containers::Arrivals). Taken with the
-        // transaction in hand, and nothing is acquired under it.
-        let _renaming = match columns.name != current.name {
-            true => Some(civilization.live.arrivals.renaming().await),
-            false => None,
-        };
-        if let agents::Updated::InUse = agents::update(&mut tx, agent.id, &columns).await? {
-            return Ok(Frame::InUse);
-        }
-        tx.commit().await?;
-        civilization.live.changed(Kind::Agents);
-        civilization.live.changed(Kind::Volumes);
-        return Ok(Frame::Edited);
-    };
-    if files.is_empty() && directories.is_empty() {
-        return Ok(Frame::Edited);
-    }
-    // Nothing is written yet; the provider is waited for with no
-    // transaction open.
-    drop(tx);
-    let mut made_files = current.fuse_file_mounts;
-    let mut made_directories = current.fuse_directory_mounts;
-    let mut made = 0usize;
-    let mut failure = None;
-    for (mount, directory) in files.iter().map(|mount| (mount, false)).chain(directories.iter().map(|mount| (mount, true))) {
-        match inner::runtime_mount(civilization, &run.mounts, Which::Agent(&run.handle), mount, directory).await {
-            Outcome::Mounted => {
-                made += 1;
-                if directory {
-                    made_directories.push(mount.clone());
-                } else {
-                    made_files.push(mount.clone());
-                }
-            }
-            Outcome::Refused(refusal) => {
-                failure = Some(Frame::Error(reply::mount(&refusal)));
-                break;
-            }
-            Outcome::Failed(what) => {
-                failure = Some(Frame::Error(reply::failure(&what)));
-                break;
-            }
-        }
-    }
-    if made > 0 {
-        let mut tx = civilization.store.begin().await?;
-        let columns = agents::Columns {
-            name: current.name,
-            provider: current.provider,
-            volume_mounts: current.volume_mounts,
-            fuse_file_mounts: made_files,
-            fuse_directory_mounts: made_directories,
-        };
-        if let agents::Updated::InUse = agents::update(&mut tx, agent.id, &columns).await? {
-            return Ok(Frame::InUse);
-        }
-        tx.commit().await?;
-        civilization.live.changed(Kind::Agents);
-        civilization.live.changed(Kind::Volumes);
-    }
-    Ok(failure.unwrap_or(Frame::Edited))
+    tx.commit().await?;
+    civilization.live.changed(Kind::Agents);
+    Ok(Frame::Edited)
 }

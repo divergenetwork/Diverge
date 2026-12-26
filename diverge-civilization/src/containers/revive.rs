@@ -5,7 +5,7 @@ use std::sync::Arc;
 use diverge_sdk::civilization::lifecycle::{Cause, Reason};
 use tokio::sync::watch;
 
-use super::deploy::{self, Mounted};
+use super::deploy;
 use super::eager::RETRY;
 use super::lifecycle::End;
 use super::{ToolKey, ToolRun};
@@ -20,8 +20,7 @@ use crate::store::tools;
 /// tool for as long as it is held. The rules:
 ///
 /// 1. **Only an end nobody asked for.** A run stopped as asked — gone
-///    idle, its record deleted, its agent's container gone from under
-///    its mounts — stays down, and so does every run at the civilization's
+///    idle, its record deleted — stays down, and so does every run at the civilization's
 ///    own stop.
 /// 2. **Only while it is held from outside its run**: while an agent
 ///    the tool is served to holds its tools — in setup, with a message
@@ -36,12 +35,9 @@ use crate::store::tools;
 ///    takes ([`RETRY`]), for as long as rule 2 holds.
 /// 4. **Not a kept tool's.** An eager tool that is kept has its
 ///    supervisor, which starts it again by itself.
-/// 5. **A tool that mounts its agent's files is started against its
-///    agent's container**, and only while that container is up: with
-///    it gone the tool is its agent's start's to deploy.
-/// 6. **Up by any hand ends it.** A run found live — another use
+/// 5. **Up by any hand ends it.** A run found live — another use
 ///    started the tool meanwhile — is the retry over.
-/// 7. **The agents hear.** Every running agent the tool is served to
+/// 6. **The agents hear.** Every running agent the tool is served to
 ///    is told a served tool started, which is what brings back its
 ///    relay of the tool's notifications.
 pub async fn after(civilization: Arc<Civilization>, run: &ToolRun) {
@@ -53,7 +49,7 @@ pub async fn after(civilization: Arc<Civilization>, run: &ToolRun) {
     revive(&civilization, run.id).await;
 }
 
-/// Rules 2 to 7 of [`after`].
+/// Rules 2 to 6 of [`after`].
 async fn revive(civilization: &Arc<Civilization>, key: ToolKey) {
     let holds = civilization.live.holds(key).await;
     let mut held = holds.agents.subscribe();
@@ -62,14 +58,14 @@ async fn revive(civilization: &Arc<Civilization>, key: ToolKey) {
         if *held.borrow_and_update() == 0 {
             break;
         }
-        // Rules 4 and 6.
+        // Rules 4 and 5.
         if civilization.live.tool_run(key).await.is_some() || civilization.live.eager_state(key).await.is_some() {
             break;
         }
         // Rule 3.
         match start(civilization, key).await {
             Started::Up => {
-                // Rule 7.
+                // Rule 6.
                 for agent in civilization.live.agent_runs().await {
                     let served = agent.served.lock().await;
                     if served.entry(key).is_some() {
@@ -105,15 +101,14 @@ async fn unheld(held: &mut watch::Receiver<usize>) {
 enum Started {
     /// The tool's run is up.
     Up,
-    /// The tool is not this retry's to start: its row is gone, or it
-    /// mounts the files of an agent whose container is down.
+    /// The tool is not this retry's to start: its row is gone.
     Gone,
     /// The store could not be read, or the container would not start:
     /// tried again after [`RETRY`].
     Failed,
 }
 
-/// One start of a held tool's container: rules 3 and 5 of [`after`].
+/// One start of a held tool's container: rule 3 of [`after`].
 async fn start(civilization: &Arc<Civilization>, key: ToolKey) -> Started {
     let tool = match civilization.store.acquire().await {
         Ok(mut conn) => tools::by_id(&mut conn, key, false).await,
@@ -124,19 +119,7 @@ async fn start(civilization: &Arc<Civilization>, key: ToolKey) -> Started {
         Ok(None) => return Started::Gone,
         Err(_) => return Started::Failed,
     };
-    // Rule 5.
-    let mounted = if tool.declared.agent_mounts() {
-        let Some(owner) = tool.owner_agent else {
-            return Started::Gone;
-        };
-        match civilization.live.agent_run(owner).await {
-            Some(agent) => Some(Mounted::of(&agent)),
-            None => return Started::Gone,
-        }
-    } else {
-        None
-    };
-    match deploy::tool(civilization, &tool, mounted, Cause::Restart).await {
+    match deploy::tool(civilization, &tool, Cause::Restart).await {
         Ok(_) => Started::Up,
         Err(_) => Started::Failed,
     }

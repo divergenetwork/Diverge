@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 /// told here. Snake case on the wire.
 ///
 /// An agent's run is deployed by a [`Message`](Self::Message), a
-/// [`Connect`](Self::Connect), a [`DependencyTool`](Self::DependencyTool),
+/// [`Connect`](Self::Connect),
 /// a [`Create`](Self::Create) or a [`Restart`](Self::Restart) of an
 /// eager agent's, or one of the six requests into its container: a
 /// download, an upload, a transfer, a file tree, a command, a
@@ -58,11 +58,6 @@ pub enum Cause {
     /// An eager agent was made, and its container started with it. An
     /// agent's alone.
     Create,
-    /// A tool of the agent's that mounts the agent's files
-    /// was deployed while the agent's container was down. An agent's
-    /// alone. On the wire `dependency_tool`, the word it had when only
-    /// a tool the agent's program declared could mount them.
-    DependencyTool,
     /// A download of one of the container's files.
     Download,
     /// An upload of a file into the container.

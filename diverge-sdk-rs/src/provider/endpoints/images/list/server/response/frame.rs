@@ -106,7 +106,7 @@ const ERROR: u8 = 5;
 const ALREADY_OPEN: u8 = 6;
 
 /// Two formats, and the tag chooses between them: an image is
-/// postcard, as a volume is in its listing, and the error is JSON,
+/// postcard, and the error is JSON,
 /// since a [`serde_json::Value`] cannot come back out of a format
 /// with no self-description.
 impl Encode for Frame {

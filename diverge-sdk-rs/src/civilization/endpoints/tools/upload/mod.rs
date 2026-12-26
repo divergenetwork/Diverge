@@ -10,9 +10,7 @@
 //! replacing what was at its path and touching nothing else; a content
 //! channel that ends in an error abandons that file, and the answer is
 //! the error. A tool whose container is not running is
-//! deployed for the operation, and held up while it is written; a
-//! tool that mounts its agent's files brings its agent's container up
-//! with it, and such a tool its agent then has no longer is `NotFound`.
+//! deployed for the operation, and held up while it is written.
 //! Nothing else about the tool changes.
 //!
 //! The content travels on channels the civilization opens, since only a

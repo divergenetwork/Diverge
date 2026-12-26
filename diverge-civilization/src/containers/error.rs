@@ -4,12 +4,11 @@ use std::fmt;
 
 
 use super::NoProvider;
-use super::fuse::MountsError;
 use crate::logs;
 use crate::store;
 
 /// What a start fails with, in the order a start goes: the records,
-/// the template, the provider, the mounts, the run itself, the log.
+/// the template, the provider, the run itself, the log.
 pub enum StartError {
     /// The records could not be read or written.
     Store(store::Error),
@@ -20,17 +19,11 @@ pub enum StartError {
     Gone,
     /// No provider to run on.
     Provider(NoProvider),
-    /// A mount could not be served: a volume the provider refused, or
-    /// a provider not connected.
-    Mounts(String),
     /// The image's document, which says what a container of it needs,
     /// could not be gone by: there is none to read, or what it needs
     /// and what its template adds is more than a limit can say. Why,
     /// in a sentence.
     Document(String),
-    /// A provider's capabilities exclude what the run or a mount
-    /// needs, and it was not asked: what it lacks, in a sentence.
-    Unsupported(String),
     /// An exposure of the tool's is not open, and a tool is started
     /// only with every one of its open: which, and why, in a sentence.
     Exposure(String),
@@ -60,9 +53,7 @@ impl fmt::Display for StartError {
             StartError::NoTemplate(id) => write!(f, "the template {id} is not on record"),
             StartError::Gone => f.write_str("the tool is not on record any more"),
             StartError::Provider(error) => write!(f, "{error}"),
-            StartError::Mounts(error) => write!(f, "a mount could not be served: {error}"),
             StartError::Document(what) => write!(f, "{what}"),
-            StartError::Unsupported(what) => write!(f, "a provider's capabilities exclude it: {what}"),
             StartError::Exposure(why) => write!(f, "the tool is not exposed: {why}"),
             StartError::Run(error) => write!(f, "the provider did not run the container: {error}"),
             StartError::Tool { name, reason } => write!(f, "the tool `{name}` the agent is served could not be deployed: {reason}"),
@@ -84,7 +75,6 @@ impl StartError {
     /// carries, in place of a failure.
     pub fn unsupported(&self) -> Option<&str> {
         match self {
-            StartError::Unsupported(what) => Some(what),
             StartError::Provider(error) => error.unsupported(),
             _ => None,
         }
@@ -97,14 +87,6 @@ impl StartError {
         match self {
             StartError::Provider(error) => error.no_source(),
             _ => None,
-        }
-    }
-
-    /// A run's mounts that could not be built, as the start's error.
-    pub fn mounts(error: MountsError) -> StartError {
-        match error {
-            MountsError::Unsupported(what) => StartError::Unsupported(what),
-            MountsError::Failed(what) => StartError::Mounts(what),
         }
     }
 }

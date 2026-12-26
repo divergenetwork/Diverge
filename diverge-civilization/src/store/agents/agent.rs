@@ -4,7 +4,6 @@ use std::collections::BTreeMap;
 
 use chrono::{DateTime, Utc};
 use diverge_sdk::civilization::creator::{self, Creator};
-use diverge_sdk::civilization::endpoints::agents::create::client::request::{FuseMount, VolumeMount};
 use diverge_sdk::civilization::endpoints::agents::edit::client::request::Listing;
 use diverge_sdk::civilization::endpoints::agents::list::server::response;
 use diverge_sdk::civilization::agent_log::{self as logs, Identity};
@@ -24,18 +23,6 @@ pub struct Agent {
     pub index: u64,
     /// The name, if the agent has one.
     pub name: Option<String>,
-    /// Its own provider, where its template names none and it names
-    /// one. What is in effect is
-    /// [`Effective`](crate::containers::effective::Effective).
-    pub provider: Option<Identity>,
-    /// Its own volume mounts, on the provider in effect, beside its
-    /// template's.
-    pub volume_mounts: Vec<VolumeMount>,
-    /// Its own files of providers' volumes, served across the civilization,
-    /// beside its template's.
-    pub fuse_file_mounts: Vec<FuseMount>,
-    /// Its own directories of providers' volumes, likewise.
-    pub fuse_directory_mounts: Vec<FuseMount>,
     /// What its container declared it may ask of the civilization, at its
     /// registration when it last started; empty for one that declared
     /// none, or has never started.

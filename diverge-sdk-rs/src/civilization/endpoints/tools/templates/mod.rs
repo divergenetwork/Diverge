@@ -2,9 +2,7 @@
 //!
 //! A template is a
 //! [`Template`]: everything about a tool that its image does not say of
-//! itself — the image, what is added to its limits, the arguments, the
-//! provider it runs on with the volumes it mounts, the files and
-//! directories served into it, an agent's among them, and what it
+//! itself — the image, what is added to its limits, the arguments, and what it
 //! exposes. What the image says — its
 //! [`Mode`](crate::shared::containers::info::Mode), lazy or eager, and
 //! its [`Scope`](crate::shared::containers::info::Scope), one tool per

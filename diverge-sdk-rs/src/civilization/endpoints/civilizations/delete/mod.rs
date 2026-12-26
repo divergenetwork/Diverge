@@ -1,6 +1,4 @@
-//! Deleting a remote civilization's record. Refused while something names it
-//! as the civilization it is on — a FUSE mount of a volume there, an
-//! agent's or a template's: those are taken first. Every connection open to it is
+//! Deleting a remote civilization's record. Every connection open to it is
 //! closed.
 //!
 //! Split by who SENDS, as everywhere else. A client asks — so the

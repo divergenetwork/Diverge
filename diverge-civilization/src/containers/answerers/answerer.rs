@@ -8,7 +8,6 @@ use diverge_sdk::civilization::agent_log::Identity;
 use diverge_sdk::provider::client::Answerers;
 use tokio::sync::{Mutex, watch};
 
-use crate::containers::fuse::Mounts;
 use crate::containers::images::Pulls;
 use crate::containers::mcp::Served;
 use diverge_sdk::shared::mcp::attestation;
@@ -34,7 +33,7 @@ pub enum Registration {
     Failed,
 }
 
-/// One run's answerer: the seven traits on one value.
+/// One run's answerer: the five traits on one value.
 pub struct Answerer {
     /// The civilization.
     pub civilization: Arc<Civilization>,
@@ -58,11 +57,8 @@ pub struct Answerer {
     /// what the start records on the container's row once the run is
     /// up.
     pub permissions: Mutex<Vec<Grant>>,
-    /// The provider the run is on: where the container's own paths
-    /// are served from, for its dependencies.
+    /// The provider the run is on.
     pub provider: Identity,
-    /// The mounts the run serves.
-    pub mounts: Arc<Mounts>,
     /// The tools the run is served.
     pub served: Arc<Mutex<Served>>,
     /// The `images::read` scopes the run's pull opened: released by the
@@ -73,11 +69,6 @@ pub struct Answerer {
     /// The MCP exchanges in flight for the run: an agent's own, which
     /// its run takes when it is made. A tool's answerer counts none.
     pub inflight: Arc<Inflight>,
-    /// The uses in progress on the run: an agent's own, which its run
-    /// takes when it is made, and which a tool that mounts
-    /// the agent's files is counted in for as long as it is up. A
-    /// tool's answerer counts none.
-    pub files: Arc<Inflight>,
     /// The scopes the container's program has open on its `/civilization`
     /// connections: counted in for each scope's life, and what the
     /// run, which takes this when it is made, is held up by — rule 7
@@ -102,11 +93,11 @@ pub struct Answerer {
     pub registration: watch::Sender<Registration>,
 }
 
-/// The answerers of a run: all six the one [`Answerer`].
-pub type Set = Answerers<Answerer, Answerer, Answerer, Answerer, Answerer, Answerer>;
+/// The answerers of a run: all five the one [`Answerer`].
+pub type Set = Answerers<Answerer, Answerer, Answerer, Answerer, Answerer>;
 
 impl Answerer {
-    /// The six, as the executors take them.
+    /// The five, as the executors take them.
     pub fn set(self: &Arc<Self>) -> Set {
         Answerers {
             oci: Arc::clone(self),
@@ -114,7 +105,6 @@ impl Answerer {
             postgres: Arc::clone(self),
             civilization: Arc::clone(self),
             mcp: Arc::clone(self),
-            fuse: Arc::clone(self),
         }
     }
 

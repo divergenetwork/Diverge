@@ -28,8 +28,7 @@ use crate::civilization::Civilization;
 ///    - a use is in progress on it — a filetree watch, a download, an
 ///      upload, a transfer, a command, a terminal,
 ///      an `agents connect` scope open on it, with or without an
-///      exchange in flight
-///      — or a tool of its own that mounts its files is up;
+///      exchange in flight;
 ///    - its own program has a scope open on its civilization connection,
 ///      whatever the scope asks, an endless stream included: an agent
 ///      that wants to go idle ends its scopes. A scope makes the

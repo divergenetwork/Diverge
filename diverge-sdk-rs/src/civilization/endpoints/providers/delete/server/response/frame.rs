@@ -25,15 +25,14 @@ use crate::wire::encode::{Encode, Writer};
 #[derive(schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Frame {
-    /// The record is gone, and its volumes' tags. Tag `0`.
+    /// The record is gone. Tag `0`.
     Deleted,
     /// No record has the identity; nothing changed. Tag `1`.
     NotFound,
     /// The provider is enabled: disable it first; nothing changed. Tag `2`.
     Enabled,
-    /// An agent, a tool or a template is pinned to the provider or
-    /// mounts one of
-    /// its volumes; nothing changed. Tag `3`.
+    /// A tool template's `expose` names the provider; nothing changed.
+    /// Tag `3`.
     InUse,
     /// The account the request is served for holds no grant allowing
     /// it; nothing changed. Tag `4`.

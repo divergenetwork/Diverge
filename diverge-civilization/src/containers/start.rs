@@ -1,8 +1,6 @@
 //! Starting a run: the container made from the record.
 
 use std::collections::HashMap;
-use std::future::Future;
-use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -15,11 +13,9 @@ use tokio::sync::{Mutex, watch};
 use super::answerers::{Answerer, Registration};
 use super::images::{self, Pulls};
 use super::capable::Needs;
-use super::effective::Effective;
-use super::fuse::Mounts;
-use super::lifecycle::{self, End};
+use super::lifecycle;
 use super::mcp::{How, Kind as ServedKind, Served};
-use super::{AgentRun, Gate, Holding, Inflight, activity, deploy, Key, StartError, build, idle, lost, provider, pump, sender_of_agent, eager, stop};
+use super::{AgentRun, Gate, Holding, Inflight, activity, deploy, Key, StartError, build, idle, provider, pump, sender_of_agent, eager, stop};
 use crate::civilization::{Civilization, Kind};
 use crate::judge::Container;
 use crate::store::agents::Agent;
@@ -28,14 +24,13 @@ use crate::store::{agents, agents_templates};
 
 /// The agent's run, started now if it was not up, `cause` being what
 /// started it: the providers it
-/// may run on found, the mounts served, the attached tools served,
+/// may run on found, the attached tools served,
 /// the run opened on the first provider that runs it — its
-/// dependencies deployed meanwhile, those that mount its files stopped
-/// again when that provider does not — its dependencies settled to none
+/// dependencies deployed meanwhile — its dependencies settled to none
 /// when its program declared none, its id taken, every tool it is
 /// served deployed — see [`start_agent`]'s setup rules — the log told
 /// it began, the pump and the idle clock running. A start that fails
-/// keeps an `Error` item in the log, and the mounts opened are let go;
+/// keeps an `Error` item in the log;
 /// one that fails after
 /// its run was made is undone as [`undo_agent`](stop::undo_agent)
 /// states. The start runs in a task of its own, waited for: a caller
@@ -69,16 +64,6 @@ pub async fn agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cause
         }
     });
     started.await.unwrap_or_else(|error| Err(StartError::Unfinished(error.to_string())))
-}
-
-/// [`agent`], as a future whose type is named: what a dependency
-/// tool's deploy starts its agent by. An agent's start deploys the
-/// tools its program declares, and the deploy of a tool that mounts
-/// its agent's files starts its agent, so the two futures would each
-/// hold the other; naming this one's type here is what lets the
-/// compiler close the two.
-pub fn agent_for(civilization: Arc<Civilization>, record: Agent, cause: Cause) -> Pin<Box<dyn Future<Output = Result<Arc<AgentRun>, StartError>> + Send>> {
-    Box::pin(async move { agent(&civilization, &record, cause).await })
 }
 
 /// The start lock of one agent or tool, held for the length of its
@@ -175,29 +160,19 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
         }
         (template, listed)
     };
-    // The template's provider and mounts, and the agent's own after
-    // them.
-    let effective = Effective::of_agent(&template.template, agent);
-    let volumes = effective.volume_mounts.as_slice();
     // What the container needs is the image's own to say: its
     // document, and what the template adds to it.
     let document = images::document(civilization, &build::image(&template.template.image)).await?.map_err(StartError::Document)?;
     let limits = images::limits(&document, template.template.extra_memory, template.template.extra_disk).map_err(StartError::Document)?;
     let needs = Needs {
-        volume_modes: volumes.iter().map(|mount| mount.volume_mode).collect(),
         image: Some(build::image(&template.template.image)),
         memory: limits.0,
-        disk: super::capable::overlay(limits.1, volumes),
+        disk: limits.1,
     };
-    let candidates = provider::candidates(civilization, effective.provider.as_ref(), &needs)
+    let candidates = provider::candidates(civilization, &needs)
         .await
         .map_err(StartError::Provider)?;
-    let mounts = Arc::new(
-        Mounts::build(civilization, &effective.fuse_file_mounts, &effective.fuse_directory_mounts)
-            .await
-            .map_err(StartError::mounts)?,
-    );
-    let container = build::container(&agent.template, agent.index, &template.template, limits, volumes, &mounts).await;
+    let container = build::container(&agent.template, agent.index, &template.template, limits);
     let image = container.image.clone();
     let served = Arc::new(Mutex::new(Served::new()));
     {
@@ -234,12 +209,10 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
             container: Container::Agent(agent.id),
             permissions: Mutex::new(Vec::new()),
             provider: identity.clone(),
-            mounts: Arc::clone(&mounts),
             served: Arc::clone(&served),
             pulls: Arc::new(Pulls::new()),
             touched: touched.clone(),
             inflight: Arc::clone(&inflight),
-            files: Arc::clone(&files),
             scopes: Arc::clone(&scopes),
             holding: Arc::clone(&holding),
             kept: Mutex::new(None),
@@ -256,16 +229,8 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
             Err(error) => {
                 // What this attempt's registration declared goes with
                 // it — the next attempt registers anew — and what the
-                // agent's record lists stays. The agent's own tools,
-                // which may mount this attempt's container, are
-                // stopped either way.
-                let own = {
-                    let mut set = served.lock().await;
-                    let own = set.own();
-                    set.undeclare_except(&[]);
-                    own
-                };
-                stop::stop_mounted(civilization, &own, End::Expected).await;
+                // agent's record lists stays.
+                served.lock().await.undeclare_except(&[]);
                 // Setup rule 5.
                 holding.forget(civilization).await;
                 last = format!("{error:?}");
@@ -295,8 +260,6 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
             files,
             scopes,
             touched,
-            mounts,
-            volumes: effective.volumes(),
             served,
             holding: Arc::clone(&holding),
             arrival: Mutex::new(None),
@@ -313,13 +276,13 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
             ended: watch::channel(false).0,
         });
         // Setup rules 2 and 3.
-        if let Err((name, reason)) = deploy::served(civilization, &run.served, &deploy::Mounted::of(&run), deploy::Causes::SETUP).await {
+        if let Err((name, reason)) = deploy::served(civilization, &run.served, deploy::Causes::SETUP).await {
             stop::undo_agent(civilization, run, false).await;
             return Err(StartError::Tool { name, reason });
         }
         lifecycle::deployed(civilization.store.clone(), run.id, Arc::clone(&run.log), run.epoch, identity.clone(), cause).await;
         // From here a failure is the run's undoing: its container, its
-        // dependencies, its mounts and its `deployed`. What its program
+        // dependencies and its `deployed`. What its program
         // declared it may ask of the civilization is kept on its row.
         let permissions = answerer.permissions.lock().await.clone();
         let recorded: Result<(), crate::store::Error> = async {
@@ -352,9 +315,7 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
                 let pumping = tokio::spawn(pump::pump(Arc::clone(civilization), Arc::clone(&run), stream));
                 let clock = tokio::spawn(idle::idle(Arc::clone(civilization), Arc::clone(&run)));
                 let watching = tokio::spawn(activity::activity(Arc::clone(civilization), Arc::clone(&run)));
-                // A mount's serve lost is the run's end: see `lost_agent`.
-                let losing = tokio::spawn(lost::lost_agent(Arc::clone(&run)));
-                tasks.extend([pumping.abort_handle(), clock.abort_handle(), watching.abort_handle(), losing.abort_handle()]);
+                tasks.extend([pumping.abort_handle(), clock.abort_handle(), watching.abort_handle()]);
             }
         }
         // Setup rule 4.
@@ -364,7 +325,6 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
         }
         return Ok(run);
     }
-    mounts.stop().await;
     Err(StartError::Run(last))
 }
 

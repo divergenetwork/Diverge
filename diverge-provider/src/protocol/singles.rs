@@ -1,4 +1,4 @@
-//! The two scopes a connection holds at most one of each.
+//! The scope a connection holds at most one of.
 
 use std::borrow::Borrow;
 use std::ops::Deref;
@@ -8,7 +8,7 @@ use tokio::sync::{Mutex, OwnedMutexGuard};
 
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
-/// One connection's two slots — one per scope held once, see
+/// One connection's slot — for the scope held once, see
 /// [the endpoints](diverge_sdk::provider::endpoints#one-open-at-a-time)
 /// — made in [`handle`](super::handle::handle) and never shared with
 /// another connection. The rules:
@@ -33,13 +33,11 @@ use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 ///    the finish the scope's own drop sends follows it as well.
 #[derive(Debug, Default)]
 pub struct Singles {
-    /// [`volumes::list`](diverge_sdk::provider::endpoints::volumes::list).
-    pub volumes_list: Slot,
     /// [`images::list`](diverge_sdk::provider::endpoints::images::list).
     pub images_list: Slot,
 }
 
-/// One of the two, on one connection: free, or claimed by exactly one
+/// The slot, on one connection: free, or claimed by exactly one
 /// [`Single`].
 #[derive(Debug, Default)]
 pub struct Slot(Arc<Mutex<()>>);

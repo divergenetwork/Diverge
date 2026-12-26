@@ -8,8 +8,7 @@ use crate::host::tools::{capture, podman};
 /// The store under `old` found fit to move: rule 4 of
 /// [`relocate`](super).
 ///
-/// - **Nothing is mounted at or under it.** A container's overlay, a
-///   volume's scratch, or the path being a mount point of its own:
+/// - **Nothing is mounted at or under it.** A container's overlay, or the path being a mount point of its own:
 ///   each is a rename the kernel refuses or a mount left pointing
 ///   nowhere. Read from `/proc/self/mountinfo`, whose fifth field is
 ///   the mount point. [`Error::Mounted`], naming them.

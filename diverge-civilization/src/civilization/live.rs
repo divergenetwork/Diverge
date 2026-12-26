@@ -13,7 +13,6 @@ use tokio::sync::{Mutex, watch};
 
 use chrono::{DateTime, Utc};
 
-use diverge_sdk::civilization::reference;
 
 use super::{Capacity, Changes, Kind};
 use crate::containers::eager::State;
@@ -29,7 +28,6 @@ use crate::store::agents::Agent;
 use crate::store::{self, AccountId, AgentId, Store};
 use crate::civilizations::Remote;
 use crate::providers::Provider;
-use crate::volumes::Mirror;
 
 /// The live state of the civilization: which accounts have a client
 /// connected as them, and how many; which providers the civilization works
@@ -114,17 +112,8 @@ pub struct Live {
     connections: Mutex<HashMap<u64, (Holder, Compartment, DateTime<Utc>)>>,
     /// The next connection number.
     next_connection: Mutex<u64>,
-    /// The volumes a download, an upload or a transfer of the civilization's
-    /// is on now, each held by one operation at a time.
-    operations: Arc<Mutex<HashSet<reference::Volume>>>,
-    /// The volumes a `volumes fuse_serve` of the civilization's serves now,
-    /// each with how many serves of it are open: a volume may be
-    /// served to several callers at once, where its provider allows.
-    fuse_serving: Mutex<HashMap<reference::Volume, usize>>,
     /// The word that a kind changed, for the lists kept open.
     changes: Changes,
-    /// Each connected provider's volumes, as its listing streams them.
-    volumes: Mutex<HashMap<Identity, Arc<Mirror>>>,
     /// The civilization's Store on each connected provider that keeps one,
     /// as its listing streams it.
     images: Mutex<HashMap<Identity, Arc<crate::images::Mirror>>>,
@@ -322,7 +311,7 @@ impl Live {
     }
 
     /// The provider `identity` has no connection the civilization uses any
-    /// more: its capacity cell and its two mirrors let go, each mirror
+    /// more: its capacity cell and the mirror of its Store let go, the mirror
     /// failed, and the words said.
     pub async fn provider_down(&self, identity: &Identity) {
         self.capacities.rcu(|map| {
@@ -335,31 +324,12 @@ impl Live {
         // itself: whoever waits for it to be whole is answered, and
         // nobody waits on a listing nothing feeds.
         let gone = || "the provider is not connected now".to_string();
-        if let Some(mirror) = self.volumes.lock().await.remove(identity) {
-            if !matches!(mirror.whole(), crate::images::Whole::Failed(_)) {
-                mirror.failed(gone());
-            }
-            self.changes.changed(Kind::Volumes);
-        }
         if let Some(mirror) = self.images.lock().await.remove(identity) {
             if !matches!(mirror.whole(), crate::images::Whole::Failed(_)) {
                 mirror.failed(gone());
             }
             self.changes.changed(Kind::Images);
         }
-    }
-
-    /// A fresh mirror for the provider's volumes, kept for its
-    /// connection's life: what its listing's watch fills.
-    pub async fn mirror_provider(&self, identity: Identity) -> Arc<Mirror> {
-        let mirror = Arc::new(Mirror::new());
-        self.volumes.lock().await.insert(identity, Arc::clone(&mirror));
-        mirror
-    }
-
-    /// The provider's mirror, if it is connected.
-    pub async fn mirror(&self, identity: &Identity) -> Option<Arc<Mirror>> {
-        self.volumes.lock().await.get(identity).cloned()
     }
 
     /// A fresh mirror for the civilization's Store on the provider, kept for
@@ -898,65 +868,6 @@ impl Live {
         u64::try_from(open).unwrap_or(u64::MAX)
     }
 
-    /// Whether a running container has the volume: one whose record
-    /// names it in its mounts.
-    pub async fn volume_in_run(&self, volume: &reference::Volume) -> bool {
-        if self.agents.lock().await.values().any(|run| run.volumes.contains(volume)) {
-            return true;
-        }
-        self.tools.lock().await.values().any(|run| run.volumes.contains(volume))
-    }
-
-    /// Whether an operation of the civilization's is on the volume now.
-    pub async fn volume_operating(&self, volume: &reference::Volume) -> bool {
-        self.operations.lock().await.contains(volume)
-    }
-
-    /// Whether a `volumes fuse_serve` of the civilization's serves the volume
-    /// now, to anyone.
-    pub async fn volume_fuse_served(&self, volume: &reference::Volume) -> bool {
-        self.fuse_serving.lock().await.contains_key(volume)
-    }
-
-    /// One more serve of the volume is open: entered at the serve's
-    /// `Serving`, and left, by [`fuse_serve_leave`](Self::fuse_serve_leave),
-    /// at its scope's end — every enter matched by exactly one leave.
-    pub async fn fuse_serve_enter(&self, volume: &reference::Volume) {
-        *self.fuse_serving.lock().await.entry(volume.clone()).or_insert(0) += 1;
-    }
-
-    /// One serve of the volume is over: the volume is served no more
-    /// once the last has left.
-    pub async fn fuse_serve_leave(&self, volume: &reference::Volume) {
-        let mut serving = self.fuse_serving.lock().await;
-        if let Some(count) = serving.get_mut(volume) {
-            *count -= 1;
-            if *count == 0 {
-                serving.remove(volume);
-            }
-        }
-    }
-
-    /// Whether the volume is held: a running container has it, an
-    /// operation is on it, or a FUSE serve of the civilization's serves it.
-    pub async fn volume_held(&self, volume: &reference::Volume) -> bool {
-        self.volume_operating(volume).await || self.volume_in_run(volume).await || self.volume_fuse_served(volume).await
-    }
-
-    /// Take the volume for one operation: `None` when it is held, and
-    /// nothing taken. What is taken is the [`VolumeHold`], given back
-    /// when it is dropped, on every path — a return, an error, a
-    /// panic, the operation's task aborted.
-    pub async fn take_volume(&self, volume: &reference::Volume) -> Option<VolumeHold> {
-        if self.volume_in_run(volume).await || self.volume_fuse_served(volume).await {
-            return None;
-        }
-        if !self.operations.lock().await.insert(volume.clone()) {
-            return None;
-        }
-        Some(VolumeHold { operations: Arc::clone(&self.operations), volume: Some(volume.clone()) })
-    }
-
     /// The remote civilization of the record `id`, if the civilization keeps
     /// connections to it: its record has an address.
     pub async fn remote(&self, id: CivilizationId) -> Option<Arc<Remote>> {
@@ -992,46 +903,6 @@ impl Live {
     /// by ID, a record with none left out: one snapshot, for a list.
     pub async fn connections_to_civilizations(&self) -> HashMap<CivilizationId, u64> {
         self.remotes.lock().await.iter().map(|(id, remote)| (*id, remote.pool.size() as u64)).filter(|(_, connections)| *connections > 0).collect()
-    }
-}
-
-/// One operation's hold on a volume, from
-/// [`take_volume`](Live::take_volume): the volume given back when it is
-/// dropped. A drop cannot wait on the lock, so the giving back is a task
-/// of its own.
-#[derive(Debug)]
-pub struct VolumeHold {
-    /// The volumes held by operations: the live set's.
-    operations: Arc<Mutex<HashSet<reference::Volume>>>,
-    /// The volume held, until the drop gives it back.
-    volume: Option<reference::Volume>,
-}
-
-impl VolumeHold {
-    /// The operation is over: the volume given back now, waited for, so
-    /// the next operation on it finds it free. A hold dropped instead
-    /// gives it back a moment later.
-    pub async fn release(mut self) {
-        // The lock first: a release cancelled while it waits leaves the
-        // volume to the drop.
-        let mut operations = self.operations.lock().await;
-        if let Some(volume) = self.volume.take() {
-            operations.remove(&volume);
-        }
-    }
-}
-
-impl Drop for VolumeHold {
-    fn drop(&mut self) {
-        let Some(volume) = self.volume.take() else {
-            return;
-        };
-        if let Ok(runtime) = tokio::runtime::Handle::try_current() {
-            let operations = Arc::clone(&self.operations);
-            runtime.spawn(async move {
-                operations.lock().await.remove(&volume);
-            });
-        }
     }
 }
 

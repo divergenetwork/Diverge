@@ -76,7 +76,7 @@ impl JsonSchema for Item {
     }
 
     fn json_schema(generator: &mut SchemaGenerator) -> Schema {
-        download::answer_schema(generator, false)
+        download::answer_schema(generator)
     }
 }
 

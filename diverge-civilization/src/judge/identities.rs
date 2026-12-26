@@ -1,6 +1,6 @@
 //! Judging requests over the civilization's identities.
 //!
-//! The shape of [`volumes`](super::volumes): a making action — a login
+//! A making action — a login
 //! of an identity the civilization does not have yet — is held or it is not,
 //! judged by nothing else; an action over one it has is allowed by a
 //! grant that holds it and whose `within` reaches the identity — `any`,

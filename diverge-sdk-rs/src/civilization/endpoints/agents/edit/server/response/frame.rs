@@ -27,7 +27,7 @@ use crate::shared::error::Error;
 /// [`InUse`](Self::InUse) are
 /// ANSWERS: the civilization looked, and no agent of the caller's is the one
 /// named, or one is and its container is running while the result
-/// differs in anything but FUSE mounts added, or the name requested
+/// differs in anything but its tools, or the name requested
 /// is another agent's, and in each case
 /// nothing changed
 /// and nothing is retried. An [`Error`](Self::Error) is the absence of
@@ -77,7 +77,7 @@ pub enum Frame {
     /// `1`.
     NotFound,
     /// The agent's container is running and the result differs in
-    /// anything but FUSE mounts added to it; nothing changed. Tag `2`.
+    /// anything but its tools; nothing changed. Tag `2`.
     Active,
     /// The name requested is another agent's; nothing changed. Tag `3`.
     InUse,

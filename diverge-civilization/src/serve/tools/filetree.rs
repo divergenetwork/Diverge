@@ -27,7 +27,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 /// gone since; `Forbidden` for a tool the grants do not reach;
 /// else the tool's container deployed if it was down (see
 /// [`files::open_tool`]), which failing is the `Error`, and a
-/// snapshot of the whole tree, the civilization's mounts spliced in,
+/// snapshot of the whole tree,
 /// then every change until the client cancels, the run ends, or the
 /// stream fails. The watch holds the tool's run up for its whole
 /// length, so the tool's idle clock counts from its end.

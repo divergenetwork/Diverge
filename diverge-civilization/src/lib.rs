@@ -2,7 +2,7 @@
 //!
 //! A civilization is what a client of the civilization protocol —
 //! [`diverge_sdk::civilization`] — asks for agents, tools, providers,
-//! accounts, roles, volumes and the database. The SDK
+//! accounts, roles and the database. The SDK
 //! defines every request and every answer, and the frame-level
 //! server, [`diverge_sdk::wire::server`], that reads scopes off a
 //! socket; what it does not hold is the civilization itself — the judgment
@@ -18,22 +18,18 @@
 //! the twelve over agents — their messages, and the files of their
 //! containers — the fourteen over tools, attachments
 //! and their containers' files, the one that reads
-//! an agent's or a tool's log, the twelve over
-//! volumes, and the two over the database —
+//! an agent's or a tool's log, and the two over the database —
 //! are served as the wire states them, and every connection is
-//! judged. A volume is its provider's, found by asking, judged by what
-//! the provider says and which records mount it, and held for the
-//! length of any file operation on it, [`volumes`]; a file or a
-//! directory moves between containers and volumes on
-//! the civilization's own connections, [`transfers`], and a watch of a
-//! container's tree has the civilization's mounts spliced in. An agent's container runs on
+//! judged. A file or a
+//! directory moves between containers on
+//! the civilization's own connections, [`transfers`]. An agent's container runs on
 //! a provider from its first message and stops after `idle_seconds`
 //! unused — active being a loop running or a call in flight, and
 //! nothing else; a tool's runs while a container of the civilization's uses
 //! it, and not a moment longer; an agent's declared dependencies are deployed the moment
 //! its container asks, tools of its own for its container's life;
 //! the provider's asks on a run — the container's `/civilization`
-//! connections, its tool calls, its mounts, its dependencies — are
+//! connections, its tool calls, its dependencies — are
 //! answered by [`containers`]; its database
 //! connections each reach one of its three compartments — its own,
 //! its template's or its image's, as the connection names — the
@@ -56,7 +52,7 @@
 //! it, [`civilizations`] — one of this civilization's identities one of its accounts
 //! — over a [`pool`] of connections kept to it, each use a scope on
 //! one of them: a
-//! request relayed, an image looked for, a volume mounted. No provider carries any of
+//! request relayed, an image looked for. No provider carries any of
 //! it. A civilization that reaches this one dials it the same way, and is
 //! admitted as any client is. The records live in the one Postgres
 //! the civilization runs on — its own, started beside it, or a remote one,
@@ -111,4 +107,3 @@ pub mod requests;
 pub mod serve;
 pub mod store;
 pub mod transfers;
-pub mod volumes;

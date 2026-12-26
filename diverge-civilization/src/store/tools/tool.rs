@@ -57,9 +57,7 @@ impl Tool {
         Ok((memory, disk))
     }
 
-    /// Whether it is a lazy tool of one agent's own: the only kind
-    /// that may mount its agent's files, and so the kind that goes
-    /// down with its agent's container.
+    /// Whether it is a lazy tool of one agent's own.
     pub fn own(&self) -> bool {
         !self.is_eager() && self.scope == Scope::Instance
     }

@@ -40,7 +40,7 @@ pub enum Agents {
     /// Downloading a file or a directory out of an agent.
     #[cfg(feature = "host")]
     Download(download::Arguments),
-    /// Editing an agent: its name, its mounts.
+    /// Editing an agent: its name, its tools.
     Edit(edit::Arguments),
     /// Watching an agent's container's filesystem, whole.
     Filetree(filetree::Arguments),
@@ -70,7 +70,7 @@ pub enum Agents {
     #[command(subcommand)]
     Templates(templates::Templates),
     /// Copying a file or a directory out of an agent's container into
-    /// an agent, a tool or a volume, without the
+    /// an agent or a tool, without the
     /// client in between.
     Transfer(transfer::Arguments),
     /// Taking tags off an agent.

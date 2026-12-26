@@ -23,8 +23,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 }
 
 /// `Forbidden` with no `delete` grant at all; `NotFound`; `Forbidden` for
-/// a record the grants do not reach; `InUse` while a FUSE mount of an
-/// agent's or of a live template's names a volume there; else the record gone, every
+/// a record the grants do not reach; else the record gone, every
 /// connection open to it closed, and the lists told.
 async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>) -> Result<Frame, store::Error> {
     let mut tx = civilization.store.begin().await?;
@@ -40,9 +39,6 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
     let reported = record.report(civilization.live.civilization_connections(record.id).await);
     if !judge::civilizations::over(&standing, Over::Delete, &reported) {
         return Ok(Frame::Forbidden);
-    }
-    if store::in_use::civilization(&mut tx, record.id).await? {
-        return Ok(Frame::InUse);
     }
     store::civilizations::delete(&mut tx, record.id).await?;
     tx.commit().await?;

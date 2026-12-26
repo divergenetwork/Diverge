@@ -1,9 +1,9 @@
 //! What the caller may still use, counted on this host.
 //!
-//! [`CapacityReporter`] answers the five numbers of the
+//! [`CapacityReporter`] answers the three numbers of the
 //! [`capacity`](diverge_sdk::provider::endpoints::capacity) endpoint
-//! from the pieces that hold them: the volumes' stores, the client
-//! Store, the deployer's two caps and the FUSE serves' cap. This host partitions
+//! from the pieces that hold them: the client
+//! Store and the deployer's two caps. This host partitions
 //! nobody — every number is the whole of the room, which is what any
 //! one caller may use — so the caller's identity narrows nothing
 //! here.

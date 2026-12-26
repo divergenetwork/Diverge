@@ -1,21 +1,16 @@
-//! What an agent is made from, less its name and what its
-//! create adds.
+//! What an agent is made from, less its name.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::civilization::endpoints::agents::create::client::request::{FuseMount, Image, Provider};
+use crate::civilization::endpoints::agents::create::client::request::Image;
 
 /// Everything an agent is made from that is the same for
 /// every one made from it, and that the image does not say for itself:
 /// what it is for, the image, what it is given beyond what the image
-/// needs, the arguments, the provider it runs on with the volumes it
-/// mounts there, and its FUSE mounts.
-/// What is not here is what differs one to the next — the name, and
-/// what the
-/// [agent's](crate::civilization::endpoints::agents::create) create
-/// adds: a provider where the template names none, and mounts beside
-/// the template's; and what the image says of itself, in its
+/// needs, and the arguments.
+/// What is not here is what differs one to the next — the name; and
+/// what the image says of itself, in its
 /// [document](crate::shared::containers::info::Document): the memory
 /// and the disk it needs. No template says any of those
 /// again, so no two templates of one image disagree about the image.
@@ -37,24 +32,11 @@ use crate::civilization::endpoints::agents::create::client::request::{FuseMount,
 /// `agent`: an agent's create from a template of an image of the
 /// other kind is that create's error.
 ///
-/// # The provider and the mounts are the template's, and fixed
+/// # Fixed, and anywhere's
 ///
-/// A template may name the one provider every container made from it
-/// runs on, with the volumes of that provider each mounts, and FUSE
-/// mounts of providers' volumes. They are inside the hash: the same
-/// image pinned to two providers is two templates, and nothing of a
-/// template changes after its create. A template that names no
-/// provider leaves it to the agent's create, and to its
-/// edit after; one that names a provider leaves no such choice. What
-/// a create adds is added beside the template's, never in place of
-/// it: the mounts a container has are the template's, in order, and
-/// its own after them. Every volume a template names exists when the
-/// template is made, the caller holding `mount` over it, and is held
-/// by the template until the template is deleted: a delete of the
-/// volume before then is refused. A template that names a provider, or a mount,
-/// is one civilization's: a provider is named by how that civilization came to
-/// know it. A template that names none travels, and hashes the same
-/// anywhere.
+/// Nothing of a template changes after its create. It names no
+/// provider — the civilization chooses one at each start of what is made
+/// from it — so it hashes the same anywhere.
 ///
 /// Its id is its hash: see [`template`](super). What a caller may
 /// not choose is not here at all rather than here and ignored: the
@@ -98,9 +80,7 @@ pub struct Template<Type> {
     /// limit is on the container's own filesystem only — what it adds
     /// to or changes over the image it came from. The image's layers
     /// are read-only and are not counted, so a container starts at
-    /// nothing however large the image is. It does not govern the
-    /// mounts: a volume is storage that already existed, with a size
-    /// of its own.
+    /// nothing however large the image is.
     ///
     /// Bytes rather than megabytes, for the reason
     /// [`extra_memory`](Self::extra_memory) gives.
@@ -113,32 +93,6 @@ pub struct Template<Type> {
     /// that typed it would have to be revised for every image that ever
     /// ran. It is handed to the container and not read here.
     pub arguments: Value,
-    /// The one provider every container made from the template runs
-    /// on, and the volumes of that provider each mounts. See
-    /// [`Provider`]. Named only with at least one volume mount: a
-    /// provider with none is the create's error.
-    ///
-    /// Absent, the template names none: the agent's
-    /// create may name one, its edit may change it, and where neither
-    /// does the civilization chooses a provider at each start. Present, it
-    /// is every such container's for its life, and a create or an
-    /// edit that names a provider of its own is refused. Absent from
-    /// the template's JSON when absent here, so a template that names
-    /// none hashes as it did before this member was.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub provider: Option<Provider>,
-    /// Files of providers' volumes served live across the civilization,
-    /// mounted one each over FUSE into every container made from the
-    /// template: see [`FuseMount`]. Before the create's own, in
-    /// order. Absent from the JSON when empty.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub fuse_file_mounts: Vec<FuseMount>,
-    /// Directories of providers' volumes served live across the
-    /// civilization, mounted one each over FUSE into every container made
-    /// from the template: see [`FuseMount`]. Before the create's own,
-    /// in order. Absent from the JSON when empty.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub fuse_directory_mounts: Vec<FuseMount>,
 }
 
 impl<Type: Clone> Template<Type> {

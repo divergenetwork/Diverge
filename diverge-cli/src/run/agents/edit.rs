@@ -1,5 +1,5 @@
 //! `diverge run agents edit`: editing an agent: a patch to its name and
-//! its mounts, as
+//! its tools, as
 //! [`edit`](diverge_sdk::civilization::endpoints::agents::edit) states it.
 
 use clap::Args;
@@ -7,7 +7,7 @@ use diverge_sdk::civilization::endpoints::agents::edit::{client::request, server
 
 use crate::run::{Below, Emitter, Error, Target, body, request_schema, response_schema, shape};
 
-/// Editing an agent: a patch to its name and its mounts.
+/// Editing an agent: a patch to its name and its tools.
 #[derive(Debug, Clone, PartialEq, Eq, Args)]
 #[command(subcommand_negates_reqs = true, args_conflicts_with_subcommands = true)]
 pub struct Arguments {

@@ -28,7 +28,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 /// `Forbidden` for an agent the grants do not reach; the container
 /// started if it was not up, which failing is the `Error`; `NotFound`
 /// for a path at which nothing is; else every file at the path as
-/// chunks, the civilization's mounts read from their sources.
+/// chunks.
 async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, civilization: &Arc<Civilization>) -> Result<(), store::Error> {
     let mut conn = civilization.store.acquire().await?;
     let Some(standing) = Standing::of(&mut conn, who).await? else {
@@ -61,8 +61,8 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, civilizatio
         }
     };
     opened.touch();
-    let source = Source::Opened(opened.clone());
-    let outcome = files::download(scope, civilization, &source, &frame.path, &|scope, path, body| {
+    let source = Source(opened.clone());
+    let outcome = files::download(scope, &source, &frame.path, &|scope, path, body| {
         Box::pin(async move {
             reply::reply(scope, &Frame::Chunk(Chunk { path: path.to_vec(), body })).await;
         })

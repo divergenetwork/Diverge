@@ -30,7 +30,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 ///    its tags.
 /// 3. **Read from what the civilization holds**, as a list is: the mirror of
 ///    its Store on the provider, once its listing is whole, which is
-///    waited for as a volumes get waits. `Error` where there is no
+///    waited for. `Error` where there is no
 ///    mirror — the provider is not connected now, or keeps no Store —
 ///    or the listing failed, in its words. The provider is not
 ///    asked.

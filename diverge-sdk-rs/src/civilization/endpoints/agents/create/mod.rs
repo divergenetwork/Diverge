@@ -1,8 +1,7 @@
 //! Creating an agent under a name.
 //!
 //! One request, one answer. A client names the
-//! [`template`](super::templates) an agent is made from, the mounts
-//! that are the agent's own, and the name it wants the agent held
+//! [`template`](super::templates) an agent is made from, and the name it wants the agent held
 //! under; the civilization answers that the agent is created, with its
 //! template, its index and its name, that the name is already in use,
 //! or that it failed, and the scope finishes. An

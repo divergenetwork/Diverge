@@ -2,19 +2,19 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{accounts, agents, agents_templates, civilizations, events, identities, images, postgres, postgres_compartments, providers, roles, tools, tools_templates, volumes};
+use super::{accounts, agents, agents_templates, civilizations, events, identities, images, postgres, postgres_compartments, providers, roles, tools, tools_templates};
 
 /// One grant: a permission over one kind of thing the civilization holds,
 /// reaching all, the records it lists, or by tags — or, over agents,
 /// by the words [`agents::Within`] adds. Externally tagged by the
 /// kind's name — one object with one member, `{"agents":…}`,
-/// `{"volumes":…}` — whose value is that kind's
+/// `{"tools":…}` — whose value is that kind's
 /// [`Permission`](agents::Permission), in one of the shapes
 /// [`permission`](crate::shared::permission) states. Snake case on the
 /// wire: `"agents"`, `"agents_templates"`, `"tools"`,
 /// `"tools_templates"`,
 /// `"providers"`, `"civilizations"`, `"accounts"`,
-/// `"roles"`, `"volumes"`, `"postgres"`, `"postgres_compartments"`,
+/// `"roles"`, `"postgres"`, `"postgres_compartments"`,
 /// `"events"`, `"images"`,
 /// `"identities"` — the
 /// kinds of the civilization's [`Grant`](crate::civilization::grant::Grant), which
@@ -40,8 +40,6 @@ pub enum Grant {
     Accounts(accounts::Permission),
     /// Over roles: see [`roles::Permission`].
     Roles(roles::Permission),
-    /// Over volumes: see [`volumes::Permission`].
-    Volumes(volumes::Permission),
     /// Over the database: see [`postgres::Permission`].
     Postgres(postgres::Permission),
     /// Over the database's compartments: see

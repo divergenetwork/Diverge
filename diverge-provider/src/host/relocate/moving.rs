@@ -213,7 +213,7 @@ async fn sparse(from: &Path, to: &Path, length: u64) -> Result<(), Error> {
     let mut source = tokio::fs::File::open(from).await.map_err(|error| Error::io(from, error))?;
     let mut target = tokio::fs::File::create(to).await.map_err(|error| Error::io(to, error))?;
     // On NTFS a file keeps holes only once it is marked sparse, and a
-    // volume's image is one: tens of gigabytes reserved, few taken.
+    // machine's disk is one: tens of gigabytes reserved, few taken.
     // The copy of a file that is marked is marked before it is
     // written, or it would take at the new place all that it reserves.
     #[cfg(windows)]
