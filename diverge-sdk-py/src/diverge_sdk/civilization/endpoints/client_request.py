@@ -110,6 +110,7 @@ Kind = Literal[
     "images_list",
     "images_push",
     "identities_get",
+    "identities_delete",
     "images_get",
     "images_delete",
     "images_publish",
@@ -147,6 +148,7 @@ Kind = Literal[
 - `agents_templates_tag`: Tag `13`. Put tags on a template.
 - `agents_templates_untag`: Tag `14`. Take tags off a template.
 - `requests_respond`: Tag `15`. Answer a request made of the caller.
+- `identities_delete`: Tag `16`. One of the civilization's identities deleted.
 - `tools_templates_create`: Tag `25`. Make a tool template.
 - `tools_templates_get`: Tag `26`. Get one tool template by id.
 - `tools_templates_list`: Tag `27`. List the caller's tool templates, narrowed, and keep the list.
@@ -206,10 +208,10 @@ Kind = Literal[
 - `tools_terminal`: Tag `120`. An interactive shell in a tool's container, on a terminal.
 - `tools_frontend`: Tag `122`. One HTTP request to a tool's frontend.
 - `agents_connect`: Tag `124`. MCP exchanges as an agent's own.
-- `identities_list`: Tag `126`. The host's identities, each with its tags.
-- `identities_tag`: Tag `127`. Tags put on one of the host's identities.
-- `identities_login`: Tag `128`. An identity signed in on the civilization's host.
-- `identities_untag`: Tag `129`. Tags taken off one of the host's identities.
+- `identities_list`: Tag `126`. The civilization's identities, each with its tags.
+- `identities_tag`: Tag `127`. Tags put on one of the civilization's identities.
+- `identities_login`: Tag `128`. An identity signed in at the civilization.
+- `identities_untag`: Tag `129`. Tags taken off one of the civilization's identities.
 - `civilizations_add`: Tag `130`. A remote civilization recorded.
 - `civilizations_edit`: Tag `131`. A remote civilization's record changed.
 - `civilizations_delete`: Tag `132`. A remote civilization's record deleted.
@@ -228,7 +230,7 @@ Kind = Literal[
 - `volumes_fuse_serve`: Tag `158`. Serve a volume over FUSE, through the civilization.
 - `images_list`: Tag `159`. List the images in the civilization's Stores.
 - `images_push`: Tag `160`. Push an image into the civilization's Store on a provider.
-- `identities_get`: Tag `161`. Get one of the host's identities, with its tags.
+- `identities_get`: Tag `161`. Get one of the civilization's identities, with its tags.
 - `images_get`: Tag `162`. Get one image in a Store of the civilization's.
 - `images_delete`: Tag `163`. Delete an image in a Store of the civilization's, or some of its platforms.
 - `images_publish`: Tag `164`. Publish one or more images to a registry as one image.
@@ -281,6 +283,7 @@ _TABLE: tuple[_Row, ...] = (
     _Row(13, "agents_templates_tag", "agents/templates/tag", "agents templates tag", "diverge_sdk.civilization.endpoints.agents.templates.tag"),
     _Row(14, "agents_templates_untag", "agents/templates/untag", "agents templates untag", "diverge_sdk.civilization.endpoints.agents.templates.untag"),
     _Row(15, "requests_respond", "requests/respond", "requests respond", "diverge_sdk.civilization.endpoints.requests.respond"),
+    _Row(16, "identities_delete", "identities/delete", "identities delete", "diverge_sdk.civilization.endpoints.identities.delete"),
     _Row(25, "tools_templates_create", "tools/templates/create", "tools templates create", "diverge_sdk.civilization.endpoints.tools.templates.create"),
     _Row(26, "tools_templates_get", "tools/templates/get", "tools templates get", "diverge_sdk.civilization.endpoints.tools.templates.get"),
     _Row(27, "tools_templates_list", "tools/templates/list", "tools templates list", "diverge_sdk.civilization.endpoints.tools.templates.list"),

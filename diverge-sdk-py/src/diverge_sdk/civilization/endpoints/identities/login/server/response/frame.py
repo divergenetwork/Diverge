@@ -25,7 +25,7 @@ class PendingVariant(Strict):
 
 
 class SignedIn(Strict):
-    """Approved as the identity named, and written on the civilization's host,
+    """Approved as the identity named, and written to the civilization's database,
     replacing one already there. Tag `1`."""
 
     signed_in: Identity

@@ -12,7 +12,7 @@ __all__ = ["Filter"]
 
 
 class Filter(Model):
-    """The filter over the host's identities: every member optional, and
+    """The filter over the civilization's identities: every member optional, and
     every one given a condition an identity passes or does not. In a list
     request it is flattened into the request and narrows what the civilization
     sends; in a grant it is how far the grant reaches. A filter with no

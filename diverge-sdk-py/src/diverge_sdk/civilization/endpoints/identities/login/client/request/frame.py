@@ -13,9 +13,8 @@ __all__ = ["Frame", "TAG", "encode", "decode"]
 
 
 class Frame(Model):
-    """Ask the civilization to sign an identity in on its host, as `diverge
-    identities login` signs one in on the host it runs on: by the
-    device authorization grant."""
+    """Ask the civilization to sign an identity in, kept in its database,
+    by the device authorization grant."""
 
     issuer: str
     """The issuer, exactly as its discovery document names it."""

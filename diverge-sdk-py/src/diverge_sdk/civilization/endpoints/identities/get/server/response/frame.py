@@ -31,7 +31,7 @@ class ErrorVariant(Strict):
 
 
 Frame = Found | Literal["not_found", "forbidden"] | ErrorVariant
-"""A get's answer: the identity, no identity on the host is the one
+"""A get's answer: the identity, no identity of the civilization's is the one
 named, forbidden, or a failure.
 
 A get is one question and one reply, so there is exactly one of
@@ -47,7 +47,7 @@ third; the error for the fourth.
 # One answer, one failure
 
 `NotFound` is an ANSWER: the civilization looked, and no
-identity on the host is the one named, and nothing is retried. An
+identity of the civilization's is the one named, and nothing is retried. An
 `Error` is the absence of an answer: the civilization could
 not look, for whatever reason it knows.
 

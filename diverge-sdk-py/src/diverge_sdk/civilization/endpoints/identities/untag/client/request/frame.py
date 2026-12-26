@@ -14,7 +14,7 @@ __all__ = ["Frame", "TAG", "encode", "decode"]
 
 
 class Frame(Model):
-    """Ask the civilization to take tags off one of the host's identities, by its issuer and its subject. A tag the identity did
+    """Ask the civilization to take tags off one of the civilization's identities, by its issuer and its subject. A tag the identity did
     not hold is not a failure."""
 
     identity: Identity

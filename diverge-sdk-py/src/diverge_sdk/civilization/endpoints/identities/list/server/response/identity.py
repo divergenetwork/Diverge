@@ -2,15 +2,21 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from diverge_sdk._model import Model
 
-__all__ = ["Identity"]
+__all__ = ["Identity", "Source"]
+
+Source = Literal["postgres", "filesystem"]
+"""Where an identity is kept: in the civilization's database, or in a file on
+its host and not in its database."""
 
 
 class Identity(Model):
-    """One identity signed in on the civilization's host: its issuer, its
-    subject, and the tags the civilization keeps on it. No token is ever
-    answered."""
+    """One identity the civilization is signed in as: its issuer, its
+    subject, the tags the civilization keeps on it, and where it is kept. No
+    token is ever answered."""
 
     issuer: str
     """The issuer, exactly as its tokens' `iss` names it."""
@@ -19,3 +25,5 @@ class Identity(Model):
     tags: list[str]
     """The tags on it, as `tag` put them, sorted; none where it has
     none."""
+    source: Source
+    """Where it is kept."""
