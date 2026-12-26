@@ -99,7 +99,7 @@ permission, in exactly one of the following shapes.
 | `volumes` | `create` | `get`, `list`, `delete`, `edit`, `stat`, `download`, `upload`, `transfer`, `mount`, `filetree`, `fuse_serve` | yes | `volumes` |
 | `postgres_compartments` | none | `get`, `list`, `delete`, `create`, `connect` | yes | `compartments` |
 | `images` | none | `build`, `push`, `get`, `list`, `delete`, `publish`, `merge` | no | `identities` |
-| `identities` | `login` | `get`, `list`, `login` | yes | `identities` |
+| `identities` | `login` | `get`, `list`, `login`, `delete` | yes | `identities` |
 | `postgres` | the one thing: `get`, `list` | | no | |
 | `events` | the one thing: `list` | | no | |
 
