@@ -1,5 +1,5 @@
 //! `diverge run identities untag`: taking tags off one of the civilization's
-//! host's identities, as
+//! identities, as
 //! [`untag`](diverge_sdk::civilization::endpoints::identities::untag) states it.
 
 use clap::Args;

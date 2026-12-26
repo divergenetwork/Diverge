@@ -1,4 +1,4 @@
-//! `diverge run identities list`: listing the civilization's host's
+//! `diverge run identities list`: listing the civilization's
 //! identities, each with its tags, as
 //! [`list`](diverge_sdk::civilization::endpoints::identities::list) states it.
 

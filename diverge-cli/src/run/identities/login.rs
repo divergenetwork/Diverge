@@ -1,5 +1,5 @@
 //! `diverge run identities login`: signing an identity in on the
-//! civilization's host, as
+//! civilization, as
 //! [`login`](diverge_sdk::civilization::endpoints::identities::login) states
 //! it — the code printed, and the wait for its approval left behind.
 
@@ -11,7 +11,7 @@ use crate::detach;
 use crate::ours;
 use crate::run::{Below, Emitter, Error, Target, body, request_schema, response_schema, shape};
 
-/// Signing an identity in on the civilization's host.
+/// Signing an identity in at the civilization.
 #[derive(Debug, Clone, PartialEq, Eq, Args)]
 #[command(subcommand_negates_reqs = true, args_conflicts_with_subcommands = true)]
 pub struct Arguments {
@@ -75,7 +75,7 @@ pub struct Arguments {
 ///    the code's expiry. Ending the waiter ends the connection, which
 ///    ends the login on the civilization, and nothing is written.
 /// 5. **The outcome is not printed.** A login signed in is an identity
-///    on the civilization's host, which `run identities list` shows; one
+///    in the civilization's database, which `run identities list` shows; one
 ///    that was not is none.
 pub async fn run(
     arguments: Arguments,

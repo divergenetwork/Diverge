@@ -1,5 +1,5 @@
 //! `diverge run identities tag`: putting tags on one of the civilization's
-//! host's identities, as
+//! identities, as
 //! [`tag`](diverge_sdk::civilization::endpoints::identities::tag) states it.
 
 use clap::Args;

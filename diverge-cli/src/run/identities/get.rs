@@ -1,4 +1,4 @@
-//! `diverge run identities get`: getting one of the civilization's host's
+//! `diverge run identities get`: getting one of the civilization's
 //! identities, with its tags, as
 //! [`get`](diverge_sdk::civilization::endpoints::identities::get) states it.
 
