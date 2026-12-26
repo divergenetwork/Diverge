@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-/// One identity the civilization is signed in as: its issuer, its subject,
+/// One identity the civilization has, or knows of and is missing: its issuer, its subject,
 /// the tags the civilization keeps on it, and where it is kept. No token is
 /// ever answered.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -20,7 +20,7 @@ pub struct Identity {
 }
 
 /// Where an identity is kept. Snake case on the wire: `"postgres"`,
-/// `"filesystem"`.
+/// `"filesystem"`, `"missing"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -29,4 +29,8 @@ pub enum Source {
     Postgres,
     /// In a file on the civilization's host, and not in its database.
     Filesystem,
+    /// In neither: the civilization knows of the identity by the tags on it,
+    /// or by a record of a remote civilization that names it as our account
+    /// there. It is signed in again, or deleted.
+    Missing,
 }

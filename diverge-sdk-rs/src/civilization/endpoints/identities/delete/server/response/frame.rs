@@ -8,15 +8,16 @@ use crate::wire::encode::{Encode, Writer};
 use crate::shared::error::Error;
 
 /// A delete's answer: the identity is gone, no identity is the one
-/// named, forbidden, the identity is one that is not deleted here, or a
-/// failure.
+/// named, forbidden, the identity is in use or is one that is not deleted
+/// here, or a failure.
 ///
 /// A delete is one question and one reply, so there is exactly one of
 /// these per scope, before the finish that ends it. A payload leads
 /// with one byte saying which — `0` for [`Deleted`](Self::Deleted), `1`
 /// for [`NotFound`](Self::NotFound), `2` for
 /// [`Forbidden`](Self::Forbidden), `3` for [`Error`](Self::Error), `4`
-/// for [`Filesystem`](Self::Filesystem), `5` for [`Own`](Self::Own) — and
+/// for [`Filesystem`](Self::Filesystem), `5` for [`Own`](Self::Own), `6`
+/// for [`InUse`](Self::InUse) — and
 /// only the error carries anything after it.
 ///
 /// # Answers, and one failure
@@ -46,7 +47,8 @@ use crate::shared::error::Error;
 #[derive(schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Frame {
-    /// The identity is gone from the civilization's database, with its key.
+    /// The identity is gone from the civilization's database, with its key
+    /// and its tags.
     /// Tag `0`.
     Deleted,
     /// No identity is the one named; nothing changed. Tag `1`.
@@ -60,6 +62,9 @@ pub enum Frame {
     /// The identity is the civilization's own, which is not deleted; nothing
     /// changed. Tag `5`.
     Own,
+    /// A record of a remote civilization names the identity as our account
+    /// there: the record is deleted first. Nothing changed. Tag `6`.
+    InUse,
     /// A failure. Tag `3`.
     ///
     /// Nothing changed. See
@@ -82,6 +87,9 @@ const FILESYSTEM: u8 = 4;
 
 /// Tag for [`Frame::Own`].
 const OWN: u8 = 5;
+
+/// Tag for [`Frame::InUse`].
+const IN_USE: u8 = 6;
 
 /// Tag for [`Frame::Error`].
 const ERROR: u8 = 3;
@@ -115,6 +123,10 @@ impl Encode for Frame {
                 out.extend_from_slice(&[OWN]);
                 Ok(())
             }
+            Frame::InUse => {
+                out.extend_from_slice(&[IN_USE]);
+                Ok(())
+            }
             Frame::Error(error) => {
                 out.extend_from_slice(&[ERROR]);
                 error.encode(out)
@@ -136,6 +148,7 @@ impl Decode<'_> for Frame {
             FORBIDDEN => Ok(Frame::Forbidden),
             FILESYSTEM => Ok(Frame::Filesystem),
             OWN => Ok(Frame::Own),
+            IN_USE => Ok(Frame::InUse),
             ERROR => Error::decode(rest).map(Frame::Error).map_err(FrameError::Error),
             tag => Err(FrameError::UnknownTag(tag)),
         }
@@ -147,7 +160,7 @@ impl Decode<'_> for Frame {
 pub enum FrameError {
     /// No bytes at all, so not even a tag.
     Empty,
-    /// A tag that is none of this frame's six.
+    /// A tag that is none of this frame's seven.
     UnknownTag(u8),
     /// The error did not parse.
     Error(serde_json::Error),
