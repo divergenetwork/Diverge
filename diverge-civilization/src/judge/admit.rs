@@ -10,6 +10,7 @@ use diverge_sdk::wire::handshake::{Authenticator, Judged, Peer, Presented};
 use futures_util::future::BoxFuture;
 use super::Who;
 use crate::providers::ProviderBook;
+use crate::store::identities::Kept;
 use crate::store::{self, Store, accounts};
 
 /// What a verified identity is to this civilization on a socket it accepted.
@@ -82,6 +83,8 @@ pub struct CivilizationAuthenticator {
     own: Own,
     /// The identities the civilization's database keeps.
     identities: Identities,
+    /// The same, as the store keeps them.
+    kept: Arc<Kept>,
     /// The root's identities, where the civilization uses them.
     files: Option<Identities>,
     providers: Arc<ProviderBook>,
@@ -94,12 +97,14 @@ impl CivilizationAuthenticator {
     /// admitting the accounts of `store`. It presents the identities that
     /// store keeps, and those of `files` it does not, where there are any.
     pub fn new(own: Option<Identity>, key_sets: KeySets, files: Option<Identities>, providers: Arc<ProviderBook>, store: Store) -> Result<CivilizationAuthenticator, diverge_sdk::identities::Error> {
-        let identities = Identities::with(Arc::new(store::identities::Kept::new(store.clone())))?;
+        let kept = Arc::new(Kept::new(store.clone()));
+        let identities = Identities::with(kept.clone())?;
         // The database's first: an identity in both is the database's.
-        let kept = std::iter::once(identities.clone()).chain(files.clone()).collect();
+        let presented = std::iter::once(identities.clone()).chain(files.clone()).collect();
         Ok(CivilizationAuthenticator {
-            own: Own::of(kept, own, key_sets),
+            own: Own::of(presented, own, key_sets),
             identities,
+            kept,
             files,
             providers,
             store,
@@ -149,10 +154,15 @@ impl CivilizationAuthenticator {
         self.own.identity()
     }
 
-    /// The identities the civilization's database keeps: what is signed in
-    /// and deleted by request.
+    /// The identities the civilization's database keeps, as they are signed
+    /// in by request.
     pub fn identities(&self) -> &Identities {
         &self.identities
+    }
+
+    /// The same identities, as the store keeps them: what a delete holds.
+    pub fn kept(&self) -> &Kept {
+        &self.kept
     }
 
     /// The root's identities, where the configuration's

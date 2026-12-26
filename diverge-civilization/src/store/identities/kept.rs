@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use diverge_sdk::identities::{Credential, Error, Key, Name, Record, Storage, Turn};
+use diverge_sdk::shared::Identity;
 use futures_util::future::BoxFuture;
 use sqlx::postgres::PgRow;
 use sqlx::{PgConnection, Row as _};
@@ -37,6 +38,13 @@ impl Kept {
     /// The identities `store` keeps.
     pub fn new(store: Store) -> Kept {
         Kept { store, turns: Locks::default(), logins: Locks::default() }
+    }
+
+    /// `name`'s turn, for a delete that is one transaction with what it
+    /// was judged by: no refresh puts the identity back while it is held.
+    /// Taken before any connection is, since whoever has it needs one.
+    pub async fn hold(&self, name: &Name) -> OwnedMutexGuard<()> {
+        self.turns.wait(name).await
     }
 }
 
@@ -111,8 +119,10 @@ impl Storage for Kept {
         Box::pin(async move {
             // A refresh under way would put the identity back.
             let _turn = self.turns.wait(name).await;
-            let mut conn = self.store.acquire().await.map_err(failed)?;
-            delete(&mut conn, name).await.map_err(failed)
+            let mut tx = self.store.begin().await.map_err(failed)?;
+            let there = delete(&mut tx, name, true).await.map_err(failed)?;
+            tx.commit().await.map_err(|error| failed(error.into()))?;
+            Ok(there)
         })
     }
 
@@ -210,8 +220,25 @@ async fn put(conn: &mut PgConnection, record: &Record, key: &Key) -> Result<(), 
     Ok(())
 }
 
-/// The identity's row gone: whether there was one.
-async fn delete(conn: &mut PgConnection, name: &Name) -> Result<bool, store::Error> {
+/// Have every other request that locks the identity wait for this
+/// transaction's end: its row and its tags' row, whichever there are.
+pub async fn lock(conn: &mut PgConnection, identity: &Identity) -> Result<(), store::Error> {
+    for query in [
+        "SELECT 1 FROM diverge.identities WHERE issuer = $1 AND subject = $2 FOR UPDATE",
+        "SELECT 1 FROM diverge.identity_tags WHERE issuer = $1 AND subject = $2 FOR UPDATE",
+    ] {
+        sqlx::query(query).bind(&identity.issuer).bind(&identity.subject).execute(&mut *conn).await?;
+    }
+    Ok(())
+}
+
+/// The identity's row gone, and its tags' with it where `tags`: whether the
+/// identity had a row. The caller holds its turn, and the transaction.
+pub async fn delete(conn: &mut PgConnection, name: &Name, tags: bool) -> Result<bool, store::Error> {
+    if tags {
+        let identity = Identity { issuer: name.issuer.clone(), subject: name.subject.clone() };
+        super::set_tags(conn, &identity, &[]).await?;
+    }
     let done = sqlx::query("DELETE FROM diverge.identities WHERE issuer = $1 AND subject = $2")
         .bind(&name.issuer)
         .bind(&name.subject)

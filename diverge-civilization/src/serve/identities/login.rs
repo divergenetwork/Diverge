@@ -23,8 +23,8 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 /// The rules:
 ///
 /// 1. **Judged.** An identity the civilization does not have needs the
-///    making `login`; one it has already, in its database or as a file, a
-///    grant of `login` that reaches it, by its tags among the rest. Else
+///    making `login`; one it has already, in its database or as a file, or is
+///    missing, a grant of `login` that reaches it, by its tags among the rest. Else
 ///    one `Forbidden`.
 /// 2. **Never waiting.** One login of an identity at a time: `Held` at
 ///    once while another is under way, and nothing asked of the issuer. A login that cannot begin otherwise —

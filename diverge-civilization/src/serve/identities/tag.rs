@@ -35,6 +35,7 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Civilization) -> 
     if !judge::identities::holds_tagging(&standing, Tagging::Tag) {
         return Ok(Frame::Forbidden);
     }
+    identities::lock(&mut tx, &frame.identity).await?;
     let found = match held(&mut tx, civilization).await? {
         Ok(identities) => identities
             .into_iter()

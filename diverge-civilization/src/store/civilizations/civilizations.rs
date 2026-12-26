@@ -5,9 +5,9 @@ use diverge_sdk::civilization::creator::Creator;
 use diverge_sdk::civilization::endpoints::civilizations::{Civilization, CivilizationId};
 use diverge_sdk::shared::Identity;
 use sqlx::types::Json;
-use sqlx::{PgConnection, Row as _};
+use sqlx::{Connection as _, PgConnection, Row as _};
 
-use crate::store::Error;
+use crate::store::{Error, identities};
 
 /// One remote civilization's record, as kept.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -105,6 +105,10 @@ fn record(row: &sqlx::postgres::PgRow) -> Result<Record, Error> {
 /// its address too: that is an edit's to change.
 pub async fn create(conn: &mut PgConnection, new: &New) -> Result<(CivilizationId, bool), Error> {
     let id = CivilizationId::of(&new.civilization, &new.identity);
+    let mut tx = conn.begin().await?;
+    // A delete of the identity under way ends first, and one that comes
+    // after finds this record.
+    identities::lock(&mut tx, &new.identity).await?;
     let added = sqlx::query(
         "INSERT INTO diverge.civilizations (id, description, civilization_issuer, civilization_subject, identity_issuer, identity_subject, address, tags, created, creator) \
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (id) DO NOTHING",
@@ -119,9 +123,10 @@ pub async fn create(conn: &mut PgConnection, new: &New) -> Result<(CivilizationI
     .bind(&new.tags)
     .bind(new.created)
     .bind(Json(&new.creator))
-    .execute(&mut *conn)
+    .execute(&mut *tx)
     .await?
     .rows_affected();
+    tx.commit().await?;
     Ok((id, added == 1))
 }
 

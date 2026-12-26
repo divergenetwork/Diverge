@@ -7,8 +7,10 @@
 //! client puts on one, of either kind, are kept apart by its issuer and its
 //! subject — the one row there is per tagged identity. [`of_identity`] and
 //! [`all`] load; [`set_tags`] writes an identity's tags whole, and an
-//! identity whose tags are all taken off has no row. An identity deleted
-//! keeps its tags, and one signed in again under the same issuer and
+//! identity whose tags are all taken off has no row; [`delete`] deletes an
+//! identity and its tags at once, and [`lock`] has two requests over one
+//! identity wait for each other. An identity whose file is gone from the
+//! host keeps its tags, and is listed as missing; and one signed in again under the same issuer and
 //! subject finds those tags on it: it is the same identity.
 //!
 //! Its own files are flattened into it, so everything is named

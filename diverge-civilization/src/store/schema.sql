@@ -653,8 +653,9 @@ CREATE TABLE IF NOT EXISTS diverge.identities (
 
 -- The tags on the civilization's identities, one row per tagged identity,
 -- by its issuer and its subject: apart from diverge.identities, since an
--- identity that is a file of the root's is tagged too, and one deleted and
--- signed in again has its tags still.
+-- identity that is a file of the root's is tagged too. A row whose identity
+-- is in neither place is one that is missing, and is listed so; deleting an
+-- identity deletes its row here with it.
 CREATE TABLE IF NOT EXISTS diverge.identity_tags (
     issuer      TEXT NOT NULL,
     subject     TEXT NOT NULL,

@@ -11,7 +11,7 @@ use super::held;
 use crate::civilization::Civilization;
 use crate::judge::{self, Standing, Who};
 use crate::serve::reply;
-use crate::store;
+use crate::store::{self, identities, in_use};
 
 /// Answer the delete and finish the scope.
 pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civilization: &Civilization) {
@@ -24,45 +24,52 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 }
 
 /// `Forbidden` with no `delete` grant at all; `Error` for files that could
-/// not be read; `NotFound` for an identity the civilization does not have;
-/// `Forbidden` for one the grants do not reach; `Own` for the one the
-/// civilization is, wherever it is kept; `Filesystem` for one that is a file
-/// alone; else the identity gone from the database, its tags staying.
+/// not be read; `NotFound` for an identity the civilization neither has nor
+/// is missing; `Forbidden` for one the grants do not reach; `Own` for the one
+/// the civilization is, wherever it is kept; `Filesystem` for one that is a
+/// file alone; `InUse` for one a record of a remote civilization names, there
+/// or missing; else the identity and its tags gone in one transaction — its
+/// tags staying only where a file of it does.
 async fn serve(frame: request::Frame, who: Who, civilization: &Civilization) -> Result<Frame, store::Error> {
-    let found = {
-        // Let go before the delete, which has a connection of its own and
-        // may wait for a refresh.
-        let mut conn = civilization.store.acquire().await?;
-        let Some(standing) = Standing::of(&mut conn, who).await? else {
-            return Ok(Frame::Forbidden);
-        };
-        if !judge::identities::holds(&standing, Over::Delete) {
-            return Ok(Frame::Forbidden);
-        }
-        let found = match held(&mut conn, civilization).await? {
-            Ok(identities) => identities
-                .into_iter()
-                .find(|identity| identity.issuer == frame.identity.issuer && identity.subject == frame.identity.subject),
-            Err(error) => return Ok(Frame::Error(reply::failure(&error))),
-        };
-        let Some(identity) = found else {
-            return Ok(Frame::NotFound);
-        };
-        if !judge::identities::over(&standing, Over::Delete, &identity) {
-            return Ok(Frame::Forbidden);
-        }
-        identity
+    let name = Name { issuer: frame.identity.issuer.clone(), subject: frame.identity.subject.clone() };
+    let _turn = civilization.authenticator.kept().hold(&name).await;
+    let mut tx = civilization.store.begin().await?;
+    let Some(standing) = Standing::of(&mut tx, who).await? else {
+        return Ok(Frame::Forbidden);
     };
+    if !judge::identities::holds(&standing, Over::Delete) {
+        return Ok(Frame::Forbidden);
+    }
+    identities::lock(&mut tx, &frame.identity).await?;
+    let found = match held(&mut tx, civilization).await? {
+        Ok(identities) => identities
+            .into_iter()
+            .find(|identity| identity.issuer == name.issuer && identity.subject == name.subject),
+        Err(error) => return Ok(Frame::Error(reply::failure(&error))),
+    };
+    let Some(identity) = found else {
+        return Ok(Frame::NotFound);
+    };
+    if !judge::identities::over(&standing, Over::Delete, &identity) {
+        return Ok(Frame::Forbidden);
+    }
     if civilization.authenticator.own() == Some(&frame.identity) {
         return Ok(Frame::Own);
     }
-    if found.source == Source::Filesystem {
+    if identity.source == Source::Filesystem {
         return Ok(Frame::Filesystem);
     }
-    let name = Name { issuer: found.issuer, subject: found.subject };
-    Ok(match civilization.authenticator.identities().remove(&name).await {
-        Ok(true) => Frame::Deleted,
-        Ok(false) => Frame::NotFound,
-        Err(error) => Frame::Error(reply::failure(&error)),
-    })
+    if in_use::identity(&mut tx, &frame.identity).await? {
+        return Ok(Frame::InUse);
+    }
+    let filed = match civilization.authenticator.files() {
+        Some(files) => match files.list().await {
+            Ok(names) => names.contains(&name),
+            Err(error) => return Ok(Frame::Error(reply::failure(&error))),
+        },
+        None => false,
+    };
+    identities::delete(&mut tx, &name, !filed).await?;
+    tx.commit().await?;
+    Ok(Frame::Deleted)
 }
