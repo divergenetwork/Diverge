@@ -48,10 +48,10 @@ pub enum Frame {
     /// The login begun: what a person needs to approve it. Tag `0`,
     /// once, first.
     Pending(Pending),
-    /// Approved as the identity named, and written on the civilization's host,
+    /// Approved as the identity named, and written to the civilization's database,
     /// replacing one already there. Tag `1`.
     SignedIn(Identity),
-    /// Another login of the identity, or a reader of it, holds its lock:
+    /// Another login of the identity is under way at the civilization:
     /// nothing was asked of the issuer. Tag `2`.
     Held,
     /// The person denied the code; nothing was written. Tag `3`.

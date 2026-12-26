@@ -7,7 +7,7 @@ use crate::shared::relay::Relay;
 
 use crate::shared::Identity;
 
-/// Ask the civilization for one of the host's identities, by its issuer and
+/// Ask the civilization for one of the civilization's identities, by its issuer and
 /// its subject.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]

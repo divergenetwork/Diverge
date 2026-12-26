@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-/// The filter over the host's identities: every member optional, and
+/// The filter over the civilization's identities: every member optional, and
 /// every one given a condition an identity passes or does not. In a
 /// [list request](super::Frame) it is flattened into the request and
 /// narrows what the civilization sends; in a grant it is how far the grant

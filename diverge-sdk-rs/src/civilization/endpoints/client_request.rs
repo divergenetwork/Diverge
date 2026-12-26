@@ -61,6 +61,8 @@ pub enum ClientRequest<'a> {
     AgentsTemplatesUntag(agents::templates::untag::client::request::Frame),
     /// Tag `15`. Answer a request made of the caller.
     RequestsRespond(requests::respond::client::request::Frame),
+    /// Tag `16`. One of the civilization's identities deleted.
+    IdentitiesDelete(identities::delete::client::request::Frame),
     /// Tag `25`. Make a tool template.
     ToolsTemplatesCreate(tools::templates::create::client::request::Frame),
     /// Tag `26`. Get one tool template by id.
@@ -181,13 +183,13 @@ pub enum ClientRequest<'a> {
     ToolsFrontend(tools::frontend::client::request::Frame),
     /// Tag `124`. MCP exchanges as an agent's own.
     AgentsConnect(agents::connect::client::request::Frame),
-    /// Tag `126`. The host's identities, each with its tags.
+    /// Tag `126`. The civilization's identities, each with its tags.
     IdentitiesList(identities::list::client::request::Frame),
-    /// Tag `127`. Tags put on one of the host's identities.
+    /// Tag `127`. Tags put on one of the civilization's identities.
     IdentitiesTag(identities::tag::client::request::Frame),
-    /// Tag `128`. An identity signed in on the civilization's host.
+    /// Tag `128`. An identity signed in at the civilization.
     IdentitiesLogin(identities::login::client::request::Frame),
-    /// Tag `129`. Tags taken off one of the host's identities.
+    /// Tag `129`. Tags taken off one of the civilization's identities.
     IdentitiesUntag(identities::untag::client::request::Frame),
     /// Tag `130`. A remote civilization recorded.
     CivilizationsAdd(civilizations::add::client::request::Frame),
@@ -225,7 +227,7 @@ pub enum ClientRequest<'a> {
     ImagesList(images::list::client::request::Frame),
     /// Tag `160`. Push an image into the civilization's Store on a provider.
     ImagesPush(images::push::client::request::Frame),
-    /// Tag `161`. Get one of the host's identities, with its tags.
+    /// Tag `161`. Get one of the civilization's identities, with its tags.
     IdentitiesGet(identities::get::client::request::Frame),
     /// Tag `162`. Get one image in a Store of the civilization's.
     ImagesGet(images::get::client::request::Frame),
@@ -379,6 +381,7 @@ impl Encode for ClientRequest<'_> {
             ClientRequest::ImagesList(frame) => frame.encode(out),
             ClientRequest::ImagesPush(frame) => frame.encode(out),
             ClientRequest::IdentitiesGet(frame) => frame.encode(out),
+            ClientRequest::IdentitiesDelete(frame) => frame.encode(out),
             ClientRequest::ImagesGet(frame) => frame.encode(out),
             ClientRequest::ImagesDelete(frame) => frame.encode(out),
             ClientRequest::ImagesPublish(frame) => frame.encode(out),
@@ -468,6 +471,9 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
                 .ok(),
             15 => requests::respond::client::request::Frame::decode(bytes)
                 .map(ClientRequest::RequestsRespond)
+                .ok(),
+            16 => identities::delete::client::request::Frame::decode(bytes)
+                .map(ClientRequest::IdentitiesDelete)
                 .ok(),
             25 => tools::templates::create::client::request::Frame::decode(bytes)
                 .map(ClientRequest::ToolsTemplatesCreate)
@@ -872,6 +878,7 @@ impl fmt::Display for ClientRequest<'_> {
             ClientRequest::ImagesList(_) => f.write_str("images list"),
             ClientRequest::ImagesPush(_) => f.write_str("images push"),
             ClientRequest::IdentitiesGet(_) => f.write_str("identities get"),
+            ClientRequest::IdentitiesDelete(_) => f.write_str("identities delete"),
             ClientRequest::ImagesGet(_) => f.write_str("images get"),
             ClientRequest::ImagesDelete(_) => f.write_str("images delete"),
             ClientRequest::ImagesPublish(_) => f.write_str("images publish"),
@@ -999,6 +1006,7 @@ pub fn tag(path: &str) -> Option<u8> {
         "images/list" => Some(159),
         "images/push" => Some(160),
         "identities/get" => Some(161),
+        "identities/delete" => Some(16),
         "images/get" => Some(162),
         "images/delete" => Some(163),
         "images/publish" => Some(164),
@@ -1123,6 +1131,7 @@ impl ClientRequest<'_> {
             ClientRequest::ImagesList(_) => "images/list",
             ClientRequest::ImagesPush(_) => "images/push",
             ClientRequest::IdentitiesGet(_) => "identities/get",
+            ClientRequest::IdentitiesDelete(_) => "identities/delete",
             ClientRequest::ImagesGet(_) => "images/get",
             ClientRequest::ImagesDelete(_) => "images/delete",
             ClientRequest::ImagesPublish(_) => "images/publish",

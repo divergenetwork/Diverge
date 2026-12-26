@@ -9,7 +9,7 @@ use crate::shared::error::Error;
 
 use crate::civilization::endpoints::identities::list::server::response::Identity;
 
-/// A get's answer: the identity, no identity on the host is the one
+/// A get's answer: the identity, no identity of the civilization's is the one
 /// named, forbidden, or a failure.
 ///
 /// A get is one question and one reply, so there is exactly one of
@@ -25,7 +25,7 @@ use crate::civilization::endpoints::identities::list::server::response::Identity
 /// # One answer, one failure
 ///
 /// [`NotFound`](Self::NotFound) is an ANSWER: the civilization looked, and no
-/// identity on the host is the one named, and nothing is retried. An
+/// identity of the civilization's is the one named, and nothing is retried. An
 /// [`Error`](Self::Error) is the absence of an answer: the civilization could
 /// not look, for whatever reason it knows.
 ///
@@ -51,7 +51,7 @@ use crate::civilization::endpoints::identities::list::server::response::Identity
 pub enum Frame {
     /// The identity, as the list reports it. Tag `0`.
     Found(Identity),
-    /// No identity on the host is the one named. Tag `1`.
+    /// No identity of the civilization's is the one named. Tag `1`.
     NotFound,
     /// The account the request is served for holds no grant allowing
     /// it. Tag `2`.

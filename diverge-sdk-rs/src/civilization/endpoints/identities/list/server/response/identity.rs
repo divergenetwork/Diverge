@@ -2,8 +2,9 @@
 
 use serde::{Deserialize, Serialize};
 
-/// One identity signed in on the civilization's host: its issuer, its subject,
-/// and the tags the civilization keeps on it. No token is ever answered.
+/// One identity the civilization is signed in as: its issuer, its subject,
+/// the tags the civilization keeps on it, and where it is kept. No token is
+/// ever answered.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Identity {
@@ -14,4 +15,18 @@ pub struct Identity {
     /// The tags on it, as [`tag`](crate::civilization::endpoints::identities::tag)
     /// put them, sorted; none where it has none.
     pub tags: Vec<String>,
+    /// Where it is kept.
+    pub source: Source,
+}
+
+/// Where an identity is kept. Snake case on the wire: `"postgres"`,
+/// `"filesystem"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Source {
+    /// In the civilization's database.
+    Postgres,
+    /// In a file on the civilization's host, and not in its database.
+    Filesystem,
 }

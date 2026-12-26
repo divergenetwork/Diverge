@@ -1,4 +1,4 @@
-//! One grant's worth over the host's identities.
+//! One grant's worth over the civilization's identities.
 
 use serde::{Deserialize, Serialize};
 
@@ -6,7 +6,7 @@ use crate::civilization::endpoints::identities::list::client::request::Filter;
 use crate::civilization::grant::{Tagging, Within};
 use super::{Make, Over};
 
-/// What one grant over the host's identities allows, in one of three
+/// What one grant over the civilization's identities allows, in one of three
 /// shapes told apart on the wire by their very form, as
 /// [`grant`](crate::civilization::grant) states them: a bare array of
 /// [`Make`] actions; or an object of [`Over`] actions and how far they
@@ -19,7 +19,7 @@ pub enum Permission {
     /// To make: the [`Make`] actions held, as a bare array. Nothing is
     /// judged but that the action is held.
     Make(Vec<Make>),
-    /// Over identities on the host: the [`Over`] actions held, reaching
+    /// Over identities the civilization has: the [`Over`] actions held, reaching
     /// every one of them, or only those the [`Filter`] lets through,
     /// read as a test.
     Over {

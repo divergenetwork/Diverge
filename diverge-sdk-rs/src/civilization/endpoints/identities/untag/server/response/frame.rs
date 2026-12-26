@@ -46,7 +46,7 @@ use crate::shared::error::Error;
 pub enum Frame {
     /// The tags are off the identity. Tag `0`.
     Untagged,
-    /// No identity on the host is the one named; nothing changed. Tag `1`.
+    /// No identity of the civilization's is the one named; nothing changed. Tag `1`.
     NotFound,
     /// The account the request is served for holds no grant allowing
     /// it; nothing changed. Tag `2`.

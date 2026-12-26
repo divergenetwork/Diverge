@@ -6,8 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::shared::relay::Relay;
 
-/// Ask the civilization to sign an identity in on its host, as `diverge
-/// identities login` signs one in on the host it runs on: by the
+/// Ask the civilization to sign an identity in, kept in its database, by the
 /// device authorization grant.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]

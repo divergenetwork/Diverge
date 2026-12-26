@@ -8,7 +8,7 @@ use crate::shared::relay::Relay;
 use crate::shared::Identity;
 
 
-/// Ask the civilization to take tags off one of the host's identities, by its issuer and its subject. A tag the identity did
+/// Ask the civilization to take tags off one of the civilization's identities, by its issuer and its subject. A tag the identity did
 /// not hold is not a failure.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
