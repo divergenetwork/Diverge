@@ -33,7 +33,7 @@ use diverge_sdk::file_lock;
 use diverge_sdk::shared;
 
 use super::Error;
-use crate::arguments::{Admins, Connections, Count, Identity, IdleSeconds, PerSecond, Port, Postgres, PostgresKind};
+use crate::arguments::{Admins, Connections, Count, FilesystemIdentities, Identity, IdleSeconds, PerSecond, Port, Postgres, PostgresKind};
 use crate::document::{self, Which};
 use crate::lifecycle::{self, Program};
 
@@ -58,6 +58,21 @@ pub async fn idle_seconds(root: &Path, action: IdleSeconds) -> Result<(), Error>
         IdleSeconds::Set { value } => {
             civilization(root, |config| {
                 config.idle_seconds = value;
+                Ok(())
+            })
+            .await
+        }
+    }
+}
+
+/// `diverge civilization filesystem_identities get|set`: whether the
+/// civilization uses the root's identities besides its database's.
+pub async fn filesystem_identities(root: &Path, action: FilesystemIdentities) -> Result<(), Error> {
+    match action {
+        FilesystemIdentities::Get => line(&read::<Config>(root, Which::Civilization).await?.filesystem_identities).await,
+        FilesystemIdentities::Set { value } => {
+            civilization(root, |config| {
+                config.filesystem_identities = value;
                 Ok(())
             })
             .await

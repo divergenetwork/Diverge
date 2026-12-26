@@ -24,6 +24,10 @@ pub enum Civilization {
     /// the civilization ends its run.
     #[command(name = "idle_seconds", subcommand)]
     IdleSeconds(IdleSeconds),
+    /// Read or write whether the civilization uses the identities signed in
+    /// on this host, besides those its database keeps.
+    #[command(name = "filesystem_identities", subcommand)]
+    FilesystemIdentities(FilesystemIdentities),
     /// List the civilization's administrators, add one, or delete one.
     #[command(subcommand)]
     Admins(Admins),
@@ -214,6 +218,22 @@ pub enum Port {
         /// The port.
         #[arg(value_name = "PORT")]
         value: u16,
+    },
+}
+
+/// What is done to the civilization's `filesystem_identities`: see
+/// [`setting`](crate::cli::setting).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Subcommand)]
+pub enum FilesystemIdentities {
+    /// Print `true` or `false`, as the civilization reads it: the default
+    /// where none was set.
+    Get,
+    /// Write `true` or `false`. Refused while the civilization is running on
+    /// the root: stop the civilization first.
+    Set {
+        /// Whether the civilization uses them.
+        #[arg(value_name = "BOOL", action = clap::ArgAction::Set)]
+        value: bool,
     },
 }
 

@@ -25,9 +25,10 @@
 //! `request-schema` beneath the request prints, and whose every answer
 //! `response-schema` states; see [`run`]. No program's document in
 //! the root is worked on whole: each is read and written one setting
-//! at a time, as its program's own type; see [`document`]. Six settings of the civilization's
+//! at a time, as its program's own type; see [`document`]. Seven settings of the civilization's
 //! are each read and written by themselves, with no JSON given —
 //! `civilization port get|set`, `civilization idle_seconds get|set`,
+//! `civilization filesystem_identities get|set`,
 //! `civilization admins get|add|delete`, `civilization identity get|set`,
 //! `civilization postgres get|set`, and `civilization connections`, each of
 //! whose six members is `get|set` by itself — and each one that writes is

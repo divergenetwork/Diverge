@@ -11,7 +11,8 @@ use crate::lifecycle::{self, Program};
 /// signed in, listed or removed — see [`identities`](super::identities);
 /// for `civilization` and `provider`, the program started on the root or
 /// stopped — see [`lifecycle`]; for `civilization port`,
-/// `civilization idle_seconds`, `civilization admins`, `civilization identity`,
+/// `civilization idle_seconds`, `civilization filesystem_identities`,
+/// `civilization admins`, `civilization identity`,
 /// `civilization postgres` and `civilization connections`, the one setting read
 /// or written — see
 /// [`setting`](super::setting); for `provider port`,
@@ -40,6 +41,9 @@ pub async fn run(arguments: Arguments) -> Result<(), Error> {
         Some(Command::Civilization(Civilization::Port(action))) => super::setting::port(&root, action).await,
         Some(Command::Civilization(Civilization::IdleSeconds(action))) => {
             super::setting::idle_seconds(&root, action).await
+        }
+        Some(Command::Civilization(Civilization::FilesystemIdentities(action))) => {
+            super::setting::filesystem_identities(&root, action).await
         }
         Some(Command::Civilization(Civilization::Admins(action))) => super::setting::admins(&root, action).await,
         Some(Command::Civilization(Civilization::Identity(action))) => {
