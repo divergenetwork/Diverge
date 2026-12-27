@@ -1,5 +1,10 @@
 # Permissions that change what a request does
 
+> **This describes the system before authorizers.** Roles, grants and declared permissions are gone. Every account and
+> template names an authorizer instead, which answers yes or no to a whole request, so none of the filters below
+> exists any more. See `diverge-sdk-rs/src/civilization/authorizer/mod.rs`. Kept as the record that system was
+> designed from.
+
 Every permission in the civilization that does more than allow or refuse, as of 2026-12-27. Written to
 inform the new permissions system. Paths are under `diverge-civilization/src/`.
 
