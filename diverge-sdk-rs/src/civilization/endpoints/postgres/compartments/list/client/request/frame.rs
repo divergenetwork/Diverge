@@ -11,9 +11,9 @@ use super::Filter;
 /// Ask the civilization for the compartments, narrowed.
 ///
 /// Everything is optional, and a request with none of it — `{}` on the
-/// wire — is every compartment the caller's grants reach. The members
-/// but `count` together are the filter. The civilization applies the filter,
-/// oldest first, and sends each compartment it lets through as a
+/// wire — is every compartment. The members but `count` together are the
+/// filter. The civilization applies the filter, oldest first, and sends
+/// each compartment it lets through as a
 /// [`Listed`](crate::civilization::endpoints::postgres::compartments::list::server::response::Listed),
 /// and keeps sending as they change. The count keeps the list to the
 /// first that many that match.

@@ -8,20 +8,21 @@ use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 
 /// A civilizations delete's answer: deleted, no such record,
-/// forbidden, or a failure.
+/// unauthorized, or a failure.
 ///
 /// One question and one reply, so there is exactly one of these per
 /// scope, before the finish that ends it. A payload leads with one byte
 /// saying which, and the error carries its
 /// JSON after it.
 ///
-/// # Forbidden
+/// # Unauthorized
 ///
-/// [`Forbidden`](Self::Forbidden) is an answer every endpoint has: the
-/// account the request is served for — the connection's — or the tool
-/// the request came from holds no grant allowing what the request asks
-/// over what it names, and nothing changed. See
-/// [`grant`](crate::civilization::grant).
+/// [`Unauthorized`](Self::Unauthorized) and
+/// [`UnauthorizedWithError`](Self::UnauthorizedWithError) are answers
+/// every endpoint has: the authorizer of whoever the request is served
+/// for refused it, or gave no answer, and nothing was done. Either
+/// comes alone, with nothing before it, then the finish. Nothing is
+/// retried. See [`authorizer`](crate::civilization::authorizer).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[derive(schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -30,9 +31,11 @@ pub enum Frame {
     Deleted,
     /// No record has the ID; nothing changed. Tag `1`.
     NotFound,
-    /// The account the request is served for holds no grant allowing
-    /// it; nothing changed. Tag `3`.
-    Forbidden,
+    /// The authorizer refused the request; nothing changed. Tag `3`.
+    Unauthorized,
+    /// The authorizer gave no answer, so the request was not let
+    /// through; nothing changed. The error says why. Tag `2`.
+    UnauthorizedWithError(Error),
     /// A failure; nothing changed. Tag `4`.
     ///
     /// See [`shared::error::Error`](crate::shared::error::Error) for why
@@ -44,8 +47,11 @@ pub enum Frame {
 const DELETED: u8 = 0;
 /// Tag for [`Frame::NotFound`].
 const NOT_FOUND: u8 = 1;
-/// Tag for [`Frame::Forbidden`].
-const FORBIDDEN: u8 = 3;
+/// Tag for [`Frame::Unauthorized`].
+const UNAUTHORIZED: u8 = 3;
+
+/// Tag for [`Frame::UnauthorizedWithError`].
+const UNAUTHORIZED_WITH_ERROR: u8 = 2;
 /// Tag for [`Frame::Error`].
 const ERROR: u8 = 4;
 
@@ -66,9 +72,13 @@ impl Encode for Frame {
                 out.extend_from_slice(&[NOT_FOUND]);
                 Ok(())
             }
-            Frame::Forbidden => {
-                out.extend_from_slice(&[FORBIDDEN]);
+            Frame::Unauthorized => {
+                out.extend_from_slice(&[UNAUTHORIZED]);
                 Ok(())
+            }
+            Frame::UnauthorizedWithError(error) => {
+                out.extend_from_slice(&[UNAUTHORIZED_WITH_ERROR]);
+                error.encode(out)
             }
             Frame::Error(error) => {
                 out.extend_from_slice(&[ERROR]);
@@ -88,7 +98,8 @@ impl Decode<'_> for Frame {
         match *tag {
             DELETED => Ok(Frame::Deleted),
             NOT_FOUND => Ok(Frame::NotFound),
-            FORBIDDEN => Ok(Frame::Forbidden),
+            UNAUTHORIZED => Ok(Frame::Unauthorized),
+            UNAUTHORIZED_WITH_ERROR => Error::decode(rest).map(Frame::UnauthorizedWithError).map_err(FrameError::Error),
             ERROR => Error::decode(rest).map(Frame::Error).map_err(FrameError::Error),
             tag => Err(FrameError::UnknownTag(tag)),
         }

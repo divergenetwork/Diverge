@@ -10,10 +10,9 @@ use super::Filter;
 /// Ask the civilization for the images in its Stores, narrowed.
 ///
 /// Everything is optional, and a request with none of it — `{}` on the
-/// wire — is every image the caller's grants reach, on every provider.
-/// The members but `count` and `relay` together are the filter. The
-/// civilization applies the filter, provider by provider, and sends each
-/// image it lets through as an
+/// wire — is every image, on every provider. The members but `count` and
+/// `relay` together are the filter. The civilization applies the filter,
+/// provider by provider, and sends each image it lets through as an
 /// [`Image`](crate::civilization::endpoints::images::list::server::response::Image).
 /// The count caps what comes back.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]

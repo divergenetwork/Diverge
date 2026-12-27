@@ -14,12 +14,13 @@ use crate::shared::error::Error;
 ///
 /// A payload leads with one byte saying which — `0` for
 /// [`Delivered`](Self::Delivered), `1` for
-/// [`Forbidden`](Self::Forbidden), `2` for [`Error`](Self::Error), `3`
-/// for [`NoChat`](Self::NoChat), `4` for
+/// [`Unauthorized`](Self::Unauthorized), `8` for
+/// [`UnauthorizedWithError`](Self::UnauthorizedWithError), `2` for
+/// [`Error`](Self::Error), `3` for [`NoChat`](Self::NoChat), `4` for
 /// [`UnsupportedModalities`](Self::UnsupportedModalities), `5` for
 /// [`NoStructuredDecisions`](Self::NoStructuredDecisions), `6` for
-/// [`Item`](Self::Item), `7` for [`Dropped`](Self::Dropped) — and only
-/// the error, the modalities and the item carry anything after it.
+/// [`Item`](Self::Item), `7` for [`Dropped`](Self::Dropped) — and only the
+/// error, the modalities and the item carry anything after it.
 ///
 /// # Unwatched
 ///
@@ -106,15 +107,14 @@ use crate::shared::error::Error;
 /// question — the agent refused the request's content, or no run
 /// could start on it, in the civilization's or the agent's own words.
 ///
-/// # Forbidden
+/// # Unauthorized
 ///
-/// [`Forbidden`](Self::Forbidden) is an answer every endpoint has: the
-/// account the request is served for — the connection's — or the tool
-/// the request came from holds no grant allowing
-/// what the request asks over what it names, and nothing changed. Where
-/// the answer is a stream it comes as an error does: exactly one, with
-/// nothing before it, then the finish. Nothing is retried. See
-/// [`grant`](crate::civilization::grant).
+/// [`Unauthorized`](Self::Unauthorized) and
+/// [`UnauthorizedWithError`](Self::UnauthorizedWithError) are answers
+/// every endpoint has: the authorizer of whoever the request is served
+/// for refused it, or gave no answer, and nothing was done. Either
+/// comes alone, with nothing before it, then the finish. Nothing is
+/// retried. See [`authorizer`](crate::civilization::authorizer).
 ///
 /// # As JSON
 ///
@@ -131,9 +131,11 @@ pub enum Frame {
     /// queue, taken at its next seam. Never sent to a request that
     /// watches. Tag `0`.
     Delivered,
-    /// The account the request is served for holds no grant allowing
-    /// it; nothing changed. Tag `1`.
-    Forbidden,
+    /// The authorizer refused the request; nothing changed. Tag `1`.
+    Unauthorized,
+    /// The authorizer gave no answer, so the request was not let
+    /// through; nothing changed. The error says why. Tag `8`.
+    UnauthorizedWithError(Error),
     /// A failure. Tag `2`.
     ///
     /// The request was not delivered and will not be. See
@@ -172,8 +174,11 @@ pub enum Frame {
 /// Tag for [`Frame::Delivered`].
 const DELIVERED: u8 = 0;
 
-/// Tag for [`Frame::Forbidden`].
-const FORBIDDEN: u8 = 1;
+/// Tag for [`Frame::Unauthorized`].
+const UNAUTHORIZED: u8 = 1;
+
+/// Tag for [`Frame::UnauthorizedWithError`].
+const UNAUTHORIZED_WITH_ERROR: u8 = 8;
 
 /// Tag for [`Frame::Error`].
 const ERROR: u8 = 2;
@@ -207,9 +212,13 @@ impl Encode for Frame {
                 out.extend_from_slice(&[DELIVERED]);
                 Ok(())
             }
-            Frame::Forbidden => {
-                out.extend_from_slice(&[FORBIDDEN]);
+            Frame::Unauthorized => {
+                out.extend_from_slice(&[UNAUTHORIZED]);
                 Ok(())
+            }
+            Frame::UnauthorizedWithError(error) => {
+                out.extend_from_slice(&[UNAUTHORIZED_WITH_ERROR]);
+                error.encode(out)
             }
             Frame::Error(error) => {
                 out.extend_from_slice(&[ERROR]);
@@ -248,7 +257,8 @@ impl Decode<'_> for Frame {
         let (tag, rest) = bytes.split_first().ok_or(FrameError::Empty)?;
         match *tag {
             DELIVERED => Ok(Frame::Delivered),
-            FORBIDDEN => Ok(Frame::Forbidden),
+            UNAUTHORIZED => Ok(Frame::Unauthorized),
+            UNAUTHORIZED_WITH_ERROR => Error::decode(rest).map(Frame::UnauthorizedWithError).map_err(FrameError::Error),
             ERROR => Error::decode(rest).map(Frame::Error).map_err(FrameError::Error),
             NO_CHAT => Ok(Frame::NoChat),
             UNSUPPORTED_MODALITIES => serde_json::from_slice(rest).map(Frame::UnsupportedModalities).map_err(FrameError::Modalities),
@@ -265,7 +275,7 @@ impl Decode<'_> for Frame {
 pub enum FrameError {
     /// No bytes at all, so not even a tag.
     Empty,
-    /// A tag that is none of this frame's eight.
+    /// A tag that is none of this frame's nine.
     UnknownTag(u8),
     /// The error did not parse.
     Error(serde_json::Error),

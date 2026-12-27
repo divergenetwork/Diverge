@@ -18,16 +18,14 @@ use crate::wire::frame;
 /// `image` of the run request the server is serving — and wait for
 /// the proxy to say it has begun.
 ///
-/// Reads exactly one frame off the main stream before returning,
-/// because nothing may be opened on the scope before its `Begun`:
-/// a refusal is [`Refused`](ExecuteError::Refused), the container's
-/// server's own words; a finish first is
-/// [`Unanswered`](ExecuteError::Unanswered); a chunk or a loop's word
-/// first is a proxy out of order. What comes back is the handle, the
-/// asks the proxy will open, the conversation, and what the
-/// container's program declared — the dependencies and the
-/// permissions, which the server has the caller register before it
-/// sends the run's id.
+/// Reads exactly one frame off the main stream before returning, because
+/// nothing may be opened on the scope before its `Begun`: a refusal is
+/// [`Refused`](ExecuteError::Refused), the container's server's own
+/// words; a finish first is [`Unanswered`](ExecuteError::Unanswered); a
+/// chunk or a loop's word first is a proxy out of order. What comes back
+/// is the handle, the asks the proxy will open, the conversation, and
+/// what the container's program declared — the dependencies, which the
+/// server has the caller register before it sends the run's id.
 pub async fn execute(
     handle: &Handle,
     arguments: Value,

@@ -1,5 +1,5 @@
 //! The container's registration, served by the caller: its
-//! dependencies deployed, its permissions held.
+//! dependencies deployed.
 
 use std::sync::Arc;
 
@@ -8,7 +8,6 @@ use crate::provider::client::Registrar;
 use crate::wire::client::handle::Handle;
 use crate::shared::containers::dependencies::Template;
 use crate::shared::containers::registration::response;
-use crate::shared::permission::Grant;
 
 /// One frame, deployed or the caller's refusal, then the finish.
 pub(crate) async fn registration<T: Registrar>(
@@ -17,10 +16,9 @@ pub(crate) async fn registration<T: Registrar>(
     channel: u32,
     id: String,
     dependencies: Vec<Template>,
-    permissions: Vec<Grant>,
     registrar: Arc<T>,
 ) -> Result<(), Stop> {
-    let frame = match registrar.register(id, dependencies, permissions).await {
+    let frame = match registrar.register(id, dependencies).await {
         Ok(()) => response::Frame::Deployed,
         Err(error) => response::Frame::Error(error),
     };

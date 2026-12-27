@@ -19,8 +19,7 @@
 //!
 //! Each item comes wrapped in its subject's kind — an
 //! [`Entry`](server::response::Entry) — since the two logs' vocabularies
-//! share some names and not their shapes. Who may read which log is
-//! the subject's own family's `logs` grant.
+//! share some names and not their shapes.
 //!
 //! Split by who SENDS, as everywhere else. A client asks — so the
 //! question and the cancel are in [`client`] — and the civilization answers,

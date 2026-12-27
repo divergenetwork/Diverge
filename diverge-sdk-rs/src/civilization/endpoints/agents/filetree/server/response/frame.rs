@@ -9,21 +9,22 @@ use crate::shared::error::Error;
 use crate::shared::filetree;
 
 /// A filetree's answer: one change on the container's tree, no agent is
-/// the one named, forbidden, or a failure.
+/// the one named, unauthorized, or a failure.
 ///
 /// A filetree is a stream: a snapshot of the whole container, then one
 /// frame per change, for as long as the scope lives — until the client
-/// cancels, or the agent is deleted — and then the finish; or exactly
-/// one [`NotFound`](Self::NotFound), then the finish; or exactly one
-/// [`Forbidden`](Self::Forbidden), then the finish; or frames and then
-/// exactly one error, then the finish. A payload leads with one byte
+/// cancels, or the agent is deleted — and then the finish; or exactly one
+/// [`NotFound`](Self::NotFound), then the finish; or exactly one
+/// [`Unauthorized`](Self::Unauthorized), then the finish; or frames and
+/// then exactly one error, then the finish. A payload leads with one byte
 /// saying which — `0` for [`Filetree`](Self::Filetree), `1` for
 /// [`NotFound`](Self::NotFound), `2` for
-/// [`Forbidden`](Self::Forbidden), `3` for [`Error`](Self::Error) — and
-/// the rest is that variant's own bytes: a
-/// [`filetree`](crate::shared::filetree) frame in postcard for the
-/// first, as the provider protocol carries one, nothing for the next
-/// two, the error's JSON for the last.
+/// [`Unauthorized`](Self::Unauthorized), `4` for
+/// [`UnauthorizedWithError`](Self::UnauthorizedWithError), `3` for
+/// [`Error`](Self::Error) — and the rest is that variant's own bytes: a
+/// [`filetree`](crate::shared::filetree) frame in postcard for the first,
+/// as the provider protocol carries one, nothing for the next two, the
+/// error's JSON for the last.
 ///
 /// # The whole container
 ///
@@ -38,15 +39,14 @@ use crate::shared::filetree;
 /// own words. Frames sent before the failure precede the error; none
 /// follow it.
 ///
-/// # Forbidden
+/// # Unauthorized
 ///
-/// [`Forbidden`](Self::Forbidden) is an answer every endpoint has: the
-/// account the request is served for — the connection's — or the tool
-/// the request came from holds no grant allowing
-/// what the request asks over what it names, and nothing changed. Where
-/// the answer is a stream it comes as an error does: exactly one, with
-/// nothing before it, then the finish. Nothing is retried. See
-/// [`grant`](crate::civilization::grant).
+/// [`Unauthorized`](Self::Unauthorized) and
+/// [`UnauthorizedWithError`](Self::UnauthorizedWithError) are answers
+/// every endpoint has: the authorizer of whoever the request is served
+/// for refused it, or gave no answer, and nothing was done. Either
+/// comes alone, with nothing before it, then the finish. Nothing is
+/// retried. See [`authorizer`](crate::civilization::authorizer).
 ///
 /// # As JSON
 ///
@@ -65,9 +65,11 @@ pub enum Frame {
     Filetree(#[serde(serialize_with = "filetree::response::json::frame")] filetree::response::Frame),
     /// No agent is the one named; nothing was sent. Tag `1`.
     NotFound,
-    /// The account the request is served for holds no grant allowing
-    /// it; nothing was sent. Tag `2`.
-    Forbidden,
+    /// The authorizer refused the request; nothing was sent. Tag `2`.
+    Unauthorized,
+    /// The authorizer gave no answer, so the request was not let
+    /// through; nothing changed. The error says why. Tag `4`.
+    UnauthorizedWithError(Error),
     /// A failure. Tag `3`.
     ///
     /// See [`shared::error::Error`](crate::shared::error::Error) for
@@ -81,8 +83,11 @@ const FILETREE: u8 = 0;
 /// Tag for [`Frame::NotFound`].
 const NOT_FOUND: u8 = 1;
 
-/// Tag for [`Frame::Forbidden`].
-const FORBIDDEN: u8 = 2;
+/// Tag for [`Frame::Unauthorized`].
+const UNAUTHORIZED: u8 = 2;
+
+/// Tag for [`Frame::UnauthorizedWithError`].
+const UNAUTHORIZED_WITH_ERROR: u8 = 4;
 
 /// Tag for [`Frame::Error`].
 const ERROR: u8 = 3;
@@ -107,9 +112,13 @@ impl Encode for Frame {
                 out.extend_from_slice(&[NOT_FOUND]);
                 Ok(())
             }
-            Frame::Forbidden => {
-                out.extend_from_slice(&[FORBIDDEN]);
+            Frame::Unauthorized => {
+                out.extend_from_slice(&[UNAUTHORIZED]);
                 Ok(())
+            }
+            Frame::UnauthorizedWithError(error) => {
+                out.extend_from_slice(&[UNAUTHORIZED_WITH_ERROR]);
+                error.encode(out).map_err(FrameEncodeError::Error)
             }
             Frame::Error(error) => {
                 out.extend_from_slice(&[ERROR]);
@@ -129,7 +138,8 @@ impl Decode<'_> for Frame {
         match *tag {
             FILETREE => filetree::response::Frame::decode(rest).map(Frame::Filetree).map_err(FrameError::Tree),
             NOT_FOUND => Ok(Frame::NotFound),
-            FORBIDDEN => Ok(Frame::Forbidden),
+            UNAUTHORIZED => Ok(Frame::Unauthorized),
+            UNAUTHORIZED_WITH_ERROR => Error::decode(rest).map(Frame::UnauthorizedWithError).map_err(FrameError::Error),
             ERROR => Error::decode(rest).map(Frame::Error).map_err(FrameError::Error),
             tag => Err(FrameError::UnknownTag(tag)),
         }
@@ -168,7 +178,7 @@ impl std::error::Error for FrameEncodeError {
 pub enum FrameError {
     /// No bytes at all, so not even a tag.
     Empty,
-    /// A tag that is none of this frame's four.
+    /// A tag that is none of this frame's five.
     UnknownTag(u8),
     /// The filetree frame did not decode.
     Tree(postcard::Error),

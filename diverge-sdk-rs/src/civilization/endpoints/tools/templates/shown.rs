@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::civilization::authorizer::Authorizer;
 use crate::civilization::expose::Expose;
 use crate::shared::containers::dependencies::Template;
 use crate::shared::containers::request::Image;
@@ -39,6 +40,8 @@ pub struct Shown {
     /// arguments, which has none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub arguments: Option<Value>,
+    /// The template's [`authorizer`](Template::authorizer).
+    pub authorizer: Authorizer,
     /// The template's [`expose`](Template::expose). Absent when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub expose: Vec<Expose>,
@@ -53,6 +56,7 @@ impl Shown {
             extra_memory: template.extra_memory,
             extra_disk: template.extra_disk,
             arguments: arguments.then(|| template.arguments.clone()),
+            authorizer: template.authorizer.clone(),
             expose: template.expose.clone(),
         }
     }

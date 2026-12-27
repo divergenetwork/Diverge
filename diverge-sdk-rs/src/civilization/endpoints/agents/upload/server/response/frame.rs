@@ -8,15 +8,15 @@ use crate::wire::encode::{Encode, Writer};
 use crate::shared::error::Error;
 
 /// An upload's answer: the files are in place, no agent is the one
-/// named, forbidden, or a failure.
+/// named, unauthorized, or a failure.
 ///
-/// An upload is one question and one reply, sent once every content
-/// channel has finished, so there is exactly one of these per scope,
-/// before the finish that ends it. A payload leads
-/// with one byte saying which — `0` for [`Uploaded`](Self::Uploaded),
-/// `1` for [`NotFound`](Self::NotFound), `2` for
-/// [`Forbidden`](Self::Forbidden), `3` for [`Error`](Self::Error) — and
-/// only the error carries anything after it.
+/// An upload is one question and one reply, sent once every content channel
+/// has finished, so there is exactly one of these per scope, before the
+/// finish that ends it. A payload leads with one byte saying which — `0`
+/// for [`Uploaded`](Self::Uploaded), `1` for [`NotFound`](Self::NotFound),
+/// `2` for [`Unauthorized`](Self::Unauthorized), `4` for
+/// [`UnauthorizedWithError`](Self::UnauthorizedWithError), `3` for
+/// [`Error`](Self::Error) — and only the error carries anything after it.
 ///
 /// # Answers, and one failure
 ///
@@ -28,15 +28,14 @@ use crate::shared::error::Error;
 /// is at its path whole or as it was, never the half between, and files
 /// that landed before the failure stay.
 ///
-/// # Forbidden
+/// # Unauthorized
 ///
-/// [`Forbidden`](Self::Forbidden) is an answer every endpoint has: the
-/// account the request is served for — the connection's — or the tool
-/// the request came from holds no grant allowing
-/// what the request asks over what it names, and nothing changed. Where
-/// the answer is a stream it comes as an error does: exactly one, with
-/// nothing before it, then the finish. Nothing is retried. See
-/// [`grant`](crate::civilization::grant).
+/// [`Unauthorized`](Self::Unauthorized) and
+/// [`UnauthorizedWithError`](Self::UnauthorizedWithError) are answers
+/// every endpoint has: the authorizer of whoever the request is served
+/// for refused it, or gave no answer, and nothing was done. Either
+/// comes alone, with nothing before it, then the finish. Nothing is
+/// retried. See [`authorizer`](crate::civilization::authorizer).
 ///
 /// # As JSON
 ///
@@ -52,9 +51,11 @@ pub enum Frame {
     Uploaded,
     /// No agent is the one named; nothing landed. Tag `1`.
     NotFound,
-    /// The account the request is served for holds no grant allowing
-    /// it; nothing changed. Tag `2`.
-    Forbidden,
+    /// The authorizer refused the request; nothing changed. Tag `2`.
+    Unauthorized,
+    /// The authorizer gave no answer, so the request was not let
+    /// through; nothing changed. The error says why. Tag `4`.
+    UnauthorizedWithError(Error),
     /// A failure. Tag `3`.
     ///
     /// Nothing changed. See
@@ -69,8 +70,11 @@ const UPLOADED: u8 = 0;
 /// Tag for [`Frame::NotFound`].
 const NOT_FOUND: u8 = 1;
 
-/// Tag for [`Frame::Forbidden`].
-const FORBIDDEN: u8 = 2;
+/// Tag for [`Frame::Unauthorized`].
+const UNAUTHORIZED: u8 = 2;
+
+/// Tag for [`Frame::UnauthorizedWithError`].
+const UNAUTHORIZED_WITH_ERROR: u8 = 4;
 
 /// Tag for [`Frame::Error`].
 const ERROR: u8 = 3;
@@ -92,9 +96,13 @@ impl Encode for Frame {
                 out.extend_from_slice(&[NOT_FOUND]);
                 Ok(())
             }
-            Frame::Forbidden => {
-                out.extend_from_slice(&[FORBIDDEN]);
+            Frame::Unauthorized => {
+                out.extend_from_slice(&[UNAUTHORIZED]);
                 Ok(())
+            }
+            Frame::UnauthorizedWithError(error) => {
+                out.extend_from_slice(&[UNAUTHORIZED_WITH_ERROR]);
+                error.encode(out)
             }
             Frame::Error(error) => {
                 out.extend_from_slice(&[ERROR]);
@@ -114,7 +122,8 @@ impl Decode<'_> for Frame {
         match *tag {
             UPLOADED => Ok(Frame::Uploaded),
             NOT_FOUND => Ok(Frame::NotFound),
-            FORBIDDEN => Ok(Frame::Forbidden),
+            UNAUTHORIZED => Ok(Frame::Unauthorized),
+            UNAUTHORIZED_WITH_ERROR => Error::decode(rest).map(Frame::UnauthorizedWithError).map_err(FrameError::Error),
             ERROR => Error::decode(rest).map(Frame::Error).map_err(FrameError::Error),
             tag => Err(FrameError::UnknownTag(tag)),
         }
@@ -126,7 +135,7 @@ impl Decode<'_> for Frame {
 pub enum FrameError {
     /// No bytes at all, so not even a tag.
     Empty,
-    /// A tag that is none of this frame's four.
+    /// A tag that is none of this frame's five.
     UnknownTag(u8),
     /// The error did not parse.
     Error(serde_json::Error),

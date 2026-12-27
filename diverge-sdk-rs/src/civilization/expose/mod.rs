@@ -38,11 +38,11 @@
 //! 4. **A request wakes the tool.** A request to an exposure is a
 //!    frontend request or an API request: a tool that is down is
 //!    started for it, and held up for as long as the request lasts.
-//! 5. **The caller is the public.** Every such request reaches the
-//!    tool's program with the caller
-//!    [`Public`](crate::shared::mcp::attestation::Caller::Public),
-//!    and no other. What the public may do is the program's to
-//!    decide: the civilization judges no grant for it.
+//! 5. **The caller is the public.** Every such request reaches the tool's
+//!    program with the caller
+//!    [`Public`](crate::shared::mcp::attestation::Caller::Public), and no
+//!    other. What the public may do is the program's to decide: no
+//!    authorizer is asked about it.
 //! 6. **An exposure that is not open is shown closed**, its reason in
 //!    its [`Exposure`]: a provider that does not offer `expose`, or
 //!    none connected, or one that refuses the path. What follows of

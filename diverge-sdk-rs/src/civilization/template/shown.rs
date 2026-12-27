@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::Template;
+use crate::civilization::authorizer::Authorizer;
 use crate::civilization::endpoints::agents::create::client::request::Image;
 
 /// A [`Template`] as an answer carries it: every member of it, the
@@ -40,6 +41,8 @@ pub struct Shown<Type> {
     /// arguments, which has none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub arguments: Option<Value>,
+    /// The template's [`authorizer`](Template::authorizer).
+    pub authorizer: Authorizer,
 }
 
 impl<Type: Clone> Template<Type> {
@@ -52,6 +55,7 @@ impl<Type: Clone> Template<Type> {
             extra_memory: self.extra_memory,
             extra_disk: self.extra_disk,
             arguments: arguments.then(|| self.arguments.clone()),
+            authorizer: self.authorizer.clone(),
         }
     }
 }

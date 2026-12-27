@@ -10,12 +10,12 @@ use super::Filter;
 /// Ask the civilization for the accounts, narrowed.
 ///
 /// Everything is optional, and a request with none of it — `{}` on the
-/// wire — is every account the caller's grants reach. The members but
-/// `count` together are the filter. The civilization applies the filter,
-/// oldest first, and sends each account it lets through as an
+/// wire — is every account. The members but `count` together are the
+/// filter. The civilization applies the filter, oldest first, and sends
+/// each account it lets through as an
 /// [`Account`](crate::civilization::endpoints::accounts::list::server::response::Account),
-/// and keeps sending as the accounts change. The count keeps the
-/// list to the first that many that match.
+/// and keeps sending as the accounts change. The count keeps the list to
+/// the first that many that match.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Frame {

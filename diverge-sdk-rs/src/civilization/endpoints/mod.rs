@@ -10,8 +10,7 @@
 //! | [`tools`] | make, get, list, delete, tag and untag the templates tools are made from; list the tools agents declare and list, one per template and owner, narrowed, each with the agents that have it and its run; get one; tag one and untag one; watch a running one's container whole; download files out of one, upload files into one, transfer files out of one; run a command in one, open a terminal in one, reach its frontend and its API; read what one's container uses |
 //! | [`providers`] | add a provider's record, get one, list them, edit one, delete a disabled one, enable one, disable one, tag one and untag one |
 //! | [`civilizations`] | record a remote civilization, get one, list them, edit one, delete one, tag one and untag one |
-//! | [`accounts`] | create an account — a name, a credential, or both — with its roles; get one; list them, narrowed; delete one; change one; tag one and untag one |
-//! | [`roles`] | create a role, a named list of grants; get one; list them, narrowed; delete one; change one; tag one and untag one |
+//! | [`accounts`] | create an account — a name, a credential, or both — with its [authorizer](crate::civilization::authorizer); get one; list them, narrowed; delete one; change one; tag one and untag one |
 //! | [`postgres`] | see which database containers are served, the civilization's own or a remote one, as the civilization is configured; list the container connections open through it; list the compartments those connections reach, get one, tag one and untag one, make one early, open a Postgres connection into one, and delete one |
 //! | [`events`] | list the events — who sent what to whom through the civilization, a message, an MCP call or an MCP read, and how often — narrowed, the latest so many, and keep the list |
 //! | [`images`] | ask whether an image can be supplied, and read it: its manifests, its blobs, its proof and its DIVERGE.md; push one to a provider, list the civilization's Stores and get one image of them |
@@ -79,13 +78,13 @@
 //! | `49` | [`accounts::edit`] |
 //! | `50` | [`accounts::tag`] |
 //! | `51` | [`accounts::untag`] |
-//! | `52` | [`roles::create`] |
-//! | `53` | [`roles::get`] |
-//! | `54` | [`roles::list`] |
-//! | `55` | [`roles::delete`] |
-//! | `56` | [`roles::edit`] |
-//! | `57` | [`roles::tag`] |
-//! | `58` | [`roles::untag`] |
+//! | `52` | unused |
+//! | `53` | unused |
+//! | `54` | unused |
+//! | `55` | unused |
+//! | `56` | unused |
+//! | `57` | unused |
+//! | `58` | unused |
 //! | `59` | [`agents::download`] |
 //! | `60` | [`agents::upload`] |
 //! | `61` | [`agents::transfer`] |
@@ -272,11 +271,11 @@
 //!
 //! Every request is asked by an [account](accounts) — the account
 //! the connection dialed in as — or by a container, an agent's or a
-//! tool's. An account's is allowed or refused by the
-//! [grants](crate::civilization::grant) of the [`roles`] it holds, and a
-//! container's by the grants its program declared at its registration.
-//! Every response has a `Forbidden` answer for the refusal, tagged just
-//! before its error.
+//! tool's. Every one is put to the caller's
+//! [authorizer](crate::civilization::authorizer) first: the account's own,
+//! or that of the container's template. Every response has an
+//! `Unauthorized` answer for a request the authorizer refused, and an
+//! `UnauthorizedWithError` for one it gave no answer to.
 //!
 //! # The wire is the provider's
 //!
@@ -301,5 +300,4 @@ pub mod logs;
 pub mod postgres;
 pub mod providers;
 pub mod requests;
-pub mod roles;
 pub mod tools;

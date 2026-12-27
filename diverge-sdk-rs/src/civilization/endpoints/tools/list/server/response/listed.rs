@@ -8,7 +8,6 @@ use crate::shared::listing::Keyed;
 use crate::civilization::creator::Creator;
 use crate::civilization::key;
 use crate::shared::containers::info::{Mode, Scope};
-use crate::shared::permission::Grant;
 use super::{Attached, Run};
 use crate::civilization::endpoints::tools::templates::Shown;
 
@@ -84,13 +83,6 @@ pub struct Listed {
     /// does not run.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run: Option<Run>,
-    /// What its container declared it may ask of the civilization, at its
-    /// registration when it last started: see [`Grant`]. Declared anew
-    /// at every start, so it changes as the image does. Absent when
-    /// empty — a tool whose container declared none, or has never
-    /// started.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub permissions: Vec<Grant>,
     /// What of it is reached at a public URL, as each of its
     /// template's exposures came to. See [`Exposure`]. Absent when
     /// empty.

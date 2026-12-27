@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::super::request::Image;
+use crate::civilization::authorizer::Authorizer;
 use crate::civilization::expose::Expose;
 
 /// One tool container, as a template: everything the
@@ -44,10 +45,9 @@ use crate::civilization::expose::Expose;
 ///
 /// A template names no provider: the caller chooses one at each start.
 ///
-/// What the tool may ask of the caller is not here: the tool's own
-/// program declares it at its registration, every time it starts — see
-/// the `permissions` of the
-/// [`register`](crate::container_proxy::inside::register) answer.
+/// What the tool may ask of the civilization is its `authorizer`'s to
+/// say, asked of every request the tool puts: see
+/// [`authorizer`](crate::civilization::authorizer).
 ///
 /// There are no instructions: everything the caller deploys is a
 /// field, and the caller needs no prose to choose it.
@@ -88,6 +88,10 @@ pub struct Template {
     /// The arguments the tool container is registered with — the
     /// `arguments` of the run request that makes it, verbatim.
     pub arguments: Value,
+    /// What authorizes every request a container of this template puts to
+    /// the civilization: see [`authorizer`](crate::civilization::authorizer).
+    /// Required, and part of the id: it never changes.
+    pub authorizer: Authorizer,
     /// What of the tool is reached at a public URL: see
     /// [`expose`](crate::civilization::expose). Of an image of any mode and
     /// scope, though one whose scope is `instance` has no `path` named,

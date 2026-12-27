@@ -85,7 +85,7 @@ pub enum Decoded<T> {
     Item(T),
     /// The provider's error: the scope is over.
     Error(Error),
-    /// A frame that says nothing about the stream — a wire-forbidden
+    /// A frame that says nothing about the stream — a wire-unauthorized
     /// repeat of a first response, on the families that have one.
     Skip,
 }

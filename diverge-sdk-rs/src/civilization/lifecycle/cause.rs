@@ -19,7 +19,8 @@ use serde::{Deserialize, Serialize};
 /// [`Attachment`](Self::Attachment), a [`Restart`](Self::Restart), a
 /// [`Connect`](Self::Connect) or one of the eight requests into its
 /// container: those six, a [`Frontend`](Self::Frontend) request and
-/// an [`Api`](Self::Api) request.
+/// an [`Api`](Self::Api) request; or by its being an
+/// [`Authorizer`](Self::Authorizer).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -75,4 +76,8 @@ pub enum Cause {
     Frontend,
     /// A request to the API the tool's program serves. A tool's alone.
     Api,
+    /// A request the tool was to authorize, or, of an eager tool, an
+    /// account or a template that came to name it its authorizer: see
+    /// [`authorizer`](crate::civilization::authorizer). A tool's alone.
+    Authorizer,
 }

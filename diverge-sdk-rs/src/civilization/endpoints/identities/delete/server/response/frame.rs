@@ -8,17 +8,18 @@ use crate::wire::encode::{Encode, Writer};
 use crate::shared::error::Error;
 
 /// A delete's answer: the identity is gone, no identity is the one
-/// named, forbidden, the identity is in use or is one that is not deleted
+/// named, unauthorized, the identity is in use or is one that is not deleted
 /// here, or a failure.
 ///
-/// A delete is one question and one reply, so there is exactly one of
-/// these per scope, before the finish that ends it. A payload leads
-/// with one byte saying which — `0` for [`Deleted`](Self::Deleted), `1`
-/// for [`NotFound`](Self::NotFound), `2` for
-/// [`Forbidden`](Self::Forbidden), `3` for [`Error`](Self::Error), `4`
-/// for [`Filesystem`](Self::Filesystem), `5` for [`Own`](Self::Own), `6`
-/// for [`InUse`](Self::InUse) — and
-/// only the error carries anything after it.
+/// A delete is one question and one reply, so there is exactly one of these
+/// per scope, before the finish that ends it. A payload leads with one byte
+/// saying which — `0` for [`Deleted`](Self::Deleted), `1` for
+/// [`NotFound`](Self::NotFound), `2` for
+/// [`Unauthorized`](Self::Unauthorized), `7` for
+/// [`UnauthorizedWithError`](Self::UnauthorizedWithError), `3` for
+/// [`Error`](Self::Error), `4` for [`Filesystem`](Self::Filesystem), `5`
+/// for [`Own`](Self::Own), `6` for [`InUse`](Self::InUse) — and only the
+/// error carries anything after it.
 ///
 /// # Answers, and one failure
 ///
@@ -27,15 +28,14 @@ use crate::shared::error::Error;
 /// [`Error`](Self::Error) is the absence of an answer: the civilization could
 /// not delete it, for whatever reason it knows.
 ///
-/// # Forbidden
+/// # Unauthorized
 ///
-/// [`Forbidden`](Self::Forbidden) is an answer every endpoint has: the
-/// account the request is served for — the connection's — or the tool
-/// the request came from holds no grant allowing
-/// what the request asks over what it names, and nothing changed. Where
-/// the answer is a stream it comes as an error does: exactly one, with
-/// nothing before it, then the finish. Nothing is retried. See
-/// [`grant`](crate::civilization::grant).
+/// [`Unauthorized`](Self::Unauthorized) and
+/// [`UnauthorizedWithError`](Self::UnauthorizedWithError) are answers
+/// every endpoint has: the authorizer of whoever the request is served
+/// for refused it, or gave no answer, and nothing was done. Either
+/// comes alone, with nothing before it, then the finish. Nothing is
+/// retried. See [`authorizer`](crate::civilization::authorizer).
 ///
 /// # As JSON
 ///
@@ -53,9 +53,11 @@ pub enum Frame {
     Deleted,
     /// No identity is the one named; nothing changed. Tag `1`.
     NotFound,
-    /// The account the request is served for holds no grant allowing
-    /// it; nothing changed. Tag `2`.
-    Forbidden,
+    /// The authorizer refused the request; nothing changed. Tag `2`.
+    Unauthorized,
+    /// The authorizer gave no answer, so the request was not let
+    /// through; nothing changed. The error says why. Tag `7`.
+    UnauthorizedWithError(Error),
     /// The identity is a file on the civilization's host and not in its
     /// database: it is removed there. Nothing changed. Tag `4`.
     Filesystem,
@@ -79,8 +81,11 @@ const DELETED: u8 = 0;
 /// Tag for [`Frame::NotFound`].
 const NOT_FOUND: u8 = 1;
 
-/// Tag for [`Frame::Forbidden`].
-const FORBIDDEN: u8 = 2;
+/// Tag for [`Frame::Unauthorized`].
+const UNAUTHORIZED: u8 = 2;
+
+/// Tag for [`Frame::UnauthorizedWithError`].
+const UNAUTHORIZED_WITH_ERROR: u8 = 7;
 
 /// Tag for [`Frame::Filesystem`].
 const FILESYSTEM: u8 = 4;
@@ -111,8 +116,8 @@ impl Encode for Frame {
                 out.extend_from_slice(&[NOT_FOUND]);
                 Ok(())
             }
-            Frame::Forbidden => {
-                out.extend_from_slice(&[FORBIDDEN]);
+            Frame::Unauthorized => {
+                out.extend_from_slice(&[UNAUTHORIZED]);
                 Ok(())
             }
             Frame::Filesystem => {
@@ -126,6 +131,10 @@ impl Encode for Frame {
             Frame::InUse => {
                 out.extend_from_slice(&[IN_USE]);
                 Ok(())
+            }
+            Frame::UnauthorizedWithError(error) => {
+                out.extend_from_slice(&[UNAUTHORIZED_WITH_ERROR]);
+                error.encode(out)
             }
             Frame::Error(error) => {
                 out.extend_from_slice(&[ERROR]);
@@ -145,10 +154,11 @@ impl Decode<'_> for Frame {
         match *tag {
             DELETED => Ok(Frame::Deleted),
             NOT_FOUND => Ok(Frame::NotFound),
-            FORBIDDEN => Ok(Frame::Forbidden),
+            UNAUTHORIZED => Ok(Frame::Unauthorized),
             FILESYSTEM => Ok(Frame::Filesystem),
             OWN => Ok(Frame::Own),
             IN_USE => Ok(Frame::InUse),
+            UNAUTHORIZED_WITH_ERROR => Error::decode(rest).map(Frame::UnauthorizedWithError).map_err(FrameError::Error),
             ERROR => Error::decode(rest).map(Frame::Error).map_err(FrameError::Error),
             tag => Err(FrameError::UnknownTag(tag)),
         }
@@ -160,7 +170,7 @@ impl Decode<'_> for Frame {
 pub enum FrameError {
     /// No bytes at all, so not even a tag.
     Empty,
-    /// A tag that is none of this frame's seven.
+    /// A tag that is none of this frame's eight.
     UnknownTag(u8),
     /// The error did not parse.
     Error(serde_json::Error),

@@ -1,44 +1,45 @@
 //! What a server's response frame carries for a delete.
 
 use serde::Serialize;
+use std::borrow::Cow;
 use std::fmt;
 
+use crate::civilization::authorizer::Named;
 use crate::civilization::key;
 use crate::shared::error::Error;
 use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 
 /// A delete's answer: the tool is deleted, no tool is the one named,
-/// agents have it, or a failure.
+/// something has it or names it, or a failure.
 ///
-/// It is one question and one reply, so there is exactly one of
-/// these per scope, before the finish that ends it. A payload leads
-/// with one byte saying which:
-/// `0` for [`Deleted`](Self::Deleted),
-/// `1` for [`NotFound`](Self::NotFound),
-/// `2` for [`InUse`](Self::InUse),
-/// `3` for [`Forbidden`](Self::Forbidden),
-/// `4` for [`Error`](Self::Error).
-/// Only [`InUse`](Self::InUse) and the error carry anything after it.
+/// It is one question and one reply, so there is exactly one of these per
+/// scope, before the finish that ends it. A payload leads with one byte
+/// saying which: `0` for [`Deleted`](Self::Deleted), `1` for
+/// [`NotFound`](Self::NotFound), `2` for [`InUse`](Self::InUse), `3` for
+/// [`Unauthorized`](Self::Unauthorized), `5` for
+/// [`UnauthorizedWithError`](Self::UnauthorizedWithError), `4` for
+/// [`Error`](Self::Error). Only [`InUse`](Self::InUse) and the error carry
+/// anything after it.
 ///
 /// # Answers, and one failure
 ///
 /// [`NotFound`](Self::NotFound) and [`InUse`](Self::InUse) are ANSWERS:
 /// the civilization looked, and no tool of the caller's is the one
-/// named, or the agents named have it, and nothing is retried: the
-/// caller has the wrong tool, or asks again once none of them has it.
+/// named, or what is named has it or names it its authorizer, and
+/// nothing is retried: the caller has the wrong tool, or asks again once
+/// all of them have let it go.
 /// An [`Error`](Self::Error) is the absence of an answer: the civilization
 /// could not make the change, for whatever reason it knows.
 ///
-/// # Forbidden
+/// # Unauthorized
 ///
-/// [`Forbidden`](Self::Forbidden) is an answer every endpoint has: the
-/// account the request is served for — the connection's — or the tool
-/// the request came from holds no grant allowing
-/// what the request asks over what it names, and nothing changed. Where
-/// the answer is a stream it comes as an error does: exactly one, with
-/// nothing before it, then the finish. Nothing is retried. See
-/// [`grant`](crate::civilization::grant).
+/// [`Unauthorized`](Self::Unauthorized) and
+/// [`UnauthorizedWithError`](Self::UnauthorizedWithError) are answers
+/// every endpoint has: the authorizer of whoever the request is served
+/// for refused it, or gave no answer, and nothing was done. Either
+/// comes alone, with nothing before it, then the finish. Nothing is
+/// retried. See [`authorizer`](crate::civilization::authorizer).
 ///
 /// # As JSON
 ///
@@ -54,17 +55,25 @@ pub enum Frame {
     Deleted,
     /// No tool of the caller's is the one named; nothing changed. Tag `1`.
     NotFound,
-    /// The agents named here have the tool, by their declaring it or
-    /// their records listing it; nothing changed. Tag `2`, then
-    /// `{"agents":[…]}`.
+    /// The agents here have the tool, by their declaring it or their
+    /// records listing it, and the accounts and templates here name it
+    /// their authorizer: at least one of either. Nothing changed. Tag
+    /// `2`, then
+    /// `{"agents":[…],"accounts":[…],"agent_templates":[…],"tool_templates":[…]}`,
+    /// each list absent when empty.
     InUse {
-        /// The agents that have it, in the order they came to: at
-        /// least one.
+        /// The agents that have it, in the order they came to.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
         agents: Vec<key::Agent>,
+        /// What names it an authorizer: see [`Named`].
+        #[serde(flatten)]
+        named: Named,
     },
-    /// The account the request is served for holds no grant allowing
-    /// it; nothing changed. Tag `3`.
-    Forbidden,
+    /// The authorizer refused the request; nothing changed. Tag `3`.
+    Unauthorized,
+    /// The authorizer gave no answer, so the request was not let
+    /// through; nothing changed. The error says why. Tag `5`.
+    UnauthorizedWithError(Error),
     /// A failure. Tag `4`.
     ///
     /// The tool is as it was. See
@@ -82,17 +91,24 @@ const NOT_FOUND: u8 = 1;
 /// Tag for [`Frame::InUse`].
 const IN_USE: u8 = 2;
 
-/// Tag for [`Frame::Forbidden`].
-const FORBIDDEN: u8 = 3;
+/// Tag for [`Frame::Unauthorized`].
+const UNAUTHORIZED: u8 = 3;
+
+/// Tag for [`Frame::UnauthorizedWithError`].
+const UNAUTHORIZED_WITH_ERROR: u8 = 5;
 
 /// Tag for [`Frame::Error`].
 const ERROR: u8 = 4;
 
 /// What follows the `InUse` tag, as JSON.
 #[derive(Serialize, serde::Deserialize)]
-struct Having<T> {
+struct Having<'a> {
     /// The agents.
-    agents: T,
+    #[serde(default, skip_serializing_if = "<[key::Agent]>::is_empty")]
+    agents: Cow<'a, [key::Agent]>,
+    /// What names it an authorizer.
+    #[serde(flatten)]
+    named: Cow<'a, Named>,
 }
 
 /// A tag, and what the two answers that carry anything carry, as JSON.
@@ -112,13 +128,17 @@ impl Encode for Frame {
                 out.extend_from_slice(&[NOT_FOUND]);
                 Ok(())
             }
-            Frame::InUse { agents } => {
+            Frame::InUse { agents, named } => {
                 out.extend_from_slice(&[IN_USE]);
-                serde_json::to_writer(out, &Having { agents })
+                serde_json::to_writer(out, &Having { agents: Cow::Borrowed(agents), named: Cow::Borrowed(named) })
             }
-            Frame::Forbidden => {
-                out.extend_from_slice(&[FORBIDDEN]);
+            Frame::Unauthorized => {
+                out.extend_from_slice(&[UNAUTHORIZED]);
                 Ok(())
+            }
+            Frame::UnauthorizedWithError(error) => {
+                out.extend_from_slice(&[UNAUTHORIZED_WITH_ERROR]);
+                error.encode(out)
             }
             Frame::Error(error) => {
                 out.extend_from_slice(&[ERROR]);
@@ -138,10 +158,11 @@ impl Decode<'_> for Frame {
         match *tag {
             DELETED => Ok(Frame::Deleted),
             NOT_FOUND => Ok(Frame::NotFound),
-            IN_USE => serde_json::from_slice::<Having<Vec<key::Agent>>>(rest)
-                .map(|having| Frame::InUse { agents: having.agents })
+            IN_USE => serde_json::from_slice::<Having<'_>>(rest)
+                .map(|having| Frame::InUse { agents: having.agents.into_owned(), named: having.named.into_owned() })
                 .map_err(FrameError::InUse),
-            FORBIDDEN => Ok(Frame::Forbidden),
+            UNAUTHORIZED => Ok(Frame::Unauthorized),
+            UNAUTHORIZED_WITH_ERROR => Error::decode(rest).map(Frame::UnauthorizedWithError).map_err(FrameError::Error),
             ERROR => Error::decode(rest).map(Frame::Error).map_err(FrameError::Error),
             tag => Err(FrameError::UnknownTag(tag)),
         }
@@ -153,9 +174,9 @@ impl Decode<'_> for Frame {
 pub enum FrameError {
     /// No bytes at all, so not even a tag.
     Empty,
-    /// A tag that is none of this frame's five.
+    /// A tag that is none of this frame's six.
     UnknownTag(u8),
-    /// The agents that have the tool did not parse.
+    /// What has the tool did not parse.
     InUse(serde_json::Error),
     /// The error did not parse.
     Error(serde_json::Error),
@@ -166,7 +187,7 @@ impl fmt::Display for FrameError {
         match self {
             FrameError::Empty => f.write_str("tools delete response frame is empty"),
             FrameError::UnknownTag(tag) => write!(f, "unknown tools delete response frame tag {tag}"),
-            FrameError::InUse(error) => write!(f, "tools delete agents that have the tool did not parse: {error}"),
+            FrameError::InUse(error) => write!(f, "tools delete, what has the tool did not parse: {error}"),
             FrameError::Error(error) => write!(f, "tools delete error did not parse: {error}"),
         }
     }

@@ -48,8 +48,6 @@
 //! request on the provider's wire under a key of its own minting, and
 //! nothing takes one back once sent.
 //!
-//! One grant covers both: `message`, over agents.
-//!
 //! # The order
 //!
 //! An agent takes what it is asked in the order the civilization received
@@ -71,7 +69,7 @@
 //! 4. **However it is named.** A request naming the agent by its
 //!    name and one naming it by its template and index are one
 //!    agent's, in one order.
-//! 5. **A request refused takes no place.** One that is forbidden,
+//! 5. **A request refused takes no place.** One that is unauthorized,
 //!    names no agent, or is refused for its content holds nothing
 //!    back.
 //! 6. **A relayed request is ordered where it is served**: by the

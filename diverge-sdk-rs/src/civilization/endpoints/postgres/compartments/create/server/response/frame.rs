@@ -8,13 +8,13 @@ use crate::wire::encode::{Encode, Writer};
 use crate::shared::error::Error;
 
 /// A create's answer: the compartment is made, it was there already,
-/// what it would be of is not there, forbidden, or a failure.
+/// what it would be of is not there, unauthorized, or a failure.
 ///
 /// One question and one reply, so there is exactly one of these per
 /// scope, before the finish that ends it. A payload leads with one
 /// byte saying which — `0` for [`Created`](Self::Created), `1` for
 /// [`Exists`](Self::Exists), `2` for [`NotFound`](Self::NotFound), `3`
-/// for [`Forbidden`](Self::Forbidden), `4` for [`Error`](Self::Error)
+/// for [`Unauthorized`](Self::Unauthorized), `4` for [`Error`](Self::Error)
 /// — and only the error carries anything after it.
 ///
 /// [`Exists`](Self::Exists) and [`NotFound`](Self::NotFound) are
@@ -22,13 +22,14 @@ use crate::shared::error::Error;
 /// An [`Error`](Self::Error) is the absence of an answer, and nothing
 /// was made.
 ///
-/// # Forbidden
+/// # Unauthorized
 ///
-/// [`Forbidden`](Self::Forbidden) is an answer every endpoint has: the
-/// account the request is served for — the connection's — or the tool
-/// the request came from holds no grant allowing
-/// what the request asks over what it names, and nothing changed.
-/// Nothing is retried. See [`grant`](crate::civilization::grant).
+/// [`Unauthorized`](Self::Unauthorized) and
+/// [`UnauthorizedWithError`](Self::UnauthorizedWithError) are answers
+/// every endpoint has: the authorizer of whoever the request is served
+/// for refused it, or gave no answer, and nothing was done. Either
+/// comes alone, with nothing before it, then the finish. Nothing is
+/// retried. See [`authorizer`](crate::civilization::authorizer).
 ///
 /// # As JSON
 ///
@@ -50,9 +51,11 @@ pub enum Frame {
     /// tool or template, or an image no template
     /// contains. Nothing was made. Tag `2`.
     NotFound,
-    /// The account the request is served for holds no grant allowing
-    /// it; nothing changed. Tag `3`.
-    Forbidden,
+    /// The authorizer refused the request; nothing changed. Tag `3`.
+    Unauthorized,
+    /// The authorizer gave no answer, so the request was not let
+    /// through; nothing changed. The error says why. Tag `5`.
+    UnauthorizedWithError(Error),
     /// A failure. Tag `4`.
     ///
     /// Nothing was made. See
@@ -70,8 +73,11 @@ const EXISTS: u8 = 1;
 /// Tag for [`Frame::NotFound`].
 const NOT_FOUND: u8 = 2;
 
-/// Tag for [`Frame::Forbidden`].
-const FORBIDDEN: u8 = 3;
+/// Tag for [`Frame::Unauthorized`].
+const UNAUTHORIZED: u8 = 3;
+
+/// Tag for [`Frame::UnauthorizedWithError`].
+const UNAUTHORIZED_WITH_ERROR: u8 = 5;
 
 /// Tag for [`Frame::Error`].
 const ERROR: u8 = 4;
@@ -97,9 +103,13 @@ impl Encode for Frame {
                 out.extend_from_slice(&[NOT_FOUND]);
                 Ok(())
             }
-            Frame::Forbidden => {
-                out.extend_from_slice(&[FORBIDDEN]);
+            Frame::Unauthorized => {
+                out.extend_from_slice(&[UNAUTHORIZED]);
                 Ok(())
+            }
+            Frame::UnauthorizedWithError(error) => {
+                out.extend_from_slice(&[UNAUTHORIZED_WITH_ERROR]);
+                error.encode(out)
             }
             Frame::Error(error) => {
                 out.extend_from_slice(&[ERROR]);
@@ -120,7 +130,8 @@ impl Decode<'_> for Frame {
             CREATED => Ok(Frame::Created),
             EXISTS => Ok(Frame::Exists),
             NOT_FOUND => Ok(Frame::NotFound),
-            FORBIDDEN => Ok(Frame::Forbidden),
+            UNAUTHORIZED => Ok(Frame::Unauthorized),
+            UNAUTHORIZED_WITH_ERROR => Error::decode(rest).map(Frame::UnauthorizedWithError).map_err(FrameError::Error),
             ERROR => Error::decode(rest).map(Frame::Error).map_err(FrameError::Error),
             tag => Err(FrameError::UnknownTag(tag)),
         }
@@ -132,7 +143,7 @@ impl Decode<'_> for Frame {
 pub enum FrameError {
     /// No bytes at all, so not even a tag.
     Empty,
-    /// A tag that is none of this frame's five.
+    /// A tag that is none of this frame's six.
     UnknownTag(u8),
     /// The error did not parse.
     Error(serde_json::Error),

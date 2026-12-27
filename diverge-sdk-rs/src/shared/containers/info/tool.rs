@@ -73,6 +73,13 @@ pub struct Tool {
     /// frontmatter says so. Absent, `false`.
     #[serde(default, skip_serializing_if = "is_false")]
     pub api: bool,
+    /// Whether the program answers, on `POST /authorizer`, whether a
+    /// request may be served (see
+    /// [`authorizer`](crate::shared::containers::authorizer)): `true` only
+    /// where the frontmatter says so. Absent, `false`, and no account and
+    /// no template can name a tool of the image its authorizer.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub authorizer: bool,
     /// Everything after the closing `---` line, verbatim: leading
     /// blank lines, trailing newline and all.
     pub body: String,

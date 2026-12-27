@@ -19,11 +19,10 @@ use crate::shared::error::Error;
 /// [1][error JSON …]    not deployed, and why
 /// ```
 ///
-/// A deploy carries nothing after its tag: the provider needs no id
-/// of a tool container, since the caller wires them. A refusal
-/// carries the caller's own words — a dependency that did not deploy,
-/// a permission it will not hold the program to — which the run's
-/// error carries on.
+/// A deploy carries nothing after its tag: the provider needs no id of a
+/// tool container, since the caller wires them. A refusal carries the
+/// caller's own words — a dependency that did not deploy — which the
+/// run's error carries on.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Frame {
     /// Every dependency runs. Tag `0`, and nothing after it.

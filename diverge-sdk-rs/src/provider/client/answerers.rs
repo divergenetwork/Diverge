@@ -8,14 +8,14 @@ use std::sync::Arc;
 ///
 /// A run executor takes one of these and answers every server-opened
 /// channel through it: the image's pieces from [`oci`](Self::oci), the
-/// container's registration — its dependencies deployed, its
-/// permissions held — from [`registrar`](Self::registrar), the container's
-/// database connections through [`postgres`](Self::postgres), its
-/// civilization connection through [`civilization`](Self::civilization), and its
-/// tool calls through [`mcp`](Self::mcp). Each is an [`Arc`], because every ask is
-/// answered on a task of its own — answers may be given in any order,
-/// and an agent making several calls at once is the ordinary case —
-/// and the five are cloned into as many tasks as there are asks.
+/// container's registration — its dependencies deployed — from
+/// [`registrar`](Self::registrar), the container's database connections
+/// through [`postgres`](Self::postgres), its civilization connection
+/// through [`civilization`](Self::civilization), and its tool calls
+/// through [`mcp`](Self::mcp). Each is an [`Arc`], because every ask is
+/// answered on a task of its own — answers may be given in any order, and
+/// an agent making several calls at once is the ordinary case — and the
+/// five are cloned into as many tasks as there are asks.
 ///
 /// The type parameters are the five traits of this module, bound
 /// where an executor takes the value; the struct itself binds nothing,
@@ -28,8 +28,8 @@ pub struct Answerers<O, T, P, D, M> {
     /// manifests and blobs, and the proof that it holds it
     /// ([`OciStore`](super::OciStore)).
     pub oci: Arc<O>,
-    /// The container's registration: its dependencies run, its
-    /// permissions held ([`Registrar`](super::Registrar)).
+    /// The container's registration: its dependencies run
+    /// ([`Registrar`](super::Registrar)).
     pub registrar: Arc<T>,
     /// The database the container dials
     /// ([`PostgresDialer`](super::PostgresDialer)).

@@ -38,14 +38,12 @@
 //!
 //! # Reaching one from outside its container
 //!
-//! Two requests are for whoever works on the data itself — moving
-//! what an old compartment holds into a new one, say. [`create`] makes
-//! a compartment before any connection has, so that it can be tagged
-//! and filled first. [`connect`] is one Postgres connection into a
+//! Two requests are for whoever works on the data itself — moving what an
+//! old compartment holds into a new one, say. [`create`] makes a
+//! compartment before any connection has, so that it can be tagged and
+//! filled first. [`connect`] is one Postgres connection into a
 //! compartment, the one a container's driver is given, held by the
-//! caller: every statement the compartment's role may run. Each is an
-//! action of the compartments [grant](crate::civilization::grant) of its own
-//! name.
+//! caller: every statement the compartment's role may run.
 
 mod compartment;
 

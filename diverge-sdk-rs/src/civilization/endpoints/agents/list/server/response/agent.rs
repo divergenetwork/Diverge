@@ -9,7 +9,6 @@ use crate::shared::listing::Keyed;
 use crate::civilization::creator::Creator;
 use super::Listing;
 use crate::civilization::agent_log::Provider;
-use crate::shared::permission::Grant;
 
 /// One agent of the caller's: what the civilization knows of it without
 /// reading its log.
@@ -89,13 +88,6 @@ pub struct Agent {
     /// registered, or declared nothing.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dependencies: Vec<String>,
-    /// What its container declared it may ask of the civilization, at its
-    /// registration when it last started: see [`Grant`]. Declared anew
-    /// at every start, so it changes as the image does. Absent when
-    /// empty — an agent whose container declared none, or has never
-    /// started.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub permissions: Vec<Grant>,
     /// Its tags, sorted bytewise: what
     /// [`tag`](crate::civilization::endpoints::agents::tag) put on it and
     /// [`untag`](crate::civilization::endpoints::agents::untag) has not taken

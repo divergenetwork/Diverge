@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::civilization::authorizer::Authorizer;
 use crate::civilization::endpoints::agents::create::client::request::Image;
 
 /// Everything an agent is made from that is the same for
@@ -93,6 +94,10 @@ pub struct Template<Type> {
     /// that typed it would have to be revised for every image that ever
     /// ran. It is handed to the container and not read here.
     pub arguments: Value,
+    /// What authorizes every request a container of this template puts to
+    /// the civilization: see [`authorizer`](crate::civilization::authorizer).
+    /// Required, and part of the id: it never changes.
+    pub authorizer: Authorizer,
 }
 
 impl<Type: Clone> Template<Type> {

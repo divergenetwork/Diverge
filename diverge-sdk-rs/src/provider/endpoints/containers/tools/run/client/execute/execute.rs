@@ -33,15 +33,13 @@ use crate::shared::error::Error;
 ///
 /// # The serving task starts before the first frame is read
 ///
-/// The provider asks before it answers: the image's manifest and
-/// blobs, the container's registration — its permissions
-/// held — are all channels it opens
-/// on the scope before it sends the id. A run that read the id first
-/// and served the channels after would wait for an id the provider
-/// is waiting on it to earn, and neither would move. So the serving
-/// task is spawned right after the request goes out; a refusal ends
-/// it with the scope, since the router closes the scope's request
-/// stream with the scope.
+/// The provider asks before it answers: the image's manifest and blobs
+/// are all channels it opens on the scope before it sends the id. A run
+/// that read the id first and served the channels after would wait for an
+/// id the provider is waiting on it to earn, and neither would move. So
+/// the serving task is spawned right after the request goes out; a
+/// refusal ends it with the scope, since the router closes the scope's
+/// request stream with the scope.
 ///
 /// # What comes back, and what does not
 ///

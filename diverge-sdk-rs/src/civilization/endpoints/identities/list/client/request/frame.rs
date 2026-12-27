@@ -8,9 +8,9 @@ use crate::shared::relay::Relay;
 
 use super::Filter;
 
-/// Ask the civilization for the identities signed in on its host, narrowed.
-/// Everything is optional, and a request with none of it — `{}` on the
-/// wire — is every identity the grants reach.
+/// Ask the civilization for the identities signed in on its host,
+/// narrowed. Everything is optional, and a request with none of it — `{}`
+/// on the wire — is every identity.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Frame {

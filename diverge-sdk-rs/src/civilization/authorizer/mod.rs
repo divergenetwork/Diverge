@@ -1,0 +1,71 @@
+//! What an account, an agent or a tool may do: its authorizer says.
+//!
+//! Every account, every agent template and every tool template names
+//! exactly one [`Authorizer`]: the string `"admin"`, or a tool. Every
+//! request an account puts to the civilization is put to the account's
+//! authorizer first, and every request a container puts is put to that of
+//! the template the container was made from. The rules:
+//!
+//! 1. **Admin.** An [`Authorizer::Admin`] authorizes everything, and
+//!    nothing is asked. An account the civilization's configuration names an
+//!    administrator is always authorized, whatever its own authorizer
+//!    is: no authorizer can shut an administrator out.
+//! 2. **A tool.** The civilization starts the tool if it is not up, and asks
+//!    its program one question on `POST /authorizer`: who asks, the
+//!    request's path and its whole body, credentials included (see
+//!    [`authorizer`](crate::shared::containers::authorizer)). The answer is
+//!    `true` or `false`, and nothing narrower: an authorized request does
+//!    all of what it says.
+//! 3. **What comes of it.** `true`: the request is served. `false`: it is
+//!    answered `Unauthorized`. No answer — the tool would not start, its
+//!    program answered with something else, or not at all — is
+//!    `UnauthorizedWithError`, with why. Either refusal leaves everything
+//!    as it was.
+//! 4. **Every request is asked about**, once, before it is relayed or
+//!    served, `info` among them. What passes inside a scope already
+//!    open is not, nor is what arrives at a public URL.
+//! 5. **There is no time limit.** A request waits for its authorizer for
+//!    as long as its caller does.
+//! 6. **An agent's messages keep their order.** Two messages from one
+//!    caller to one agent are delivered in the order they were sent, so
+//!    the later waits for the earlier one's authorizer. An authorizer
+//!    that itself messages the agent, and waits for what comes of it
+//!    before it answers, never answers.
+//!
+//! # Naming one
+//!
+//! An authorizer is checked where it is named: an account's create and
+//! edit, either kind of template's create, and a template an agent's
+//! program declares at its registration. The rules:
+//!
+//! 1. The tool template is one the civilization has. For an
+//!    [`Authorizer::Instance`], the tool is too. Otherwise nothing is made
+//!    or changed, and the answer is `AuthorizerNotFound`.
+//! 2. For an [`Authorizer::Template`], the tool is made if there is none.
+//! 3. The template's image is a tool's, its `scope` is the one the form
+//!    names, and its document says `authorizer`
+//!    ([`Tool::authorizer`](crate::shared::containers::info::Tool::authorizer));
+//!    and what the template exposes is what the image can expose, as
+//!    where an agent is attached to the tool. Otherwise it is an error.
+//! 4. An agent does not declare a tool whose authorizer is a tool of that
+//!    same agent's: neither could ever be deleted.
+//!
+//! # Changing one
+//!
+//! A template's is part of the template, and of its id: it never
+//! changes. An account's is changed by an
+//! [`edit`](crate::civilization::endpoints::accounts::edit), which closes
+//! the account's connections.
+//!
+//! # A named tool is held
+//!
+//! For as long as an account or a template names a tool, the tool is held
+//! as it is by an agent attached to it: an eager one is kept running,
+//! what it exposes stays open, and it cannot be deleted, nor can the
+//! agent that owns it. See [`Named`].
+
+mod authorizer;
+mod named;
+
+pub use authorizer::*;
+pub use named::*;

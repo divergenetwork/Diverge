@@ -20,7 +20,6 @@ pub enum Subject {
     /// call and read this civilization routed into it.
     Tool(reference::Tool),
     /// An account's command log, an administrator's among them: see
-    /// [`command_log`](crate::civilization::command_log). Read under the
-    /// accounts family's `logs` grant.
+    /// [`command_log`](crate::civilization::command_log).
     Account(accounts::Reference),
 }

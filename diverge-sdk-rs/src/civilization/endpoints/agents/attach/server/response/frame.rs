@@ -10,15 +10,14 @@ use crate::wire::encode::{Encode, Writer};
 /// An attach's answer: the agent has the tool, no agent is the one
 /// named, no template is, or a failure.
 ///
-/// It is one question and one reply, so there is exactly one of
-/// these per scope, before the finish that ends it. A payload leads
-/// with one byte saying which:
-/// `0` for [`Attached`](Self::Attached),
-/// `1` for [`NotFound`](Self::NotFound),
-/// `2` for [`TemplateNotFound`](Self::TemplateNotFound),
-/// `3` for [`Forbidden`](Self::Forbidden),
-/// `4` for [`Error`](Self::Error).
-/// Only the error carries anything after it.
+/// It is one question and one reply, so there is exactly one of these per
+/// scope, before the finish that ends it. A payload leads with one byte
+/// saying which: `0` for [`Attached`](Self::Attached), `1` for
+/// [`NotFound`](Self::NotFound), `2` for
+/// [`TemplateNotFound`](Self::TemplateNotFound), `3` for
+/// [`Unauthorized`](Self::Unauthorized), `5` for
+/// [`UnauthorizedWithError`](Self::UnauthorizedWithError), `4` for
+/// [`Error`](Self::Error). Only the error carries anything after it.
 ///
 /// # Answers, and one failure
 ///
@@ -29,15 +28,14 @@ use crate::wire::encode::{Encode, Writer};
 /// An [`Error`](Self::Error) is the absence of an answer: the civilization
 /// could not make the change, for whatever reason it knows.
 ///
-/// # Forbidden
+/// # Unauthorized
 ///
-/// [`Forbidden`](Self::Forbidden) is an answer every endpoint has: the
-/// account the request is served for — the connection's — or the tool
-/// the request came from holds no grant allowing
-/// what the request asks over what it names, and nothing changed. Where
-/// the answer is a stream it comes as an error does: exactly one, with
-/// nothing before it, then the finish. Nothing is retried. See
-/// [`grant`](crate::civilization::grant).
+/// [`Unauthorized`](Self::Unauthorized) and
+/// [`UnauthorizedWithError`](Self::UnauthorizedWithError) are answers
+/// every endpoint has: the authorizer of whoever the request is served
+/// for refused it, or gave no answer, and nothing was done. Either
+/// comes alone, with nothing before it, then the finish. Nothing is
+/// retried. See [`authorizer`](crate::civilization::authorizer).
 ///
 /// # As JSON
 ///
@@ -56,9 +54,11 @@ pub enum Frame {
     /// No tool template of the civilization's is the one named; nothing
     /// changed. Tag `2`.
     TemplateNotFound,
-    /// The account the request is served for holds no grant allowing
-    /// it; nothing changed. Tag `3`.
-    Forbidden,
+    /// The authorizer refused the request; nothing changed. Tag `3`.
+    Unauthorized,
+    /// The authorizer gave no answer, so the request was not let
+    /// through; nothing changed. The error says why. Tag `5`.
+    UnauthorizedWithError(Error),
     /// A failure. Tag `4`.
     ///
     /// The tool could not be made, exposed or deployed: the agent was not
@@ -77,8 +77,11 @@ const NOT_FOUND: u8 = 1;
 /// Tag for [`Frame::TemplateNotFound`].
 const TEMPLATE_NOT_FOUND: u8 = 2;
 
-/// Tag for [`Frame::Forbidden`].
-const FORBIDDEN: u8 = 3;
+/// Tag for [`Frame::Unauthorized`].
+const UNAUTHORIZED: u8 = 3;
+
+/// Tag for [`Frame::UnauthorizedWithError`].
+const UNAUTHORIZED_WITH_ERROR: u8 = 5;
 
 /// Tag for [`Frame::Error`].
 const ERROR: u8 = 4;
@@ -104,9 +107,13 @@ impl Encode for Frame {
                 out.extend_from_slice(&[TEMPLATE_NOT_FOUND]);
                 Ok(())
             }
-            Frame::Forbidden => {
-                out.extend_from_slice(&[FORBIDDEN]);
+            Frame::Unauthorized => {
+                out.extend_from_slice(&[UNAUTHORIZED]);
                 Ok(())
+            }
+            Frame::UnauthorizedWithError(error) => {
+                out.extend_from_slice(&[UNAUTHORIZED_WITH_ERROR]);
+                error.encode(out)
             }
             Frame::Error(error) => {
                 out.extend_from_slice(&[ERROR]);
@@ -127,7 +134,8 @@ impl Decode<'_> for Frame {
             ATTACHED => Ok(Frame::Attached),
             NOT_FOUND => Ok(Frame::NotFound),
             TEMPLATE_NOT_FOUND => Ok(Frame::TemplateNotFound),
-            FORBIDDEN => Ok(Frame::Forbidden),
+            UNAUTHORIZED => Ok(Frame::Unauthorized),
+            UNAUTHORIZED_WITH_ERROR => Error::decode(rest).map(Frame::UnauthorizedWithError).map_err(FrameError::Error),
             ERROR => Error::decode(rest).map(Frame::Error).map_err(FrameError::Error),
             tag => Err(FrameError::UnknownTag(tag)),
         }
@@ -139,7 +147,7 @@ impl Decode<'_> for Frame {
 pub enum FrameError {
     /// No bytes at all, so not even a tag.
     Empty,
-    /// A tag that is none of this frame's five.
+    /// A tag that is none of this frame's six.
     UnknownTag(u8),
     /// The error did not parse.
     Error(serde_json::Error),

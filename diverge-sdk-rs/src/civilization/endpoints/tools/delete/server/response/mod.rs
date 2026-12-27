@@ -1,5 +1,5 @@
 //! The delete response: deleted, no such tool, agents that have it,
-//! forbidden, or a failure.
+//! unauthorized, or a failure.
 
 mod frame;
 
