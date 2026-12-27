@@ -37,7 +37,8 @@ tables. Bare answers are JSON strings; answers with a payload are one-member obj
 | `api` | | `{"tool":<tool>,"method":…,"path":"/api/…","headers":[[name,value]…]}`, body on stdin | as `frontend`, with `"no_api"` where it has `"no_frontend"` |
 | `memory-usage`, `disk-usage` | | `{"tool":<tool>}` | `{"usage":{"bytes":<n>}}`, `"not_deployed"`, `"unsupported"`, `"not_found"` |
 
-There is no `create`, `edit`, `delete`, `attach` or `detach` in this family. An agent comes to have a tool
+There is no `create`, `edit`, `delete`, `attach` or `detach` in this family (`attach` and `detach` are under
+`agents`). An agent comes to have a tool
 by its image declaring the tool's template or by its record listing it, and a tool is deleted when nothing
 has it. A tool's MCP tools are reached as an agent that has it, with `agents connect`.
 
@@ -54,32 +55,22 @@ Transfer `<destination>`: `{"agent":<agent>,"path":[…]}`, `{"tool":<tool>,"pat
 file source lands at the path; a directory source lands as the path, and files already there that the
 source lacks stay. A tool is a destination only while it runs (`"no_destination"` otherwise).
 
-## Giving and taking: `diverge run agents edit`
+## Giving and taking: `diverge run agents attach` and `agents detach`
 
-| change | body | answers |
+| leaf | body | answers |
 |---|---|---|
-| list a tool | `{"agent":<agent>,"patch":[{"op":"add","path":"/tools/<tool template id>","value":{}}]}` | `"edited"`, `{"partly_edited":{"failed":[…]}}`, `"not_found"` (no such agent) |
-| take a tool | `{"agent":<agent>,"patch":[{"op":"remove","path":"/tools/<tool template id>"}]}` | the same |
+| `agents attach` | `{"agent":<agent>,"template":"<tool template id>"}` | `"attached"`, `"not_found"` (no such agent), `"template_not_found"`, `"forbidden"`, `{"error":…}` (the tool could not be made, exposed or deployed; nothing was kept) |
+| `agents detach` | `{"agent":<agent>,"templates":["<tool template id>",…]}` | `"detached"`, `"not_found"` (no such agent), `{"active":{"templates":[…]}}` (this agent has a call or a read unanswered in these), `"forbidden"`, `{"error":…}` |
 
-Each entry of `failed` is `{"template":"<id>","reason":<reason>}`:
-
-| `reason` | when |
-|---|---|
-| `"active"` | taking: this agent has a call or a read into that tool unanswered |
-| `"forbidden"` | no one grant reaches both the template and the agent |
-| `"not_found"` | adding: no tool template has that id |
-| `{"error":…}` | the tool could not be made or deployed; nothing of that entry was kept |
-
-`"partly_edited"` says the rest of the request was made. A patch that also changes the agent's name
-has that part judged first: if it is refused (`"forbidden"`, `"active"`, `"in_use"`,
-`{"error":…}`), nothing of the request is made, its tools included.
+A detach takes every tool named or none: every answer but `"detached"` means nothing was taken. Both answer
+success again when repeated.
 
 ## What starts or holds a tool's container
 
 | trigger | what it does to the tool's container |
 |---|---|
 | `tools templates create` | nothing |
-| an agent comes to have it (declared, or listed by `agents edit`) | `lazy`: nothing, unless the agent's container is running, when it is deployed before the agent is served it. `eager`: deployed, and held while any agent has it |
+| an agent comes to have it (declared, or listed by `agents attach`) | `lazy`: nothing, unless the agent's container is running, when it is deployed before the agent is served it. `eager`: deployed, and held while any agent has it |
 | an agent that has it starts | deployed, with every other tool that agent has; held while the agent is starting. A tool that cannot be deployed fails that agent's start |
 | a message is on its way into an agent that has it | brought back if it had gone down (failing the message if it cannot be); held until the agent is active |
 | an agent that has it is active | held |
@@ -104,9 +95,8 @@ makes a tool `active`: only an unanswered call or read does.
 | `tools get`, `list`, `tag`, `untag`, `download`, `upload`, `transfer`, `filetree`, `frontend`, `api` | the same action over `tools`; a `get` or `list` with `"arguments": true` also needs `arguments` |
 | `tools exec`, `terminal` | `exec` over `tools` |
 | `tools memory-usage`, `disk-usage` | `usage` over `tools` |
-| `agents edit` adding to `/tools` | one grant `{"tools_templates":{"actions":["attach"],"within":…,"agents":…}}` reaching both the template and the agent |
-| `agents edit` removing from `/tools` | the same with `detach` |
-| `agents edit` changing anything else | `edit` over the agent, for that part |
+| `agents attach` | one grant `{"tools_templates":{"actions":["attach"],"within":…,"agents":…}}` reaching both the template and the agent |
+| `agents detach` | the same with `detach`, for every template named |
 | reading a tool's log | `logs` over the tool |
 | a transfer's destination | `upload` over the agent or tool it lands in |
 

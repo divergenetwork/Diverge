@@ -88,7 +88,7 @@ permission, in exactly one of the following shapes.
 
 | Kind | To make | Over what exists | Tagging | A list names by |
 |------|---------|------------------|---------|-----------------|
-| `agents` | `create` | `get`, `delete`, `edit`, `message`, `logs`, `list`, `download`, `upload`, `transfer`, `filetree`, `exec`, `connect`, `request`, `usage` | yes | `agents` |
+| `agents` | `create` | `get`, `delete`, `rename`, `message`, `logs`, `list`, `download`, `upload`, `transfer`, `filetree`, `exec`, `connect`, `request`, `usage` | yes | `agents` |
 | `agents_templates` | `create` | `get`, `arguments`, `delete`, `list` | yes | `ids` |
 | `tools` | none | `get`, `list`, `arguments`, `download`, `upload`, `transfer`, `filetree`, `exec`, `frontend`, `api`, `logs`, `request`, `usage` | yes | `tools` |
 | `tools_templates` | `create` | `get`, `arguments`, `delete`, `list` | yes | `ids` |
@@ -231,7 +231,7 @@ states who may change which tools the record of an agent lists.
   template and reaches the agent. A grant that reaches the template
   and another grant that reaches the agent allow nothing together.
 - **The whole of the permission.** An attaching grant that allows a
-  change is the whole of what the change takes. No `edit` over the
+  change is the whole of what the change takes. No grant over the
   agent is consulted for it, and no other grant over the template.
 - **The words, in an attaching grant.** `attached` as the `within`
   reaches what `attached` over `tools_templates` reaches. `attached`

@@ -102,8 +102,8 @@ Rules:
 - **Changing an entry (an argument, a limit, the digest) makes it a different template, so a different
   tool.** The tool of the old entry is deleted when the agent no longer declares it, with its own
   `instance` data, unless the agent's record lists it.
-- An agent can be given further tools without changing its image or its template: `agents edit` on
-  `/tools/<tool template id>` (`diverge-tools`). Those are not in `dependencies`.
+- An agent can be given further tools without changing its image or its template: `agents attach`
+  (`diverge-tools`). Those are not in `dependencies`.
 - What a tool may ask of the civilization (its permissions) is **not** in the entry: the tool's
   own program declares it at its registration.
 - An agent sees each tool's MCP tools as `<the tool server's own name>_<tool>`, not under the entry's id.

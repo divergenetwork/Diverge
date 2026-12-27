@@ -41,7 +41,9 @@ Template list filter: `ids`, `creators`, `in_use` (bool: some agent was made fro
 | `agents create` | `template`, optional `name` | `{"created":{"name"?,"template","index"}}`, `"in_use"`; `{"error":{"kind":"image",…}}` when the template's image has no valid `DIVERGE.md` the civilization can find, or its `DIVERGE.md` says a `type` other than `"agent"` |
 | `agents get` | `{"agent":<ref>}` | `{"found":<agent>}`, `"not_found"` |
 | `agents list` (`--watch`) | filter + `count` | `{"added":<agent>}`…, `"listed"`, then with `--watch` `{"added"}`, `{"changed"}`, `{"removed"}` |
-| `agents edit` | `{"agent":<ref>,"patch":[…]}`; a tool is given with `{"op":"add","path":"/tools/<tool template id>","value":{}}` and taken with `{"op":"remove","path":"/tools/<tool template id>"}` | `"edited"`, `{"partly_edited":{"failed":[{"template":"<id>","reason":"active"\|"forbidden"\|"not_found"\|{"error":…}}]}}` (the changes to `tools` named were not made; everything else was), `"not_found"`, `"active"`, `"in_use"` |
+| `agents rename` | `{"agent":<ref>,"name":"<name>"}`; `null` or absent leaves it with no name | `"renamed"`, `"not_found"`, `"in_use"` |
+| `agents attach` | `{"agent":<ref>,"template":"<tool template id>"}` | `"attached"`, `"not_found"` (the agent), `"template_not_found"`; `{"error":…}` when the tool cannot be made, exposed or deployed |
+| `agents detach` | `{"agent":<ref>,"templates":["<tool template id>",…]}`, at least one | `"detached"`, `"not_found"`, `{"active":{"templates":[…]}}` (a call or a read is unanswered in these; nothing was taken) |
 | `agents delete` | `{"agent":<ref>}` | `"deleted"`, `"not_found"`, `"active"` |
 | `agents tag` | `{"agent":<ref>,"tags":[…]}` | `"tagged"`, `"not_found"` |
 | `agents untag` | `{"agent":<ref>,"tags":[…]}` | `"untagged"`, `"not_found"` |
@@ -59,7 +61,7 @@ A listed agent:
 | `deployed`, `last_deployed` | container up now; when that last changed |
 | `provider` | where it is or was last deployed: `{"identity":{"issuer","subject"}}` |
 | `logs_index` | index of its latest log item as of its last change of state; `0` for an empty log |
-| `tools` | the tools its record lists: an object keyed by tool template id, each value `{}`; absent when empty. Changed only by `agents edit` |
+| `tools` | the tools its record lists: an object keyed by tool template id, each value `{}`; absent when empty. Changed only by `agents attach` and `agents detach` |
 | `dependencies` | the tool template ids its last registration declared; absent when none or never run. A registration replaces them whole |
 | `permissions` | the grants its program declared at its last start; absent when none or never started |
 | `tags` | sorted; absent when empty |
@@ -116,4 +118,5 @@ On a failure part-way, files that already landed stay; each file is whole or as 
 | `exec`, `terminal` | started for it, held up while it runs |
 | `memory-usage`, `disk-usage` | **not started**: answered `"not_deployed"`; a running one is neither held nor counted as used |
 | `filetree`, `download`, `upload`, `transfer` | started for the operation and held up until it ends, when its idle time begins |
-| `create`, `get`, `list`, `edit`, `tag`, `untag` | nothing is started |
+| `create`, `get`, `list`, `rename`, `detach`, `tag`, `untag` | nothing is started |
+| `attach` | the agent is not started; the tool is, where the agent's container is running or the tool is eager |

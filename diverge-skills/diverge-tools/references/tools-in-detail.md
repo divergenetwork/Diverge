@@ -34,7 +34,7 @@ with `"extra_memory":134217728` its container's memory limit is the sum of the i
 
 | member | meaning |
 |---|---|
-| `image` | digest and references, as in any template. References are not in the id. The image must ship a valid `DIVERGE.md` that the civilization can read, and that document's `type` must be `tool`; otherwise a registration that declares it fails (the agent does not start), and an `agents edit` that lists it fails for that entry. `tools templates create` does not read the image. |
+| `image` | digest and references, as in any template. References are not in the id. The image must ship a valid `DIVERGE.md` that the civilization can read, and that document's `type` must be `tool`; otherwise a registration that declares it fails (the agent does not start), and an `agents attach` of it fails. `tools templates create` does not read the image. |
 | `extra_memory`, `extra_disk` | bytes, required: what the container gets beyond the `memory` and `disk` its image's document says it needs. The limit is the sum. `0` is what the image needs and no more. |
 | `arguments` | handed to the tool's program verbatim; the tool image's `DIVERGE.md` gives the schema. A credential the tool needs is a member of them. |
 | `expose` | optional: `[{"door":"frontend"\|"api","provider"?:{…},"path"?:"…"}]`, public URLs for the tool's frontend or API (see `expose` in the main file). Open while the tool exists; the tool's list item shows them under `exposures`. Allowed for any mode and scope, but `path` only where the image's `scope` is `template`. |
@@ -95,7 +95,7 @@ answers `"forbidden"`, and a `list` answers `"forbidden"` unless the grant reach
 | `id` | the tool template's id |
 | `owner` | as above |
 | `mode`, `scope` | what the tool image's document says: `"lazy"` or `"eager"`, and `"instance"` or `"template"`. Members of the item itself, not of its `template` |
-| `created`, `creator` | when the tool was made, and who made it: the agent whose registration first declared the template under this owner, or whoever's edit first listed it |
+| `created`, `creator` | when the tool was made, and who made it: the agent whose registration first declared the template under this owner, or whoever's attach first listed it |
 | `tags` | the tool's own tags (not the template's, not in the hash); absent when none |
 | `template` | the template; its `arguments` only when the request said `"arguments": true` |
 | `agents` | the agents that have it now, each `{"agent":{template,index,name},"declared":"<time>","listed":<bool>}`. `declared` is when the agent's registration last declared it, absent where its image does not |
@@ -136,8 +136,8 @@ tool of a template, declared or listed, and each agent's item shows its `tools` 
 There is no `tools delete`. A tool is deleted when nothing has it.
 
 - **A listed tool:** take it from the agent,
-  `diverge run agents edit '{"agent":…,"patch":[{"op":"remove","path":"/tools/<id>"}]}'`. Answers
-  `{"partly_edited":{"failed":[{"template":"<id>","reason":"active"}]}}` while that agent has a call or a
+  `diverge run agents detach '{"agent":…,"templates":["<id>"]}'`. Answers
+  `{"active":{"templates":["<id>"]}}` while that agent has a call or a
   read into the tool unanswered.
 - **A declared tool:** the agent must register without declaring it (for an image that takes its
   declarations from its arguments, an agent made from a template whose arguments leave it out), or the agent

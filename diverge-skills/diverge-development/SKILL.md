@@ -1,6 +1,6 @@
 ---
 name: diverge-development
-description: Making an agent or a tool of your own for Diverge and releasing it, from the program to a published image — the working examples to read first (the images at the registry, https://diverge.network/registry, and the repositories they are built from), what the program inside the image must answer (`POST /register`, a tool's `/mcp`, an agent's `/run` and `/enqueue`, on `$PORT` or 8080), the image's `.diverge/DIVERGE.md` and Containerfile, testing the program on your own machine, building the image with docker, pushing it to the registry and testing it with the CLI (a tool by listing it on a test agent with `agents edit` and calling it with `agents connect`, an agent by `agents message` with `watch`), and publishing at `registry.diverge.network`: getting the token for the registry's API from the CLI (`diverge identity.diverge.network accounts token`), creating the registry repository, adding a GitHub repository as its trusted publisher, the GitHub Actions release workflow (ready to copy, in this skill's `assets/`), recommendations for releases, stating the version of Diverge an image is built for (`diverge_version`), and stating the GitHub commit it is built from (`github_source`). Load it when asked to write, scaffold, build, test, publish or release a Diverge agent image or tool image, to set up its registry repository, its trusted publisher or its release workflow, to say or change which version of Diverge an image supports, or to say which source an image is built from.
+description: Making an agent or a tool of your own for Diverge and releasing it, from the program to a published image — the working examples to read first (the images at the registry, https://diverge.network/registry, and the repositories they are built from), what the program inside the image must answer (`POST /register`, a tool's `/mcp`, an agent's `/run` and `/enqueue`, on `$PORT` or 8080), the image's `.diverge/DIVERGE.md` and Containerfile, testing the program on your own machine, building the image with docker, pushing it to the registry and testing it with the CLI (a tool by attaching it to a test agent with `agents attach` and calling it with `agents connect`, an agent by `agents message` with `watch`), and publishing at `registry.diverge.network`: getting the token for the registry's API from the CLI (`diverge identity.diverge.network accounts token`), creating the registry repository, adding a GitHub repository as its trusted publisher, the GitHub Actions release workflow (ready to copy, in this skill's `assets/`), recommendations for releases, stating the version of Diverge an image is built for (`diverge_version`), and stating the GitHub commit it is built from (`github_source`). Load it when asked to write, scaffold, build, test, publish or release a Diverge agent image or tool image, to set up its registry repository, its trusted publisher or its release workflow, to say or change which version of Diverge an image supports, or to say which source an image is built from.
 ---
 
 # Developing an agent or a tool for Diverge
@@ -313,8 +313,8 @@ TPL="$(diverge run tools templates create --jq '.created // .exists'   "{\"image
 
 # give the agent the tool: this makes the tool. On a running agent it is deployed at once, so the
 # registration runs here; on a stopped agent the agent's next start deploys it.
-diverge run agents edit "{\"agent\":{\"name\":\"tester\"},\"patch\":[{\"op\":\"add\",\"path\":\"/tools/$TPL\",\"value\":{}}]}"
-# "edited", or {"partly_edited":{"failed":[{"template":"…","reason":{"error":…}}]}} with the start error
+diverge run agents attach "{\"agent\":{\"name\":\"tester\"},\"template\":\"$TPL\"}"
+# "attached", or {"error":…} with the start error
 
 # call it as the agent, by its prefixed name: <your server's name, folded>_<tool>
 diverge run agents connect list-tools '{"agent":{"name":"tester"}}'
@@ -337,7 +337,7 @@ diverge run logs "{\"of\":{\"type\":\"tool\",\"template\":\"$TPL\",\"owner\":{\"
 - **A frontend or an API** is tested with `tools frontend` and `tools api` (`diverge-tools`).
 - **A tool an agent's image declares** is the same tool template and the same program: test it listed on an
   agent first, then through an agent whose arguments declare it (`diverge-tools`).
-- **Clean up:** take the tool from the agent (`{"op":"remove","path":"/tools/<id>"}`), which deletes the
+- **Clean up:** take the tool from the agent (`agents detach`), which deletes the
   tool, then `diverge run tools templates delete '{"id":"<id>"}'`.
 
 ### An agent

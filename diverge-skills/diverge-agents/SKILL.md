@@ -1,6 +1,6 @@
 ---
 name: diverge-agents
-description: Diverge agents through the `diverge run agents` commands — agent templates (`agents templates create|get|list|delete|tag|untag`; the template body with image, extra_memory, extra_disk, arguments; the required `arguments` choice on `get` and `list`; the template id as a hash), agents (`agents create|get|list|edit|delete|tag|untag`, the `tools` its record lists and the `dependencies` its image declares, giving an agent a tool and taking one with a JSON Patch on `/tools/<tool template id>` while it runs or not, `partly_edited`), lazy and eager agents (the image's `mode`: an eager agent is always running), asking an agent something with `agents message` (`type` `chat`: content blocks, delivery order, idle stop and restart; `type` `structured_decisions`: a prompt and typed questions — noul, choice, score — answered with numbers in the log; `watch` to get back the agent's log for that request), MCP as an agent (`agents connect list-tools|call-tool|list-resources|read-resource`), files in an agent's container (`agents filetree|download|upload|transfer`), `agents exec`, `agents terminal`, agent references (`{"name":…}` vs `{"template":…,"index":…}`), and the agent lifecycle its log shows (deployed and its cause, active, inactive, undeployed). Load it when asked to make, run, message, inspect, change, debug or delete a Diverge agent or agent template.
+description: Diverge agents through the `diverge run agents` commands — agent templates (`agents templates create|get|list|delete|tag|untag`; the template body with image, extra_memory, extra_disk, arguments; the required `arguments` choice on `get` and `list`; the template id as a hash), agents (`agents create|get|list|rename|attach|detach|delete|tag|untag`, the `tools` its record lists and the `dependencies` its image declares, giving an agent a tool with `agents attach`, taking tools with `agents detach` and renaming an agent, all while it runs or not), lazy and eager agents (the image's `mode`: an eager agent is always running), asking an agent something with `agents message` (`type` `chat`: content blocks, delivery order, idle stop and restart; `type` `structured_decisions`: a prompt and typed questions — noul, choice, score — answered with numbers in the log; `watch` to get back the agent's log for that request), MCP as an agent (`agents connect list-tools|call-tool|list-resources|read-resource`), files in an agent's container (`agents filetree|download|upload|transfer`), `agents exec`, `agents terminal`, agent references (`{"name":…}` vs `{"template":…,"index":…}`), and the agent lifecycle its log shows (deployed and its cause, active, inactive, undeployed). Load it when asked to make, run, message, inspect, change, debug or delete a Diverge agent or agent template.
 ---
 
 # Diverge agents
@@ -29,7 +29,7 @@ diverge run agents create request-schema
    `arguments`; its `DIVERGE.md` says.
 3. `agents create` → the agent's template and index (nothing runs yet, unless its image is eager: then its container starts now
    and stays up; see "Lazy and eager agents").
-4. Give it tools if wanted: `agents edit` on `/tools/<tool template id>` (below, and `diverge-tools`).
+4. Give it tools if wanted: `agents attach` (below, and `diverge-tools`).
 5. `agents message` → the container starts (an eager agent's is already up), the agent works, and a lazy
    agent's container is stopped when idle.
 6. Read what it said with `diverge run logs` (`diverge-logs`).
@@ -92,7 +92,7 @@ arguments; the tool image's own `DIVERGE.md` states its `mode` of `lazy` or `eag
 See `diverge-tools` for the full shape and what each mode and scope means.
 
 **An agent template carries no tools.** Nothing is attached to an agent template: an agent made from one
-has only the tools its image declares, until an `agents edit` lists more on that one agent.
+has only the tools its image declares, until an `agents attach` lists another on that one agent.
 
 Other template leaves:
 
@@ -189,48 +189,51 @@ Nothing else makes an agent active, and from outside only a message does: not a 
 container is up. An agent can be deployed and inactive (held by a use, idling before it is stopped, or
 eager and waiting).
 
-## Editing
-
-An edit is a JSON Patch (RFC 6902) applied to the agent's editable document: `name` and `tools`. The
-document holds only the agent's own: what its template names is not in it and cannot be edited. The name is
-changed first, or nothing is; each `tools` change is then made by itself.
+## Renaming
 
 ```bash
-diverge run agents edit '{"agent":{"name":"echo"},"patch":[{"op":"replace","path":"/name","value":"echo-2"}]}'
-diverge run agents edit '{"agent":{"name":"echo"},"patch":[{"op":"add","path":"/tools/<tool template id>","value":{}}]}'
-diverge run agents edit '{"agent":{"name":"echo"},"patch":[{"op":"remove","path":"/tools/<tool template id>"}]}'
+diverge run agents rename '{"agent":{"name":"echo"},"name":"echo-2"}'
+diverge run agents rename '{"agent":{"name":"echo-2"},"name":null}'     # no name from now on
 ```
 
-Answers: `"edited"`, `{"partly_edited":{"failed":[…]}}`, `"not_found"`, `"in_use"` (the new name is another
-agent's), `"active"`, `"forbidden"`, `{"error":…}`.
+Answers: `"renamed"`, `"not_found"`, `"in_use"` (the name is another agent's), `"forbidden"`, `{"error":…}`.
 
-### Editing the agent's tools
+- Allowed whatever the agent is doing: container down, up, or mid-turn. Nothing it is doing is interrupted.
+- From the answer on, everything the agent sends and every call it makes carries the new name. Log entries
+  and messages from before keep the name they were made with.
+- The old name is free at once. A request that still uses it answers `"not_found"`, or reaches whichever
+  agent was given it since.
+- `name` left out is the same as `null`: the agent is left with none, and is reached by its template and
+  index alone. Note them first (`agents get`).
+- The agent's program is not told. Neither is the program of an `instance` tool, which learns its owner's
+  name when its container starts.
 
-`tools` is the one member a create cannot set, and the one that may change while the agent runs. It is an
-object keyed by tool template id, each value `{}`. One tool per template id.
+Nothing the template says ever changes: image, limits, arguments. For different ones, make a new template
+and a new agent.
 
-- **Add** `{"op":"add","path":"/tools/<id>","value":{}}`: the template must exist (`tools templates
-  create`). On a running agent the tool is deployed and waited for, then served, and the agent is told its
-  tool list changed; a tool that cannot be deployed is not added. On a stopped agent only the record is
-  written and the next start deploys it.
-- **Take** `{"op":"remove","path":"/tools/<id>"}`: refused for that entry with `"active"` while this agent
-  has a tool call or a resource read into that tool unanswered. A tool the agent's image also declares
-  stays served. A tool nothing has any more is deleted.
-- **Allowed whatever the agent is doing**: container down, up, or mid-turn.
-- **Each tool change stands alone.** `{"partly_edited":{"failed":[{"template":"<id>","reason":…}]}}` names
-  the ones not made (`"active"`, `"forbidden"`, `"not_found"`, `{"error":…}`); every other change was made.
+## Giving and taking tools
+
+```bash
+diverge run agents attach '{"agent":{"name":"echo"},"template":"<tool template id>"}'
+diverge run agents detach '{"agent":{"name":"echo"},"templates":["<tool template id>","<another>"]}'
+```
+
+Both are allowed whatever the agent is doing: container down, up, or mid-turn.
+
+- **`attach` takes one tool.** The template must exist (`tools templates create`). On a running agent the
+  tool is deployed and waited for, then served, and the agent is told its tool list changed; a tool that
+  cannot be deployed is not attached, and the agent never sees it. On a stopped agent only the record is
+  written and the next start deploys it. Answers: `"attached"` (also when it was already), `"not_found"` (no
+  such agent), `"template_not_found"`, `"forbidden"`, `{"error":…}`.
+- **`detach` takes a list, and is all or nothing.** While this agent has a tool call or a resource read
+  unanswered in any of them, the answer is `{"active":{"templates":[…]}}`, naming those, and none is taken:
+  wait and ask again. A tool the agent's image also declares stays served. A tool nothing has any more is
+  deleted. Answers: `"detached"` (also for tools it did not list), `"not_found"`, `{"active":…}`,
+  `"forbidden"`, `{"error":…}`.
 - **Grants**: one attach grant over `tools_templates` reaching both the template and the agent
-  (`diverge-access`). No `edit` over the agent is needed for a patch that changes only `tools`.
+  (`diverge-access`). No grant over the agent itself is needed.
 
 The full rules, owners and what happens to a tool's data are in `diverge-tools`.
-
-### Editing the name
-
-- While the container is **running**, a change of the name answers `"active"`: wait until the agent is
-  undeployed (about `idle_seconds` after its last use) and ask again. An eager agent's container does not
-  idle out.
-- Nothing the template says ever changes: image, limits, arguments. For different ones, make a new template
-  and a new agent.
 
 ## Deleting, tagging
 
@@ -477,7 +480,7 @@ diverge run agents connect read-resource --uri 'memo://1' '{"agent":{"name":"ech
   is served) and **holds the container up for as long as the scope is open**, with or without an exchange in
   flight. The idle countdown starts when the scope closes.
 - **Nothing on it makes the agent active** or keeps it active, and nothing of it is written to the agent's
-  log. An agent held only by a connect can be edited or deleted; the scope then ends.
+  log. An agent held only by a connect can be renamed, or deleted, which ends the scope.
 - An exchange holds the tool it reaches while it is in flight, and deploys that tool if it is down.
 - The scope ends when the client disconnects, when its connection ends, or when the agent's container ends.
   A container that ended is not started again under an open scope.
@@ -605,10 +608,10 @@ diverge run agents disk-usage   '{"agent":{"name":"echo"}}'   # {"usage":{"bytes
 ## Grants
 
 Each leaf needs a grant of the same name over agents: `create` (making), and over existing agents `get`,
-`list`, `edit`, `delete`, `message`, `logs`, `download`, `upload`, `transfer`, `filetree`, `exec` (also
+`list`, `rename`, `delete`, `message`, `logs`, `download`, `upload`, `transfer`, `filetree`, `exec` (also
 `terminal`), `connect`, `usage` (`memory-usage` and `disk-usage`), plus `tag`/`untag`. Templates: `create`, `get`, `list`, `arguments`, `delete`,
-`tag`/`untag` over `agents_templates`. A change to an agent's `tools` is judged by an attach grant over
-`tools_templates` alone, not by `edit`. A transfer needs `transfer` over the source
+`tag`/`untag` over `agents_templates`. `agents attach` and `agents detach` are judged by an attach grant over
+`tools_templates` alone. A transfer needs `transfer` over the source
 and `upload` over the destination. `"forbidden"` means no grant reaches what the request names, and nothing
 changed. A list is never partially forbidden: it sends only what the account's `list` grants reach. See
 `diverge-access`.

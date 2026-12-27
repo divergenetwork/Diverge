@@ -59,7 +59,7 @@ What names one exact record, per kind. The same in a role's grant and in a tool'
 | Make | `create` | `agents create` |
 | Over | `get` | `agents get` |
 | Over | `list` | `agents list` (sends what the grant reaches) |
-| Over | `edit` | `agents edit` of the agent's name. **Not** needed for a patch that changes only the agent's `tools`: that is judged by an attach grant over `tools_templates` alone |
+| Over | `rename` | `agents rename` |
 | Over | `delete` | `agents delete` |
 | Over | `message` | `agents message` (a chat message and a structured decision alike) |
 | Over | `logs` | `logs` with `of.type` = `agent` |
@@ -69,7 +69,7 @@ What names one exact record, per kind. The same in a role's grant and in a tool'
 | Over | `filetree` | `agents filetree` |
 | Over | `exec` | `agents exec`, and `agents terminal` (a terminal is judged as `exec`) |
 | Over | `usage` | `agents memory-usage` and `agents disk-usage` |
-| Over | `connect` | `agents connect …`: MCP exchanges run as the agent, with its tools, logged as its calls. Opening the scope deploys the agent and holds its container up while the scope is open. It does not make the agent active, writes nothing to its log, and does not block its edit or delete |
+| Over | `connect` | `agents connect …`: MCP exchanges run as the agent, with its tools, logged as its calls. Opening the scope deploys the agent and holds its container up while the scope is open. It does not make the agent active, writes nothing to its log, and does not block its rename or delete |
 | Over | `request` | being asked by `requests create`: a request reaches the agent (named by itself, by a tag, or through `"all"`) only where this grant reaches it |
 | Tagging | `tag`, `untag` | `agents tag`, `agents untag` |
 
@@ -115,8 +115,8 @@ record lists it). There is no `create`, `edit` or `delete` action.
 | Make | `create` | `tools templates create` |
 | Over | `get`, `list`, `delete` | the request of the same name |
 | Over | `arguments` | a `get` or `list` whose body says `"arguments": true` being answered with the template's arguments; held beside `get` / `list`, never instead |
-| Attach | `attach` | an `agents edit` that **adds** an entry to the agent's `tools` |
-| Attach | `detach` | an `agents edit` that **removes** an entry from the agent's `tools` |
+| Attach | `attach` | `agents attach` |
+| Attach | `detach` | `agents detach` |
 | Tagging | `tag`, `untag` | `tools templates tag` / `untag` |
 
 `within`: `ids`, `creators`, `in_use`, `all_tags`, `any_tags`, `created_from`, `created_to`.
@@ -134,12 +134,10 @@ filter above).
 - **One grant must reach both.** A change is allowed only where one grant holds the action, reaches the
   tool's template and reaches the agent. Grants add up everywhere else, but never across this pair: one
   grant reaching the template and another reaching the agent allow nothing together.
-- **It is the whole permission.** No `edit` over the agent and no other grant over the template is asked for
-  a change to `tools`. A patch that also changes the agent's name needs `edit` over the
-  agent for that part.
-- Each entry of a patch is judged by itself: one refused is reported in `partly_edited` with reason
-  `"forbidden"`, and the others are made.
-- A replaced entry needs both `detach` (for the old value) and `attach` (for the new).
+- **It is the whole permission.** No grant over the agent itself and no other grant over the template is
+  asked for.
+- **A detach is judged whole.** `agents detach` takes a list of templates: one that no grant reaches makes
+  the whole request `"forbidden"`, and nothing is taken.
 
 One template on any agent:
 

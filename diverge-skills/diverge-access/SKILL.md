@@ -110,18 +110,18 @@ an action that does not exist does not decode.
 
 ### The attach grant: giving agents tools
 
-Changing which tools an agent's record lists (`agents edit` on `/tools/<tool template id>`) is judged by one
+Changing which tools an agent's record lists (`agents attach`, `agents detach`) is judged by one
 grant of its own shape, over `tools_templates`:
 
 ```json
 {"tools_templates":{"actions":["attach","detach"],"within":<which tool templates>,"agents":<which agents>}}
 ```
 
-- `attach` adds an entry, `detach` removes one.
+- `attach` allows `agents attach`, `detach` allows `agents detach`.
 - **One grant must reach both the template and the agent.** A grant reaching the template and another
   reaching the agent allow nothing together.
-- It is the whole permission for a `tools` change: no `edit` over the agent is needed for a patch that
-  changes only `tools`.
+- It is the whole permission: no grant over the agent itself is needed.
+- `agents detach` takes a list: every template in it must be reached, or the whole request is `forbidden`.
 
 ```json
 {"tools_templates":{"actions":["attach","detach"],"within":{"ids":["<tool template id>"]},"agents":"any"}}
@@ -142,9 +142,6 @@ A request naming several things is allowed only when every one is:
 - `accounts create` / `accounts edit` naming roles: `create` (or `edit`) over accounts **and** `grant` over
   each role named. An edit that changes the roles needs `grant` over every role in the resulting list, the
   ones kept included; an edit that leaves the roles as they were needs none.
-- `agents edit` that changes both `tools` and the agent's name: `edit` over the
-  agent for the name **and** an attach grant for each tool entry. The name is judged first; if it is
-  refused, nothing is made.
 - Seeing a template's arguments (`"arguments": true` on `agents templates get|list`,
   `tools templates get|list`, `tools get|list`): the `get` or `list` grant **and**
   `arguments` over the same template or tool. Arguments carry credentials, so give `arguments` narrowly.
@@ -186,7 +183,7 @@ that reach. With `"arguments": false` the list is judged as any other and no ite
 # Create. `grants` may be empty (a role that allows nothing).
 diverge run roles create '{"name":"operator","description":"runs the crew agents","grants":[
   {"agents":["create"]},
-  {"agents":{"actions":["get","list","message","logs","edit","delete"],"within":{"all_tags":["crew"]}}},
+  {"agents":{"actions":["get","list","message","logs","rename","delete"],"within":{"all_tags":["crew"]}}},
   {"agents":{"actions":["tag","untag"],"within":"any","tags":["crew"]}},
   {"agents_templates":{"actions":["get","list"],"within":"any"}},
   {"events":["list"]},
@@ -421,7 +418,7 @@ ISS=https://identity.diverge.network
 diverge run roles create '{"name":"team-a","grants":[
   {"agents":["create"]},
   {"agents":{"actions":["get","list","message","logs","filetree"],"within":{"all_tags":["team-a"]}}},
-  {"agents":{"actions":["get","list","edit","delete"],"within":{"creators":[{"type":"client","identity":{"issuer":"'$ISS'","subject":"ronald.alice"}}]}}},
+  {"agents":{"actions":["get","list","rename","delete"],"within":{"creators":[{"type":"client","identity":{"issuer":"'$ISS'","subject":"ronald.alice"}}]}}},
   {"agents":{"actions":["tag"],"within":{"creators":[{"type":"client","identity":{"issuer":"'$ISS'","subject":"ronald.alice"}}]},"tags":["team-a"]}},
   {"agents_templates":{"actions":["get","list"],"within":"any"}},
   {"accounts":{"actions":["logs"],"within":{"identities":[{"issuer":"'$ISS'","subject":"ronald.alice"}]}}}]}'

@@ -457,7 +457,7 @@ An image is exactly one of two kinds:
   agents run while something holds them, `eager` agents are kept running for as long as they exist.
 - `"type": "tool"`: a tool. A tool template names it. An agent comes to have a tool of the image two
   ways, and the image does not say which: the agent's own image declares a tool template of it, or the
-  agent's record lists one (`agents edit`, in `diverge-tools`). It is the same tool template and the same
+  agent's record lists one (`agents attach`, in `diverge-tools`). It is the same tool template and the same
   kind of tool either way, and `mode` and `scope` apply both ways.
 
 The parse rules, in the order they are checked:
@@ -581,7 +581,7 @@ What each member means:
 - An agent's image declares at least one of the two as an object, or its document is invalid; a
   tool's image must not state either.
 - **The document is required.** `agents create`, an agent image's declaration of a tool, and an
-  `agents edit` that lists a tool each read the image's document and refuse an image that ships none,
+  `agents attach` each read the image's document and refuse an image that ships none,
   that nobody in reach holds, or whose document does not parse. An agent is also refused when its
   image's document is a tool's, and a tool when its image's document is an agent's. A template is not
   checked: `templates create` takes any image.
@@ -727,7 +727,7 @@ Rules:
   document is recorded: a `"missing"` and an `{"error":…}` are asked again. The image must still be
   held somewhere for the scope to open.
 - **No container is asked.** A document is read out of the image, never from a running container of it.
-- **`agents create`, a declared tool's deployment and an `agents edit` that lists a tool read the document
+- **`agents create`, a declared tool's deployment and an `agents attach` read the document
   themselves**, from the record or from any source the civilization reaches, whatever the caller's grants,
   and refuse an image with none. The first create of a new image can take as long as a provider needs
   to pull it.
