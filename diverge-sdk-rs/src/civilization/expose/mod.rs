@@ -74,6 +74,12 @@
 //!    - A tool that is running when an exposure of its closes is not
 //!      stopped, and the agents that use it go on: it is the next
 //!      start, and the next deployment, that fail.
+//! 10. **Only a door the image has.** An entry's door is one the
+//!    document of the template's image states: its `frontend`, or its
+//!    `api`. A registration that declares a tool whose template
+//!    exposes a door its image does not state is refused, and so is an
+//!    attach of such a tool. Its template is made all the same, as
+//!    the doors are the image's to state.
 
 mod door;
 mod expose;

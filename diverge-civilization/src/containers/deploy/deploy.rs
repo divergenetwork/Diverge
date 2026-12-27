@@ -6,6 +6,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use diverge_sdk::civilization::creator::Creator;
+use diverge_sdk::civilization::expose;
 use diverge_sdk::civilization::lifecycle::Cause;
 use diverge_sdk::civilization::endpoints::tools::templates::Template;
 use diverge_sdk::shared::containers::info;
@@ -191,6 +192,9 @@ pub async fn deploy(answerer: &Answerer, templates: Vec<Template>) -> Result<(),
 ///    image's scope is `instance`, no exposure of the template names a
 ///    `path`: rule 3 of [`expose`](diverge_sdk::civilization::expose). It
 ///    may name a provider.
+/// 4. **What is exposed is there.** Every exposure of the template is
+///    of a door the image's document states, its `frontend` or its
+///    `api`: rule 10 of [`expose`](diverge_sdk::civilization::expose).
 ///
 /// The reason it is not, in a sentence.
 pub fn holds(template: &Template, document: info::Document) -> Result<info::Tool, String> {
@@ -205,6 +209,16 @@ pub fn holds(template: &Template, document: info::Document) -> Result<info::Tool
     // Rule 3.
     if document.scope == info::Scope::Instance && template.expose.iter().any(|entry| entry.path.is_some()) {
         return Err("the image's tool is one for each agent, so its template can name no path for what it exposes".to_string());
+    }
+    // Rule 4.
+    for entry in &template.expose {
+        let (there, called) = match entry.door {
+            expose::Door::Frontend => (document.frontend, "frontend"),
+            expose::Door::Api => (document.api, "API"),
+        };
+        if !there {
+            return Err(format!("the template exposes the tool's {called}, and the image has none"));
+        }
     }
     Ok(document)
 }

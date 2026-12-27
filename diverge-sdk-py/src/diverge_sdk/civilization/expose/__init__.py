@@ -32,7 +32,11 @@ answer. The rules:
    so is an attach of such a tool. A tool nothing
    has holds no place.
 9. **A tool that is not exposed has failed**: declared, listed, started
-   and served only where every exposure of its is open."""
+   and served only where every exposure of its is open.
+10. **Only a door the image has**: an entry's door is one the image's
+   document states, its `frontend` or its `api`. A registration that
+   declares a tool whose template exposes another is refused, and so is
+   an attach of such a tool."""
 
 from .door import *  # noqa: F403
 from .expose import *  # noqa: F403

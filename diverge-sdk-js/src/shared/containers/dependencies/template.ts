@@ -29,7 +29,7 @@ export const Template = z.object({
   extra_disk: z.number().int().nonnegative(),
   /** The arguments the tool container is registered with — the `arguments` of the run request that makes it, verbatim. */
   arguments: z.json(),
-  /** What of the tool is reached at a public URL: see `civilization.expose`. Of an image of any mode and scope, though one whose scope is `instance` has no `path` named. Open for as long as the tool is there to expose. Absent when empty. */
+  /** What of the tool is reached at a public URL: see `civilization.expose`. Of an image of any mode and scope, though one whose scope is `instance` has no `path` named, and only of a door the image's document states. Open for as long as the tool is there to expose. Absent when empty. */
   expose: skipEmpty(z.array(Expose)),
 });
 export type Template = z.infer<typeof Template>;

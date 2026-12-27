@@ -79,8 +79,8 @@ class Template(Model):
     expose: list[Expose] = Field(default_factory=list[Expose], exclude_if=is_empty)
     """What of the tool is reached at a public URL. Of an image of any
     mode and scope, though one whose scope is `instance` has no `path`
-    named. Open for as long as the tool is there to expose.
-    Absent when empty."""
+    named, and only of a door the image's document states. Open for as
+    long as the tool is there to expose. Absent when empty."""
 
     def hashed(self) -> Template:
         """The template as its id hashes it: the same, with the image's
