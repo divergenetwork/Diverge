@@ -241,13 +241,14 @@ diverge run agents untag  '{"agent":{"name":"echo"},"tags":["blue"]}'          #
 
 - Delete is irreversible: the container is stopped, the record goes, the name is free. Its
   `{"template","index"}` is never given to another agent. An agent that is active answers `"active"`
-  and is left alone; so does one that owns a tool
-  that has a call or a read unanswered. Wait and retry.
+  and is left alone; so does one with a tool that would be deleted with it
+  and that has a call or a read unanswered. Wait and retry.
 - An agent that owns a tool an account or a template names as its `authorizer` is not deleted: `in_use` names them
-  (`accounts`, `agent_templates`, `tool_templates`). See `diverge-access`.
+  (`accounts`, `agent_templates`, `tool_templates`). The exception is a tool template that only this agent uses: it is
+  deleted with the agent, and its tools with it. See `diverge-access`.
 - **Its tools go with it.** Every tool the agent owns (an image whose `scope` is `instance`) is deleted with
   it, with that tool's `instance` database. A tool it shared is kept, whether
-  anything else has it or not.
+  anything else has it or not, unless its template is deleted as above.
 - Tags are plain strings. Tagging an existing tag, or untagging an absent one, is not a failure. Tags are
   what list filters select by, and an authorizer may go by them.
 

@@ -130,8 +130,9 @@ A tool template is one JSON object:
   agent's image declaring it when its container registers (which makes it if the civilization has none). Creating
   one that exists answers `{"exists":"<id>"}`.
 - A template cannot be edited.
-- **Nothing cleans a template up.** It stays until you delete it, however it was made. The delete answers
-  `"in_use"` while any tool is made from it. Deleting the template is also the only thing that removes its
+- **A template stays until you delete it**, however it was made, with one exception: deleting an agent deletes a
+  template that only that agent uses and whose authorizer is a tool the agent owns. The delete answers
+  `"in_use"` while any tool is made from it. The template going is also the only thing that removes its
   `template` database (`diverge-storage`).
 - Agent templates and tool templates are two namespaces; an id of one is not found by the other family.
 
@@ -161,8 +162,8 @@ taken from its arguments; its `DIVERGE.md` says. One entry of the list:
 ```
 
 - Each entry is a tool template, exactly as `tools templates create` takes one, with the same id. Its `authorizer` is
-  the image's to state, and is checked as a create's is; one that names no tool, or one of this agent's own tools,
-  fails the registration.
+  the image's to state, and is checked as a create's is; one that names no tool
+  fails the registration. It may be one of this agent's own tools.
 - **Every registration resets what the agent declares** to exactly the templates it declared then. A tool
   it no longer declares is declared no more. A tool its record **lists** is untouched by a registration, and
   what it declares is untouched by an attach or a detach.
@@ -195,8 +196,10 @@ and its tags. Unless it is so named, it is not kept running, `eager` or not, and
 `agent_templates` and `tool_templates` that name it as their authorizer while any does. A tool an agent
 owns (`scope: "instance"`) goes with its own `instance` database. The template stays.
 
-Deleting an agent deletes the tools it owns and no other. The delete answers `"active"` while such a tool has a
-call or a read unanswered, and `in_use` while anything names such a tool as its authorizer.
+Deleting an agent deletes the tools it owns. Where a tool template names one of those as its authorizer and only this
+agent uses that template, the template and its tools are deleted too; anything else that names one makes the delete
+answer `in_use` (`diverge-access`, "A named tool is held"). It answers `"active"` while a tool that would go has a call
+or a read unanswered.
 
 **Deployed and undeployed.** A tool's container is **deployed** by the first thing that uses it, the start
 of an agent that has it among them, and **undeployed** `idle_seconds` (default 10) after the last thing

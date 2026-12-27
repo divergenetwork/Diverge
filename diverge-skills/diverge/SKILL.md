@@ -163,7 +163,8 @@ the working directory is not a root: it is where an image's source keeps its `DI
    the reference (rule 7), `--civilization`, and `--account`.
 10. **Deletes are final.** A deleted agent, tool or account is gone, with its data. Confirm
     with the user before a delete they did not ask for. Deleting an agent also
-    deletes the tools it owns, each with the data in its own `instance` database. Taking a tool from an agent
+    deletes the tools it owns, each with the data in its own `instance` database, and any tool template only that agent
+    uses whose authorizer is one of those tools. Taking a tool from an agent
     deletes nothing.
 11. **Never print or store credentials.** A credential an image needs is a member of a template's
     `arguments`, and a token goes in on stdin or in a body. Ask for a template with `"arguments": false`

@@ -105,8 +105,8 @@ It is checked where it is named. `accounts create`, `accounts edit` and both `te
   one the form is for, or the template exposes what its image cannot.
 
 An agent whose image declares a tool with an authorizer that fails these does not start, and its log says why. An
-image may declare a tool with any authorizer that passes them; nobody is asked about it. An image cannot declare a
-tool whose authorizer is one of that same agent's own tools.
+image may declare a tool with any authorizer that passes them; nobody is asked about it. That
+includes one of the same agent's own tools.
 
 ### Changing one
 
@@ -122,7 +122,13 @@ what it exposes stays open, and it cannot be deleted.
 
 - `tools delete` answers `in_use`, naming the `accounts`, `agent_templates` and `tool_templates` that name it beside the
   `agents` that have it.
-- `agents delete` answers `in_use` with the same three lists while a tool the agent owns is named.
+- `agents delete` answers `in_use` with the same three lists while a tool the agent owns is named, with one exception:
+  **a tool template that only this agent uses is deleted with the agent**, and so are its tools and their data, instead
+  of refusing the delete. Only this agent uses it when every tool made from it (at least one) is owned by the agent, or
+  is shared (`scope: "template"`) and had by no other agent. It is all or nothing: if anything else names such a tool,
+  nothing is deleted.
+- If `agents delete` lists a tool template that other agents use, take its tool from them (`agents detach`, or delete an
+  agent whose image declares it). If it lists one no agent uses, delete that template's tools and then the template.
 - To let it go: delete the template, delete the account, or edit the account to name another.
 
 ## Tags, and what a creator is
@@ -338,7 +344,7 @@ Work through this list:
      --jq '.item.account | select(.authorized == false) | {logs_index, created, path, request, authorizer, authorizer_error}'
    ```
 
-   `authorizer_error` is there only when no answer came. A container's own requests are `command` entries in its own
+   `authorizer_error` is there only when no answer came, the requester leaving before the answer included. A container's own requests are `command` entries in its own
    log. See `diverge-logs`.
 3. **For `unauthorized`**, read what the authorizer allows: its image's `DIVERGE.md`, and its template's `arguments`.
 4. **For `unauthorized_with_error`**, look at the authorizer as at any tool that will not start: its log
