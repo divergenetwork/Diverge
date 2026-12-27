@@ -52,8 +52,8 @@ pub enum Outcome {
     /// Nothing is at the path, or the entity is on record no more. A
     /// tool that is down is started for this.
     NotFound,
-    /// The account may not.
-    Forbidden,
+    /// The account is not authorized.
+    Unauthorized,
     /// The folder a directory would be saved as is there already.
     Exists { path: String },
     /// Anything else, in words.
@@ -187,7 +187,8 @@ async fn chunks(handle: &Handle, files: &Target, relay: &Option<Relay>, path: Ve
             Box::pin(opened.map(move |item| match item {
                 Ok(execute::Item::Chunk { path, body }) => Got::Chunk(path, body),
                 Ok(execute::Item::NotFound) => Got::End(Outcome::NotFound),
-                Ok(execute::Item::Forbidden) => Got::End(Outcome::Forbidden),
+                Ok(execute::Item::Unauthorized) => Got::End(Outcome::Unauthorized),
+                Ok(execute::Item::UnauthorizedWithError(error)) => failed(&unanswered(&error)),
                 Ok(execute::Item::Error(error)) => failed(&error_words(&error)),
                 Err(error) => failed(&error),
             }))
@@ -198,7 +199,8 @@ async fn chunks(handle: &Handle, files: &Target, relay: &Option<Relay>, path: Ve
             Box::pin(opened.map(move |item| match item {
                 Ok(execute::Item::Chunk { path, body }) => Got::Chunk(path, body),
                 Ok(execute::Item::NotFound) => Got::End(Outcome::NotFound),
-                Ok(execute::Item::Forbidden) => Got::End(Outcome::Forbidden),
+                Ok(execute::Item::Unauthorized) => Got::End(Outcome::Unauthorized),
+                Ok(execute::Item::UnauthorizedWithError(error)) => failed(&unanswered(&error)),
                 Ok(execute::Item::Error(error)) => failed(&error_words(&error)),
                 Err(error) => failed(&error),
             }))
@@ -391,7 +393,8 @@ async fn upload(handle: &Handle, files: &Target, relay: &Option<Relay>, path: Ve
             match execute::execute(handle, &request, source).await {
                 Ok(response::Frame::Uploaded) => Outcome::Done { bytes: 0 },
                 Ok(response::Frame::NotFound) => Outcome::NotFound,
-                Ok(response::Frame::Forbidden) => Outcome::Forbidden,
+                Ok(response::Frame::Unauthorized) => Outcome::Unauthorized,
+                Ok(response::Frame::UnauthorizedWithError(error)) => failed(&unanswered(&error)),
                 Ok(response::Frame::Error(error)) => failed(&error_words(&error)),
                 Err(error) => failed(&error),
             }
@@ -405,7 +408,8 @@ async fn upload(handle: &Handle, files: &Target, relay: &Option<Relay>, path: Ve
             match execute::execute(handle, &request, source).await {
                 Ok(response::Frame::Uploaded) => Outcome::Done { bytes: 0 },
                 Ok(response::Frame::NotFound) => Outcome::NotFound,
-                Ok(response::Frame::Forbidden) => Outcome::Forbidden,
+                Ok(response::Frame::Unauthorized) => Outcome::Unauthorized,
+                Ok(response::Frame::UnauthorizedWithError(error)) => failed(&unanswered(&error)),
                 Ok(response::Frame::Error(error)) => failed(&error_words(&error)),
                 Err(error) => failed(&error),
             }
@@ -461,6 +465,11 @@ fn refusal(local: &Path, error: &std::io::Error) -> Refusal {
 /// The civilization's error, in words: its JSON as it said it.
 fn error_words(error: &Refusal) -> String {
     error.0.to_string()
+}
+
+/// The account's authorizer gave no answer, in words.
+fn unanswered(error: &Refusal) -> String {
+    format!("the account's authorizer gave no answer: {}", error.0)
 }
 
 /// Every file under `root`, as `/`-joined paths from it; links are

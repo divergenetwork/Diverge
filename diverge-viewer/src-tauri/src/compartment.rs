@@ -160,7 +160,8 @@ impl Session {
                     continue;
                 }
                 Some(Ok(Frame::NotFound)) => "the civilization has no such compartment".to_string(),
-                Some(Ok(Frame::Forbidden)) => "this account may not connect to this compartment".to_string(),
+                Some(Ok(Frame::Unauthorized)) => "this account is not authorized to connect to this compartment".to_string(),
+                Some(Ok(Frame::UnauthorizedWithError(error))) => format!("this account's authorizer gave no answer: {}", error.0),
                 Some(Ok(Frame::Error(error))) => format!("the civilization could not connect: {}", error.0),
                 Some(Err(error)) => format!("the connection failed: {error}"),
                 None => "the connection ended".to_string(),
