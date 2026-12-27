@@ -7,7 +7,6 @@ use std::sync::Arc;
 
 use diverge_sdk::civilization::creator::Creator;
 use diverge_sdk::civilization::expose;
-use diverge_sdk::civilization::key::exact;
 use diverge_sdk::civilization::lifecycle::Cause;
 use diverge_sdk::civilization::endpoints::tools::templates::Template;
 use diverge_sdk::shared::containers::info;
@@ -277,8 +276,7 @@ async fn start_all(civilization: Arc<Civilization>, own: Vec<Tool>) -> Result<()
 ///    exposure of the civilization's: [`conflicts`](crate::exposures::conflicts),
 ///    which refuses the whole registration too.
 /// 4. Each template's authorizer is named, as a template's made by hand
-///    is: see [`name`](authorizers::name). None is a tool the agent owns,
-///    nor is under one: see [`owned`](authorizers::owned).
+///    is: see [`name`](authorizers::name). It may be a tool the agent owns.
 async fn record(
     civilization: &Civilization,
     agent: AgentId,
@@ -322,16 +320,9 @@ async fn record(
         .map_err(|error| error.to_string())?;
     }
     // Rule 4, with every declared template on record.
-    let own = {
-        let agent = agents::by_id(&mut tx, agent, false).await.map_err(|error| error.to_string())?.ok_or("the agent is gone")?;
-        exact::Agent { template: agent.template, index: agent.index }
-    };
     let mut named = Vec::new();
     for (template_id, template, _) in declared {
         let refused = |why: &str| format!("the dependency {}: {why}", short(template_id));
-        if authorizers::owned(&mut tx, &template.authorizer, &own).await.map_err(|error| error.to_string())? {
-            return Err(refused("its authorizer is a tool of the agent's own, or is itself authorized by one"));
-        }
         match authorizers::name(&mut tx, Namer::ToolTemplate(template_id), &template.authorizer, creator).await.map_err(|error| error.to_string())? {
             Ok(changed) => named.extend(changed),
             Err(why) => return Err(refused(&unnameable(why))),

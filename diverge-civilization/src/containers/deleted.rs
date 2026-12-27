@@ -15,7 +15,8 @@ use crate::store::{self, tools};
 /// and then tells [`gone`]. The rules:
 ///
 /// 1. **Three things remove one, and nothing else does**: its own
-///    delete, its owning agent's, and the undoing of a failed attach
+///    delete, an agent's that owns it or that alone has it where it goes
+///    with its template (see [`going`](crate::authorizers::going)), and the undoing of a failed attach
 ///    that made it. A tool nothing has is kept. None goes
 ///    while an account or a template names it its authorizer, which its
 ///    delete and its agent's see to.

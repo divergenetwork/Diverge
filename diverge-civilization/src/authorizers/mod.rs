@@ -7,9 +7,8 @@
 //! before it is relayed or served. [`fit`] and [`name`] are the check
 //! made where an authorizer is named, before the transaction that names
 //! it and inside it; [`settle`] is what follows once that transaction,
-//! or one that names it no more, has committed. [`owned`] is whether an
-//! authorizer is one of an agent's own tools, which that agent's program
-//! may not declare a tool under.
+//! or one that names it no more, has committed. [`going`] is what an
+//! agent's delete takes with it where tools of its own are named.
 //!
 //! Which tool each names is kept in
 //! [`store::tools::named`](crate::store::tools::named), and holds the
@@ -20,12 +19,12 @@
 
 mod authorize;
 mod fit;
+mod going;
 mod name;
-mod owned;
 mod settle;
 
 pub use authorize::*;
 pub use fit::*;
+pub use going::*;
 pub use name::*;
-pub use owned::*;
 pub use settle::*;
