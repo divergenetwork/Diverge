@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use chrono::{DateTime, Utc};
 use diverge_sdk::civilization::creator::Creator;
-use diverge_sdk::civilization::endpoints::agents::edit::client::request::Listing;
+use diverge_sdk::civilization::endpoints::agents::list::server::response::Listing;
 use diverge_sdk::civilization::agent_log::Identity;
 use diverge_sdk::shared::permission::Grant;
 use sqlx::Row as _;

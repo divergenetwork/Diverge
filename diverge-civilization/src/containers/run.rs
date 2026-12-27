@@ -114,9 +114,6 @@ pub struct AgentRun {
     pub decisions: Mutex<Option<Decisions>>,
     /// The tasks that are the run's: the pump and the idle clock.
     pub tasks: Mutex<Vec<AbortHandle>>,
-    /// Taken for the length of one edit of the record while it runs:
-    /// two editors changing its tools are served one after the other.
-    pub edits: Mutex<()>,
     /// The run's number, fresh from the civilization: what its log's
     /// lifecycle is kept under — see [`lifecycle`](super::lifecycle).
     pub epoch: u64,
@@ -687,9 +684,6 @@ pub struct ToolRun {
     /// Whether the run has ended: `true` once, when it has, which
     /// [`gone`](Self::gone) waits for.
     pub ended: watch::Sender<bool>,
-    /// Taken for the length of one edit of the record while it runs:
-    /// two editors of it are served one after the other.
-    pub edits: Mutex<()>,
     /// The tasks that are the run's: the pump and the idle clock.
     pub tasks: Mutex<Vec<AbortHandle>>,
     /// The callers' MCP sessions the tool has been asked on, by

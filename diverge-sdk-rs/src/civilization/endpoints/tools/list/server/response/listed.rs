@@ -37,11 +37,11 @@ pub struct Listed {
     /// per agent, or one for all. See [`Scope`].
     pub scope: Scope,
     /// When the tool was made: by the first registration that declared
-    /// the template under this owner, or the first edit that listed
+    /// the template under this owner, or the first attach that listed
     /// it. On the wire an RFC 3339 timestamp in UTC.
     pub created: DateTime<Utc>,
     /// Who made it: the agent whose registration first declared the
-    /// template under this owner, or whoever's edit first listed it.
+    /// template under this owner, or whoever's attach first listed it.
     /// One [`Creator`](crate::civilization::creator::Creator), the direct
     /// maker; the maker's own maker is on the maker's list item.
     pub creator: Creator,

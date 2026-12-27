@@ -41,8 +41,12 @@ pub enum ClientRequest<'a> {
     RequestsList(requests::list::client::request::Frame),
     /// Tag `5`. List the caller's agents, narrowed, and keep the list.
     AgentsList(agents::list::client::request::Frame),
-    /// Tag `6`. Change an agent.
-    AgentsEdit(agents::edit::client::request::Frame),
+    /// Tag `6`. Name an agent, or leave it with no name.
+    AgentsRename(agents::rename::client::request::Frame),
+    /// Tag `17`. Give an agent a tool.
+    AgentsAttach(agents::attach::client::request::Frame),
+    /// Tag `18`. Take tools from an agent.
+    AgentsDetach(agents::detach::client::request::Frame),
     /// Tag `7`. Put tags on an agent.
     AgentsTag(agents::tag::client::request::Frame),
     /// Tag `8`. Take tags off an agent.
@@ -262,7 +266,9 @@ impl Encode for ClientRequest<'_> {
             ClientRequest::AgentsMessage(frame) => frame.encode(out),
             ClientRequest::RequestsList(frame) => frame.encode(out),
             ClientRequest::AgentsList(frame) => frame.encode(out),
-            ClientRequest::AgentsEdit(frame) => frame.encode(out),
+            ClientRequest::AgentsRename(frame) => frame.encode(out),
+            ClientRequest::AgentsAttach(frame) => frame.encode(out),
+            ClientRequest::AgentsDetach(frame) => frame.encode(out),
             ClientRequest::AgentsTag(frame) => frame.encode(out),
             ClientRequest::AgentsUntag(frame) => frame.encode(out),
             ClientRequest::AgentsTemplatesCreate(frame) => frame.encode(out),
@@ -400,8 +406,14 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
             5 => agents::list::client::request::Frame::decode(bytes)
                 .map(ClientRequest::AgentsList)
                 .ok(),
-            6 => agents::edit::client::request::Frame::decode(bytes)
-                .map(ClientRequest::AgentsEdit)
+            6 => agents::rename::client::request::Frame::decode(bytes)
+                .map(ClientRequest::AgentsRename)
+                .ok(),
+            17 => agents::attach::client::request::Frame::decode(bytes)
+                .map(ClientRequest::AgentsAttach)
+                .ok(),
+            18 => agents::detach::client::request::Frame::decode(bytes)
+                .map(ClientRequest::AgentsDetach)
                 .ok(),
             7 => agents::tag::client::request::Frame::decode(bytes)
                 .map(ClientRequest::AgentsTag)
@@ -703,7 +715,9 @@ impl fmt::Display for ClientRequest<'_> {
             ClientRequest::AgentsMessage(_) => f.write_str("agents message"),
             ClientRequest::RequestsList(_) => f.write_str("requests list"),
             ClientRequest::AgentsList(_) => f.write_str("agents list"),
-            ClientRequest::AgentsEdit(_) => f.write_str("agents edit"),
+            ClientRequest::AgentsRename(_) => f.write_str("agents rename"),
+            ClientRequest::AgentsAttach(_) => f.write_str("agents attach"),
+            ClientRequest::AgentsDetach(_) => f.write_str("agents detach"),
             ClientRequest::AgentsTag(_) => f.write_str("agents tag"),
             ClientRequest::AgentsUntag(_) => f.write_str("agents untag"),
             ClientRequest::AgentsTemplatesCreate(_) => f.write_str("agents templates create"),
@@ -817,7 +831,9 @@ pub fn tag(path: &str) -> Option<u8> {
         "agents/message" => Some(3),
         "requests/list" => Some(4),
         "agents/list" => Some(5),
-        "agents/edit" => Some(6),
+        "agents/rename" => Some(6),
+        "agents/attach" => Some(17),
+        "agents/detach" => Some(18),
         "agents/tag" => Some(7),
         "agents/untag" => Some(8),
         "agents/templates/create" => Some(9),
@@ -928,7 +944,9 @@ impl ClientRequest<'_> {
             ClientRequest::AgentsMessage(_) => "agents/message",
             ClientRequest::RequestsList(_) => "requests/list",
             ClientRequest::AgentsList(_) => "agents/list",
-            ClientRequest::AgentsEdit(_) => "agents/edit",
+            ClientRequest::AgentsRename(_) => "agents/rename",
+            ClientRequest::AgentsAttach(_) => "agents/attach",
+            ClientRequest::AgentsDetach(_) => "agents/detach",
             ClientRequest::AgentsTag(_) => "agents/tag",
             ClientRequest::AgentsUntag(_) => "agents/untag",
             ClientRequest::AgentsTemplatesCreate(_) => "agents/templates/create",

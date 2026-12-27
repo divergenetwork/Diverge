@@ -12,8 +12,8 @@
 //!
 //! [`templates`] holds what agents are made from; [`create`] spawns an
 //! agent under a name from one; [`delete`] removes one by name;
-//! [`edit`] changes one's name and the tools its record
-//! lists; [`message`] sends one a message
+//! [`rename`] changes one's name; [`attach`] gives one a tool, which
+//! its record lists from then on, and [`detach`] takes tools off; [`message`] sends one a message
 //! — what one said and what was said to it is
 //! read by [`logs`](super::logs); [`get`] answers one as a list would; [`list`] lists them,
 //! narrowed, with their tags; [`tag`] and [`untag`] change one's tags;
@@ -29,17 +29,19 @@
 //! much of its own disk, one's container is using now: see
 //! [`usage`](crate::civilization::usage).
 
+pub mod attach;
 pub mod connect;
 pub mod create;
 pub mod delete;
+pub mod detach;
 
 pub mod download;
-pub mod edit;
 pub mod exec;
 pub mod filetree;
 pub mod get;
 pub mod list;
 pub mod message;
+pub mod rename;
 pub mod tag;
 pub mod templates;
 pub mod terminal;

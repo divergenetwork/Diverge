@@ -27,7 +27,7 @@ use crate::civilization::expose::Expose;
 ///
 /// The image is a tool's: its document's `type` is `tool`. A
 /// declaration of an agent's image is the registration's error, and a
-/// listing of one on an agent's record is the edit's. That document,
+/// listing of one on an agent's record is the attach's. That document,
 /// and not this, says:
 ///
 /// 1. How the tool is kept running, its

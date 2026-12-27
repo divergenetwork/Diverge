@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::shared::listing::Keyed;
 use crate::civilization::creator::Creator;
-use crate::civilization::endpoints::agents::edit::client::request::Listing;
+use super::Listing;
 use crate::civilization::agent_log::Provider;
 use crate::shared::permission::Grant;
 
@@ -71,8 +71,9 @@ pub struct Agent {
     pub logs_index: u64,
     /// The tools its record lists, each keyed by the id of its tool
     /// template, its value `{}`: what an
-    /// [`edit`](crate::civilization::endpoints::agents::edit) gave it, as it
-    /// stands. See [`Listing`]. Absent when empty. The
+    /// [`attach`](crate::civilization::endpoints::agents::attach) gave it
+    /// and no [`detach`](crate::civilization::endpoints::agents::detach)
+    /// took. See [`Listing`]. Absent when empty. The
     /// [`tools`](crate::civilization::endpoints::tools) list reports the same
     /// from the other side.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]

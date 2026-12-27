@@ -142,7 +142,6 @@ async fn start(civilization: &Arc<Civilization>, tool: &Tool, cause: Cause) -> R
             touched: touched.clone(),
             ended: watch::channel(false).0,
             tasks: Mutex::new(Vec::new()),
-            edits: Mutex::new(()),
             sessions: Mutex::new(HashMap::new()),
             epoch: civilization.live.epoch().await,
             log: civilization.live.tool_log(&civilization.store, key).await,

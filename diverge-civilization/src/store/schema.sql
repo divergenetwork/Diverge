@@ -966,3 +966,42 @@ BEGIN
     DELETE FROM diverge.tools WHERE id = ANY(gone_tools);
 END
 $pathed$;
+
+-- What was granted over agents as `edit` is granted as `rename`. An
+-- agent's name is what an `edit` of it changed, its tools being judged
+-- by grants over tool templates. The rules:
+--
+-- 1. **Where.** A role's grants, and what each agent's and each tool's
+--    container last declared: the grants over agents alone, and no
+--    other kind's `edit`.
+-- 2. **In its place.** The action is renamed where it stands, and what
+--    the grant reaches is kept. A grant that holds `rename` already
+--    loses the `edit`, so that it holds the action once.
+-- 3. **Run at every start**, since no grant over agents is written with
+--    an `edit`: after the first there is none for it to find.
+DO $renamed$
+BEGIN
+    CREATE FUNCTION pg_temp.diverge_renamed_grants(grants JSONB) RETURNS JSONB LANGUAGE sql AS $grants$
+        SELECT COALESCE(jsonb_agg(
+                   CASE
+                       WHEN (given.granted #> '{agents,actions}') ? 'edit' THEN
+                           jsonb_set(given.granted, '{agents,actions}', (
+                               SELECT COALESCE(jsonb_agg(
+                                          CASE WHEN held.action = '"edit"'::jsonb THEN '"rename"'::jsonb ELSE held.action END
+                                          ORDER BY held.place), '[]'::jsonb)
+                                 FROM jsonb_array_elements(given.granted #> '{agents,actions}') WITH ORDINALITY AS held(action, place)
+                                WHERE NOT (held.action = '"edit"'::jsonb AND (given.granted #> '{agents,actions}') ? 'rename')
+                           ))
+                       ELSE given.granted
+                   END ORDER BY given.place), '[]'::jsonb)
+          FROM jsonb_array_elements(grants) WITH ORDINALITY AS given(granted, place)
+    $grants$;
+    UPDATE diverge.roles SET grants = pg_temp.diverge_renamed_grants(grants)
+     WHERE jsonb_path_exists(grants, '$[*].agents.actions[*] ? (@ == "edit")');
+    UPDATE diverge.agents SET permissions = pg_temp.diverge_renamed_grants(permissions)
+     WHERE jsonb_path_exists(permissions, '$[*].agents.actions[*] ? (@ == "edit")');
+    UPDATE diverge.tools SET permissions = pg_temp.diverge_renamed_grants(permissions)
+     WHERE jsonb_path_exists(permissions, '$[*].agents.actions[*] ? (@ == "edit")');
+    DROP FUNCTION pg_temp.diverge_renamed_grants(JSONB);
+END
+$renamed$;

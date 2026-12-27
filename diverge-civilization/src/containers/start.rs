@@ -259,7 +259,6 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
             pending: Arc::new(Inflight::new()),
             gate: Mutex::new(Gate { ending: false }),
             tasks: Mutex::new(Vec::new()),
-            edits: Mutex::new(()),
             epoch: civilization.live.epoch().await,
             index: Mutex::new(0),
             decisions: Mutex::new(None),

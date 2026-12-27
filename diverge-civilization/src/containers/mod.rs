@@ -22,7 +22,7 @@
 //! on every tool it is served, while it is in setup past its
 //! registration, has a message on its way or is active;
 //! [`hold`], [`listed`] and [`unlisted`] keep a running agent's served
-//! set in step with what an edit makes its record list; [`reap`] and
+//! set in step with what an attach and a detach make its record list; [`reap`] and
 //! [`gone`] remove a tool nothing has any more, and [`sweep`] does at
 //! the civilization's start;
 //! [`mcp`] is the one tool list an agent sees and the routing of its

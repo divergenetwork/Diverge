@@ -34,8 +34,9 @@ pub enum Permission {
     /// Giving agents tools, and taking them: the [`Attach`] actions
     /// held, the templates they reach and the agents they reach —
     /// `{"actions":["attach","detach"],"within":…,"agents":…}`. What
-    /// an [`agents::edit`](crate::civilization::endpoints::agents::edit) of
-    /// an agent's `tools` is judged by. The rules:
+    /// an [`agents::attach`](crate::civilization::endpoints::agents::attach)
+    /// and an [`agents::detach`](crate::civilization::endpoints::agents::detach)
+    /// are judged by. The rules:
     ///
     /// 1. **One grant carries both reaches.** A tool is added to an
     ///    agent, or taken from it, only where one grant holds the
@@ -43,10 +44,9 @@ pub enum Permission {
     ///    Grants only add, but never across this pair: one grant
     ///    reaching the template and another reaching the agent allow
     ///    nothing together.
-    /// 2. **It is the whole of what the edit takes.** No `edit` over
-    ///    the agent is asked for a change of its `tools`, and no other
-    ///    grant over the template. A patch that changes anything else
-    ///    of the agent takes `edit` over it for that.
+    /// 2. **It is the whole of what either takes.** No grant over the
+    ///    agent is asked beside it, and no other grant over the
+    ///    template.
     Attach {
         /// `attach`, `detach`, or both.
         actions: Vec<Attach>,

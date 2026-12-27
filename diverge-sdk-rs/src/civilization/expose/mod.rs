@@ -55,8 +55,8 @@
 //! 8. **No two at one place, in all the civilization.** Rule 7's test holds
 //!    across every exposure there is by rule 1: every tool's that is
 //!    there. An agent's registration that would put a tool at a place
-//!    another has is refused, whole, and so is an edit's listing of
-//!    such a tool, for that tool. A tool nothing has
+//!    another has is refused, whole, and so is an attach of
+//!    such a tool. A tool nothing has
 //!    holds no place: one registration that leaves a
 //!    tool and declares another at its place is taken, the first
 //!    ended before the second is opened.
@@ -65,8 +65,8 @@
 //!    - An agent's registration that declares a tool with
 //!      an exposure that does not open is refused, as one whose tool
 //!      does not start is.
-//!    - An edit that lists a tool with an exposure that does not open
-//!      does not list it: that change is the edit's error.
+//!    - An attach of a tool with an exposure that does not open
+//!      is refused: the agent is not given it.
 //!    - A tool's container is started only so. One that is not is not
 //!      started, by a request, by an agent, or by its being eager.
 //!    - An agent is deployed only where every tool it is served is

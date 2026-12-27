@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use chrono::{DateTime, Utc};
 use diverge_sdk::civilization::creator::{self, Creator};
-use diverge_sdk::civilization::endpoints::agents::edit::client::request::Listing;
+use diverge_sdk::civilization::endpoints::agents::list::server::response::Listing;
 use diverge_sdk::civilization::endpoints::agents::list::server::response;
 use diverge_sdk::civilization::agent_log::{self as logs, Identity};
 use diverge_sdk::civilization::key;

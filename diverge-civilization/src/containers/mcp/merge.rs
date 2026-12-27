@@ -20,10 +20,10 @@ use rmcp::model::{
 use tokio::sync::Mutex;
 use tokio::task::AbortHandle;
 
-use super::{Outbox, Push, Served, exposed, split};
+use super::{Entered, Outbox, Push, Served, decided, exposed, split};
 use crate::containers::lifecycle::{Answer, Ask, End};
 use crate::containers::start::Starting;
-use crate::containers::{AskError, CallerStamp, Stamp, Key, ToolKey, ToolRun, events, tool_log, tools};
+use crate::containers::{AskError, CallerStamp, Guard, Stamp, Key, ToolKey, ToolRun, events, tool_log, tools};
 use crate::civilization::Civilization;
 
 /// The notifications a container hears: every served tool's, and the
@@ -178,13 +178,26 @@ pub async fn list_resources(context: &Context, _: Option<PaginatedRequestParams>
     Ok(ListResourcesResult::with_all_items(resources))
 }
 
+/// One call or read of the agent's begun in the tool, once no taking of
+/// it is undecided; `None` where the agent is not served it, or is no
+/// more. The set's lock is not held for the wait.
+async fn entered(served: &Mutex<Served>, key: ToolKey) -> Option<Guard> {
+    loop {
+        let entered = served.lock().await.enter(key);
+        match entered {
+            Entered::In(guard) => return Some(guard),
+            Entered::Leaving(leaving) => decided(leaving).await,
+            Entered::None => return None,
+        }
+    }
+}
+
 /// The call, to the tool its prefix names, by the name that tool
 /// knows: in flight into the tool from the ask to the answer, which
 /// holds the tool's run up. It is counted as the agent's in the tool
 /// from before the tool's run is looked for until it is answered —
-/// rule 4 of [`Served`] — entered under the same lock that finds the
-/// tool by its prefix, so that the tool cannot be taken from the
-/// agent between the two; a tool being taken is no tool to call. On the
+/// rule 4 of [`Served`]. A tool being taken from the agent is waited
+/// on: taken, it is no tool to call, and left, the call goes on. On the
 /// graph once it reaches the run: one event from the container
 /// to the tool, however the tool answers. On the tool's log, an
 /// agent's call is kept once its tool's run is found — never before,
@@ -198,11 +211,12 @@ pub async fn call_tool(context: &Context, mut params: CallToolRequestParams) -> 
     let Some((prefix, name)) = split(&params.name) else {
         return Err(ErrorData::invalid_params(format!("no served tool is named {}", params.name), None));
     };
-    let entered = {
-        let served = context.served.lock().await;
-        served.owner(prefix).and_then(|key| served.enter(key).map(|asking| (key, asking)))
+    let owner = context.served.lock().await.owner(prefix);
+    let asked = match owner {
+        Some(key) => entered(&context.served, key).await.map(|asking| (key, asking)),
+        None => None,
     };
-    let Some((key, asking)) = entered else {
+    let Some((key, asking)) = asked else {
         return Err(ErrorData::invalid_params(format!("no served tool is named {}", params.name), None));
     };
     let Some(stamp) = context.stamp.caller().cloned() else {
@@ -276,7 +290,7 @@ pub async fn read_resource(context: &Context, params: ReadResourceRequestParams)
     let keys = context.served.lock().await.keys();
     let mut last = None;
     for key in keys {
-        let Some(asking) = context.served.lock().await.enter(key) else {
+        let Some(asking) = entered(&context.served, key).await else {
             continue;
         };
         let Ok(run) = running(context, key).await else {

@@ -26,7 +26,7 @@ pub async fn by_id(conn: &mut PgConnection, id: AgentId, lock: bool) -> Result<O
 
 /// The agent the reference names, if any — by name, or by template
 /// and index. With `lock`, its row is locked for the transaction, so
-/// that two edits of one agent take turns.
+/// that two changes of one agent take turns.
 pub async fn by_reference(conn: &mut PgConnection, reference: &reference::Agent, lock: bool) -> Result<Option<Agent>, Error> {
     let found = match reference {
         reference::Agent::Name { name } => {

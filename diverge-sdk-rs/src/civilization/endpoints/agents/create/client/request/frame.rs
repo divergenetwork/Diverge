@@ -17,7 +17,7 @@ use crate::civilization::create::Inner;
 /// civilization's to choose, at each start. The tools its program
 /// declares are deployed by the civilization when its container starts, and
 /// the tools its record lists are given it by an
-/// [`edit`](crate::civilization::endpoints::agents::edit):
+/// [`attach`](crate::civilization::endpoints::agents::attach):
 /// nothing of either is named here. What a caller may not choose is not here at
 /// all rather than here and ignored: the container's name, its ports,
 /// its entrypoint and its environment are the provider's, because they

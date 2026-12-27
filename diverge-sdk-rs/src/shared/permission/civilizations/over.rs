@@ -31,10 +31,7 @@ pub enum Over {
     ///
     /// 1. Relay any request to it, served there: the first ID of a
     ///    request's `relay`, see [`Relay`](crate::shared::relay::Relay).
-    /// 2. Give an agent a tool it runs: an entry of the agent's
-    ///    `tools` that names it, added by an
-    ///    [`agents::edit`](crate::civilization::endpoints::agents::edit).
-    /// 3. Ask it for images, as
+    /// 2. Ask it for images, as
     ///    [`images::read`](crate::civilization::endpoints::images::read)
     ///    does: the civilization asks only the remote civilizations whose records
     ///    the grant reaches.
