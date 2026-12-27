@@ -98,15 +98,11 @@ not keep it, and the container does not begin.
 6. **The exposures are ones the image admits.** The template named
    keeps the rules of
    [an exposure](../02_Dependencies/#the-tool-template).
-7. **Not the agent's own.** The authorizer of a template that an agent
-   declares is not a tool that the same agent owns. Neither is it a
-   tool whose own template names such a tool as its authorizer, at
-   whatever remove.
 
 - **Any authorizer may be declared.** A program may declare a template
   that names any authorizer that keeps these rules, the string
-  `"admin"` included. The caller asks no authorizer about a
-  declaration.
+  `"admin"` included, and a tool that the same agent owns included.
+  The caller asks no authorizer about a declaration.
 
 ## A named tool
 
@@ -118,11 +114,31 @@ or an account of the caller, names it as an authorizer.
   [Mode and Scope](../../07_Tool/04_Mode%20and%20Scope/#eager)
   states, and every exposure of the tool is open.
 - **Not deleted.** The caller refuses a request that deletes a named
-  tool, and refuses a request that deletes the agent that owns a named
-  tool.
+  tool. The caller refuses a request that deletes the agent that owns
+  a named tool, except where the next section states otherwise.
 - **Let go.** A tool ceases to be named when every template that names
   it is deleted and every account that names it is deleted or names
   another authorizer.
+
+## The deletion of an agent that owns a named tool
+
+A tool template is **the agent's alone** where at least one tool of
+the template exists, and every tool of the template either is owned by
+the agent, or is owned by no agent and is had by that agent and by no
+other.
+
+1. **What is deleted.** The caller deletes, with an agent, every tool
+   that the agent owns. The caller also deletes every tool template
+   that is the agent's alone and that names a deleted tool as its
+   authorizer, and every tool of that template. The same rule applies
+   to every template that names a tool so deleted.
+2. **What refuses it.** The caller refuses the request, and deletes
+   nothing, where an account, an agent template, or a tool template
+   that is not the agent's alone names a tool that rule 1 deletes.
+3. **All or nothing.** The caller deletes every record that rule 1
+   states, together with the record of the agent, or deletes none of
+   them. An interruption of the caller at any moment leaves either all
+   of those records or none.
 
 The rules are stated by `diverge-sdk-rs/src/civilization/authorizer/mod.rs`:
 

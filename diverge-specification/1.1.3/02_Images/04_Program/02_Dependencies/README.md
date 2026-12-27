@@ -183,7 +183,8 @@ does not define.
   program finds in the compartment of the scope `instance` everything
   that the compartment held.
 - **What deletes a tool.** A tool is deleted by a request that names
-  it and by the deletion of the agent that owns it. The caller
+  it, by the deletion of the agent that owns it, and by the deletion
+  of an agent that deletes the tool's template. The caller
   refuses the request while any agent has the tool, and while the tool
   is [named](../03_Authorizers/#a-named-tool) as an authorizer. A listing that
   fails after it made a tool removes that tool where no other agent
@@ -194,16 +195,22 @@ does not define.
   [Postgres](../../05_Proxy/03_Postgres/#the-three-scopes) states the
   compartment.
 - **The template stays.** The deletion of the last tool of a template
-  deletes nothing of the template. A tool template is deleted only by
-  a request that names it, and the caller refuses that request while
-  a tool of the template exists. The compartment of the scope
+  deletes nothing of the template. A tool template is deleted by a
+  request that names it, and the caller refuses that request while
+  a tool of the template exists. A tool template is also deleted by
+  the deletion of an agent, where the template names a tool of that
+  agent's as its authorizer, as
+  [Authorizers](../03_Authorizers/#the-deletion-of-an-agent-that-owns-a-named-tool)
+  states. Nothing else deletes a tool template. The compartment of the scope
   `template` of a tool template is deleted with the template, and by
   nothing else.
 - **The deletion of an agent.** The caller deletes, with an agent,
-  every tool whose owner is that agent. The caller deletes no other
-  tool that the agent had. The caller refuses to delete an agent that
-  owns a tool that is [named](../03_Authorizers/#a-named-tool) as an
-  authorizer.
+  every tool whose owner is that agent. Where such a tool is
+  [named](../03_Authorizers/#a-named-tool) as an authorizer, the
+  caller either refuses the deletion or deletes what names the tool
+  too, as
+  [Authorizers](../03_Authorizers/#the-deletion-of-an-agent-that-owns-a-named-tool)
+  states. The caller deletes no other tool that the agent had.
 
 The exchange is stated by `diverge-sdk-rs/src/shared/containers/dependencies/mod.rs`:
 
