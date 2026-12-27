@@ -917,3 +917,52 @@ BEGIN
     DROP TABLE diverge.volume_tags;
 END
 $unmounted$;
+
+-- A tool that is one for each agent, and whose template names the path
+-- of an exposure, deleted. Such a path is one address that each agent's
+-- tool would be at, and this civilization makes no such tool. The rules:
+--
+-- 1. **Which.** A tool whose scope is `instance`, and whose template,
+--    marked deleted or not, has an exposure that names a `path`. One
+--    whose exposures name a provider alone is kept, and so is every
+--    tool whose scope is `template`.
+-- 2. **Its own compartment goes with it**, taken off record here, and
+--    its database dropped once this has committed. Its template's and
+--    its image's stay, since both do.
+-- 3. **Its holds and its events go with its row**, and its logs are
+--    deleted at this start, as any log no row owns is.
+-- 4. **Its agent and its template are kept.** The agent lists it no
+--    more. An agent whose program declares it is refused at its
+--    registration, as at any other.
+-- 5. **Run at every start**, since no tool is made that it would find:
+--    after the first there is nothing for it to delete.
+DO $pathed$
+DECLARE
+    gone_tools BIGINT[];
+BEGIN
+    -- Rule 1.
+    SELECT COALESCE(array_agg(tool.id), '{}') INTO gone_tools
+      FROM diverge.tools AS tool
+      JOIN diverge.tools_templates AS made ON made.id = tool.template
+     WHERE tool.scope = 'instance'
+       AND jsonb_path_exists(made.template, '$.expose[*].path ? (@ != null)');
+    IF cardinality(gone_tools) = 0 THEN
+        RETURN;
+    END IF;
+    -- Rule 2: before the tools they are named by.
+    WITH gone AS (
+        DELETE FROM diverge.postgres_compartments AS held
+         USING diverge.tools AS tool, diverge.agents AS agent
+         WHERE tool.id = ANY(gone_tools)
+           AND agent.id = tool.owner_agent
+           AND held.compartment #>> '{instance,tool,template}' = tool.template
+           AND held.compartment #>> '{instance,tool,owner,agent,template}' = agent.template
+           AND held.compartment #>> '{instance,tool,owner,agent,index}' = agent.index::text
+        RETURNING held.role
+    )
+    INSERT INTO diverge.postgres_compartments_dropping (role)
+    SELECT role FROM gone ON CONFLICT (role) DO NOTHING;
+    -- Rule 3.
+    DELETE FROM diverge.tools WHERE id = ANY(gone_tools);
+END
+$pathed$;

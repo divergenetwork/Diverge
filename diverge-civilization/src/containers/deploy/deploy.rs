@@ -195,6 +195,10 @@ pub async fn deploy(answerer: &Answerer, templates: Vec<Template>) -> Result<(),
 ///    made by hand are the one template.
 /// 2. **What the image needs and what the declaration adds is a
 ///    limit**: neither sum is past what one can say.
+/// 3. **A tool that is one for each agent names no path.** Where the
+///    image's scope is `instance`, no exposure of the template names a
+///    `path`: rule 3 of [`expose`](diverge_sdk::civilization::expose). It
+///    may name a provider.
 ///
 /// The reason it is not, in a sentence.
 pub fn holds(template: &Template, document: info::Document) -> Result<info::Tool, String> {
@@ -206,6 +210,10 @@ pub fn holds(template: &Template, document: info::Document) -> Result<info::Tool
     // Rule 2.
     document.memory.checked_add(template.extra_memory).ok_or("the image's memory and the template's extra_memory are together more than a limit can be")?;
     document.disk.checked_add(template.extra_disk).ok_or("the image's disk and the template's extra_disk are together more than a limit can be")?;
+    // Rule 3.
+    if document.scope == info::Scope::Instance && template.expose.iter().any(|entry| entry.path.is_some()) {
+        return Err("the image's tool is one for each agent, so its template can name no path for what it exposes".to_string());
+    }
     Ok(document)
 }
 
