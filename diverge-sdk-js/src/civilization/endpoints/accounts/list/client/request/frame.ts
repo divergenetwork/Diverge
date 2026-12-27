@@ -8,7 +8,7 @@ import { Filter } from "./filter.js";
 /**
  * Ask the civilization for the accounts, narrowed. Everything is optional,
  * and a request with none of it — `{}` on the wire — is every
- * account the caller's grants reach. The members but `count` are
+ * account there is. The members but `count` are
  * the filter, flattened in.
  */
 export const Frame = z.object({

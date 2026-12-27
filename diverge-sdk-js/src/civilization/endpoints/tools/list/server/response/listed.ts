@@ -8,7 +8,6 @@ import { Owner } from "../../../../../../civilization/key/owner.js";
 import { Mode } from "../../../../../../shared/containers/info/mode.js";
 import { Scope } from "../../../../../../shared/containers/info/scope.js";
 import type { Key, Keyed } from "../../../../../../shared/listing/keyed.js";
-import { Grant } from "../../../../../../shared/permission/grant.js";
 import { Shown } from "../../../templates/shown.js";
 import { Attached } from "./attached.js";
 import { Run } from "./run.js";
@@ -50,8 +49,6 @@ export const Listed = z.object({
   last_deployed: UtcDateTime.optional(),
   /** Its run, while it is deployed: see `Run`. Absent while it does not run. */
   run: Run.optional(),
-  /** What its container declared it may ask of the civilization, at its registration when it last started: see `Grant`. Declared anew at every start, so it changes as the image does. Absent when empty — a tool whose container declared none, or has never started. */
-  permissions: skipEmpty(z.array(Grant)),
   /** What of it is reached at a public URL, as each of its template's exposures came to. See `Exposure`. Absent when empty. */
   exposures: skipEmpty(z.array(Exposure)),
 });

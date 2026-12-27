@@ -7,7 +7,7 @@ import { Created } from "./created.js";
 
 /**
  * A create's answer: the agent exists, and what names it; the name is
- * held; forbidden; or a failure. The first carries the agent as JSON
+ * held; unauthorized; or a failure. The first carries the agent as JSON
  * after its tag, the last the error, and the two between nothing.
  */
 export const Frame = z.union([
@@ -15,8 +15,10 @@ export const Frame = z.union([
   z.strictObject({ created: Created }),
   /** The name is an agent's of the caller's already; nothing changed. Tag `1`. */
   z.literal("in_use"),
-  /** The account the request is served for holds no grant allowing it; nothing changed. Tag `2`. */
-  z.literal("forbidden"),
+  /** The authorizer refused the request; nothing changed. Tag `2`. */
+  z.literal("unauthorized"),
+  /** The authorizer gave no answer, so the request was not let through; nothing changed. The error says why. Tag `4`. */
+  z.strictObject({ unauthorized_with_error: Error }),
   /** A failure. See `shared.error.Error` for why it says so little. Tag `3`. */
   z.strictObject({ error: Error }),
 ]);
@@ -24,7 +26,8 @@ export type Frame = z.infer<typeof Frame>;
 
 const CREATED = 0;
 const IN_USE = 1;
-const FORBIDDEN = 2;
+const UNAUTHORIZED = 2;
+const UNAUTHORIZED_WITH_ERROR = 4;
 const ERROR = 3;
 
 /**
@@ -40,8 +43,10 @@ export function decode(bytes: Uint8Array): Frame {
       return { created: Created.parse(jsonOf(rest)) };
     case IN_USE:
       return "in_use";
-    case FORBIDDEN:
-      return "forbidden";
+    case UNAUTHORIZED:
+      return "unauthorized";
+    case UNAUTHORIZED_WITH_ERROR:
+      return { unauthorized_with_error: Error.parse(jsonOf(rest)) };
     case ERROR:
       return { error: Error.parse(jsonOf(rest)) };
     default:

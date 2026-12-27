@@ -26,8 +26,7 @@ import { ExecuteHandle } from "./execute_handle.js";
  * words about the container's activity, which the `Events` hand out,
  * and its end is how theirs is heard. What comes back is the handle,
  * the asks the proxy will open, the events, and what the container's
- * program declared — the permissions it holds, which the server has
- * the caller register before it sends the run's id.
+ * program declared — the name its MCP server gives itself.
  */
 export async function execute(handle: Handle, frame: request.Frame): Promise<[ExecuteHandle, Asks<Ask>, Events, response.Registered]> {
   const opened = await open(handle, () => request.encode(frame));

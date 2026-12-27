@@ -6,7 +6,7 @@ import { Error } from "../../../../../../shared/error.js";
 
 /**
  * An attach's answer: the agent has the tool, no agent is the one named, no
- * template is, forbidden, or a failure. Exactly one per scope, before the
+ * template is, unauthorized, or a failure. Exactly one per scope, before the
  * finish.
  */
 export const Frame = z.union([
@@ -16,8 +16,10 @@ export const Frame = z.union([
   z.literal("not_found"),
   /** No tool template of the civilization's is the one named; nothing changed. Tag `2`. */
   z.literal("template_not_found"),
-  /** The account the request is served for holds no grant allowing it; nothing changed. Tag `3`. */
-  z.literal("forbidden"),
+  /** The authorizer refused the request; nothing changed. Tag `3`. */
+  z.literal("unauthorized"),
+  /** The authorizer gave no answer, so the request was not let through; nothing changed. The error says why. Tag `5`. */
+  z.strictObject({ unauthorized_with_error: Error }),
   /** A failure. The agent was not given the tool, and never saw it. See `shared.error.Error` for why it says so little. Tag `4`. */
   z.strictObject({ error: Error }),
 ]);
@@ -26,7 +28,8 @@ export type Frame = z.infer<typeof Frame>;
 const ATTACHED = 0;
 const NOT_FOUND = 1;
 const TEMPLATE_NOT_FOUND = 2;
-const FORBIDDEN = 3;
+const UNAUTHORIZED = 3;
+const UNAUTHORIZED_WITH_ERROR = 5;
 const ERROR = 4;
 
 /**
@@ -44,8 +47,10 @@ export function decode(bytes: Uint8Array): Frame {
       return "not_found";
     case TEMPLATE_NOT_FOUND:
       return "template_not_found";
-    case FORBIDDEN:
-      return "forbidden";
+    case UNAUTHORIZED:
+      return "unauthorized";
+    case UNAUTHORIZED_WITH_ERROR:
+      return { unauthorized_with_error: Error.parse(jsonOf(rest)) };
     case ERROR:
       return { error: Error.parse(jsonOf(rest)) };
     default:

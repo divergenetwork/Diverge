@@ -4,6 +4,7 @@
 import { z } from "zod";
 import { Image } from "../../../../shared/containers/request/image.js";
 import { skipEmpty } from "../../../../wire/encode.js";
+import { Authorizer } from "../../../authorizer/authorizer.js";
 import { Expose } from "../../../expose/expose.js";
 
 /**
@@ -31,6 +32,8 @@ export const Shown = z.object({
   extra_disk: z.number().int().nonnegative(),
   /** The template's `arguments`, where the request said `"arguments": true`. Absent where it said `false`: absent is not shown, and never a template without arguments, which has none. */
   arguments: z.json().optional(),
+  /** The template's `authorizer`. */
+  authorizer: Authorizer,
   /** The template's `expose`. Absent when empty. */
   expose: skipEmpty(z.array(Expose)),
 });

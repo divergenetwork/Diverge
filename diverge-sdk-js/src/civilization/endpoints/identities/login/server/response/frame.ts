@@ -23,7 +23,7 @@ export type Pending = z.infer<typeof Pending>;
  * exactly one of `signed_in`, `denied`, `expired`, `other_subject` or
  * `error`, then the finish — a finish with no outcome after `pending`
  * is a cancel, or the connection ending, and nothing was written.
- * Refused: exactly one of `held`, `forbidden` or `error`. No answer
+ * Refused: exactly one of `held`, `unauthorized` or `error`. No answer
  * carries a token.
  */
 export const Frame = z.union([
@@ -39,8 +39,10 @@ export const Frame = z.union([
   z.literal("expired"),
   /** Approved as another identity, the one carried; nothing was written. Tag `5`. */
   z.strictObject({ other_subject: Identity }),
-  /** The account the request is served for holds no grant allowing it. Tag `6`. */
-  z.literal("forbidden"),
+  /** The authorizer refused the request; nothing changed. Tag `6`. */
+  z.literal("unauthorized"),
+  /** The authorizer gave no answer, so the request was not let through; nothing changed. The error says why. Tag `8`. */
+  z.strictObject({ unauthorized_with_error: Error }),
   /** A failure. See `shared.error.Error` for why it says so little. Tag `7`. */
   z.strictObject({ error: Error }),
 ]);
@@ -52,7 +54,8 @@ const HELD = 2;
 const DENIED = 3;
 const EXPIRED = 4;
 const OTHER_SUBJECT = 5;
-const FORBIDDEN = 6;
+const UNAUTHORIZED = 6;
+const UNAUTHORIZED_WITH_ERROR = 8;
 const ERROR = 7;
 
 /**
@@ -75,8 +78,10 @@ export function decode(bytes: Uint8Array): Frame {
       return "expired";
     case OTHER_SUBJECT:
       return { other_subject: Identity.parse(jsonOf(rest)) };
-    case FORBIDDEN:
-      return "forbidden";
+    case UNAUTHORIZED:
+      return "unauthorized";
+    case UNAUTHORIZED_WITH_ERROR:
+      return { unauthorized_with_error: Error.parse(jsonOf(rest)) };
     case ERROR:
       return { error: Error.parse(jsonOf(rest)) };
     default:

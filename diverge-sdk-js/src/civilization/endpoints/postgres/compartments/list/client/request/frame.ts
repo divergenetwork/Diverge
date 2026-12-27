@@ -6,10 +6,15 @@ import { Relay } from "../../../../../../../shared/relay.js";
 import { Filter } from "./filter.js";
 
 /**
- * Ask the civilization for the compartments, narrowed. Everything is
- * optional, and a request with none of it — `{}` on the wire — is
- * every one the caller's grants reach. The members but `count` are
- * the filter, flattened in.
+ * Ask the civilization for the compartments, narrowed.
+ *
+ * Everything is optional, and a request with none of it — `{}` on the
+ * wire — is every compartment. The members but `count` together are the
+ * filter. The civilization applies the filter, oldest first, and sends
+ * each compartment it lets through as a
+ * `Listed`,
+ * and keeps sending as they change. The count keeps the list to the
+ * first that many that match.
  */
 export const Frame = z.object({
   ...Filter.shape,

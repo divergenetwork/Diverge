@@ -28,7 +28,7 @@ import * as read_resource from "../../../../../../../shared/mcp/read_resource/re
  * | `0` | `oci_manifest`: a manifest of the run's image, by digest, opened by the container runtime's appetite when the provider takes the image from the caller |
  * | `1` | `oci_blob`: a blob of the run's image, by digest: the other half of a pull |
  * | `2` | `oci_has`: whether the caller holds an image, and under what name; carries the run's own image, before anything of it is asked |
- * | `3` | `registration`: deploy the dependencies the container declared, and hold it to the permissions it declared; opened once, before the id, answered once |
+ * | `3` | `registration`: deploy the dependencies the container declared; opened once, before the id, answered once |
  * | `4` | `write`: the content for a write the caller started, sent as responses on this channel |
  * | `5` | `postgres`: the provider's half of a database connection the container opened, by the id the provider minted and the scope the container's driver dialled, which the caller takes from here; the caller opens the other half, or declines |
  * | `6` | `mcp_list_tools`: what tools the caller's servers have — the container asking OUTWARD |

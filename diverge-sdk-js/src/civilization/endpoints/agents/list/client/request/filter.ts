@@ -2,22 +2,21 @@
 
 import { z } from "zod";
 import { UtcDateTime } from "../../../../../time.js";
-import { Key } from "../../../../../../shared/permission/agents/key.js";
+import { Agent } from "../../../../../key/exact/agent.js";
 import { Creator } from "../../../../../creator/creator.js";
 import { Active } from "./active.js";
 import { skipEmpty } from "../../../../../../wire/encode.js";
 
 /**
  * The filter over agents: every member optional, and every one given
- * a condition an agent passes or does not. In a list request it is
- * flattened into the request and narrows what the civilization sends; in a
- * grant it is read as a test. A filter with no member given passes
+ * a condition an agent passes or does not. It is
+ * flattened into the request and narrows what the civilization sends. A filter with no member given passes
  * everything. A member that lists candidates matches any one of them;
  * an empty list is absent, and matches everything.
  */
 export const Filter = z.object({
   /** Exactly these agents, each by its template and index. Absent when empty, and then any agent. */
-  agents: skipEmpty(z.array(Key)),
+  agents: skipEmpty(z.array(Agent)),
   /** Any one of these names, as a create gave them. */
   names: skipEmpty(z.array(z.string())),
   /** Made from any one of these templates, by id. */

@@ -8,7 +8,7 @@ import { Filter } from "./filter.js";
 /**
  * Ask the civilization for the images in its Stores, narrowed. Everything is optional, and a
  * request with none of it — `{}` on the wire — is every one the
- * caller's grants reach. The members but `count` and `relay` are the filter,
+ * civilization reaches. The members but `count` and `relay` are the filter,
  * flattened in.
  */
 export const Frame = z.object({

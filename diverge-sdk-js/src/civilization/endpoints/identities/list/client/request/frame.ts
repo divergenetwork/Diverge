@@ -8,7 +8,7 @@ import { Filter } from "./filter.js";
 /**
  * Ask the civilization for the identities signed in on its host, narrowed.
  * Everything is optional, and a request with none of it — `{}` on the
- * wire — is every identity the grants reach. The members but `relay`
+ * wire — is every identity on the host. The members but `relay`
  * are the filter, flattened in.
  */
 export const Frame = z.object({

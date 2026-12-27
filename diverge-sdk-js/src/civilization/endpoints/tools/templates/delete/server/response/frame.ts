@@ -6,7 +6,7 @@ import { Error } from "../../../../../../../shared/error.js";
 
 /**
  * A delete's answer: the template is gone, no template is the one
- * named, a tool is made from it, forbidden, or a failure.
+ * named, a tool is made from it, unauthorized, or a failure.
  *
  * `NotFound` and `InUse` are ANSWERS: the civilization looked, and either
  * no template of the caller's has the id, or one does and a tool is
@@ -23,8 +23,10 @@ export const Frame = z.union([
   z.literal("not_found"),
   /** A tool is made from the template, and it was left as it is; nothing was deleted. Tag `2`. */
   z.literal("in_use"),
-  /** The account the request is served for holds no grant allowing it; nothing changed. Tag `3`. */
-  z.literal("forbidden"),
+  /** The authorizer refused the request; nothing changed. Tag `3`. */
+  z.literal("unauthorized"),
+  /** The authorizer gave no answer, so the request was not let through; nothing changed. The error says why. Tag `5`. */
+  z.strictObject({ unauthorized_with_error: Error }),
   /** A failure. See `shared.error.Error` for why it says so little. Tag `4`. */
   z.strictObject({ error: Error }),
 ]);
@@ -33,7 +35,8 @@ export type Frame = z.infer<typeof Frame>;
 const DELETED = 0;
 const NOT_FOUND = 1;
 const IN_USE = 2;
-const FORBIDDEN = 3;
+const UNAUTHORIZED = 3;
+const UNAUTHORIZED_WITH_ERROR = 5;
 const ERROR = 4;
 
 /**
@@ -51,8 +54,10 @@ export function decode(bytes: Uint8Array): Frame {
       return "not_found";
     case IN_USE:
       return "in_use";
-    case FORBIDDEN:
-      return "forbidden";
+    case UNAUTHORIZED:
+      return "unauthorized";
+    case UNAUTHORIZED_WITH_ERROR:
+      return { unauthorized_with_error: Error.parse(jsonOf(rest)) };
     case ERROR:
       return { error: Error.parse(jsonOf(rest)) };
     default:

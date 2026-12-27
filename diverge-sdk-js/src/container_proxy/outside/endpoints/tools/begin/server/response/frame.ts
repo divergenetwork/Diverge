@@ -32,8 +32,7 @@ import { Registered } from "./registered.js";
  *
  * - `begun`: the connection has begun, the container holds its
  *   arguments for its life, and this is what its program declared —
- *   a `Registered`: the name its MCP server gives itself, and the
- *   permissions it holds; a tool container declares no dependencies.
+ *   a `Registered`: the name its MCP server gives itself; a tool container declares no dependencies.
  *   Arrives once, when the container's server has taken the
  *   arguments, answered its registration and named itself; a channel
  *   on this scope is opened only after it.

@@ -46,6 +46,9 @@ import { z } from "zod";
  *   tool's alone: an agent's program serves none.
  * - `api`: a request to the API the tool's program serves. A tool's
  *   alone.
+ * - `authorizer`: a request the tool was to authorize, or, of an eager
+ *   tool, an account or a template that came to name it its authorizer.
+ *   A tool's alone.
  */
 export const Cause = z.enum([
   "message",
@@ -64,5 +67,6 @@ export const Cause = z.enum([
   "terminal",
   "frontend",
   "api",
+  "authorizer",
 ]);
 export type Cause = z.infer<typeof Cause>;

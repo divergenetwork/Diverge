@@ -8,7 +8,7 @@ import { Filter } from "./filter.js";
 /**
  * Ask the civilization for the agent templates, narrowed. Everything but `arguments` is optional, and a
  * request with nothing else — `{"arguments":false}` on the wire — is
- * every one the caller's grants reach, each template without its
+ * every one there is, each template without its
  * arguments. The members but `arguments` and `count` are the filter,
  * flattened in.
  */

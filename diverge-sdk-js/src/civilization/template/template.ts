@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { sha256 } from "../../shared/canonical/index.js";
+import { Authorizer } from "../authorizer/authorizer.js";
 import { Image, hashed as hashedImage } from "../endpoints/agents/create/client/request/image.js";
 
 /** The members every template has, beside its `type`. */
@@ -14,6 +15,8 @@ export const members = {
   extra_disk: z.number().int().nonnegative(),
   /** What the image is told once, as the image defines it: any JSON, handed to the container and not read here. */
   arguments: z.json(),
+  /** What authorizes every request a container of this template puts to the civilization: see `authorizer`. Required, and part of the id: it never changes. */
+  authorizer: Authorizer,
 };
 
 /** The members every template has, as a get or a list answers it: the same, the `arguments` optional. */

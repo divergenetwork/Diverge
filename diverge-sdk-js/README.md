@@ -204,7 +204,7 @@ used where the Rust uses rmcp and never renamed.
 
 Every endpoint of the civilization's table has its folder, and every
 schema is checked against the JSON Schema the civilization's own CLI
-prints. Accounts, roles, providers, the
+prints. Accounts, providers, the
 database and the events have run live
 against a civilization from this package. Agents, tools and the
 connect have not yet: they are mirrored and

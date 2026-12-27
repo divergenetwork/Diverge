@@ -1,4 +1,4 @@
-// Changing an account: a patch to its description and its roles.
+// Changing an account: a patch to its description and its authorizer.
 
 import { z } from "zod";
 import { json, tagged } from "../../../../../../wire/encode.js";

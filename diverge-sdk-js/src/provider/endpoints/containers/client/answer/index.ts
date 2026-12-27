@@ -46,7 +46,7 @@ function dispatch(handle: Handle, scope: number, channel: number, ask: Ask, imag
     case "oci_prove":
       return oci.prove(handle, scope, channel, image, ask.request, answerers.oci);
     case "registration":
-      return registration(handle, scope, channel, ask.id, ask.dependencies, ask.permissions, answerers.registrar);
+      return registration(handle, scope, channel, ask.id, ask.dependencies, answerers.registrar);
     case "write":
       return write(handle, scope, channel, ask.write_id, writes, encoders);
     case "postgres":

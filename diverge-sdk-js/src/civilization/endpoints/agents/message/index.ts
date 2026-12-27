@@ -2,7 +2,7 @@
 // decision, by the request's `type`. Both go to the agent in one
 // order, whichever kind each is: see "The order". Unwatched, the
 // answer is the request's fate; watched, it is what the agent's log
-// takes of it. One grant covers both: `message`, over agents.
+// takes of it.
 //
 // A message is what makes an agent active. It deploys the agent if
 // its container is down, and with it every tool the agent is served —
@@ -36,7 +36,7 @@
 // 4. **However it is named.** A request naming the agent by its
 //    name and one naming it by its template and index are one
 //    agent's, in one order.
-// 5. **A request refused takes no place.** One that is forbidden,
+// 5. **A request refused takes no place.** One that is unauthorized,
 //    names no agent, or is refused for its content holds nothing
 //    back.
 // 6. **A relayed request is ordered where it is served**: by the

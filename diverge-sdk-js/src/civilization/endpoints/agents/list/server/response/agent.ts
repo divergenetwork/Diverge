@@ -5,7 +5,6 @@ import { UtcDateTime } from "../../../../../time.js";
 import { Creator } from "../../../../../../civilization/creator/creator.js";
 import { Listing } from "./listing.js";
 import type { Keyed } from "../../../../../../shared/listing/keyed.js";
-import { Grant } from "../../../../../../shared/permission/grant.js";
 import { Provider } from "../../../../../agent_log/provider.js";
 import { skipEmpty } from "../../../../../../wire/encode.js";
 
@@ -45,8 +44,6 @@ export const Agent = z.object({
   tools: skipEmpty(z.record(z.string(), Listing)),
   /** The tool templates its LAST registration declared, by id, in the order it first declared them, each once: the tools it has as dependencies now, as `tools` lists them from the other side. A registration replaces them whole. A template here may be among `tools` as well: the agent has that tool once. Absent when empty — an agent that never registered, or declared nothing. */
   dependencies: skipEmpty(z.array(z.string())),
-  /** What its container declared it may ask of the civilization, at its registration when it last started. Declared anew at every start, so it changes as the image does. Absent when empty — an agent whose container declared none, or has never started. */
-  permissions: skipEmpty(z.array(Grant)),
   /** Its tags, sorted bytewise: what `tag` put on it and `untag` has not taken off. Absent when empty. */
   tags: skipEmpty(z.array(z.string())),
 });

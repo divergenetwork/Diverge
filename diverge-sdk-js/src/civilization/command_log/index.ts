@@ -1,9 +1,36 @@
-// A requester's command log: every request it put to the civilization, its
-// path, its body with a template create's `arguments` replaced, and whether the civilization let it
-// through. Three kinds of requester put requests: an account, a
-// tool's container and an agent's container. An account's log holds
-// commands alone; a tool's
-// commands go into its tool log, and an agent's into its agent log.
+// A requester's command log: every request it put to the civilization.
+//
+// Three kinds of requester put requests to the civilization: an account, a
+// tool's container and an agent's container, each over its own civilization connection. The civilization keeps each request once
+// it is authorized or refused — one `Command` — in the requester's own book: an
+// account's book holds commands alone, read as a
+// `logs` subject of its own; a
+// tool's commands go into its `tool_log`,
+// beside the calls it was asked; an agent's go into its
+// `agent_log`, beside its conversation.
+//
+// The rules:
+//
+// 1. One entry per scope request. The channels opened inside a scope —
+//    a cancel, a disconnect, an agents connect's MCP exchanges — are
+//    not commands.
+// 2. `request` is the request's body as sent, `relay` and all, with
+//    every value a credential could be in replaced: the `arguments`
+//    of the template an `agents/templates/create` or a
+//    `tools/templates/create` makes.
+// 3. `authorizer` is what authorized or refused the request: the
+//    account's own, or that of the template the container was made from.
+//    For an administrator it is `"admin"`, whatever the account names.
+// 4. `authorized` is `false` exactly when the request was answered
+//    `unauthorized` or `unauthorized_with_error`, and `authorizer_error` is
+//    there exactly for the second: why the authorizer gave no answer. A
+//    request that was authorized and then failed — not found, an error —
+//    was authorized. What the request came to is not kept.
+// 5. The entry is kept once the authorizer has answered, or has failed
+//    to, before the request is served. A request still waiting for its
+//    authorizer is not in the log.
+// 6. The authorizer's own log holds nothing of the question.
+// 7. A request the civilization could not read is not kept.
 
 export * from "./command.js";
 export * from "./item.js";

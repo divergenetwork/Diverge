@@ -7,7 +7,7 @@ import { Account } from "../../../../../../civilization/endpoints/accounts/list/
 
 /**
  * A get's answer: the account as a list would report it, without its
- * key; no account is the one named; forbidden; or a failure. Exactly
+ * key; no account is the one named; unauthorized; or a failure. Exactly
  * one per scope, before the finish.
  */
 export const Frame = z.union([
@@ -15,8 +15,10 @@ export const Frame = z.union([
   z.strictObject({ found: Account }),
   /** No account is the one named. Tag `1`. */
   z.literal("not_found"),
-  /** The account the request is served for holds no grant allowing it; nothing changed. Tag `2`. */
-  z.literal("forbidden"),
+  /** The authorizer refused the request; nothing changed. Tag `2`. */
+  z.literal("unauthorized"),
+  /** The authorizer gave no answer, so the request was not let through; nothing changed. The error says why. Tag `4`. */
+  z.strictObject({ unauthorized_with_error: Error }),
   /** A failure. See `shared.error.Error` for why it says so little. Tag `3`. */
   z.strictObject({ error: Error }),
 ]);
@@ -24,7 +26,8 @@ export type Frame = z.infer<typeof Frame>;
 
 const FOUND = 0;
 const NOT_FOUND = 1;
-const FORBIDDEN = 2;
+const UNAUTHORIZED = 2;
+const UNAUTHORIZED_WITH_ERROR = 4;
 const ERROR = 3;
 
 /**
@@ -40,8 +43,10 @@ export function decode(bytes: Uint8Array): Frame {
       return { found: Account.parse(jsonOf(rest)) };
     case NOT_FOUND:
       return "not_found";
-    case FORBIDDEN:
-      return "forbidden";
+    case UNAUTHORIZED:
+      return "unauthorized";
+    case UNAUTHORIZED_WITH_ERROR:
+      return { unauthorized_with_error: Error.parse(jsonOf(rest)) };
     case ERROR:
       return { error: Error.parse(jsonOf(rest)) };
     default:

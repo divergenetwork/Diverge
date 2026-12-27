@@ -96,8 +96,8 @@ async function cancel(handle: Handle, scope: number): Promise<void> {
  * keeps are made.
  *
  * The serving task starts before the first frame is read: the
- * provider asks before it answers — the image's manifest and blobs,
- * the container's registration, its permissions held, are all channels it
+ * provider asks before it answers — the image's manifest and blobs
+ * are channels it
  * opens on the scope before it sends the id.
  *
  * The id names the container to anything outside; the handle is the

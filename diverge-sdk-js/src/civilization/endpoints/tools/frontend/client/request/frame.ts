@@ -10,8 +10,8 @@ import { Head, headed } from "../../../../../../shared/containers/frontend/reque
  * One HTTP request to a tool's frontend: the tool, then the head's
  * own members — `method`, `path`, `headers` — as
  * `shared.containers.frontend.request.Head` states them. Whoever asks — an
- * account, an agent's container or a tool's, each under the same
- * grant — the program is told who, in the request's `diverge.network`
+ * account, an agent's container or a tool's —
+ * the program is told who, in the request's `diverge.network`
  * header: the `Caller` as the civilization attests it, set in place of any
  * the request carried.
  */

@@ -7,7 +7,7 @@
 // | interface        | answers |
 // |------------------|---------|
 // | `OciStore`       | whether the caller holds an image, under what name, its manifests and blobs, and the proof that it holds it |
-// | `Registrar`      | the container's registration: its dependencies run, the permissions it holds |
+// | `Registrar`      | the container's registration: its dependencies run |
 // | `PostgresDialer` | the container's database connections |
 // | `Civilization`         | the frames of the container's civilization connection |
 // | `McpServer`      | the container's tool calls outward |

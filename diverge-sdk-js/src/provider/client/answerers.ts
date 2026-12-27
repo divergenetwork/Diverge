@@ -13,8 +13,7 @@ import type { Registrar } from "./registrar.js";
  *
  * A run's `execute` takes one of these and answers every
  * server-opened channel through it: the image's pieces from `oci`,
- * the container's registration — its dependencies deployed, its
- * permissions held — from `registrar`, the container's database
+ * the container's registration — its dependencies deployed — from `registrar`, the container's database
  * connections through `postgres`, its civilization connection through
  * `civilization`, and its tool calls through `mcp`. Every ask is answered on its own, as it comes:
  * answers may be given in any order, and an agent making several
@@ -25,7 +24,7 @@ import type { Registrar } from "./registrar.js";
 export interface Answerers {
   /** Whether the caller holds an image, and under what name, its manifests and blobs, and the proof that it holds it. */
   readonly oci: OciStore;
-  /** The container's registration: its dependencies run, its permissions held. */
+  /** The container's registration: its dependencies run. */
   readonly registrar: Registrar;
   /** The database the container dials. */
   readonly postgres: PostgresDialer;

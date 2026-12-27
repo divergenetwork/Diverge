@@ -21,15 +21,18 @@ export const Frame = z.union([
   z.literal("not_found"),
   /** The provider has no Store, and there was nothing to delete. Tag `4`. */
   z.literal("unsupported"),
-  /** The account the request is served for holds no grant allowing it: no `delete` over images reaching the provider. Tag `5`. */
-  z.literal("forbidden"),
+  /** The authorizer refused the request; nothing changed. Tag `5`. */
+  z.literal("unauthorized"),
+  /** The authorizer gave no answer, so the request was not let through; nothing changed. The error says why. Tag `7`. */
+  z.strictObject({ unauthorized_with_error: Error }),
   /** A failure, in the civilization's words or the provider's. Tag `6`. */
   z.strictObject({ error: Error }),
 ]);
 export type Frame = z.infer<typeof Frame>;
 
-const BARE = ["deleted", "in_use", "platform_not_held", "not_found", "unsupported", "forbidden"] as const;
+const BARE = ["deleted", "in_use", "platform_not_held", "not_found", "unsupported", "unauthorized"] as const;
 const ERROR = 6;
+const UNAUTHORIZED_WITH_ERROR = 7;
 
 /**
  * A frame out of its payload: the tag byte, then the error's value
@@ -40,6 +43,9 @@ export function decode(bytes: Uint8Array): Frame {
   const [tag, rest] = splitTag(bytes);
   if (tag === ERROR) {
     return { error: Error.parse(jsonOf(rest)) };
+  }
+  if (tag === UNAUTHORIZED_WITH_ERROR) {
+    return { unauthorized_with_error: Error.parse(jsonOf(rest)) };
   }
   const bare = BARE[tag];
   if (bare === undefined) {

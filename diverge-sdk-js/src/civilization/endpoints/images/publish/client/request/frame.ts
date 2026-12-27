@@ -24,7 +24,7 @@ export const Frame = z.object({
   tags: skipEmpty(z.array(z.string())),
   /** What to write to the registry as. Absent, the registry is asked as nobody. */
   credential: Credential.optional(),
-  /** The provider to do it on. Absent, the civilization picks one: of those the caller's grant reaches that keep a Store and use the registry, the one holding the most of the platforms taken already. */
+  /** The provider to do it on. Absent, the civilization picks one: of those that keep a Store and use the registry, the one holding the most of the platforms taken already. */
   provider: Identity.optional(),
   /** Served by another civilization: see `Relay`. Absent, served here. */
   relay: Relay.optional(),

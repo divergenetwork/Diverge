@@ -8,7 +8,7 @@ import { Filter } from "./filter.js";
 /**
  * Ask the civilization for the agents, narrowed. Everything is optional, and a
  * request with none of it — `{}` on the wire — is every one the
- * caller's grants reach. The members but `count` are the filter,
+ * civilization has. The members but `count` are the filter,
  * flattened in.
  */
 export const Frame = z.object({
