@@ -31,12 +31,10 @@ A connection holds at most one images.list scope open at a time, as
   [images.delete](../21_images.delete/) request — and no other
   image. An image is named by its `digest` alone: the client names an
   image of the listing by its digest in an
-  [images.stat](../16_images.stat/),
   [images.read](../22_images.read/) and
   [images.delete](../21_images.delete/) request, and in a
   container request. No image has a name. An image absent from the
   listing is one the client cannot name in an
-  [images.stat](../16_images.stat/) or
   [images.delete](../21_images.delete/) request.
 - **The client.** The client is the identity under which the
   connection was authorized, as [Authorization](../../04_Authorization/)

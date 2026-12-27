@@ -819,8 +819,6 @@ dependency needs is a member of its own `arguments`. Details and lifecycle are i
 - `images list`, `images get` and `images push` are from the SDK, the civilization's handlers and the CLI; none
   has been run live. A push whose bytes a client supplies has no caller in this repository; a push fed
   from a provider or a civilization is the civilization's own piping, and has not been run either.
-- The provider protocol also has `images::stat` over the caller's Store, which the civilization does not
-  expose.
 - Running a container from a Store image whose template names no `references` is from the civilization's
   code (it asks who holds the digest when no registry matches), not run live.
 

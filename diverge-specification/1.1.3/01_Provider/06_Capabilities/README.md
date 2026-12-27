@@ -55,7 +55,7 @@ define.
 | Member | Type | Absent | Governs |
 |--------|------|--------|---------|
 | `containers` | object, [the containers object](#containers) | no object: the server runs no container | [containers.agents.run](../09_Endpoints/01_containers.agents.run/) and [containers.tools.run](../09_Endpoints/02_containers.tools.run/) |
-| `images` | object, [the images object](#images) | the object of no member: no Store and no registry | the seven image endpoints, and the `Store` and `Registry` sources of a run |
+| `images` | object, [the images object](#images) | the object of no member: no Store and no registry | the six image endpoints, and the `Store` and `Registry` sources of a run |
 | `expose` | object, [the expose object](#expose) | no object: nothing is exposed | [expose.url](../09_Endpoints/31_expose.url/) and [expose.run](../09_Endpoints/32_expose.run/) |
 
 The object is defined by
@@ -170,7 +170,7 @@ define.
 
 | Member | Type | Absent | Governs |
 |--------|------|--------|---------|
-| `store` | object, [the store object](#imagesstore) | no object: the server keeps no Store | [images.list](../09_Endpoints/15_images.list/), [images.stat](../09_Endpoints/16_images.stat/), [images.push](../09_Endpoints/18_images.push/), [images.merge](../09_Endpoints/19_images.merge/), [images.publish](../09_Endpoints/20_images.publish/), [images.delete](../09_Endpoints/21_images.delete/), the client's Store as a source of [images.read](../09_Endpoints/22_images.read/), and the `Store` source of a run |
+| `store` | boolean, [`images.store`](#imagesstore) | `false`: the server keeps no Store | [images.list](../09_Endpoints/15_images.list/), [images.push](../09_Endpoints/18_images.push/), [images.merge](../09_Endpoints/19_images.merge/), [images.publish](../09_Endpoints/20_images.publish/), [images.delete](../09_Endpoints/21_images.delete/), the client's Store as a source of [images.read](../09_Endpoints/22_images.read/), and the `Store` source of a run |
 | `registries` | array of strings | `[]` | the registries as a source of [images.read](../09_Endpoints/22_images.read/), the `Registry` source of a run and of an [images.push](../09_Endpoints/18_images.push/), and the registries an [images.publish](../09_Endpoints/20_images.publish/) writes to |
 
 This page writes `images.store` for the member `store` of the object
@@ -185,9 +185,9 @@ The object is defined by
 
 ## `images.store`
 
-The value of `images.store` is one JSON object of no member. A server
-holds out `images.store` when it sends the object, `{}`. A server that
-sends no such object does not hold it out.
+The value of `images.store` is a boolean. A server holds out
+`images.store` when it sends `true`. A server that sends no such
+member sends `false`, and does not hold it out.
 
 The server keeps the Store: for each client, the images the client
 owns on the server, each named by its digest alone — every image the
@@ -198,7 +198,6 @@ for the client and for no other identity, as
 endpoints define.
 
 - **Held out.** The server serves [images.list](../09_Endpoints/15_images.list/),
-  [images.stat](../09_Endpoints/16_images.stat/),
   [images.push](../09_Endpoints/18_images.push/),
   [images.merge](../09_Endpoints/19_images.merge/),
   [images.publish](../09_Endpoints/20_images.publish/),
@@ -212,9 +211,6 @@ endpoints define.
   - an [images.list](../09_Endpoints/15_images.list/) request with exactly
     one response, the byte `4` and nothing else, and the response
     finish; it sends no image, no byte `3` and no byte `5`;
-  - an [images.stat](../09_Endpoints/16_images.stat/) request with exactly
-    one response, the byte `1` and nothing else, and the response
-    finish;
   - an [images.push](../09_Endpoints/18_images.push/) request with exactly
     one response, the byte `7` and nothing else, and the response
     finish; it sends no blob response before it, opens no channel and
@@ -265,11 +261,11 @@ every registry the server pulls from is in the array.
   array does not list.
 - **Empty.** An empty array, or an absent member, states that the
   server pulls from no registry. The registries are not a source the
-  server has. Where [`images.store`](#imagesstore) is also absent,
+  server has. Where [`images.store`](#imagesstore) is also `false`,
   the server answers an [images.read](../09_Endpoints/22_images.read/)
   request with exactly one response on the main stream, the byte `2`
   and nothing else, and the response finish. Where `images.store` is
-  present, the server answers and serves an images.read scope from the
+  `true`, the server answers and serves an images.read scope from the
   client's Store alone. A run's image is obtained from the
   client's Store or from the client, and a push's image from the
   client, as [Image sources](../09_Endpoints/#image-sources) states, and

@@ -93,7 +93,7 @@ A provider item: `identity`, `direction` (+ `address` or `ips`), `enabled`, `des
 - `capabilities` says which optional parts the provider serves: `containers` (an object, there when it
   runs containers: `platforms`, the platforms it runs, such as `["linux/amd64"]`, and `memory_usage` and
   `disk_usage`, each `true` when it says how much of that a running container is using), `images` (an object:
-  `store`, an empty object, there when it keeps a Store; and `registries`, the registries it pulls
+  `store`, `true` when it keeps a Store; and `registries`, the registries it pulls
   from), and `expose`
   (an empty object, present only when the provider serves frontends and APIs to the public). A member
   absent is the capability absent. The civilization asks a provider nothing its capabilities exclude.
