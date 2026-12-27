@@ -38,7 +38,8 @@
 // edit, either kind of template's create, and a template an agent's
 // program declares at its registration. The rules:
 //
-// 1. The tool template is one the civilization has. For an
+// 1. The tool template is one the civilization has, or, for a template a
+//    program declares, one it declares beside it. For an
 //    `Authorizer.Instance`, the tool is too. Otherwise nothing is made
 //    or changed, and the answer is `authorizer_not_found`.
 // 2. For an `Authorizer.Template`, the tool is made if there is none.
