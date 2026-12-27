@@ -7,7 +7,6 @@ use tokio::sync::{Mutex, OnceCell, mpsc, watch};
 
 use crate::agent::Cmd;
 use crate::begin::Family;
-use crate::filesystem::mount::Mounts;
 use crate::inside::mcp::{Gate, Peers};
 use crate::inside::pairs::Pairs;
 use crate::program::Upstream;
@@ -49,8 +48,6 @@ pub struct Proxy {
     /// A tool container's MCP exchanges in flight. An agent container
     /// never touches it.
     pub activity: Activity,
-    /// The FUSE mounts made so far.
-    pub mounts: Mounts,
     /// The database connections announced and not yet paired.
     /// The civilization connections announced and not yet paired.
     pub civilizations: Pairs,
@@ -72,7 +69,6 @@ impl Proxy {
             upstream: Upstream::new(),
             sessions: Sessions::default(),
             activity: Activity::new(),
-            mounts: Mounts::new(),
             civilizations: Pairs::new(),
             pairs: Pairs::new(),
             peers: Peers::new(),

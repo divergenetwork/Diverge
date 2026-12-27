@@ -32,7 +32,7 @@ and the proxy removes and closes that caller's MCP session.
 | `10` | [mcp-call-tool](10_MCP%20call%20tool/) |
 | `11` | [mcp-read-resource](11_MCP%20read%20resource/) |
 | `12` | [mcp-notifications](12_MCP%20notifications/) |
-| `13` | [fuse-mount](13_FUSE%20Mount/) |
+| `13` | unused |
 | `14` | unused |
 | `15` | [exec](14_Exec/) |
 | `16` | [terminal-open](15_Terminal%20Open/) |

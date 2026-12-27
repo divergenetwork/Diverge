@@ -14,18 +14,16 @@ import * as agents_templates from "./agents_templates/index.js";
 import * as roles from "./roles/index.js";
 import * as tools from "./tools/index.js";
 import * as tools_templates from "./tools_templates/index.js";
-import * as volumes from "./volumes/index.js";
 
 /**
  * One grant: a permission over one kind of thing the civilization holds.
  * Externally tagged by the kind's name — one object with one member,
- * `{"agents":…}`, `{"providers":…}` — whose value is that kind's
- * `Permission`, in one of the shapes `grant` states. Snake case on
- * the wire: `"agents"`, `"agents_templates"`, `"tools"`,
- * `"tools_templates"`, `"providers"`,
- * `"civilizations"`, `"accounts"`, `"roles"`, `"volumes"`, `"postgres"`,
- * `"postgres_compartments"`, `"events"`, `"images"`, `"identities"` —
- * the kinds of `shared.permission.Grant`, which this is built of.
+ * `{"agents":…}`, `{"providers":…}` — whose value is that kind's `Permission`,
+ * in one of the shapes `grant` states. Snake case on the wire: `"agents"`,
+ * `"agents_templates"`, `"tools"`, `"tools_templates"`, `"providers"`,
+ * `"civilizations"`, `"accounts"`, `"roles"`, `"postgres"`,
+ * `"postgres_compartments"`, `"events"`, `"images"`, `"identities"` — the kinds
+ * of `shared.permission.Grant`, which this is built of.
  */
 export const Grant = z.union([
   /** Over agents: see `agents.Permission`. */
@@ -44,8 +42,6 @@ export const Grant = z.union([
   z.strictObject({ accounts: accounts.Permission }),
   /** Over roles: see `roles.Permission`. */
   z.strictObject({ roles: roles.Permission }),
-  /** Over volumes: see `volumes.Permission`. */
-  z.strictObject({ volumes: volumes.Permission }),
   /** Over the database: see `postgres.Permission`. */
   z.strictObject({ postgres: postgres.Permission }),
   /** Over the database's compartments: see `postgres_compartments.Permission`. */

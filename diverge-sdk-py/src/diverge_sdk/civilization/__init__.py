@@ -1,20 +1,18 @@
 """The civilization protocol: what a caller asks the Diverge civilization for.
 
 The civilization speaks the same frames, scopes and channels the provider
-protocol does, over the same `wire`, and defines its own `endpoints` on
-top: agents, the tools they have, the templates both are made from (an
-agent's a `template`, a tool's the template an agent's program
-declares), what an agent's create names, a `create`, and what an edit
-carries, a `patch`, the providers it dials and the credentials of those that dial
-it, the volumes those providers hold, and the one database it serves
-into every container. Who may ask for any of it is an account, holding
-roles of `grant`s. Who made each of those is `creator`, carried by every
-list item; how one list item points at another is `key`, and how a
-request names one of them, by name or once and for all, is `reference`.
-What a download sends, one piece of one file with its path, is
-`download`'s chunk, and where a transfer lands is `transfer`'s
-destination. How a program points a reader at one tab of one of these
-is `link`: a `diverge://` URI, read against the civilization it was shown
+protocol does, over the same `wire`, and defines its own `endpoints` on top:
+agents, the tools they have, the templates both are made from (an agent's a
+`template`, a tool's the template an agent's program declares), what an agent's
+create names, a `create`, and what an edit carries, a `patch`, the providers it
+dials and the credentials of those that dial it, and the one database it serves
+into every container. Who may ask for any of it is an account, holding roles of
+`grant`s. Who made each of those is `creator`, carried by every list item; how
+one list item points at another is `key`, and how a request names one of them,
+by name or once and for all, is `reference`. What a download sends, one piece of
+one file with its path, is `download`'s chunk, and where a transfer lands is
+`transfer`'s destination. How a program points a reader at one tab of one of
+these is `link`: a `diverge://` URI, read against the civilization it was shown
 from. Every endpoint's exchange is performed by its `client.execute`,
 the shapes of which are `client`'s."""
 

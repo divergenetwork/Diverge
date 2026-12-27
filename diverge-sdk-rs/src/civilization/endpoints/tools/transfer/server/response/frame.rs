@@ -7,29 +7,24 @@ use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 use crate::shared::error::Error;
 
-/// A transfer's answer: it landed, no tool is the one named, no agent,
-/// tool or volume is the
-/// destination's, a volume held, forbidden, or a failure.
+/// A transfer's answer: it landed, no tool is the one named, no agent
+/// or tool is the destination's, forbidden, or a failure.
 ///
 /// A transfer is one question and one reply, sent once everything has
 /// landed, so there is exactly one of these per scope, before the
 /// finish that ends it. A payload leads with one byte saying which —
 /// `0` for [`Transferred`](Self::Transferred), `1` for
 /// [`NotFound`](Self::NotFound), `2` for
-/// [`NoDestination`](Self::NoDestination), `3` for
-/// [`Held`](Self::Held), `4` for [`Forbidden`](Self::Forbidden), `5`
+/// [`NoDestination`](Self::NoDestination), `4` for [`Forbidden`](Self::Forbidden), `5`
 /// for [`Error`](Self::Error) — and the rest is that variant's own
-/// JSON: nothing for the first five; the error for the last.
+/// JSON: nothing for the first four; the error for the last.
 ///
 /// # Answers, and one failure
 ///
-/// [`NotFound`](Self::NotFound), [`NoDestination`](Self::NoDestination)
-/// and [`Held`](Self::Held) are ANSWERS: the civilization looked, and no
+/// [`NotFound`](Self::NotFound) and
+/// [`NoDestination`](Self::NoDestination) are ANSWERS: the civilization looked, and no
 /// tool is the one named or nothing is at the
-/// path, or the destination names an agent, a tool
-/// or a volume that is none, or a volume at either end
-/// is held — a running container has it, or another download, upload or
-/// transfer is on it — and in each case nothing landed and nothing is
+/// path, or the destination names an agent or a tool that is none, and in each case nothing landed and nothing is
 /// retried. An [`Error`](Self::Error) is the absence of an answer: the
 /// civilization could not copy, or could not finish copying, for whatever
 /// reason it knows; a file is at the destination whole or as it was,
@@ -61,13 +56,9 @@ pub enum Frame {
     /// No tool is the one named, or nothing is at the path; nothing
     /// landed. Tag `1`.
     NotFound,
-    /// The destination names an agent, a tool or a volume that is none;
+    /// The destination names an agent or a tool that is none;
     /// nothing landed. Tag `2`.
     NoDestination,
-    /// A volume at either end is held: a running container has it, or
-    /// another download, upload or transfer is on it; nothing landed.
-    /// Tag `3`.
-    Held,
     /// The account the request is served for holds no grant allowing
     /// it; nothing landed. Tag `4`.
     Forbidden,
@@ -86,9 +77,6 @@ const NOT_FOUND: u8 = 1;
 
 /// Tag for [`Frame::NoDestination`].
 const NO_DESTINATION: u8 = 2;
-
-/// Tag for [`Frame::Held`].
-const HELD: u8 = 3;
 
 /// Tag for [`Frame::Forbidden`].
 const FORBIDDEN: u8 = 4;
@@ -117,10 +105,6 @@ impl Encode for Frame {
                 out.extend_from_slice(&[NO_DESTINATION]);
                 Ok(())
             }
-            Frame::Held => {
-                out.extend_from_slice(&[HELD]);
-                Ok(())
-            }
             Frame::Forbidden => {
                 out.extend_from_slice(&[FORBIDDEN]);
                 Ok(())
@@ -144,7 +128,6 @@ impl Decode<'_> for Frame {
             TRANSFERRED => Ok(Frame::Transferred),
             NOT_FOUND => Ok(Frame::NotFound),
             NO_DESTINATION => Ok(Frame::NoDestination),
-            HELD => Ok(Frame::Held),
             FORBIDDEN => Ok(Frame::Forbidden),
             ERROR => Error::decode(rest).map(Frame::Error).map_err(FrameError::Error),
             tag => Err(FrameError::UnknownTag(tag)),

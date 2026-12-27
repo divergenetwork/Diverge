@@ -54,7 +54,7 @@ Two populations, kept apart by type and by fate:
 
 | | durable records | live state |
 |---|---|---|
-| what | accounts, roles, grants, templates, agent and tool definitions, providers, civilization records, the mode, counters, volume tags | running containers, their scopes and channels, open database connections, civilization connections, held volumes, transfers, uploads |
+| what | accounts, roles, grants, templates, agent and tool definitions, providers, civilization records, the mode, counters | running containers, their scopes and channels, open database connections, civilization connections, transfers, uploads |
 | where | the store | memory, under the `Civilization` |
 | at restart | reloaded | gone; the records say what SHOULD be running and the civilization converges |
 
@@ -69,7 +69,7 @@ Two populations, kept apart by type and by fate:
   account's log is a row of the one table `diverge.logs`, read a page at
   a time, on connections of their own so that a busy log never holds up
   the records. (Ruling of 2026-12-25; until then they were files beside
-  the store.) A container's content is a provider's volume and is not
+  the store.) A container's own disk goes with the container and is not
   here.
 - **Counters are records.** The once-and-for-all identity — template and
   index — is a durable, monotonic counter per template, advanced in the
@@ -128,8 +128,8 @@ Two populations, kept apart by type and by fate:
   answers; each connection the provider announces is judged by the
   credential in its mode and the address the provider saw, as a
   socket's handshake is, and served by the same session a socket
-  gets. A civilization record is deleted only while no FUSE mount names
-  it; a provider only while no record links through it. (Ruling of
+  gets. A provider is deleted only while no tool template's `expose`
+  names it. (Ruling of
   2026-10-09; built 2026-10-10.)
 
 ## 5. Containers
@@ -137,7 +137,7 @@ Two populations, kept apart by type and by fate:
 - **Where they run.** Every agent and tool runs on a provider: an
   outgoing one the civilization dialled, or an incoming one that dialled in and
   was judged by a credential the civilization minted. The civilization is the caller
-  of the provider protocol — `run`, `connect`, volumes — and holds one
+  of the provider protocol — `run`, `connect` — and holds one
   run scope per container for its life.
 - **What comes back through the run.** The proxy inside the container
   opens channels on the run scope, and each kind is one module of the
@@ -146,27 +146,16 @@ Two populations, kept apart by type and by fate:
   handshaken and relayed to the served database; MCP, enqueue and
   dequeue, filetree, vault — each as the provider protocol states.
 - **Templates are the definitions.** An agent or a tool is a template
-  plus what its create added — mounts, account, provider — and the record
+  plus what its create added — a name — and the record
   is that; the container is work made from it, and remade from it after a
   restart if the record says it should run.
-- **Held, and in use.** A volume is HELD while a running container
-  mounts it — the record names it in its mounts and the run is up — or
-  a download, an upload or a transfer of the civilization's is on it; an
-  edit, a stat, a filetree, a download, an upload and a transfer answer
-  `Held` and are asked again once it is free, and a download, an upload
-  or a transfer takes the volume for its own length. A volume is IN USE
-  for a delete while any record names it in its mounts, running or
-  not, or an operation is on it; `mounted` in a listing is the record
-  rule alone. A database scope is in use while a connection is open. The live state is consulted before
-  the record is touched, under the kind's lock. (2026-10-07.)
-- **Parents are made, and an offline provider lists nothing.** A write
-  into a container makes the missing parents, as a write into a volume
-  does, so an upload or a transfer lands as the civilization wire promises;
+- **In use.** A database scope is in use while a connection is open. The
+  live state is consulted before the record is touched, under the kind's
+  lock. (2026-10-07.)
+- **Parents are made.** A write
+  into a container makes the missing parents, so an upload or a transfer lands as the civilization wire promises;
   the proxy's own wire says nothing of parents, since what the proxy
-  does internally is no one's business. A provider on record but not
-  connected contributes nothing to a volumes listing; only a connected
-  provider that could not be asked is the listing's error, after what
-  was sent. (Rulings of 2026-10-07.)
+  does internally is no one's business. (Ruling of 2026-10-07.)
 - **A loop is the proxy's word.** Whether an agent is ACTIVE — a loop
   running in it — is read off the run's main stream, where the proxy
   says `active` before a loop's first chunk and `inactive` after its
@@ -199,19 +188,6 @@ Two populations, kept apart by type and by fate:
   it back (`attestation::request` for tool containers,
   `attestation::response` for agent containers). (2026-10-14; one key
   2026-10-13; three keys 2026-10-08.)
-- **A provider's volumes are mirrored for the connection.** The civilization
-  opens one `volumes::list` on every provider as it attaches and keeps
-  it for the connection's life; what the provider's volumes are is read
-  from that mirror, never asked per request, and every change the
-  provider streams is a word to the lists kept open. (2026-10-08.)
-- **A cross-provider mount is served for the run.** The `volumes::serve`
-  scope the civilization holds on another provider's volume for a FUSE mount
-  is opened when the container's run starts and let go when it ends —
-  the run's, not the record's, since the record outlives any run. A
-  dependency's mounts are the agent's own paths, served into the
-  dependency's container by a `containers::serve` scope on the agent's
-  provider for the dependency's life, spliced into the dependency's
-  tree at `tool_path` and changed as the agent's serve streams.
 - **One tool list, prefixed.** An agent sees the union of its attached
   tools and its dependencies, each MCP tool as `<prefix>_<name>`: the
   prefix is the serve-name folded to `[a-z0-9-]`, escalated to `name-2`,
@@ -356,8 +332,7 @@ Two populations, kept apart by type and by fate:
    restart convergence.
 5. **The database.** The mode, `diverge-postgres` spawned in local mode,
    the handshake and the relay, scopes per container.
-6. **Volumes, transfers, filetree.** The file movement across every
-   kind, and the held rule.
+6. **Transfers, filetree.** The file movement across every kind.
 
 Each step replaced arms of the front's refusal and nothing else about
 the front changed; the shape that exists is the shape that ships. All

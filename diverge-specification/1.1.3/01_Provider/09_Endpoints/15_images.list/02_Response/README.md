@@ -3,6 +3,7 @@ summary: 'Responses of the byte 0, 1 or 2 followed by one image in the postcard 
 files:
   frame: diverge-sdk-rs/src/provider/endpoints/images/list/server/response/frame.rs
   image: diverge-sdk-rs/src/provider/endpoints/images/list/server/response/image.rs
+  error: diverge-sdk-rs/src/shared/error.rs
 ---
 
 ```text
@@ -42,8 +43,7 @@ files:
   while the image is listed: for every image listed when the scope
   opened, before the byte `3`; for an image that enters the Store
   after, when the server has sent the byte `1` of its
-  [images.build](../../17_images.build/) or of its
-  [images.push](../../18_images.push/), or the byte `0` of its
+  [images.push](../../18_images.push/) or the byte `0` of its
   [images.merge](../../19_images.merge/).
 - **Changed.** A response of the byte `1` states that an image in the
   listing holds more platforms or fewer, or has a further reference,
@@ -83,7 +83,7 @@ files:
 - **`bytes`.** The size of the image, in bytes, as the server counts
   it against the capacity of the Store.
 - **`created`.** The time at which the image entered the client's
-  Store — the end of its build, of its push or of its merge — in seconds since
+  Store — the end of its push or of its merge — in seconds since
   `1970-01-01T00:00:00Z`, unsigned.
 - **`manifest_platforms`.** The platforms the manifest of the image
   names: a varint count followed by that many platforms, each UTF-8
@@ -123,9 +123,8 @@ files:
   up; bytes after it are not read.
 - **The error.** A payload whose first byte is `5` carries an error
   after that byte, running to the end of the payload. The error is
-  exactly one JSON value, in the form defined on the
-  [volumes.list response](../../04_volumes.list/02_Response/) page.
-  This revision prescribes nothing about its content.
+  exactly one JSON value. This revision prescribes nothing about its
+  content.
 - **Malformed.** A payload with no byte, a payload whose first byte
   is none of `0` to `6`, a payload whose bytes after `0`, `1` or `2`
   do not decode as one image, and a payload whose bytes after `5` are
@@ -141,4 +140,10 @@ and by `diverge-sdk-rs/src/provider/endpoints/images/list/server/response/image.
 
 ```rust
 {{ image }}
+```
+
+and the error by `diverge-sdk-rs/src/shared/error.rs`:
+
+```rust
+{{ error }}
 ```

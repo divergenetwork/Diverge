@@ -43,11 +43,11 @@ class Listed(Model):
     agent, or one for all. See `Scope`."""
     created: UtcDateTime
     """When the tool was made: by the first registration that declared
-    the template under this owner, or the first edit that listed it. On
+    the template under this owner, or the first attach that listed it. On
     the wire an RFC 3339 timestamp in UTC."""
     creator: Creator
     """Who made it: the agent whose registration first declared the
-    template under this owner, or whoever's edit first listed it. One
+    template under this owner, or whoever's attach first listed it. One
     `Creator`, the direct maker; the maker's own maker is on the maker's
     list item."""
     tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)

@@ -13,8 +13,7 @@ use crate::containers::{Guard, Inflight, ToolKey};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
     /// A lazy tool that is the agent's alone, its image's scope
-    /// `instance`: the one kind that may mount the agent's files, and
-    /// that goes down with the agent's container where it does.
+    /// `instance`.
     Own,
     /// A lazy tool the agent shares with whoever else has it, its
     /// image's scope `template`.
@@ -66,8 +65,9 @@ pub struct Entry {
     /// connect. What refuses its being taken from the agent's record:
     /// rule 4 of [`Served`].
     calls: Arc<Inflight>,
-    /// Whether it is being taken from the agent: rule 4.
-    leaving: bool,
+    /// The taking of it from the agent that was last allowed, and is
+    /// still undecided while its [`Leaving`] is held: rule 4.
+    leaving: Option<watch::Receiver<()>>,
 }
 
 impl Entry {
@@ -77,6 +77,29 @@ impl Entry {
     pub fn declared_first(&self) -> How {
         if self.declared { How::Declared } else { How::Listed }
     }
+}
+
+/// A taking of tools from an agent that is allowed and not yet decided:
+/// rule 4 of [`Served`]. Dropped, however the taking ends, it lets the
+/// calls that wait look again: the tools are gone where it was made,
+/// and served as before where it was not.
+#[derive(Debug)]
+pub struct Leaving(#[allow(dead_code)] watch::Sender<()>);
+
+/// What beginning a call or a read in a tool came to.
+pub enum Entered {
+    /// It has begun, and is counted until this is dropped.
+    In(Guard),
+    /// The tool is being taken from the agent: whether it is, is decided
+    /// when this ends. See [`decided`].
+    Leaving(watch::Receiver<()>),
+    /// The agent is not served the tool: there is none to ask.
+    None,
+}
+
+/// Waits until the taking `leaving` tells of is decided.
+pub async fn decided(mut leaving: watch::Receiver<()>) {
+    while leaving.changed().await.is_ok() {}
 }
 
 /// The tools one run is served, in the order it was given them, each
@@ -100,11 +123,12 @@ impl Entry {
 /// 4. **An agent has a tool one way, the other, or both**, and is
 ///    served it once. It leaves the set when neither holds. One the
 ///    agent's record lists is taken from it only while the agent has
-///    no call and no read unanswered in it: [`leave`](Self::leave)
-///    refuses otherwise, and from a leave that is allowed until
-///    [`left`](Self::left) or [`stay`](Self::stay) the tool admits no
-///    new call of the agent's — [`enter`](Self::enter) finds none — so
-///    that none begins on a tool being taken away.
+///    no call and no read unanswered in it, and several are taken
+///    together or not at all: [`leave`](Self::leave) refuses otherwise.
+///    From a leave that is allowed until its [`Leaving`] is dropped, a
+///    new call of the agent's in one of them waits —
+///    [`enter`](Self::enter) — so that none begins on a tool being
+///    taken away, and none is refused for a taking that is not made.
 pub struct Served {
     registry: Registry<ToolKey>,
     entries: HashMap<ToolKey, Entry>,
@@ -151,7 +175,7 @@ impl Served {
                     declared: false,
                     listed: false,
                     calls: Arc::new(Inflight::new()),
-                    leaving: false,
+                    leaving: None,
                 })
             }
         };
@@ -199,58 +223,59 @@ impl Served {
         left
     }
 
-    /// Rule 4: the agent's record is to list the tool no more. Whether
-    /// that is allowed now: `false` where the agent has a call or a
-    /// read unanswered in it, and nothing is changed. Allowed, the tool
-    /// admits no new call until [`left`](Self::left) or
-    /// [`stay`](Self::stay) says how the taking came out. A tool that
+    /// Rule 4: the agent's record is to list `tools` no more. The ones
+    /// the agent has a call or a read unanswered in are the error, and
+    /// nothing is changed. Where there are none, the taking is allowed:
+    /// from this same instant until what is handed back is dropped, a
+    /// call or a read of the agent's in any of them waits. A tool that
     /// is not served is allowed, and nothing. So is one the agent's
     /// program declares: the agent is served it after as before, so
     /// its calls are neither counted nor held back.
-    pub fn leave(&mut self, key: ToolKey) -> bool {
-        let Some(entry) = self.entries.get_mut(&key) else {
-            return true;
-        };
-        if entry.declared {
-            return true;
+    pub fn leave(&mut self, tools: &[ToolKey]) -> Result<Leaving, Vec<ToolKey>> {
+        let taken: Vec<ToolKey> = tools.iter().copied().filter(|key| self.entries.get(key).is_some_and(|entry| !entry.declared)).collect();
+        let using: Vec<ToolKey> = taken.iter().copied().filter(|key| self.entries.get(key).is_some_and(|entry| entry.calls.is_busy())).collect();
+        if !using.is_empty() {
+            return Err(using);
         }
-        if entry.calls.is_busy() {
-            return false;
+        let (leaving, decided) = watch::channel(());
+        for key in taken {
+            if let Some(entry) = self.entries.get_mut(&key) {
+                entry.leaving = Some(decided.clone());
+            }
         }
-        entry.leaving = true;
-        true
+        Ok(Leaving(leaving))
     }
 
-    /// Rule 4: the taking [`leave`](Self::leave) allowed was made. The
-    /// tool is listed no more, and leaves the set unless the agent's
-    /// program declares it, when it is served still. Whether it left.
-    pub fn left(&mut self, key: ToolKey) -> bool {
-        let Some(entry) = self.entries.get_mut(&key) else {
-            return false;
-        };
-        entry.leaving = false;
-        entry.listed = false;
-        if entry.declared {
-            return false;
+    /// Rule 4: the taking [`leave`](Self::leave) allowed was made. Each
+    /// of `tools` is listed no more, and leaves the set unless the
+    /// agent's program declares it, when it is served still. Those that
+    /// left.
+    pub fn left(&mut self, tools: &[ToolKey]) -> Vec<ToolKey> {
+        let mut left = Vec::with_capacity(tools.len());
+        for key in tools {
+            let Some(entry) = self.entries.get_mut(key) else {
+                continue;
+            };
+            entry.listed = false;
+            if !entry.declared {
+                self.remove(*key);
+                left.push(*key);
+            }
         }
-        self.remove(key);
-        true
-    }
-
-    /// Rule 4: the taking [`leave`](Self::leave) allowed was not made.
-    /// The tool is as it was.
-    pub fn stay(&mut self, key: ToolKey) {
-        if let Some(entry) = self.entries.get_mut(&key) {
-            entry.leaving = false;
-        }
+        left
     }
 
     /// Rule 4: one call or read of the agent's begins in the tool,
-    /// counted until the guard is dropped. `None` for a tool that is
-    /// not served, or is being taken: there is none to ask.
-    pub fn enter(&self, key: ToolKey) -> Option<Guard> {
-        let entry = self.entries.get(&key)?;
-        (!entry.leaving).then(|| entry.calls.enter())
+    /// counted until the guard is dropped.
+    pub fn enter(&self, key: ToolKey) -> Entered {
+        let Some(entry) = self.entries.get(&key) else {
+            return Entered::None;
+        };
+        match &entry.leaving {
+            // Its sender is there: the taking is not decided.
+            Some(decided) if decided.has_changed().is_ok() => Entered::Leaving(decided.clone()),
+            _ => Entered::In(entry.calls.enter()),
+        }
     }
 
     /// Rule 2: name the served tool by its run's `name`, folded
@@ -297,9 +322,7 @@ impl Served {
         self.order.clone()
     }
 
-    /// Every lazy tool that is the agent's alone, in no order: those
-    /// among them that mount the agent's files go down with the
-    /// agent's container.
+    /// Every lazy tool that is the agent's alone, in no order.
     pub fn own(&self) -> Vec<ToolKey> {
         self.of(Kind::Own)
     }

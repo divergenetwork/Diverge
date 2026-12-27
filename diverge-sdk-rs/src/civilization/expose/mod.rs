@@ -19,9 +19,8 @@
 //!    at its own start, when a provider connects or goes, and when
 //!    the exposure ends by itself.
 //! 2. **The provider** is the one the entry names, and no other. Of
-//!    an entry that names none it is picked once: the tool's own,
-//!    where it has one that is connected and offers `expose`; else
-//!    one at random among the providers that are and do. The pick is
+//!    an entry that names none it is picked once: one at random among
+//!    the providers that are connected and offer `expose`. The pick is
 //!    kept for as long as that provider is connected, and on no
 //!    record: when the provider goes another is picked, and a civilization
 //!    started again picks anew, so the URL of such an entry changes.
@@ -30,7 +29,12 @@
 //!    lowercase hexadecimal characters, the beginning of a hash of
 //!    the door and of what names the tool once and for all — its
 //!    template and its owner, an owning agent by its template and its
-//!    index. The same tool has the same path at every start.
+//!    index. The same tool has the same path at every start. Only a
+//!    tool that is nobody's in particular — its image's scope is
+//!    `template` — may have a path named: one that is each agent's own
+//!    would be many at one address, and no agent is given a tool of an
+//!    `instance` image whose template names one. Its template is made
+//!    all the same, as the scope is the image's to state.
 //! 4. **A request wakes the tool.** A request to an exposure is a
 //!    frontend request or an API request: a tool that is down is
 //!    started for it, and held up for as long as the request lasts.
@@ -51,8 +55,8 @@
 //! 8. **No two at one place, in all the civilization.** Rule 7's test holds
 //!    across every exposure there is by rule 1: every tool's that is
 //!    there. An agent's registration that would put a tool at a place
-//!    another has is refused, whole, and so is an edit's listing of
-//!    such a tool, for that tool. A tool nothing has
+//!    another has is refused, whole, and so is an attach of
+//!    such a tool. A tool nothing has
 //!    holds no place: one registration that leaves a
 //!    tool and declares another at its place is taken, the first
 //!    ended before the second is opened.
@@ -61,8 +65,8 @@
 //!    - An agent's registration that declares a tool with
 //!      an exposure that does not open is refused, as one whose tool
 //!      does not start is.
-//!    - An edit that lists a tool with an exposure that does not open
-//!      does not list it: that change is the edit's error.
+//!    - An attach of a tool with an exposure that does not open
+//!      is refused: the agent is not given it.
 //!    - A tool's container is started only so. One that is not is not
 //!      started, by a request, by an agent, or by its being eager.
 //!    - An agent is deployed only where every tool it is served is

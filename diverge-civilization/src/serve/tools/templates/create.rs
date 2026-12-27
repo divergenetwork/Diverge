@@ -6,7 +6,6 @@ use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use crate::civilization::{Civilization, Kind};
 use crate::judge::{self, Standing, Who};
-use crate::serve::inner::{self, Checked, Mounted};
 use crate::serve::reply;
 use crate::store::{self, tools_templates};
 use crate::store::hash;
@@ -26,24 +25,11 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 /// made it, or made it again after a delete, and `Exists` when it was
 /// there, the same id either way.
 ///
-/// What the template names of a provider and of mounts is checked
-/// before it is made:
-///
-/// 1. A provider with no volume mount is the error: see
-///    [`anchored`](inner::anchored).
-/// 2. The provider and every mount's provider are on record, every
-///    volume named is one its provider lists now, and is served as
-///    the mount asks, as an agent's or a tool's create checks its
-///    own. A volume that does not exist is the error.
-/// 3. The caller holds `mount` over each volume named, else
-///    `Forbidden`.
-/// 4. A template that names none of them is asked nothing.
-/// 5. What the template exposes is a list of exposures as
-///    [`check`](crate::exposures::check) holds one: a path that is
-///    one, a provider on record, no two alike.
-///
-/// From its create until its delete the template holds every volume
-/// it names: see [`in_use`](crate::volumes::in_use).
+/// What the template exposes is checked before it is made: a list of
+/// exposures as [`check`](crate::exposures::check) holds one — a path
+/// that is one, a provider on record, no two alike. From its create
+/// until its delete the template holds every provider its exposures
+/// name: see [`in_use`](store::providers::in_use).
 async fn serve(frame: request::Frame, who: Who, civilization: &Civilization) -> Result<Frame, store::Error> {
     let mut tx = civilization.store.begin().await?;
     let Some(standing) = Standing::of(&mut tx, who).await? else {
@@ -52,21 +38,7 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Civilization) -> 
     if !judge::tools_templates::create(&standing) {
         return Ok(Frame::Forbidden);
     }
-    let named = &frame.template;
-    if let Some(why) = inner::anchored(named.provider.as_ref()) {
-        return Ok(Frame::Error(reply::failure(&why)));
-    }
-    match inner::providers(&mut tx, named.provider.as_ref(), &named.fuse_file_mounts, &named.fuse_directory_mounts).await? {
-        Checked::Ok(()) => {}
-        Checked::Error(error) => return Ok(Frame::Error(reply::failure(&error))),
-    }
-    match inner::mounts(&mut tx, Some(&standing), civilization, named.provider.as_ref(), &named.fuse_file_mounts, &named.fuse_directory_mounts).await? {
-        Mounted::Ok => {}
-        Mounted::Forbidden => return Ok(Frame::Forbidden),
-        Mounted::Error(error) => return Ok(Frame::Error(reply::failure(&error))),
-        Mounted::Unsupported(what) => return Ok(Frame::Error(reply::unsupported(&what))),
-    }
-    if let Some(why) = crate::exposures::check(&mut tx, &named.expose).await? {
+    if let Some(why) = crate::exposures::check(&mut tx, &frame.template.expose).await? {
         return Ok(Frame::Error(reply::failure(&why)));
     }
     let id = hash::template_id(&frame.template.hashed()).map_err(store::Error::Json)?;

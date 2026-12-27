@@ -28,8 +28,7 @@ use crate::wire::frame;
 ///
 /// The rules:
 ///
-/// 1. A request with a cancel of its own — a transfer, a volume's
-///    file tree — is cancelled by this future dropped before the
+/// 1. A request with a cancel of its own — a transfer — is cancelled by this future dropped before the
 ///    answer: the scope's receiver sends the cancel as it goes (see
 ///    [`cancel`](crate::wire::cancel)), and the civilization stops the work.
 /// 2. A request with none has nothing left to stop once the civilization

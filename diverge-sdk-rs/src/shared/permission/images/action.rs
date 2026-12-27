@@ -4,17 +4,13 @@ use serde::{Deserialize, Serialize};
 
 /// The actions over images, each the endpoint of the same name under
 /// [`images`](crate::civilization::endpoints::images). Snake case on the
-/// wire: `"build"`, `"push"`, `"get"`, `"list"`, `"delete"`, `"publish"`, `"merge"`. Reading an image is none of
+/// wire: `"push"`, `"get"`, `"list"`, `"delete"`, `"publish"`, `"merge"`. Reading an image is none of
 /// them: [`images::read`](crate::civilization::endpoints::images::read) is
 /// held over the providers and the civilizations it asks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Action {
-    /// Build an image on a provider, from a Containerfile, into the
-    /// civilization's Store there, as
-    /// [`images::build`](crate::civilization::endpoints::images::build) does.
-    Build,
     /// Push an image into the civilization's Store on a provider, as
     /// [`images::push`](crate::civilization::endpoints::images::push) does.
     Push,

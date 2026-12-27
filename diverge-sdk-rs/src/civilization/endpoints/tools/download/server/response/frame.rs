@@ -179,7 +179,7 @@ impl JsonSchema for Frame<'_> {
     }
 
     fn json_schema(generator: &mut SchemaGenerator) -> Schema {
-        download::answer_schema(generator, false)
+        download::answer_schema(generator)
     }
 }
 

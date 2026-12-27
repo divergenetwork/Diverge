@@ -2,7 +2,6 @@
 
 import { z } from "zod";
 import { jsonOf } from "../../wire/decode.js";
-import { Error } from "../../shared/error.js";
 
 /**
  * A chunk as JSON writes it: the path, and how many bytes, never
@@ -31,22 +30,6 @@ export interface Chunk {
   readonly path: string[];
   /** The piece: at most `CHUNK_SIZE` bytes, appended to the pieces before it. */
   readonly body: Uint8Array;
-}
-
-/**
- * The schema of a download's answer as JSON writes it — the shape the
- * four download response frames share: `"not_found"`, `"forbidden"`,
- * `{"error":…}`, or `{"chunk":{"path":…,"bytes":…}}` — and, for a
- * volume's, which may be `held`, `"held"` among them.
- */
-export function answerSchema(held: boolean) {
-  return z.union([
-    z.literal("not_found"),
-    z.literal("forbidden"),
-    ...(held ? [z.literal("held")] : []),
-    z.strictObject({ error: Error }),
-    z.strictObject({ chunk: ChunkJson }),
-  ]);
 }
 
 /** Which way a chunk could not be read. */

@@ -2,7 +2,7 @@
 // types — calls, attachments and creators.
 
 import type { civilization } from "@diverge/sdk";
-import { accountKey, civilizationKey, type Model, providerAt, providerKey, toolAt, toolKey, volumeKey } from "../world/model";
+import { accountKey, civilizationKey, type Model, providerAt, providerKey, toolAt, toolKey } from "../world/model";
 import type { Snapshot } from "../world/snapshot";
 
 /** The three types of line, in the order their lanes lie. */
@@ -30,17 +30,15 @@ const ordered = (x: string, y: string): [string, string] => (x < y ? [x, y] : [y
  * The rules:
  *
  * 1. A call is every way an event pair ran (`model`'s pairs), from its
- *    sender. A mount is not a call.
+ *    sender.
  * 2. An attachment joins, once per pair and without a way:
  *    a. a tool and every agent that has it: every entry of its
  *       `agents`, whether the agent's registration declared the tool's
  *       template, its record lists it, or both — one line either way;
- *    b. a volume and every agent and tool that mounts it;
- *    c. a provider and what it runs: every agent `deployed` whose
+ *    b. a provider and what it runs: every agent `deployed` whose
  *       `provider` names it, and every tool whose run's provider names
  *       it — a run only while deployed. A provider's last deployment,
  *       its container down, draws nothing.
- *    d. a provider and every volume it holds.
  * 3. A creator runs from the maker to what it made, for every agent,
  *    tool, account, provider and civilization whose `creator` is on
  *    the board: the client's account, the agent, the tool by its
@@ -63,22 +61,14 @@ export function edges(snapshot: Snapshot, made: Model): Edge[] {
   };
   // Rule 1.
   for (const p of made.pairs) {
-    if (p.mount) continue;
     if (p.ab) add(p.a, p.b, "call", p.a);
     if (p.ba) add(p.a, p.b, "call", p.b);
   }
   // Rule 2a.
   for (const t of snapshot.tools) for (const x of t.agents ?? []) add(toolKey(t), agentAt(x.agent), "attachment");
   // Rule 2b.
-  for (const v of snapshot.volumes) {
-    for (const agent of v.agents ?? []) add(volumeKey(v), agentAt(agent), "attachment");
-    for (const tool of v.tools ?? []) add(volumeKey(v), toolAt(tool), "attachment");
-  }
-  // Rule 2c.
   for (const a of snapshot.agents) if (a.deployed && a.provider) add(providerAt(a.provider.identity), agentAt(a), "attachment");
   for (const t of snapshot.tools) if (t.run) add(providerAt(t.run.provider.identity), toolKey(t), "attachment");
-  // Rule 2d.
-  for (const v of snapshot.volumes) add(providerAt(v.provider), volumeKey(v), "attachment");
   // Rule 3.
   const maker = (c: Creator | undefined): string | undefined => {
     if (c === undefined) return undefined;

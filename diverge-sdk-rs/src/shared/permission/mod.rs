@@ -4,11 +4,11 @@
 //!
 //! A GRANT is one permission over one kind of thing the civilization holds
 //! — agents, agent templates, tools, tool templates, providers,
-//! civilizations, accounts, roles, volumes, the
+//! civilizations, accounts, roles, the
 //! database, its compartments, the events, images, the host's
 //! identities — and on the
 //! wire it is one object with one member, named for the kind, whose
-//! value is the kind's permission: `{"agents":…}`, `{"volumes":…}`.
+//! value is the kind's permission: `{"agents":…}`, `{"tools":…}`.
 //! The shapes are the civilization's own, stated in
 //! [`civilization::grant`](crate::civilization::grant) — to make, over what
 //! exists, giving agents tools, tagging, the one thing.
@@ -21,7 +21,7 @@
 //! 1. **All**: the string `"any"`, every one of the kind.
 //! 2. **Exactly these**: the kind's own list — its `Listed`, an object
 //!    of one member — naming the records one by one, each by what
-//!    names it once and for all: `{"ids":[…]}`, `{"volumes":[…]}`,
+//!    names it once and for all: `{"ids":[…]}`,
 //!    `{"agents":[…]}`. It reaches those and no other, whatever their
 //!    tags.
 //! 3. **By tags**: a [`Tags`] test, those carrying every one of some
@@ -60,8 +60,7 @@
 //! declaring the same everywhere — and a record is one civilization's: an
 //! id, an index, a name there. So an image declares no list of its own
 //! choosing. A program whose ARGUMENTS name records — the agents it
-//! is to message, the civilization it is to relay to, the volume it is to
-//! read — reads them out of the arguments it was registered with and
+//! is to message, the civilization it is to relay to — reads them out of the arguments it was registered with and
 //! declares those, so the same image declares one list here and
 //! another there, and is held to whichever it was given. A tag is a
 //! convention a template may assume, and `"any"` and the other words
@@ -121,4 +120,3 @@ pub mod providers;
 pub mod roles;
 pub mod tools;
 pub mod tools_templates;
-pub mod volumes;

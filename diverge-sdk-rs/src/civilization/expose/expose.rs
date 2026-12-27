@@ -29,7 +29,8 @@ pub struct Expose {
     /// The last part of the URL: one
     /// [`path::valid`](crate::provider::endpoints::expose::path::valid)
     /// states, and any other is the error of whatever names the
-    /// entry. Absent, the civilization derives it, by rule 3 of
+    /// entry. Named only where the image's scope is `template`. Absent,
+    /// the civilization derives it. Both are rule 3 of
     /// [`expose`](super).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,

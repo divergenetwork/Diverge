@@ -25,10 +25,10 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 
 /// `Forbidden` with no `delete` grant at all; `NotFound`; `Forbidden`
 /// for a record the grants do not reach; `Enabled` while the
-/// record is enabled, since a delete stops no work; `InUse` while an
-/// agent, a tool or a live template names the provider or mounts its volumes;
-/// else the record and its volumes' tags gone, the book read again, and
-/// the lists told. The row is held for the transaction, so no pin lands
+/// record is enabled, since a delete stops no work; `InUse` while a
+/// live tool template names the provider in what it exposes;
+/// else the record gone, the book read again, and
+/// the lists told. The row is held for the transaction, so no template naming it lands
 /// between the check and the delete.
 async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>) -> Result<Frame, store::Error> {
     let mut tx = civilization.store.begin().await?;
@@ -55,6 +55,5 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
     civilization.providers.reload(&civilization.store).await?;
     providers::reconcile(civilization, &record.identity, None).await;
     civilization.live.changed(Kind::Providers);
-    civilization.live.changed(Kind::Volumes);
     Ok(Frame::Deleted)
 }

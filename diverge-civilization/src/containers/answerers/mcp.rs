@@ -19,8 +19,7 @@ impl Answerer {
         Context {
             civilization: Arc::clone(&self.civilization),
             user: self.key,
-            caller: self.caller.clone(),
-            sender: self.sender.clone(),
+            stamp: self.stamp.clone(),
             served: Arc::clone(&self.served),
             cause: diverge_sdk::civilization::lifecycle::Cause::AgentActive,
         }

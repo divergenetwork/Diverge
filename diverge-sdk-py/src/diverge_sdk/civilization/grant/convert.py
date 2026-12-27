@@ -212,7 +212,6 @@ _FILTERS = {
     "roles": ("diverge_sdk.civilization.endpoints.roles.list.client.request.filter", "names"),
     "civilizations": ("diverge_sdk.civilization.endpoints.civilizations.list.client.request.filter", "ids"),
     "identities": ("diverge_sdk.civilization.endpoints.identities.list.client.request.filter", "identities"),
-    "volumes": ("diverge_sdk.civilization.endpoints.volumes.list.client.request.filter", "volumes"),
     "postgres_compartments": ("diverge_sdk.civilization.endpoints.postgres.compartments.list.client.request.filter", "compartments"),
 }
 """Each kind's civilization list filter, by module, and the member its list

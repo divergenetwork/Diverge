@@ -12,9 +12,9 @@ fails fails the patch, and nothing changed. `apply` is the application;
 # Why a patch
 
 A member replaced whole cannot append to a list, and a program string
-cannot be schemed. A patch names one place by a pointer
-(`/fuse_file_mounts/-` for the end of a list, `/name`, `/grants/2`) and
-says what happens there, in a form every client and every schema can
+cannot be schemed. A patch names one place by a pointer (`/grants/-` for
+the end of a list, `/name`, `/grants/2`) and says what happens there, in
+a form every client and every schema can
 read."""
 
 from .operation import *  # noqa: F403

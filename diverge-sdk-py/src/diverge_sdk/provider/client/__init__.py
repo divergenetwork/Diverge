@@ -20,7 +20,6 @@ assembled in an `Answerers`:
 | `PostgresDialer` | the container's database connections |
 | `Civilization` | the frames of the container's civilization connection, answered by the civilization's session for it |
 | `McpServer` | the container's tool calls outward |
-| `FuseServer` | the files and directories mounted live |
 
 Each answers in the wire's own vocabulary (an absence is the empty
 finish, a refusal the frame that says so) so none carries an error type
@@ -30,7 +29,6 @@ through these."""
 
 from .answerers import *  # noqa: F403
 from .civilization import *  # noqa: F403
-from .fuse_server import *  # noqa: F403
 from .mcp_server import *  # noqa: F403
 from .oci_store import *  # noqa: F403
 from .postgres_dialer import *  # noqa: F403

@@ -1,6 +1,5 @@
 //! Deleting a provider's record, by its identity: only a disabled one,
-//! and only when no agent, tool or template is pinned to it or mounts its
-//! volumes; its volumes' tags go with it. One request, one answer, and
+//! and only when no tool's template names it in its `expose`. One request, one answer, and
 //! the scope finishes.
 //!
 //! Split by who SENDS, as everywhere else. A client asks — so the

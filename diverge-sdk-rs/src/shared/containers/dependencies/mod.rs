@@ -5,12 +5,8 @@
 //! An AGENT container's program answers its registration with the tools
 //! it depends on — each a [`Template`]: a tool container the caller
 //! runs, by its image — a digest, and where its bytes may be fetched —
-//! what it is given beyond what the image needs, its arguments, the
-//! provider it runs on and the volumes it mounts where it names them,
-//! and the agent's files and
-//! directories the caller serves live into a lazy tool of one agent —
-//! and named by its id, the hash of its
-//! canonical bytes.
+//! what it is given beyond what the image needs, and its arguments —
+//! and named by its id, the hash of its canonical bytes.
 //! What kind of tool it is, is not the declaration's to say: the
 //! image is a tool's, and its own
 //! [document](crate::shared::containers::info::Document) says how it
@@ -38,8 +34,6 @@
 //! [`tools::templates`](crate::civilization::endpoints::tools::templates) —
 //! is the same template, by the same id.
 
-mod mount;
 mod template;
 
-pub use mount::*;
 pub use template::*;

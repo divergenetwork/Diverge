@@ -1,5 +1,5 @@
 ---
-summary: 'A request on the container proxy connection opens a scope for exactly one of eleven endpoints, designated by the tag byte that begins its payload; a request the server cannot read is answered by a bare response finish.'
+summary: 'A request on the container proxy connection opens a scope for exactly one of nine endpoints, designated by the tag byte that begins its payload; a request the server cannot read is answered by a bare response finish.'
 files:
   client_request: diverge-sdk-rs/src/container_proxy/outside/endpoints/client_request.rs
 ---
@@ -14,11 +14,11 @@ endpoint's request content, in the form the endpoint defines.
 |-----|----------|
 | `0` | [agents.begin](01_agents.begin/) |
 | `1` | [tools.begin](02_tools.begin/) |
-| `2` | [fuse.mount](03_fuse.mount/) |
+| `2` | unused |
 | `3` | [filesystem.tree](04_filesystem.tree/) |
 | `4` | [filesystem.read](05_filesystem.read/) |
 | `5` | [filesystem.write](06_filesystem.write/) |
-| `6` | [filesystem.fuse_serve](07_filesystem.fuse_serve/) |
+| `6` | unused |
 | `7` | [exec](08_exec/) |
 | `8` | [terminal](09_terminal/) |
 | `9` | [frontend](10_frontend/) |
@@ -50,6 +50,9 @@ provider's server.
   list, or content that does not conform to the endpoint's form — is
   answered by a response finish that no response precedes. The server
   sends nothing else for it.
+- **The unused values.** The tag values `2` and `6` designate no
+  endpoint. A request whose payload begins with one of the two is a
+  request whose tag this table does not list.
 - **Growth is new tag values.** A future endpoint is a new tag value
   in this table. No tag value listed here changes its endpoint.
 - **Notation.** The JSON forms and the byte layouts of this layer are

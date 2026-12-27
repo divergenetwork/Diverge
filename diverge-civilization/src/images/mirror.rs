@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use diverge_sdk::provider::endpoints::images::list::server::response::{Frame, Image};
 use tokio::sync::{Mutex, watch};
 
-use crate::volumes::{Fail, Whole, describe};
+use super::{Error, Whole, describe};
 
 /// One connected provider's Store of the civilization's, as its
 /// `images::list` stream tells it: images added, changed and removed
@@ -66,7 +66,7 @@ impl Mirror {
 
     /// Wait for the listing to be whole; the provider's failure is
     /// the error.
-    pub async fn listed(&self) -> Result<(), Fail> {
+    pub async fn listed(&self) -> Result<(), Error> {
         let mut whole = self.whole.subscribe();
         let state = whole
             .wait_for(|whole| *whole != Whole::Listing)
@@ -75,8 +75,8 @@ impl Mirror {
             .unwrap_or_else(|_| Whole::Failed("the provider's listing ended".to_string()));
         match state {
             Whole::Listed => Ok(()),
-            Whole::Failed(why) => Err(Fail::Error(why)),
-            Whole::Listing => Err(Fail::Error("the provider's listing ended".to_string())),
+            Whole::Failed(why) => Err(Error(why)),
+            Whole::Listing => Err(Error("the provider's listing ended".to_string())),
         }
     }
 

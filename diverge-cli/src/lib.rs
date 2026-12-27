@@ -42,9 +42,7 @@
 //! podman's data before it writes where it is, or deletes it, and
 //! `provider podman image_cache_disk get|set`, and
 //! `provider containers enabled|enable|disable` with its two
-//! settings, and `provider volumes enabled|enable|disable` with
-//! `fixed get|add|delete` and `stores get|capacity_used|add|edit|delete`, an edit
-//! of a store's path moving the store and a delete deleting it, and
+//! settings, and
 //! `provider images enabled|enable|disable` with `path get|set|delete`,
 //! `capacity get|set` and `capacity_used`, and
 //! `provider messages enabled|enable|disable` with its two numbers,

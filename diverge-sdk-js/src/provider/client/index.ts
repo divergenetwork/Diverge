@@ -11,14 +11,12 @@
 // | `PostgresDialer` | the container's database connections |
 // | `Civilization`         | the frames of the container's civilization connection |
 // | `McpServer`      | the container's tool calls outward |
-// | `FuseServer`     | the files and directories mounted live |
 //
 // Each answers in the wire's own vocabulary — an absence is the empty
 // finish, a refusal the frame that says so.
 
 export * from "./answerers.js";
 export * from "./civilization.js";
-export * from "./fuse_server.js";
 export * from "./mcp_server.js";
 export * from "./oci_store.js";
 export * from "./postgres_dialer.js";

@@ -34,7 +34,6 @@ const GROUPS: [string, Kind[]][] = [
   ["agents", ["agent"]],
   ["tools", ["tool"]],
   ["civilizations", ["civilization"]],
-  ["volumes", ["volume"]],
   ["providers", ["provider"]],
 ];
 

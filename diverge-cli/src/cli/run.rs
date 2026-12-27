@@ -74,9 +74,6 @@ pub async fn run(arguments: Arguments) -> Result<(), Error> {
         Some(Command::Provider(Server::Containers(action))) => {
             super::provider::containers(&root, action).await
         }
-        Some(Command::Provider(Server::Volumes(action))) => {
-            super::provider::volumes(&root, action).await
-        }
         Some(Command::Provider(Server::Images(action))) => {
             super::provider::images(&root, action).await
         }

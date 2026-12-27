@@ -3,22 +3,21 @@
 
 use std::sync::Arc;
 
-use diverge_sdk::civilization::creator::Creator;
 use diverge_sdk::civilization::grant::{self, Converted, Grant};
 
-use crate::containers::Key;
+use crate::containers::{Key, Stamp};
 use crate::store::{AgentId, ToolId};
 
 /// What a container's program declared at its registration, fixed for
-/// the run: the creator its requests make things as, the civilization's
+/// the run: what its requests make things as, the civilization's
 /// grants its declaration converts to, and the actions it holds within
 /// `attached`, kind by kind, which no civilization grant can say and which
 /// are judged against what is attached to the container.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub struct Fixed {
     /// What the container's requests make things as: the container
-    /// itself, a `Creator::Tool` or a `Creator::Agent`.
-    pub creator: Creator,
+    /// itself, a `Creator::Tool` or a `Creator::Agent`, read for each.
+    pub stamp: Stamp,
     /// Every grant a role could hold, in no order.
     pub grants: Vec<Grant>,
     /// The actions held within `attached`, kind by kind, in no order.
@@ -32,9 +31,9 @@ pub struct Fixed {
 
 impl Fixed {
     /// From a container's declared permissions, converted.
-    pub fn new(creator: Creator, converted: Converted) -> Fixed {
+    pub fn new(stamp: Stamp, converted: Converted) -> Fixed {
         Fixed {
-            creator,
+            stamp,
             grants: converted.grants,
             attached: converted.attached,
             own: converted.own,
@@ -68,7 +67,7 @@ impl Container {
 /// A container, as its `/civilization` connections are served: what its
 /// program declared, and which container it is, whose attachments —
 /// read fresh for every request — are what `attached` reaches.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub struct Declared {
     /// What the container's program declared.
     pub fixed: Arc<Fixed>,

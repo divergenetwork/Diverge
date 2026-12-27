@@ -9,7 +9,6 @@ use diverge_sdk::civilization::agent_log::Identity;
 use diverge_sdk::shared::filetree::response::Frame;
 use futures_util::{Stream, StreamExt as _};
 
-use super::fuse::Mounts;
 use super::{AgentRun, Key, ToolRun, Use};
 use crate::content::Pieces;
 
@@ -82,14 +81,6 @@ impl Opened {
         match self {
             Opened::Agent(run, _) => Key::Agent(run.id),
             Opened::Tool(run, _) => Key::Tool(run.id),
-        }
-    }
-
-    /// The mounts the civilization serves into it.
-    pub fn mounts(&self) -> &Arc<Mounts> {
-        match self {
-            Opened::Agent(run, _) => &run.mounts,
-            Opened::Tool(run, _) => &run.mounts,
         }
     }
 

@@ -1,6 +1,6 @@
 //! Providers: the records of the providers the civilization works with.
 //!
-//! A provider is where containers run and volumes live. Which providers
+//! A provider is where containers run and images are kept. Which providers
 //! the civilization works with is its records', kept in its database: one per
 //! provider [`Identity`](crate::shared::Identity), each with the
 //! [`Direction`] its connection is made in — the provider dials the
@@ -28,10 +28,9 @@
 //!    dial in, closes every connection, and takes down every run on
 //!    the provider, each run's log keeping the reason.
 //! 4. **A delete stops nothing.** [`delete`] forgets only a disabled
-//!    provider that no agent, tool or template is pinned to or mounts the volumes
-//!    of; its volumes' tags go with it.
+//!    provider that no tool template's `expose` names.
 //! 5. **A provider carries nothing between civilizations.** A provider runs
-//!    this civilization's containers, keeps its volumes and its images, and
+//!    this civilization's containers, keeps its images, and
 //!    exposes its tools. Another civilization is not reached through one:
 //!    see [`civilizations`](crate::civilization::endpoints::civilizations).
 //!

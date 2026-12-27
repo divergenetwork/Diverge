@@ -81,8 +81,8 @@ pub async fn by_identity(conn: &mut PgConnection, identity: &Identity, lock: boo
 }
 
 /// Whether `identity` has a record, its row held shared for the
-/// transaction: a pin checked so is never stranded, since a delete
-/// waits for the row and then finds the pin.
+/// transaction: an exposure checked so is never stranded, since a
+/// delete waits for the row and then finds the template naming it.
 pub async fn share(conn: &mut PgConnection, identity: &Identity) -> Result<bool, Error> {
     let row = sqlx::query("SELECT 1 FROM diverge.providers WHERE issuer = $1 AND subject = $2 FOR SHARE")
         .bind(&identity.issuer)
@@ -93,7 +93,7 @@ pub async fn share(conn: &mut PgConnection, identity: &Identity) -> Result<bool,
 }
 
 /// Every record, oldest first: the order the civilization tries providers in
-/// when nothing pins a run.
+/// where nothing else puts one before another.
 pub async fn all(conn: &mut PgConnection) -> Result<Vec<Record>, Error> {
     let rows = sqlx::query(sqlx::AssertSqlSafe(format!("SELECT {COLUMNS} FROM diverge.providers ORDER BY created, issuer, subject")))
         .fetch_all(&mut *conn)
@@ -138,9 +138,8 @@ pub async fn set_tags(conn: &mut PgConnection, identity: &Identity, tags: &[Stri
     Ok(())
 }
 
-/// Delete the record of `identity`, and the tags kept on its volumes.
+/// Delete the record of `identity`.
 pub async fn delete(conn: &mut PgConnection, identity: &Identity) -> Result<(), Error> {
-    sqlx::query("DELETE FROM diverge.volume_tags WHERE provider = $1").bind(Json(identity)).execute(&mut *conn).await?;
     sqlx::query("DELETE FROM diverge.providers WHERE issuer = $1 AND subject = $2")
         .bind(&identity.issuer)
         .bind(&identity.subject)
@@ -149,25 +148,14 @@ pub async fn delete(conn: &mut PgConnection, identity: &Identity) -> Result<(), 
     Ok(())
 }
 
-/// Whether something names `identity`'s provider — an agent as its
-/// own provider or in a FUSE mount of its own, or a live agent
-/// template or tool template as its provider or in a FUSE mount: what
-/// refuses its delete. A tool has no provider and no mount but its
-/// template's. A deleted template names nothing.
+/// Whether something names `identity`'s provider — a live tool
+/// template, in what it exposes: what refuses its delete. A deleted
+/// template names nothing.
 pub async fn in_use(conn: &mut PgConnection, identity: &Identity) -> Result<bool, Error> {
-    let mounts = serde_json::json!([{ "provider": identity }]);
-    let row = sqlx::query(
-        "SELECT EXISTS ( \
-             SELECT 1 FROM diverge.agents WHERE provider = $1 OR fuse_file_mounts @> $2 OR fuse_directory_mounts @> $2 \
-             UNION ALL \
-             SELECT 1 FROM diverge.agents_templates WHERE NOT deleted AND (template->'provider'->'identity' = $1 OR template->'fuse_file_mounts' @> $2 OR template->'fuse_directory_mounts' @> $2) \
-             UNION ALL \
-             SELECT 1 FROM diverge.tools_templates WHERE NOT deleted AND (template->'provider'->'identity' = $1 OR template->'fuse_file_mounts' @> $2 OR template->'fuse_directory_mounts' @> $2) \
-         ) AS used",
-    )
-    .bind(Json(identity))
-    .bind(Json(&mounts))
-    .fetch_one(&mut *conn)
-    .await?;
+    let exposures = serde_json::json!([{ "provider": identity }]);
+    let row = sqlx::query("SELECT EXISTS (SELECT 1 FROM diverge.tools_templates WHERE NOT deleted AND template->'expose' @> $1) AS used")
+        .bind(Json(&exposures))
+        .fetch_one(&mut *conn)
+        .await?;
     Ok(row.try_get("used")?)
 }

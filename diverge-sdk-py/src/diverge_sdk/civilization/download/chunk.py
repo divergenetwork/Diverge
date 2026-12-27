@@ -80,17 +80,14 @@ class ChunkError(Exception):
         self.kind = kind
 
 
-def answer_schema(held: bool) -> dict[str, Any]:
+def answer_schema() -> dict[str, Any]:
     """The JSON Schema of a download's answer as JSON writes it, the
     shape the download response frames and items share: `"not_found"`,
-    `"forbidden"`, `{"error":...}`, or `{"chunk":{"path":...,"bytes":...}}`,
-    and, for a volume's, which may be held, `"held"` among them."""
+    `"forbidden"`, `{"error":...}`, or `{"chunk":{"path":...,"bytes":...}}`."""
     any_of: list[dict[str, Any]] = [
         {"type": "string", "const": "not_found"},
         {"type": "string", "const": "forbidden"},
     ]
-    if held:
-        any_of.append({"type": "string", "const": "held"})
     any_of.append({"type": "object", "properties": {"error": {}}, "required": ["error"], "additionalProperties": False})
     any_of.append(
         {"type": "object", "properties": {"chunk": ChunkJson.model_json_schema()}, "required": ["chunk"], "additionalProperties": False}

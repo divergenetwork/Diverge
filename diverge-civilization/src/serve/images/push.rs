@@ -20,7 +20,7 @@ use crate::civilization::Civilization;
 use crate::judge::{self, Standing, Who};
 use crate::serve::reply;
 use crate::store;
-use crate::volumes;
+use crate::images;
 
 /// Answer the push — each blob pulled and each set of platforms added
 /// as it comes, then how it ended — and finish the scope.
@@ -68,7 +68,7 @@ async fn serve(scope: &Arc<ScopeHandle>, frame: request::Frame, who: Who, civili
     drop(conn);
     scope.allowed().await;
     // Rule 4.
-    let handle = match volumes::handle(civilization, &frame.provider).await {
+    let handle = match images::handle(civilization, &frame.provider).await {
         Ok(handle) => handle,
         Err(fail) => return Ok(Frame::Error(fail.error())),
     };

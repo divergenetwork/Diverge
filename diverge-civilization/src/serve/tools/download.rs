@@ -70,8 +70,8 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, civilizatio
         }
     };
     opened.touch();
-    let source = Source::Opened(opened);
-    let outcome = files::download(scope, civilization, &source, &frame.path, &|scope, path, body| {
+    let source = Source(opened);
+    let outcome = files::download(scope, &source, &frame.path, &|scope, path, body| {
         Box::pin(async move {
             reply::reply(scope, &Frame::Chunk(Chunk { path: path.to_vec(), body })).await;
         })

@@ -9,7 +9,7 @@ import { int } from "../lib/theme";
  * The rules:
  *
  * 1. One colour, not a colour per kind or per family: every node that is
- *    up — deployed, connected, or mounted into something deployed — is
+ *    up — deployed or connected — is
  *    in the accent, and every node that is not is `faint`. A node's
  *    shape tells kinds apart.
  * 2. Gold (`here`) is never a node's: it marks only where you are.

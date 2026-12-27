@@ -108,7 +108,7 @@ A server that is asked for one icon sends exactly one frame.
   not a failure.
 - **The error.** The byte `2` is followed by exactly one JSON value
   in the form defined on the
-  [volumes.list response](../../09_Endpoints/04_volumes.list/02_Response/) page. An
+  [images.list response](../../09_Endpoints/15_images.list/02_Response/) page. An
   error whose `kind` is `icon` states that the file is not a valid
   icon of the kind asked. Any other error states that the server
   could not read the image.

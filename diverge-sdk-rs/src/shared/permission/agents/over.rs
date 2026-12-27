@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 /// The actions over agents that exist, which a grant reaches as far as
 /// its `within` says. Snake case on the wire: `"get"`, `"delete"`,
-/// `"edit"`, `"message"`, `"logs"`, `"list"`, `"download"`, `"upload"`,
+/// `"rename"`, `"message"`, `"logs"`, `"list"`, `"download"`, `"upload"`,
 /// `"transfer"`, `"filetree"`, `"exec"`, `"connect"`,
 /// `"request"`, `"usage"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -18,9 +18,10 @@ pub enum Over {
     /// [`agents::delete`](crate::civilization::endpoints::agents::delete)
     /// does.
     Delete,
-    /// Change one, as
-    /// [`agents::edit`](crate::civilization::endpoints::agents::edit) does.
-    Edit,
+    /// Rename one, as
+    /// [`agents::rename`](crate::civilization::endpoints::agents::rename)
+    /// does.
+    Rename,
     /// Send one a message, as
     /// [`agents::message`](crate::civilization::endpoints::agents::message)
     /// does.

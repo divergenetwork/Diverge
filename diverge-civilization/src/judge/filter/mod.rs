@@ -10,8 +10,7 @@
 //! [`accounts`], [`roles`], [`providers`],
 //! [`civilizations`], [`agents_templates`],
 //! [`tools_templates`], [`agents`], [`tools`],
-//! [`events`], [`images`] and
-//! [`volumes`] are the tests. The images filter is its list's alone:
+//! [`events`] and [`images`] are the tests. The images filter is its list's alone:
 //! a grant over images reaches providers, not images.
 //!
 //! Evaluated here, in the civilization, against records loaded whole, and
@@ -32,4 +31,3 @@ pub mod postgres_compartments;
 pub mod roles;
 pub mod tools;
 pub mod tools_templates;
-pub mod volumes;

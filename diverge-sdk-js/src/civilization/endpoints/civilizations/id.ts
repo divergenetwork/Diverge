@@ -4,12 +4,10 @@ import { z } from "zod";
 
 /**
  * A remote civilization's record, by the hash of what it reaches and as whom:
- * the one way every relay, every FUSE mount of a volume on another
- * civilization, and every list filter and grant names a record. A
- * base62 string — `0-9A-Za-z`, the shortest form, one to eleven
- * characters — of a 64-bit value. The civilization computes it and answers
- * it on an add; this SDK carries it and never computes one. The rules
- * of the value:
+ * the one way every relay, every list filter and grant names a record. A
+ * base62 string — `0-9A-Za-z`, the shortest form, one to eleven characters —
+ * of a 64-bit value. The civilization computes it and answers it on an add;
+ * this SDK carries it and never computes one. The rules of the value:
  *
  * 1. What it covers. `civilization` and `identity`, and nothing else: no
  *    address, no description, no tags, no creator, no time.

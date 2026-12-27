@@ -1,12 +1,8 @@
-// The world's lists kept open: each entity's live state as it changes,
-// and every volume as it is listed.
+// The world's lists kept open: each entity's live state as it changes.
 
 import { civilization, shared } from "@diverge/sdk";
 import { handle } from "../lib/wire";
 import { type Live, accountKey, accountLive, activeLive, agentKey, civilizationKey, civilizationLive, providerKey, providerLive, toolKey } from "./model";
-
-/** One volume, as the volumes list states it. */
-export type Volume = civilization.endpoints.volumes.list.server.response.Volume;
 
 /** How long, in milliseconds, before a list that ended is opened again. */
 const AGAIN = 5000;
@@ -112,11 +108,9 @@ function tell<T, F>(spec: Spec<T, F>, told: Told, k: Keeper): void {
 
 /**
  * Watch the accounts, agents, tools, providers and civilizations,
- * telling each entity's state as it changes; and the volumes, telling
- * `volume` each one listed, added or changed, and each one removed
- * (`gone`).
+ * telling each entity's state as it changes.
  */
-export function watch(told: Told, volume: (item: Volume, gone: boolean) => void): Watching {
+export function watch(told: Told): Watching {
   const k = keeper();
   const e = civilization.endpoints;
   const deployed = (x: { deployed: boolean }) => x.deployed;
@@ -127,8 +121,5 @@ export function watch(told: Told, volume: (item: Volume, gone: boolean) => void)
   tell({ open: () => e.providers.list.client.execute(handle, {}), change: e.providers.list.server.response.change, key: providerKey, live: providerLive, deployed: (p) => providerLive(p).on }, told, k);
   // A civilization is lit while the civilization holds a connection to it.
   tell({ open: () => e.civilizations.list.client.execute(handle, {}), change: e.civilizations.list.server.response.change, key: civilizationKey, live: civilizationLive, deployed: (d) => d.connections > 0 }, told, k);
-  keep({ open: () => e.volumes.list.client.execute(handle, {}), change: e.volumes.list.server.response.change }, (change) => {
-    if (change.kind !== "listed") volume(change.item, change.kind === "removed");
-  }, k);
   return k;
 }

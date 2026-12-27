@@ -15,7 +15,6 @@ Cause = Literal[
     "attachment",
     "restart",
     "create",
-    "dependency_tool",
     "download",
     "upload",
     "transfer",
@@ -29,9 +28,8 @@ Cause = Literal[
 the one thing that found the container down and started it. Snake case
 on the wire.
 
-An agent's run is deployed by a `message`, a `connect`, a
-`dependency_tool`, a `create` or a `restart` of an eager agent's, or one
-of the six requests into its container: a download, an upload, a
+An agent's run is deployed by a `message`, a `connect`, a `create` or
+a `restart` of an eager agent's, or one of the six requests into its container: a download, an upload, a
 transfer, a file tree, a command, a terminal. A tool's run is deployed
 by a `registration`, an `agent_deployed`, an `agent_active`, an
 `attachment`, a `restart`, a `connect` or one of the eight requests
@@ -59,10 +57,6 @@ request.
   started again.
 - `create`: an eager agent was made, and its container started with it.
   An agent's alone.
-- `dependency_tool`: a tool of the agent's that mounts the agent's
-  files was deployed while the agent's container was down. An agent's
-  alone. On the wire `dependency_tool`, the word it had when only a tool
-  the agent's program declared could mount them.
 - `download`, `upload`, `transfer`, `filetree`, `exec`, `terminal`: a
   request into the container.
 - `frontend`, `api`: a request to the tool program's frontend or API. A

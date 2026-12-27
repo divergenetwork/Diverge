@@ -97,8 +97,7 @@ fn distinct<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Vec<Str
 /// at once.
 const TAG: u8 = 20;
 
-/// Postcard, matching [`volumes`](crate::provider::endpoints::volumes) and the
-/// rest of this family's store.
+/// Postcard, as the rest of this family's store.
 impl Encode for Frame {
     /// Postcard's own failure. The tag cannot fail.
     type Error = postcard::Error;

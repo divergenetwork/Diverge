@@ -14,15 +14,15 @@ The server opens each of these channels on the scope, as [Channels](../../../03_
 | `3` | [write-bytes](04_Write%20bytes/) |
 | `4` | [postgres](05_Postgres/) |
 | `5` | [civilization](06_Civilization/) |
-| `6` | [fuse-read](07_FUSE%20read/) |
-| `7` | [fuse-write](08_FUSE%20write/) |
-| `8` | [fuse-list](09_FUSE%20list/) |
-| `9` | [fuse-remove](10_FUSE%20remove/) |
-| `10` | [fuse-rename](11_FUSE%20rename/) |
-| `11` | [fuse-mkdir](12_FUSE%20mkdir/) |
-| `12` | [fuse-stat](13_FUSE%20stat/) |
-| `13` | [fuse-truncate](14_FUSE%20truncate/) |
-| `14` | [fuse-setattr](15_FUSE%20setattr/) |
+| `6` | unused |
+| `7` | unused |
+| `8` | unused |
+| `9` | unused |
+| `10` | unused |
+| `11` | unused |
+| `12` | unused |
+| `13` | unused |
+| `14` | unused |
 | `15` | [registration](16_Registration/) |
 | `16` | [oci-prove](17_OCI%20prove/) |
 

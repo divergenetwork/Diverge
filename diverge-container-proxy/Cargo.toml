@@ -52,10 +52,7 @@ eventsource-stream = "0.2.3"
 # `time` paces an accept loop that keeps failing; `fs` opens and
 # reads the files the server asks for.
 tokio = { version = "1.54.1", default-features = false, features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"] }
-# The FUSE mounts: files and directories the caller serves live,
-# mounted by the proxy itself. Pure Rust — `fuser` talks to /dev/fuse
-# and mounts through the syscall as the namespace's root. `libc` for
-# the one open flag the trait hands over raw (`O_TRUNC`). The proxy is
-# Unix, as the container is; it is built for nothing else.
-fuser = { version = "0.18.0" }
+# The process calls std has no word for: a session and a controlling
+# terminal, a pseudo-terminal's size and its pages, a group killed.
+# The proxy is Unix, as the container is; it is built for nothing else.
 libc = { version = "0.2.191" }

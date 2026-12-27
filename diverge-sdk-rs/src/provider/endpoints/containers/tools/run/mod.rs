@@ -5,7 +5,7 @@
 //!
 //! The scope a run opens is the container's LIFE. It carries the image
 //! pull, the container's registration — its permissions
-//! held — and the mounts' content on channels the
+//! held — on channels the
 //! provider opens, then the container's id and its MCP server's name
 //! on channel `0`, and then
 //! the proxy's word there whenever the container goes active and
@@ -21,7 +21,7 @@
 //! container asks of the caller:
 //! its database connections and its civilization connection. The caller
 //! opens them to reach into the container:
-//! its files, its tree, one more mount made while it runs, its MCP
+//! its files, its tree, its MCP
 //! server. Same scope,
 //! opposite directions, and neither side's channel numbers mean
 //! anything to the other.

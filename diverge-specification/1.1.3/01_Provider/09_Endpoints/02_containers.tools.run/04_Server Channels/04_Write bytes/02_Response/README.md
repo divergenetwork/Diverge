@@ -17,7 +17,7 @@ files:
   write does not happen, or the request is ended. The channel
   response finish ends the content. A channel response finish that
   no channel response precedes is a content of zero bytes.
-- **The error.** After the byte `1`, exactly one JSON value in the form defined on the [volumes.list response](../../../../04_volumes.list/02_Response/) page. The server
+- **The error.** After the byte `1`, exactly one JSON value in the form defined on the [images.list response](../../../../15_images.list/02_Response/) page. The server
   relays it as the error of the client's write channel; for a
   frontend or an api request it ends the request, as those pages
   state.

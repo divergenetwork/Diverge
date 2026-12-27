@@ -1,13 +1,12 @@
 """Grants: what a role allows, kind by kind.
 
-A GRANT is one permission over one kind of thing the civilization holds
-(agents, agent templates, tools, tool templates, providers, civilizations,
-accounts, roles, volumes, the database, its compartments, the events,
-images, the host's identities) and a role is a
-list of them, held by accounts. On the wire a grant is one object with
-one member, named for the kind, whose value is the kind's permission:
-`{"agents":...}`, `{"providers":...}`. Every kind's permission takes one
-of these shapes, and the shape is the logic:
+A GRANT is one permission over one kind of thing the civilization holds (agents,
+agent templates, tools, tool templates, providers, civilizations, accounts,
+roles, the database, its compartments, the events, images, the host's
+identities) and a role is a list of them, held by accounts. On the wire a grant
+is one object with one member, named for the kind, whose value is the kind's
+permission: `{"agents":...}`, `{"providers":...}`. Every kind's permission takes
+one of these shapes, and the shape is the logic:
 
 - **To make.** A bare array of the kind's making actions,
   `{"agents":["create"]}`. Holding the action is the whole of it.
@@ -37,21 +36,16 @@ not validate.
 # How a request is judged
 
 The civilization collects every grant of the request's action from every role
-the account holds, and the request is allowed when any one of them
-allows it. No grant denies, so the union is the whole rule. An action no
-grant allows is refused, and the refusal is the endpoint's `forbidden`.
-A list is judged thing by thing. One action names no endpoint of its own
-kind: `grant` over roles, naming the role in an account's `roles` at the
-account's create or edit. A request that names several things (an
-account and its roles, a tool template and an agent) is allowed when
-every one of them is. Moving files is two-sided (`download`/`transfer`
-over the source, `upload` over the agent, the tool or the volume it
-lands in); a tool is reached as its own record, by the tools list
-filter, whichever agent has it and however it came to be. Mounting is
-two-sided the same way: naming a volume in a container's mounts, at an
-agent's create or edit, or at an agent template's or a tool template's
-create, takes `mount` over the volume, beside the `create` or `edit`
-grant the request takes.
+the account holds, and the request is allowed when any one of them allows it. No
+grant denies, so the union is the whole rule. An action no grant allows is
+refused, and the refusal is the endpoint's `forbidden`. A list is judged thing
+by thing. One action names no endpoint of its own kind: `grant` over roles,
+naming the role in an account's `roles` at the account's create or edit. A
+request that names several things (an account and its roles, a tool template and
+an agent) is allowed when every one of them is. Moving files is two-sided
+(`download`/`transfer` over the source, `upload` over the agent or the tool it
+lands in); a tool is reached as its own record, by the tools list filter,
+whichever agent has it and however it came to be.
 
 # The actions are the shared ones
 
@@ -87,7 +81,6 @@ if TYPE_CHECKING:
         roles as roles,
         tools as tools,
         tools_templates as tools_templates,
-        volumes as volumes,
     )
 
 if not TYPE_CHECKING:
@@ -105,6 +98,6 @@ if not TYPE_CHECKING:
             "roles",
             "tools",
             "tools_templates",
-            "volumes",
+            
         ),
     )

@@ -25,8 +25,7 @@ use crate::shared::containers::{civilization, postgres};
 /// requests. No tool call outward: a tool container makes none, and
 /// a proxy serving one answers its program's MCP client with an
 /// error; an agent container's begin has those asks beside these
-/// two. The fuse asks are not here; each rides the scope of
-/// the mount it belongs to.
+/// two.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Frame {
     /// The proxy's half of a database connection the container's

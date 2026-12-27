@@ -11,11 +11,10 @@ import { OneShotError, type OneShotErrorKind } from "../../civilization/client/e
 import * as one_shot from "../../civilization/client/one_shot.js";
 
 /**
- * A one-answer exchange that did not succeed: the machinery's kinds,
- * as a one-answer exchange's (`OneShotErrorKind`), or one of the
- * endpoint's own refusals, `K` — `mounted`, `held`, `unsupported`, a
- * `provider` or `refused` carrying the provider's error, a
- * `volume_mode` carrying the refusal — whose value is `refusal`.
+ * A one-answer exchange that did not succeed: the machinery's kinds, as a
+ * one-answer exchange's (`OneShotErrorKind`), or one of the endpoint's own
+ * refusals, `K` — `unsupported`, or a `provider` or `refused` carrying the
+ * provider's error — whose value is `refusal`.
  */
 export class ExecuteError<K extends string = never> extends Error {
   /** Which. */

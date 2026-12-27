@@ -32,7 +32,7 @@ is, or an error of the server's own.
   piece carries at most 65536 bytes. The pieces, concatenated in
   order, are the response's body.
 - **The error.** After the byte `2`, exactly one JSON value in the form
-  defined on the [volumes.list response](../../../../04_volumes.list/02_Response/) page. Preceded by no response,
+  defined on the [images.list response](../../../../15_images.list/02_Response/) page. Preceded by no response,
   it states that the request was not served. Preceded by the head, it
   states that the response's body ended before its end.
 - **The pace.** The server sends each channel response only while it holds room on

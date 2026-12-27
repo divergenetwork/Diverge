@@ -15,8 +15,7 @@ use crate::shared::listing::Keyed;
 /// manifest names; [`platforms`](Self::platforms) those of them the
 /// caller holds; and [`references`](Self::references) where the
 /// caller has published it. That is the whole of what a listing says
-/// about one; the Containerfile a built one was built from is a
-/// [`stat`](crate::provider::endpoints::images::stat) away, and what
+/// about one; what
 /// the image says of itself — its name, its description — is in its
 /// own `/.diverge/DIVERGE.md`, which a
 /// [`read`](crate::provider::endpoints::images::read) answers.
@@ -26,7 +25,7 @@ use crate::shared::listing::Keyed;
 /// A [`Container`](crate::shared::containers::request::Container)
 /// names its image by digest, and this is the digest to name: a run
 /// by the identity that owns the image, naming it, runs it from the
-/// Store, with no reference needed and nobody asked. A stat, a hash
+/// Store, with no reference needed and nobody asked. A publish
 /// and a delete name it by the same digest. There is no other
 /// name: one image is one digest, owned once per identity.
 ///

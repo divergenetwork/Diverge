@@ -18,7 +18,9 @@ Kind = Literal[
     "agents_message",
     "requests_list",
     "agents_list",
-    "agents_edit",
+    "agents_rename",
+    "agents_attach",
+    "agents_detach",
     "agents_tag",
     "agents_untag",
     "agents_templates_create",
@@ -53,19 +55,7 @@ Kind = Literal[
     "agents_download",
     "agents_upload",
     "agents_transfer",
-    "volumes_create",
-    "volumes_get",
-    "volumes_list",
-    "volumes_delete",
-    "volumes_edit",
-    "volumes_tag",
-    "volumes_untag",
-    "volumes_stat",
-    "volumes_download",
-    "volumes_upload",
-    "volumes_transfer",
     "agents_filetree",
-    "volumes_filetree",
     "postgres_get",
     "postgres_list",
     "civilizations_get",
@@ -105,8 +95,6 @@ Kind = Literal[
     "providers_tag",
     "providers_untag",
     "images_read",
-    "images_build",
-    "volumes_fuse_serve",
     "images_list",
     "images_push",
     "identities_get",
@@ -138,7 +126,9 @@ Kind = Literal[
 - `agents_message`: Tag `3`. Ask an agent something: a chat message, or a structured decision.
 - `requests_list`: Tag `4`. List the requests made of the caller, and keep the list.
 - `agents_list`: Tag `5`. List the caller's agents, narrowed, and keep the list.
-- `agents_edit`: Tag `6`. Change an agent.
+- `agents_rename`: Tag `6`. Name an agent, or leave it with no name.
+- `agents_attach`: Tag `17`. Give an agent a tool.
+- `agents_detach`: Tag `18`. Take tools from an agent.
 - `agents_tag`: Tag `7`. Put tags on an agent.
 - `agents_untag`: Tag `8`. Take tags off an agent.
 - `agents_templates_create`: Tag `9`. Make a template.
@@ -174,19 +164,7 @@ Kind = Literal[
 - `agents_download`: Tag `59`. Send the client files out of an agent's container.
 - `agents_upload`: Tag `60`. Put files into an agent's container.
 - `agents_transfer`: Tag `61`. Copy files out of an agent's container elsewhere.
-- `volumes_create`: Tag `65`. Create a volume on a provider.
-- `volumes_get`: Tag `66`. Get one volume.
-- `volumes_list`: Tag `67`. List the volumes, narrowed.
-- `volumes_delete`: Tag `68`. Delete a volume.
-- `volumes_edit`: Tag `69`. Change a volume's size or mode.
-- `volumes_tag`: Tag `70`. Put tags on a volume.
-- `volumes_untag`: Tag `71`. Take tags off a volume.
-- `volumes_stat`: Tag `72`. Walk a volume for its use and its hash.
-- `volumes_download`: Tag `73`. Send the client files out of a volume.
-- `volumes_upload`: Tag `74`. Put files into a volume.
-- `volumes_transfer`: Tag `75`. Copy files out of a volume elsewhere.
 - `agents_filetree`: Tag `76`. Watch an agent's container whole.
-- `volumes_filetree`: Tag `78`. See a volume's tree, once.
 - `postgres_get`: Tag `79`. Read which database the civilization serves.
 - `postgres_list`: Tag `80`. List the container connections open through the database.
 - `civilizations_get`: Tag `83`. Get one civilization.
@@ -226,8 +204,6 @@ Kind = Literal[
 - `providers_tag`: Tag `141`. Tags put on a provider's record.
 - `providers_untag`: Tag `142`. Tags taken off a provider's record.
 - `images_read`: Tag `145`. Whether the civilization can supply an image, and its parts.
-- `images_build`: Tag `157`. Build an image on a provider, from a Containerfile.
-- `volumes_fuse_serve`: Tag `158`. Serve a volume over FUSE, through the civilization.
 - `images_list`: Tag `159`. List the images in the civilization's Stores.
 - `images_push`: Tag `160`. Push an image into the civilization's Store on a provider.
 - `identities_get`: Tag `161`. Get one of the civilization's identities, with its tags.
@@ -273,7 +249,9 @@ _TABLE: tuple[_Row, ...] = (
     _Row(3, "agents_message", "agents/message", "agents message", "diverge_sdk.civilization.endpoints.agents.message"),
     _Row(4, "requests_list", "requests/list", "requests list", "diverge_sdk.civilization.endpoints.requests.list"),
     _Row(5, "agents_list", "agents/list", "agents list", "diverge_sdk.civilization.endpoints.agents.list"),
-    _Row(6, "agents_edit", "agents/edit", "agents edit", "diverge_sdk.civilization.endpoints.agents.edit"),
+    _Row(6, "agents_rename", "agents/rename", "agents rename", "diverge_sdk.civilization.endpoints.agents.rename"),
+    _Row(17, "agents_attach", "agents/attach", "agents attach", "diverge_sdk.civilization.endpoints.agents.attach"),
+    _Row(18, "agents_detach", "agents/detach", "agents detach", "diverge_sdk.civilization.endpoints.agents.detach"),
     _Row(7, "agents_tag", "agents/tag", "agents tag", "diverge_sdk.civilization.endpoints.agents.tag"),
     _Row(8, "agents_untag", "agents/untag", "agents untag", "diverge_sdk.civilization.endpoints.agents.untag"),
     _Row(9, "agents_templates_create", "agents/templates/create", "agents templates create", "diverge_sdk.civilization.endpoints.agents.templates.create"),
@@ -309,19 +287,7 @@ _TABLE: tuple[_Row, ...] = (
     _Row(59, "agents_download", "agents/download", "agents download", "diverge_sdk.civilization.endpoints.agents.download"),
     _Row(60, "agents_upload", "agents/upload", "agents upload", "diverge_sdk.civilization.endpoints.agents.upload"),
     _Row(61, "agents_transfer", "agents/transfer", "agents transfer", "diverge_sdk.civilization.endpoints.agents.transfer"),
-    _Row(65, "volumes_create", "volumes/create", "volumes create", "diverge_sdk.civilization.endpoints.volumes.create"),
-    _Row(66, "volumes_get", "volumes/get", "volumes get", "diverge_sdk.civilization.endpoints.volumes.get"),
-    _Row(67, "volumes_list", "volumes/list", "volumes list", "diverge_sdk.civilization.endpoints.volumes.list"),
-    _Row(68, "volumes_delete", "volumes/delete", "volumes delete", "diverge_sdk.civilization.endpoints.volumes.delete"),
-    _Row(69, "volumes_edit", "volumes/edit", "volumes edit", "diverge_sdk.civilization.endpoints.volumes.edit"),
-    _Row(70, "volumes_tag", "volumes/tag", "volumes tag", "diverge_sdk.civilization.endpoints.volumes.tag"),
-    _Row(71, "volumes_untag", "volumes/untag", "volumes untag", "diverge_sdk.civilization.endpoints.volumes.untag"),
-    _Row(72, "volumes_stat", "volumes/stat", "volumes stat", "diverge_sdk.civilization.endpoints.volumes.stat"),
-    _Row(73, "volumes_download", "volumes/download", "volumes download", "diverge_sdk.civilization.endpoints.volumes.download"),
-    _Row(74, "volumes_upload", "volumes/upload", "volumes upload", "diverge_sdk.civilization.endpoints.volumes.upload"),
-    _Row(75, "volumes_transfer", "volumes/transfer", "volumes transfer", "diverge_sdk.civilization.endpoints.volumes.transfer"),
     _Row(76, "agents_filetree", "agents/filetree", "agents filetree", "diverge_sdk.civilization.endpoints.agents.filetree"),
-    _Row(78, "volumes_filetree", "volumes/filetree", "volumes filetree", "diverge_sdk.civilization.endpoints.volumes.filetree"),
     _Row(79, "postgres_get", "postgres/get", "postgres get", "diverge_sdk.civilization.endpoints.postgres.get"),
     _Row(80, "postgres_list", "postgres/list", "postgres list", "diverge_sdk.civilization.endpoints.postgres.list"),
     _Row(83, "civilizations_get", "civilizations/get", "civilizations get", "diverge_sdk.civilization.endpoints.civilizations.get"),
@@ -361,8 +327,6 @@ _TABLE: tuple[_Row, ...] = (
     _Row(141, "providers_tag", "providers/tag", "providers tag", "diverge_sdk.civilization.endpoints.providers.tag"),
     _Row(142, "providers_untag", "providers/untag", "providers untag", "diverge_sdk.civilization.endpoints.providers.untag"),
     _Row(145, "images_read", "images/read", "images read", "diverge_sdk.civilization.endpoints.images.read"),
-    _Row(157, "images_build", "images/build", "images build", "diverge_sdk.civilization.endpoints.images.build"),
-    _Row(158, "volumes_fuse_serve", "volumes/fuse_serve", "volumes fuse serve", "diverge_sdk.civilization.endpoints.volumes.fuse_serve"),
     _Row(159, "images_list", "images/list", "images list", "diverge_sdk.civilization.endpoints.images.list"),
     _Row(160, "images_push", "images/push", "images push", "diverge_sdk.civilization.endpoints.images.push"),
     _Row(161, "identities_get", "identities/get", "identities get", "diverge_sdk.civilization.endpoints.identities.get"),

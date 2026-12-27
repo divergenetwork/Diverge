@@ -12,10 +12,8 @@ container proxy for this channel, and asks nothing of the program.
   [Response](02_Response/) states, and measures nothing.
 - **What is counted.** The count is the size of what the container
   has written to its own writable layer at the instant the server
-  measures it. The count includes no byte of the container's image.
-  The count includes no byte of a volume mounted into the container,
-  and none of the layer of an ephemeral mount. This revision does not
-  prescribe how the server measures.
+  measures it. The count includes no byte of the container's image. This
+  revision does not prescribe how the server measures.
 - **One count for each channel.** The server answers once and
   finishes the channel. A client that wants a later count opens the
   channel again. The channel has no cancel.

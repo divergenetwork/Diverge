@@ -14,7 +14,7 @@ use crate::store::identities::Kept;
 use crate::store::{self, Store, accounts};
 
 /// What a verified identity is to this civilization on a socket it accepted.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub enum Admitted {
     /// A client: the account the identity is.
     Client(Who),

@@ -10,7 +10,7 @@
 //!   extension is looked for — see [`load`].
 //! - [`Config`] is the document: its own `identity`, the `incoming`
 //!   identities, and its sections [`outgoing`], [`podman`],
-//!   [`containers`], [`volumes`], [`images`] and
+//!   [`containers`], [`images`] and
 //!   [`expose`]. A
 //!   section that is absent is its defaults; a key the document does
 //!   not have is refused, so a misspelled setting is refused rather
@@ -18,8 +18,7 @@
 //! - Every path inside the file resolves relative to the root, the
 //!   directory that holds the file, never to the working directory.
 //!   [`load`] resolves them as it reads, so the provider holds every
-//!   path absolute. What the file names on disk — a store to make, a
-//!   fixed volume that must exist — the provider checks at its start:
+//!   path absolute. What the file names on disk — a Store to make — the provider checks at its start:
 //!   this module reads the document, and nothing else.
 //!
 //! The provider keeps its state under `<root>/provider/`: `run/`, its
@@ -49,18 +48,6 @@
 //! containers:
 //!   container_overlay_disk: 214748364800
 //!   memory: 34359738368
-//! volumes:
-//!   stores:
-//!     - path: /mnt/volumes-a
-//!       capacity: 1099511627776
-//!   fixed:
-//!     - name: datasets
-//!       path: /srv/datasets
-//!       bytes: 536870912000
-//!       mode: ephemeral
-//!       authorized:
-//!         - issuer: https://auth.example.com
-//!           subject: acme
 //! images:
 //!   path: /mnt/images
 //!   capacity: 274877906944
@@ -91,7 +78,6 @@ pub mod containers;
 pub mod expose;
 pub mod images;
 pub mod podman;
-pub mod volumes;
 
 pub use config::*;
 pub use error::*;

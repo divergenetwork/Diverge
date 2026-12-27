@@ -11,11 +11,10 @@ on the scope.
 
 The rules:
 
-1. **The civilization's Stores.** An image listed is one the CIVILIZATION owns on
-   a provider: built there by an `images.build`, or pushed there by an
-   `images.push`. The Store is the civilization's, not an account's: every
-   account whose grant reaches the provider is listed the same images
-   there.
+1. **The civilization's Stores.** An image listed is one the CIVILIZATION owns
+   on a provider: pushed there by an `images.push`, or merged there by an
+   `images.merge`. The Store is the civilization's, not an account's: every
+   account whose grant reaches the provider is listed the same images there.
 2. **Each as the provider lists it**, with the provider it is on: its
    digest, its size, when the civilization came to own it, the platforms it
    names and the ones held, and its references. Of these, the

@@ -26,4 +26,5 @@ class Expose(Strict):
     knows it. Absent, the civilization chooses, by rule 2 of `expose`."""
     path: str | None = Field(default=None, exclude_if=is_none)
     """The last part of the URL, one the provider's expose path rule
-    allows. Absent, the civilization derives it, by rule 3 of `expose`."""
+    allows. Named only where the image's scope is `template`. Absent, the
+    civilization derives it. Both are rule 3 of `expose`."""

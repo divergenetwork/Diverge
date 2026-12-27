@@ -7,16 +7,13 @@ import { Tool } from "../../../../../../civilization/reference/tool.js";
 import { Destination } from "../../../../../../civilization/transfer/destination.js";
 
 /**
- * Ask the civilization to copy a file or a directory out of a
- * tool's container to a destination: see
- * `civilization.transfer.Destination` for what lands where. The bytes
- * never reach the client: the civilization copies on its own connections.
- * A source whose container is not running is deployed for the
- * operation, and held up while it is read; a tool that mounts its
- * agent's files brings its agent's container up with it, and such a tool its
- * agent then has no longer is `not_found`. An agent or a
- * tool the destination names that is not running is
- * started for the operation and held up until it finishes, when its idle time begins.
+ * Ask the civilization to copy a file or a directory out of a tool's container
+ * to a destination: see `civilization.transfer.Destination` for what lands
+ * where. The bytes never reach the client: the civilization copies on its own
+ * connections. A source whose container is not running is deployed for the
+ * operation, and held up while it is read. An agent or a tool the destination
+ * names that is not running is started for the operation and held up until it
+ * finishes, when its idle time begins.
  */
 export const Frame = z.object({
   /** The tool: its template by id, and whose it is. */

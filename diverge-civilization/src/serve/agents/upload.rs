@@ -10,7 +10,7 @@ use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 use super::state;
 use crate::civilization::Civilization;
 use crate::judge::{self, Standing, Who};
-use crate::serve::files::{Into, What};
+use crate::serve::files::What;
 use crate::serve::{files, reply};
 use crate::store::{self, agents};
 
@@ -29,8 +29,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 /// for an agent the grants do not reach; the container started if it
 /// was not up, which failing is the `Error`; else every file asked
 /// for on its own channel and landed at the path, every parent made,
-/// the civilization's mounts written through their sources, and
-/// `Uploaded`; a file whose content ends in an error is the `Error`,
+/// and `Uploaded`; a file whose content ends in an error is the `Error`,
 /// files landed before it staying.
 async fn serve(scope: Arc<ScopeHandle>, frame: request::Frame, who: Who, civilization: &Arc<Civilization>) -> Result<Frame, store::Error> {
     let (reference, path, what) = match &frame {
@@ -56,7 +55,7 @@ async fn serve(scope: Arc<ScopeHandle>, frame: request::Frame, who: Who, civiliz
         Ok(opened) => opened,
         Err(error) => return Ok(Frame::Error(reply::failure(&error))),
     };
-    let outcome = files::upload(scope, civilization, Into::Opened(&opened), path, what).await;
+    let outcome = files::upload(scope, &opened, path, what).await;
     Ok(match outcome {
         Ok(()) => Frame::Uploaded,
         Err(error) => Frame::Error(reply::failure(&error)),

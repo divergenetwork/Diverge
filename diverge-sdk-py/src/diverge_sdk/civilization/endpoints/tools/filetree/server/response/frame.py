@@ -45,12 +45,8 @@ variant's own bytes: a `shared.filetree` frame in postcard for the
 first, as the provider protocol carries one, nothing for the next two,
 the error's JSON for the last.
 
-The tree is the container's root with every mount in it: the provider's
-own tree of the container, which leaves the FUSE mounts out, with each
-FUSE mount's subtree spliced in at its mount point by the civilization. A
-change under a FUSE mount is reported as any other change is, and every
-directory under one has `changes` `True`. Every path is from the
-container's root.
+The tree is the provider's own tree of the container. Every path is from
+the container's root.
 
 `not_found` is an ANSWER: no tool is the one named, and nothing was sent. An
 `error` is a failure: the civilization could not watch the container, or could

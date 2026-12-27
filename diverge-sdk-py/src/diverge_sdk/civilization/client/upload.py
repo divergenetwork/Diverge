@@ -8,7 +8,7 @@ from collections.abc import AsyncIterable, Callable
 from typing import TypeAlias, TypeVar
 
 from diverge_sdk import CHUNK_SIZE
-from diverge_sdk.provider.endpoints.volumes.write.client import channel_response
+from diverge_sdk.shared.containers import upload as channel_response
 from diverge_sdk.wire.client.handle import Handle
 from diverge_sdk.wire.client.scope import Scope
 from diverge_sdk.wire.decode import Decode
@@ -85,16 +85,15 @@ async def execute(
 
     The content travels on channels the CIVILIZATION opens (only a responder
     can finish a channel), one per file. Each ask names the file, as the
-    request named it, or nothing for a file upload; `source` is asked for
-    that file's content, which goes out as the channel's responses in
-    pieces of at most `CHUNK_SIZE`, and the channel finishes. A file
-    `source` has no content for, or content that raises partway, sends
-    the channel's own error and finishes it; the civilization gives up that
-    file and answers the scope with its error. The first frame on the
-    scope's response receiver is the answer, whichever the civilization chose,
-    and this returns it; a civilization that answers before asking for
-    anything (a volume it cannot find, forbidden) is read the same way,
-    and no content is sent.
+    request named it, or nothing for a file upload; `source` is asked for that
+    file's content, which goes out as the channel's responses in pieces of at
+    most `CHUNK_SIZE`, and the channel finishes. A file `source` has no
+    content for, or content that raises partway, sends the channel's own error
+    and finishes it; the civilization gives up that file and answers the scope
+    with its error. The first frame on the scope's response receiver is the
+    answer, whichever the civilization chose, and this returns it; a
+    civilization that answers before asking for anything (an agent it cannot
+    find, forbidden) is read the same way, and no content is sent.
 
     Content channels are answered in tasks of their own, so files stream
     at once; one still streaming when the answer arrives ends with the
@@ -224,7 +223,7 @@ async def _pieces(handle: Handle, scope: int, channel: int, piece: bytes) -> boo
 
 
 async def _refuse(handle: Handle, scope: int, channel: int, message: str) -> bool:
-    """The channel's own error (the provider's `volumes.write` channel
+    """The channel's own error (the `shared.containers.upload`
     response, which the civilization's uploads carry): the civilization gives up the
     file. Whether it was taken."""
     return await _deliver(handle, scope, channel, channel_response.encode(channel_response.ErrorVariant(error=message)))

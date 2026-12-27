@@ -28,7 +28,7 @@ scope follows the finish.
   finish of the scope. Bytes after it are not read.
 - **The error.** A payload whose first byte is `1` carries, after
   that byte, exactly one JSON value in the form defined on the
-  [volumes.list response](../../04_volumes.list/02_Response/) page.
+  [images.list response](../../15_images.list/02_Response/) page.
   The value is `{"kind":"invalid"}` for a `path` that does not
   satisfy the path rule. This revision states no other value.
 - **Unsupported.** A payload that is the byte `2` and nothing else

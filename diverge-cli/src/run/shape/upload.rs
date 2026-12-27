@@ -1,4 +1,4 @@
-//! One question, the files into a container or a volume, read from a
+//! One question, the files into a container, read from a
 //! local path.
 
 use std::path::{Path, PathBuf};

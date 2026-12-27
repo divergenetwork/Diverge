@@ -92,7 +92,7 @@ files:
   names a parent that is absent from the tree, or that is not a
   directory, has no effect on the tree; the next `Snapshot` corrects
   it.
-- **The error.** After the byte `1`, exactly one JSON value in the form defined on the [volumes.list response](../../../../04_volumes.list/02_Response/) page. The server
+- **The error.** After the byte `1`, exactly one JSON value in the form defined on the [images.list response](../../../../15_images.list/02_Response/) page. The server
   sends it when the proxy sent its error, or when the server could
   not carry the watch.
 

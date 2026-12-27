@@ -19,7 +19,7 @@ use diverge_sdk::shared::error::Error;
 /// started it before the deploy returned — and every exchange with the
 /// container is an exchange with the proxy over the one WebSocket
 /// dialled to it: the begin scope the proxy's asks and the agent's
-/// conversation ride, a scope per FUSE mount, the tree, a read, a
+/// conversation ride, the tree, a read, a
 /// write. All of that is spoken by the executors under
 /// [`container_proxy_endpoints`](diverge_sdk::container_proxy::outside), on
 /// the [`Handle`](diverge_sdk::wire::client::handle::Handle) that
@@ -98,8 +98,7 @@ pub trait Container: Send + Sync {
     fn memory_usage(&self) -> impl Future<Output = Result<u64, Error>> + Send;
 
     /// How much of its own disk it is using now, in BYTES: what it
-    /// has written to its own writable layer, without its image and
-    /// without any volume mounted into it.
+    /// has written to its own writable layer, without its image.
     ///
     /// Asked only where the provider holds `disk_usage` out. A
     /// failure is as [`memory_usage`](Self::memory_usage)'s.

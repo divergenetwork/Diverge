@@ -5,7 +5,7 @@
 //! it when it is first used and ended when it has gone unused for
 //! `idle_seconds`, or stopped with the civilization. [`agent`] and
 //! [`deploy::tool`] make the run — the providers it may run on, [`candidates`], tried
-//! in order; the mounts served; the [`answerers`] that take the
+//! in order; the [`answerers`] that take the
 //! provider's asks on the run scope; the `run` opened — and
 //! [`stop_agent`], [`ended_agent`], [`ended_tool`] and [`stop_all`]
 //! end it; [`pump`] reads the agent's conversation off the run into
@@ -22,7 +22,7 @@
 //! on every tool it is served, while it is in setup past its
 //! registration, has a message on its way or is active;
 //! [`hold`], [`listed`] and [`unlisted`] keep a running agent's served
-//! set in step with what an edit makes its record list; [`reap`] and
+//! set in step with what an attach and a detach make its record list; [`reap`] and
 //! [`gone`] remove a tool nothing has any more, and [`sweep`] does at
 //! the civilization's start;
 //! [`mcp`] is the one tool list an agent sees and the routing of its
@@ -33,18 +33,19 @@
 //! every tool an agent is served, whichever kind, at the agent's
 //! start and before a message is delivered to it, the first that
 //! cannot be deployed failing the start or the message;
-//! [`fuse`] serves the mounts — another provider's volume bridged, or
-//! an agent's path into a tool of its own; [`images`] answers a
+//! [`images`] answers a
 //! provider's image asks from the other providers connected. [`Key`]
 //! names a container by its row, [`ToolKey`] a tool; [`AgentRun`] and [`ToolRun`] are what is
 //! live for one; [`container`] and [`tool_container`] are the request
 //! an agent's run and a tool's run is, and
 //! [`pump_tool`] reads a tool container's activity to its end;
+//! [`Stamp`] is what a run is attested and recorded as, its agent's
+//! name read as it is now;
 //! [`events`] writes the graph of who sent what to whom, at the
 //! seams the exchanges pass through;
 //! [`Opened`] is a run as a file operation works on it, and
-//! [`files`] the operations — the container's tree whole, a file
-//! read, a file written — with the civilization's mounts included.
+//! [`files`] what is in it: the container's tree whole, and what is
+//! at one path of it.
 //!
 //! Its own files are flattened into it, so everything is named
 //! through this module and not through the file it lives in.
@@ -60,7 +61,6 @@ mod holds;
 mod idle;
 mod inflight;
 mod key;
-mod lost;
 mod opened;
 mod provider;
 mod pump;
@@ -68,6 +68,7 @@ mod pump_tool;
 mod reap;
 mod revive;
 mod run;
+mod stamp;
 mod start;
 mod stop;
 mod tools;
@@ -76,9 +77,7 @@ pub mod files;
 
 pub mod answerers;
 pub mod deploy;
-pub mod effective;
 pub mod events;
-pub mod fuse;
 pub mod images;
 pub mod lifecycle;
 pub mod mcp;
@@ -97,13 +96,13 @@ pub use holds::*;
 pub use idle::*;
 pub use inflight::*;
 pub use key::*;
-pub use lost::*;
 pub use opened::*;
 pub use provider::*;
 pub use pump::*;
 pub use pump_tool::*;
 pub use reap::*;
 pub use run::*;
+pub use stamp::*;
 pub use start::*;
 pub use stop::*;
 pub use tools::*;

@@ -10,7 +10,7 @@ use futures_util::{Stream, StreamExt as _};
 
 use super::one_shot;
 use crate::CHUNK_SIZE;
-use crate::provider::endpoints::volumes::write::client::channel_response;
+use crate::shared::containers::upload as channel_response;
 use crate::wire::client::handle::{Handle, SendError};
 use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};

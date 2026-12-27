@@ -25,7 +25,7 @@ files:
   with which the shell exited. After the byte `2`, exactly one JSON
   integer: the number of the signal that ended the shell.
 - **The error.** After the byte `3`, exactly one JSON value in the form
-  defined on the [volumes.list response](../../../../04_volumes.list/02_Response/) page. It states that no shell
+  defined on the [images.list response](../../../../15_images.list/02_Response/) page. It states that no shell
   started: the image holds neither `/bin/bash` nor `/bin/sh`, or no
   pseudo-terminal could be made.
 - **The pace.** The server sends each channel response only while it holds room on

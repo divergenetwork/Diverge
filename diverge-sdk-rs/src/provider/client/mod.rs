@@ -5,8 +5,8 @@
 //! `client::execute` performs one exchange rather than describing it
 //! — and a provider opens channels back into it for the things it
 //! cannot reach itself, which the caller answers through the traits
-//! here. Every endpoint has its executor: eleven of the `volumes`
-//! and `info` collapse into a call; the two
+//! here. Every endpoint has its executor:
+//! `info` and `capacity` collapse into a call; the two
 //! `containers` runs hand back a handle that holds the container's
 //! life.
 //!
@@ -23,7 +23,6 @@
 //! | [`PostgresDialer`] | the container's database connections |
 //! | [`Civilization`] | the frames of the container's civilization connection, answered by the civilization's session for it |
 //! | [`McpServer`] | the container's tool calls outward |
-//! | [`FuseServer`] | the files and directories mounted live |
 //!
 //! Each answers in the wire's own vocabulary — an absence is the
 //! empty finish, a refusal the frame that says so — so none carries
@@ -34,7 +33,6 @@
 
 mod answerers;
 mod civilization;
-mod fuse_server;
 mod mcp_server;
 mod oci_store;
 mod postgres_dialer;
@@ -42,7 +40,6 @@ mod registrar;
 
 pub use answerers::*;
 pub use civilization::*;
-pub use fuse_server::*;
 pub use mcp_server::*;
 pub use oci_store::*;
 pub use postgres_dialer::*;

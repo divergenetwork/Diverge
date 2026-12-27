@@ -12,7 +12,7 @@ use crate::shared::containers::exec;
 use crate::shared::containers::api;
 use crate::shared::containers::frontend;
 use crate::shared::containers::terminal;
-use crate::shared::containers::{fuse_mount, postgres, read, transfer, write_path};
+use crate::shared::containers::{postgres, read, transfer, write_path};
 use crate::shared::containers::civilization;
 
 /// What a caller asks a provider for while a tool container runs.
@@ -35,7 +35,7 @@ use crate::shared::containers::civilization;
 /// | `10` | [`McpCallTool`](Self::McpCallTool) |
 /// | `11` | [`McpReadResource`](Self::McpReadResource) |
 /// | `12` | [`McpNotifications`](Self::McpNotifications) |
-/// | `13` | [`FuseMount`](Self::FuseMount) |
+/// | `13` | unused |
 /// | `14` | unused |
 /// | `15` | [`Exec`](Self::Exec) |
 /// | `16` | [`TerminalOpen`](Self::TerminalOpen) |
@@ -62,8 +62,9 @@ use crate::shared::containers::civilization;
 /// seventh unused in each, where an image's document was once asked
 /// for and is now read on the image's own scope — in the same
 /// order, so a reader of one is a reader of all; what follows is this
-/// family's own exchange, and then the mount, which every
-/// scope has again, under a tag of its own. Tag `14` is unused: it
+/// family's own exchange. Tag `13` is unused: it once carried a mount
+/// made while the container ran, and it is never given to another
+/// request. Tag `14` is unused: it
 /// once carried a feed of values to the program, and it is never
 /// given to another request. All of them but the
 /// first reach INTO the container, which is the thing a caller cannot
@@ -171,16 +172,6 @@ pub enum Frame {
     /// [`mcp::notifications`](crate::shared::mcp::notifications) for
     /// what it asks and what answers it.
     McpNotifications(Sessioned<mcp::notifications::request::Request>),
-    /// A FUSE mount made while the container runs. Tag `13`.
-    ///
-    /// The caller serves one more file or directory into the
-    /// container at a path, under an id of its own, as the mounts of
-    /// the run's request are served. Answered once — by a
-    /// [`fuse_mount::response::Frame`](crate::shared::containers::fuse_mount::response::Frame)
-    /// saying the mount is made, or why not — and then the finish;
-    /// the answer precedes every ask of the id. See
-    /// [`fuse_mount`](crate::shared::containers::fuse_mount).
-    FuseMount(fuse_mount::request::Request),
     /// Run one command in the container, its output streamed: the
     /// provider opens an exec scope on the proxy and relays the stream,
     /// as [`exec`](crate::shared::containers::exec) states it. The
@@ -431,9 +422,6 @@ const MCP_READ_RESOURCE: u8 = 11;
 /// Tag for [`Frame::McpNotifications`].
 const MCP_NOTIFICATIONS: u8 = 12;
 
-/// Tag for [`Frame::FuseMount`].
-const FUSE_MOUNT: u8 = 13;
-
 /// Tag for [`Frame::Exec`].
 const EXEC: u8 = 15;
 
@@ -551,10 +539,6 @@ impl Encode for Frame {
             }
             Frame::McpNotifications(request) => {
                 out.extend_from_slice(&[MCP_NOTIFICATIONS]);
-                request.encode(out)
-            }
-            Frame::FuseMount(request) => {
-                out.extend_from_slice(&[FUSE_MOUNT]);
                 request.encode(out)
             }
             Frame::Exec(request) => {
@@ -685,9 +669,6 @@ impl Decode<'_> for Frame {
             MCP_NOTIFICATIONS => Sessioned::<mcp::notifications::request::Request>::decode(rest)
                 .map(Frame::McpNotifications)
                 .map_err(FrameError::McpParams),
-            FUSE_MOUNT => fuse_mount::request::Request::decode(rest)
-                .map(Frame::FuseMount)
-                .map_err(FrameError::FuseMount),
             EXEC => exec::request::Request::decode(rest)
                 .map(Frame::Exec)
                 .map_err(FrameError::Exec),
@@ -756,8 +737,6 @@ pub enum FrameError {
     /// cases every reader matches and none of them distinguishes
     /// anything a caller could act on.
     McpParams(serde_json::Error),
-    /// The mount request did not parse.
-    FuseMount(serde_json::Error),
     /// The exec request did not parse.
     Exec(serde_json::Error),
     /// A terminal request did not parse.
@@ -796,9 +775,6 @@ impl fmt::Display for FrameError {
             FrameError::McpParams(error) => {
                 write!(f, "mcp request params did not parse: {error}")
             }
-            FrameError::FuseMount(error) => {
-                write!(f, "fuse mount request did not parse: {error}")
-            }
             FrameError::Exec(error) => {
                 write!(f, "exec request did not parse: {error}")
             }
@@ -824,7 +800,6 @@ impl Error for FrameError {
             | FrameError::Write(error)
             | FrameError::Transfer(error)
             | FrameError::McpParams(error)
-            | FrameError::FuseMount(error)
             | FrameError::Exec(error)
             | FrameError::Terminal(error)
             | FrameError::Frontend(error)

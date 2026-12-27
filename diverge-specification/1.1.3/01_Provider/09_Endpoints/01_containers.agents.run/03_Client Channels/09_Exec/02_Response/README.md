@@ -32,7 +32,7 @@ is, or an error of the server's own.
   server sends the one or the other after both streams of the command
   have reached their end.
 - **The error.** After the byte `4`, exactly one JSON value in the form
-  defined on the [volumes.list response](../../../../04_volumes.list/02_Response/) page. It states that the
+  defined on the [images.list response](../../../../15_images.list/02_Response/) page. It states that the
   command did not run: no `argv`, a `cwd` that names no directory, or
   a program that does not exist or cannot be executed.
 - **The pace.** The server sends each response only while it holds

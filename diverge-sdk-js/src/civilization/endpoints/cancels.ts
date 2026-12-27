@@ -11,12 +11,7 @@ import { CANCELS as roles_list } from "./roles/list/client/channel_request/frame
 import { CANCELS as agents_download } from "./agents/download/client/channel_request/frame.js";
 import { CANCELS as agents_upload } from "./agents/upload/client/channel_request/frame.js";
 import { CANCELS as agents_transfer } from "./agents/transfer/client/channel_request/frame.js";
-import { CANCELS as volumes_list } from "./volumes/list/client/channel_request/frame.js";
-import { CANCELS as volumes_download } from "./volumes/download/client/channel_request/frame.js";
-import { CANCELS as volumes_upload } from "./volumes/upload/client/channel_request/frame.js";
-import { CANCELS as volumes_transfer } from "./volumes/transfer/client/channel_request/frame.js";
 import { CANCELS as agents_filetree } from "./agents/filetree/client/channel_request/frame.js";
-import { CANCELS as volumes_filetree } from "./volumes/filetree/client/channel_request/frame.js";
 import { CANCELS as postgres_list } from "./postgres/list/client/channel_request/frame.js";
 import { CANCELS as civilizations_list } from "./civilizations/list/client/channel_request/frame.js";
 import { CANCELS as tools_list } from "./tools/list/client/channel_request/frame.js";
@@ -34,8 +29,6 @@ import { CANCELS as tools_frontend } from "./tools/frontend/client/channel_reque
 import { CANCELS as agents_connect } from "./agents/connect/client/channel_request/frame.js";
 import { CANCELS as identities_login } from "./identities/login/client/channel_request/frame.js";
 import { CANCELS as images_read } from "./images/read/client/channel_request/frame.js";
-import { CANCELS as images_build } from "./images/build/client/channel_request/frame.js";
-import { CANCELS as volumes_fuse_serve } from "./volumes/fuse_serve/client/channel_request/index.js";
 import { CANCELS as images_list } from "./images/list/client/channel_request/frame.js";
 import { CANCELS as images_push } from "./images/push/client/channel_request/frame.js";
 import { CANCELS as images_publish } from "./images/publish/client/channel_request/frame.js";
@@ -77,18 +70,8 @@ export function cancels(payload: Uint8Array): Cancels {
       return agents_upload;
     case 61:
       return agents_transfer;
-    case 67:
-      return volumes_list;
-    case 73:
-      return volumes_download;
-    case 74:
-      return volumes_upload;
-    case 75:
-      return volumes_transfer;
     case 76:
       return agents_filetree;
-    case 78:
-      return volumes_filetree;
     case 80:
       return postgres_list;
     case 84:
@@ -123,10 +106,6 @@ export function cancels(payload: Uint8Array): Cancels {
       return identities_login;
     case 145:
       return images_read;
-    case 157:
-      return images_build;
-    case 158:
-      return volumes_fuse_serve;
     case 159:
       return images_list;
     case 160:

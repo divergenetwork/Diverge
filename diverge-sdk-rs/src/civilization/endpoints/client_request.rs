@@ -6,7 +6,7 @@ use std::fmt;
 use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 
-use super::{accounts, agents, civilizations, events, identities, images, info, logs, postgres, providers, requests, roles, tools, volumes};
+use super::{accounts, agents, civilizations, events, identities, images, info, logs, postgres, providers, requests, roles, tools};
 
 /// The payload of a
 /// [`Request`](crate::wire::frame::client::ClientFrame::Request).
@@ -41,8 +41,12 @@ pub enum ClientRequest<'a> {
     RequestsList(requests::list::client::request::Frame),
     /// Tag `5`. List the caller's agents, narrowed, and keep the list.
     AgentsList(agents::list::client::request::Frame),
-    /// Tag `6`. Change an agent.
-    AgentsEdit(agents::edit::client::request::Frame),
+    /// Tag `6`. Name an agent, or leave it with no name.
+    AgentsRename(agents::rename::client::request::Frame),
+    /// Tag `17`. Give an agent a tool.
+    AgentsAttach(agents::attach::client::request::Frame),
+    /// Tag `18`. Take tools from an agent.
+    AgentsDetach(agents::detach::client::request::Frame),
     /// Tag `7`. Put tags on an agent.
     AgentsTag(agents::tag::client::request::Frame),
     /// Tag `8`. Take tags off an agent.
@@ -113,32 +117,8 @@ pub enum ClientRequest<'a> {
     AgentsUpload(agents::upload::client::request::Frame),
     /// Tag `61`. Copy files out of an agent's container elsewhere.
     AgentsTransfer(agents::transfer::client::request::Frame),
-    /// Tag `65`. Create a volume on a provider.
-    VolumesCreate(volumes::create::client::request::Frame),
-    /// Tag `66`. Get one volume.
-    VolumesGet(volumes::get::client::request::Frame),
-    /// Tag `67`. List the volumes, narrowed.
-    VolumesList(volumes::list::client::request::Frame),
-    /// Tag `68`. Delete a volume.
-    VolumesDelete(volumes::delete::client::request::Frame),
-    /// Tag `69`. Change a volume's size or mode.
-    VolumesEdit(volumes::edit::client::request::Frame),
-    /// Tag `70`. Put tags on a volume.
-    VolumesTag(volumes::tag::client::request::Frame),
-    /// Tag `71`. Take tags off a volume.
-    VolumesUntag(volumes::untag::client::request::Frame),
-    /// Tag `72`. Walk a volume for its use and its hash.
-    VolumesStat(volumes::stat::client::request::Frame),
-    /// Tag `73`. Send the client files out of a volume.
-    VolumesDownload(volumes::download::client::request::Frame),
-    /// Tag `74`. Put files into a volume.
-    VolumesUpload(volumes::upload::client::request::Frame),
-    /// Tag `75`. Copy files out of a volume elsewhere.
-    VolumesTransfer(volumes::transfer::client::request::Frame),
     /// Tag `76`. Watch an agent's container whole.
     AgentsFiletree(agents::filetree::client::request::Frame),
-    /// Tag `78`. See a volume's tree, once.
-    VolumesFiletree(volumes::filetree::client::request::Frame),
     /// Tag `79`. Read which database the civilization serves.
     PostgresGet(postgres::get::client::request::Frame),
     /// Tag `80`. List the container connections open through the database.
@@ -219,10 +199,6 @@ pub enum ClientRequest<'a> {
     ProvidersUntag(providers::untag::client::request::Frame),
     /// Tag `145`. Whether the civilization can supply an image, and its parts.
     ImagesRead(images::read::client::request::Frame),
-    /// Tag `157`. Build an image on a provider, from a Containerfile.
-    ImagesBuild(images::build::client::request::Frame),
-    /// Tag `158`. Serve a volume over FUSE, through the civilization.
-    VolumesFuseServe(volumes::fuse_serve::client::request::Frame),
     /// Tag `159`. List the images in the civilization's Stores.
     ImagesList(images::list::client::request::Frame),
     /// Tag `160`. Push an image into the civilization's Store on a provider.
@@ -290,7 +266,9 @@ impl Encode for ClientRequest<'_> {
             ClientRequest::AgentsMessage(frame) => frame.encode(out),
             ClientRequest::RequestsList(frame) => frame.encode(out),
             ClientRequest::AgentsList(frame) => frame.encode(out),
-            ClientRequest::AgentsEdit(frame) => frame.encode(out),
+            ClientRequest::AgentsRename(frame) => frame.encode(out),
+            ClientRequest::AgentsAttach(frame) => frame.encode(out),
+            ClientRequest::AgentsDetach(frame) => frame.encode(out),
             ClientRequest::AgentsTag(frame) => frame.encode(out),
             ClientRequest::AgentsUntag(frame) => frame.encode(out),
             ClientRequest::AgentsTemplatesCreate(frame) => frame.encode(out),
@@ -325,19 +303,7 @@ impl Encode for ClientRequest<'_> {
             ClientRequest::AgentsDownload(frame) => frame.encode(out),
             ClientRequest::AgentsUpload(frame) => frame.encode(out),
             ClientRequest::AgentsTransfer(frame) => frame.encode(out),
-            ClientRequest::VolumesCreate(frame) => frame.encode(out),
-            ClientRequest::VolumesGet(frame) => frame.encode(out),
-            ClientRequest::VolumesList(frame) => frame.encode(out),
-            ClientRequest::VolumesDelete(frame) => frame.encode(out),
-            ClientRequest::VolumesEdit(frame) => frame.encode(out),
-            ClientRequest::VolumesTag(frame) => frame.encode(out),
-            ClientRequest::VolumesUntag(frame) => frame.encode(out),
-            ClientRequest::VolumesStat(frame) => frame.encode(out),
-            ClientRequest::VolumesDownload(frame) => frame.encode(out),
-            ClientRequest::VolumesUpload(frame) => frame.encode(out),
-            ClientRequest::VolumesTransfer(frame) => frame.encode(out),
             ClientRequest::AgentsFiletree(frame) => frame.encode(out),
-            ClientRequest::VolumesFiletree(frame) => frame.encode(out),
             ClientRequest::PostgresGet(frame) => frame.encode(out),
             ClientRequest::PostgresList(frame) => frame.encode(out),
             ClientRequest::CivilizationsGet(frame) => frame.encode(out),
@@ -376,8 +342,6 @@ impl Encode for ClientRequest<'_> {
             ClientRequest::ProvidersTag(frame) => frame.encode(out),
             ClientRequest::ProvidersUntag(frame) => frame.encode(out),
             ClientRequest::ImagesRead(frame) => frame.encode(out),
-            ClientRequest::ImagesBuild(frame) => frame.encode(out),
-            ClientRequest::VolumesFuseServe(frame) => frame.encode(out),
             ClientRequest::ImagesList(frame) => frame.encode(out),
             ClientRequest::ImagesPush(frame) => frame.encode(out),
             ClientRequest::IdentitiesGet(frame) => frame.encode(out),
@@ -442,8 +406,14 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
             5 => agents::list::client::request::Frame::decode(bytes)
                 .map(ClientRequest::AgentsList)
                 .ok(),
-            6 => agents::edit::client::request::Frame::decode(bytes)
-                .map(ClientRequest::AgentsEdit)
+            6 => agents::rename::client::request::Frame::decode(bytes)
+                .map(ClientRequest::AgentsRename)
+                .ok(),
+            17 => agents::attach::client::request::Frame::decode(bytes)
+                .map(ClientRequest::AgentsAttach)
+                .ok(),
+            18 => agents::detach::client::request::Frame::decode(bytes)
+                .map(ClientRequest::AgentsDetach)
                 .ok(),
             7 => agents::tag::client::request::Frame::decode(bytes)
                 .map(ClientRequest::AgentsTag)
@@ -550,44 +520,8 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
             61 => agents::transfer::client::request::Frame::decode(bytes)
                 .map(ClientRequest::AgentsTransfer)
                 .ok(),
-            65 => volumes::create::client::request::Frame::decode(bytes)
-                .map(ClientRequest::VolumesCreate)
-                .ok(),
-            66 => volumes::get::client::request::Frame::decode(bytes)
-                .map(ClientRequest::VolumesGet)
-                .ok(),
-            67 => volumes::list::client::request::Frame::decode(bytes)
-                .map(ClientRequest::VolumesList)
-                .ok(),
-            68 => volumes::delete::client::request::Frame::decode(bytes)
-                .map(ClientRequest::VolumesDelete)
-                .ok(),
-            69 => volumes::edit::client::request::Frame::decode(bytes)
-                .map(ClientRequest::VolumesEdit)
-                .ok(),
-            70 => volumes::tag::client::request::Frame::decode(bytes)
-                .map(ClientRequest::VolumesTag)
-                .ok(),
-            71 => volumes::untag::client::request::Frame::decode(bytes)
-                .map(ClientRequest::VolumesUntag)
-                .ok(),
-            72 => volumes::stat::client::request::Frame::decode(bytes)
-                .map(ClientRequest::VolumesStat)
-                .ok(),
-            73 => volumes::download::client::request::Frame::decode(bytes)
-                .map(ClientRequest::VolumesDownload)
-                .ok(),
-            74 => volumes::upload::client::request::Frame::decode(bytes)
-                .map(ClientRequest::VolumesUpload)
-                .ok(),
-            75 => volumes::transfer::client::request::Frame::decode(bytes)
-                .map(ClientRequest::VolumesTransfer)
-                .ok(),
             76 => agents::filetree::client::request::Frame::decode(bytes)
                 .map(ClientRequest::AgentsFiletree)
-                .ok(),
-            78 => volumes::filetree::client::request::Frame::decode(bytes)
-                .map(ClientRequest::VolumesFiletree)
                 .ok(),
             79 => postgres::get::client::request::Frame::decode(bytes)
                 .map(ClientRequest::PostgresGet)
@@ -703,12 +637,6 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
             145 => images::read::client::request::Frame::decode(bytes)
                 .map(ClientRequest::ImagesRead)
                 .ok(),
-            157 => images::build::client::request::Frame::decode(bytes)
-                .map(ClientRequest::ImagesBuild)
-                .ok(),
-            158 => volumes::fuse_serve::client::request::Frame::decode(bytes)
-                .map(ClientRequest::VolumesFuseServe)
-                .ok(),
             159 => images::list::client::request::Frame::decode(bytes)
                 .map(ClientRequest::ImagesList)
                 .ok(),
@@ -787,7 +715,9 @@ impl fmt::Display for ClientRequest<'_> {
             ClientRequest::AgentsMessage(_) => f.write_str("agents message"),
             ClientRequest::RequestsList(_) => f.write_str("requests list"),
             ClientRequest::AgentsList(_) => f.write_str("agents list"),
-            ClientRequest::AgentsEdit(_) => f.write_str("agents edit"),
+            ClientRequest::AgentsRename(_) => f.write_str("agents rename"),
+            ClientRequest::AgentsAttach(_) => f.write_str("agents attach"),
+            ClientRequest::AgentsDetach(_) => f.write_str("agents detach"),
             ClientRequest::AgentsTag(_) => f.write_str("agents tag"),
             ClientRequest::AgentsUntag(_) => f.write_str("agents untag"),
             ClientRequest::AgentsTemplatesCreate(_) => f.write_str("agents templates create"),
@@ -822,19 +752,7 @@ impl fmt::Display for ClientRequest<'_> {
             ClientRequest::AgentsDownload(_) => f.write_str("agents download"),
             ClientRequest::AgentsUpload(_) => f.write_str("agents upload"),
             ClientRequest::AgentsTransfer(_) => f.write_str("agents transfer"),
-            ClientRequest::VolumesCreate(_) => f.write_str("volumes create"),
-            ClientRequest::VolumesGet(_) => f.write_str("volumes get"),
-            ClientRequest::VolumesList(_) => f.write_str("volumes list"),
-            ClientRequest::VolumesDelete(_) => f.write_str("volumes delete"),
-            ClientRequest::VolumesEdit(_) => f.write_str("volumes edit"),
-            ClientRequest::VolumesTag(_) => f.write_str("volumes tag"),
-            ClientRequest::VolumesUntag(_) => f.write_str("volumes untag"),
-            ClientRequest::VolumesStat(_) => f.write_str("volumes stat"),
-            ClientRequest::VolumesDownload(_) => f.write_str("volumes download"),
-            ClientRequest::VolumesUpload(_) => f.write_str("volumes upload"),
-            ClientRequest::VolumesTransfer(_) => f.write_str("volumes transfer"),
             ClientRequest::AgentsFiletree(_) => f.write_str("agents filetree"),
-            ClientRequest::VolumesFiletree(_) => f.write_str("volumes filetree"),
             ClientRequest::PostgresGet(_) => f.write_str("postgres get"),
             ClientRequest::PostgresList(_) => f.write_str("postgres list"),
             ClientRequest::CivilizationsGet(_) => f.write_str("civilizations get"),
@@ -873,8 +791,6 @@ impl fmt::Display for ClientRequest<'_> {
             ClientRequest::ProvidersTag(_) => f.write_str("providers tag"),
             ClientRequest::ProvidersUntag(_) => f.write_str("providers untag"),
             ClientRequest::ImagesRead(_) => f.write_str("images read"),
-            ClientRequest::ImagesBuild(_) => f.write_str("images build"),
-            ClientRequest::VolumesFuseServe(_) => f.write_str("volumes fuse serve"),
             ClientRequest::ImagesList(_) => f.write_str("images list"),
             ClientRequest::ImagesPush(_) => f.write_str("images push"),
             ClientRequest::IdentitiesGet(_) => f.write_str("identities get"),
@@ -915,7 +831,9 @@ pub fn tag(path: &str) -> Option<u8> {
         "agents/message" => Some(3),
         "requests/list" => Some(4),
         "agents/list" => Some(5),
-        "agents/edit" => Some(6),
+        "agents/rename" => Some(6),
+        "agents/attach" => Some(17),
+        "agents/detach" => Some(18),
         "agents/tag" => Some(7),
         "agents/untag" => Some(8),
         "agents/templates/create" => Some(9),
@@ -950,19 +868,7 @@ pub fn tag(path: &str) -> Option<u8> {
         "agents/download" => Some(59),
         "agents/upload" => Some(60),
         "agents/transfer" => Some(61),
-        "volumes/create" => Some(65),
-        "volumes/get" => Some(66),
-        "volumes/list" => Some(67),
-        "volumes/delete" => Some(68),
-        "volumes/edit" => Some(69),
-        "volumes/tag" => Some(70),
-        "volumes/untag" => Some(71),
-        "volumes/stat" => Some(72),
-        "volumes/download" => Some(73),
-        "volumes/upload" => Some(74),
-        "volumes/transfer" => Some(75),
         "agents/filetree" => Some(76),
-        "volumes/filetree" => Some(78),
         "postgres/get" => Some(79),
         "postgres/list" => Some(80),
         "civilizations/get" => Some(83),
@@ -1001,8 +907,6 @@ pub fn tag(path: &str) -> Option<u8> {
         "providers/tag" => Some(141),
         "providers/untag" => Some(142),
         "images/read" => Some(145),
-        "images/build" => Some(157),
-        "volumes/fuse_serve" => Some(158),
         "images/list" => Some(159),
         "images/push" => Some(160),
         "identities/get" => Some(161),
@@ -1040,7 +944,9 @@ impl ClientRequest<'_> {
             ClientRequest::AgentsMessage(_) => "agents/message",
             ClientRequest::RequestsList(_) => "requests/list",
             ClientRequest::AgentsList(_) => "agents/list",
-            ClientRequest::AgentsEdit(_) => "agents/edit",
+            ClientRequest::AgentsRename(_) => "agents/rename",
+            ClientRequest::AgentsAttach(_) => "agents/attach",
+            ClientRequest::AgentsDetach(_) => "agents/detach",
             ClientRequest::AgentsTag(_) => "agents/tag",
             ClientRequest::AgentsUntag(_) => "agents/untag",
             ClientRequest::AgentsTemplatesCreate(_) => "agents/templates/create",
@@ -1075,19 +981,7 @@ impl ClientRequest<'_> {
             ClientRequest::AgentsDownload(_) => "agents/download",
             ClientRequest::AgentsUpload(_) => "agents/upload",
             ClientRequest::AgentsTransfer(_) => "agents/transfer",
-            ClientRequest::VolumesCreate(_) => "volumes/create",
-            ClientRequest::VolumesGet(_) => "volumes/get",
-            ClientRequest::VolumesList(_) => "volumes/list",
-            ClientRequest::VolumesDelete(_) => "volumes/delete",
-            ClientRequest::VolumesEdit(_) => "volumes/edit",
-            ClientRequest::VolumesTag(_) => "volumes/tag",
-            ClientRequest::VolumesUntag(_) => "volumes/untag",
-            ClientRequest::VolumesStat(_) => "volumes/stat",
-            ClientRequest::VolumesDownload(_) => "volumes/download",
-            ClientRequest::VolumesUpload(_) => "volumes/upload",
-            ClientRequest::VolumesTransfer(_) => "volumes/transfer",
             ClientRequest::AgentsFiletree(_) => "agents/filetree",
-            ClientRequest::VolumesFiletree(_) => "volumes/filetree",
             ClientRequest::PostgresGet(_) => "postgres/get",
             ClientRequest::PostgresList(_) => "postgres/list",
             ClientRequest::CivilizationsGet(_) => "civilizations/get",
@@ -1126,8 +1020,6 @@ impl ClientRequest<'_> {
             ClientRequest::ProvidersTag(_) => "providers/tag",
             ClientRequest::ProvidersUntag(_) => "providers/untag",
             ClientRequest::ImagesRead(_) => "images/read",
-            ClientRequest::ImagesBuild(_) => "images/build",
-            ClientRequest::VolumesFuseServe(_) => "volumes/fuse_serve",
             ClientRequest::ImagesList(_) => "images/list",
             ClientRequest::ImagesPush(_) => "images/push",
             ClientRequest::IdentitiesGet(_) => "identities/get",
@@ -1184,9 +1076,6 @@ pub fn cancels(payload: &[u8]) -> crate::wire::cancel::Cancels {
         54 => roles::list::client::channel_request::CANCELS,
         59 => agents::download::client::channel_request::CANCELS,
         60 => agents::upload::client::channel_request::CANCELS,
-        67 => volumes::list::client::channel_request::CANCELS,
-        73 => volumes::download::client::channel_request::CANCELS,
-        74 => volumes::upload::client::channel_request::CANCELS,
         76 => agents::filetree::client::channel_request::CANCELS,
         80 => postgres::list::client::channel_request::CANCELS,
         84 => civilizations::list::client::channel_request::CANCELS,
@@ -1203,8 +1092,6 @@ pub fn cancels(payload: &[u8]) -> crate::wire::cancel::Cancels {
         122 => tools::frontend::client::channel_request::CANCELS,
         124 => agents::connect::client::channel_request::CANCELS,
         145 => images::read::client::channel_request::CANCELS,
-        157 => images::build::client::channel_request::CANCELS,
-        158 => volumes::fuse_serve::client::channel_request::CANCELS,
         159 => images::list::client::channel_request::CANCELS,
         160 => images::push::client::channel_request::CANCELS,
         164 => images::publish::client::channel_request::CANCELS,
@@ -1215,8 +1102,6 @@ pub fn cancels(payload: &[u8]) -> crate::wire::cancel::Cancels {
         176 => postgres::compartments::connect::client::channel_request::CANCELS,
         174 => tools::api::client::channel_request::CANCELS,
         61 => agents::transfer::client::channel_request::CANCELS,
-        75 => volumes::transfer::client::channel_request::CANCELS,
-        78 => volumes::filetree::client::channel_request::CANCELS,
         97 => tools::transfer::client::channel_request::CANCELS,
         _ => crate::wire::cancel::Cancels::NONE,
     }

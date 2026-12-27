@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::shared::listing::Keyed;
 use crate::civilization::creator::Creator;
-use crate::civilization::endpoints::agents::edit::client::request::Listing;
+use super::Listing;
 use crate::civilization::agent_log::Provider;
 use crate::shared::permission::Grant;
 
@@ -18,8 +18,7 @@ use crate::shared::permission::Grant;
 /// costs no more than the agents it names. What an agent has SAID is
 /// its [`logs`](crate::civilization::endpoints::logs), read
 /// separately; what it was made from is its template's, named by id,
-/// and the mounts it added are its create's and its edits', and
-/// neither is repeated here.
+/// and is not repeated here.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Agent {
@@ -72,8 +71,9 @@ pub struct Agent {
     pub logs_index: u64,
     /// The tools its record lists, each keyed by the id of its tool
     /// template, its value `{}`: what an
-    /// [`edit`](crate::civilization::endpoints::agents::edit) gave it, as it
-    /// stands. See [`Listing`]. Absent when empty. The
+    /// [`attach`](crate::civilization::endpoints::agents::attach) gave it
+    /// and no [`detach`](crate::civilization::endpoints::agents::detach)
+    /// took. See [`Listing`]. Absent when empty. The
     /// [`tools`](crate::civilization::endpoints::tools) list reports the same
     /// from the other side.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]

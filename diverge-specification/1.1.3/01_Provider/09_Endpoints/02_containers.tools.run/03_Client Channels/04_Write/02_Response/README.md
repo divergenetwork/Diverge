@@ -17,7 +17,7 @@ files:
   the write.
 - **Written.** The byte `0` and nothing after it: the proxy answered
   that the file is at the path, whole.
-- **The error.** After the byte `1`, exactly one JSON value in the form defined on the [volumes.list response](../../../../04_volumes.list/02_Response/) page: the error the
+- **The error.** After the byte `1`, exactly one JSON value in the form defined on the [images.list response](../../../../15_images.list/02_Response/) page: the error the
   client sent on the content channel, the proxy's refusal, or the
   server's own. The destination is as it was before the write.
 

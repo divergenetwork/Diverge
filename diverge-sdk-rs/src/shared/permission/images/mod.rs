@@ -4,7 +4,7 @@
 //! digest. What the civilization does hold is a Store on each provider that
 //! keeps one, and that is what a grant over images reaches: an object
 //! of the [`Action`]s held and how far they reach,
-//! `{"images":{"actions":["build","list"],"within":"any"}}`. Here
+//! `{"images":{"actions":["push","list"],"within":"any"}}`. Here
 //! `within` is `"any"`, the providers [`Listed`] by identity, or the
 //! shared [`Tags`](crate::shared::permission::Tags) test over the
 //! providers' records' tags, as it is for

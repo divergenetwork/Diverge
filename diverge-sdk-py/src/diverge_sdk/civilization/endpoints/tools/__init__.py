@@ -3,29 +3,29 @@ template and owner.
 
 # A tool, and what makes one
 
-A tool template (`templates`) says what a tool is made from: an image
-whose document's `type` is `tool`, its arguments, what is added to the
-image's own limits, and its mounts. It is held by its id, the hash of
-its canonical bytes. A TOOL is that template under one OWNER, which the
-image's `scope` decides: a template of an image whose scope is
-`instance` is one tool per agent, owned by that agent; one whose scope
-is `template` is one tool, owned by nobody. A tool has no name and no
-index: its template and its owner, a `civilization.reference.Tool`, are all it
-is named by.
+A tool template (`templates`) says what a tool is made from: an image whose
+document's `type` is `tool`, its arguments, what is added to the image's own
+limits, and what it exposes. It is held by its id, the hash of its canonical
+bytes. A TOOL is that template under one OWNER, which the image's `scope`
+decides: a template of an image whose scope is `instance` is one tool per agent,
+owned by that agent; one whose scope is `template` is one tool, owned by nobody.
+A tool has no name and no index: its template and its owner, a
+`civilization.reference.Tool`, are all it is named by.
 
 No request makes a tool, changes one or deletes one. The rules:
 
 1. **An agent has a tool two ways.** Its program DECLARES the tool's
    template at its registration, a dependency; or its record LISTS the
-   template, in the `tools` an `agents.edit` changes. An agent that has
-   a tool both ways has it once.
+   template, given it by an `agents.attach` and taken by an
+   `agents.detach`. An agent that has a tool both ways has it once.
 2. **Having it makes it.** The first declaration or listing of a
    template under an owner makes the tool, and makes the template where
    the civilization has none: a declared template needs no `templates.create`
    before it.
 3. **A registration resets what an agent declares**: exactly the tools
    of the templates it declared then. What an agent lists is left as it
-   is by a registration, and what it declares by an edit.
+   is by a registration, and what it declares by an attach or a
+   detach.
 4. **A tool exists while anything has it**: an agent that declares it,
    or an agent that lists it. When none does it
    is deleted at once, an `instance` tool with its `instance`
@@ -59,15 +59,14 @@ it and the one run from it, if its container is up; `tag` and `untag`
 change one tool's tags, which are the tool's and not in the template's
 hash.
 
-Six reach a running tool's container: `filetree` watches it whole;
-`download` sends the client a file or a directory out of it, `upload`
-puts files into it, and `transfer` copies out of it into an agent, a
-tool or a volume, the bytes never reaching the client; `exec` runs one
-command in it and `terminal` opens a shell. Each deploys a tool that is
-not running, and holds it up while it runs. `frontend` sends one HTTP
-request to the pages its program serves, and `api` one to the API it
-serves. `logs` reads what the civilization kept of every call and read it
-routed into one, running or not.
+Six reach a running tool's container: `filetree` watches it whole; `download`
+sends the client a file or a directory out of it, `upload` puts files into it,
+and `transfer` copies out of it into an agent or a tool, the bytes never
+reaching the client; `exec` runs one command in it and `terminal` opens a shell.
+Each deploys a tool that is not running, and holds it up while it runs.
+`frontend` sends one HTTP request to the pages its program serves, and `api` one
+to the API it serves. `logs` reads what the civilization kept of every call and
+read it routed into one, running or not.
 
 `memory_usage` and `disk_usage` ask how much memory, and how much of its
 own disk, one's container is using now: see `civilization.usage`."""

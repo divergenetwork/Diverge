@@ -35,7 +35,7 @@ use diverge_sdk::shared::mcp::attestation::{self, Caller};
 use diverge_sdk::shared::mcp::session;
 
 use super::lifecycle::{self, Answer, Ask};
-use super::{ToolKey, ToolRun};
+use super::{CallerStamp, ToolKey, ToolRun};
 use crate::civilization::Civilization;
 use crate::logs;
 
@@ -93,13 +93,14 @@ pub fn words(error: &str) -> diverge_sdk::shared::error::Error {
 }
 
 /// Rule 3: the first time `caller`'s session is used on the run, keep
-/// every notification the tool sends on it, naming `caller`, until its
+/// every notification the tool sends on it, naming `caller` as it is
+/// called then, until its
 /// stream ends — the reader kept in the run's `sessions` under the
 /// session's key, so the session's end ([`end_session`]), its agent's
 /// deletion ([`forget_agent`]) and the run's end each end it.
-pub async fn session(civilization: &Arc<Civilization>, run: &Arc<ToolRun>, caller: &Caller) {
+pub async fn session(civilization: &Arc<Civilization>, run: &Arc<ToolRun>, caller: &CallerStamp) {
     let mut sessions = run.sessions.lock().await;
-    let key = session::key(caller);
+    let key = session::key(&caller.attestation());
     if sessions.contains_key(&key) {
         return;
     }
@@ -107,12 +108,12 @@ pub async fn session(civilization: &Arc<Civilization>, run: &Arc<ToolRun>, calle
     let tapped = Arc::clone(run);
     let to = caller.clone();
     let task = tokio::spawn(async move {
-        let Ok(mut stream) = tapped.handle.notifications(&to).await else {
+        let Ok(mut stream) = tapped.handle.notifications(&to.attestation()).await else {
             return;
         };
         while let Some(Ok(notification)) = stream.next().await {
             let notification = serde_json::to_value(&notification).unwrap_or(serde_json::Value::Null);
-            let item = tool_log::Item::Notification(tool_log::Notification { to: to.clone(), notification });
+            let item = tool_log::Item::Notification(tool_log::Notification { to: to.attestation(), notification });
             note(&civilization, tapped.id, item).await;
         }
     });

@@ -219,7 +219,7 @@ tag table is stated once, in the module, as the Rust states it.
 - `server/channel_request/frame.ts` on an upload: what the civilization
   asks on each content channel it opens, JSON with no tag; and
   `client/channel_response/frame.ts`, what this side answers it
-  with, re-exported from the provider's `volumes.write`, since the
+  with, the provider's own shape for a write's content, since the
   exchange is the same.
 - A connect is a scope THIS side opens channels on: its
   `client/channel_request/frame.ts` is the union of what it asks —

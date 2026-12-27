@@ -1,4 +1,4 @@
-"""Naming an agent, a tool or a volume.
+"""Naming an agent or a tool.
 
 Every request that acts on an agent of the caller's (a delete, an edit,
 a message, a logs read, a tag, an untag) names it one of two ways,
@@ -16,13 +16,8 @@ no name is reached by it and no other way.
 
 A tool has no name. It is named by `Tool`: the TEMPLATE it was made
 from, by id, and its `Owner` (the agent it is for, named either way, or nobody in
-particular), `{"template":...,"owner":...}`.
-
-A volume is named one way only, by `Volume`: the provider that holds it
-and the name that provider lists it under,
-`{"provider":...,"name":...}`."""
+particular), `{"template":...,"owner":...}`."""
 
 from .agent import *  # noqa: F403
 from .owner import *  # noqa: F403
 from .tool import *  # noqa: F403
-from .volume import *  # noqa: F403

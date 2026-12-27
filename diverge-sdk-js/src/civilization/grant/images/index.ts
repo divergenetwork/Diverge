@@ -1,11 +1,10 @@
 // Grants over images: the civilization's Stores, provider by provider.
 //
-// `{"images":{"actions":["build","push","list"],"within":"any"}}`, or
+// `{"images":{"actions":["push","list"],"within":"any"}}`, or
 // `"within":{"identities":[…]}`, or `"within":{"all_tags":[…]}`.
 //
-// 1. Every action is judged by the provider: `build` and `push` by the
-//    provider the request names, `list` by the provider each image is
-//    on.
+// 1. Every action is judged by the provider: `push` by the provider the request
+//    names, `list` by the provider each image is on.
 // 2. Nothing of the image is judged: not its digest, not when it came
 //    to be owned.
 // 3. The Store is the civilization's: every account reaching a provider

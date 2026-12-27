@@ -34,10 +34,10 @@ Diverge Viewer: the one Tauri desktop app, empty up-front. It was `diverge-world
   notification under the caller whose MCP session it came on (the proxy opens one session per caller). Clicking another
   agent or tool swaps the sheet to it; clicking it again, or ✕, closes it. The sheet has tabs, `logs`, `template` (an agent's or a tool's, as JSON: `sheet/template.ts`) and
   `filesystem` (`sheet/files.ts`, `sheet/filetree.ts`): an agent's or tool's container tree watched
-  live (`<family> filetree`), a volume's asked once (`volumes filetree`, ↻ asks again) — columns of name, size, created
+  live (`<family> filetree`) — columns of name, size, created
   and modified, directories first, sortable headers, changed rows glowing. Right-clicking a row opens a menu that downloads it — a file, or a folder whole — where the
   system's dialog says; files dragged onto the tree upload into the directory they are aimed at (its rows glow, a line
-  says where), a volume re-read after. The app's Rust moves the bytes (`src-tauri/src/transfer.rs`), disk to wire in
+  says where). The app's Rust moves the bytes (`src-tauri/src/transfer.rs`), disk to wire in
   64 KiB pieces at most 64 frames ahead, never through the page; the strip at the window's corner (`sheet/strip.ts`) shows
   each transfer and stops it. A third tab, `console` (`sheet/console.ts`), is one interactive shell in an agent's
   or tool's container (`<family> terminal`), drawn by xterm (`@xterm/xterm`, `@xterm/addon-fit`):
@@ -52,8 +52,8 @@ Diverge Viewer: the one Tauri desktop app, empty up-front. It was `diverge-world
   wear the person's theme, the pane answering its `theme?` with the root's `data-theme`; and its `clipboard?` with the
   clipboard's text, read by the app's Rust (`src-tauri/src/clipboard.rs`, command `clipboard_text`) and told again on the
   window's focus and the pointer entering the frame. An account
-  has only logs, a volume only its files, a provider (`providers list`, the
-  record the civilization keeps of one; no log subject) one tab of its own, `capacity` (`sheet/capacity.ts`: the four
+  has only logs, a provider (`providers list`, the
+  record the civilization keeps of one; no log subject) one tab of its own, `capacity` (`sheet/capacity.ts`: the three
   amounts of its list's `capacity`, `Entity.capacity`, which the board hands the open sheet on every later world —
   `Sheet.capacity`), and a civilization (`civilizations list`, the record of one account
   of ours on another civilization; no log subject; `Entity.civilization` its record's ID) one tab of its own, `civilization`, a single
@@ -78,7 +78,7 @@ Diverge Viewer: the one Tauri desktop app, empty up-front. It was `diverge-world
   `{ relay: route }` — in `world/live.ts`, `world/names.ts` and every sheet tab (`Opened.route`); our civilization takes the
   first ID off and relays the rest. The hex world (`world/snapshot.ts`, `world/watch.ts`) stays Home's.
 - **The board is what opens** (`scenes/backdrop.ts`, `scenes/board.ts`, `src/grid/`): the theme's grid on its ground, every agent,
-  tool, account, volume, provider and civilization a flat node, in the accent while it is up and in the strong edge while not,
+  tool, account, provider and civilization a flat node, in the accent while it is up and in the strong edge while not,
   whatever its kind (`grid/palette.ts`; gold only for where you are) — a tool one kind in two shapes, by whose it is
   (`Form` and `formOf` in `world/model.ts`: `template_tool`, nobody's in particular, the diamond with the bar; `agent_tool`, one agent's own, the small square): a texture, a reach, a hit area, a line's end, the trace, the gold corners and an outliner row go by the form, a chip, a section, a column, a colour and a count by the kind — every node on a bold crossing
   of the grid (`grid/cells.ts`: `STEP` × `BOLD`, the backdrop's own numbers), one to a crossing, first standing in a column
@@ -86,7 +86,7 @@ Diverge Viewer: the one Tauri desktop app, empty up-front. It was `diverge-world
   say; each board keeps its nodes' crossings (`cells:<civilization id>`), and the pixel places kept before (`places:`)
   are deleted. Each way an event ran is a line in the accent with a chevron at the receiver, an attachment
   dashed in the strong edge, every line bowed a little so none runs under a node (`grid/links.ts`); a made-by line
-  shows only for the node pointed at or open, unless its chip is on; a tool is attached to every agent that has it, declared, listed or both (`grid/edges.ts`, rule 2a), a provider to every agent and tool deployed on it (rule 2c); a working agent or tool is traced, a line in ink drawn round its outline and let go (`grid/live.ts`, still and half drawn under reduced motion); the open node has gold corners (`grid/here.ts`); a node is bright only while deployed (an account: connected; a provider: `connected`; a civilization: `connections` above 0; a volume: mounted into a deployed container), and the sheet's dot is that brightness; a container
+  shows only for the node pointed at or open, unless its chip is on; a tool is attached to every agent that has it, declared, listed or both (`grid/edges.ts`, rule 2a), a provider to every agent and tool deployed on it (rule 2b); a working agent or tool is traced, a line in ink drawn round its outline and let go (`grid/live.ts`, still and half drawn under reduced motion); the open node has gold corners (`grid/here.ts`); a node is bright only while deployed (an account: connected; a provider: `connected`; a civilization: `connections` above 0), and the sheet's dot is that brightness; a container
   that is down makes its node faint, a still shape in the strong edge (`grid/live.ts`); every rise in an event's count runs a short ink stroke along its link
   (`grid/pulses.ts`, the events list kept open). The backdrop tiles the grid under the board's camera, as the sea does
   for the hex map. The game draws in the screen's own pixels (`lib/density.ts`: the canvas is the window times the
@@ -104,8 +104,7 @@ Diverge Viewer: the one Tauri desktop app, empty up-front. It was `diverge-world
 - **The hex world is the civilization drawn once** (`scenes/world.ts`, unlisted): eight lists read to their `listed` (`world/snapshot.ts`),
   retried every 5 seconds until a read succeeds, never read again; then each tool's image is asked its
   `images read` once (`world/names.ts`), and a tool is named by its image's DIVERGE.md `name` where it said one. Every account, agent, tool,
-  volume, provider and civilization is an entity; every event a directed link, and every volume an agent mounts a dashed
-  mount between them (`world/model.ts`). Each connected group is an island
+  provider and civilization is an entity; every event a directed link between two (`world/model.ts`). Each connected group is an island
   (`islands.ts`). The grid is pointy-top hexes (`hex.ts`). `place.ts` puts an island's entities on slots 3 hexes apart
   whose rings join into one island, and anneals them so lines avoid entities, plates, each other and tight fans.
   `land.ts` is every hex within 2 of an entity, nothing more; `pack.ts` packs the islands; `map.ts` puts

@@ -13,8 +13,7 @@
 //! owner, each with the agents that have
 //! it, declared or listed — are the records of each kind;
 //! [`events`] the graph of who sent what to
-//! whom through the civilization, and [`volumes`] what
-//! the civilization keeps of a volume, which is its tags alone;
+//! whom through the civilization;
 //! loaded whole and written whole; [`image_info`] what the civilization
 //! has learnt of each image's `/.diverge/DIVERGE.md`, by digest; [`hash`] is the one id that is a
 //! hash; [`counters`] is the once-and-for-all
@@ -72,4 +71,3 @@ pub mod roles;
 pub mod tags;
 pub mod tools;
 pub mod tools_templates;
-pub mod volumes;

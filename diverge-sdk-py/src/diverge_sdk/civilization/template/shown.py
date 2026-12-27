@@ -7,10 +7,8 @@ from typing import Annotated, Generic, TypeVar, cast
 
 from pydantic import BaseModel, Field
 
-from diverge_sdk._model import is_empty, is_none
-from diverge_sdk.civilization.endpoints.agents.create.client.request.fuse_mount import FuseMount
+from diverge_sdk._model import is_none
 from diverge_sdk.civilization.endpoints.agents.create.client.request.image import Image
-from diverge_sdk.civilization.endpoints.agents.create.client.request.provider import Provider
 from diverge_sdk.shared.error import JsonValue
 
 from diverge_sdk.civilization._flat import Flat
@@ -48,13 +46,6 @@ class Shown(Flat, Generic[TypeT]):
     arguments: JsonValue | None = Field(default=None, exclude_if=is_none)
     """The template's `arguments`, where the request said
     `"arguments": true`. Absent where it said `false`."""
-    provider: Provider | None = Field(default=None, exclude_if=is_none)
-    """The template's `provider`, with its volume mounts. Absent, the
-    template names none."""
-    fuse_file_mounts: list[FuseMount] = Field(default_factory=list[FuseMount], exclude_if=is_empty)
-    """The template's `fuse_file_mounts`."""
-    fuse_directory_mounts: list[FuseMount] = Field(default_factory=list[FuseMount], exclude_if=is_empty)
-    """The template's `fuse_directory_mounts`."""
 
 
 def shown(template: Template[TypeT], arguments: bool) -> Shown[TypeT]:
@@ -69,7 +60,4 @@ def shown(template: Template[TypeT], arguments: bool) -> Shown[TypeT]:
         extra_memory=template.extra_memory,
         extra_disk=template.extra_disk,
         arguments=template.arguments if arguments else None,
-        provider=template.provider,
-        fuse_file_mounts=template.fuse_file_mounts,
-        fuse_directory_mounts=template.fuse_directory_mounts,
     )

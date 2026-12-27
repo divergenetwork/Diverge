@@ -7,7 +7,6 @@ import { channelCancel, channelOf, scope, withChannels, type Cancels } from "../
 import * as civilization from "../../../../../../../shared/containers/civilization/request/civilization.js";
 import * as enqueue from "../../../../../../../shared/containers/enqueue/request/request.js";
 import * as exec from "../../../../../../../shared/containers/exec/request/request.js";
-import * as fuse_mount from "../../../../../../../shared/containers/fuse_mount/request/request.js";
 import * as postgres from "../../../../../../../shared/containers/postgres/request/postgres.js";
 import * as read from "../../../../../../../shared/containers/read/request/request.js";
 import * as transfer from "../../../../../../../shared/containers/transfer/request/request.js";
@@ -32,7 +31,7 @@ import * as session from "../../../../../../../shared/containers/terminal/sessio
  * | `6` | unused |
  * | `7` | `enqueue`: a batch of messages for the agent, in order; answered once with the batch's fate, then the finish |
  * | `8` | unused |
- * | `9` | `fuse_mount`: one more FUSE mount made while the container runs; answered once, before every ask of the id |
+ * | `9` | unused |
  * | `10` | unused: it once carried a feed of values to the program, and is never given to another request |
  * | `11` | `exec`: one command run in the container, its output streamed; `exec_cancel` kills it |
  * | `12` | `terminal_open`: start a terminal the provider holds, answered by its id |
@@ -75,7 +74,6 @@ export type Frame =
   | { readonly transfer: transfer.Request }
   | { readonly postgres: postgres.Postgres }
   | { readonly enqueue: enqueue.Request }
-  | { readonly fuse_mount: fuse_mount.Request }
   | { readonly exec: exec.Request }
   | { readonly terminal_open: open.Open }
   | { readonly terminal_attach: session.Id }
@@ -99,7 +97,6 @@ const WRITE = 3;
 const TRANSFER = 4;
 const POSTGRES = 5;
 const ENQUEUE = 7;
-const FUSE_MOUNT = 9;
 const EXEC = 11;
 const TERMINAL_OPEN = 12;
 const TERMINAL_ATTACH = 13;
@@ -149,7 +146,6 @@ export function encode(frame: Frame): Uint8Array {
   if ("transfer" in frame) return tagged(TRANSFER, transfer.encode(frame.transfer));
   if ("postgres" in frame) return tagged(POSTGRES, postgres.encode(frame.postgres));
   if ("enqueue" in frame) return tagged(ENQUEUE, enqueue.encode(frame.enqueue));
-  if ("fuse_mount" in frame) return tagged(FUSE_MOUNT, fuse_mount.encode(frame.fuse_mount));
   if ("exec" in frame) return tagged(EXEC, exec.encode(frame.exec));
   if ("terminal_open" in frame) return tagged(TERMINAL_OPEN, open.encode(frame.terminal_open));
   if ("terminal_attach" in frame) return tagged(TERMINAL_ATTACH, json(session.Id, frame.terminal_attach));
@@ -192,8 +188,6 @@ export function decode(bytes: Uint8Array): Frame {
       return { postgres: postgres.decode(rest) };
     case ENQUEUE:
       return { enqueue: enqueue.decode(rest) };
-    case FUSE_MOUNT:
-      return { fuse_mount: fuse_mount.decode(rest) };
     case EXEC:
       return { exec: exec.decode(rest) };
     case TERMINAL_OPEN:

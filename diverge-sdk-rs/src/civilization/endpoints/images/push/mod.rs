@@ -11,8 +11,7 @@
 //! as itself. The rules:
 //!
 //! 1. **Into the civilization's Store.** The civilization is the provider's
-//!    caller, so what is pushed the civilization owns there, as it owns what
-//!    an [`images::build`](super::build) builds: every container the
+//!    caller, so what is pushed the civilization owns there: every container the
 //!    civilization runs on that provider naming the digest runs it from the
 //!    Store, and an [`images::list`](super::list) shows it.
 //! 2. **Where the image comes from is the provider's order.** A digest

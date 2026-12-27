@@ -2,12 +2,10 @@
 //!
 //! The shape and the id are the civilization's one
 //! [`template`](crate::civilization::template), typed `"agent"`
-//! here: everything about an agent that is not its name, not the
-//! provider it runs on and not its own mounts. A caller makes one
+//! here: everything about an agent that is not its name. A caller makes one
 //! with [`create`] and names it afterwards by its id, so the same
 //! template made twice is one template; an [`agent`](super) is
-//! created from a template by that id, with a name, a provider and
-//! mounts of its own; [`get`] answers one by id; [`list`] lists them,
+//! created from a template by that id, with a name of its own; [`get`] answers one by id; [`list`] lists them,
 //! narrowed,
 //! with their tags; [`delete`] removes
 //! one no agent was made from; [`tag`] and

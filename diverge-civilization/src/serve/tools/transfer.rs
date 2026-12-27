@@ -32,7 +32,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 /// template that is none, an owner it has no tool for, a tool gone
 /// since, or a path at which nothing is; `Forbidden` for a
 /// template the grants do not reach, or a destination they do not;
-/// `NoDestination`; `Held` for a destination volume that is held; else
+/// `NoDestination`; else
 /// the tool's container deployed if it was down (see
 /// [`open_tool`](crate::serve::files::open_tool)), which
 /// failing is the `Error`, the copy — through the provider when both
@@ -59,7 +59,6 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, civilizatio
         Judged::Allowed => {}
         Judged::Forbidden => return Ok(Frame::Forbidden),
         Judged::NoDestination => return Ok(Frame::NoDestination),
-        Judged::Error(error) => return Ok(Frame::Error(reply::failure(&error))),
     }
     scope.allowed().await;
     drop(conn);
@@ -69,11 +68,10 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, civilizatio
         Err(error) => return Ok(Frame::Error(reply::failure(&error))),
     };
     opened.touch();
-    Ok(match transfers::copy(civilization, scope, Source::Opened(opened), &frame.path, frame.to).await {
+    Ok(match transfers::copy(civilization, scope, Source(opened), &frame.path, frame.to).await {
         Ok(()) => Frame::Transferred,
         Err(Fail::NotFound) => Frame::NotFound,
         Err(Fail::NoDestination) => Frame::NoDestination,
-        Err(Fail::Held) => Frame::Held,
         Err(fail) => Frame::Error(reply::failure(&fail)),
     })
 }

@@ -6,14 +6,11 @@ import { Relay } from "../../../../../../shared/relay.js";
 import { Tool } from "../../../../../../civilization/reference/tool.js";
 
 /**
- * Ask the civilization to send a file or a directory out of a
- * tool's container. What comes back is addressed
- * relative to the path named: a file's chunks carry the empty path,
- * a directory's each file's path within it — see
- * `civilization.download.Chunk`. A tool whose
- * container is not running is deployed for it, and held up meanwhile;
- * a tool that mounts its agent's files brings its agent's container up
- * with it, and such a tool its agent then has no longer is `not_found`.
+ * Ask the civilization to send a file or a directory out of a tool's
+ * container. What comes back is addressed relative to the path named: a
+ * file's chunks carry the empty path, a directory's each file's path
+ * within it — see `civilization.download.Chunk`. A tool whose container
+ * is not running is deployed for it, and held up meanwhile.
  */
 export const Frame = z.object({
   /** The tool: its template by id, and whose it is. */

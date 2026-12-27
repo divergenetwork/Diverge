@@ -9,7 +9,7 @@ use crate::wire::encode::{Encode, Writer};
 use crate::shared::containers::exec;
 use crate::shared::containers::terminal;
 use crate::shared::containers::enqueue;
-use crate::shared::containers::{civilization, fuse_mount, postgres, read, transfer, write_path};
+use crate::shared::containers::{civilization, postgres, read, transfer, write_path};
 
 /// What a caller asks a provider for while an agent container runs.
 ///
@@ -27,7 +27,7 @@ use crate::shared::containers::{civilization, fuse_mount, postgres, read, transf
 /// | `6` | unused |
 /// | `7` | [`Enqueue`](Self::Enqueue) |
 /// | `8` | unused |
-/// | `9` | [`FuseMount`](Self::FuseMount) |
+/// | `9` | unused |
 /// | `10` | unused |
 /// | `11` | [`Exec`](Self::Exec) |
 /// | `12` | [`TerminalOpen`](Self::TerminalOpen) |
@@ -50,10 +50,10 @@ use crate::shared::containers::{civilization, fuse_mount, postgres, read, transf
 /// seventh unused in each, where an image's document was once asked
 /// for and is now read on the image's own scope — in the same
 /// order, so a reader of one is a reader of all; what follows is this
-/// family's own exchange,
-/// and then the mount, which every scope has again, under a tag of
-/// its own, and last this end's half of a civilization connection, which a
-/// tool container's scope has under a tag of its own. Tag `10` is unused: it once carried a feed of values to
+/// family's own exchange, and last this end's half of a civilization connection, which a
+/// tool container's scope has under a tag of its own. Tag `9` is unused: it
+/// once carried a mount made while the container ran, and it is never
+/// given to another request. Tag `10` is unused: it once carried a feed of values to
 /// the program, and it is never given to another request. Tag `17` is
 /// unused: it once carried a request to a frontend of the program's,
 /// which an agent container has none of, and it is never given to
@@ -133,16 +133,6 @@ pub enum Frame {
     /// finish. What the agent says in reply is the scope's main stream.
     /// See [`enqueue`](crate::shared::containers::enqueue).
     Enqueue(enqueue::request::Request),
-    /// A FUSE mount made while the container runs. Tag `9`.
-    ///
-    /// The caller serves one more file or directory into the
-    /// container at a path, under an id of its own, as the mounts of
-    /// the run's request are served. Answered once — by a
-    /// [`fuse_mount::response::Frame`](crate::shared::containers::fuse_mount::response::Frame)
-    /// saying the mount is made, or why not — and then the finish;
-    /// the answer precedes every ask of the id. See
-    /// [`fuse_mount`](crate::shared::containers::fuse_mount).
-    FuseMount(fuse_mount::request::Request),
     /// Run one command in the container, its output streamed: the
     /// provider opens an exec scope on the proxy and relays the stream,
     /// as [`exec`](crate::shared::containers::exec) states it. The
@@ -309,9 +299,6 @@ const POSTGRES: u8 = 5;
 /// Tag for [`Frame::Enqueue`].
 const ENQUEUE: u8 = 7;
 
-/// Tag for [`Frame::FuseMount`].
-const FUSE_MOUNT: u8 = 9;
-
 /// Tag for [`Frame::Exec`].
 const EXEC: u8 = 11;
 
@@ -394,10 +381,6 @@ impl Encode for Frame {
             }
             Frame::Enqueue(request) => {
                 out.extend_from_slice(&[ENQUEUE]);
-                request.encode(out)
-            }
-            Frame::FuseMount(request) => {
-                out.extend_from_slice(&[FUSE_MOUNT]);
                 request.encode(out)
             }
             Frame::Exec(request) => {
@@ -489,9 +472,6 @@ impl Decode<'_> for Frame {
             ENQUEUE => enqueue::request::Request::decode(rest)
                 .map(Frame::Enqueue)
                 .map_err(FrameError::Enqueue),
-            FUSE_MOUNT => fuse_mount::request::Request::decode(rest)
-                .map(Frame::FuseMount)
-                .map_err(FrameError::FuseMount),
             EXEC => exec::request::Request::decode(rest)
                 .map(Frame::Exec)
                 .map_err(FrameError::Exec),
@@ -543,8 +523,6 @@ pub enum FrameError {
     Postgres(postgres::request::PostgresError),
     /// The enqueued message did not parse as JSON.
     Enqueue(serde_json::Error),
-    /// The mount request did not parse.
-    FuseMount(serde_json::Error),
     /// The exec request did not parse.
     Exec(serde_json::Error),
     /// A terminal request did not parse.
@@ -580,9 +558,6 @@ impl fmt::Display for FrameError {
             FrameError::Enqueue(error) => {
                 write!(f, "enqueue request did not parse: {error}")
             }
-            FrameError::FuseMount(error) => {
-                write!(f, "fuse mount request did not parse: {error}")
-            }
             FrameError::Exec(error) => {
                 write!(f, "exec request did not parse: {error}")
             }
@@ -603,7 +578,6 @@ impl Error for FrameError {
             | FrameError::Write(error)
             | FrameError::Transfer(error)
             | FrameError::Enqueue(error)
-            | FrameError::FuseMount(error)
             | FrameError::Exec(error)
             | FrameError::Terminal(error) => Some(error),
             FrameError::Postgres(error) => Some(error),

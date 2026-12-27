@@ -44,22 +44,25 @@ pub async fn listed(agent: &AgentRun, tool: ToolKey, template: &str, kind: Kind,
     served.name(tool, &run.name);
 }
 
-/// The running agent's record lists the tool no more, by a taking
-/// [`leave`](super::mcp::Served::leave) allowed: it is served the tool
-/// no more from this instant and hears its tool list changed, unless
-/// its program declares the tool, when it has it still. Where it left,
+/// The running agent's record lists `tools` no more, by a taking
+/// [`leave`](super::mcp::Served::leave) allowed: it is served none of
+/// them from this one instant and hears its tool list changed, but for
+/// one its program declares, which it has still. For each that left,
 /// the agent's hold on it is let go, and the tool's run, if one is up,
 /// is used as of now, so that its idle clock counts from here; nothing
-/// of the run is stopped here. Whether it left.
-pub async fn unlisted(civilization: &Arc<Civilization>, agent: &AgentRun, tool: ToolKey) -> bool {
+/// of the run is stopped here. Those that left.
+pub async fn unlisted(civilization: &Arc<Civilization>, agent: &AgentRun, tools: &[ToolKey]) -> Vec<ToolKey> {
     let (left, let_go) = {
         let mut holding = agent.holding.held.lock().await;
-        let left = agent.served.lock().await.left(tool);
-        let let_go = if left { holding.as_mut().and_then(|held| held.remove(&tool)) } else { None };
+        let left = agent.served.lock().await.left(tools);
+        let let_go: Vec<_> = match holding.as_mut() {
+            Some(held) => left.iter().filter_map(|tool| held.remove(tool).map(|hold| (*tool, hold))).collect(),
+            None => Vec::new(),
+        };
         (left, let_go)
     };
-    if let_go.is_some() {
-        drop(let_go);
+    for (tool, hold) in let_go {
+        drop(hold);
         if let Some(run) = civilization.live.tool_run(tool).await {
             run.touch();
         }

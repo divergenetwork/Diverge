@@ -32,11 +32,11 @@ export async function open<Q>(handle: Handle, request: Q, encode: Encode<Q>): Pr
  * waited for; the civilization opens no channel on a one-answer scope, so
  * the scope's requests are never read.
  *
- * `signal`, for a request that has a cancel — a transfer, a volume's
- * file tree — is the caller giving it up before its answer: the
- * request is let go of, which sends its cancel (see `wire/cancel.ts`),
- * and this rejects with the signal's reason. A request with no cancel
- * is let go of the same, and its answer is discarded where it lands.
+ * `signal`, for a request that has a cancel — a transfer — is the caller giving
+ * it up before its answer: the request is let go of, which sends its cancel
+ * (see `wire/cancel.ts`), and this rejects with the signal's reason. A request
+ * with no cancel is let go of the same, and its answer is discarded where it
+ * lands.
  */
 export async function execute<Q, A>(handle: Handle, request: Q, encode: Encode<Q>, decode: Decode<A>, signal?: AbortSignal): Promise<A> {
   let scope: Scope;

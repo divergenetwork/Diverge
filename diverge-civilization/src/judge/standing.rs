@@ -108,7 +108,7 @@ impl Standing {
             Who::Container(declared) => {
                 let mut standing = Standing {
                     identity: None,
-                    creator: declared.fixed.creator.clone(),
+                    creator: declared.fixed.stamp.sender(),
                     grants: declared.fixed.grants.clone(),
                     attached: declared.fixed.attached.clone(),
                     attached_agents: HashSet::new(),
@@ -381,14 +381,6 @@ impl Standing {
     pub fn postgres(&self) -> impl Iterator<Item = &grant::postgres::Permission> {
         self.grants.iter().filter_map(|grant| match grant {
             Grant::Postgres(permission) => Some(permission),
-            _ => None,
-        })
-    }
-
-    /// The grants over volumes.
-    pub fn volumes(&self) -> impl Iterator<Item = &grant::volumes::Permission> {
-        self.grants.iter().filter_map(|grant| match grant {
-            Grant::Volumes(permission) => Some(permission),
             _ => None,
         })
     }

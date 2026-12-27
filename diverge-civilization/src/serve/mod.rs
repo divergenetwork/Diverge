@@ -19,7 +19,7 @@
 //! read as a [`ClientRequest`](diverge_sdk::civilization::endpoints::ClientRequest)
 //! and handed by [`dispatch`] to its handler — [`accounts`],
 //! [`roles`], [`providers`], [`agents`], [`tools`],
-//! [`volumes`], [`postgres`] and [`events`] have one per request, every request
+//! [`postgres`] and [`events`] have one per request, every request
 //! of the wire served — or, when the request carries `relay`, by
 //! [`relay`], this civilization as a conduit to another; what the file
 //! operations of every family share is [`files`]. An identity admitted
@@ -83,4 +83,3 @@ pub mod roles;
 pub mod stream;
 pub mod usage;
 pub mod tools;
-pub mod volumes;

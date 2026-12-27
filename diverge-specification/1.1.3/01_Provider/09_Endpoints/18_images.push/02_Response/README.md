@@ -102,7 +102,7 @@ files:
 - **The error.** A payload whose first byte is `8` carries an error
   after that byte, running to the end of the payload. The error is
   exactly one JSON value, in the form defined on the
-  [volumes.list response](../../04_volumes.list/02_Response/) page.
+  [images.list response](../../15_images.list/02_Response/) page.
   This revision prescribes nothing about its content. The error
   states that no image entered the client's Store as a result of the
   request, and that the reason is none of the refusals.

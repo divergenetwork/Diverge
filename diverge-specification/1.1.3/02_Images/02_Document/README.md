@@ -76,8 +76,7 @@ required.
   is run with exactly this value. No template states less.
 - **`disk`.** A container of the image is run with a limit on what it
   writes to its own filesystem that is the sum of this value and of
-  what the template adds. The layers of the image are not counted,
-  and no mount is counted.
+  what the template adds. The layers of the image are not counted.
 - **`mode`.** The value states how a caller keeps a container of the
   image running. [Mode](../06_Agent/05_Mode/) states what each value
   determines of an agent, and

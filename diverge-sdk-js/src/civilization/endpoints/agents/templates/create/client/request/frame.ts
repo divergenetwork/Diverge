@@ -7,11 +7,10 @@ import { Template } from "../../../../../../../civilization/endpoints/agents/tem
 
 /**
  * Ask the civilization to keep an agent template: the template itself,
- * flattened — `{"type":"agent"}` among its members, the image, the
- * limits, the arguments — whose id is its
- * hash, so a template made twice is the one template, answered
- * `exists` with the id the caller already has. No name: the id is
- * the name. No mounts: those are an agent's.
+ * flattened — `{"type":"agent"}` among its members, the image, the limits,
+ * the arguments — whose id is its hash, so a template made twice is the one
+ * template, answered `exists` with the id the caller already has. No name:
+ * the id is the name.
  */
 export const Frame = z.object({
   ...Template.shape,

@@ -210,7 +210,7 @@ Leaves with `--watch`:
 
 - Lists: `accounts list`, `roles list`, `agents list`, `agents templates list`, `tools list`,
   `tools templates list`,
-  `providers list`, `civilizations list`, `volumes list`, `postgres list`, `postgres compartments list`,
+  `providers list`, `civilizations list`, `postgres list`, `postgres compartments list`,
   `events list`, `requests list`. The three lists that return templates (`agents templates list`,
   `tools templates list`, `tools list`) need a body stating `arguments`, for example
   `'{"arguments":false}'`.

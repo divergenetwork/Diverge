@@ -12,14 +12,12 @@ the run goes on. What the client does with a template or with a
 permission is not prescribed.
 
 - **When.** After the begin has been answered and before the id is
-  sent, beside the FUSE mounts. Exactly once per run. The server
+  sent. Exactly once per run. The server
   opens no registration channel when the
   list of dependencies and the list of permissions are both empty.
 - **The id.** The server mints the run's id before it opens the
   channel, and enters the container among those it runs before it
-  asks: a [containers.fuse_serve](../../../03_containers.fuse_serve/) naming
-  the id is answered while the channel is open. The id
-  the request carries is the id the server sends as the response
+  asks. The id the request carries is the id the server sends as the response
   after the channel has ended, and no
   other.
 - **The request.** The tag byte `3` followed by the run's id, the
@@ -28,7 +26,6 @@ permission is not prescribed.
 - **The response.** Exactly one channel response, deployed
   or an error, and the channel response finish.
   [Response](02_Response/) states the sequence.
-- **Verbatim.** The server relays both lists as the
-  proxy sent them, and reads
-  none of either: not the images, not the arguments, not the mounts. The server reads no image's document for
-  a template.
+- **Verbatim.** The server relays both lists as the proxy sent them, and
+  reads none of either: not the images, not the arguments. The server
+  reads no image's document for a template.

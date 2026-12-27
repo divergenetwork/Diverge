@@ -60,7 +60,7 @@ files:
   `_meta`, and every other member of the chunk, is sent as the
   agent's server produced it.
 - **The error.** After the byte `1`, exactly one JSON value in the
-  form defined on the [volumes.list response](../../../09_Endpoints/04_volumes.list/02_Response/)
+  form defined on the [images.list response](../../../09_Endpoints/15_images.list/02_Response/)
   page. Refused arguments carry the container's own words. The
   finish follows the error.
 - **A finish with nothing.** A response finish that no response

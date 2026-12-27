@@ -20,7 +20,7 @@ const LOCK: i64 = 0x6578_706f_7365;
 ///    [`path::valid`] states: not empty, of letters, digits, `-`,
 ///    `.`, `_` and `~`, and neither `.` nor `..`.
 /// 2. **A provider named is on record**, its row held shared in the
-///    caller's transaction, as a mount's provider is: a delete of it
+///    caller's transaction: a delete of it
 ///    waits, and then finds the record naming it.
 /// 3. **No two alike**: rule 7 of
 ///    [`expose`](diverge_sdk::civilization::expose). Two entries are alike

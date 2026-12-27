@@ -129,7 +129,6 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
     logs::remove(&civilization.store, agent.id).await?;
     civilization.live.changed(Kind::Agents);
     civilization.live.changed(Kind::Tools);
-    civilization.live.changed(Kind::Volumes);
     civilization.live.changed(Kind::PostgresCompartments);
     // A tool the agent alone had is had no more, and what it exposed
     // is wanted no more.

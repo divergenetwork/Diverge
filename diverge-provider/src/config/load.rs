@@ -10,16 +10,16 @@ use super::Error;
 const FILE: &str = "provider.yaml";
 
 /// The members a document may hold that this provider has none of:
-/// what a provider up to 1.0.7 was told about the civilizations connected
+/// what an earlier provider was told about the civilizations connected
 /// to it — the messages it relayed between them, whether they were
-/// listed, whether it relayed their connections to each other. The
-/// rules:
+/// listed, whether it relayed their connections to each other — and
+/// about the volumes it kept. The rules:
 ///
-/// 1. **Every such document holds all three.** A provider up to
-///    1.0.7 wrote each of them whenever it wrote the document, set or
-///    not, so a document it ever wrote names them.
+/// 1. **A document may hold any of the four.** An earlier provider
+///    wrote the first three whenever it wrote the document, set or
+///    not, and `volumes` where it kept any.
 /// 2. **Read past, at the top of the document only.** [`load`] takes
-///    the three out before the document is read, so a provider
+///    the four out before the document is read, so a provider
 ///    whose document names them starts. Every other key the
 ///    document does not have is refused, as ever, and so is one of
 ///    these names anywhere but the top.
@@ -27,18 +27,17 @@ const FILE: &str = "provider.yaml";
 ///    written again by any setting's change no longer holds them.
 /// 4. **The same for every reader.** Whatever else reads the
 ///    document as this type — the CLI, for a setting — takes the
-///    same three out the same way, by this list.
-pub const RETIRED: [&str; 3] = ["messages", "discovery", "connections"];
+///    same four out the same way, by this list.
+pub const RETIRED: [&str; 4] = ["messages", "discovery", "connections", "volumes"];
 
 /// The configuration at `root`: `provider.yaml` read and parsed, or
 /// the defaults where there is no such file, with every path in it
-/// resolved against `root` — `podman.storage_path`, each
-/// store's and each fixed volume's `path`, `volumes.ephemeral_fuse`'s,
+/// resolved against `root` — `podman.storage_path`
 /// and `images.path` — so
 /// that what comes back holds every path absolute. A file that does
 /// not parse, or names a key the document does not have, is
 /// [`Error::Parse`], with the path to the value that was wrong —
-/// but for the three members [`RETIRED`] names, which are read past.
+/// but for the four members [`RETIRED`] names, which are read past.
 /// Nothing on disk is made or checked here: that is the provider's,
 /// at its start.
 pub async fn load(root: &Path) -> Result<Config, Error> {
@@ -58,17 +57,6 @@ pub async fn load(root: &Path) -> Result<Config, Error> {
         Err(source) => return Err(Error::Io { path: file, source }),
     };
     config.podman.storage_path = resolve(root, &config.podman.storage_path);
-    if let Some(volumes) = &mut config.volumes {
-        for store in volumes.stores.iter_mut() {
-            store.path = resolve(root, &store.path);
-        }
-        for fixed in volumes.fixed.iter_mut() {
-            fixed.path = resolve(root, &fixed.path);
-        }
-        if let Some(ephemeral_fuse) = &mut volumes.ephemeral_fuse {
-            ephemeral_fuse.path = resolve(root, &ephemeral_fuse.path);
-        }
-    }
     if let Some(images) = &mut config.images {
         images.path = resolve(root, &images.path);
     }

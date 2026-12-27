@@ -2,13 +2,13 @@
 //!
 //! An image is no record of the civilization's: a request names one by its
 //! digest. What the civilization does hold is a Store on each provider that
-//! keeps one — the images it built or was pushed there — and that is
+//! keeps one — the images pushed or merged there — and that is
 //! what a grant over images reaches. On the wire an object of the
 //! [`Action`]s held and how far they reach:
 //!
 //! ```json
-//! {"images": {"actions": ["build", "push", "list"], "within": "any"}}
-//! {"images": {"actions": ["build", "push"], "within": {"identities": [{"issuer": "…", "subject": "…"}]}}}
+//! {"images": {"actions": ["push", "list"], "within": "any"}}
+//! {"images": {"actions": ["push", "merge"], "within": {"identities": [{"issuer": "…", "subject": "…"}]}}}
 //! {"images": {"actions": ["list"], "within": {"all_tags": ["shared"]}}}
 //! ```
 //!

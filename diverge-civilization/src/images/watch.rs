@@ -7,16 +7,14 @@ use diverge_sdk::provider::endpoints::images::list::client::{execute, request};
 use diverge_sdk::shared::Identity;
 use futures_util::StreamExt as _;
 
-use super::Mirror;
+use super::{Mirror, Whole, describe};
 use crate::civilization::{Civilization, Kind};
 use crate::pool::{PAUSE, Picked, Pool};
 use crate::providers::Link;
-use crate::volumes::describe;
 
 /// Keep the civilization's Store on `provider` listed for as long as this
 /// is run: what the provider's services run while it is connected,
-/// by the rules of the volumes' [`keep`](crate::volumes::keep) — one
-/// listing to a provider, a fresh mirror for each, and a listing
+/// one listing to a provider, a fresh mirror for each, and a listing
 /// that ends opened again on a connection picked then.
 pub async fn keep(civilization: &Arc<Civilization>, provider: &Identity, pool: &Arc<Pool<Link>>) {
     loop {
@@ -71,7 +69,7 @@ async fn watch(civilization: &Arc<Civilization>, mirror: &Arc<Mirror>, picked: P
         }
     }
     // The stream ended: nothing feeds the mirror from here.
-    if !matches!(mirror.whole(), crate::volumes::Whole::Failed(_)) {
+    if !matches!(mirror.whole(), Whole::Failed(_)) {
         mirror.failed("the provider's listing ended".to_string());
         civilization.live.changed(Kind::Images);
     }

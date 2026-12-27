@@ -120,8 +120,7 @@ pub enum Answer<I> {
 /// How a run is ending, said once, by whoever ends it first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum End {
-    /// Asked to end: gone idle, its record deleted, or the agent's
-    /// run whose files it mounts over. Its `undeployed` carries no
+    /// Asked to end: gone idle, or its record deleted. Its `undeployed` carries no
     /// reason.
     Expected,
     /// Ended without anyone asking: its `undeployed` carries the

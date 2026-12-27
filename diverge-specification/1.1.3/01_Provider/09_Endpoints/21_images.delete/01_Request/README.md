@@ -22,7 +22,7 @@ the postcard wire format, as the postcard reading of
   a varint, followed by that many strings, each UTF-8 and preceded by
   its byte length as a varint. Each string is one platform, in the
   form the `platforms` of an
-  [images.build request](../../17_images.build/01_Request/) has. A
+  [images.push request](../../18_images.push/01_Request/) has. A
   count of `0` names no platform, and the request then deletes the
   image. The field is always present.
 - **Each platform once.** No platform occurs twice in `platforms`. A

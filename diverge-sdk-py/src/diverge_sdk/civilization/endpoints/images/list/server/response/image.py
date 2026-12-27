@@ -34,7 +34,7 @@ class Image(Model):
     """Its size in BYTES: every blob it reaches and its manifests, as the
     provider counts them against the Store's capacity."""
     created: UtcDateTime
-    """When the civilization came to own it — the build or the push ended — as the
+    """When the civilization came to own it — the push or the merge ended — as the
     provider says: its listing's seconds since the Unix epoch, as an RFC
     3339 timestamp in UTC."""
     manifest_platforms: list[str]
@@ -42,7 +42,7 @@ class Image(Model):
     the manifest's order: what the digest is for."""
     platforms: list[str]
     """The platforms the civilization holds of it on the provider: those of
-    `manifest_platforms` a build or a push brought in. Equal to it, the
+    `manifest_platforms` a push or a merge brought in. Equal to it, the
     image is whole; fewer, a push adds the rest."""
     references: list[Reference] = Field(default_factory=list[Reference], exclude_if=is_empty)
     """Where it was published from that provider: each a registry and a

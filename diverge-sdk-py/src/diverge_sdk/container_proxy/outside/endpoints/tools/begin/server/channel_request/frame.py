@@ -45,8 +45,7 @@ connections, its civilization connection) which the server relays to the
 caller as the provider protocol's own channel requests. No tool call
 outward: a tool container makes none, and a proxy serving one answers
 its program's MCP client with an error; an agent container's begin has
-those asks beside these two. The fuse asks are not here; each rides the
-scope of the mount it belongs to."""
+those asks beside these two."""
 
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 

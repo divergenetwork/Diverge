@@ -16,7 +16,7 @@ use std::pin::Pin;
 use std::time::{Duration, Instant};
 
 use bytes::Bytes;
-use diverge_sdk::civilization::endpoints::{agents, tools, volumes};
+use diverge_sdk::civilization::endpoints::{agents, tools};
 use diverge_sdk::civilization::reference;
 use diverge_sdk::shared::error::Error as Refusal;
 use diverge_sdk::shared::relay::Relay;
@@ -33,13 +33,12 @@ use tokio::sync::{Mutex, oneshot, watch};
 const TELL: Duration = Duration::from_millis(100);
 
 /// Whose files: the family's own reference, as the page's model names
-/// it — `{"agent":…}`, `{"tool":…}`, `{"volume":…}`.
+/// it — `{"agent":…}`, `{"tool":…}`.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Target {
     Agent(reference::Agent),
     Tool(reference::Tool),
-    Volume(reference::Volume),
 }
 
 /// How a transfer ended, as the page reads it.
@@ -55,8 +54,6 @@ pub enum Outcome {
     NotFound,
     /// The account may not.
     Forbidden,
-    /// A running container has the volume, or another transfer is on it.
-    Held,
     /// The folder a directory would be saved as is there already.
     Exists { path: String },
     /// Anything else, in words.
@@ -201,18 +198,6 @@ async fn chunks(handle: &Handle, files: &Target, relay: &Option<Relay>, path: Ve
             Box::pin(opened.map(move |item| match item {
                 Ok(execute::Item::Chunk { path, body }) => Got::Chunk(path, body),
                 Ok(execute::Item::NotFound) => Got::End(Outcome::NotFound),
-                Ok(execute::Item::Forbidden) => Got::End(Outcome::Forbidden),
-                Ok(execute::Item::Error(error)) => failed(&error_words(&error)),
-                Err(error) => failed(&error),
-            }))
-        }
-        Target::Volume(volume) => {
-            use volumes::download::client::{execute, request};
-            let opened = execute::execute(handle, &request::Frame { volume: volume.clone(), path, relay: relay.clone() }).await.map_err(|error| error.to_string())?;
-            Box::pin(opened.map(move |item| match item {
-                Ok(execute::Item::Chunk { path, body }) => Got::Chunk(path, body),
-                Ok(execute::Item::NotFound) => Got::End(Outcome::NotFound),
-                Ok(execute::Item::Held) => Got::End(Outcome::Held),
                 Ok(execute::Item::Forbidden) => Got::End(Outcome::Forbidden),
                 Ok(execute::Item::Error(error)) => failed(&error_words(&error)),
                 Err(error) => failed(&error),
@@ -420,21 +405,6 @@ async fn upload(handle: &Handle, files: &Target, relay: &Option<Relay>, path: Ve
             match execute::execute(handle, &request, source).await {
                 Ok(response::Frame::Uploaded) => Outcome::Done { bytes: 0 },
                 Ok(response::Frame::NotFound) => Outcome::NotFound,
-                Ok(response::Frame::Forbidden) => Outcome::Forbidden,
-                Ok(response::Frame::Error(error)) => failed(&error_words(&error)),
-                Err(error) => failed(&error),
-            }
-        }
-        Target::Volume(volume) => {
-            use volumes::upload::{client::execute, client::request, server::response};
-            let request = match named {
-                None => request::Frame::File { volume: volume.clone(), path, relay: relay.clone() },
-                Some(files) => request::Frame::Directory { volume: volume.clone(), path, files, relay: relay.clone() },
-            };
-            match execute::execute(handle, &request, source).await {
-                Ok(response::Frame::Uploaded) => Outcome::Done { bytes: 0 },
-                Ok(response::Frame::NotFound) => Outcome::NotFound,
-                Ok(response::Frame::Held) => Outcome::Held,
                 Ok(response::Frame::Forbidden) => Outcome::Forbidden,
                 Ok(response::Frame::Error(error)) => failed(&error_words(&error)),
                 Err(error) => failed(&error),

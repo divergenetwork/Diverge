@@ -1,4 +1,4 @@
-//! `diverge run civilizations delete`: deleting a remote civilization's record, refused while a FUSE mount names it, as
+//! `diverge run civilizations delete`: deleting a remote civilization's record, as
 //! [`delete`](diverge_sdk::civilization::endpoints::civilizations::delete) states it.
 
 use clap::Args;
@@ -6,7 +6,7 @@ use diverge_sdk::civilization::endpoints::civilizations::delete::{client::reques
 
 use crate::run::{Below, Emitter, Error, Target, body, request_schema, response_schema, shape};
 
-/// Deleting a remote civilization's record, refused while a FUSE mount names it.
+/// Deleting a remote civilization's record.
 #[derive(Debug, Clone, PartialEq, Eq, Args)]
 #[command(subcommand_negates_reqs = true, args_conflicts_with_subcommands = true)]
 pub struct Arguments {

@@ -25,7 +25,7 @@ use super::{Error, POLL, Program, http, port, say};
 ///   program lets its lock go last, after the whole of its teardown
 ///   — for the civilization, every run stopped, every dial ended and the
 ///   Postgres it started shut down; for the provider, every session
-///   closed, every container and mount swept — so the lock free is
+///   closed, every container swept — so the lock free is
 ///   the completion, and `stopped <word>` is printed on it. The
 ///   program's own document is never consulted: the civilization stops the
 ///   Postgres it started, and the CLI need not know it had one.

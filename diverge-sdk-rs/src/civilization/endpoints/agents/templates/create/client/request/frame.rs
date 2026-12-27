@@ -10,8 +10,7 @@ use crate::wire::encode::{Encode, Writer};
 /// Ask the civilization to make a template.
 ///
 /// The template and nothing else: there is no name to choose, since
-/// the template's id is its hash, and no mounts, since those are an
-/// agent's. The civilization answers the id whether the template is new or
+/// the template's id is its hash. The civilization answers the id whether the template is new or
 /// was made before, so a caller that creates the same template twice
 /// holds one.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

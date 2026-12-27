@@ -95,13 +95,13 @@ pub async fn caller(civilization: &Civilization, who: &Who, standing: &Standing)
         Who::Container(declared) => match declared.container {
             // Rule 2.
             Container::Agent(id) => match civilization.live.agent_run(id).await {
-                Some(run) => Ok(run.attestation.clone()),
+                Some(run) => Ok(run.stamp.attestation()),
                 // Rule 4.
                 None => Err("the calling agent's container is not running".to_string()),
             },
             // Rule 3.
             Container::Tool(tool) => match civilization.live.tool_run(tool).await {
-                Some(run) => Ok(Caller::Tool { tool: run.attestation.clone(), scope: uuid::Uuid::new_v4().to_string() }),
+                Some(run) => Ok(Caller::Tool { tool: run.stamp.attestation(), scope: uuid::Uuid::new_v4().to_string() }),
                 // Rule 4.
                 None => Err("the calling tool's container is not running".to_string()),
             },

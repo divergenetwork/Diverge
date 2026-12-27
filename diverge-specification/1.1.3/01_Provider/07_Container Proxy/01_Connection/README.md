@@ -1,5 +1,5 @@
 ---
-summary: 'The client opens exactly one connection to the server, for the life of the container; the begin scope comes first and once, every mount of the request before the rest and any further mount at any time after; the connection ending ends every scope on it, and nothing is re-asked.'
+summary: 'The client opens exactly one connection to the server, for the life of the container; the begin scope comes first and once, and every other scope after it is answered; the connection ending ends every scope on it, and nothing is re-asked.'
 ---
 
 The client opens the connection, and the connection is the life of
@@ -21,18 +21,10 @@ this page states, and nothing survives it.
   connection and before any other request. A second begin is answered
   by exactly one error response and the response finish, and the
   first begin continues.
-- **The mounts.** After the begin has been answered, the client opens
-  one [fuse.mount](../../08_Container%20Proxy%20Endpoints/03_fuse.mount/) scope per
-  mount of the container's request, and opens no other scope until
-  every one of them has been answered. After that the client opens a
-  further mount scope at any time, for the life of the connection,
-  beside whatever other scopes are open; the server serves one
-  opened then as it serves one opened before.
-- **The rest.** After every mount of the request has been answered, the client opens
+- **The rest.** After the begin has been answered, the client opens
   [filesystem.tree](../../08_Container%20Proxy%20Endpoints/04_filesystem.tree/),
   [filesystem.read](../../08_Container%20Proxy%20Endpoints/05_filesystem.read/),
   [filesystem.write](../../08_Container%20Proxy%20Endpoints/06_filesystem.write/),
-  [filesystem.fuse_serve](../../08_Container%20Proxy%20Endpoints/07_filesystem.fuse_serve/),
   [exec](../../08_Container%20Proxy%20Endpoints/08_exec/),
   [terminal](../../08_Container%20Proxy%20Endpoints/09_terminal/),
   [frontend](../../08_Container%20Proxy%20Endpoints/10_frontend/) and

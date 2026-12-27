@@ -20,6 +20,5 @@ export * as providers from "./providers/index.js";
 export * as requests from "./requests/index.js";
 export * as roles from "./roles/index.js";
 export * as tools from "./tools/index.js";
-export * as volumes from "./volumes/index.js";
 export * from "./cancels.js";
 export * from "./client_request.js";

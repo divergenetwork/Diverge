@@ -28,13 +28,8 @@ use crate::shared::filetree;
 ///
 /// # The whole container
 ///
-/// The tree is the container's root with every mount in it: the
-/// provider's own tree of the container, which leaves the FUSE mounts
-/// out, with each FUSE mount's subtree spliced in at its mount point by
-/// the civilization, which serves every one of them from the filetree
-/// channel of the `volumes::fuse_serve` it bridges the mount to. A change under a FUSE mount is reported as any other
-/// change is, from the same source, and every directory under one has
-/// `changes` `true`. Every path is from the container's root.
+/// The tree is the container's root, whole, as the provider sends it.
+/// Every path is from the container's root.
 ///
 /// # A failure after frames
 ///

@@ -1,9 +1,8 @@
-// Pushing an image into the civilization's Store on a provider, without
-// building it: the provider's `images.push`, asked of the civilization, which
-// asks the provider as itself.
+// Pushing an image into the civilization's Store on a provider: the provider's
+// `images.push`, asked of the civilization, which asks the provider as itself.
 //
-// 1. Into the civilization's Store: what is pushed the civilization owns there, as
-//    it owns what a build builds, and an `images.list` shows it.
+// 1. Into the civilization's Store: what is pushed the civilization owns there,
+//    and an `images.list` shows it.
 // 2. Where the image comes from is the provider's order: a digest
 //    owned already is `exists`; a registry the provider uses that
 //    serves the digest supplies it; otherwise the CLIENT supplies it.

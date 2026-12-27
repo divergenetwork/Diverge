@@ -17,14 +17,14 @@
 //! and dials
 //! again five seconds after it ends or fails, for the provider's
 //! life. [`Provider`] is what every connection is served with — the
-//! deployer, the volumes, the image manager, the registry, and the
+//! deployer, the image manager, the registry, and the
 //! one directory of running containers and one registry of accepting
 //! civilizations — built once by
 //! [`Provider::start`]; [`run`] builds it, listens and dials, waits
 //! for Ctrl-C or SIGTERM — or for [`stop`], a loopback `POST /stop`
 //! on the same port, the one plain HTTP request the provider
 //! answers — and stops: the listener drained, every session dropped,
-//! the dials ended, every container and loop mount of this provider
+//! the dials ended, every container of this provider
 //! swept away, and the registry and the tunnel gone with the
 //! provider. [`Error`]
 //! is why the provider could not start or could not listen, the one

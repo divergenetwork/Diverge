@@ -15,7 +15,7 @@ use futures_util::stream::FuturesUnordered;
 use rmcp::model::ContentBlock;
 use tokio::sync::oneshot;
 
-use super::deploy::{self, Causes, Mounted};
+use super::deploy::{self, Causes};
 use super::{AgentRun, Message, StartError, events, hold_tools, inflight};
 use crate::civilization::Civilization;
 use crate::serve::reply;
@@ -243,7 +243,7 @@ async fn pump(civilization: Arc<Civilization>, id: AgentId) {
         }
         // Rule 4.
         hold_tools(&civilization, &run).await;
-        if let Err((name, reason)) = deploy::served(&civilization, &run.served, &Mounted::of(&run), Causes::MESSAGE).await {
+        if let Err((name, reason)) = deploy::served(&civilization, &run.served, Causes::MESSAGE).await {
             answer(civilization.live.take_waiting(id).await, &Fate::Error(unstarted(&StartError::Tool { name, reason })));
             drop(pending);
             continue;
@@ -252,7 +252,7 @@ async fn pump(civilization: Arc<Civilization>, id: AgentId) {
         let batch = civilization.live.take_waiting(id).await;
         let mut requests: Vec<(enqueue::request::Item, Sent)> = Vec::new();
         for waiting in batch {
-            events::record(&civilization, &waiting.sender, &run.sender).await;
+            events::record(&civilization, &waiting.sender, &run.stamp.agent.sender()).await;
             run.messages.lock().await.insert(waiting.key.clone(), Message::new(waiting.sender, waiting.echo, run.pending.enter(), *run.inactives.borrow()));
             match waiting.what {
                 What::Chat(content) => {

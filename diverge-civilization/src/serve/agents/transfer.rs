@@ -30,7 +30,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 /// `Forbidden` for an agent the grants do not reach, or a destination
 /// they do not; `NoDestination`; the container started if it was not
 /// up, which failing is the `Error`; `NotFound` for a path at which
-/// nothing is; `Held` for a destination volume that is held; else the
+/// nothing is; else the
 /// copy — through the provider when both ends run on it — and
 /// `Transferred`.
 async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, civilization: &Arc<Civilization>) -> Result<Frame, store::Error> {
@@ -54,7 +54,6 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, civilizatio
         Judged::Allowed => {}
         Judged::Forbidden => return Ok(Frame::Forbidden),
         Judged::NoDestination => return Ok(Frame::NoDestination),
-        Judged::Error(error) => return Ok(Frame::Error(reply::failure(&error))),
     }
     scope.allowed().await;
     drop(conn);
@@ -63,12 +62,11 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, civilizatio
         Err(error) => return Ok(Frame::Error(reply::failure(&error))),
     };
     opened.touch();
-    let outcome = transfers::copy(civilization, scope, Source::Opened(opened.clone()), &frame.path, frame.to).await;
+    let outcome = transfers::copy(civilization, scope, Source(opened.clone()), &frame.path, frame.to).await;
     Ok(match outcome {
         Ok(()) => Frame::Transferred,
         Err(Fail::NotFound) => Frame::NotFound,
         Err(Fail::NoDestination) => Frame::NoDestination,
-        Err(Fail::Held) => Frame::Held,
         Err(fail) => Frame::Error(reply::failure(&fail)),
     })
 }

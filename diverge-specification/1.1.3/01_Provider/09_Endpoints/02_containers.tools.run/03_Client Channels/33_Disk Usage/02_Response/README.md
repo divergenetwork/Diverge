@@ -26,7 +26,7 @@ response finish. No channel response follows it.
   not hold out `containers.disk_usage`, and it measured nothing. A
   server that holds out `containers.disk_usage` never sends it.
 - **The error.** After the byte `2`, exactly one JSON value in the form
-  defined on the [volumes.list response](../../../../04_volumes.list/02_Response/) page.
+  defined on the [images.list response](../../../../15_images.list/02_Response/) page.
   The server holds out `containers.disk_usage` and did not obtain the
   count. Among its causes is a container that has ended.
 

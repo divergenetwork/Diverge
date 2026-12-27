@@ -1,6 +1,6 @@
 //! Judging requests over, and through, remote civilizations' records.
 //!
-//! The shape of [`volumes`](super::volumes): a making action — adding a
+//! A making action — adding a
 //! record — is held or it is not, judged by nothing else; an action over
 //! a record — reading, changing, deleting, and using the civilization it
 //! reaches, which is `relay` whatever the use — is allowed by a grant that holds it and whose

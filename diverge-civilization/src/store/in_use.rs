@@ -1,19 +1,17 @@
-//! What containers hold: the templates they were made from, the remote
-//! civilizations their mounts' volumes are on; and what the records of
-//! remote civilizations do: the identities they are reached as.
+//! What containers hold: the templates they were made from; and what
+//! the records of remote civilizations do: the identities they are
+//! reached as.
 //!
-//! A template is in use while a container made from it exists; a
-//! remote civilization while a mount names a volume on it. Both are facts of the records, not of
-//! what runs, so they survive a restart as the records do.
+//! A template is in use while a container made from it exists. It is
+//! a fact of the records, not of what runs, so it survives a restart
+//! as the records do.
 
 use std::collections::HashSet;
 
-use diverge_sdk::civilization::endpoints::civilizations::CivilizationId;
 use diverge_sdk::shared::Identity;
-use sqlx::types::Json;
 use sqlx::{PgConnection, Row as _};
 
-use crate::store::{Error, civilizations};
+use crate::store::Error;
 
 /// The ids of every agent template some agent was made from.
 pub async fn agents_templates(conn: &mut PgConnection) -> Result<HashSet<String>, Error> {
@@ -23,26 +21,6 @@ pub async fn agents_templates(conn: &mut PgConnection) -> Result<HashSet<String>
 /// The ids of every tool template some tool is made from.
 pub async fn tools_templates(conn: &mut PgConnection) -> Result<HashSet<String>, Error> {
     ids(conn, "SELECT DISTINCT template AS id FROM diverge.tools").await
-}
-
-/// Whether something names the remote civilization's record of the ID as the
-/// civilization it is on: a FUSE mount of an agent's or a live
-/// template's — an agent's or a tool's — whose volume is on that
-/// civilization. What refuses the record's
-/// delete. A record named only further along a route is not held by
-/// it — that record is the other civilization's to keep.
-pub async fn civilization(conn: &mut PgConnection, id: CivilizationId) -> Result<bool, Error> {
-    let mounts = serde_json::json!([{ "civilization": id }]);
-    let row = sqlx::query(
-        "SELECT EXISTS (SELECT 1 FROM diverge.agents WHERE fuse_file_mounts @> $2 OR fuse_directory_mounts @> $2) \
-         OR EXISTS (SELECT 1 FROM diverge.agents_templates WHERE NOT deleted AND (template->'fuse_file_mounts' @> $2 OR template->'fuse_directory_mounts' @> $2)) \
-         OR EXISTS (SELECT 1 FROM diverge.tools_templates WHERE NOT deleted AND (template->'fuse_file_mounts' @> $2 OR template->'fuse_directory_mounts' @> $2)) AS held",
-    )
-    .bind(civilizations::to_column(id))
-    .bind(Json(&mounts))
-    .fetch_one(&mut *conn)
-    .await?;
-    Ok(row.try_get("held")?)
 }
 
 /// Whether a record of a remote civilization names the identity as our

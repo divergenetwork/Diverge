@@ -34,7 +34,7 @@ impl CivilizationAnswerer for Answerer {
         }
         let permissions = self.permissions.lock().await.clone();
         let who = Who::Container(Declared {
-            fixed: Arc::new(Fixed::new(self.sender.clone(), Converted::from(permissions))),
+            fixed: Arc::new(Fixed::new(self.stamp.clone(), Converted::from(permissions))),
             container: self.container,
         });
         Some(serve::serve_pair(Arc::clone(&self.civilization), who, from_program, Some(serve::Held { scopes: Arc::clone(&self.scopes), touched: self.touched.clone() })))

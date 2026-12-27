@@ -8,7 +8,7 @@ use diverge_sdk::shared::mcp::attestation::Caller;
 use rmcp::model::{ClientConfig, ClientResult, ServerNotification, ServerRequest, SubscriptionFilter};
 use rmcp::service::{NotificationContext, RequestContext, RunningService, Subscription};
 use rmcp::{ErrorData, RoleClient, Service};
-use tokio::sync::{Mutex, broadcast};
+use tokio::sync::{Mutex, broadcast, watch};
 
 use super::{refused, url, version};
 
@@ -21,7 +21,7 @@ const NOTIFICATIONS_CAPACITY: usize = 256;
 /// re-dialled when its transport has died, until the session is
 /// closed; and what the server sends on it.
 pub struct Session {
-    caller: Caller,
+    caller: watch::Sender<Caller>,
     running: Mutex<Running>,
     notifications: broadcast::Sender<ServerNotification>,
 }
@@ -38,13 +38,27 @@ impl Session {
     pub fn new(caller: Caller) -> Self {
         let (notifications, _) = broadcast::channel(NOTIFICATIONS_CAPACITY);
         Session {
-            caller,
+            caller: watch::channel(caller).0,
             running: Mutex::new(Running {
                 client: None,
                 closed: false,
             }),
             notifications,
         }
+    }
+
+    /// Who the caller is, as the exchange just come names it: what
+    /// everything the session sends states from here on. The session's
+    /// key is the caller's still; what may differ is an agent's name,
+    /// which changes while its session is open.
+    pub fn says(&self, caller: &Caller) {
+        self.caller.send_if_modified(|held| {
+            let changed = held != caller;
+            if changed {
+                *held = caller.clone();
+            }
+            changed
+        });
     }
 
     /// The live client: the one held, or a fresh dial — on the
@@ -63,11 +77,12 @@ impl Session {
         {
             return Ok(Arc::clone(client));
         }
+        let caller = self.caller.subscribe();
         let handler = Handler {
-            caller: self.caller.clone(),
+            caller: caller.clone(),
             notifications: self.notifications.clone(),
         };
-        let dialled = version::dial(&url(), handler, Some(&self.caller)).await.map_err(refused)?;
+        let dialled = version::dial(&url(), handler, Some(&caller)).await.map_err(refused)?;
         let client = Arc::new(dialled.client);
         if let Some((subscription, filter)) = dialled.listening {
             tokio::spawn(pump(Arc::clone(&client), subscription, filter, self.notifications.clone()));
@@ -140,7 +155,7 @@ async fn pump(
 /// whoever subscribed to this session.
 #[derive(Clone)]
 pub struct Handler {
-    caller: Caller,
+    caller: watch::Receiver<Caller>,
     notifications: broadcast::Sender<ServerNotification>,
 }
 
@@ -177,7 +192,7 @@ impl Service<RoleClient> for Handler {
     /// either version: see [`Attesting`](super::Attesting).
     fn get_info(&self) -> ClientConfig {
         let mut info = ClientConfig::default().with_protocol_version(version::LEGACY);
-        attest_request(&mut info, &self.caller);
+        attest_request(&mut info, &*self.caller.borrow());
         info
     }
 }

@@ -5,22 +5,18 @@ An image is no record of the civilization's. A request names one by its
 where its bytes may be — and the civilization reaches it through what it
 does hold: a provider, or a remote civilization, that can supply it.
 
-`build` makes one: a Containerfile, built on a provider the client
-names, into the civilization's own Store there, so that every container the
-civilization runs on that provider can name its digest. `push` puts one
-there that is built already: from a registry the provider uses, or
-from the client, which the provider asks for it through the civilization.
-`list` is what the civilization owns in its Stores, provider by provider,
-kept open; `get` is one of them, as the list would report it. `delete`
-takes one out of the Store, or some of its platforms. `publish` sends
-one or more to a registry as one image, bringing onto a provider what
-it lacks and merging first where there are several. `merge` makes one
-image of the platforms of several, in the Store. The civilization keeps no
-word about an image and passes none to a provider: what an image is,
-the image says, in its own DIVERGE.md. The seven are held by the
-images grant, each reaching the providers its `within` lets through; a
-build also takes `mount` over the volume it reads its context from,
-where it reads one.
+`push` puts one, built elsewhere, into the civilization's Store on a provider
+the client names, so that every container the civilization runs on that provider
+can name its digest: from a registry the provider uses, or from the client,
+which the provider asks for it through the civilization. `list` is what the
+civilization owns in its Stores, provider by provider, kept open; `get` is one
+of them, as the list would report it. `delete` takes one out of the Store, or
+some of its platforms. `publish` sends one or more to a registry as one image,
+bringing onto a provider what it lacks and merging first where there are
+several. `merge` makes one image of the platforms of several, in the Store. The
+civilization keeps no word about an image and passes none to a provider: what an
+image is, the image says, in its own DIVERGE.md. The six are held by the images
+grant, each reaching the providers its `within` lets through.
 
 `read` is the image itself: whether the civilization can supply it, from a
 provider or a remote civilization it asks, and, where it can, everything
@@ -36,7 +32,6 @@ from diverge_sdk._lazy import submodules
 
 if TYPE_CHECKING:
     from . import (
-        build as build,
         delete as delete,
         get as get,
         list as list,
@@ -47,4 +42,4 @@ if TYPE_CHECKING:
     )
 
 if not TYPE_CHECKING:
-    __getattr__, __dir__ = submodules(__name__, ("build", "delete", "get", "list", "merge", "publish", "push", "read",))
+    __getattr__, __dir__ = submodules(__name__, ("delete", "get", "list", "merge", "publish", "push", "read",))

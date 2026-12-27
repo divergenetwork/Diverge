@@ -1,4 +1,4 @@
-// Naming an agent, a tool or a volume.
+// Naming an agent or a tool.
 //
 // Every request that acts on an agent of the caller's — a delete, an
 // edit, a message, a logs read, a tag, an untag — names it one of two
@@ -18,12 +18,7 @@
 // A tool has no name. It is named by `Tool`: the TEMPLATE it was
 // made from, by id, and its `Owner` — the agent it is for, named
 // either way, or nobody in particular — `{"template":…,"owner":…}`.
-//
-// A volume is named one way only, by `Volume`: the provider that
-// holds it and the name that provider lists it under,
-// `{"provider":…,"name":…}`.
 
 export * from "./agent.js";
 export * from "./owner.js";
 export * from "./tool.js";
-export * from "./volume.js";

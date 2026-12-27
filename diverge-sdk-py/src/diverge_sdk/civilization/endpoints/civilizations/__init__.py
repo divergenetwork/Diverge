@@ -26,15 +26,13 @@ and `untag` change their tags. The rules:
    dialled at its address is not reached: a civilization that is to be
    reached is one that can be dialled.
 3. **A pool of connections, kept.** For every record with an address
-   the civilization keeps connections open to the remote, between the `min`
-   and the `max` of its `connections` settings, whether or not
-   anything uses them, and dials again five seconds after a dial that
-   failed. Every relay, every image looked for there and every volume mounted from there is
-   put on a connection drawn at random, the likelier the more room it
-   has, beside whatever else it carries, and ends without ending the
-   connection. A connection that
-   is lost ends everything that was on it. A record's `connections` is
-   how many are open now.
+   the civilization keeps connections open to the remote, between the `min` and
+   the `max` of its `connections` settings, whether or not anything uses them,
+   and dials again five seconds after a dial that failed. Every relay and every
+   image looked for there is put on a connection drawn at random, the likelier
+   the more room it has, beside whatever else it carries, and ends without
+   ending the connection. A connection that is lost ends everything that was on
+   it. A record's `connections` is how many are open now.
 4. **The address is not checked when it is given.** It is whatever
    the caller wrote — `host:port`, or a URL with a scheme of its own —
    and is dialled from the moment the record has it. One that is

@@ -33,17 +33,15 @@ class AttachVariant(Strict):
     """Giving agents tools, and taking them: the `Attach` actions held,
     the templates they reach and the agents they reach,
     `{"actions":["attach","detach"],"within":...,"agents":...}`. What an
-    `agents.edit` of an agent's `tools` is judged by. The rules:
+    `agents.attach` and an `agents.detach` are judged by. The rules:
 
     1. **One grant carries both reaches.** A tool is added to an agent,
        or taken from it, only where one grant holds the action and
        reaches both the tool's template and the agent. Grants only add,
        but never across this pair: one grant reaching the template and
        another reaching the agent allow nothing together.
-    2. **It is the whole of what the edit takes.** No `edit` over the
-       agent is asked for a change of its `tools`, and no other grant
-       over the template. A patch that changes anything else of the
-       agent takes `edit` over it for that, as before."""
+    2. **It is the whole of what either takes.** No grant over the
+       agent is asked beside it, and no other grant over the template."""
 
     actions: list[Attach]
     """`attach`, `detach`, or both."""

@@ -18,7 +18,6 @@ export const KIND: Record<Kind, number> = {
   account: 0xd9a521,
   agent: 0x2f6fd0,
   tool: 0xc0392b,
-  volume: 0x1f9e89,
   provider: 0x5b6878,
   civilization: 0x8b5a2b,
 };

@@ -26,7 +26,7 @@ files:
   image and not a failure.
 - **The error.** The byte `2` is followed by exactly one JSON value
   in the form defined on the
-  [volumes.list response](../../../../04_volumes.list/02_Response/) page.
+  [images.list response](../../../../15_images.list/02_Response/) page.
   An error whose `kind` is `info` states that the file is
   [not a document](../../../../../10_Shared/02_Document/#not-a-document), or that the
   server could no longer obtain the image the scope held. Any other

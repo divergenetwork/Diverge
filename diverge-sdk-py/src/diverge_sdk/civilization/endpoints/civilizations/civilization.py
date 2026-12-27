@@ -20,10 +20,9 @@ class Civilization(Model):
     """One remote civilization this civilization reaches: a record of one account of ours
     there. The rules:
 
-    1. **The ID** is how a relay, and a FUSE mount of a volume on the
-       remote, name it: the hash of
-       `civilization` and `identity` — see `CivilizationId.of` — so neither ever
-       changes. The description, the address and the tags do.
+    1. **The ID** is how a relay names it: the hash of `civilization` and
+       `identity` — see `CivilizationId.of` — so neither ever changes. The
+       description, the address and the tags do.
     2. **The remote** is `civilization`, the identity the remote civilization answers
        a handshake as. Several records may name the same remote: each is
        another account of ours there.

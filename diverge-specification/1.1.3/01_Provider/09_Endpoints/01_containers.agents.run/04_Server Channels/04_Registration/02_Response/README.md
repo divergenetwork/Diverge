@@ -12,7 +12,7 @@ files:
 - **The sequence.** Exactly one channel response, followed by the
   channel response finish. The byte `0`, with nothing after it, lets the run go on to its
   id. The byte `1`, followed by exactly one JSON value
-  in the form defined on the [volumes.list response](../../../../04_volumes.list/02_Response/)
+  in the form defined on the [images.list response](../../../../15_images.list/02_Response/)
   page, is the run's error, in the client's words: the server stops
   the container and sends the error as the scope's one response. A
   channel response finish that no channel response precedes is the

@@ -6,12 +6,9 @@ use std::time::Instant;
 
 use diverge_sdk::civilization::creator::Creator;
 use diverge_sdk::civilization::agent_log::Identity;
-use diverge_sdk::civilization::reference;
 use diverge_sdk::provider::endpoints::containers::agents::run::client::execute::ExecuteHandle as AgentHandle;
 use diverge_sdk::provider::endpoints::containers::tools::run::client::execute::{ExecuteHandle as ToolContainerHandle, McpNotificationsStream};
 use diverge_sdk::provider::endpoints::containers::client::{UnaryError, WaitError};
-use diverge_sdk::shared::containers::fuse::Kind;
-use diverge_sdk::shared::containers::fuse_mount;
 use diverge_sdk::shared::mcp::attest;
 use diverge_sdk::shared::mcp::attestation;
 use bytes::Bytes;
@@ -23,27 +20,22 @@ use rmcp::model::{
 use tokio::sync::{Mutex, oneshot, watch};
 use tokio::task::AbortHandle;
 
-use super::fuse::Mounts;
 use super::lifecycle::{End, RunLog};
 use super::mcp::{Context, Served};
-use super::{Frames, Guard, Holding, Holds, Inflight, Key, ToolKey, Use};
+use super::{CallerStamp, Stamp, ToolStamp, Frames, Guard, Holding, Holds, Inflight, Key, ToolKey, Use};
 use crate::content::Pieces;
 use crate::civilization::Civilization;
 use crate::store::AgentId;
 
 /// A running agent: the scope held on its provider, whether a loop
-/// runs in it, what is in flight for it, when it was last used, what
-/// it mounts, the tools it is served, and the messages in flight.
+/// runs in it, what is in flight for it, when it was last used, the tools it is served, and the messages in flight.
 pub struct AgentRun {
     /// The record.
     pub id: AgentId,
-    /// The agent as the civilization attests it under `_meta`, on every call
-    /// it sends outward and every chunk it says: the caller of the
-    /// agent kind — template, index, name — with the image it was
-    /// made from.
-    pub attestation: attestation::Caller,
-    /// The agent as a sender and a maker.
-    pub sender: Creator,
+    /// What the agent is attested as, on every call it sends outward
+    /// and every chunk it says, and recorded as, as a sender and a
+    /// maker.
+    pub stamp: CallerStamp,
     /// The provider it runs on.
     pub provider: Identity,
     /// Which of the civilization's connections to that provider its run
@@ -69,9 +61,7 @@ pub struct AgentRun {
     pub inflight: Arc<Inflight>,
     /// The uses in progress on it — a filetree watch, a download, an
     /// upload, a transfer, a command, a terminal,
-    /// an `agents connect` scope open on it,
-    /// and a tool of its own that mounts its files, for as
-    /// long as that tool's run is up — each holding the run up for its
+    /// an `agents connect` scope open on it — each holding the run up for its
     /// length, as `inflight` does, but no work: they make it neither
     /// active nor busy. What the idle clock waits on, beside
     /// `inflight`.
@@ -82,11 +72,6 @@ pub struct AgentRun {
     pub scopes: Arc<Inflight>,
     /// When it was last used; what the idle clock runs from.
     pub touched: watch::Sender<Instant>,
-    /// What it mounts, served by the civilization.
-    pub mounts: Arc<Mounts>,
-    /// Every volume its record names in its mounts: held while it
-    /// runs.
-    pub volumes: Vec<reference::Volume>,
     /// The tools it is served: attached ones and its dependencies.
     pub served: Arc<Mutex<Served>>,
     /// The hold it has on every tool it is served, while it is in
@@ -129,9 +114,6 @@ pub struct AgentRun {
     pub decisions: Mutex<Option<Decisions>>,
     /// The tasks that are the run's: the pump and the idle clock.
     pub tasks: Mutex<Vec<AbortHandle>>,
-    /// Taken for the length of one edit of the record while it runs:
-    /// two editors adding mounts are served one after the other.
-    pub edits: Mutex<()>,
     /// The run's number, fresh from the civilization: what its log's
     /// lifecycle is kept under — see [`lifecycle`](super::lifecycle).
     pub epoch: u64,
@@ -156,9 +138,7 @@ pub struct AgentRun {
 pub struct Gate {
     /// Whether the civilization is ending the run with messages to keep
     /// from it: set once, under the gate's lock, and never unset — by
-    /// the idle clock in its last look ([`idle`](super::idle)), and
-    /// for a run whose mount was lost
-    /// ([`lost_agent`](super::lost_agent)). A run so marked is
+    /// the idle clock in its last look ([`idle`](super::idle)). A run so marked is
     /// sent nothing: its messages wait for the next run.
     pub ending: bool,
 }
@@ -341,7 +321,7 @@ impl AgentRun {
     }
 
     /// Claim the run for a use: touched under its [`Gate`], unless the
-    /// idle clock — or a lost mount — has marked it ending — then
+    /// idle clock has marked it ending — then
     /// `false`, and the use is to wait for it to be
     /// [`gone`](Self::gone) and start the agent again. The clock's last
     /// look is taken under the same gate, so a run is either claimed
@@ -402,8 +382,7 @@ impl AgentRun {
         Context {
             civilization: Arc::clone(civilization),
             user: Key::Agent(self.id),
-            caller: Some(self.attestation.clone()),
-            sender: self.sender.clone(),
+            stamp: Stamp::Agent(self.stamp.clone()),
             served: Arc::clone(&self.served),
             cause: diverge_sdk::civilization::lifecycle::Cause::AgentActive,
         }
@@ -451,13 +430,6 @@ impl ToolHandle {
     ///    with the container.
     pub async fn close_session(&self, session: &attestation::Caller) -> Result<(), AskError> {
         self.0.close_session(session).await.map_err(AskError::of)
-    }
-
-    /// One more file or directory the civilization serves, mounted into the
-    /// running container at `container_path` under `id`: the
-    /// provider's one answer, waited for.
-    pub async fn fuse_mount(&self, container_path: Vec<String>, id: String, kind: Kind) -> Result<fuse_mount::response::Frame, String> {
-        self.0.fuse_mount(container_path, id, kind).await.map_err(|error| error.to_string())
     }
 
     /// The container's tree, watched.
@@ -654,17 +626,14 @@ impl std::fmt::Display for AskError {
 }
 
 /// A running tool: the scope held on it, what holds it up — see
-/// [`idle_tool`](super::idle_tool), which states every hold — and
-/// what it mounts: a tool's container on a provider.
+/// [`idle_tool`](super::idle_tool), which states every hold: a tool's
+/// container on a provider.
 pub struct ToolRun {
     /// The tool's row.
     pub id: ToolKey,
-    /// The tool as the civilization attests it under `_meta`, on everything
-    /// its server answers, with the image and the template it was made
-    /// from.
-    pub attestation: attestation::Tool,
-    /// The tool as a sender and a maker.
-    pub sender: Creator,
+    /// What the tool is attested as, on everything its server answers,
+    /// and recorded as, as a sender and a maker.
+    pub stamp: ToolStamp,
     /// The name its MCP server gives itself, folded: its
     /// `serverInfo.name` as its run's id told it, through
     /// [`fold`](diverge_sdk::shared::mcp::prefix::fold). What an agent
@@ -699,11 +668,6 @@ pub struct ToolRun {
     /// by the run's answerer, which serves those connections — see
     /// [`client`](crate::serve::client).
     pub scopes: Arc<Inflight>,
-    /// The use it holds on its agent's run, where it mounts its
-    /// agent's files: taken when the run is made and let go when it is
-    /// down, so the agent's container is up for as long as this one
-    /// is. `None` for a tool that mounts nothing of an agent's.
-    pub agent: Mutex<Option<Use>>,
     /// The MCP exchanges in flight into it — an agent's ask, a connect
     /// scope's — each a real use, holding the run up until it is
     /// answered, however it ends. What a detach mid-call leaves
@@ -717,17 +681,9 @@ pub struct ToolRun {
     pub files: Arc<Inflight>,
     /// When it was last used.
     pub touched: watch::Sender<Instant>,
-    /// What it mounts, served by the civilization.
-    pub mounts: Arc<Mounts>,
-    /// Every volume its record names in its mounts: held while it
-    /// runs.
-    pub volumes: Vec<reference::Volume>,
     /// Whether the run has ended: `true` once, when it has, which
     /// [`gone`](Self::gone) waits for.
     pub ended: watch::Sender<bool>,
-    /// Taken for the length of one edit of the record while it runs:
-    /// two editors adding mounts are served one after the other.
-    pub edits: Mutex<()>,
     /// The tasks that are the run's: the pump and the idle clock.
     pub tasks: Mutex<Vec<AbortHandle>>,
     /// The callers' MCP sessions the tool has been asked on, by
@@ -815,6 +771,6 @@ impl ToolRun {
     /// notification. Whatever stamp an answer arrives with is
     /// replaced, not trusted.
     pub fn attest(&self, meta: &mut MetaObject) {
-        attest(meta, &self.attestation);
+        attest(meta, &self.stamp.attestation());
     }
 }

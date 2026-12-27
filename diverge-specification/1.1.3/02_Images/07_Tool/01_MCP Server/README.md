@@ -156,7 +156,12 @@ protocol version `2026-07-28`, or else the member `name` of the
   and the same `index`, and in nothing else.
 
 - **A name and an image are not the session's.** An agent that is
-  given another name keeps its session.
+  given another name, or left with none, keeps its session.
+- **The name is the agent's at each request.** The `name` a caller
+  states is the name the agent has when the civilization makes the
+  request, and is absent where the agent has none then. It may differ
+  between two requests of one session. A server does not identify an
+  agent by its `name`.
 - **A session is opened again.** Where the transport of a session
   has ended and its caller has another exchange, the proxy opens
   another session for that caller, by the same rules. The
@@ -223,8 +228,9 @@ a caller in the header `diverge.network` of each request.
 - **Who sets it.** The caller on each of the four requests is set by
   the civilization before the request reaches the provider. The caller on
   every other request and every notification of a session is the
-  caller the civilization named for the session, and the proxy states it;
-  the proxy states the same caller on the four requests again. The
+  caller the civilization named in the latest exchange it opened for
+  that agent with the tool, and the proxy states it; the proxy states
+  the same caller on the four requests again. The
   proxy sets nothing else under `_meta`, on any message, in either
   direction.
 - **Whatever arrived is replaced.** A value that a caller itself
