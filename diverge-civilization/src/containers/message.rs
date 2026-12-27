@@ -252,7 +252,7 @@ async fn pump(civilization: Arc<Civilization>, id: AgentId) {
         let batch = civilization.live.take_waiting(id).await;
         let mut requests: Vec<(enqueue::request::Item, Sent)> = Vec::new();
         for waiting in batch {
-            events::record(&civilization, &waiting.sender, &run.sender).await;
+            events::record(&civilization, &waiting.sender, &run.stamp.agent.sender()).await;
             run.messages.lock().await.insert(waiting.key.clone(), Message::new(waiting.sender, waiting.echo, run.pending.enter(), *run.inactives.borrow()));
             match waiting.what {
                 What::Chat(content) => {

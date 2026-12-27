@@ -9,7 +9,6 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use futures_util::{Stream, StreamExt as _};
-use diverge_sdk::civilization::creator::Creator;
 use diverge_sdk::civilization::lifecycle::Cause;
 use diverge_sdk::civilization::tool_log::{self as log, Item};
 use diverge_sdk::shared::mcp::attest_request;
@@ -24,7 +23,7 @@ use tokio::task::AbortHandle;
 use super::{Outbox, Push, Served, exposed, split};
 use crate::containers::lifecycle::{Answer, Ask, End};
 use crate::containers::start::Starting;
-use crate::containers::{AskError, Key, ToolKey, ToolRun, events, tool_log, tools};
+use crate::containers::{AskError, CallerStamp, Stamp, Key, ToolKey, ToolRun, events, tool_log, tools};
 use crate::civilization::Civilization;
 
 /// The notifications a container hears: every served tool's, and the
@@ -38,13 +37,10 @@ pub struct Context {
     pub civilization: Arc<Civilization>,
     /// The container.
     pub user: Key,
-    /// The agent the container is, as the civilization attests it on what
-    /// it sends outward; none for a tool container, which sends
-    /// nothing outward.
-    pub caller: Option<attestation::Caller>,
-    /// The container as a sender: who its calls and reads are from,
-    /// as the graph records them.
-    pub sender: Creator,
+    /// What the container is attested as on what it sends outward,
+    /// read for each exchange, and recorded as in the graph. A tool
+    /// container sends nothing outward.
+    pub stamp: Stamp,
     /// The served set.
     pub served: Arc<Mutex<Served>>,
     /// What a served tool is deployed by, where an exchange here finds
@@ -120,7 +116,7 @@ fn no_caller() -> ErrorData {
 /// waited for. A tool that does not answer lists nothing. Each ask is
 /// in flight into its tool for as long as it takes.
 pub async fn list_tools(context: &Context, _: Option<PaginatedRequestParams>) -> Result<ListToolsResult, ErrorData> {
-    let Some(caller) = &context.caller else {
+    let Some(stamp) = context.stamp.caller() else {
         return Ok(ListToolsResult::with_all_items(Vec::new()));
     };
     let keys = context.served.lock().await.keys();
@@ -133,8 +129,9 @@ pub async fn list_tools(context: &Context, _: Option<PaginatedRequestParams>) ->
             continue;
         };
         let mut params = PaginatedRequestParams::default();
+        let caller = &stamp.attestation();
         attest_request(&mut params, caller);
-        tool_log::session(&context.civilization, &run, caller).await;
+        tool_log::session(&context.civilization, &run, stamp).await;
         let _flying = run.inflight.enter();
         match run.handle.list_tools(caller, Some(params)).await {
             Ok(result) => {
@@ -153,7 +150,7 @@ pub async fn list_tools(context: &Context, _: Option<PaginatedRequestParams>) ->
 
 /// The union of every served tool's resources, verbatim.
 pub async fn list_resources(context: &Context, _: Option<PaginatedRequestParams>) -> Result<ListResourcesResult, ErrorData> {
-    let Some(caller) = &context.caller else {
+    let Some(stamp) = context.stamp.caller() else {
         return Ok(ListResourcesResult::with_all_items(Vec::new()));
     };
     let keys = context.served.lock().await.keys();
@@ -163,8 +160,9 @@ pub async fn list_resources(context: &Context, _: Option<PaginatedRequestParams>
             continue;
         };
         let mut params = PaginatedRequestParams::default();
+        let caller = &stamp.attestation();
         attest_request(&mut params, caller);
-        tool_log::session(&context.civilization, &run, caller).await;
+        tool_log::session(&context.civilization, &run, stamp).await;
         let _flying = run.inflight.enter();
         match run.handle.list_resources(caller, Some(params)).await {
             Ok(result) => {
@@ -207,20 +205,20 @@ pub async fn call_tool(context: &Context, mut params: CallToolRequestParams) -> 
     let Some((key, asking)) = entered else {
         return Err(ErrorData::invalid_params(format!("no served tool is named {}", params.name), None));
     };
-    let Some(caller) = context.caller.clone() else {
+    let Some(stamp) = context.stamp.caller().cloned() else {
         return Err(no_caller());
     };
     let run = running(context, key).await.map_err(|error| ErrorData::internal_error(error, None))?;
     let name = name.to_string();
+    let caller = stamp.attestation();
     let call = log::Call { caller: caller.clone(), name: name.clone(), arguments: params.arguments.clone() };
     params.name = name.into();
     let civilization = Arc::clone(&context.civilization);
-    let sender = context.sender.clone();
     // The count is the ask's, held by its task: a caller gone midway
     // leaves the ask running, and the tool the agent's until it ends.
     tokio::spawn(async move {
         let _asking = asking;
-        asked_call(civilization, sender, caller, run, call, params).await
+        asked_call(civilization, stamp, caller, run, call, params).await
     })
     .await
         .unwrap_or_else(|error| Err(ErrorData::internal_error(error.to_string(), None)))
@@ -229,14 +227,14 @@ pub async fn call_tool(context: &Context, mut params: CallToolRequestParams) -> 
 /// The call, kept, routed and answered on `run`'s log.
 async fn asked_call(
     civilization: Arc<Civilization>,
-    sender: Creator,
+    stamp: CallerStamp,
     caller: attestation::Caller,
     run: Arc<ToolRun>,
     call: log::Call,
     params: CallToolRequestParams,
 ) -> Result<CallToolResult, ErrorData> {
     let ask = tool_log::begin(&civilization, &run, Item::Call(call), Ask::Call).await;
-    let answered = routed_call(&civilization, &sender, &caller, &run, params).await;
+    let answered = routed_call(&civilization, &stamp, &caller, &run, params).await;
     tool_log::end(&civilization, &run, ask, |call| match &answered {
         Ok(result) => Answer::Kept(Item::CallResult(log::CallResult { call, result: result.clone() })),
         Err(AskError::Interrupted) => Answer::Interrupted,
@@ -251,12 +249,12 @@ async fn asked_call(
 
 /// The call, routed: the call attested, the event
 /// recorded, and the tool asked on the caller's session.
-async fn routed_call(civilization: &Arc<Civilization>, sender: &Creator, caller: &attestation::Caller, run: &Arc<ToolRun>, mut params: CallToolRequestParams) -> Result<CallToolResult, AskError> {
+async fn routed_call(civilization: &Arc<Civilization>, stamp: &CallerStamp, caller: &attestation::Caller, run: &Arc<ToolRun>, mut params: CallToolRequestParams) -> Result<CallToolResult, AskError> {
     attest_request(&mut params, caller);
-    tool_log::session(civilization, run, caller).await;
+    tool_log::session(civilization, run, stamp).await;
     run.touch();
     let _flying = run.inflight.enter();
-    events::record(civilization, sender, &run.sender).await;
+    events::record(civilization, &stamp.agent.sender(), &run.stamp.sender()).await;
     let mut result = run.handle.call_tool(caller, params).await?;
     run.attest(result.meta.get_or_insert_default());
     Ok(result)
@@ -271,11 +269,10 @@ async fn routed_call(civilization: &Arc<Civilization>, sender: &Creator, caller:
 /// runs in a task of its own, as a call's does, and is counted as the
 /// agent's in that tool as a call is. A tool container's
 /// own read keeps nothing.
-pub async fn read_resource(context: &Context, mut params: ReadResourceRequestParams) -> Result<ReadResourceResult, ErrorData> {
-    let Some(caller) = context.caller.clone() else {
+pub async fn read_resource(context: &Context, params: ReadResourceRequestParams) -> Result<ReadResourceResult, ErrorData> {
+    let Some(stamp) = context.stamp.caller().cloned() else {
         return Err(no_caller());
     };
-    attest_request(&mut params, &caller);
     let keys = context.served.lock().await.keys();
     let mut last = None;
     for key in keys {
@@ -286,12 +283,11 @@ pub async fn read_resource(context: &Context, mut params: ReadResourceRequestPar
             continue;
         };
         let civilization = Arc::clone(&context.civilization);
-        let sender = context.sender.clone();
-        let asker = caller.clone();
+        let stamp = stamp.clone();
         let asked = params.clone();
         let read = tokio::spawn(async move {
             let _asking = asking;
-            asked_read(civilization, sender, asker, run, asked).await
+            asked_read(civilization, stamp, run, asked).await
         })
         .await
             .unwrap_or_else(|error| Err(AskError::Other(error.to_string())));
@@ -307,8 +303,10 @@ pub async fn read_resource(context: &Context, mut params: ReadResourceRequestPar
 }
 
 /// One read of one tool, kept, asked and answered on `run`'s log.
-async fn asked_read(civilization: Arc<Civilization>, sender: Creator, caller: attestation::Caller, run: Arc<ToolRun>, params: ReadResourceRequestParams) -> Result<ReadResourceResult, AskError> {
-    tool_log::session(&civilization, &run, &caller).await;
+async fn asked_read(civilization: Arc<Civilization>, stamp: CallerStamp, run: Arc<ToolRun>, mut params: ReadResourceRequestParams) -> Result<ReadResourceResult, AskError> {
+    let caller = stamp.attestation();
+    attest_request(&mut params, &caller);
+    tool_log::session(&civilization, &run, &stamp).await;
     let read = log::Read { caller: caller.clone(), uri: params.uri.clone() };
     let ask = tool_log::begin(&civilization, &run, Item::Read(read), Ask::Read).await;
     let _flying = run.inflight.enter();
@@ -316,7 +314,7 @@ async fn asked_read(civilization: Arc<Civilization>, sender: Creator, caller: at
         Ok(mut result) => {
             run.touch();
             run.attest(result.meta.get_or_insert_default());
-            events::record(&civilization, &sender, &run.sender).await;
+            events::record(&civilization, &stamp.agent.sender(), &run.stamp.sender()).await;
             tool_log::end(&civilization, &run, ask, |read| Answer::Kept(Item::ReadResult(log::ReadResult { read, result: result.clone() }))).await;
             Ok(result)
         }
@@ -385,7 +383,7 @@ pub async fn notifications(context: &Context) -> Notifications {
         });
     }
     // A tool container's context has no caller, and nothing served.
-    let Some(caller) = context.caller.clone() else {
+    let Some(stamp) = context.stamp.caller().cloned() else {
         return notifications;
     };
     let civilization = Arc::clone(&context.civilization);
@@ -408,8 +406,8 @@ pub async fn notifications(context: &Context) -> Notifications {
                 let Some(run) = relayed(&served, &civilization, key).await else {
                     continue;
                 };
-                tool_log::session(&civilization, &run, &caller).await;
-                let Ok(mut stream) = run.handle.notifications(&caller).await else {
+                tool_log::session(&civilization, &run, &stamp).await;
+                let Ok(mut stream) = run.handle.notifications(&stamp.attestation()).await else {
                     continue;
                 };
                 let outbox = Arc::clone(&outbox);

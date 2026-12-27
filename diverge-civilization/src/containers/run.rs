@@ -22,7 +22,7 @@ use tokio::task::AbortHandle;
 
 use super::lifecycle::{End, RunLog};
 use super::mcp::{Context, Served};
-use super::{Frames, Guard, Holding, Holds, Inflight, Key, ToolKey, Use};
+use super::{CallerStamp, Stamp, ToolStamp, Frames, Guard, Holding, Holds, Inflight, Key, ToolKey, Use};
 use crate::content::Pieces;
 use crate::civilization::Civilization;
 use crate::store::AgentId;
@@ -32,13 +32,10 @@ use crate::store::AgentId;
 pub struct AgentRun {
     /// The record.
     pub id: AgentId,
-    /// The agent as the civilization attests it under `_meta`, on every call
-    /// it sends outward and every chunk it says: the caller of the
-    /// agent kind — template, index, name — with the image it was
-    /// made from.
-    pub attestation: attestation::Caller,
-    /// The agent as a sender and a maker.
-    pub sender: Creator,
+    /// What the agent is attested as, on every call it sends outward
+    /// and every chunk it says, and recorded as, as a sender and a
+    /// maker.
+    pub stamp: CallerStamp,
     /// The provider it runs on.
     pub provider: Identity,
     /// Which of the civilization's connections to that provider its run
@@ -388,8 +385,7 @@ impl AgentRun {
         Context {
             civilization: Arc::clone(civilization),
             user: Key::Agent(self.id),
-            caller: Some(self.attestation.clone()),
-            sender: self.sender.clone(),
+            stamp: Stamp::Agent(self.stamp.clone()),
             served: Arc::clone(&self.served),
             cause: diverge_sdk::civilization::lifecycle::Cause::AgentActive,
         }
@@ -638,12 +634,9 @@ impl std::fmt::Display for AskError {
 pub struct ToolRun {
     /// The tool's row.
     pub id: ToolKey,
-    /// The tool as the civilization attests it under `_meta`, on everything
-    /// its server answers, with the image and the template it was made
-    /// from.
-    pub attestation: attestation::Tool,
-    /// The tool as a sender and a maker.
-    pub sender: Creator,
+    /// What the tool is attested as, on everything its server answers,
+    /// and recorded as, as a sender and a maker.
+    pub stamp: ToolStamp,
     /// The name its MCP server gives itself, folded: its
     /// `serverInfo.name` as its run's id told it, through
     /// [`fold`](diverge_sdk::shared::mcp::prefix::fold). What an agent
@@ -784,6 +777,6 @@ impl ToolRun {
     /// notification. Whatever stamp an answer arrives with is
     /// replaced, not trusted.
     pub fn attest(&self, meta: &mut MetaObject) {
-        attest(meta, &self.attestation);
+        attest(meta, &self.stamp.attestation());
     }
 }

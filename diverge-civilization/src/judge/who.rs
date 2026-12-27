@@ -10,7 +10,7 @@ use crate::store::AccountId;
 /// or a container — an agent's or a tool's — by what its program declared at its registration, which nothing
 /// changes for the run, and which container it is, whose attachments
 /// attaching and detaching change and every request reads fresh.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub enum Who {
     /// A client's account, an administrator's among them.
     Account(AccountId),

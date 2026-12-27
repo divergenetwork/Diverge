@@ -4,10 +4,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Instant;
 
-use diverge_sdk::civilization::creator::{self, Creator};
 use diverge_sdk::civilization::lifecycle::Cause;
 use diverge_sdk::provider::endpoints::containers::tools::run::client::{execute as tools_run, request as tools_request};
-use diverge_sdk::shared::mcp::attestation;
 use diverge_sdk::shared::mcp::prefix::fold;
 use tokio::sync::{Mutex, watch};
 
@@ -16,11 +14,11 @@ use crate::containers::capable::Needs;
 use crate::containers::images::Pulls;
 use crate::containers::mcp::Served;
 use crate::containers::start::Starting;
-use crate::containers::{Holding, Inflight, Key, StartError, ToolHandle, ToolRun, build, idle, permissions, provider, pump_tool, undo_tool};
+use crate::containers::{AgentStamp, Stamp, ToolStamp, called, Holding, Inflight, Key, StartError, ToolHandle, ToolRun, build, idle, permissions, provider, pump_tool, undo_tool};
 use crate::civilization::{Civilization, Kind};
 use crate::judge::Container;
-use crate::store::agents;
 use crate::store::tools::Tool;
+use diverge_sdk::shared::containers::info::Scope;
 
 /// The tool's run, deployed now if it was not up, `cause`
 /// being what deployed it: any tool's — lazy or eager, of
@@ -63,20 +61,20 @@ async fn start(civilization: &Arc<Civilization>, tool: &Tool, cause: Cause) -> R
     }
     // A tool is started only with every exposure of its open.
     civilization.exposures.green(key).await.map_err(StartError::Exposure)?;
-    let owner_agent = {
-        let mut conn = civilization.store.acquire().await?;
-        match tool.owner_agent {
-            Some(id) => agents::by_id(&mut conn, id, false).await?,
-            None => None,
+    let owner = match (tool.scope, tool.owner_agent) {
+        (Scope::Template, _) => None,
+        (Scope::Instance, None) => return Err(StartError::Gone),
+        (Scope::Instance, Some(id)) => {
+            let mut conn = civilization.store.acquire().await?;
+            let (agent, called) = called(civilization, &mut conn, id).await?.ok_or(StartError::Gone)?;
+            Some(AgentStamp::new(&agent, called))
         }
     };
-    let Some(owner) = tool.owner(owner_agent.as_ref()) else {
-        return Err(StartError::Gone);
-    };
-    let sender = Creator::Tool(creator::Tool {
+    let stamp = ToolStamp {
+        image: tool.declared.image.clone(),
         template: tool.template.clone(),
-        owner: owner.clone(),
-    });
+        owner,
+    };
     let limits = tool.limits().map_err(StartError::Document)?;
     let needs = Needs {
         image: Some(tool.declared.image.clone()),
@@ -84,12 +82,7 @@ async fn start(civilization: &Arc<Civilization>, tool: &Tool, cause: Cause) -> R
         disk: limits.1,
     };
     let candidates = provider::candidates(civilization, &needs).await.map_err(StartError::Provider)?;
-    let container = build::tool_container(&tool.template, owner.clone(), &tool.declared, limits);
-    let attestation = attestation::Tool {
-        image: container.image.clone(),
-        template: tool.template.clone(),
-        owner,
-    };
+    let container = build::tool_container(&tool.template, stamp.owner(), &tool.declared, limits);
     let touched = watch::channel(Instant::now()).0;
     let mut last = String::new();
     for identity in candidates {
@@ -106,8 +99,7 @@ async fn start(civilization: &Arc<Civilization>, tool: &Tool, cause: Cause) -> R
         let answerer = Arc::new(Answerer {
             civilization: Arc::clone(civilization),
             key: Key::Tool(key),
-            caller: None,
-            sender: sender.clone(),
+            stamp: Stamp::Tool(stamp.clone()),
             container: Container::Tool(tool.id),
             permissions: Mutex::new(Vec::new()),
             provider: identity.clone(),
@@ -136,8 +128,7 @@ async fn start(civilization: &Arc<Civilization>, tool: &Tool, cause: Cause) -> R
         let permissions = answerer.permissions.lock().await.clone();
         let run = Arc::new(ToolRun {
             id: key,
-            attestation: attestation.clone(),
-            sender: sender.clone(),
+            stamp: stamp.clone(),
             name: fold(&id.name).unwrap_or_default(),
             provider: identity.clone(),
             connection,

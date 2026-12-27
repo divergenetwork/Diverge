@@ -1,7 +1,7 @@
 //! What is live: nobody's record, gone at restart.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 
 use arc_swap::ArcSwap;
 use diverge_sdk::civilization::agent_log::Identity;
@@ -19,7 +19,7 @@ use crate::containers::eager::State;
 use crate::commands::Commander;
 use crate::containers::lifecycle::RunLog;
 use crate::containers::message::Waiting;
-use crate::containers::{AgentRun, Guard, Holds, Key, ToolKey, ToolRun};
+use crate::containers::{AgentRun, Called, Guard, Holds, Key, ToolKey, ToolRun};
 use crate::judge::AgentState;
 use crate::pool::{Down, Picked};
 use crate::database::{Holder, Scope};
@@ -71,6 +71,9 @@ pub struct Live {
     /// served one after the other, so a run is deployed once. An entry
     /// leaves once nobody holds its lock: see [`started`](Self::started).
     starting: Mutex<HashMap<Key, Arc<Mutex<()>>>>,
+    /// The name of every agent a run says now, its own or a tool's it
+    /// owns, by agent: see [`Called`].
+    called: Mutex<HashMap<AgentId, Weak<Called>>>,
     /// Every agent's outbox: the messages admitted for it and not yet
     /// taken by its pump, in the order they were admitted. An entry
     /// there is a pump running, and no entry is none: see
@@ -488,6 +491,29 @@ impl Live {
         let mut starting = self.starting.lock().await;
         if starting.get(&key).is_some_and(|lock| Arc::strong_count(lock) == 1) {
             starting.remove(&key);
+        }
+    }
+
+    /// The cell of the agent's name, which its row, just read under the
+    /// name guard, has as `name`: the one there, or a new one, kept for
+    /// as long as anything holds it. See [`Called`].
+    pub async fn called(&self, id: AgentId, name: &Option<String>) -> Arc<Called> {
+        let mut cells = self.called.lock().await;
+        if let Some(called) = cells.get(&id).and_then(Weak::upgrade) {
+            return called;
+        }
+        cells.retain(|_, called| called.strong_count() > 0);
+        let called = Arc::new(Called::new(name.clone()));
+        cells.insert(id, Arc::downgrade(&called));
+        called
+    }
+
+    /// The agent is named `name`, committed, the name guard still held
+    /// for the change: whatever runs says so from here on. Nothing
+    /// where nothing running says its name.
+    pub async fn renamed(&self, id: AgentId, name: Option<String>) {
+        if let Some(called) = self.called.lock().await.get(&id).and_then(Weak::upgrade) {
+            called.set(name);
         }
     }
 

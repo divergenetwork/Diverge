@@ -82,7 +82,7 @@ async fn read(civilization: &Arc<Civilization>, run: &Arc<AgentRun>, mut stream:
     while let Some(event) = stream.next().await {
         match event {
             Ok(Event::Chunk(mut chunk)) => {
-                chunk.attest(&run.attestation);
+                chunk.attest(&run.stamp.attestation());
                 match chunk {
                     // A structured decision, or its answers: numbered,
                     // under the one lock, so the ids follow the order

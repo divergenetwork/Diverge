@@ -168,6 +168,7 @@ async fn rename(civilization: &Arc<Civilization>, agent: &Agent, running: bool, 
         return Ok(Frame::InUse);
     }
     tx.commit().await?;
+    civilization.live.renamed(agent.id, name).await;
     civilization.live.changed(Kind::Agents);
     Ok(Frame::Edited)
 }

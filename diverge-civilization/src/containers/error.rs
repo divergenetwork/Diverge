@@ -14,6 +14,8 @@ pub enum StartError {
     Store(store::Error),
     /// The template the record names is not on record any more.
     NoTemplate(String),
+    /// The agent is not on record any more.
+    NoAgent,
     /// The tool is not on record any more: its row is gone,
     /// its agent is, or its agent's program no longer declares it.
     Gone,
@@ -51,6 +53,7 @@ impl fmt::Display for StartError {
         match self {
             StartError::Store(error) => write!(f, "{error}"),
             StartError::NoTemplate(id) => write!(f, "the template {id} is not on record"),
+            StartError::NoAgent => f.write_str("the agent is not on record any more"),
             StartError::Gone => f.write_str("the tool is not on record any more"),
             StartError::Provider(error) => write!(f, "{error}"),
             StartError::Document(what) => write!(f, "{what}"),

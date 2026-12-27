@@ -5,7 +5,6 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use chrono::Utc;
-use diverge_sdk::shared::mcp::attestation;
 use diverge_sdk::civilization::lifecycle::Cause;
 use diverge_sdk::provider::endpoints::containers::agents::run::client::{execute as agents_run, request as agents_request};
 use tokio::sync::{Mutex, watch};
@@ -15,7 +14,7 @@ use super::images::{self, Pulls};
 use super::capable::Needs;
 use super::lifecycle;
 use super::mcp::{How, Kind as ServedKind, Served};
-use super::{AgentRun, Gate, Holding, Inflight, activity, deploy, Key, StartError, build, idle, provider, pump, sender_of_agent, eager, stop};
+use super::{AgentRun, Gate, Holding, Inflight, activity, deploy, Key, StartError, build, idle, provider, pump, eager, stop, AgentStamp, CallerStamp, Stamp, called};
 use crate::civilization::{Civilization, Kind};
 use crate::judge::Container;
 use crate::store::agents::Agent;
@@ -140,8 +139,9 @@ impl Drop for Starting {
 ///    the container ends that attempt's hold; the next attempt's
 ///    registration begins its own.
 async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cause) -> Result<Arc<AgentRun>, StartError> {
-    let (template, listed) = {
+    let (template, listed, called) = {
         let mut conn = civilization.store.acquire().await?;
+        let (_, called) = called(civilization, &mut conn, agent.id).await?.ok_or(StartError::NoAgent)?;
         let template = agents_templates::by_id(&mut conn, &agent.template, false)
             .await?
             .ok_or_else(|| StartError::NoTemplate(agent.template.clone()))?;
@@ -158,7 +158,7 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
                 listed.push((tool.id, tool.template.clone(), ServedKind::of(&tool)));
             }
         }
-        (template, listed)
+        (template, listed, called)
     };
     // What the container needs is the image's own to say: its
     // document, and what the template adds to it.
@@ -173,7 +173,7 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
         .await
         .map_err(StartError::Provider)?;
     let container = build::container(&agent.template, agent.index, &template.template, limits);
-    let image = container.image.clone();
+    let stamp = CallerStamp { agent: AgentStamp::new(agent, called), image: container.image.clone() };
     let served = Arc::new(Mutex::new(Served::new()));
     {
         let mut set = served.lock().await;
@@ -201,11 +201,7 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
         let answerer = Arc::new(Answerer {
             civilization: Arc::clone(civilization),
             key: Key::Agent(agent.id),
-            caller: Some(attestation::Caller::Agent(attestation::Agent {
-                image: image.clone(),
-                key: agent.key(),
-            })),
-            sender: sender_of_agent(agent),
+            stamp: Stamp::Agent(stamp.clone()),
             container: Container::Agent(agent.id),
             permissions: Mutex::new(Vec::new()),
             provider: identity.clone(),
@@ -245,11 +241,7 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
         holding.begin(civilization, &served, &[]).await;
         let run = Arc::new(AgentRun {
             id: agent.id,
-            attestation: attestation::Caller::Agent(attestation::Agent {
-                image,
-                key: agent.key(),
-            }),
-            sender: sender_of_agent(agent),
+            stamp,
             provider: identity.clone(),
             connection,
             container: id.id,

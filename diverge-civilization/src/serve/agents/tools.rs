@@ -117,8 +117,8 @@ pub async fn take(change: &Change<'_>, template: &str) -> Result<(), ToolRefusal
         && containers::unlisted(civilization, run, tool).await
         && let Some(served) = civilization.live.tool_run(tool).await
     {
-        tool_log::close_session(&served, &run.attestation);
-        tool_log::end_session(&served, &run.attestation).await;
+        tool_log::close_session(&served, &run.stamp.attestation());
+        tool_log::end_session(&served, &run.stamp.attestation()).await;
     }
     let gone = reaped.contains(&tool);
     containers::gone(civilization, reaped).await;

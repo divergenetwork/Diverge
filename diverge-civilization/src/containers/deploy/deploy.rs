@@ -5,8 +5,7 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use diverge_sdk::shared::mcp::attestation;
-use diverge_sdk::civilization::creator::{self, Creator};
+use diverge_sdk::civilization::creator::Creator;
 use diverge_sdk::civilization::lifecycle::Cause;
 use diverge_sdk::civilization::endpoints::tools::templates::Template;
 use diverge_sdk::shared::containers::info;
@@ -72,14 +71,10 @@ use crate::store::{AgentId, hash, tools_templates};
 /// the dependency by its id where there is one; every tool that came
 /// up is left to its own holds and its idle clock.
 pub async fn deploy(answerer: &Answerer, templates: Vec<Template>) -> Result<(), Error> {
-    let (Key::Agent(agent), Some(attestation::Caller::Agent(caller))) = (answerer.key, &answerer.caller) else {
+    let Key::Agent(agent) = answerer.key else {
         return Err(error("", "a tool container declares no dependencies"));
     };
-    let creator = Creator::Agent(creator::Agent {
-        template: caller.key.template.clone(),
-        index: caller.key.index,
-        name: caller.key.name.clone(),
-    });
+    let creator = answerer.stamp.sender();
     let civilization = &answerer.civilization;
     let row = {
         let mut conn = civilization.store.acquire().await.map_err(|failure| error("", &failure.to_string()))?;

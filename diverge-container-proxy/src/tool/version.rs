@@ -36,6 +36,8 @@ use rmcp::model::{ClientConfig, ErrorCode, ProtocolVersion, ServerCapabilities, 
 use rmcp::service::{RunningService, Subscription};
 use rmcp::transport::StreamableHttpClientTransport;
 
+use tokio::sync::watch;
+
 use super::Attesting;
 use rmcp::{ClientLifecycleMode, RoleClient, Service, ServiceError, ServiceExt as _, serve_client_with_lifecycle};
 
@@ -76,7 +78,7 @@ pub fn advertised(capabilities: &ServerCapabilities) -> Option<SubscriptionFilte
 /// Dial the server at `url` with `service`, by rules 1 to 4. `caller`
 /// is who the legacy probe introduces, as the session's own
 /// `initialize` would. The error is the last dial's, in words.
-pub async fn dial<S: Service<RoleClient> + Clone>(url: &str, service: S, caller: Option<&Caller>) -> Result<Dialled<S>, String> {
+pub async fn dial<S: Service<RoleClient> + Clone>(url: &str, service: S, caller: Option<&watch::Receiver<Caller>>) -> Result<Dialled<S>, String> {
     let modern = match caller {
         // Rule 5.
         Some(caller) => {
@@ -120,7 +122,7 @@ pub async fn dial<S: Service<RoleClient> + Clone>(url: &str, service: S, caller:
 
 /// The `initialize` handshake, on the version `service` asks for: rule
 /// 4. Everything sent on it attested where it is a caller's: rule 5.
-async fn legacy<S: Service<RoleClient>>(url: &str, service: S, caller: Option<&Caller>) -> Result<Dialled<S>, String> {
+async fn legacy<S: Service<RoleClient>>(url: &str, service: S, caller: Option<&watch::Receiver<Caller>>) -> Result<Dialled<S>, String> {
     let transport = StreamableHttpClientTransport::from_uri(url.to_string());
     let client = match caller {
         Some(caller) => service.serve(Attesting::new(transport, caller)).await,
@@ -134,8 +136,10 @@ async fn legacy<S: Service<RoleClient>>(url: &str, service: S, caller: Option<&C
 /// a session is made, its stream asked for, and the session ended
 /// (rule 3). rmcp says nothing of this stream to its caller, so it is
 /// asked here by hand.
-async fn legacy_stream(url: &str, caller: Option<&Caller>) -> bool {
+async fn legacy_stream(url: &str, caller: Option<&watch::Receiver<Caller>>) -> bool {
     let http = reqwest::Client::new();
+    let caller = caller.map(|caller| caller.borrow().clone());
+    let caller = caller.as_ref();
     let mut params = ClientConfig::default().with_protocol_version(LEGACY);
     if let Some(caller) = caller {
         attest_request(&mut params, caller);

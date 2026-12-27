@@ -108,7 +108,7 @@ impl Standing {
             Who::Container(declared) => {
                 let mut standing = Standing {
                     identity: None,
-                    creator: declared.fixed.creator.clone(),
+                    creator: declared.fixed.stamp.sender(),
                     grants: declared.fixed.grants.clone(),
                     attached: declared.fixed.attached.clone(),
                     attached_agents: HashSet::new(),

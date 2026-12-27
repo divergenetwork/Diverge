@@ -3,16 +3,14 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use diverge_sdk::civilization::creator::Creator;
 use diverge_sdk::civilization::agent_log::Identity;
 use diverge_sdk::provider::client::Answerers;
 use tokio::sync::{Mutex, watch};
 
 use crate::containers::images::Pulls;
 use crate::containers::mcp::Served;
-use diverge_sdk::shared::mcp::attestation;
 
-use crate::containers::{Holding, Inflight, Key};
+use crate::containers::{Holding, Inflight, Key, Stamp};
 use crate::civilization::Civilization;
 use crate::judge::Container;
 use crate::store::ToolId;
@@ -39,13 +37,9 @@ pub struct Answerer {
     pub civilization: Arc<Civilization>,
     /// The container the run is.
     pub key: Key,
-    /// The agent the run is, as the civilization attests it under `_meta` on
-    /// every MCP call it sends outward for it: a caller of the agent
-    /// kind. None for a tool's run, which serves no tool and calls
-    /// nothing outward.
-    pub caller: Option<attestation::Caller>,
-    /// The container as a sender.
-    pub sender: Creator,
+    /// What the container is attested and recorded as: an agent's as
+    /// the caller of its tools, and either's as a sender.
+    pub stamp: Stamp,
     /// Which container the run is — an agent's or a tool's: what its
     /// `attached` and `self` grants reach,
     /// and whose log keeps its commands.

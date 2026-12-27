@@ -39,6 +39,8 @@
 //! live for one; [`container`] and [`tool_container`] are the request
 //! an agent's run and a tool's run is, and
 //! [`pump_tool`] reads a tool container's activity to its end;
+//! [`Stamp`] is what a run is attested and recorded as, its agent's
+//! name read as it is now;
 //! [`events`] writes the graph of who sent what to whom, at the
 //! seams the exchanges pass through;
 //! [`Opened`] is a run as a file operation works on it, and
@@ -66,6 +68,7 @@ mod pump_tool;
 mod reap;
 mod revive;
 mod run;
+mod stamp;
 mod start;
 mod stop;
 mod tools;
@@ -99,6 +102,7 @@ pub use pump::*;
 pub use pump_tool::*;
 pub use reap::*;
 pub use run::*;
+pub use stamp::*;
 pub use start::*;
 pub use stop::*;
 pub use tools::*;
