@@ -75,7 +75,7 @@ pub struct Held {
 /// socket ends.
 ///
 /// The connection counts itself in as its account — a container's,
-/// served under the grants its program declared, is no account's,
+/// is no account's,
 /// and with `held` each scope it opens holds the container up until
 /// the scope ends — and every
 /// scope the client opens is read as a request and handed to

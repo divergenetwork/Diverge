@@ -4,19 +4,17 @@ use std::sync::Arc;
 
 use diverge_sdk::civilization::endpoints::tools::delete::client::request;
 use diverge_sdk::civilization::endpoints::tools::delete::server::response::Frame;
-use diverge_sdk::civilization::grant::tools::Over;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use super::{load, resolve};
 use crate::civilization::Civilization;
 use crate::containers;
-use crate::judge::{self, Standing, Who};
 use crate::serve::reply;
 use crate::store::{self, agents, tools};
 
 /// Answer the delete and finish the scope.
-pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civilization: &Arc<Civilization>) {
-    let answer = match serve(frame, who, civilization).await {
+pub async fn handle(scope: ScopeHandle, frame: request::Frame, civilization: &Arc<Civilization>) {
+    let answer = match serve(frame, civilization).await {
         Ok(answer) => answer,
         Err(error) => Frame::Error(reply::failure(&error)),
     };
@@ -26,26 +24,20 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 
 /// Delete the tool. The rules:
 ///
-/// 1. `Forbidden` with no `delete` grant at all; `NotFound`;
-///    `Forbidden` for a tool the grants do not reach.
-/// 2. **Not while an agent has it**, declared or listed: `InUse`, with
-///    those agents. It is read under the template's lock, which what
-///    gives an agent a tool takes too, so none comes to have it before
-///    it is gone.
+/// 1. `NotFound` for a tool that is none.
+/// 2. **Not while an agent has it**, declared or listed, **or an account
+///    or a template names it its authorizer**: `InUse`, with all of
+///    those. It is read under the template's lock, which what
+///    gives an agent a tool, and what names one, takes too, so nothing
+///    comes to hold it before it is gone.
 /// 3. **The records in one transaction**: the tool, and its `instance`
 ///    compartment. Its events go with its row.
 /// 4. **Then what is live of it**: its run stopped, whatever is being
 ///    done in it, its compartment's database dropped, its log removed
 ///    and every watch on it ended: see [`gone`](containers::gone).
-async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>) -> Result<Frame, store::Error> {
+async fn serve(frame: request::Frame, civilization: &Arc<Civilization>) -> Result<Frame, store::Error> {
     let mut tx = civilization.store.begin().await?;
-    let Some(standing) = Standing::of(&mut tx, who).await? else {
-        return Ok(Frame::Forbidden);
-    };
     // Rule 1.
-    if !judge::tools::holds(&standing, Over::Delete) {
-        return Ok(Frame::Forbidden);
-    }
     tools::lock(&mut tx, &frame.tool.template).await?;
     let Some((tool, _)) = resolve(&mut tx, civilization, &frame.tool, true).await? else {
         return Ok(Frame::NotFound);
@@ -53,13 +45,12 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
     let Some(loaded) = load(&mut tx, civilization, &tool).await? else {
         return Ok(Frame::NotFound);
     };
-    if !judge::tools::over(&standing, Over::Delete, &loaded.facts(&tool)) {
-        return Ok(Frame::Forbidden);
-    }
     // Rule 2.
-    if !loaded.attached.is_empty() {
+    let named = tools::named::of(&mut tx, &[tool.id]).await?;
+    if !loaded.attached.is_empty() || !named.is_empty() {
         return Ok(Frame::InUse {
             agents: loaded.attached.into_iter().map(|attached| attached.agent).collect(),
+            named,
         });
     }
     // Rule 3.

@@ -4,17 +4,15 @@ use std::sync::Arc;
 
 use diverge_sdk::civilization::endpoints::agents::attach::client::request;
 use diverge_sdk::civilization::endpoints::agents::attach::server::response::Frame;
-use diverge_sdk::civilization::grant::tools_templates::Attach;
+use diverge_sdk::civilization::creator::Creator;
 use diverge_sdk::civilization::lifecycle::Cause;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
-use super::state;
 use crate::civilization::{Civilization, Kind};
 use crate::containers::deploy;
 use crate::containers::mcp::Kind as Served;
 use crate::containers::{self, Key, Starting, ToolKey, eager, images};
-use crate::judge::tools_templates::Attached;
-use crate::judge::{self, Standing, Who};
+use crate::judge::Who;
 use crate::serve::reply;
 use crate::store::agents::Agent;
 use crate::store::{self, agents, tools, tools_templates};
@@ -31,18 +29,14 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 
 /// Give the agent the tool of the template. The rules:
 ///
-/// 1. `Forbidden` with no `attach` grant over tool templates at all;
-///    `NotFound` for an agent that is none.
+/// 1. `NotFound` for an agent that is none.
 /// 2. **One change of its tools at a time.** The agent's start lock is
 ///    taken, and held to the end: an attach, a detach and a start of
 ///    one agent are made one after the other, so that a start reads the
 ///    agent's tools as a change left them, and a change finds the run a
 ///    start left.
-/// 3. **Judged by one grant.** `TemplateNotFound` for a template that
-///    is not on record; and the caller holds `attach` over the template
-///    and the agent together, else `Forbidden`: see
-///    [`attach`](judge::tools_templates::attach). A tool the agent's
-///    record lists already is `Attached`, nothing done.
+/// 3. `TemplateNotFound` for a template that is not on record. A tool
+///    the agent's record lists already is `Attached`, nothing done.
 /// 4. **Held to what a declaration is held to**: see
 ///    [`holds`](deploy::holds).
 /// 5. **The tool found, or made, and listed**, under the template's
@@ -61,23 +55,19 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 ///    attach made it and nothing else has come to have it.
 async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>) -> Result<Frame, store::Error> {
     // Rule 1.
-    let (standing, id) = {
+    let (creator, id) = {
         let mut conn = civilization.store.acquire().await?;
-        let Some(standing) = Standing::of(&mut conn, who).await? else {
-            return Ok(Frame::Forbidden);
+        let Some(creator) = who.creator(&mut conn).await? else {
+            return Ok(Frame::Unauthorized);
         };
-        if !judge::tools_templates::holds_attach(&standing, Attach::Attach) {
-            return Ok(Frame::Forbidden);
-        }
         let Some(agent) = agents::by_reference(&mut conn, &frame.agent, false).await? else {
             return Ok(Frame::NotFound);
         };
-        (standing, agent.id)
+        (creator, agent.id)
     };
     // Rule 2.
     let _starting = Starting::hold(civilization, Key::Agent(id)).await;
     let run = civilization.live.agent_run(id).await;
-    let state = state(civilization, id).await;
     let template = frame.template.as_str();
     let (agent, record) = {
         let mut conn = civilization.store.acquire().await?;
@@ -88,17 +78,13 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
         let Some(record) = tools_templates::by_id(&mut conn, template, false).await? else {
             return Ok(Frame::TemplateNotFound);
         };
-        let in_use = store::in_use::tools_templates(&mut conn).await?.contains(template);
-        if !judge::tools_templates::attach(&standing, Attach::Attach, Attached::Here { record: &record, in_use }, &agent, state) {
-            return Ok(Frame::Forbidden);
-        }
         (agent, record)
     };
     if agent.tools.contains_key(template) {
         return Ok(Frame::Attached);
     }
     // Rules 4 and 5.
-    let (tool, kind, made) = match list(civilization, &standing, &agent, &record).await? {
+    let (tool, kind, made) = match list(civilization, &creator, &agent, &record).await? {
         Ok(listed) => listed,
         Err(answer) => return Ok(answer),
     };
@@ -136,7 +122,7 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
 
 /// Rules 4 and 5 of [`serve`]: the tool listed, what it is, and whether
 /// it was made for this; else the answer.
-async fn list(civilization: &Arc<Civilization>, standing: &Standing, agent: &Agent, record: &tools_templates::Record) -> Result<Result<(ToolKey, Served, bool), Frame>, store::Error> {
+async fn list(civilization: &Arc<Civilization>, creator: &Creator, agent: &Agent, record: &tools_templates::Record) -> Result<Result<(ToolKey, Served, bool), Frame>, store::Error> {
     // Rule 4.
     let document = match images::document(civilization, &record.template.image).await? {
         Ok(document) => document,
@@ -158,8 +144,8 @@ async fn list(civilization: &Arc<Civilization>, standing: &Standing, agent: &Age
         &tools::Had {
             template,
             scope: document.scope,
-            agent: agent.id,
-            creator: &standing.creator,
+            agent: Some(agent.id),
+            creator,
         },
     )
     .await?;
@@ -172,7 +158,7 @@ async fn list(civilization: &Arc<Civilization>, standing: &Standing, agent: &Age
 }
 
 /// Rule 8 of [`serve`]: the tool listed no more, and removed where the
-/// attach `made` it and nothing else has it. A store that cannot be
+/// attach `made` it and nothing else has it or names it. A store that cannot be
 /// written leaves the listing, which the agent's next start deploys or
 /// fails on.
 async fn undo(civilization: &Arc<Civilization>, agent: &Agent, template: &str, tool: ToolKey, made: bool) {
@@ -181,7 +167,7 @@ async fn undo(civilization: &Arc<Civilization>, agent: &Agent, template: &str, t
         tools::lock(&mut tx, template).await?;
         tools::holds::unlist(&mut tx, tool, agent.id).await?;
         let mut removed = false;
-        if made && !tools::holds::held(&mut tx, tool).await? {
+        if made && !tools::holds::held(&mut tx, tool).await? && !tools::named::is(&mut tx, tool).await? {
             if let Some(record) = tools::by_id(&mut tx, tool, true).await? {
                 containers::remove(civilization, &mut tx, &record, Some(agent)).await?;
                 removed = true;

@@ -203,7 +203,6 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
             key: Key::Agent(agent.id),
             stamp: Stamp::Agent(stamp.clone()),
             container: Container::Agent(agent.id),
-            permissions: Mutex::new(Vec::new()),
             provider: identity.clone(),
             served: Arc::clone(&served),
             pulls: Arc::new(Pulls::new()),
@@ -273,12 +272,9 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
         }
         lifecycle::deployed(civilization.store.clone(), run.id, Arc::clone(&run.log), run.epoch, identity.clone(), cause).await;
         // From here a failure is the run's undoing: its container, its
-        // dependencies and its `deployed`. What its program
-        // declared it may ask of the civilization is kept on its row.
-        let permissions = answerer.permissions.lock().await.clone();
+        // dependencies and its `deployed`.
         let recorded: Result<(), crate::store::Error> = async {
             let mut conn = civilization.store.acquire().await?;
-            agents::set_permissions(&mut conn, agent.id, &permissions).await?;
             agents::set_deployed(&mut conn, agent.id, &identity, Utc::now()).await?;
             Ok(())
         }

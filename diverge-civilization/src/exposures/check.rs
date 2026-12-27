@@ -65,7 +65,7 @@ pub async fn check(conn: &mut PgConnection, entries: &[Expose]) -> Result<Option
 ///    and held until it ends: of two changes that would conflict, the
 ///    second waits for the first, and then reads what it wrote.
 /// 2. **Among what is exposed.** Every entry of every tool an
-///    agent has, as [`entries`] reads them on `conn`: a hold the
+///    agent has or something names its authorizer, as [`entries`] reads them on `conn`: a hold the
 ///    transaction made is counted, and one it removed is not.
 ///    A tool nothing has holds no place, so an agent
 ///    whose registration leaves one tool and declares another at the

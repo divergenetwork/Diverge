@@ -144,7 +144,7 @@ pub enum Brought {
 ///    for as rule 5 has it.
 pub async fn bring(civilization: &Arc<Civilization>, handle: &Handle, image: &Image, platforms: &[String], steps: &Steps, stop: &Stop) -> Brought {
     // Rule 1.
-    let reach = images::Reach::Full { except: None };
+    let reach = images::Reach { except: None };
     let mut search = images::search(civilization, image, reach, &[], images::Wanted::Every(platforms.to_vec()));
     let mut sources: Vec<(Arc<images::Source>, Vec<String>)> = Vec::new();
     let mut over = false;

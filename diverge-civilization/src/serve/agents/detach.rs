@@ -4,21 +4,17 @@ use std::sync::Arc;
 
 use diverge_sdk::civilization::endpoints::agents::detach::client::request;
 use diverge_sdk::civilization::endpoints::agents::detach::server::response::Frame;
-use diverge_sdk::civilization::grant::tools_templates::Attach;
 use diverge_sdk::civilization::lifecycle::Cause;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
-use super::state;
 use crate::civilization::{Civilization, Kind};
 use crate::containers::{self, Key, Starting, ToolKey, eager, tool_log};
-use crate::judge::tools_templates::Attached;
-use crate::judge::{self, Standing, Who};
 use crate::serve::reply;
-use crate::store::{self, agents, tools, tools_templates};
+use crate::store::{self, agents, tools};
 
 /// Answer the detach and finish the scope.
-pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civilization: &Arc<Civilization>) {
-    let answer = match serve(frame, who, civilization).await {
+pub async fn handle(scope: ScopeHandle, frame: request::Frame, civilization: &Arc<Civilization>) {
+    let answer = match serve(frame, civilization).await {
         Ok(answer) => answer,
         Err(error) => Frame::Error(reply::failure(&error)),
     };
@@ -28,17 +24,12 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 
 /// Take the tools of the templates from the agent. The rules:
 ///
-/// 1. `Forbidden` with no `detach` grant over tool templates at all;
-///    `NotFound` for an agent that is none; the error where no template
+/// 1. `NotFound` for an agent that is none; the error where no template
 ///    is named.
 /// 2. **One change of its tools at a time**: the agent's start lock,
 ///    taken and held to the end, as an [`attach`](super::attach)
 ///    takes it.
-/// 3. **Every one judged first.** The caller holds, for each template,
-///    `detach` over it and the agent together, else the whole is
-///    `Forbidden`: see [`attach`](judge::tools_templates::attach). A
-///    template that is on record no more is judged by its id alone.
-///    One the agent's record does not list is taken already; where it
+/// 3. **Only what is listed.** One the agent's record does not list is taken already; where it
 ///    lists none of them, the answer is `Detached`, nothing done.
 /// 4. **Not while the agent is in any of them.** Where a running agent
 ///    has a call or a read unanswered in one, the answer is `Active`,
@@ -55,20 +46,14 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 ///    declares a tool is served that one as before.
 /// 7. **A taking that is not made changes nothing**: the agent is
 ///    served what it was, and the calls that waited go on.
-async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>) -> Result<Frame, store::Error> {
+async fn serve(frame: request::Frame, civilization: &Arc<Civilization>) -> Result<Frame, store::Error> {
     // Rule 1.
-    let (standing, id) = {
+    let id = {
         let mut conn = civilization.store.acquire().await?;
-        let Some(standing) = Standing::of(&mut conn, who).await? else {
-            return Ok(Frame::Forbidden);
-        };
-        if !judge::tools_templates::holds_attach(&standing, Attach::Detach) {
-            return Ok(Frame::Forbidden);
-        }
         let Some(agent) = agents::by_reference(&mut conn, &frame.agent, false).await? else {
             return Ok(Frame::NotFound);
         };
-        (standing, agent.id)
+        agent.id
     };
     let mut templates = frame.templates;
     templates.sort();
@@ -79,24 +64,14 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
     // Rule 2.
     let _starting = Starting::hold(civilization, Key::Agent(id)).await;
     let run = civilization.live.agent_run(id).await;
-    let state = state(civilization, id).await;
     // Rule 3.
     let mut taken: Vec<(String, ToolKey)> = Vec::with_capacity(templates.len());
     {
         let mut conn = civilization.store.acquire().await?;
-        let Some(agent) = agents::by_id(&mut conn, id, false).await? else {
+        if agents::by_id(&mut conn, id, false).await?.is_none() {
             return Ok(Frame::NotFound);
-        };
-        let used = store::in_use::tools_templates(&mut conn).await?;
+        }
         for template in templates {
-            let record = tools_templates::by_id(&mut conn, &template, false).await?;
-            let judged = match &record {
-                Some(record) => Attached::Here { record, in_use: used.contains(&template) },
-                None => Attached::Gone(&template),
-            };
-            if !judge::tools_templates::attach(&standing, Attach::Detach, judged, &agent, state) {
-                return Ok(Frame::Forbidden);
-            }
             if let Some(tool) = tools::listed(&mut conn, id, &template).await? {
                 taken.push((template, tool));
             }

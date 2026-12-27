@@ -28,7 +28,7 @@ use crate::store::civilizations::Record;
 ///    by whatever reads it off the connection, before the next is
 ///    read there: [`place`](Self::place). Nothing else has one.
 /// 2. **Handed on in its turn.** Whatever it waits for before it is
-///    sent — its caller judged, a connection picked — it waits for
+///    sent — its caller's authorizer asked, a connection picked — it waits for
 ///    beside every other, and its request is put on a connection only
 ///    once every request placed before it in its line has been put on
 ///    one, or let go: [`Place::turn`]. A request refused, failed or

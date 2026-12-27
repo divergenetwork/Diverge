@@ -48,8 +48,9 @@ pub(super) struct Wanted {
 /// [`expose`](diverge_sdk::civilization::expose):
 ///
 /// 1. **Whose.** A tool's are its template's entries, in order, for
-///    as long as an agent has the tool, declared or listed. A tool
-///    nothing has exposes nothing, though it is on record.
+///    as long as an agent has the tool, declared or listed, or an account or a
+///    template names it its authorizer. A tool with neither exposes
+///    nothing, though it is on record.
 /// 2. **The path.** The one the entry names; else the first
 ///    thirty-two characters of the hash of the door and of what names
 ///    the tool once and for all: its template and its owner — the
@@ -58,7 +59,8 @@ pub(super) struct Wanted {
 pub(super) async fn entries(conn: &mut PgConnection) -> Result<Vec<Entry>, store::Error> {
     let mut all = Vec::new();
     let records = agents::all(conn).await?;
-    let had: HashSet<ToolKey> = tools::holds::all(conn).await?.into_iter().map(|hold| hold.tool).collect();
+    let mut had: HashSet<ToolKey> = tools::holds::all(conn).await?.into_iter().map(|hold| hold.tool).collect();
+    had.extend(tools::named::all(conn).await?);
     for tool in tools::all(conn).await? {
         if tool.declared.expose.is_empty() || !had.contains(&tool.id) {
             continue;

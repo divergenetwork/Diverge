@@ -18,8 +18,9 @@ pub struct Had<'a> {
     /// The image's scope: whose the tool is.
     pub scope: Scope,
     /// The agent that has it: its owner, where the scope is
-    /// `instance`.
-    pub agent: AgentId,
+    /// `instance`. `None` where no agent comes to have it, a
+    /// `template` one being named an authorizer.
+    pub agent: Option<AgentId>,
     /// Who makes it, where it is not there.
     pub creator: &'a Creator,
 }
@@ -31,7 +32,7 @@ pub struct Had<'a> {
 /// [`lock`](super::lock).
 pub async fn find_or_create(conn: &mut PgConnection, had: &Had<'_>) -> Result<(Tool, bool), Error> {
     let owner_agent = match had.scope {
-        Scope::Instance => Some(had.agent),
+        Scope::Instance => had.agent,
         Scope::Template => None,
     };
     if let Some(found) = by_scope(conn, had.template, had.scope, owner_agent, false).await? {

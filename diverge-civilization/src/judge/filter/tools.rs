@@ -8,7 +8,7 @@ use diverge_sdk::civilization::reference;
 use crate::store::ToolId;
 use crate::store::tools::Tool;
 
-/// What a tool is, as a filter and a grant see it: its row, whose it
+/// What a tool is, as a filter sees it: its row, whose it
 /// is, the agents that have it now, and whether its container is up.
 pub struct Facts<'a> {
     /// The row.
@@ -78,8 +78,8 @@ pub fn owned_by(owner: &key::Owner, reference: &reference::Owner) -> bool {
 
 /// Whether `owner` is the one a listed tool's key names: an agent by
 /// its template and index, or nobody.
-fn owned(owner: &key::Owner, wanted: &diverge_sdk::shared::permission::tools::Owner) -> bool {
-    use diverge_sdk::shared::permission::tools::Owner;
+fn owned(owner: &key::Owner, wanted: &diverge_sdk::civilization::key::exact::Owner) -> bool {
+    use diverge_sdk::civilization::key::exact::Owner;
     match (owner, wanted) {
         (key::Owner::Agent(agent), Owner::Agent(key)) => agent.template == key.template && agent.index == key.index,
         (key::Owner::Template, Owner::Template) => true,

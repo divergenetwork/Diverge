@@ -3,14 +3,12 @@
 
 use diverge_sdk::civilization::agent_log::Provider;
 use diverge_sdk::civilization::endpoints::tools::list::server::response::{Attached, Listed, Run};
-use diverge_sdk::civilization::grant::tools::Over;
 use diverge_sdk::civilization::key;
 use sqlx::PgConnection;
 
 use crate::containers::ToolRun;
 use crate::civilization::Civilization;
 use crate::judge::filter::tools::Facts;
-use crate::judge::{self, Standing};
 use crate::store::tools::Tool;
 use crate::store::{self, ToolId, agents, tools};
 
@@ -30,7 +28,7 @@ pub struct Loaded {
 }
 
 impl Loaded {
-    /// The facts a grant and a filter judge the tool by.
+    /// The facts a filter judges the tool by.
     pub fn facts<'a>(&'a self, tool: &'a Tool) -> Facts<'a> {
         Facts {
             tool,
@@ -71,16 +69,6 @@ pub async fn load(conn: &mut PgConnection, civilization: &Civilization, tool: &T
     let run = civilization.live.tool_run(tool.id).await.map(|run| run_of(&run));
     let active = civilization.live.is_busy(tool.id).await;
     Ok(Some(Loaded { owner, attached, run, active }))
-}
-
-/// Whether the standing may do `action` to the tool: its owner, its
-/// attachments and its run loaded here. A tool whose owner agent is
-/// gone is reached by nothing.
-pub async fn reaches(conn: &mut PgConnection, civilization: &Civilization, standing: &Standing, action: Over, tool: &Tool) -> Result<bool, store::Error> {
-    Ok(match load(conn, civilization, tool).await? {
-        Some(loaded) => judge::tools::over(standing, action, &loaded.facts(tool)),
-        None => false,
-    })
 }
 
 /// The agents that have the tool, in the order they came to, each

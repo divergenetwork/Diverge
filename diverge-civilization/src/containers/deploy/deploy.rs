@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use diverge_sdk::civilization::creator::Creator;
 use diverge_sdk::civilization::expose;
+use diverge_sdk::civilization::key::exact;
 use diverge_sdk::civilization::lifecycle::Cause;
 use diverge_sdk::civilization::endpoints::tools::templates::Template;
 use diverge_sdk::shared::containers::info;
@@ -14,6 +15,7 @@ use diverge_sdk::shared::error::Error;
 use futures_util::future;
 
 use super::tool;
+use crate::authorizers::{self, Refused};
 use crate::containers::answerers::Answerer;
 use crate::containers::images;
 use crate::containers::eager;
@@ -21,6 +23,7 @@ use crate::containers::mcp::{How, Kind as ServedKind};
 use crate::containers::{Key, ToolKey};
 use crate::civilization::{Civilization, Kind};
 use crate::store::agents;
+use crate::store::tools::named::Namer;
 use crate::store::tools::{self, Tool};
 use crate::store::{AgentId, hash, tools_templates};
 
@@ -32,7 +35,8 @@ use crate::store::{AgentId, hash, tools_templates};
 /// 1. Every template is checked before anything is recorded or
 ///    started: one declared twice — one id twice — and one whose
 ///    image has no document the civilization can read, or an agent's, is
-///    refused.
+///    refused. So is one whose authorizer may not be named: see
+///    [`fit`](authorizers::fit). One declared beside it may be named.
 /// 2. In one transaction: every template's body on record, every
 ///    tool of it under the owner its `scope` names — the agent
 ///    itself, its agent template, or nobody — made or found made, the
@@ -112,8 +116,19 @@ pub async fn deploy(answerer: &Answerer, templates: Vec<Template>) -> Result<(),
         };
         held.push((template_id, template, document));
     }
+    // Every declared tool's authorizer is one that may be named: also
+    // asked of all at once, before anything is recorded.
+    let beside: Vec<(String, Template)> = held.iter().map(|(template_id, template, _)| (template_id.clone(), template.clone())).collect();
+    let fits = future::join_all(beside.iter().map(|(_, template)| authorizers::fit(civilization, &template.authorizer, &beside))).await;
+    for ((template_id, _), fit) in beside.iter().zip(fits) {
+        match fit {
+            Ok(Ok(())) => {}
+            Ok(Err(refused)) => return Err(error(template_id, &unnameable(refused))),
+            Err(failure) => return Err(error(template_id, &failure.to_string())),
+        }
+    }
     let declared = held;
-    let (tools, left) = record(civilization, agent, &creator, &declared)
+    let (tools, left, named) = record(civilization, agent, &creator, &declared)
         .await
         .map_err(|reason| error("", &reason))?;
     // The attachments are written: what the declared tools expose is
@@ -123,6 +138,10 @@ pub async fn deploy(answerer: &Answerer, templates: Vec<Template>) -> Result<(),
     // declared tool with an exposure that is not open has failed, as
     // one that does not start has, and refuses the registration.
     crate::exposures::sync(civilization).await;
+    // A tool that came to be named an authorizer is held from now.
+    for tool in named {
+        eager::held(civilization, tool, Cause::Authorizer).await;
+    }
     for tool in &tools {
         if let Err(why) = civilization.exposures.green(tool.id).await {
             return Err(error(&tool.template, &why));
@@ -250,25 +269,34 @@ async fn start_all(civilization: Arc<Civilization>, own: Vec<Tool>) -> Result<()
 /// that transaction, before the template is written, since no create
 /// ever checked it. The rules:
 ///
-/// 1. No grant is asked: no standing is judged. A declaration is its
-///    image's, and is deployed as declared.
+/// 1. No authorizer is asked: whoever was authorized to make the agent
+///    answers for what its image declares.
 /// 2. The first that does not hold refuses the whole registration,
 ///    and nothing is written.
 /// 3. No exposure of a declared tool's is at the place of another
 ///    exposure of the civilization's: [`conflicts`](crate::exposures::conflicts),
 ///    which refuses the whole registration too.
+/// 4. Each template's authorizer is named, as a template's made by hand
+///    is: see [`name`](authorizers::name). None is a tool the agent owns,
+///    nor is under one: see [`owned`](authorizers::owned).
 async fn record(
     civilization: &Civilization,
     agent: AgentId,
     creator: &Creator,
     declared: &[(String, Template, info::Tool)],
-) -> Result<(Vec<Tool>, Vec<ToolKey>), String> {
+) -> Result<(Vec<Tool>, Vec<ToolKey>, Vec<ToolKey>), String> {
     let mut tx = civilization.store.begin().await.map_err(|error| error.to_string())?;
     // Every template's lock first, in the one order whoever takes
     // them: what makes a tool of a template and what removes one are
     // serialized on it, and two registrations declaring the same
     // templates in different orders never wait on each other.
-    let locked: Vec<String> = declared.iter().map(|(template_id, _, _)| template_id.clone()).collect();
+    // The template each one's authorizer is of is among them, since
+    // naming a tool takes its lock too.
+    let locked: Vec<String> = declared
+        .iter()
+        .flat_map(|(template_id, template, _)| [Some(template_id.clone()), template.authorizer.tool().map(|tool| tool.template)])
+        .flatten()
+        .collect();
     tools::lock_all(&mut tx, &locked).await.map_err(|error| error.to_string())?;
     let mut held = Vec::with_capacity(declared.len());
     for (template_id, template, _) in declared {
@@ -293,6 +321,22 @@ async fn record(
         .await
         .map_err(|error| error.to_string())?;
     }
+    // Rule 4, with every declared template on record.
+    let own = {
+        let agent = agents::by_id(&mut tx, agent, false).await.map_err(|error| error.to_string())?.ok_or("the agent is gone")?;
+        exact::Agent { template: agent.template, index: agent.index }
+    };
+    let mut named = Vec::new();
+    for (template_id, template, _) in declared {
+        let refused = |why: &str| format!("the dependency {}: {why}", short(template_id));
+        if authorizers::owned(&mut tx, &template.authorizer, &own).await.map_err(|error| error.to_string())? {
+            return Err(refused("its authorizer is a tool of the agent's own, or is itself authorized by one"));
+        }
+        match authorizers::name(&mut tx, Namer::ToolTemplate(template_id), &template.authorizer, creator).await.map_err(|error| error.to_string())? {
+            Ok(changed) => named.extend(changed),
+            Err(why) => return Err(refused(&unnameable(why))),
+        }
+    }
     for (template_id, _, document) in declared {
         // How far the tool is shared is its image's to say.
         let scope = document.scope;
@@ -301,7 +345,7 @@ async fn record(
             &tools::Had {
                 template: template_id,
                 scope,
-                agent,
+                agent: Some(agent),
                 creator,
             },
         )
@@ -324,7 +368,15 @@ async fn record(
         return Err(why);
     }
     tx.commit().await.map_err(|error| error.to_string())?;
-    Ok((tools, left))
+    Ok((tools, left, named))
+}
+
+/// Why a declared tool's authorizer may not be named, in a sentence.
+fn unnameable(refused: Refused) -> String {
+    match refused {
+        Refused::NotFound => "its authorizer is not there".to_string(),
+        Refused::Error(why) => why,
+    }
 }
 
 /// The first eight characters of a template id: what an error names

@@ -8,7 +8,6 @@ use diverge_sdk::civilization::endpoints::agents::list::server::response::Listin
 use diverge_sdk::civilization::endpoints::agents::list::server::response;
 use diverge_sdk::civilization::agent_log::{self as logs, Identity};
 use diverge_sdk::civilization::key;
-use diverge_sdk::shared::permission::Grant;
 
 use crate::store::AgentId;
 
@@ -23,10 +22,6 @@ pub struct Agent {
     pub index: u64,
     /// The name, if the agent has one.
     pub name: Option<String>,
-    /// What its container declared it may ask of the civilization, at its
-    /// registration when it last started; empty for one that declared
-    /// none, or has never started.
-    pub permissions: Vec<Grant>,
     /// The provider it last ran on, if it ever ran.
     pub last_provider: Option<Identity>,
     /// When its container last came up or went down.
@@ -85,7 +80,6 @@ impl Agent {
             logs_index,
             tools: self.tools.clone(),
             dependencies: self.dependencies.clone(),
-            permissions: self.permissions.clone(),
             tags: self.tags.clone(),
         }
     }

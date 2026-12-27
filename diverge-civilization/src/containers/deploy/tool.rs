@@ -14,7 +14,7 @@ use crate::containers::capable::Needs;
 use crate::containers::images::Pulls;
 use crate::containers::mcp::Served;
 use crate::containers::start::Starting;
-use crate::containers::{AgentStamp, Stamp, ToolStamp, called, Holding, Inflight, Key, StartError, ToolHandle, ToolRun, build, idle, permissions, provider, pump_tool, undo_tool};
+use crate::containers::{AgentStamp, Stamp, ToolStamp, called, Holding, Inflight, Key, StartError, ToolHandle, ToolRun, build, idle, provider, pump_tool, undo_tool};
 use crate::civilization::{Civilization, Kind};
 use crate::judge::Container;
 use crate::store::tools::Tool;
@@ -32,9 +32,9 @@ use diverge_sdk::shared::containers::info::Scope;
 /// 2. The container is the template's image, limits and arguments,
 ///    and it is started alone: the agent whose own it is need not be
 ///    up.
-/// 3. It runs on the first candidate provider that will. It runs under the
-///    grants its program declared at its registration, kept on its
-///    row, its run entered as live under its row with its pump.
+/// 3. It runs on the first candidate provider that will. Its run is entered
+///    as live under its row with its pump. A tool's program declares
+///    nothing, so its registration is settled from the first.
 /// 4. Its run has the idle clock every tool's run has —
 ///    [`idle_tool`](crate::containers::idle::idle_tool) — whatever its
 ///    mode and scope.
@@ -101,7 +101,6 @@ async fn start(civilization: &Arc<Civilization>, tool: &Tool, cause: Cause) -> R
             key: Key::Tool(key),
             stamp: Stamp::Tool(stamp.clone()),
             container: Container::Tool(tool.id),
-            permissions: Mutex::new(Vec::new()),
             provider: identity.clone(),
             served: Arc::new(Mutex::new(Served::new())),
             pulls: Arc::new(Pulls::new()),
@@ -110,7 +109,7 @@ async fn start(civilization: &Arc<Civilization>, tool: &Tool, cause: Cause) -> R
             scopes: Arc::new(Inflight::new()),
             holding: Holding::new(),
             kept: Mutex::new(None),
-            registration: watch::Sender::new(Registration::Pending),
+            registration: watch::Sender::new(Registration::Settled),
         });
         let started = tools_run::execute(&picked, &tools_request::Frame(container.clone()), answerer.set()).await;
         drop(picked);
@@ -125,7 +124,6 @@ async fn start(civilization: &Arc<Civilization>, tool: &Tool, cause: Cause) -> R
                 continue;
             }
         };
-        let permissions = answerer.permissions.lock().await.clone();
         let run = Arc::new(ToolRun {
             id: key,
             stamp: stamp.clone(),
@@ -153,10 +151,6 @@ async fn start(civilization: &Arc<Civilization>, tool: &Tool, cause: Cause) -> R
         if run.name.is_empty() {
             undo_tool(civilization, run, false).await;
             return Err(StartError::Run(crate::containers::start::unnamed(&id.name)));
-        }
-        if let Err(error) = permissions::record(civilization, Container::Tool(tool.id), &permissions).await {
-            undo_tool(civilization, run, false).await;
-            return Err(error.into());
         }
         crate::containers::lifecycle::deployed(civilization.store.clone(), run.id, Arc::clone(&run.log), run.epoch, identity.clone(), cause).await;
         if let Ok(mut conn) = civilization.store.acquire().await {

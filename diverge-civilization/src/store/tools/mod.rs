@@ -11,17 +11,16 @@ mod activity;
 mod create;
 mod delete;
 mod load;
-mod permissions;
 mod row;
 mod tags;
 mod tool;
 
 pub mod holds;
+pub mod named;
 
 pub use activity::*;
 pub use create::*;
 pub use delete::*;
 pub use load::*;
-pub use permissions::*;
 pub use tags::*;
 pub use tool::*;

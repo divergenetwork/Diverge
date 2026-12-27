@@ -9,8 +9,7 @@
 //! random order; its limits what its image needs and what its
 //! template adds; its
 //! compartments of the database the three every container has, less its own where its image's `scope` is `template`; its requests to the
-//! civilization judged by the grants its own program declared at its
-//! registration; served to the agent under
+//! civilization put to its template's authorizer; served to the agent under
 //! its template's id, short. A template declared twice, or one of an
 //! image that is no tool's, is
 //! refused. The first that

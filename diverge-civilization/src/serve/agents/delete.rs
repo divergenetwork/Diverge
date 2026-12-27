@@ -4,21 +4,19 @@ use std::sync::Arc;
 
 use diverge_sdk::civilization::endpoints::agents::delete::client::request;
 use diverge_sdk::civilization::endpoints::agents::delete::server::response::Frame;
-use diverge_sdk::civilization::grant::agents::Over;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use super::{Failure, state};
 use crate::containers;
 use crate::civilization::{Civilization, Kind};
-use crate::judge::{self, Standing, Who};
 use crate::logs;
 use crate::serve::reply;
 use crate::database;
 use crate::store::{agents, tools};
 
 /// Answer the delete and finish the scope.
-pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civilization: &Arc<Civilization>) {
-    let answer = match serve(frame, who, civilization).await {
+pub async fn handle(scope: ScopeHandle, frame: request::Frame, civilization: &Arc<Civilization>) {
+    let answer = match serve(frame, civilization).await {
         Ok(answer) => answer,
         Err(error) => Frame::Error(reply::failure(&error)),
     };
@@ -26,10 +24,10 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
     scope.send_response_finish().await;
 }
 
-/// `Forbidden` with no `delete` grant at all; `NotFound`; `Forbidden`
-/// for an agent the grants do not reach; `Active` while it is active,
+/// `NotFound`; `Active` while it is active,
 /// or while any tool it owns is, a call or
-/// a read that tool was asked still unanswered; else the agent gone — its container stopped if it was up,
+/// a read that tool was asked still unanswered; `InUse` while an account
+/// or a template names any tool it owns its authorizer; else the agent gone — its container stopped if it was up,
 /// its own compartment of the database
 /// dropped with its every table, the tools it owns gone
 /// with theirs, each
@@ -39,7 +37,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 /// Its template's compartment and its image's stay: they are every
 /// agent's of the template, and of the image. A compartment no
 /// connection ever named was never made, and is nothing to drop.
-async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>) -> Result<Frame, Failure> {
+async fn serve(frame: request::Frame, civilization: &Arc<Civilization>) -> Result<Frame, Failure> {
     // The agent is read first for the tools it has, whose templates
     // are locked before any row is: the one order every making and
     // removing of a tool keeps. An edit may give the agent a tool of
@@ -48,14 +46,8 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
     // the agent's — so the templates are read again under the row's
     // lock, and a delete that finds one it did not lock lets
     // everything go and begins again.
-    let (mut tx, standing, agent) = loop {
+    let (mut tx, agent) = loop {
         let mut tx = civilization.store.begin().await?;
-        let Some(standing) = Standing::of(&mut tx, who.clone()).await? else {
-            return Ok(Frame::Forbidden);
-        };
-        if !judge::agents::holds(&standing, Over::Delete) {
-            return Ok(Frame::Forbidden);
-        }
         let Some(agent) = agents::by_reference(&mut tx, &frame.agent, false).await? else {
             return Ok(Frame::NotFound);
         };
@@ -66,13 +58,10 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
         };
         let now = tools::templates_of_agent(&mut tx, agent.id).await?;
         if now.iter().all(|template| templates.contains(template)) {
-            break (tx, standing, agent);
+            break (tx, agent);
         }
     };
     let state = state(civilization, agent.id).await;
-    if !judge::agents::over(&standing, Over::Delete, &agent, state) {
-        return Ok(Frame::Forbidden);
-    }
     if state.active {
         return Ok(Frame::Active);
     }
@@ -82,6 +71,13 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
         if civilization.live.is_busy(tool.id).await {
             return Ok(Frame::Active);
         }
+    }
+    // Nor one something names its authorizer: every template of its own
+    // tools is locked, so none comes to be named before this commits.
+    let keys: Vec<containers::ToolKey> = owned.iter().map(|tool| tool.id).collect();
+    let named = tools::named::of(&mut tx, &keys).await?;
+    if !named.is_empty() {
+        return Ok(Frame::InUse(named));
     }
     let had: Vec<containers::ToolKey> = tools::holds::of_agent(&mut tx, agent.id).await?.into_iter().map(|hold| hold.tool).collect();
     // The rows first, and nothing live touched: its own tools gone,

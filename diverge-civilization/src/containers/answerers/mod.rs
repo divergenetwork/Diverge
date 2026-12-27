@@ -5,7 +5,7 @@
 //! civilization, which container, which tool and what it declared,
 //! the served tools, what is in flight — and each trait's impl is
 //! one file. Real: the registration — the dependencies deployed then
-//! and there, the permissions held; the `/civilization` pair,
+//! and there; the `/civilization` pair,
 //! served by the same session a socket gets; MCP, the served tools
 //! merged; OCI, answered from the other providers
 //! connected — the civilization holds no image itself, and finds a provider

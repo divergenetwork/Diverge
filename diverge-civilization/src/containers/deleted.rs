@@ -16,7 +16,9 @@ use crate::store::{self, tools};
 ///
 /// 1. **Three things remove one, and nothing else does**: its own
 ///    delete, its owning agent's, and the undoing of a failed attach
-///    that made it. A tool nothing has is kept.
+///    that made it. A tool nothing has is kept. None goes
+///    while an account or a template names it its authorizer, which its
+///    delete and its agent's see to.
 /// 2. **Under the template's lock** — [`lock`](tools::lock) — which is
 ///    the caller's to hold. What makes a tool and what gives an agent
 ///    one take the same lock, so a tool the caller found nothing had is

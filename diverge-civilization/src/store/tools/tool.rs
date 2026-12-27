@@ -6,7 +6,6 @@ use diverge_sdk::civilization::endpoints::tools::list::server::response::{Attach
 use diverge_sdk::civilization::endpoints::tools::templates::{Shown, Template};
 use diverge_sdk::civilization::key;
 use diverge_sdk::shared::containers::info::{self, Mode, Scope};
-use diverge_sdk::shared::permission::Grant;
 
 use crate::store::agents::Agent;
 use crate::store::{AgentId, ToolId};
@@ -30,8 +29,6 @@ pub struct Tool {
     pub owner_agent: Option<AgentId>,
     /// Its tags.
     pub tags: Vec<String>,
-    /// What its container declared when it last started.
-    pub permissions: Vec<Grant>,
     /// When its container last came up or went down.
     pub last_deployed: Option<DateTime<Utc>>,
     /// When its calls and reads in flight last began or ceased.
@@ -97,7 +94,6 @@ impl Tool {
             deployed: run.is_some(),
             last_deployed: self.last_deployed,
             run,
-            permissions: self.permissions.clone(),
             // Written in by whoever reports the tool, from the
             // civilization's exposures.
             exposures: Vec::new(),

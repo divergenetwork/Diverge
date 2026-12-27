@@ -81,7 +81,6 @@ pub mod images;
 pub mod lifecycle;
 pub mod mcp;
 pub mod message;
-pub mod permissions;
 pub mod eager;
 pub mod tool_log;
 

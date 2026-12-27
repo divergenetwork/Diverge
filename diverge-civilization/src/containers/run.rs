@@ -9,6 +9,7 @@ use diverge_sdk::civilization::agent_log::Identity;
 use diverge_sdk::provider::endpoints::containers::agents::run::client::execute::ExecuteHandle as AgentHandle;
 use diverge_sdk::provider::endpoints::containers::tools::run::client::execute::{ExecuteHandle as ToolContainerHandle, McpNotificationsStream};
 use diverge_sdk::provider::endpoints::containers::client::{UnaryError, WaitError};
+use diverge_sdk::shared::containers::authorizer;
 use diverge_sdk::shared::mcp::attest;
 use diverge_sdk::shared::mcp::attestation;
 use bytes::Bytes;
@@ -393,6 +394,11 @@ impl AgentRun {
 pub struct ToolHandle(pub ToolContainerHandle);
 
 impl ToolHandle {
+    /// Whether the program, an authorizer, authorizes a request.
+    pub async fn authorize(&self, request: authorizer::request::Request) -> Result<authorizer::response::Answer, String> {
+        self.0.authorize(request).await.map_err(|error| error.to_string())
+    }
+
     /// The tool's MCP tools, on `session`'s MCP session.
     pub async fn list_tools(&self, session: &attestation::Caller, params: Option<PaginatedRequestParams>) -> Result<ListToolsResult, AskError> {
         self.0.list_tools(session, params).await.map_err(AskError::of)

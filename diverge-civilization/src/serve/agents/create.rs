@@ -9,7 +9,7 @@ use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use crate::containers::{self, images};
 use crate::civilization::{Civilization, Kind};
-use crate::judge::{self, Standing, Who};
+use crate::judge::Who;
 use crate::serve::reply;
 use crate::store::{self, agents, agents_templates};
 
@@ -23,7 +23,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
     scope.send_response_finish().await;
 }
 
-/// `Forbidden` without the `create` grant; the error for a template that
+/// The error for a template that
 /// is not there; `InUse` for a name another agent has; else the agent
 /// made, answered with its name, its template and its index, the index
 /// the next for its template,
@@ -37,9 +37,8 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 /// made, and before the transaction that makes it begins, so nothing
 /// of the store is held while a provider or a civilization is waited for:
 ///
-/// 1. The grant and the template are read first, on a connection
-///    given back at once; a caller without the grant, or a template
-///    that is not there, is answered then, and nothing is asked.
+/// 1. The template is read first, on a connection given back at once;
+///    one that is not there is answered then, and nothing is asked.
 /// 2. The image's document is found as [`images::document`] finds it —
 ///    the record, else whoever holds the image, the document then
 ///    left on record. An image with none is the `image` error.
@@ -52,12 +51,6 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
     // Rule 1.
     let image = {
         let mut conn = civilization.store.acquire().await?;
-        let Some(standing) = Standing::of(&mut conn, who.clone()).await? else {
-            return Ok(Frame::Forbidden);
-        };
-        if !judge::agents::create(&standing) {
-            return Ok(Frame::Forbidden);
-        }
         let Some(template) = agents_templates::by_id(&mut conn, &frame.inner.template, false).await? else {
             return Ok(Frame::Error(reply::failure(&"the agent template named is none the civilization has")));
         };
@@ -74,12 +67,9 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
         }
     };
     let mut tx = civilization.store.begin().await?;
-    let Some(standing) = Standing::of(&mut tx, who).await? else {
-        return Ok(Frame::Forbidden);
+    let Some(creator) = who.creator(&mut tx).await? else {
+        return Ok(Frame::Unauthorized);
     };
-    if !judge::agents::create(&standing) {
-        return Ok(Frame::Forbidden);
-    }
     let inner = frame.inner;
     let Some(template) = agents_templates::by_id(&mut tx, &inner.template, false).await? else {
         return Ok(Frame::Error(reply::failure(&"the agent template named is none the civilization has")));
@@ -91,7 +81,7 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
     let new = agents::New {
         template: inner.template,
         name: frame.name,
-        creator: standing.creator.clone(),
+        creator,
     };
     let (id, index) = match agents::create(&mut tx, &new).await? {
         agents::Created::Created(id, index) => (id, index),
