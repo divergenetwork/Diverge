@@ -1,6 +1,6 @@
 //! What this provider holds out, read off its configuration.
 
-use diverge_sdk::provider::endpoints::info::server::response::{Capabilities, ContainersCapabilities, ExposeCapabilities, ImagesCapabilities};
+use diverge_sdk::provider::endpoints::info::server::response::{Capabilities, ContainersCapabilities, ImagesCapabilities};
 
 use crate::config::Config;
 use crate::host::image_manager::manifest::host;
@@ -28,7 +28,7 @@ use crate::host::image_manager::manifest::host;
 ///   `Unsupported`.
 /// - `expose`: the `expose` section is there, which is the
 ///   configuration's word on whether the host serves exposures at
-///   all; absent, no object, and every expose url and expose run
+///   all; absent, `false`, and every expose url and expose run
 ///   answered `Unsupported`.
 pub fn capabilities(config: &Config) -> Capabilities {
     Capabilities {
@@ -41,7 +41,7 @@ pub fn capabilities(config: &Config) -> Capabilities {
             store: config.images.is_some(),
             registries: registries(config).to_vec(),
         },
-        expose: config.expose.is_some().then_some(ExposeCapabilities {}),
+        expose: config.expose.is_some(),
     }
 }
 

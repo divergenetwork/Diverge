@@ -4,7 +4,6 @@
 import { z } from "zod";
 import { ContainersCapabilities } from "./containers_capabilities.js";
 import { ImagesCapabilities } from "./images_capabilities.js";
-import { ExposeCapabilities } from "./expose_capabilities.js";
 
 /**
  * Which of the specification's optional parts this provider serves. Every
@@ -33,7 +32,7 @@ export const Capabilities = z.looseObject({
    * from, each a host; absent, none.
    */
   images: ImagesCapabilities.optional(),
-  /** The provider serves, to the public, what the identities connected to it expose. Absent, it exposes nothing, and expose::url and expose::run each answer `Unsupported`. */
-  expose: ExposeCapabilities.optional(),
+  /** The provider serves, to the public, what the identities connected to it expose. Absent, `false`: it exposes nothing, and expose::url and expose::run each answer `Unsupported`. */
+  expose: z.boolean().optional(),
 });
 export type Capabilities = z.infer<typeof Capabilities>;

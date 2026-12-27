@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{ContainersCapabilities, ExposeCapabilities, ImagesCapabilities};
+use super::{ContainersCapabilities, ImagesCapabilities};
 
 /// Which of the specification's optional parts this provider serves.
 ///
@@ -18,9 +18,9 @@ use super::{ContainersCapabilities, ExposeCapabilities, ImagesCapabilities};
 ///
 /// # Flat, and tolerant
 ///
-/// One object, every member at the top, each an object of its own: `containers`, whose object names the
+/// One object, every member at the top: `containers`, whose object names the
 /// platforms run and says which of a container's usage is measured; `images`, whose object says whether there is a
-/// Store and which registries are pulled from; and `expose`, whose object has no member. A member absent is the capability
+/// Store and which registries are pulled from; and `expose`, a boolean. A member absent is the capability
 /// absent — `false`, the empty list, no object — so a provider states only what it does. A member a
 /// reader does not know is ignored: see [`Frame`](super::Frame).
 ///
@@ -52,9 +52,9 @@ pub struct Capabilities {
     /// there, and it answers
     /// [`expose::url`](crate::provider::endpoints::expose::url) and
     /// [`expose::run`](crate::provider::endpoints::expose::run).
-    /// Absent, it exposes nothing, and each of the two answers
-    /// `Unsupported`, the first and only response of its scope. See
-    /// [`ExposeCapabilities`].
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub expose: Option<ExposeCapabilities>,
+    /// `false`, it exposes nothing, and each of the two answers
+    /// `Unsupported`, the first and only response of its scope.
+    /// Absent, `false`.
+    #[serde(default)]
+    pub expose: bool,
 }

@@ -101,7 +101,7 @@ fn entry_of(tool: ToolKey, entry: &Expose, named: &Value) -> Result<Entry, store
 pub(super) async fn exposing(civilization: &Civilization) -> Vec<Identity> {
     let mut exposing = Vec::new();
     for identity in civilization.providers.identities() {
-        if civilization.live.capabilities(&identity).await.is_some_and(|info| info.capabilities.expose.is_some()) {
+        if civilization.live.capabilities(&identity).await.is_some_and(|info| info.capabilities.expose) {
             exposing.push(identity);
         }
     }

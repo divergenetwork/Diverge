@@ -3,6 +3,5 @@
 
 export * from "./capabilities.js";
 export * from "./containers_capabilities.js";
-export * from "./expose_capabilities.js";
 export * from "./frame.js";
 export * from "./images_capabilities.js";
