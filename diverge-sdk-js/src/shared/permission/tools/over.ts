@@ -6,10 +6,11 @@ import { z } from "zod";
  * The actions over tools that exist, which a grant reaches as far as
  * its `within` says: each tool is judged on its own, by the tools
  * list filter.
- * Snake case on the wire: `"get"`, `"list"`, `"download"`, `"upload"`, `"transfer"`, `"filetree"`, `"exec"`, `"frontend"`, `"api"`, `"logs"`, `"request"`, `"usage"`.
+ * Snake case on the wire: `"get"`, `"list"`, `"delete"`, `"download"`, `"upload"`, `"transfer"`, `"filetree"`, `"exec"`, `"frontend"`, `"api"`, `"logs"`, `"request"`, `"usage"`.
  *
  * - `get`: Get one, as `tools.get` does.
  * - `list`: List them, as `tools.list` does; the list sends what the grant reaches.
+ * - `delete`: Delete one, as `tools.delete` does.
  * - `download`: Send the client files out of one, running, as `tools.download` does.
  * - `upload`: Put files into one, running, as `tools.upload` does, and as a transfer landing in one does.
  * - `transfer`: Copy files out of one, running, as `tools.transfer` does; where they land is judged by its own grant.
@@ -21,5 +22,5 @@ import { z } from "zod";
  * - `request`: Make a request of them, as `requests.create` does: a request is made of a tool it addresses — by itself, by a tag, or as one of all — only where the grant reaches it.
  * - `usage`: Ask how much memory one's container is using, and how much of its own disk, as `tools.memory_usage` and `tools.disk_usage` do. One action allows both.
  */
-export const Over = z.enum(["get", "list", "download", "upload", "transfer", "filetree", "exec", "frontend", "api", "logs", "request", "usage"]);
+export const Over = z.enum(["get", "list", "delete", "download", "upload", "transfer", "filetree", "exec", "frontend", "api", "logs", "request", "usage"]);
 export type Over = z.infer<typeof Over>;

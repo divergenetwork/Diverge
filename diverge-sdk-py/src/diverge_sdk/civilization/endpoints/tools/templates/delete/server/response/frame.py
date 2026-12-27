@@ -38,8 +38,8 @@ anything after it.
 `not_found` and `in_use` are ANSWERS: the civilization looked, and either no
 template of the caller's has the id, or one does and a tool is made
 from it, and in either case nothing was deleted and nothing is retried —
-the caller has the wrong id, or asks again once nothing has a tool of
-the template. An `error` is the absence of an answer: the civilization could
+the caller has the wrong id, or asks again once every tool of the
+template is deleted. An `error` is the absence of an answer: the civilization could
 not delete the template, for whatever reason it knows, and the template
 is as it was.
 

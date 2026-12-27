@@ -27,7 +27,8 @@ finishes. The rules:
    `forbidden` for the whole.
 6. **What the program declares stays.** A tool the agent's program
    declares too is the agent's still, and served to it as before.
-   One nothing has any more is deleted.
+   One nothing has any more is kept, as it is, until it is
+   deleted by a `tools.delete`: attached again, it is the same tool.
 7. **Once.** A tool the agent's record does not list is detached
    already, and is no failure.
 

@@ -8,9 +8,9 @@ every request the provider forwards by sending it to the tool's door.
 What each came to is an `Exposure`, which a get and a list of the tool
 answer. The rules:
 
-1. **An exposure lasts as long as its tool is there to expose**, its
-   container running or not: while an agent has the tool, declared or
-   listed.
+1. **An exposure lasts as long as an agent has its tool**, declared or
+   listed, the tool's container running or not. A tool nothing has
+   exposes nothing.
 2. **The provider** is the one the entry names, and no other. Of an
    entry that names none it is picked once: one at random among those
    that are connected and offer `expose`. The pick is kept on no record.

@@ -46,7 +46,7 @@ telling one request from another.
 | `16` | `identities.delete` |
 | `17` | `agents.attach` |
 | `18` | `agents.detach` |
-| `19` | unused |
+| `19` | `tools.delete` |
 | `20` | unused |
 | `21` | unused |
 | `22` | unused |

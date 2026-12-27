@@ -6,7 +6,7 @@ import { Door } from "./door.js";
 
 /**
  * One door of a tool, to be reached at a public URL. An exposure
- * lasts as long as its tool is there to expose, its container running
+ * lasts as long as an agent has its tool, the container running
  * or not; a request to it wakes the tool, and reaches the tool's
  * program with the caller `public`.
  */

@@ -64,6 +64,7 @@ Kind = Literal[
     "tools_get",
     "tools_tag",
     "tools_untag",
+    "tools_delete",
     "tools_filetree",
     "tools_download",
     "tools_upload",
@@ -173,6 +174,7 @@ Kind = Literal[
 - `tools_get`: Tag `90`. Get one tool.
 - `tools_tag`: Tag `92`. Put tags on a tool.
 - `tools_untag`: Tag `93`. Take tags off a tool.
+- `tools_delete`: Tag `19`. Delete a tool.
 - `tools_filetree`: Tag `94`. Watch a running tool's container whole.
 - `tools_download`: Tag `95`. Download out of a running tool's container.
 - `tools_upload`: Tag `96`. Upload into a running tool's container.
@@ -252,6 +254,7 @@ _TABLE: tuple[_Row, ...] = (
     _Row(6, "agents_rename", "agents/rename", "agents rename", "diverge_sdk.civilization.endpoints.agents.rename"),
     _Row(17, "agents_attach", "agents/attach", "agents attach", "diverge_sdk.civilization.endpoints.agents.attach"),
     _Row(18, "agents_detach", "agents/detach", "agents detach", "diverge_sdk.civilization.endpoints.agents.detach"),
+    _Row(19, "tools_delete", "tools/delete", "tools delete", "diverge_sdk.civilization.endpoints.tools.delete"),
     _Row(7, "agents_tag", "agents/tag", "agents tag", "diverge_sdk.civilization.endpoints.agents.tag"),
     _Row(8, "agents_untag", "agents/untag", "agents untag", "diverge_sdk.civilization.endpoints.agents.untag"),
     _Row(9, "agents_templates_create", "agents/templates/create", "agents templates create", "diverge_sdk.civilization.endpoints.agents.templates.create"),
