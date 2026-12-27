@@ -12,13 +12,13 @@ import { Error } from "../../../../../../shared/error.js";
  * or a failure.
  */
 export const Frame = z.union([
-  /** The agent is gone, and its name may be given again. Tag `0`. */
+  /** The agent is gone, and its name may be given again; gone too are the tools it owned, and the tool templates that named one their authorizer. Tag `0`. */
   z.literal("deleted"),
   /** No agent is the one named; nothing changed. Tag `1`. */
   z.literal("not_found"),
-  /** The agent is active — a loop is running in it, or an exchange is in flight for it — or a tool that would go with it is, one it owns or one nothing else has, a call or a read that tool was asked still unanswered; it was left as it is, and nothing was deleted. Tag `2`. */
+  /** The agent is active — a loop is running in it, or an exchange is in flight for it — or a tool that would go with it is, a call or a read that tool was asked still unanswered; it was left as it is, and nothing was deleted. Tag `2`. */
   z.literal("active"),
-  /** A tool the agent owns is the authorizer of what is named here, and nothing was deleted: the tool would go with the agent. Tag `6`, then `{"accounts":[…],"agent_templates":[…],"tool_templates":[…]}`, each list absent when empty. */
+  /** A tool that would go with the agent is the authorizer of what is named here, which would stay, and nothing was deleted. A tool template that is the agent's alone is never named: it goes with the agent. Tag `6`, then `{"accounts":[…],"agent_templates":[…],"tool_templates":[…]}`, each list absent when empty. */
   z.strictObject({ in_use: Named }),
   /** The authorizer refused the request; nothing changed. Tag `3`. */
   z.literal("unauthorized"),

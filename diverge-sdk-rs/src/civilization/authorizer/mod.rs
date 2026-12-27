@@ -48,8 +48,6 @@
 //!    ([`Tool::authorizer`](crate::shared::containers::info::Tool::authorizer));
 //!    and what the template exposes is what the image can expose, as
 //!    where an agent is attached to the tool. Otherwise it is an error.
-//! 4. An agent does not declare a tool whose authorizer is a tool of that
-//!    same agent's: neither could ever be deleted.
 //!
 //! # Changing one
 //!
@@ -64,6 +62,14 @@
 //! as it is by an agent attached to it: an eager one is kept running,
 //! what it exposes stays open, and it cannot be deleted, nor can the
 //! agent that owns it. See [`Named`].
+//!
+//! One thing lets such an agent be deleted: each that names a tool the
+//! agent owns is a tool template that is the agent's alone. A tool was
+//! made from it, and every tool made from it is one the agent owns, or
+//! one that is no agent's in particular and that the agent has and no
+//! other agent does. Those templates and their tools are deleted with
+//! the agent, all of it or none, and so are the templates that name
+//! those tools, by the same rule.
 
 mod authorizer;
 mod named;

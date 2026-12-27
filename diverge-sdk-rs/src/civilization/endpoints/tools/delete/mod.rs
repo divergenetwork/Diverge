@@ -8,7 +8,8 @@
 //! 1. **The one way a tool goes**, but its owner's delete: a tool an
 //!    agent owns goes with the agent, as
 //!    [`agents::delete`](crate::civilization::endpoints::agents::delete)
-//!    states. A tool nothing has is kept until it is deleted.
+//!    states, and so may a tool template that names it, with its tools.
+//!    A tool nothing has is kept until it is deleted.
 //! 2. **Refused while an agent has it**, declared or listed, the
 //!    agent's container up or not, and **while an account or a template
 //!    names it** its [authorizer](crate::civilization::authorizer): the

@@ -20,7 +20,8 @@ unmade. Only the compartment a connection names is made by it.
    agent has keeps its own. A tool that is nobody's in particular
    has none.
 3. **A `template`** goes with its template's delete, an agent
-   template's or a tool template's, and by nothing else: a tool
+   template's or a tool template's, by its own request or, a tool
+   template's, with an agent, and by nothing else: a tool
    template's stays as the tools made from the template come and
    go.
 4. **An `image`** goes by `delete` alone: an agent's image's

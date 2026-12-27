@@ -37,8 +37,10 @@ IN_USE = 6
 
 
 class InUse(Strict):
-    """A tool the agent owns is the authorizer of what is named here, and
-    nothing was deleted: the tool would go with the agent. Tag `6`."""
+    """A tool that would go with the agent is the authorizer of what is
+    named here, which would stay, and nothing was deleted. A tool template
+    that is the agent's alone is never named: it goes with the agent. Tag
+    `6`."""
 
     in_use: Named
 

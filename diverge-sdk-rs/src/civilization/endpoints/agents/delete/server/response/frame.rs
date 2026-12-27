@@ -52,21 +52,23 @@ use crate::shared::error::Error;
 #[derive(schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Frame {
-    /// The agent is deleted: its container stopped, its name free.
+    /// The agent is deleted: its container stopped, its name free, the
+    /// tools it owned gone, and with them the tool templates that named
+    /// one their authorizer.
     /// Tag `0`.
     Deleted,
     /// No agent of the caller's is the one named; nothing was deleted.
     /// Tag `1`.
     NotFound,
     /// The agent is active — a loop is running in it, or an exchange
-    /// is in flight for it — or a tool that would go with it is, one
-    /// it owns or one nothing else has, a call
+    /// is in flight for it — or a tool that would go with it is, a call
     /// or a read that tool was asked still unanswered; it was left
     /// as it is, and nothing was deleted. Tag `2`.
     Active,
-    /// The accounts and templates here name a tool the agent owns their
-    /// authorizer, and the tool would go with the agent; nothing was
-    /// deleted. Tag `6`, then
+    /// The accounts and templates here name a tool that would go with
+    /// the agent their authorizer, and would stay; nothing was
+    /// deleted. A tool template that is the agent's alone is never among
+    /// them: it goes with the agent. Tag `6`, then
     /// `{"accounts":[…],"agent_templates":[…],"tool_templates":[…]}`,
     /// each list absent when empty. See
     /// [`authorizer`](crate::civilization::authorizer).

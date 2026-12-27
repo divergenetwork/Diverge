@@ -8,6 +8,9 @@ names and the agent was left as it is, or that it failed, and the scope finishes
 stopped and its name is free for a `create`. The
 tools it owns are deleted with it, and every other tool it had is
 left: see `tools`.
+A tool template that names one of those its authorizer goes with them
+where it is the agent's alone, and is why the delete is refused where it
+is not: see `authorizer`.
 
 Split by who SENDS, as everywhere else. A client asks - so the
 question is in `client` - and the civilization answers, so the answer
