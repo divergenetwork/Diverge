@@ -64,6 +64,12 @@ A tool template is one JSON object.
   with, verbatim.
 - **`expose`.** The doors of the tool that are reached at a public
   URL. The array is absent when it is empty.
+- **The `door` of an exposure.** An exposure names the door `frontend`
+  only where the document of the template's image states `frontend` as
+  `true`, and names the door `api` only where that document states
+  `api` as `true`. The civilization refuses the registration that
+  declares a template of which an exposure names a door that the
+  document does not state as `true`.
 - **The `path` of an exposure.** An exposure names a `path` only where
   the `scope` that the document of the template's image states is
   `template`. The civilization refuses the registration that declares

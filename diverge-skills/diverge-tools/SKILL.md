@@ -437,7 +437,7 @@ civilization does the rest.
 
 | member | meaning |
 |---|---|
-| `door` | `"frontend"` or `"api"`. The image's `DIVERGE.md` must declare that door, or every request is refused. |
+| `door` | `"frontend"` or `"api"`. The image's `DIVERGE.md` must declare that door, or no agent can have the tool. |
 | `provider` | optional: the provider that serves the URL. Absent, the civilization picks once: one at random among the connected providers that do. It keeps that pick while the provider stays connected; if the provider goes, or the civilization restarts, it picks again and the URL changes. Name the provider when the URL must not move. It says who serves the URL, not where the tool runs; a provider named here cannot be deleted (`providers delete` answers `"in_use"`) until the template is. |
 | `path` | optional, and only where the image's `scope` is `template`: the last part of the URL (letters, digits, `-`, `.`, `_`, `~`; one segment). Absent, the civilization derives a fixed 32-character one from the tool (its template and its owner), the same after every restart. |
 
@@ -458,6 +458,9 @@ civilization does the rest.
   either name the same provider or at least one names none. This holds across every tool an agent has. An
   `agents attach` that would conflict fails, and an agent's registration that would conflict is
   refused. A tool nothing has any more holds no place.
+- **Expose only a door the image has.** `diverge run images read` shows whether its `DIVERGE.md` says
+  `frontend: true` or `api: true`. The template is still created without it, but `agents attach` fails, and an
+  agent whose image declares the tool is refused at its registration.
 - **Name a `path` only where the image says `scope: "template"`.** With `scope: "instance"` each agent has a
   tool of its own, and one path cannot be all of theirs. The template is still created, but no agent can have
   the tool: `agents attach` fails, and an agent whose image declares it is refused at its
