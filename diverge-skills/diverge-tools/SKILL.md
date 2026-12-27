@@ -1,6 +1,6 @@
 ---
 name: diverge-tools
-description: Diverge tools (MCP-server containers served to agents) through `diverge run tools` — tool templates (`tools templates create|get|list|delete|tag|untag`, `extra_memory`, `extra_disk`, `expose`, the required `arguments` choice on `get` and `list`), how an agent comes to have a tool (its image declares the template, or its record lists it — `diverge run agents attach` and `agents detach`), adding and taking tools while the agent runs, a detach that is all or nothing (`active`), a tool's owner and the image's `mode` (lazy or eager) and `scope` (instance or template), how a tool is kept, with its data, until it is deleted, `tools get|list|tag|untag|delete`, how an agent sees a tool's MCP tools (the prefix is the tool server's own name), tool logs, a tool's permissions, and tool files/exec/terminal/frontend/api/usage (`filetree|download|upload|transfer|exec|terminal|frontend|api|memory-usage|disk-usage`; `frontend` is a website for people, `api` is plain HTTP for a caller that knows the protocol; both are a tool's alone). Load it when asked to give an agent a tool, take one away, make a tool template, inspect or debug a tool, or find a tool image to use (the registry's tools, https://diverge.network/registry/tools).
+description: Diverge tools (MCP-server containers served to agents) through `diverge run tools` — tool templates (`tools templates create|get|list|delete|tag|untag`, `extra_memory`, `extra_disk`, `authorizer`, `expose`, the required `arguments` choice on `get` and `list`), how an agent comes to have a tool (its image declares the template, or its record lists it — `diverge run agents attach` and `agents detach`), adding and taking tools while the agent runs, a detach that is all or nothing (`active`), a tool's owner and the image's `mode` (lazy or eager) and `scope` (instance or template), how a tool is kept, with its data, until it is deleted, `tools get|list|tag|untag|delete`, how an agent sees a tool's MCP tools (the prefix is the tool server's own name), tool logs, what a tool may ask of the civilization, and tool files/exec/terminal/frontend/api/usage (`filetree|download|upload|transfer|exec|terminal|frontend|api|memory-usage|disk-usage`; `frontend` is a website for people, `api` is plain HTTP for a caller that knows the protocol; both are a tool's alone). Load it when asked to give an agent a tool, take one away, make a tool template, inspect or debug a tool, or find a tool image to use (the registry's tools, https://diverge.network/registry/tools).
 ---
 
 # Diverge tools
@@ -8,13 +8,13 @@ description: Diverge tools (MCP-server containers served to agents) through `div
 A **tool** is a container running an MCP server. The civilization runs it and serves its MCP tools and resources
 to agents: an agent's program sees one merged tool list, and the civilization routes each call to the container
 that serves it. A tool never calls an agent's tools; it may ask the civilization for things (for example to message
-an agent) within the permissions its own program declares.
+an agent), as its template's authorizer allows.
 
 There is **one family of tools**, `diverge run tools …`. Three things to keep straight:
 
 | thing | what it is | made by |
 |---|---|---|
-| **tool template** | what a tool is made from: an image, its arguments, extra limits, exposures. Named by its id, a hash | you (`tools templates create`), or an agent's image declaring it. Same template, same id, either way |
+| **tool template** | what a tool is made from: an image, its arguments, extra limits, its authorizer, exposures. Named by its id, a hash | you (`tools templates create`), or an agent's image declaring it. Same template, same id, either way |
 | **tool** | one tool template under one **owner**. No name, no index | nothing you run. The first agent to **have** it makes it |
 | **having a tool** | an agent has a tool when its image **declares** the template (a dependency) or its record **lists** the template | the agent's image, or you with `agents attach` |
 
@@ -54,7 +54,8 @@ TPL="$(diverge run tools templates create --jq '.created // .exists' '{
   "image": {"digest": "<that digest>", "references": [{"registry": "registry.diverge.network", "name": "diverge/notes"}]},
   "extra_memory": 0,
   "extra_disk": 0,
-  "arguments": {}
+  "arguments": {},
+  "authorizer": "admin"
 }' | tr -d '"')"
 
 # 2. attach it to the agent
@@ -108,10 +109,6 @@ Both commands are allowed whether the agent's container is down, up, or in the m
   before is kept.
 - A template the agent does not list is no failure. An empty list is an `{"error":…}`.
 
-**Grants.** Each takes one grant over tool templates that holds `attach` or `detach` and reaches **both** the
-template and the agent, and no grant over the agent itself. A detach is `"forbidden"` whole when any one of
-its templates is. See `diverge-access`.
-
 ## Tool templates
 
 A tool template is one JSON object:
@@ -121,6 +118,7 @@ A tool template is one JSON object:
 | `image` | `{"digest":…,"references":[…]}`. Must be a tool image (`"type":"tool"` in its `DIVERGE.md`) |
 | `extra_memory`, `extra_disk` | bytes, required: what the container gets beyond what its image's document says it needs. The limit is the sum; `0` is what the image needs and no more |
 | `arguments` | whatever the image's `DIVERGE.md` schema says; `{}` for an image that takes none. A credential an image takes as an argument is a member of them |
+| `authorizer` | required: what decides which requests the tool's program may put to the civilization. `"admin"` allows everything; a tool answers yes or no to each. See `diverge-access`. A tool that asks the civilization for nothing works under any |
 | `expose` | optional: public URLs for the tool's frontend or API (see `expose` below) |
 
 - These members and no others. There is no provider to run on: the civilization chooses one at each start. There is no `type`, no name, no description, no `mode`, no `scope`, no
@@ -139,15 +137,15 @@ A tool template is one JSON object:
 
 | command | body | answers |
 |---|---|---|
-| `tools templates create` | the template | `{"created":"<id>"}`, `{"exists":"<id>"}` |
-| `tools templates get` | `{"id":"<id>","arguments":false}` | `{"found":{id, created, creator, tags, template}}`, `"not_found"`, `"forbidden"` |
+| `tools templates create` | the template | `{"created":"<id>"}`, `{"exists":"<id>"}`, `"authorizer_not_found"` |
+| `tools templates get` | `{"id":"<id>","arguments":false}` | `{"found":{id, created, creator, tags, template}}`, `"not_found"`, `"unauthorized"` |
 | `tools templates list` | `{"arguments":false}`, plus any of `ids`, `creators`, `in_use`, `all_tags`, `any_tags`, `created_from`, `created_to`, `count` | `{"added":…}` each, then `"listed"` (`--watch` keeps it open) |
 | `tools templates delete` | `{"id":"<id>"}` | `"deleted"`, `"not_found"`, `"in_use"` (a tool is made from it) |
 | `tools templates tag` / `untag` | `{"id":"<id>","tags":[…]}` | `"tagged"` / `"untagged"`, `"not_found"` |
 
 **`arguments` is required on `get` and `list`**, `true` or `false`; a body without it, a bare `list`
-included, is refused. `false`: the `template` in the answer has no `arguments`. `true`: it carries them,
-and no grant beyond `get` / `list` is needed. Arguments carry
+included, is refused. `false`: the `template` in the answer has no `arguments`. `true`: it carries them.
+Arguments carry
 credentials: say `false` unless you need them. The same holds for `tools get` and `tools list`.
 
 ## Declared tools (dependencies)
@@ -159,10 +157,12 @@ taken from its arguments; its `DIVERGE.md` says. One entry of the list:
 
 ```json
 {"image": {"digest": "sha256:…", "references": [{"registry": "registry.diverge.network", "name": "diverge/notes"}]},
- "extra_memory": 0, "extra_disk": 0, "arguments": {}}
+ "extra_memory": 0, "extra_disk": 0, "arguments": {}, "authorizer": "admin"}
 ```
 
-- Each entry is a tool template, exactly as `tools templates create` takes one, with the same id.
+- Each entry is a tool template, exactly as `tools templates create` takes one, with the same id. Its `authorizer` is
+  the image's to state, and is checked as a create's is; one that names no tool, or one of this agent's own tools,
+  fails the registration.
 - **Every registration resets what the agent declares** to exactly the templates it declared then. A tool
   it no longer declares is declared no more. A tool its record **lists** is untouched by a registration, and
   what it declares is untouched by an attach or a detach.
@@ -186,15 +186,17 @@ taken from its arguments; its `DIVERGE.md` says. One entry of the list:
 1. the agent's last registration **declared** its template;
 2. the agent's record **lists** its template.
 
-**A tool is kept until it is deleted.** When no agent has it any more it stays on record with its data, its log
-and its tags. It is not kept running, `eager` or not, and it exposes nothing; a command into its container
+**A tool is kept until it is deleted.** One an account or a template names as its authorizer is held as if an agent had
+it (`diverge-access`). When no agent has it any more it stays on record with its data, its log
+and its tags. Unless it is so named, it is not kept running, `eager` or not, and it exposes nothing; a command into its container
 (`exec`, `frontend`, …) still deploys it. When its agent has it again, it is that same tool.
 
-**Deleting one**: `tools delete`, refused with `{"in_use":{"agents":[…]}}` while any agent has it. A tool an agent
+**Deleting one**: `tools delete`, refused with `{"in_use":{"agents":[…]}}` while any agent has it, and with the `accounts`,
+`agent_templates` and `tool_templates` that name it as their authorizer while any does. A tool an agent
 owns (`scope: "instance"`) goes with its own `instance` database. The template stays.
 
 Deleting an agent deletes the tools it owns and no other. The delete answers `"active"` while such a tool has a
-call or a read unanswered.
+call or a read unanswered, and `in_use` while anything names such a tool as its authorizer.
 
 **Deployed and undeployed.** A tool's container is **deployed** by the first thing that uses it, the start
 of an agent that has it among them, and **undeployed** `idle_seconds` (default 10) after the last thing
@@ -211,9 +213,10 @@ holding it lets go. What **holds** a tool:
 5. A `frontend` or an `api` request in progress.
 6. Any scope the tool's own program has open on its civilization connection, an endless stream included. A tool
    that wants to go idle closes its streams.
-7. `eager` only: any agent that has it, running or not.
+7. `eager` only: any agent that has it, running or not, and any account or template that names it as its authorizer.
+8. A question put to it as an authorizer, until it is answered.
 
-Rules 2 to 5 also deploy a tool that is not running. None of the seven makes a tool **active**: a tool is active only while a
+Rules 2 to 5, and 8, also deploy a tool that is not running. None of the eight makes a tool **active**: a tool is active only while a
 tool call or a resource read it was asked is unanswered. Every hold ending starts the idle countdown from
 that moment. A stream of the tool's notifications is no hold and deploys nothing: it ends with the tool's
 container.
@@ -254,7 +257,7 @@ diverge run tools delete '{"tool":{"template":"<id>","owner":{"agent":{"name":"e
 A delete cannot be undone. There is no `tools create` or `tools edit`. A list item carries `id` (the template's),
 `owner`, `mode`, `scope`, `created`, `creator`, `tags`, `template`, `agents` (each
 `{"agent":{…},"declared":"<time>","listed":<bool>}`, `declared` absent where the agent's image does not
-declare it), `active`, `last_active`, `deployed`, `last_deployed`, `run`, `permissions`, `exposures`. Fields
+declare it), `active`, `last_active`, `deployed`, `last_deployed`, `run`, `exposures`. Fields
 and filters are in [references/tools-in-detail.md](references/tools-in-detail.md).
 
 ## How an agent sees a tool's MCP tools
@@ -297,45 +300,25 @@ diverge run logs '{"of":{"type":"tool","template":"<id>","owner":"template"},"wa
 Item types: the lifecycle `deployed`, `active`, `inactive`, `undeployed` (as for an agent; a tool is
 `active` while a call or read is in flight); `call` then `call_result`, `call_error` or `call_interrupted`;
 `read` then `read_result`, `read_error` or `read_interrupted`; `notification`; `error`; `command`. Each call
-records the caller the civilization attested. A tool's log is readable whether or not it runs. Needs the `logs` grant over the tool.
+records the caller the civilization attested. A tool's log is readable whether or not it runs.
 
-## A tool's permissions
+## What a tool may ask
 
-A tool's program declares, each time its container starts, what it may ask of the civilization: a list of grants.
-For every kind a grant reaches `"any"`, exactly the records it lists, or by tags, and never two of those in
-one grant. A tool's program has these words besides:
+A tool's program may put requests to the civilization over its own civilization connection: message the agents that have
+it, read a log, attach a tool to an agent. Each one is put to the `authorizer` of the tool's template first, and served
+or refused as that says (`diverge-access`).
 
-| word | over | reaches |
-|---|---|---|
-| `"attached"` | `agents` | the agents that have this tool, declared or listed |
-| `"attached"` | `agents_templates` | the agent template of every agent that has this tool |
-| `"self"` | `tools` | this tool itself |
-| `"never_active"` | `agents` | agents that have never run |
-
-`"attached"` over `tools` or `tools_templates` reaches nothing for a tool: that direction is an agent's
-(see `diverge-agents`). Example, a tool that messages the agents that have it: `[{"agents":{"actions":["message"],"within":"attached"}}]`.
-Tagging grants take the same reaches and name the tags they may touch:
-`[{"agents":{"actions":["tag","untag"],"within":"attached","tags":["at:hall"]}}]`.
-
-- A list names records by what names each once and for all: `{"agents":[{"template":"<id>","index":<n>}, …]}`,
-  `{"tools":[{"template":"<id>","owner":"template"}]}`, `{"ids":["<civilization id>"]}` for remote civilizations, and so
-  on. The member for each kind is in the `diverge-access` skill's grants reference.
-- A list is never fixed in the image. It is for a tool whose arguments name records: the program declares the
-  records its arguments gave it, so the list differs from one tool to the next.
-- "These records, or anything tagged so" is two grants.
-- You do not set these; the image does. They are reported as `permissions` on the tool's list item after its
-  first start (absent before, or when it declares none).
-- The civilization holds the tool to exactly those. A tool that messages an agent that does not have it is
-  refused. An action held only within `"attached"` is held at all only while some agent has the tool.
-- A tool's program may itself give agents tools: it declares the attach grant,
-  `{"tools_templates":{"actions":["attach","detach"],"within":…,"agents":"attached"}}` (see `diverge-access`).
-- With the grant, a tool's container may use another tool's `frontend` and `api`; the tool reached is told the
-  caller is this tool.
+- The image declares nothing of what it will ask. Its `DIVERGE.md` should say what it needs, so that whoever makes the
+  template can choose an authorizer that allows it.
+- With `"authorizer":"admin"` it may do everything. Under a tool, exactly what that tool answers yes to.
+- A tool may use another tool's `frontend` and `api`; the tool reached is told the caller is this tool.
 - The program is told which record it is when it registers: its template's id and its `owner` (`"template"`,
   or `{"agent":{"template":…,"index":…}}`), with `"kind":"tool"`.
 - Every request a tool puts to the civilization is kept in the tool's own log as a `command` item: the request's
-  path and body and `allowed` (`false` exactly when the civilization answered `forbidden`). Read these to see why a
-  tool could not reach an agent.
+  path and body, the authorizer asked and whether it was `authorized`. Read these to see why a tool could not reach
+  an agent.
+- **A tool can be an authorizer itself**, for accounts and templates, when its image's `DIVERGE.md` says
+  `"authorizer": true`. Those questions are not in its log.
 
 ## Files, exec, terminal, frontend, api
 
@@ -359,8 +342,6 @@ echo '{"q":"hello"}' | diverge run tools api '{"tool":{"template":"<id>","owner"
   undeployed `idle_seconds` after nothing holds it.
 - A transfer's destination is `{"agent":<agent>,"path":[…]}` or `{"tool":<tool>,"path":[…]}`. A tool is written only while it runs: one that does not is
   `"no_destination"`, and nothing is started for it.
-- Grants: `download`, `upload`, `transfer`, `filetree`, `exec` (also `terminal`), `frontend`, `api`, each over
-  `tools`.
 
 ### memory-usage, disk-usage
 
@@ -374,9 +355,7 @@ diverge run tools disk-usage   '{"tool":{"template":"<id>","owner":{"agent":{"na
 - **Unlike every leaf above, these deploy nothing.** A tool with no container running answers
   `"not_deployed"`, and a poll neither holds a container up nor counts as use of it.
 - `"unsupported"`: the provider does not measure that number.
-- Nothing is stored. A tool that wants history polls and keeps it; give its image the `usage` grant over
-  what it should poll, for example `{"agents":{"actions":["usage"],"within":"attached"}}`.
-- Grant: `usage` over `tools`.
+- Nothing is stored. A tool that wants history polls and keeps it, when its template's authorizer allows it to.
 
 ### frontend and api: two doors into a tool's program
 
@@ -397,7 +376,7 @@ They work the same way. One command is one HTTP request:
   is raw on **stdout**. Exit `0` for a whole response.
 - **A `101` answer** switches protocols: from then on stdin is sent to the program and what the program
   sends comes out on stdout, both ways at once, until either side ends.
-- A refusal is one JSON line on stderr and exit `1`: `"not_found"`, `"forbidden"`, `"no_frontend"` or
+- A refusal is one JSON line on stderr and exit `1`: `"not_found"`, `"unauthorized"`, `"no_frontend"` or
   `"no_api"`, `{"error":…}`.
 - Each deploys a tool that is down and holds it up while the request is in progress. Neither makes the
   tool active.
@@ -405,7 +384,7 @@ They work the same way. One command is one HTTP request:
 - At the registry, `diverge/messenger` has a frontend, `diverge/notes` has an API, and
   `ronald/grok-bot-unofficial-tool` has both: each image's page says which.
 
-**Who is calling.** Any requester the grants reach may call either: an account, an agent's container, a
+**Who is calling.** Any requester whose authorizer allows it may call either: an account, an agent's container, a
 tool's container. The civilization sets one header on the request, `diverge.network`, replacing any the caller
 sent, whose value is JSON saying who it is:
 
@@ -449,9 +428,10 @@ civilization does the rest.
 - **The exposure does not depend on the tool running.** A request to the URL starts the tool if it is down,
   exactly as a `frontend` or `api` request through the civilization does, and holds it up while the request lasts.
 - **The program sees the caller `{"kind":"public","scope":"<uuid>"}`** in the `diverge.network` header. No
-  grant is checked for the public: anyone with the URL gets through, and the program must decide what the
+  authorizer is asked about the public: anyone with the URL gets through, and the program must decide what the
   public may do. Refuse it by default and allow only what you mean to publish.
-- **An exposure lasts as long as an agent has its tool**, declared or listed. If it
+- **An exposure lasts as long as an agent has its tool**, declared or listed, or something names the tool as its
+  authorizer. If it
   closes (the connection it is on ends, or the provider closes it), the civilization opens it again as soon
   as it can, and `get` shows `closed` meanwhile.
 - **No two exposures may be at the same place.** Two entries conflict when they have the same `path` and
@@ -475,8 +455,8 @@ civilization does the rest.
     new starts fail until the exposure is open again.
   - After the civilization restarts, tools that expose, and the agents that use them, cannot start until a
     provider that exposes has connected.
-- A tool finds its own URL with a `get` of itself: its program is told its template id and its owner when it
-  registers, and declares `{"tools":{"actions":["get"],"within":"self"}}` to be allowed to.
+- A tool finds its own URL with a `tools get` of itself, when its template's authorizer allows that: its program is
+  told its template id and its owner when it registers.
 - Requests through an exposure go: caller, provider, civilization, the tool's provider, tool. The civilization must be
   connected to the exposing provider for the URL to work.
 
@@ -528,15 +508,12 @@ Which shape for which need:
   (`set_note`). A tool's own name there gives an MCP error, not a Diverge one.
 - The first message to an agent with tools can fail while they are still deploying ("connection ended
   before the channel answered"). Send it again.
-- `"forbidden"` to an `agents attach` or `agents detach` means no single grant reaches both that template and that agent. Two
-  grants, one over each, allow nothing. See `diverge-access`.
 
 ## Reference files
 
 - [references/tools-in-detail.md](references/tools-in-detail.md) — the template members, owners, the list
   item and its filters, databases, lifetimes and deleting.
-- [references/answers.md](references/answers.md) — every leaf with its body and answers, and the grant each
-  takes.
+- [references/answers.md](references/answers.md) — every leaf with its body and answers.
 
 ## Not verified
 

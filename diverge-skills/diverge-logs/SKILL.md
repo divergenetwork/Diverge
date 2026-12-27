@@ -22,7 +22,7 @@ go right after `run`: `--civilization`, `--account`, `--jq`, `--timeout`.
 
 - An answer with a payload is an object with one member named for the variant: `{"found":{…}}`,
   `{"added":{…}}`, `{"item":{…}}`, `{"error":…}`. An answer without one is a **bare string**: `"listed"`,
-  `"watch"`, `"forbidden"`, `"not_found"`.
+  `"watch"`, `"unauthorized"`, `"not_found"`.
 - `--jq '<filter>'` runs over every line. Each value the filter yields is printed as JSON on its own line; a
   line the filter yields nothing (or only `null`) for is not printed. Output is always JSON, so strings keep
   their quotes; strip them with `| tr -d '"'` or a local `jq -r .`.
@@ -49,18 +49,18 @@ diverge run logs '{"of":{"type":"agent","name":"echo"},"logs_index_from":178,"wa
 ```
 
 Answers: `{"item":{"<subject kind>":{"logs_index":…,"created":…,"type":…, …}}}` per entry;
-`"watch"` once, between history and live entries, only when watching; `"forbidden"`; `{"error":…}` (a
+`"watch"` once, between history and live entries, only when watching; `"unauthorized"`; `{"error":…}` (a
 subject that does not exist is an error, not `not_found`).
 
 ### Subjects (`of`)
 
 `of` is `type` plus the members of that family's reference, flat:
 
-| `of.type` | Rest of `of` | Log | Grant (`diverge-access`) |
-|---|---|---|---|
-| `agent` | `"name":…` or `"template":…,"index":…` | agent log | `logs` over agents |
-| `tool` | `"template":"<tool template id>","owner":…` where owner is `{"agent":{"name":…}}` (or `{"agent":{"template":…,"index":…}}`) or `"template"` | tool log | `logs` over tools |
-| `account` | `"issuer":…,"subject":…` | command log | `logs` over accounts |
+| `of.type` | Rest of `of` | Log |
+|---|---|---|
+| `agent` | `"name":…` or `"template":…,"index":…` | agent log |
+| `tool` | `"template":"<tool template id>","owner":…` where owner is `{"agent":{"name":…}}` (or `{"agent":{"template":…,"index":…}}`) or `"template"` | tool log |
+| `account` | `"issuer":…,"subject":…` | command log |
 
 The `{"template","index"}` form names an agent once and for all; a name is reusable after a delete. A tool
 has no name and no index: its template and its owner are all that names it. Logs are removed with their
@@ -150,16 +150,17 @@ Reading rules:
 `result`), `call_error` (`call`, `error`) or `call_interrupted` (`call`); `read` (`caller`, `uri`) answered
 by `read_result`, `read_error` or `read_interrupted` (each with `read`); `notification` (`to`,
 `notification`); `error` (the civilization's own; `count` and `latest` as an agent's); `command` (a request the tool's container put to the civilization:
-`path`, `request`, `allowed`). `caller` is always an agent,
+`path`, `request`, `authorizer`, `authorized`, `authorizer_error`, as in a command log). `caller` is always an agent,
 `{"kind":"agent","template":…,"index":…,"name":…,"image":…}`: the agent whose container made the call or
 read, or as which an `agents connect` ran it. `tools/list` and `resources/list` are not logged.
 
 ### What a command log holds
 
-One entry type, `command`: `path` (`agents/message`, `roles/create`, `logs`), `request` (the body as
+One entry type, `command`: `path` (`agents/message`, `accounts/create`, `logs`), `request` (the body as
 sent, `relay` included, with the `arguments` of an `agents templates create` or `tools
-templates create`, and every header's value of a tool's `frontend` or `api` request, replaced by `"[redacted]"`), `allowed` (`false` exactly when the answer was `forbidden`; a
-request that was let through and then failed is still `true`). One entry per request; what the request
+templates create`, and every header's value of a tool's `frontend` or `api` request, replaced by `"[redacted]"`), `authorizer` (the one asked, `"admin"` for an administrator), `authorized` (whether the request was served; a
+request that was served and then failed is still `true`) and `authorizer_error` (why the authorizer gave no answer; there only
+then, with `authorized` `false`). One entry per request; what the request
 came to is not kept. Requests the civilization could not parse are not kept.
 
 ## 2. `diverge run events list`
@@ -188,7 +189,6 @@ diverge run events list --watch                              # then {"changed":{
 - **Filter**: `parties` (either side), `senders`, `receivers`; every member given must hold. `count`
   bounds only the initial listing, to the latest that many by id; what arrives after `"listed"` is uncapped.
 - An edge is removed when either party is deleted (`{"removed":{…}}` when watching).
-- Grant: `{"events":["list"]}`. The graph is one thing: an account that may list it sees all of it.
 
 For "when" and "what", go to the logs: the agent's log has the `user_*` entries with `sender` and time, a
 tool's log has each `call` with its `caller`.
@@ -204,11 +204,11 @@ With `--watch` the command stays open after `"listed"` and prints every change u
 | `{"changed":{…}}` | A record already listed, whole, as it is now. |
 | `{"removed":{…}}` | A record already listed that no longer matches or was deleted, as last sent. |
 | `"listed"` | The initial listing is complete. Sent once. |
-| `"forbidden"` / `{"error":…}` | No `list` grant over the kind at all / a failure; the list ends. |
+| `"unauthorized"` / `{"unauthorized_with_error":…}` / `{"error":…}` | Your authorizer refused the list / gave no answer / a failure; the list ends. |
 
 Leaves with `--watch`:
 
-- Lists: `accounts list`, `roles list`, `agents list`, `agents templates list`, `tools list`,
+- Lists: `accounts list`, `agents list`, `agents templates list`, `tools list`,
   `tools templates list`,
   `providers list`, `civilizations list`, `postgres list`, `postgres compartments list`,
   `events list`, `requests list`. The three lists that return templates (`agents templates list`,
@@ -241,8 +241,8 @@ diverge run info '{"relay":["<civilization id>"]}'  # the remote's version: also
 ```
 
 One answer: the civilization's version, which is also the protocol revision (civilization, provider and SDK are
-versioned together). It needs no grant: any admitted connection is answered, so `info` is the check for
-"is the civilization up, and am I admitted". If it fails to connect, the civilization is down or the CLI's address
+versioned together). `info` is the check for
+"is the civilization up, and am I admitted": `"unauthorized"` too means both. An authorizer is asked about it as about any request. If it fails to connect, the civilization is down or the CLI's address
 for it is wrong (`diverge cli civilizations <INDEX> address get`); if the connection is closed with no answer, the identity is not admitted
 (`diverge-access`). A provider whose `status.type` is `different_version` in `providers list` is not at
 this version (`diverge-civilizations`).
@@ -296,13 +296,13 @@ diverge run logs '{"of":{"type":"agent","name":"echo"},"include":["error"]}' --j
 
 # What an account did, and what it was refused
 diverge run logs '{"of":{"type":"account","issuer":"https://identity.diverge.network","subject":"ronald.alice"}}' \
-  --jq '.item.account | {created, path, allowed}'
+  --jq '.item.account | {created, path, authorized}'
 diverge run logs '{"of":{"type":"account","issuer":"https://identity.diverge.network","subject":"ronald.alice"}}' \
-  --jq '.item.account | select(.allowed == false) | {created, path, request}'
+  --jq '.item.account | select(.authorized == false) | {created, path, request, authorizer, authorizer_error}'
 
 # My own requests as an administrator in the last hour
 diverge run logs '{"of":{"type":"account","issuer":"https://identity.diverge.network","subject":"ronald.admin"},"created_from":"2026-11-10T06:00:00Z"}' \
-  --jq '.item.account | select(.path=="agents/message") | {created, to: .request.agent, allowed}'
+  --jq '.item.account | select(.path=="agents/message") | {created, to: .request.agent, authorized}'
 
 # Is the provider connected?
 diverge run providers list --jq '.added? | {subject: .identity.subject, status: .status.type}'
@@ -315,7 +315,7 @@ bare number, which `.found.logs_index` prints.
 ## Pitfalls
 
 - A subject that does not exist answers `{"error":…}`, exit code 0.
-- A relayed read needs the grants on the remote, as the account the record names.
+- A relayed read is asked about on the remote too, of the authorizer of the account the record names.
 - Reading a log does not start a container, and a watch on a stopped agent simply waits.
 - `events` has no times and no content; do not try to reconstruct a conversation from it.
 - Command logs include the `logs` requests themselves, so reading a busy administrator's own log grows it.

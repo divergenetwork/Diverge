@@ -15,7 +15,8 @@ declares is its own, written into its program or taken from its arguments. Check
   "image": {"digest": "sha256:…", "references": [{"registry": "registry.diverge.network", "name": "<namespace>/<image>"}]},
   "extra_memory": 0,
   "extra_disk": 0,
-  "arguments": {}
+  "arguments": {},
+  "authorizer": "admin"
 }
 ```
 
@@ -24,7 +25,8 @@ declares is its own, written into its program or taken from its arguments. Check
   "image": {"digest": "sha256:…", "references": [{"registry": "registry.diverge.network", "name": "diverge/messenger"}]},
   "extra_memory": 134217728,
   "extra_disk": 0,
-  "arguments": {}
+  "arguments": {},
+  "authorizer": "admin"
 }
 ```
 
@@ -37,7 +39,8 @@ with `"extra_memory":134217728` its container's memory limit is the sum of the i
 | `image` | digest and references, as in any template. References are not in the id. The image must ship a valid `DIVERGE.md` that the civilization can read, and that document's `type` must be `tool`; otherwise a registration that declares it fails (the agent does not start), and an `agents attach` of it fails. `tools templates create` does not read the image. |
 | `extra_memory`, `extra_disk` | bytes, required: what the container gets beyond the `memory` and `disk` its image's document says it needs. The limit is the sum. `0` is what the image needs and no more. |
 | `arguments` | handed to the tool's program verbatim; the tool image's `DIVERGE.md` gives the schema. A credential the tool needs is a member of them. |
-| `expose` | optional: `[{"door":"frontend"\|"api","provider"?:{…},"path"?:"…"}]`, public URLs for the tool's frontend or API (see `expose` in the main file). Open while the tool exists; the tool's list item shows them under `exposures`. Allowed for any mode and scope, but only a door the image has, and `path` only where the image's `scope` is `template`. |
+| `authorizer` | required: what decides which requests the tool's program may put to the civilization: `"admin"` for everything, or a tool (`diverge-access`). |
+| `expose` | optional: `[{"door":"frontend"\|"api","provider"?:{…},"path"?:"…"}]`, public URLs for the tool's frontend or API (see `expose` in the main file). Open while an agent has the tool, or something names it as its authorizer; the tool's list item shows them under `exposures`. Allowed for any mode and scope, but only a door the image has, and `path` only where the image's `scope` is `template`. |
 
 There is no `type`, no name and no description, and there is no `mode` and no `scope`: the tool image's own
 `DIVERGE.md` states those two (`"mode"`: `"lazy"`, or `"eager"`, held up as well while any agent has the
@@ -45,7 +48,7 @@ tool; `"scope"`: `"instance"` or `"template"`, whose the tool is
 and so how far its container is shared).
 Read them with `diverge run images read --info`. The **id** is the lowercase hex SHA-256 of the template's
 canonical JSON: compact, keys sorted at every depth, absent members omitted, image references dropped,
-every exposure included. Declaring the same template twice in one registration is
+the authorizer and every exposure included. Declaring the same template twice in one registration is
 refused.
 
 **No member says where a tool runs.** The civilization chooses a provider at each start. An `expose` entry's `provider`
@@ -75,7 +78,8 @@ container does (see `postgres` in `diverge-storage`):
   its agents' runs.
 - Every tool is undeployed `idle_seconds` after nothing holds it, by the one list of holds in the skill's
   `SKILL.md`. An agent merely having it holds an eager tool and no other. An eager tool whose container
-  ends is started again while any agent has it, and at every civilization start while an agent has it.
+  ends is started again while any agent has it, and at every civilization start while an agent has it. A tool that something names as its
+  authorizer is held the same way.
 - An `instance` tool can go down while its agent's container is up and idle; the next message for
   the agent brings it back before it is delivered.
 - In a request you may name an agent owner either way (`{"agent":{"name":"echo"}}` works); answers always use
@@ -87,7 +91,7 @@ container does (see `postgres` in `diverge-storage`):
 
 `diverge run tools list '{"arguments":false}'` prints `{"added":<item>}` per tool then `"listed"`;
 `tools get` prints `{"found":<item>}`. Both bodies must state `arguments`, `true` or `false`; a body without
-it is refused. `true` needs no grant beyond `get` / `list`.
+it is refused.
 
 | member | meaning |
 |---|---|
@@ -101,7 +105,6 @@ it is refused. `true` needs no grant beyond `get` / `list`.
 | `active`, `last_active` | a call or read in flight; when that last changed |
 | `deployed`, `last_deployed` | container up; when that last changed |
 | `run` | `{"provider":{…},"id":"<container id>"}` while its container is up; absent otherwise |
-| `permissions` | the grants its program declared at its last start; absent when none or never started |
 | `exposures` | one per `expose` entry of its template: `door`, `provider`, `path`, and `url` or `closed`; absent when none |
 
 There is no `name` and no `index`.

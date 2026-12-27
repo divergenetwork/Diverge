@@ -57,7 +57,8 @@ diverge run agents templates create '{
   "image": {"digest": "sha256:…", "references": [{"registry": "registry.diverge.network", "name": "diverge/python-agent"}]},
   "extra_memory": 0,
   "extra_disk": 0,
-  "arguments": {"python": "…script source…"}
+  "arguments": {"python": "…script source…"},
+  "authorizer": "admin"
 }'
 ```
 
@@ -68,6 +69,7 @@ diverge run agents templates create '{
 | `extra_memory` | Bytes, required: the memory the container gets beyond what its image's `DIVERGE.md` says it needs. The container's limit is the sum of the image's `memory` and this. `0` is what the image needs and no more. The limit is a hard ceiling: a process over it is killed. |
 | `extra_disk` | Bytes, required: what the container may write over its image beyond what the image's `DIVERGE.md` says it needs. The limit is the sum of the image's `disk` and this. `0` is what the image needs and no more. |
 | `arguments` | Any JSON value, handed to the image's program verbatim. Its shape is the image's own: read the image's `DIVERGE.md` (`diverge run images read --info`, see `diverge-images`). A credential the image needs is a member of them (the `openrouter` image's `api_key`), so anyone who may see the template's arguments sees it. |
+| `authorizer` | Required: what decides which requests the agent's program may put to the civilization. `"admin"` allows it everything; a tool answers yes or no to each. See `diverge-access`, and choose `"admin"` only for an image you trust with the whole civilization. |
 
 **No member names a provider.** The civilization chooses one at each start: a connected provider that can run the
 image, and of those the one with the most room.
@@ -76,7 +78,7 @@ A template has no `description`, no `memory` and no `disk`: the image's
 own `DIVERGE.md` states its description and the memory and disk it needs.
 
 Answers: `{"created":"<id>"}`, `{"exists":"<id>"}` (the same template was made before; not a failure),
-`"forbidden"`, `{"error":…}`. The image is not checked here; `agents create` checks it, and refuses a template whose image is not an agent image. The **id** is the lowercase hex SHA-256 of the template's canonical JSON
+`"authorizer_not_found"` (the `authorizer` names no tool there is), `"unauthorized"`, `{"error":…}`. The image is not checked here, though the authorizer's is; `agents create` checks it, and refuses a template whose image is not an agent image. The **id** is the lowercase hex SHA-256 of the template's canonical JSON
 (64 characters). Capture it:
 
 ```bash
@@ -88,7 +90,7 @@ A template cannot be edited: a changed body is a new template with a new id.
 **Dependencies are not a template member.** The tools an agent depends on are declared by the agent's
 *program* when its container registers. Which tools those are is the image's own, written into its program
 or taken from its arguments, as its `DIVERGE.md` says: a list of tool templates (image, extra_memory, extra_disk,
-arguments; the tool image's own `DIVERGE.md` states its `mode` of `lazy` or `eager` and its `scope` of `instance` or `template`). Each image must be a `tool` image. A declared template is the same tool template `tools templates create` makes, with the same id. The civilization deploys them when the agent's container starts; each is then held and undeployed by its own idle time, and the agent's next loop deploys again any that went down.
+arguments, authorizer; the tool image's own `DIVERGE.md` states its `mode` of `lazy` or `eager` and its `scope` of `instance` or `template`). Each image must be a `tool` image. A declared template is the same tool template `tools templates create` makes, with the same id. The civilization deploys them when the agent's container starts; each is then held and undeployed by its own idle time, and the agent's next loop deploys again any that went down.
 See `diverge-tools` for the full shape and what each mode and scope means.
 
 **An agent template carries no tools.** Nothing is attached to an agent template: an agent made from one
@@ -98,8 +100,8 @@ Other template leaves:
 
 | command | body | answers |
 |---|---|---|
-| `agents templates get` | `{"id":"<id>","arguments":false}` | `{"found":{id, created, creator, tags, template}}`, `"not_found"`, `"forbidden"` |
-| `agents templates list` | `{"arguments":false}`, plus any of the filter: `ids`, `creators`, `in_use`, `all_tags`, `any_tags`, `created_from`, `created_to`, `count` | one `{"added":…}` per template, then `"listed"`; `"forbidden"` |
+| `agents templates get` | `{"id":"<id>","arguments":false}` | `{"found":{id, created, creator, tags, template}}`, `"not_found"`, `"unauthorized"` |
+| `agents templates list` | `{"arguments":false}`, plus any of the filter: `ids`, `creators`, `in_use`, `all_tags`, `any_tags`, `created_from`, `created_to`, `count` | one `{"added":…}` per template, then `"listed"`; `"unauthorized"` |
 | `agents templates delete` | `{"id":"<id>"}` | `"deleted"`, `"not_found"`, `"in_use"` (an agent was made from it: delete those agents first) |
 | `agents templates tag` | `{"id":"<id>","tags":["crew"]}` | `"tagged"`, `"not_found"` |
 | `agents templates untag` | `{"id":"<id>","tags":["crew"]}` | `"untagged"`, `"not_found"` |
@@ -113,7 +115,7 @@ diverge run agents templates get '{"id":"<id>","arguments":true}'
 ```
 
 - `false`: the answer's `template` has no `arguments` member.
-- `true`: the `template` carries its `arguments`. No grant beyond `get` / `list` is needed.
+- `true`: the `template` carries its `arguments`.
 
 A listed template has no `tools` member. Tags are the caller's, not in the hash.
 
@@ -129,13 +131,13 @@ diverge run agents create "{\"template\":\"$TPL\",\"name\":\"echo\"}"
 There is no provider to name, and no environment, entrypoint or port to set: the template's arguments are the
 only provisioning.
 
-Answers: `{"created":{"name":"echo","template":"<id>","index":3}}`, `"in_use"`, `"forbidden"`,
+Answers: `{"created":{"name":"echo","template":"<id>","index":3}}`, `"in_use"`, `"unauthorized"`,
 `{"error":…}`. `created` names the agent made: its `template` and `index`, which reach it for as long as it
 exists (`{"template":…,"index":…}`), and its `name`, absent when the create gave none. Without a name, the
 `template` and `index` it answers are the only way to the agent. **A create starts nothing**, unless the
 agent is eager: then its container is started with it (its log's `deployed` says `"cause":"create"`). The agent has no
 account. Its program may still put requests to the civilization over its own civilization connection, as a tool's may,
-within the permissions the program declares each time its container starts: see "An agent's permissions".
+each put to its template's authorizer first: see "What an agent may ask".
 
 ## Lazy and eager agents
 
@@ -171,8 +173,7 @@ A list prints `{"added":{…}}` per agent, oldest first, then `"listed"`, and en
 Each item is the agent itself, as `get`'s `{"found":{…}}` is. It carries `name`, `template`, `index`, `creator`, `created`, `active`, `last_active`, `deployed`,
 `last_deployed`, `provider`, `logs_index` (length of its log), `tools` (the tools its record **lists**: an
 object keyed by tool template id, each value `{}`; absent when empty), `dependencies` (the tool template ids its last registration **declared**;
-absent when none), `permissions` (the grants its program declared at its last start; absent when none or
-never started) and `tags`. A template id may be in both `tools` and `dependencies`:
+absent when none) and `tags`. A template id may be in both `tools` and `dependencies`:
 the agent has that tool once. The tools themselves are in `diverge run tools list '{"arguments":false,"agents":["<name>"]}'`.
 
 Filter members (all optional; lists match any one of, except `all_tags`): `names`, `templates`, `creators`,
@@ -193,7 +194,7 @@ diverge run agents rename '{"agent":{"name":"echo"},"name":"echo-2"}'
 diverge run agents rename '{"agent":{"name":"echo-2"},"name":null}'     # no name from now on
 ```
 
-Answers: `"renamed"`, `"not_found"`, `"in_use"` (the name is another agent's), `"forbidden"`, `{"error":…}`.
+Answers: `"renamed"`, `"not_found"`, `"in_use"` (the name is another agent's), `"unauthorized"`, `{"error":…}`.
 
 - Allowed whatever the agent is doing: container down, up, or mid-turn. Nothing it is doing is interrupted.
 - From the answer on, everything the agent sends and every call it makes carries the new name. Log entries
@@ -221,21 +222,19 @@ Both are allowed whatever the agent is doing: container down, up, or mid-turn.
   tool is deployed and waited for, then served, and the agent is told its tool list changed; a tool that
   cannot be deployed is not attached, and the agent never sees it. On a stopped agent only the record is
   written and the next start deploys it. Answers: `"attached"` (also when it was already), `"not_found"` (no
-  such agent), `"template_not_found"`, `"forbidden"`, `{"error":…}`.
+  such agent), `"template_not_found"`, `"unauthorized"`, `{"error":…}`.
 - **`detach` takes a list, and is all or nothing.** While this agent has a tool call or a resource read
   unanswered in any of them, the answer is `{"active":{"templates":[…]}}`, naming those, and none is taken:
   wait and ask again. A tool the agent's image also declares stays served. A tool nothing has any more is
   kept, with its data: attach it again and it is the same tool. Answers: `"detached"` (also for tools it did not list), `"not_found"`, `{"active":…}`,
-  `"forbidden"`, `{"error":…}`.
-- **Grants**: one attach grant over `tools_templates` reaching both the template and the agent
-  (`diverge-access`). No grant over the agent itself is needed.
+  `"unauthorized"`, `{"error":…}`.
 
 The full rules, owners and what happens to a tool's data are in `diverge-tools`.
 
 ## Deleting, tagging
 
 ```bash
-diverge run agents delete '{"agent":{"name":"echo"}}'   # "deleted" | "not_found" | "active"
+diverge run agents delete '{"agent":{"name":"echo"}}'   # "deleted" | "not_found" | "active" | {"in_use":{…}}
 diverge run agents tag    '{"agent":{"name":"echo"},"tags":["crew","blue"]}'   # "tagged"
 diverge run agents untag  '{"agent":{"name":"echo"},"tags":["blue"]}'          # "untagged"
 ```
@@ -244,16 +243,17 @@ diverge run agents untag  '{"agent":{"name":"echo"},"tags":["blue"]}'          #
   `{"template","index"}` is never given to another agent. An agent that is active answers `"active"`
   and is left alone; so does one that owns a tool
   that has a call or a read unanswered. Wait and retry.
+- An agent that owns a tool an account or a template names as its `authorizer` is not deleted: `in_use` names them
+  (`accounts`, `agent_templates`, `tool_templates`). See `diverge-access`.
 - **Its tools go with it.** Every tool the agent owns (an image whose `scope` is `instance`) is deleted with
   it, with that tool's `instance` database. A tool it shared is kept, whether
   anything else has it or not.
 - Tags are plain strings. Tagging an existing tag, or untagging an absent one, is not a failure. Tags are
-  what grants and filters select by (`diverge-access`).
+  what list filters select by, and an authorizer may go by them.
 
 ## Messaging
 
-One command, `agents message`, asks an agent one of two things, by the body's `type`, both under the one
-`message` grant:
+One command, `agents message`, asks an agent one of two things, by the body's `type`:
 
 - `"type":"chat"`: a message that joins the agent's conversation. Everything below, up to
   [Structured decisions](#structured-decisions), is about chat.
@@ -279,7 +279,7 @@ diverge run agents message '{"agent":{"name":"echo"},"type":"chat","content":[{"
 
 Rules:
 
-- **One request, one answer** (unwatched): `"delivered"`, `"forbidden"`, `"no_chat"`,
+- **One request, one answer** (unwatched): `"delivered"`, `"unauthorized"`, `"no_chat"`,
   `{"unsupported_modalities":{"prompt":[…],"instruction":[],"choice":[]}}` or `{"error":…}`. `delivered` means the agent's
   program accepted the message (the loop it started took it, or it went onto the program's own queue). It
   does not mean the agent has answered. The answer is in the log.
@@ -304,7 +304,7 @@ Rules:
     in whichever order the network brings them. **Each CLI command is its own connection**: when order
     matters, run the commands one after another, each only after the one before has answered.
   - A message that carries `relay` is ordered by the civilization it is relayed to, as it arrives there.
-  - A message that is refused (`"forbidden"`, no such agent, content the image does not take) takes no
+  - A message that is refused (`"unauthorized"`, no such agent, content the image does not take) takes no
     place and holds nothing back.
   - One limit: a message written with a name the agent was given only after a later message for it had
     been looked up is not ordered against that later one. `{"template":…,"index":…}` never changes and is
@@ -366,7 +366,7 @@ agent's log; the agent's program states only probabilities:
 
 Rules:
 
-- **Unwatched, the answer is the decision's fate, not the agent's answers**: `"delivered"`, `"forbidden"`,
+- **Unwatched, the answer is the decision's fate, not the agent's answers**: `"delivered"`, `"unauthorized"`,
   `"no_structured_decisions"`, `{"unsupported_modalities":{"prompt":[…],"instruction":[…],"choice":[…]}}` or `{"error":…}`.
   The agent's answers are in its log (see `diverge-logs`); `"watch":true` streams them to you.
 - **The image must declare them.** `"no_structured_decisions"` when the image's `DIVERGE.md` says
@@ -448,7 +448,7 @@ undeployed          container is down: {"interrupted":false} and no "reason" whe
 - `deployed` carries `cause`, what found the container down and started it: `message`, `connect` (an `agents connect` scope opening), `create` (an eager agent was created, and its container started with it), `restart` (an eager agent was started again: after its container ended, or at the civilization's start), or one of `download`, `upload`, `transfer`, `filetree`, `exec`, `terminal`.
 - A run that never came up keeps an `error` item and no `deployed`. An eager agent that keeps failing to
   start keeps one `error` whose `count` rises with each try (see `diverge-logs`).
-- A `command` item (`path`, `request`, `allowed`) is one request the agent's own container put to the
+- A `command` item (`path`, `request`, `authorizer`, `authorized`, and `authorizer_error` when there was no answer) is one request the agent's own container put to the
   civilization. It makes the agent neither active nor inactive.
 - Each user part carries `sender` (who sent the message) and `key` (which message it belongs to). One the
   agent's program emitted for no message enqueued on that run carries neither.
@@ -481,7 +481,7 @@ diverge run agents connect read-resource --uri 'memo://1' '{"agent":{"name":"ech
 - An exchange holds the tool it reaches while it is in flight, and deploys that tool if it is down.
 - The scope ends when the client disconnects, when its connection ends, or when the agent's container ends.
   A container that ended is not started again under an open scope.
-- The connect itself answers `"not_found"`, `"forbidden"` or `{"error":…}` when it cannot be opened; a
+- The connect itself answers `"not_found"`, `"unauthorized"` or `{"error":…}` when it cannot be opened; a
   container that will not start, a tool it is served that cannot be deployed among the reasons, is that
   `{"error":…}`.
 - The wire has a fifth exchange, the notifications stream. The CLI does not carry it.
@@ -543,45 +543,28 @@ printf 'ls /\nexit\n' | diverge run agents terminal '{"agent":{"name":"echo"},"c
 - `terminal`: `cols` and `rows` are required. When stdin ends the shell receives Ctrl-D. Piped use is
   possible but output is a terminal's (escape codes). Prefer `exec` for scripted work.
 - Both start a stopped container and hold it up while they run.
-- `exec` and `terminal` both need the `exec` grant.
 - An agent has no `frontend` and no `api`: those are a tool's alone (`diverge-tools`), and an agent image's
   `DIVERGE.md` may state neither. An agent whose program needs a page or an HTTP interface declares a
   tool that has one, and reaches it with `tools api`.
 
-## An agent's permissions
+## What an agent may ask
 
-An agent's program may put requests to the civilization over its own civilization connection, as a tool's may. Each time
-its container starts, the program declares what it may ask: a list of grants, in the vocabulary of the
-`diverge-access` grants reference. An agent may declare any grant a tool may. For every kind a grant reaches
-`"any"`, exactly the records it lists, or by tags, and never two of those in one grant.
+An agent's program may put requests to the civilization over its own civilization connection, as a tool's may. Each
+one is put to the `authorizer` of the agent's template first, and served or refused as that says (`diverge-access`).
 
-Over `tools` there is one word more, `"attached"`: the tools this agent has, declared by its image or
-listed on its record. `"attached"` over agents reaches nothing
-for an agent: that direction is a tool's (see `diverge-tools`). `"attached"` over
-`tools_templates` reaches the tool template of every tool this agent has.
-
-An agent's image may also declare the attach grant, to change its own tools:
-`{"tools_templates":{"actions":["attach","detach"],"within":"any","agents":"self"}}` lets the agent's
-program list any tool template on itself and take any off (`diverge-access`).
-
-Over `agents` there is the word `"self"`: this agent's own record, and no other. An agent that may read
-and tag itself declares `{"agents":{"actions":["get"],"within":"self"}}` and
-`{"agents":{"actions":["tag","untag"],"within":"self","tags":["busy"]}}`. Tagging grants take `"attached"`
-and `"self"` as ordinary grants do.
-
-- You do not set these; the image does. They are reported as `permissions` on the agent's list item after
-  its first start (absent before, or when it declares none).
-- The civilization holds the agent to exactly those. An action held only within `"attached"` is held at all only
-  while the agent has at least one tool.
-- No request is closed to an agent's container as such. With the grant, it may use a tool's `frontend` and
-  `api`; the tool is told the caller is this agent (see `diverge-tools`).
+- The image has no say in it, and declares nothing of what it will ask. Its `DIVERGE.md` should say what it needs.
+- It may ask anything an account may, when it is authorized: attach a tool to itself (`agents attach`), use a tool's
+  `frontend` and `api` (the tool is told the caller is this agent, see `diverge-tools`), message another agent.
+- **The tools its image declares have authorizers of their own**, stated by the image for each. An image that states
+  `"admin"` for a tool gives that tool everything, whatever the agent's own authorizer is: read the image's
+  `DIVERGE.md` before running it.
 - The program is told which record it is when it registers: its template's id and its own `index`. So it
   can name the tools it owns, each `{"template":"<tool template id>","owner":{"agent":{"template":"<its template>","index":<its index>}}}`.
 - A scope the program has open on its civilization connection holds the container up, without making the agent
   active. A program that wants its container to go idle closes its streams.
 - Every request the agent's container puts to the civilization is kept in the agent's own log as a `command`
-  item: the request's path and body and `allowed` (`false` exactly when the civilization answered `forbidden`).
-- An agent can also be asked: a request's `to` may name agents, and an agent's program listens for the
+  item, with the authorizer asked and whether it was authorized.
+- An agent can also be asked: a request's `to` may name agents, and an agent's program lists the
   requests addressed to it. See `diverge-access`.
 
 ## memory-usage, disk-usage
@@ -600,18 +583,6 @@ diverge run agents disk-usage   '{"agent":{"name":"echo"}}'   # {"usage":{"bytes
 - Nothing is stored and there is no history, peak or average. A tool that wants those polls and keeps them.
 - A reading takes the provider a second or more, the disk one longer the more the agent has written. Do not
   poll every few seconds.
-- Both need the `usage` grant over the agent.
-
-## Grants
-
-Each leaf needs a grant of the same name over agents: `create` (making), and over existing agents `get`,
-`list`, `rename`, `delete`, `message`, `logs`, `download`, `upload`, `transfer`, `filetree`, `exec` (also
-`terminal`), `connect`, `usage` (`memory-usage` and `disk-usage`), plus `tag`/`untag`. Templates: `create`, `get`, `list`, `arguments`, `delete`,
-`tag`/`untag` over `agents_templates`. `agents attach` and `agents detach` are judged by an attach grant over
-`tools_templates` alone. A transfer needs `transfer` over the source
-and `upload` over the destination. `"forbidden"` means no grant reaches what the request names, and nothing
-changed. A list is never partially forbidden: it sends only what the account's `list` grants reach. See
-`diverge-access`.
 
 ## Reference files
 

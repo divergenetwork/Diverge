@@ -1,6 +1,6 @@
 ---
 name: diverge
-description: The index and core of the Diverge skills. Load this FIRST for any task that touches Diverge — the `diverge` CLI, a Diverge civilization, provider, identities, agents, agent templates, tools and tool templates, images, accounts, roles, grants, events, logs, remote civilizations, relays, the diverge-viewer viewer, or writing, testing, publishing and releasing an agent or tool image of your own — and load it AGAIN after each such task finishes. It explains the concepts, the shape of the CLI (`diverge run <family> <request> [BODY]`, `request-schema`, `response-schema`, `--jq`, `--watch`), the rules that keep an agent from hurting itself, and which one of the other Diverge skills to load for the task at hand.
+description: The index and core of the Diverge skills. Load this FIRST for any task that touches Diverge — the `diverge` CLI, a Diverge civilization, provider, identities, agents, agent templates, tools and tool templates, images, accounts, authorizers, events, logs, remote civilizations, relays, the diverge-viewer viewer, or writing, testing, publishing and releasing an agent or tool image of your own — and load it AGAIN after each such task finishes. It explains the concepts, the shape of the CLI (`diverge run <family> <request> [BODY]`, `request-schema`, `response-schema`, `--jq`, `--watch`), the rules that keep an agent from hurting itself, and which one of the other Diverge skills to load for the task at hand.
 ---
 
 # Diverge: index and core
@@ -29,8 +29,9 @@ into tasks and run the protocol once per task.
 | Config root | The one directory the Diverge programs on a host keep their settings and signed-in identities in. `--config <dir>`, else `DIVERGE_CONFIG`, else `~/.diverge`. One of each program per root. **Never look inside it or change anything in it by hand**: every setting has a `diverge` command (skill `diverge-config`), and it holds secrets. |
 | Issuer | The OpenID Connect provider that signs the tokens an identity proves itself with. An issuer can be used only if it supports DPoP (RFC 9449) with ES256, answers access tokens that are signed JWTs carrying `sub` and the key's thumbprint (`cnf.jkt`), and offers the device authorization flow. Diverge's own is `https://identity.diverge.network`, hosted, whose subjects are `<username>.<name>` (for example `ronald.civilization-a`): the username a GitHub or Google account set there, once and for good, and a name that account chose. A login there needs no person once that account is signed in on the host and has its username. |
 | Identity | One `(issuer, subject)` pair signed in under a root, with a private key kept on that host. Every handshake is mutual: both ends present an access token bound to their key, send the key, and prove they hold it. A copied token is useless without the key, and every connection is encrypted after the handshake. |
-| Civilization | `diverge-civilization` (WebSocket, default port 14980). The hub: keeps accounts, roles, provider records, templates, agents, tools, events and logs in its own Postgres, and starts and stops containers on providers. |
-| Account | An identity the civilization admits as a client, holding **roles**; each role is a list of **grants**. The accounts the civilization's `admins` setting names are its administrators and hold every grant. |
+| Civilization | `diverge-civilization` (WebSocket, default port 14980). The hub: keeps accounts, provider records, templates, agents, tools, events and logs in its own Postgres, and starts and stops containers on providers. |
+| Account | An identity the civilization admits as a client, naming an **authorizer**. The accounts the civilization's `admins` setting names are its administrators, and may do everything. |
+| Authorizer | What decides whether a request is served: `"admin"`, which allows everything, or a tool that answers yes or no to each. Every account, agent template and tool template names exactly one. |
 | Provider | `diverge-provider` (default port 14979). Runs containers with podman for the identities it accepts, when containers are enabled on it; also keeps an image store, when enabled. A fresh provider has neither. A civilization holds a *record* of each provider it uses. |
 | Container proxy | A small binary the provider mounts into every container. It carries messages, MCP and Postgres between the provider and the program inside. Never part of an image; never operated directly. |
 | Image | An OCI image, named by digest plus registry references, whose program speaks the container contract. It carries a `DIVERGE.md` stating its type (`agent` or `tool`), its name, a one-line description of what it is, the schema of the arguments it takes, the memory and disk it needs, and, for a tool, how it is kept running (`mode`) and whose it is and so how far it is shared (`scope`). |
@@ -108,7 +109,7 @@ path to what was wrong.
 
 **How answers are printed.** One compact JSON line per answer frame, on stdout, each printed the moment it
 arrives. A frame is a snake_case word or a one-member object: `"delivered"`, `{"created":"…"}`, `"not_found"`,
-`"forbidden"`, `{"error":…}`. A list prints one line per item and then `"listed"`. With `--jq`, each frame goes
+`"unauthorized"`, `{"error":…}`. A list prints one line per item and then `"listed"`. With `--jq`, each frame goes
 through the filter: every value it yields is a line, and `null` or nothing prints nothing — so
 `--jq '.created // .exists'` prints just the id.
 
@@ -116,7 +117,7 @@ through the filter: every value it yields is a line, and `null` or nothing print
 
 | Code | Meaning |
 |---|---|
-| 0 | The request was put and its answers printed. **`"forbidden"`, `"not_found"` and `{"error":…}` are answers: they exit 0.** Read the line, not the code. |
+| 0 | The request was put and its answers printed. **`"unauthorized"`, `"not_found"` and `{"error":…}` are answers: they exit 0.** Read the line, not the code. |
 | 1 | The CLI itself failed; one line `Error: …` on stderr. Bad body, unknown civilization or account name, civilization not reachable, handshake failed, `--timeout` passed, a document refused. |
 | 2 | The command line did not parse (unknown subcommand, missing flag). |
 | other | `exec` and `terminal` requests exit with the code of the command they ran. |
@@ -153,9 +154,10 @@ the working directory is not a root: it is where an image's source keeps its `DI
    and is the only way to reach an agent created without a name. Never put members of both in one
    object. **A tool has no name and no index:** it is `{"template":"<tool template id>","owner":<owner>}`,
    the owner being `{"agent":<agent>}` or `"template"` (nobody in particular).
-8. **What `"forbidden"` means.** The civilization admitted you, but the account holds no grant allowing this action on
-   this thing (or may not use the relay named). Nothing was done. It is not a transient failure: do not retry;
-   diagnose it with the `diverge-access` skill. This differs from `Error: the civilization closed the connection
+8. **What `"unauthorized"` means.** The civilization admitted you, and the account's authorizer refused this request.
+   Nothing was done. It is not a transient failure: do not retry;
+   diagnose it with the `diverge-access` skill. `{"unauthorized_with_error":…}` means the authorizer gave no answer, and
+   why. This differs from `Error: the civilization closed the connection
    without answering`, which means the identity is not an account or an admin of that civilization at all.
 9. **`"not_found"` is an answer about one civilization and one account.** Before concluding a thing is gone, check
    the reference (rule 7), `--civilization`, and `--account`.
@@ -183,14 +185,15 @@ owns none: it is a path through the others' commands, for one kind of work.
 | Tool templates; giving an agent a tool and taking one away; what a tool is, its owner, and when it is deleted; a tool's files, exec, terminal, frontend, API and usage | `diverge-tools` | `diverge run tools …` (including `tools templates …`), and `diverge run agents attach\|detach` |
 | Images: an image's `DIVERGE.md`, digests and references, putting an image into a provider's Store, where agent and tool images are published (the registry) and fetching an image's latest digest, what an image takes as arguments, credentials included | `diverge-images` | `diverge run images read\|push\|merge\|publish\|list\|get\|delete` |
 | The civilization's Postgres and the compartments of it each container reaches | `diverge-storage` | `diverge run postgres …` (including `postgres compartments …`) |
-| Accounts, roles, grants, tags and `within`, admins; why something is `forbidden`; asking accounts and tools a question and answering the ones asked of you | `diverge-access` | `diverge run accounts …`, `diverge run roles …`, `diverge run requests create\|list\|respond` |
+| Accounts, admins, authorizers, tags; why something is `unauthorized`; asking accounts and tools a question and answering the ones asked of you | `diverge-access` | `diverge run accounts …`, `diverge run requests create\|list\|respond` |
 | Provider records on the civilization; remote civilization records and how one civilization reaches another; `relay` | `diverge-civilizations` | `diverge run providers …`, `diverge run civilizations …` |
 | Reading what happened: logs of an agent, tool or account; the event graph; watching lists; the civilization's version; shaping output with `--jq` | `diverge-logs` | `diverge run logs`, `diverge run events list`, `diverge run info` |
 | Making an agent or a tool of your own and releasing it: what its program must answer, its `DIVERGE.md` and Containerfile, building its image and testing it with the CLI, the token for the registry's API, the registry repository and its trusted publisher, the GitHub release workflow, the version of Diverge an image is built for | [`diverge-development`](../diverge-development/SKILL.md) | None of its own. It uses `diverge run images read`, `diverge run tools …`, `diverge run agents …`, `diverge identity.diverge.network accounts token`, and the HTTP API of `registry.diverge.network` |
 
 Choosing when a task seems to fit two:
 
-- The *grant* that allows an action is `diverge-access`, whatever the action is on.
+- What an account, an agent or a tool *may do* is `diverge-access`, whatever the request is on. *Writing* an
+  authorizer is `diverge-development`.
 - *Which credential an image needs*, and the argument that carries it, is `diverge-images`; the template that
   states it is `diverge-agents` / `diverge-tools`; *who may see it* is `diverge-access`.
 - A tool's log is read with `diverge run logs` (`diverge-logs`); the tool itself is `diverge-tools`.

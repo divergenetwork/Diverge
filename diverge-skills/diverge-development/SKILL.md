@@ -51,8 +51,9 @@ proxy, which the provider puts beside it at run time. **The proxy is never part 
 
 | container | the proxy calls | the program answers |
 |---|---|---|
-| both | `POST /register`, once, before anything else | `2xx` with `{"dependencies":[…],"permissions":[…]}`; a non-`2xx` refuses the arguments, in the program's words |
+| both | `POST /register`, once, before anything else | `2xx` with `{"dependencies":[…]}`; a non-`2xx` refuses the arguments, in the program's words |
 | tool | `/mcp` | an MCP server over Streamable HTTP, already serving when `/register` is answered, whose `initialize` answer carries `serverInfo.name` |
+| tool, where its document says `"authorizer": true` | `POST /authorizer`, once per request to decide | `2xx` with `{"authorized":true}` or `{"authorized":false}` (see "An authorizer" below) |
 | agent | `POST /run` | `2xx` as `text/event-stream`, each `data:` one chunk of the run; the stream's end is the run's end |
 | agent | `POST /enqueue` | `204`: the item is accepted into the run in progress, at once or held until the program can take it; `409 {"kind":"closed"}` once the run has taken its last look |
 
@@ -79,9 +80,14 @@ Rules:
   can. A program that answers one decision at a time holds the next decision's `/enqueue` (answers it late)
   until it is free: nothing else is sent meanwhile. Ending the run while holding one is fine: the proxy
   drops the call when the run's stream ends and starts the next run on it.
-- **Both members of the answer may be left out.** `dependencies` are the tool images an agent's program
-  asks the civilization to deploy for it; a tool's are ignored. `permissions` are the grants the program holds
-  when it asks the civilization for things. Ask for none you do not use.
+- **`dependencies` may be left out.** They are the tools an agent's program
+  asks the civilization to deploy for it, each a whole tool template; a tool's are ignored. Each states an
+  `authorizer`, required: what decides which requests that tool may put to the civilization. A tool that asks
+  nothing works under any. `"admin"` allows it everything, so say in the image's `DIVERGE.md` which tools get it, or
+  take the authorizer from the image's arguments (`diverge-access`).
+- **The program declares nothing of what it will ask.** Each request it puts to the civilization is decided by the
+  `authorizer` of its own template, which whoever makes the template chooses. Say in `DIVERGE.md` which requests the
+  image needs, and handle `unauthorized` and `unauthorized_with_error`.
 - **Nothing reaches the program, and nothing it asks is served, before it has answered `/register`.**
   A program that asks the civilization something and holds its answer to `/register` for the reply waits on
   itself.
@@ -121,8 +127,35 @@ and API request. A tool reads the caller from there and from nowhere else; the R
   through a public URL, never an MCP call.
 - A `client`'s, a `tool`'s and the public's `scope` is new for each request: know a client by `identity`,
   which the handshake established.
-- A tool messages an agent that has it with `agents message`, as any requester does, under a `message`
-  grant its program declares (`{"agents":{"actions":["message"],"within":"attached"}}`).
+- A tool messages an agent that has it with `agents message`, as any requester does, when its
+  template's authorizer allows it.
+
+### An authorizer
+
+A tool whose `DIVERGE.md` says `"authorizer": true` can be named by accounts and templates to decide their requests
+(`diverge-access`). Its program answers `POST /authorizer`, beside its `/mcp`:
+
+```json
+{"caller":{"type":"agent","template":"<id>","index":3,"name":"echo"},"path":"agents/message","request":{…}}
+```
+
+- **`caller`** is who asks, set by the civilization: `{"type":"client","identity":{"issuer":…,"subject":…}}`,
+  `{"type":"agent","template":…,"index":…,"name":…}` (`name` absent where it has none), or
+  `{"type":"tool","template":…,"owner":…}`. One tool may decide for many callers: tell them apart by this.
+- **`path`** is the request, as the command log names it: `agents/message`, `tools/templates/create`, `logs`, `info`.
+- **`request`** is the whole body, `relay` and every credential included. Never log it or store it.
+- **Answer `2xx` with `{"authorized":true}` or `{"authorized":false}`.** Any other status or body is an error, and
+  the request is refused with it. To refuse, answer `false`.
+- **Yes means all of it.** Nothing is narrowed for you. To let a caller list only some records, allow the list only
+  when its body's filter asks for no more than those.
+- **Refuse what you do not know.** Allow by a list of paths, and refuse every other. Read "What amounts to giving
+  everything away" in `diverge-access` first.
+- **A body with `relay`** is served on another civilization. Refuse it unless you mean to allow that.
+- **Many questions arrive at once**, and nobody limits how long an answer takes: a slow one holds its request. Do not
+  wait on something that itself waits for this answer: messaging the agent a message is for, and waiting for the
+  outcome, never ends.
+- What the program asks of the civilization while deciding is itself decided by its own template's authorizer.
+- `mode` and `scope` are free. `eager` answers the first question without a start.
 
 ## 3. The `.diverge` folder and the Containerfile
 
@@ -148,13 +181,13 @@ What it does, each MCP tool it serves, which arguments carry a credential, and h
 ```
 
 - A tool's members: `type`, `name`, `description`, `schema`, `memory`, `disk`, `mode` (`lazy` or `eager`),
-  `scope` (`instance` or `template`), and optionally `frontend` and `api`.
+  `scope` (`instance` or `template`), and optionally `frontend`, `api` and `authorizer`.
 - **A tool's `mode` says when its container runs.** `lazy`: only while something holds or uses it, and it
   is stopped the civilization's idle time after the last of that. `eager`: for as long as any agent has the
-  tool. A stream of its notifications does not keep a lazy tool running. A program that keeps state in memory between
+  tool, or anything names it an authorizer. A stream of its notifications does not keep a lazy tool running. A program that keeps state in memory between
   calls, or must send when nobody is calling it, says `eager`. Every hold is listed in `diverge-tools`.
 - An agent's: `type` (`"agent"`), `name`, `description`, `schema`, `memory`, `disk`, `mode`, and at least
-  one of `chat` and `structured_decisions` as an object. No `scope`, `frontend` or `api`.
+  one of `chat` and `structured_decisions` as an object. No `scope`, `frontend`, `api` or `authorizer`.
 - Any member that is not one of its type's is an error, and an image with an invalid document cannot be
   made into anything. Every rule is in `diverge-images`, under `/.diverge/DIVERGE.md`.
 - `schema` is the JSON Schema of the template's `arguments`. Generate it from the program's own argument
@@ -196,7 +229,7 @@ PORT=18080 ./target/debug/my-tool &
 Z=0000000000000000000000000000000000000000000000000000000000000000
 curl -sS -i -X POST http://127.0.0.1:18080/register -H 'Content-Type: application/json' \
   -d "{\"arguments\":{},\"template\":\"$Z\",\"owner\":\"template\",\"image\":{\"digest\":\"sha256:$Z\"},\"kind\":\"tool\"}"
-# 200, and the dependencies and permissions; the same request again is 409
+# 200, and the dependencies; the same request again is 409
 
 curl -sS -X POST http://127.0.0.1:18080/mcp -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \

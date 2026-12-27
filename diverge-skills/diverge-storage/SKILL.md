@@ -12,8 +12,8 @@ no credential: its own, its template's and its image's. Each compartment is a da
 Every command is `diverge run <family> <leaf> [BODY]`, the body one JSON object. `request-schema` and
 `response-schema` beneath any leaf print the exact shapes and dial nothing. Global flags
 (`--civilization`, `--account`, `--jq`, `--timeout`) go right after `run`. Every body also accepts `relay`
-(see `diverge-civilizations`). Every leaf can answer `"forbidden"` (no grant; see `diverge-access`) and
-`{"error":…}`.
+(see `diverge-civilizations`). Every leaf can answer `"unauthorized"` or
+`{"unauthorized_with_error":…}` (`diverge-access`) and `{"error":…}`.
 
 ---
 
@@ -145,7 +145,7 @@ then its roles, the owner and every role of its own. It cannot be undone.
 diverge run postgres get        # {"mode":{"kind":"local"}}  or  {"mode":{"kind":"remote","url":"postgres://user@host:5432/db"}}
 ```
 
-The body is `{}`. A remote URL is answered with its password taken out. Grant: `{"postgres":["get"]}`.
+The body is `{}`. A remote URL is answered with its password taken out.
 
 ## `postgres list`: open container connections
 
@@ -166,7 +166,7 @@ One line per connection a container holds open through the database now, oldest 
 connection reaches, in the form below. A container holding a pool is listed once per connection,
 told apart by `id`. There is no filter and no count. With `--watch`, connections are printed as
 `{"added":…}` when they open and `{"removed":…}` when they close. Use it to see which containers are
-actually using their database. Grant: `{"postgres":["list"]}`.
+actually using their database.
 
 ## `postgres compartments`: list, get, tag, untag, create, connect, delete
 
@@ -179,8 +179,8 @@ A compartment is named by one JSON object, its one member saying which of the th
 | `{"template":{"kind":"agent"\|"tool","template":"<id>"}}` | a template's: an agent template's or a tool template's |
 | `{"image":{"digest":"sha256:…"}}` | an image's |
 
-The civilization always answers an agent by template and index, a tool's owning agent included. A list filter and a grant's
-`within` match that form only.
+The civilization always answers an agent by template and index, a tool's owning agent included. A list filter
+matches that form only.
 
 ```bash
 diverge run postgres compartments list                              # {"added":…}… "listed"
@@ -197,7 +197,7 @@ diverge run postgres compartments delete '{"compartment":{"image":{"digest":"sha
 For working on the data itself, such as moving what an old compartment holds into a new one.
 
 ```bash
-# Make a compartment before any connection has. -> "created" | "exists" | "not_found" | "forbidden" | {"error":…}
+# Make a compartment before any connection has. -> "created" | "exists" | "not_found" | "unauthorized" | {"error":…}
 diverge run postgres compartments create '{"compartment":{"instance":{"agent":{"name":"echo"}}}}'
 
 # Run SQL in a compartment, as its owner, and print what it returns.
@@ -270,22 +270,7 @@ Answers:
   `diverge run tools templates delete '{"id":"<id>"}'`. An agent that comes to have the same template
   again gets a new tool with new, empty compartments.
 
-Grants: `{"postgres_compartments":{"actions":["get","list","delete","create","connect"],"within":…}}` and
-the tagging shape, `{"postgres_compartments":{"actions":["tag","untag"],"within":"any","tags":"any"}}`.
-`connect` is full read and write of a compartment's data: grant it narrowly. A compartment not made yet
-has no tags, so a grant that reaches by tag alone allows no `create`.
-
----
-
-## Grants at a glance
-
-| family | make (bare array) | over actions (`{"actions":[…],"within":…}`) | tagging |
-|---|---|---|---|
-| `postgres` | — | bare array: `get`, `list` | — |
-| `postgres_compartments` | — | `get`, `list`, `delete`, `create`, `connect` | `tag`, `untag` |
-
-Admins hold everything. Shapes, `within` and diagnosing
-`forbidden` are in `diverge-access`.
+`connect` is full read and write of a compartment's data: an authorizer should allow it narrowly.
 
 ## Not verified
 

@@ -126,13 +126,13 @@ pushed. An image the civilization holds in a Store is found by its digest, and n
 {"type":"agent",
  "image":{"digest":"sha256:…","references":[{"registry":"registry.diverge.network","name":"ronald/my-agent"}]},
  "extra_memory":0,"extra_disk":0,
- "arguments":{}}
+ "arguments":{},"authorizer":"admin"}
 ```
 
 ## Listing the civilization's Stores: `diverge run images list`
 
 ```bash
-diverge run images list                                    # every image the grant reaches, then "listed"
+diverge run images list                                    # every image, then "listed"
 diverge run images list '{"providers":[{"issuer":"…","subject":"ronald.provider"}]}'
 diverge run images list '{"digests":["sha256:…"]}' --jq '.added'
 diverge run images list --watch                            # stays open: added / changed / removed
@@ -142,12 +142,12 @@ diverge run images list --watch                            # stays open: added /
   `relay`.
 - One image, once: `diverge run images get '{"provider":{"issuer":"…","subject":"…"},"digest":"sha256:…"}'`
   answers `{"found":{…}}` with the same members as a list line, `"not_found"` (no such provider on record,
-  or no such digest in its Store), `"forbidden"`, or `{"error":…}` (the provider is not connected now, has
-  no Store, or its listing failed). It needs the images grant's `get` action.
+  or no such digest in its Store), `"unauthorized"`, or `{"error":…}` (the provider is not connected now, has
+  no Store, or its listing failed).
 - Each line is `{"added":{"provider":…,"digest":…,"bytes":…,"created":…,
   "manifest_platforms":[…],"platforms":[…],"references"?:[…]}}`, then `"listed"`. With `--watch`,
   `{"changed":…}` (a platform added, a reference recorded) and `{"removed":…}`
-  follow as they happen. Other answers: `"forbidden"`, `{"error":…}`.
+  follow as they happen. Other answers: `"unauthorized"`, `{"error":…}`.
 - **`manifest_platforms`** is every platform the image is for; **`platforms`** is the ones the civilization
   holds on that provider. The two equal, the image is whole there. Fewer held, push the missing ones
   (below). `references` is where the image was published from that provider, absent until it is.
@@ -155,7 +155,6 @@ diverge run images list --watch                            # stays open: added /
   `images push` or made there by `images merge`. It is not the provider's pull cache, and not another civilization's Store.
 - A provider that is not connected, that has no Store (its `images` are not enabled), or whose
   listing is not whole yet contributes nothing; it appears when it is.
-- Grant: `list` over images, reaching the provider.
 
 ## Pushing an image into a Store: `diverge run images push`
 
@@ -197,8 +196,6 @@ Where it comes from, in order:
 | `"civilization"` | Wherever the civilization finds the image. It asks every connected provider and every remote civilization it has a record of, all at once, which platforms each can supply. |
 | `"client"` | The client that sent the request, which must hold the bytes |
 
-Neither needs a grant beyond `push`.
-
 **With `"civilization"`, the platforms can come from different places.** One provider holding `linux/amd64` and a
 remote civilization holding `linux/arm64` together satisfy a push of both:
 
@@ -221,7 +218,7 @@ part way ends the push `"unavailable"`.
 
 Last line, one of: `{"pushed":…}` (with `platforms`, every one named), `{"exists":…}`, `"insufficient_capacity"` (the Store is full),
 `"unavailable"`, `"proof_failed"`, `"malformed"` (not an image the provider takes),
-`"platform_not_found"` (a platform named is not in the image), `"unsupported"` (the provider has no Store), `"forbidden"` (no `push` grant reaching the provider), `"not_found"` (no such provider), `{"error":…}`. Before it, one
+`"platform_not_found"` (a platform named is not in the image), `"unsupported"` (the provider has no Store), `"unauthorized"` (`diverge-access`), `"not_found"` (no such provider), `{"error":…}`. Before it, one
 `{"blob":{"digest":…,"bytes":…}}` per blob the provider pulled from its caller, and one `{"added":…}` per
 group of platforms that landed.
 A push cannot be cancelled.
@@ -259,9 +256,7 @@ have it back.
 
 One line, one of: `"deleted"`, `"in_use"`, `"platform_not_held"`, `"not_found"` (no such provider, or
 the civilization owns no image of that digest there), `"unsupported"` (the provider has no Store),
-`"forbidden"`, `{"error":…}` (the provider is not connected, among others).
-
-Grant: `delete` over images, reaching the provider.
+`"unauthorized"`, `{"error":…}` (the provider is not connected, among others).
 
 ## Joining images into one: `diverge run images merge`
 
@@ -301,8 +296,7 @@ diverge run images merge '{
     `platforms` on the entries so they do not overlap.
   - `"platform_not_found"`: a platform named is not one that image has.
   - `"insufficient_capacity"`: the provider's Store is full. `"unsupported"`: it keeps no Store.
-  - `"forbidden"`: no `merge` grant over images reaching that provider
-    (`{"images":{"actions":["merge"],"within":"any"}}`). `"not_found"`: no such provider.
+  - `"unauthorized"`: your authorizer refused it (`diverge-access`). `"not_found"`: no such provider.
   - `"proof_failed"`, `"malformed"`, `{"error":…}`: a source did not prove it holds what it sent; bytes
     that are not an image; anything else.
 - What was fetched before a failure stays in the Store.
@@ -348,8 +342,8 @@ What the civilization does, in order:
 
 1. **Works out the platforms.** A part with no `platforms` takes all its image has. A platform named by
    two parts ends the request `"platform_repeated"` before anything moves.
-2. **Picks a provider** (unless you named one): connected, with a Store, that lists the target registry,
-   and reached by your `publish` grant. Among those, the one already holding the most of what is needed.
+2. **Picks a provider** (unless you named one): connected, with a Store, that lists the target
+   registry. Among those, the one already holding the most of what is needed.
 3. **Brings in what that provider lacks**, from any provider or remote civilization that has it, every part at
    the same time. This is the same as `images push` with `"source":"civilization"`.
 4. **Merges**, unless the request is exactly one image taking all its platforms. A merge makes a new
@@ -377,11 +371,11 @@ Last line when it works:
 - **`created`** says whether this request made that image on the provider (`true`) or it was already in
   the civilization's Store there (`false`).
 
-Other last lines: `"forbidden"`, `"not_found"` (the provider named is unknown), `"no_provider"` (nobody
+Other last lines: `"unauthorized"` (your authorizer refused the request), `"not_found"` (the provider named is unknown), `"no_provider"` (nobody
 reachable can do it), `"registry_unlisted"` and `"unsupported"` (the provider named does not use that
 registry, or has no Store), `"unavailable"` (a platform has no source), `"platform_repeated"`,
 `"platform_not_found"`, `"insufficient_capacity"`, `"proof_failed"`, `"malformed"` (also a bad repository
-path or tag), `"unauthorized"` (the registry refused the credential), `"denied"` (the credential may not
+path or tag), `"registry_unauthorized"` (the registry refused the credential), `"denied"` (the credential may not
 write there), `{"error":…}`.
 
 Things to know:
@@ -393,8 +387,6 @@ Things to know:
 - **The credential is not kept.** It is passed to the provider for that one publish. The civilization's record
   of the request has the password replaced.
 - A publish cannot be cancelled.
-
-Grant: `publish` over images, reaching the provider it is done on.
 
 ## `/.diverge/DIVERGE.md`: the image's own word on what it takes
 
@@ -475,10 +467,10 @@ The parse rules, in the order they are checked:
    `"eager"`; there is no default, for an agent as for a tool).
    An agent's also: `chat` and `structured_decisions` (each
    `false` or an object, never `true`; optional, `false` when absent). A tool's also: `scope`
-   (required: `"instance"` or `"template"`; there is no default), and `frontend` and `api` (each a
+   (required: `"instance"` or `"template"`; there is no default), and `frontend`, `api` and `authorizer` (each a
    boolean, optional, `false` when absent). **A tool's must not have `chat`
-   or `structured_decisions` at all, not even as `false`.** **An agent's must not have `frontend` or `api`
-   at all, not even as `false`**, nor `scope`. A missing member, **any member that is not
+   or `structured_decisions` at all, not even as `false`.** **An agent's must not have `frontend`, `api` or
+   `authorizer` at all, not even as `false`**, nor `scope`. A missing member, **any member that is not
    one of its type's** (`secrets` among them: no document has one), or a wrong type is an error.
 6. **`name` is what a repository may be named, but that it may have capitals**: 1 to 128 bytes,
    letters `a` to `z` and `A` to `Z` and digits `0` to `9` in runs joined by a separator, where a
@@ -494,7 +486,7 @@ The parse rules, in the order they are checked:
 9. The body is everything after the closing fence, verbatim.
 
 Written out, the members are in this order. A tool's: `type`, `name`, `description`, `schema`, `memory`,
-`disk`, `mode`, `scope`, `frontend`, `api`. An agent's: `type`, `name`, `description`, `schema`, `memory`,
+`disk`, `mode`, `scope`, `frontend`, `api`, `authorizer`. An agent's: `type`, `name`, `description`, `schema`, `memory`,
 `disk`, `chat`, `structured_decisions`, `mode`. The order a file is written in does not matter to the
 parse.
 
@@ -526,7 +518,7 @@ What each member means:
   container gets beyond them, and the container's limit is the sum.
 - `mode` — both types, required. No template and no declaration says another.
   - A tool's: `lazy`: every tool made from the image runs while anything holds it. `eager`: it is held as
-    well by any agent that has it, running or not (see `diverge-tools` for the list of holds).
+    well by any agent that has it, running or not, and by whatever names it an authorizer (see `diverge-tools` for the list of holds).
   - An agent's: `lazy`: the agent's container runs while something holds it (a message, an
     `agents connect`, a file operation, a command or terminal, a run its own program asked for) and is
     stopped once the civilization's idle time passes with nothing holding it. `eager`: the container is kept running for as long as the agent exists:
@@ -555,10 +547,13 @@ What each member means:
   the CLI (see the `api` commands in `diverge-tools`). A frontend is pages for a person; an API is
   whatever HTTP the program speaks. A program may have both, either or neither. Nothing outside `/frontend`
   and `/api` is reachable from outside the container.
+- `authorizer` — a tool's image only. `true` when the program answers `POST /authorizer`: whether a request put to
+  the civilization may be served. Only a tool of such an image can be named as an `authorizer` (`diverge-access`;
+  what the program answers is in `diverge-development`).
 - **Who is calling.** Every frontend request and every API request reaches the program with the header
   `diverge.network`, set by the civilization in place of any the caller sent: JSON saying whether the caller is
   a `client` (an account), an `agent`, a `tool`, or `public` (a request through a public URL the tool is
-  exposed at, which no grant was checked for). The four forms are in `diverge-tools`. The program
+  exposed at, which no authorizer was asked about). The four forms are in `diverge-tools`. The program
   decides whom it serves, and should refuse `public` unless it means to publish.
 - **Icons are files, not members.** An image ships up to three, each optional, each by a fixed name in the
   same `.diverge` folder: `icon.svg` (an SVG), `icon-512.png` (a PNG of exactly 512×512), `icon-64.png`
@@ -700,9 +695,9 @@ Lines printed: first the civilization's answer; after a `{"held":…}`, any furt
 | `{"held":{"platforms":[…]}}` | a source can supply these platforms; the scope is served through every source found |
 | `"settled"` | the civilization looks no further; no `held` line follows |
 | `"not_found"` | no source the civilization asked holds any platform wanted |
-| `"forbidden"` | the account holds neither `read` over any provider nor `relay` over any remote civilization record |
+| `"unauthorized"` | the account's authorizer refused the request (`diverge-access`) |
 | `{"error":…}` | a failure; after a `held`, the source could not read the document, or it is not one |
-| `{"info":{"type":"agent","name":…,"description":"…","schema":{…},"memory":N,"disk":N,"chat":{…},"mode":"lazy","body":"…"}}` | the document, parsed (`type` is `agent` or `tool`; `mode` in both; `scope` in a tool's; `frontend` and `api` only in a tool's, `chat` and `structured_decisions` only in an agent's, each absent when false) |
+| `{"info":{"type":"agent","name":…,"description":"…","schema":{…},"memory":N,"disk":N,"chat":{…},"mode":"lazy","body":"…"}}` | the document, parsed (`type` is `agent` or `tool`; `mode` in both; `scope` in a tool's; `frontend`, `api` and `authorizer` only in a tool's, `chat` and `structured_decisions` only in an agent's, each absent when false) |
 | `"missing"` | the image ships no `/.diverge/DIVERGE.md` |
 | `{"media_type":"…","body":"…"}` | the manifest asked for |
 | `{"path":"…","bytes":N}` | the blob asked for, written |
@@ -717,10 +712,9 @@ Rules:
 - **A provider holds an image by the rules it deploys one by**: the image is in the asking civilization's
   Store there, or a registry the provider lists serves it under one of the image's references. An image
   that is only in a provider's cache is not held, and has no readable document.
-- **Only sources the caller's grants reach are asked**: a provider where a `providers` grant holds `read`
-  over it, a remote civilization where a `civilizations` grant holds `relay` over its record. See `diverge-access`.
-  A remote civilization is asked as the account this civilization holds there, which needs its own grants on that
-  civilization too. It is asked over one of the connections this civilization keeps to it; a remote civilization that is
+- **Every source is asked**, whoever the caller is.
+  A remote civilization is asked as the account this civilization holds there, whose authorizer there must allow
+  it. It is asked over one of the connections this civilization keeps to it; a remote civilization that is
   not reached supplies nothing.
 - **The document is recorded.** Once the civilization has read a document for a digest it keeps it (a digest
   never changes what it ships) and answers `--info` from its record, asking the source nothing. Only a
@@ -728,16 +722,11 @@ Rules:
   held somewhere for the scope to open.
 - **No container is asked.** A document is read out of the image, never from a running container of it.
 - **`agents create`, a declared tool's deployment and an `agents attach` read the document
-  themselves**, from the record or from any source the civilization reaches, whatever the caller's grants,
-  and refuse an image with none. The first create of a new image can take as long as a provider needs
+  themselves**, from the record or from any source the civilization reaches, and refuse an image with none. The first create of a new image can take as long as a provider needs
   to pull it.
 - A remote civilization in `ignore`, or the civilization itself, is never asked, so rings of civilizations end. Leave
   `ignore` out.
 - The CLI cancels the scope after the one ask; each invocation is a fresh question.
-
-Grant: `read` over providers and `relay` over civilizations, for example
-`{"providers":{"actions":["read"],"within":"any"}}`. There is no grant over images for it, and no `read`
-over civilizations: `relay` is the one grant to use a remote civilization.
 
 ## Agent and tool images at the registry
 
@@ -787,8 +776,8 @@ set through its MCP tools (`ronald/openrouter-unofficial-agent` and `ronald/open
 one). The image's `DIVERGE.md` says which.
 
 - Anyone who may see the template's arguments sees the credential. A template comes back without its
-  `arguments` unless the request says `"arguments": true`, which anyone who may `get` or `list` it can say
-  (`diverge-access`). Give those grants narrowly.
+  `arguments` unless the request says `"arguments": true`, which anyone whose authorizer allows that `get` or `list` can say
+  (`diverge-access`).
 - The civilization's command log replaces a created template's `arguments` with `"[redacted]"`.
 - The arguments are in the template's hash: a new credential is a new template and a new agent.
 - Never echo or log a credential; build the body from a file rather than typing the value into a command.
@@ -799,7 +788,7 @@ An agent's program declares tool templates when its container registers: a list 
 serves to the agent as MCP servers. Which tools they are is the image's own, written into its program or
 taken from its arguments, as its `DIVERGE.md` says. Each is an ordinary tool template, the same one
 `diverge run tools templates create` would make, with the same id. Each entry is
-`{"image":{…},"extra_memory":N,"extra_disk":N,"arguments":{…}}`, optionally with `expose`, and its image must be a `tool` image. It states no `mode` and no `scope`: the tool image's own document does. A credential a
+`{"image":{…},"extra_memory":N,"extra_disk":N,"arguments":{…},"authorizer":…}`, optionally with `expose`, and its image must be a `tool` image. It states no `mode` and no `scope`: the tool image's own document does. A credential a
 dependency needs is a member of its own `arguments`. Details and lifecycle are in `diverge-tools`; the entry shape is in
 [references/agent-images.md](references/agent-images.md).
 
