@@ -77,7 +77,7 @@ export class CompartmentWatch {
         let told: shared.listing.Key[] | null = [];
         for await (const frame of stream) {
           if (this.stopped) break;
-          if (frame === "forbidden") {
+          if (frame === "unauthorized") {
             // Rule 3.
             listing.items = [];
             this.tell(listing);

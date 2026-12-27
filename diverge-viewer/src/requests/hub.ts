@@ -3,6 +3,7 @@
 
 import { civilization } from "@diverge/sdk";
 import { handle, relayed, type Route } from "../lib/wire";
+import { unanswered } from "../lib/words";
 
 /** A content block, as a request and an answer carry them. */
 export type Block = { type: string } & Record<string, unknown>;
@@ -131,8 +132,12 @@ export function listen(tab: string, label: string, route: Route): void {
         }
         for await (const frame of stream) {
           if (listener.stopped) return;
-          if (frame === "forbidden") {
-            why = "this account may not list requests here";
+          if (frame === "unauthorized") {
+            why = "this account is not authorized to list requests here";
+            continue;
+          }
+          if (typeof frame === "object" && "unauthorized_with_error" in frame) {
+            why = unanswered(frame);
             continue;
           }
           if (typeof frame === "object" && "error" in frame) {
@@ -221,7 +226,8 @@ export async function answer(key: string, text: string): Promise<{ taken: boolea
     request.answering = false;
     say();
     if (answered === "not_respondable") return { failed: "the request takes no answer" };
-    if (answered === "forbidden") return { failed: "this account may not answer here" };
+    if (answered === "unauthorized") return { failed: "this account is not authorized to answer here" };
+    if ("unauthorized_with_error" in answered) return { failed: unanswered(answered) };
     return { failed: "the civilization could not take the answer" };
   } catch (error) {
     request.answering = false;

@@ -30,7 +30,7 @@ export type Snapshot = {
   providers: Provider[];
   /** The civilizations: the records the civilization keeps of our accounts on other civilizations, and whether it is connected to each. */
   civilizations: Civilization[];
-  forbidden: string[];
+  unauthorized: string[];
   names: Map<string, string>;
   /** The digests of the images whose `/.diverge/DIVERGE.md` declares a frontend. */
   frontends: Set<string>;
@@ -45,7 +45,7 @@ type Spec<T, F> = {
 };
 
 /** What one list read once came to. */
-type Read<T> = { items: T[]; forbidden: boolean };
+type Read<T> = { items: T[]; unauthorized: boolean };
 
 /** A list that failed, by the civilization's word. */
 export class ListFailed extends Error {
@@ -62,7 +62,7 @@ export class ListFailed extends Error {
  *
  * 1. Every frame is folded into the listing until `listed`, at which
  *    the scope is cancelled and the listing is the answer.
- * 2. `forbidden` is an empty list that says so.
+ * 2. `unauthorized` is an empty list that says so.
  * 3. `error` is `ListFailed`.
  * 4. A stream that finishes before `listed` is the listing as it got.
  */
@@ -70,7 +70,7 @@ async function once<T, F>(spec: Spec<T, F>): Promise<Read<T>> {
   const listing = new shared.listing.Listing<T>(spec.key);
   const [stream, cancel] = await spec.open();
   for await (const frame of stream) {
-    if (frame === "forbidden") return { items: [], forbidden: true };
+    if (frame === "unauthorized") return { items: [], unauthorized: true };
     const change = spec.change(frame);
     if (change === null) throw new ListFailed(spec.name);
     if (change.kind === "listed") {
@@ -79,7 +79,7 @@ async function once<T, F>(spec: Spec<T, F>): Promise<Read<T>> {
     }
     listing.push(change);
   }
-  return { items: listing.items, forbidden: false };
+  return { items: listing.items, unauthorized: false };
 }
 
 const accounts = civilization.endpoints.accounts.list;
@@ -117,7 +117,7 @@ export async function snapshot(): Promise<Snapshot> {
     events: e.items,
     providers: r.items,
     civilizations: m.items,
-    forbidden: named.filter(([, read]) => read.forbidden).map(([name]) => name),
+    unauthorized: named.filter(([, read]) => read.unauthorized).map(([name]) => name),
     names: new Map([...info].map(([digest, image]) => [digest, image.name])),
     frontends: new Set([...info].filter(([, image]) => image.frontend).map(([digest]) => digest)),
   };
