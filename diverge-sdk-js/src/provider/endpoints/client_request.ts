@@ -8,7 +8,6 @@ import { NONE } from "../../wire/cancel.js";
 import * as containers_agents_run from "./containers/agents/run/client/request/index.js";
 import * as containers_tools_run from "./containers/tools/run/client/request/index.js";
 import * as images_list from "./images/list/client/request/index.js";
-import * as images_stat from "./images/stat/client/request/index.js";
 import * as images_push from "./images/push/client/request/index.js";
 import * as images_merge from "./images/merge/client/request/index.js";
 import * as images_publish from "./images/publish/client/request/index.js";
@@ -53,8 +52,6 @@ export type ClientRequest =
   | { readonly kind: "containers_tools_run"; readonly frame: containers_tools_run.Frame }
   /** Tag `14`. List the images in the caller's Store. */
   | { readonly kind: "images_list"; readonly frame: images_list.Frame }
-  /** Tag `15`. Examine one of them. */
-  | { readonly kind: "images_stat"; readonly frame: images_stat.Frame }
   /** Tag `17`. Push one, without building it. */
   | { readonly kind: "images_push"; readonly frame: images_push.Frame }
   /** Tag `18`. Make one of the platforms of several. */
@@ -99,14 +96,13 @@ interface Row {
 }
 
 /**
- * The table, in tag order. `2` through `13`, `16` and `25`
+ * The table, in tag order. `2` through `13`, `15`, `16` and `25`
  * through `29` are unused: see the table in `provider.endpoints`.
  */
 const TABLE: readonly Row[] = [
   { tag: 0, kind: "containers_agents_run", format: "json", request: containers_agents_run },
   { tag: 1, kind: "containers_tools_run", format: "json", request: containers_tools_run },
   { tag: 14, kind: "images_list", format: null, request: images_list },
-  { tag: 15, kind: "images_stat", format: "postcard", request: images_stat },
   { tag: 17, kind: "images_push", format: "json", request: images_push },
   { tag: 18, kind: "images_merge", format: "postcard", request: images_merge },
   { tag: 19, kind: "images_publish", format: "postcard", request: images_publish },

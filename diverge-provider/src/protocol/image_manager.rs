@@ -12,7 +12,6 @@ use diverge_sdk::provider::endpoints::images::delete::server::response::Deletion
 use diverge_sdk::provider::endpoints::images::list::server::response::Image;
 use diverge_sdk::provider::endpoints::images::merge::client::request::Part;
 use diverge_sdk::provider::endpoints::images::publish::client::request::Credential;
-use diverge_sdk::provider::endpoints::images::stat::server::response::Stat;
 use diverge_sdk::shared::containers::request::Image as Wanted;
 use diverge_sdk::shared::containers::request::Reference;
 
@@ -28,7 +27,7 @@ use diverge_sdk::shared::containers::request::Reference;
 /// # Every method takes a `client_identity`
 ///
 /// Because the STORE is the caller's: what one identity owns is not
-/// listed to, examined, run from or deleted by another.
+/// listed to, run from or deleted by another.
 /// Two identities owning one digest each own it. The identity
 /// is an argument so that ONE manager serves every caller on every
 /// connection.
@@ -74,15 +73,6 @@ pub trait ImageManager: Send + Sync {
         &self,
         client_identity: &Identity,
     ) -> impl Future<Output = Result<Vec<Image>, Self::Error>> + Send;
-
-    /// The caller's image under `digest`, as a listing reports it;
-    /// [`None`] where the caller owns no such digest, which the
-    /// handler answers itself.
-    fn stat(
-        &self,
-        client_identity: &Identity,
-        digest: &str,
-    ) -> impl Future<Output = Result<Option<Stat>, Self::Error>> + Send;
 
     /// What [`push`](Self::push) hands back: every blob taken from the
     /// caller, then exactly one end — see [`Pushing`] — or the

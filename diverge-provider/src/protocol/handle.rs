@@ -199,14 +199,6 @@ where
                     endpoints::images::list::handle(scope, &identity, &*manager, changes, &capabilities).await;
                 });
             }
-            ClientRequest::ImagesStat(frame) => {
-                let identity = Arc::clone(&client_identity);
-                let manager = Arc::clone(&image_manager);
-                let capabilities = Arc::clone(&capabilities);
-                scopes.spawn(async move {
-                    endpoints::images::stat::handle(scope, frame, &identity, &*manager, &capabilities).await;
-                });
-            }
             ClientRequest::ImagesPush(frame) => {
                 let identity = Arc::clone(&client_identity);
                 let manager = Arc::clone(&image_manager);

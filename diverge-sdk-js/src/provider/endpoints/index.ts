@@ -11,8 +11,8 @@
 // |-----|---------|
 // | `0`–`1` | `containers`: the agents' run, the tools' run |
 // | `2`–`13` | unused |
-// | `14`–`15` | `images`: list, stat |
-// | `16` | unused |
+// | `14` | `images`: list |
+// | `15`–`16` | unused |
 // | `17`–`21` | `images`: push, merge, publish, delete, read |
 // | `22` | `info` |
 // | `23` | `capacity` |
@@ -20,7 +20,7 @@
 // | `25`–`29` | unused |
 // | `30`–`31` | `expose`: url, run |
 //
-// Fourteen, grouped by endpoint and ordered within it. Nothing derives
+// Thirteen, grouped by endpoint and ordered within it. Nothing derives
 // meaning from adjacency, and the grouping is for whoever reads the
 // table. The rules of a value:
 //

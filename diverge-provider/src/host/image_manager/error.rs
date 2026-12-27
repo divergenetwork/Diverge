@@ -1,4 +1,4 @@
-//! Why the Store could not list, examine, push, prove or
+//! Why the Store could not list, push, prove or
 //! remove an image, or say whether one is held.
 
 use std::fmt;

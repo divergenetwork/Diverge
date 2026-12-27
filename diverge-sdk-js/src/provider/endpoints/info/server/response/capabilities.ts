@@ -28,7 +28,7 @@ export const Capabilities = z.looseObject({
   containers: ContainersCapabilities.optional(),
   /**
    * What the provider does with images. `store`: it keeps the Store for its
-   * callers, their images by digest; absent, it keeps none, and every Store
+   * callers, their images by digest; absent, `false`: it keeps none, and every Store
    * endpoint answers `Unsupported`. `registries`: the registries it pulls
    * from, each a host; absent, none.
    */

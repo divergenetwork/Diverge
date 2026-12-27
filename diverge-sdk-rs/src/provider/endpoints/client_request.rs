@@ -36,8 +36,6 @@ pub enum ClientRequest<'a> {
     ContainersToolsRun(containers::tools::run::client::request::Frame),
     /// Tag `14`. List the images in the caller's Store.
     ImagesList(images::list::client::request::Frame),
-    /// Tag `15`. Examine one of them.
-    ImagesStat(images::stat::client::request::Frame),
     /// Tag `17`. Push one, without building it.
     ImagesPush(images::push::client::request::Frame),
     /// Tag `18`. Make one of the platforms of several.
@@ -71,7 +69,7 @@ pub enum ClientRequest<'a> {
     /// # It is answered, not dropped
     ///
     /// A server finishes the scope over it, with nothing in front:
-    /// twenty-seven endpoints have twenty-seven error vocabularies, and an
+    /// thirteen endpoints have thirteen error vocabularies, and an
     /// invalid request names none of them — where a finish with nothing before
     /// it is already what the wire means by a request that could not
     /// be served, and every executor reads it as its own "unanswered".
@@ -84,15 +82,15 @@ pub enum ClientRequest<'a> {
     /// A server that wants one has the bytes and can ask the specific
     /// request to decode them, which answers precisely: an unknown
     /// tag, a body that would not parse, or nothing at all. Storing a
-    /// reason here would mean this type choosing which of twenty-seven
-    /// error vocabularies to speak, and choosing wrong for twenty-six of
+    /// reason here would mean this type choosing which of thirteen
+    /// error vocabularies to speak, and choosing wrong for twelve of
     /// them.
     Invalid(&'a [u8]),
 }
 
 impl Encode for ClientRequest<'_> {
-    /// Two ways to fail, because twenty-seven requests use two encodings
-    /// between them — and six of the twenty-seven use neither: they have
+    /// Two ways to fail, because thirteen requests use two encodings
+    /// between them — and four of the thirteen use neither: they have
     /// nothing to encode.
     type Error = ClientRequestEncodeError;
 
@@ -111,9 +109,6 @@ impl Encode for ClientRequest<'_> {
                 // Its error is `Infallible`, and an empty match on one
                 // is how you say so: there is no value to handle.
                 frame.encode(out).map_err(|error| match error {})
-            }
-            ClientRequest::ImagesStat(frame) => {
-                frame.encode(out).map_err(ClientRequestEncodeError::Postcard)
             }
             ClientRequest::ImagesPush(frame) => {
                 frame.encode(out).map_err(ClientRequestEncodeError::Json)
@@ -174,9 +169,6 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
             14 => images::list::client::request::Frame::decode(bytes)
                 .map(ClientRequest::ImagesList)
                 .ok(),
-            15 => images::stat::client::request::Frame::decode(bytes)
-                .map(ClientRequest::ImagesStat)
-                .ok(),
             17 => images::push::client::request::Frame::decode(bytes)
                 .map(ClientRequest::ImagesPush)
                 .ok(),
@@ -218,9 +210,9 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
 /// A request that could not be written.
 ///
 /// Named for the encoding rather than for the request, because
-/// twenty-one requests share two of them and a variant per request
-/// would be twenty-one names that mean the same failure —
-/// twenty-one, because the other six use neither.
+/// nine requests share two of them and a variant per request
+/// would be nine names that mean the same failure —
+/// nine, because the other four use neither.
 #[derive(Debug)]
 pub enum ClientRequestEncodeError {
     /// A JSON request did not serialize.

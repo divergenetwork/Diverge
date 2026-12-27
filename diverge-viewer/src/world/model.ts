@@ -249,7 +249,7 @@ function providerEntity(p: Provider): Entity {
   const said = "info" in p.status ? p.status.info.capabilities : undefined;
   const offers = said
     ? {
-        images: said.images?.store !== undefined,
+        images: said.images?.store === true,
         containers: said.containers !== undefined,
       }
     : { images: true, containers: true };

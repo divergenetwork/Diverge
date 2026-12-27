@@ -373,7 +373,7 @@ async fn asks(civilization: &Arc<Civilization>, image: &Image, reach: &Reach, ig
             .live
             .capabilities(&identity)
             .await
-            .is_some_and(|info| info.capabilities.images.store.is_some() || !info.capabilities.images.registries.is_empty());
+            .is_some_and(|info| info.capabilities.images.store || !info.capabilities.images.registries.is_empty());
         if !supplies {
             continue;
         }

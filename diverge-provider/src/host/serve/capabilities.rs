@@ -1,6 +1,6 @@
 //! What this provider holds out, read off its configuration.
 
-use diverge_sdk::provider::endpoints::info::server::response::{Capabilities, ContainersCapabilities, ExposeCapabilities, ImagesCapabilities, StoreCapabilities};
+use diverge_sdk::provider::endpoints::info::server::response::{Capabilities, ContainersCapabilities, ExposeCapabilities, ImagesCapabilities};
 
 use crate::config::Config;
 use crate::host::image_manager::manifest::host;
@@ -38,7 +38,7 @@ pub fn capabilities(config: &Config) -> Capabilities {
             disk_usage: containers.disk_usage,
         }),
         images: ImagesCapabilities {
-            store: config.images.is_some().then_some(StoreCapabilities {}),
+            store: config.images.is_some(),
             registries: registries(config).to_vec(),
         },
         expose: config.expose.is_some().then_some(ExposeCapabilities {}),

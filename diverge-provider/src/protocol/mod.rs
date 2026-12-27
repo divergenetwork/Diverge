@@ -23,7 +23,7 @@
 //! endpoint's handler with the decoded request. One call per
 //! connection is a provider's whole loop.
 //!
-//! The image store's stat, merge and delete,
+//! The image store's merge and delete,
 //! [`info`](diverge_sdk::provider::endpoints::info) and
 //! [`capacity`](diverge_sdk::provider::endpoints::capacity) answer and
 //! finish, which is the whole of what those endpoints do; the image
@@ -75,7 +75,7 @@
 //! HTTP.
 //!
 //! [`image_manager`] is the third: the Store, the images a caller OWNS
-//! on the provider, each by its digest — listed, examined,
+//! on the provider, each by its digest — listed,
 //! pushed, merged, published and destroyed by the store endpoints of
 //! [`images`](diverge_sdk::provider::endpoints::images). A
 //! [`progress`] is one thing a push or a publish says as it goes, or

@@ -9,11 +9,11 @@
 //!
 //! # The Store
 //!
-//! The other six are the Store: the images a caller owns on the
+//! The other five are the Store: the images a caller owns on the
 //! provider, each by its digest alone. The Store keeps no word of the
 //! caller's about an image: what an image is, the image says, in its
-//! own `/.diverge/DIVERGE.md`. [`list`] is the listing, kept open; [`stat`] examines
-//! one; [`push`] takes one built elsewhere, from a
+//! own `/.diverge/DIVERGE.md`. [`list`] is the listing, kept open;
+//! [`push`] takes one built elsewhere, from a
 //! registry the provider uses or from the caller; [`merge`] makes one
 //! of the platforms of several; [`publish`] sends one to a registry;
 //! [`delete`] destroys one. The rules:
@@ -21,7 +21,7 @@
 //! 1. **By digest.** An image in the Store is named by its manifest
 //!    digest and by nothing else. A caller owns a digest once.
 //! 2. **The caller's own.** The Store is the caller's: no other
-//!    identity can list, examine, pull, run from or delete what
+//!    identity can list, pull, run from or delete what
 //!    the caller owns. Two callers owning one digest each own it.
 //! 3. **Ownership is proven when it is gained.** A push from a registry takes the registry's bytes,
 //!    verified against the digest; a push from the caller ends with
@@ -84,7 +84,7 @@
 //!
 //! # Reading what the provider holds
 //!
-//! The seventh, [`read`], is the question whether the provider can
+//! The sixth, [`read`], is the question whether the provider can
 //! supply one image, and, where it can, everything read of it: a
 //! caller opens a scope on the provider naming one image, is answered
 //! held or not, and asks, on channels, for that image's manifests,
@@ -106,6 +106,5 @@ pub mod merge;
 pub mod publish;
 pub mod read;
 pub mod push;
-pub mod stat;
 
 pub mod refusal;

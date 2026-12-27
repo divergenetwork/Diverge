@@ -166,7 +166,7 @@ async fn fit(civilization: &Civilization, identity: &Identity, registry: &str) -
     let Some(info) = civilization.live.capabilities(identity).await else {
         return Fit::Away;
     };
-    if info.capabilities.images.store.is_none() {
+    if !info.capabilities.images.store {
         return Fit::Storeless;
     }
     if !info.capabilities.images.registries.iter().any(|listed| listed == registry) {

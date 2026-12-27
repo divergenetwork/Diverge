@@ -18,7 +18,6 @@ use diverge_sdk::provider::endpoints::images::delete::server::response::Deletion
 use diverge_sdk::provider::endpoints::images::list::server::response::Image;
 use diverge_sdk::provider::endpoints::images::merge::client::request::Part;
 use diverge_sdk::provider::endpoints::images::publish::client::request::Credential;
-use diverge_sdk::provider::endpoints::images::stat::server::response::Stat;
 use diverge_sdk::shared::containers::request::Image as Wanted;
 use diverge_sdk::shared::containers::request::Reference;
 
@@ -73,20 +72,6 @@ impl image_manager::ImageManager for ImageManager {
             Some(store) => store.list(client_identity).await,
             None => Ok(Vec::new()),
         }
-    }
-
-    /// The identity's record of `digest`. A
-    /// digest that does not parse is owned by nobody.
-    async fn stat(&self, client_identity: &Identity, digest: &str) -> Result<Option<Stat>, Error> {
-        let (Some(store), Some(parsed)) = (&self.store, Digest::parse(digest)) else {
-            return Ok(None);
-        };
-        let Some(meta) = store.owned(client_identity, &parsed).await? else {
-            return Ok(None);
-        };
-        Ok(Some(Stat {
-            image: meta.image(&parsed),
-        }))
     }
 
     type Push = Push;

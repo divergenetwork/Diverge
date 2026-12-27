@@ -25,7 +25,7 @@ use crate::shared::listing::Keyed;
 /// A [`Container`](crate::shared::containers::request::Container)
 /// names its image by digest, and this is the digest to name: a run
 /// by the identity that owns the image, naming it, runs it from the
-/// Store, with no reference needed and nobody asked. A stat, a hash
+/// Store, with no reference needed and nobody asked. A publish
 /// and a delete name it by the same digest. There is no other
 /// name: one image is one digest, owned once per identity.
 ///

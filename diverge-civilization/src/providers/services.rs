@@ -64,7 +64,7 @@ pub async fn serve(civilization: Arc<Civilization>, identity: Identity, pool: Ar
             tokio::join!(
                 poll_capacity(&civilization, &pool, &cell),
                 async {
-                    if capabilities.images.store.is_some() {
+                    if capabilities.images.store {
                         crate::images::keep(&civilization, &identity, &pool).await;
                     }
                 },

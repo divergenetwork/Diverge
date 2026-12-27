@@ -7,7 +7,7 @@
 //! | endpoint | scopes |
 //! |----------|--------|
 //! | [`containers`] | run an agent or a tool server in a container |
-//! | [`images`] | list the images in the caller's Store, and keep the listing; examine one; push one; make one of the platforms of several; send one to a registry; destroy one; ask whether one image can be supplied, and read it: its manifests, its blobs, its proof and its DIVERGE.md |
+//! | [`images`] | list the images in the caller's Store, and keep the listing; push one; make one of the platforms of several; send one to a registry; destroy one; ask whether one image can be supplied, and read it: its manifests, its blobs, its proof and its DIVERGE.md |
 //! | [`info`] | ask what a provider is: its version, and what it does |
 //! | [`capacity`] | ask how much the caller may still use: room in the Store, memory and disk a run could reserve |
 //! | [`generation`] | state which of the caller's connections are its own now, and have the provider end those of a generation before |
@@ -37,7 +37,7 @@
 //! | `12` | unused |
 //! | `13` | unused |
 //! | `14` | [`images::list`] |
-//! | `15` | [`images::stat`] |
+//! | `15` | unused |
 //! | `16` | unused |
 //! | `17` | [`images::push`] |
 //! | `18` | [`images::merge`] |
@@ -55,10 +55,10 @@
 //! | `30` | [`expose::url`] |
 //! | `31` | [`expose::run`] |
 //!
-//! Fourteen, grouped by endpoint and ordered within it. The two
+//! Thirteen, grouped by endpoint and ordered within it. The two
 //! container scopes lead: the agents' run and the tools' run.
-//! Then the seven of [`images`]: the caller's Store — list, examine,
-//! push, merge, publish, destroy; and the read scope of one
+//! Then the six of [`images`]: the caller's Store — list, push,
+//! merge, publish, destroy; and the read scope of one
 //! image, which
 //! asks whether the provider can supply it and, where it can, serves
 //! its manifests, its blobs, its proof and its DIVERGE.md.
@@ -94,7 +94,8 @@
 //! came to sit at `14` through `21`, and [`capacity`] at `23` beside
 //! [`info`]. The two of [`expose`] are at `30` and `31`. `2` through
 //! `13` stand unused where a container's files and a provider's volumes
-//! were once served, and `16` where an image was once built.
+//! were once served, `15` where one image of the Store was once
+//! examined, and `16` where an image was once built.
 //!
 //! This table is the whole allocation. Each request states its own
 //! value and points here, because a value chosen in one module has to

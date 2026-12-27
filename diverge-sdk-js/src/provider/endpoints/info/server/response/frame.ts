@@ -28,15 +28,14 @@ export type Frame = z.infer<typeof Frame>;
  * The frame as the Rust's serde writes it: its members in the Rust's
  * order, those this version does not know left out, and every member
  * the Rust writes at its default written at it — `capabilities`
- * always, in it `images` always, a containers capability's `memory_usage` and
- * `disk_usage` always; the optional capabilities only where held out,
+ * always, in it `images` and its `store` always, a containers capability's
+ * `memory_usage` and `disk_usage` always; the optional capabilities only where held out,
  * and `registries` only where not empty. What `decode` reads absent
  * reads as those defaults, as the Rust's `#[serde(default)]` does.
  */
 export function written(frame: Frame): Frame {
   const capabilities: Capabilities = frame.capabilities ?? {};
   const { containers, images, expose } = capabilities;
-  const store = images?.store;
   const registries = images?.registries;
   return {
     version: frame.version,
@@ -46,7 +45,7 @@ export function written(frame: Frame): Frame {
           ? undefined
           : { platforms: containers.platforms, memory_usage: containers.memory_usage ?? false, disk_usage: containers.disk_usage ?? false },
       images: {
-        store: store === undefined ? undefined : {},
+        store: images?.store ?? false,
         registries: registries === undefined || registries.length === 0 ? undefined : registries,
       },
       expose: expose === undefined ? undefined : {},

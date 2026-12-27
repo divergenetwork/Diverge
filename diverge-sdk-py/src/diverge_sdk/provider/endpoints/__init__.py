@@ -7,7 +7,7 @@ channel `0`.
 | endpoint | scopes |
 |----------|--------|
 | `containers` | run an agent or a tool server in a container |
-| `images` | list the images in the caller's Store, and keep the listing; examine one; push one; make one of the platforms of several; send one to a registry; destroy one; ask whether one image can be supplied, and read it |
+| `images` | list the images in the caller's Store, and keep the listing; push one; make one of the platforms of several; send one to a registry; destroy one; ask whether one image can be supplied, and read it |
 | `info` | ask what a provider is: its version, and what it does |
 | `capacity` | ask how much the caller may still use |
 | `generation` | state which of the caller's connections are its own now, and have the provider end those of a generation before |
@@ -36,7 +36,7 @@ request from another.
 | `12` | unused |
 | `13` | unused |
 | `14` | `images.list` |
-| `15` | `images.stat` |
+| `15` | unused |
 | `16` | unused |
 | `17` | `images.push` |
 | `18` | `images.merge` |
@@ -54,9 +54,9 @@ request from another.
 | `30` | `expose.url` |
 | `31` | `expose.run` |
 
-Fourteen, grouped by endpoint and ordered within it: the two container
-scopes, the seven of `images`, then `info`, `capacity` and `generation`,
-and last the two of `expose`. `2` through `13` and `16` stand unused, and
+Thirteen, grouped by endpoint and ordered within it: the two container
+scopes, the six of `images`, then `info`, `capacity` and `generation`,
+and last the two of `expose`. `2` through `13`, `15` and `16` stand unused, and
 so do the five values before the last two, `25` through `29`: a provider
 carries nothing between civilizations, and a civilization dials another itself.
 `generation` took the lowest unused value, `24`, by rule 3 below.

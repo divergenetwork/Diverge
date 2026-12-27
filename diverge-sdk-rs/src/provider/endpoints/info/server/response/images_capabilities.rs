@@ -9,20 +9,20 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct ImagesCapabilities {
-    /// The provider keeps the Store for its callers: see
-    /// [`StoreCapabilities`]. With the object there the provider
-    /// answers
+    /// The provider keeps the Store for its callers. `true`, the
+    /// provider answers
     /// [`images::list`](crate::provider::endpoints::images::list),
-    /// [`stat`](crate::provider::endpoints::images::stat),
-    /// [`push`](crate::provider::endpoints::images::push) and
+    /// [`push`](crate::provider::endpoints::images::push),
+    /// [`merge`](crate::provider::endpoints::images::merge),
+    /// [`publish`](crate::provider::endpoints::images::publish) and
     /// [`delete`](crate::provider::endpoints::images::delete), and
     /// [`images::read`](crate::provider::endpoints::images::read) looks
-    /// in it first. Absent — no object — each of the four answers
-    /// `Unsupported`, and `read` answers `Unsupported` when
+    /// in it first. `false`, each of the five answers `Unsupported`,
+    /// and `read` answers `Unsupported` when
     /// [`registries`](ImagesCapabilities::registries) is empty as
-    /// well.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub store: Option<StoreCapabilities>,
+    /// well. Absent, `false`.
+    #[serde(default)]
+    pub store: bool,
     /// The registries the provider pulls from: each a host as a
     /// [`Reference`](crate::shared::containers::request::Reference)
     /// names it — `docker.io`, `ghcr.io`, `registry.example.com:5000`
@@ -33,14 +33,7 @@ pub struct ImagesCapabilities {
     /// name none of these, and that neither the caller's Store nor the
     /// caller holds, cannot be supplied. Absent — empty — the provider
     /// pulls from no registry, and `read` answers `Unsupported` when
-    /// [`store`](ImagesCapabilities::store) is absent as well.
+    /// [`store`](ImagesCapabilities::store) is `false` as well.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub registries: Vec<String>,
 }
-
-/// A provider's Store. The object being there is the capability —
-/// listing the Store, pushing into it, merging and publishing what is
-/// in it, and deleting from it — and it has no member.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
-#[derive(schemars::JsonSchema)]
-pub struct StoreCapabilities {}

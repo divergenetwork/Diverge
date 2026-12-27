@@ -67,7 +67,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, who: Who, civilizatio
     let Some(info) = civilization.live.capabilities(&frame.provider).await else {
         return Ok(Frame::Error(reply::failure(&"the provider is not connected now")));
     };
-    if info.capabilities.images.store.is_none() {
+    if !info.capabilities.images.store {
         return Ok(Frame::Unsupported);
     }
     scope.allowed().await;
