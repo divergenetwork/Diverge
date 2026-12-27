@@ -11,9 +11,9 @@
 //! What each came to is an [`Exposure`], which a get and a list of the
 //! tool answer. The rules:
 //!
-//! 1. **An exposure lasts as long as its tool is there to expose**,
-//!    its container running or not: while an agent has the tool,
-//!    declared or listed. The civilization holds
+//! 1. **An exposure lasts as long as an agent has its tool**,
+//!    declared or listed, the tool's container running or not. A tool
+//!    nothing has exposes nothing. The civilization holds
 //!    it open for all of
 //!    that time, and asks for it again whenever it is not and may be:
 //!    at its own start, when a provider connects or goes, and when
@@ -53,8 +53,8 @@
 //!    same: both name the same one, or either names none. A list with
 //!    two alike is the error of whatever names it.
 //! 8. **No two at one place, in all the civilization.** Rule 7's test holds
-//!    across every exposure there is by rule 1: every tool's that is
-//!    there. An agent's registration that would put a tool at a place
+//!    across every exposure there is by rule 1: every tool's that an
+//!    agent has. An agent's registration that would put a tool at a place
 //!    another has is refused, whole, and so is an attach of
 //!    such a tool. A tool nothing has
 //!    holds no place: one registration that leaves a

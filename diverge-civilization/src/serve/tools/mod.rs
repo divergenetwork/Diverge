@@ -1,5 +1,5 @@
 //! The requests over tools, served: [`list`], [`get`],
-//! [`tag`] and [`untag`] over the rows — one per template and owner —
+//! [`tag`], [`untag`] and [`delete`] over the rows — one per template and owner —
 //! and
 //! [`filetree`], [`download`], [`upload`] and [`transfer`] over one's
 //! container, named by its template and whose it is, and the two
@@ -21,6 +21,7 @@ pub use facts::*;
 pub use resolve::*;
 
 pub mod api;
+pub mod delete;
 pub mod download;
 pub mod exec;
 pub mod filetree;

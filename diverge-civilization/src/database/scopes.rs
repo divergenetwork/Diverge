@@ -146,9 +146,8 @@ pub struct Making {
 /// 1. **A tool template's lock is taken first**, for the
 ///    transaction, where the compartment is that template's
 ///    `template` or a tool of its `instance`
-///    ([`tool_template`]): a removal of the template's tools for
-///    having nothing that has them — see
-///    [`reap`](crate::containers::reap) — and the template's own
+///    ([`tool_template`]): a removal of a tool of the template —
+///    see [`remove`](crate::containers::remove) — and the template's own
 ///    delete hold the same lock, so a tool's compartment is never made
 ///    after its row is gone, nor a template's after the template.
 /// 2. **A tool's container makes one only while its row is

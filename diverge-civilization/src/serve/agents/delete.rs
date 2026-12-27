@@ -28,15 +28,12 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 
 /// `Forbidden` with no `delete` grant at all; `NotFound`; `Forbidden`
 /// for an agent the grants do not reach; `Active` while it is active,
-/// or while any tool that would go with it is — one it
-/// owns, or one nothing else has, see
-/// [`reap`](containers::reap) — a call or
+/// or while any tool it owns is, a call or
 /// a read that tool was asked still unanswered; else the agent gone — its container stopped if it was up,
 /// its own compartment of the database
 /// dropped with its every table, the tools it owns gone
-/// with theirs, and the tools it had
-/// that nothing has any more gone too, each
-/// one's run stopped, every other tool it had told,
+/// with theirs, each
+/// one's run stopped, every other tool it had kept, and told,
 /// its name free, its MCP session in every tool running forgotten,
 /// every watch on its log ended and the log removed.
 /// Its template's compartment and its image's stay: they are every
@@ -51,7 +48,7 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
     // the agent's — so the templates are read again under the row's
     // lock, and a delete that finds one it did not lock lets
     // everything go and begins again.
-    let (mut tx, standing, agent, templates) = loop {
+    let (mut tx, standing, agent) = loop {
         let mut tx = civilization.store.begin().await?;
         let Some(standing) = Standing::of(&mut tx, who.clone()).await? else {
             return Ok(Frame::Forbidden);
@@ -69,7 +66,7 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
         };
         let now = tools::templates_of_agent(&mut tx, agent.id).await?;
         if now.iter().all(|template| templates.contains(template)) {
-            break (tx, standing, agent, templates);
+            break (tx, standing, agent);
         }
     };
     let state = state(civilization, agent.id).await;
@@ -88,24 +85,12 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
     }
     let had: Vec<containers::ToolKey> = tools::holds::of_agent(&mut tx, agent.id).await?.into_iter().map(|hold| hold.tool).collect();
     // The rows first, and nothing live touched: its own tools gone,
-    // each with its compartment, every other tool it had let go, and
-    // then whatever of those templates nothing has any more. One of
-    // those that is working refuses the delete, which undoes all of
-    // it.
+    // each with its compartment, and every other tool it had let go.
     for tool in &owned {
-        if let Some(instance) = database::instance_of_tool(tool, Some(&agent)) {
-            database::remove(civilization, &mut tx, &instance).await?;
-        }
+        containers::remove(civilization, &mut tx, tool, Some(&agent)).await?;
     }
-    let mut removed: Vec<containers::ToolKey> = tools::delete_of_owner_agent(&mut tx, agent.id).await?.into_iter().map(|tool| tool.id).collect();
+    let removed: Vec<containers::ToolKey> = owned.iter().map(|tool| tool.id).collect();
     tools::holds::release_agent(&mut tx, agent.id).await?;
-    let reaped = containers::reap(civilization, &mut tx, &templates).await?;
-    for key in &reaped {
-        if civilization.live.is_busy(*key).await {
-            return Ok(Frame::Active);
-        }
-    }
-    removed.extend(reaped);
     database::remove(civilization, &mut tx, &database::instance_of_agent(&agent)).await?;
     agents::delete(&mut tx, agent.id).await?;
     tx.commit().await?;

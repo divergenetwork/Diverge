@@ -134,12 +134,6 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
         postgres.stop().await;
         return Err(Error::Store(error));
     }
-    // A tool no agent has is kept by nothing: removed before anything
-    // is asked for it.
-    if let Err(error) = containers::sweep(&civilization).await {
-        postgres.stop().await;
-        return Err(Error::Store(error));
-    }
     // What every tool exposes, asked for before any tool is started:
     // a tool is started only with every exposure of its open.
     crate::exposures::sync(&civilization).await;

@@ -135,6 +135,8 @@ pub enum ClientRequest<'a> {
     ToolsTag(tools::tag::client::request::Frame),
     /// Tag `93`. Take tags off a tool.
     ToolsUntag(tools::untag::client::request::Frame),
+    /// Tag `19`. Delete a tool.
+    ToolsDelete(tools::delete::client::request::Frame),
     /// Tag `94`. Watch a running tool's container whole.
     ToolsFiletree(tools::filetree::client::request::Frame),
     /// Tag `95`. Download out of a running tool's
@@ -312,6 +314,7 @@ impl Encode for ClientRequest<'_> {
             ClientRequest::ToolsGet(frame) => frame.encode(out),
             ClientRequest::ToolsTag(frame) => frame.encode(out),
             ClientRequest::ToolsUntag(frame) => frame.encode(out),
+            ClientRequest::ToolsDelete(frame) => frame.encode(out),
             ClientRequest::ToolsFiletree(frame) => frame.encode(out),
             ClientRequest::ToolsDownload(frame) => frame.encode(out),
             ClientRequest::ToolsUpload(frame) => frame.encode(out),
@@ -414,6 +417,9 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
                 .ok(),
             18 => agents::detach::client::request::Frame::decode(bytes)
                 .map(ClientRequest::AgentsDetach)
+                .ok(),
+            19 => tools::delete::client::request::Frame::decode(bytes)
+                .map(ClientRequest::ToolsDelete)
                 .ok(),
             7 => agents::tag::client::request::Frame::decode(bytes)
                 .map(ClientRequest::AgentsTag)
@@ -761,6 +767,7 @@ impl fmt::Display for ClientRequest<'_> {
             ClientRequest::ToolsGet(_) => f.write_str("tools get"),
             ClientRequest::ToolsTag(_) => f.write_str("tools tag"),
             ClientRequest::ToolsUntag(_) => f.write_str("tools untag"),
+            ClientRequest::ToolsDelete(_) => f.write_str("tools delete"),
             ClientRequest::ToolsFiletree(_) => f.write_str("tools filetree"),
             ClientRequest::ToolsDownload(_) => f.write_str("tools download"),
             ClientRequest::ToolsUpload(_) => f.write_str("tools upload"),
@@ -877,6 +884,7 @@ pub fn tag(path: &str) -> Option<u8> {
         "tools/get" => Some(90),
         "tools/tag" => Some(92),
         "tools/untag" => Some(93),
+        "tools/delete" => Some(19),
         "tools/filetree" => Some(94),
         "tools/download" => Some(95),
         "tools/upload" => Some(96),
@@ -990,6 +998,7 @@ impl ClientRequest<'_> {
             ClientRequest::ToolsGet(_) => "tools/get",
             ClientRequest::ToolsTag(_) => "tools/tag",
             ClientRequest::ToolsUntag(_) => "tools/untag",
+            ClientRequest::ToolsDelete(_) => "tools/delete",
             ClientRequest::ToolsFiletree(_) => "tools/filetree",
             ClientRequest::ToolsDownload(_) => "tools/download",
             ClientRequest::ToolsUpload(_) => "tools/upload",

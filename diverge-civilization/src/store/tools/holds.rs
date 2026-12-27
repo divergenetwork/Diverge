@@ -145,7 +145,7 @@ pub async fn unlist(conn: &mut PgConnection, tool: ToolId, agent: AgentId) -> Re
 }
 
 /// The agent has no tool any more: every hold of its removed. What
-/// its delete does before the tools nothing has are looked for.
+/// its delete does, whoever's the tools are.
 pub async fn release_agent(conn: &mut PgConnection, agent: AgentId) -> Result<(), Error> {
     sqlx::query("DELETE FROM diverge.tools_holds WHERE agent = $1").bind(agent.0).execute(&mut *conn).await?;
     Ok(())

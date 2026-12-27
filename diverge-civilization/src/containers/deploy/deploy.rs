@@ -17,7 +17,7 @@ use crate::containers::answerers::Answerer;
 use crate::containers::images;
 use crate::containers::eager;
 use crate::containers::mcp::{How, Kind as ServedKind};
-use crate::containers::{Key, ToolKey, reap};
+use crate::containers::{Key, ToolKey};
 use crate::civilization::{Civilization, Kind};
 use crate::store::agents;
 use crate::store::tools::{self, Tool};
@@ -55,10 +55,9 @@ use crate::store::{AgentId, hash, tools_templates};
 ///    the agent is served as soon as the registration is answered —
 ///    see [`served`](super::served), which the agent's start runs —
 ///    its failure failing the start as any other's does.
-/// 6. Every tool the agent left is told its attachments changed; one
-///    the leaving left nothing to keep — see
-///    [`delete_unkept`](tools::delete_unkept) — is removed
-///    in the transaction of rule 2, and retired.
+/// 6. Every tool the agent left is told its attachments changed. It is
+///    kept, whether anything has it still or not: declared again, it is
+///    the same tool.
 ///
 /// What is deployed here is held and undeployed afterwards as every
 /// tool is: an agent that goes on to sit idle may find a tool of its
@@ -113,12 +112,9 @@ pub async fn deploy(answerer: &Answerer, templates: Vec<Template>) -> Result<(),
         held.push((template_id, template, document));
     }
     let declared = held;
-    let (tools, left, removed) = record(civilization, agent, &creator, &declared)
+    let (tools, left) = record(civilization, agent, &creator, &declared)
         .await
         .map_err(|reason| error("", &reason))?;
-    // Rule 6: what the registration left nothing has is gone.
-    let left: Vec<ToolKey> = left.into_iter().filter(|id| !removed.contains(id)).collect();
-    reap::gone(civilization, removed).await;
     // The attachments are written: what the declared tools expose is
     // wanted from now, and what a tool left undeclared exposed is
     // not. Made so before anything is started: what was left is ended
@@ -152,6 +148,7 @@ pub async fn deploy(answerer: &Answerer, templates: Vec<Template>) -> Result<(),
         return Err(error(&tool.template, &reason));
     }
     let kept: Vec<ToolKey> = eager.iter().map(|tool| tool.id).collect();
+    // Rule 6.
     for id in left {
         eager::held(civilization, id, Cause::Attachment).await;
     }
@@ -232,8 +229,7 @@ async fn start_all(civilization: Arc<Civilization>, own: Vec<Tool>) -> Result<()
 /// the agent's owner, made by this registration or found made — the
 /// agent attached to each, as of now, and detached from every tool it
 /// did not declare this time, in one transaction. The tools, in the
-/// order declared, the tools left, and those of the left that were
-/// removed for having nothing to keep them. The reason the store
+/// order declared, and the tools left. The reason the store
 /// refused, in a sentence.
 ///
 /// What a template exposes is checked in
@@ -252,17 +248,13 @@ async fn record(
     agent: AgentId,
     creator: &Creator,
     declared: &[(String, Template, info::Tool)],
-) -> Result<(Vec<Tool>, Vec<ToolKey>, Vec<ToolKey>), String> {
+) -> Result<(Vec<Tool>, Vec<ToolKey>), String> {
     let mut tx = civilization.store.begin().await.map_err(|error| error.to_string())?;
     // Every template's lock first, in the one order whoever takes
     // them: what makes a tool of a template and what removes one are
     // serialized on it, and two registrations declaring the same
-    // templates in different orders never wait on each other. The
-    // templates the agent declared before are locked with them, since
-    // a tool of one it declares no more may be removed below.
-    let before = tools::of_agent(&mut tx, agent).await.map_err(|error| error.to_string())?;
-    let mut locked: Vec<String> = declared.iter().map(|(template_id, _, _)| template_id.clone()).collect();
-    locked.extend(before.iter().map(|tool| tool.template.clone()));
+    // templates in different orders never wait on each other.
+    let locked: Vec<String> = declared.iter().map(|(template_id, _, _)| template_id.clone()).collect();
     tools::lock_all(&mut tx, &locked).await.map_err(|error| error.to_string())?;
     let mut held = Vec::with_capacity(declared.len());
     for (template_id, template, _) in declared {
@@ -290,7 +282,7 @@ async fn record(
     for (template_id, _, document) in declared {
         // How far the tool is shared is its image's to say.
         let scope = document.scope;
-        let tool = tools::find_or_create(
+        let (tool, _) = tools::find_or_create(
             &mut tx,
             &tools::Had {
                 template: template_id,
@@ -311,9 +303,6 @@ async fn record(
     let left = tools::holds::undeclare_except(&mut tx, agent, &ids)
         .await
         .map_err(|error| error.to_string())?;
-    // A tool the agent has no more, that nothing else has, is removed.
-    let templates: Vec<String> = before.into_iter().filter(|tool| left.contains(&tool.id)).map(|tool| tool.template).collect();
-    let removed = reap::reap(civilization, &mut tx, &templates).await.map_err(|error| error.to_string())?;
     // Rule 3: judged with the holds as this registration leaves
     // them, so a tool it left holds no place against one it declared.
     let keys: Vec<ToolKey> = ids.clone();
@@ -321,7 +310,7 @@ async fn record(
         return Err(why);
     }
     tx.commit().await.map_err(|error| error.to_string())?;
-    Ok((tools, left, removed))
+    Ok((tools, left))
 }
 
 /// The first eight characters of a template id: what an error names

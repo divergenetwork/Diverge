@@ -57,8 +57,8 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 ///    agent its tool list changed. On an agent whose container is down
 ///    nothing is deployed: its next start deploys what it lists.
 /// 8. **All of it, or none.** An attach that fails after the tool was
-///    listed is undone: listed no more, and the tool removed where
-///    nothing else has it.
+///    listed is undone: listed no more, and the tool removed where this
+///    attach made it and nothing else has come to have it.
 async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>) -> Result<Frame, store::Error> {
     // Rule 1.
     let (standing, id) = {
@@ -98,14 +98,14 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
         return Ok(Frame::Attached);
     }
     // Rules 4 and 5.
-    let (tool, kind) = match list(civilization, &standing, &agent, &record).await? {
+    let (tool, kind, made) = match list(civilization, &standing, &agent, &record).await? {
         Ok(listed) => listed,
         Err(answer) => return Ok(answer),
     };
     // Rule 6.
     crate::exposures::sync(civilization).await;
     if let Err(why) = civilization.exposures.green(tool).await {
-        undo(civilization, &agent, template, tool).await;
+        undo(civilization, &agent, template, tool, made).await;
         return Ok(Frame::Error(reply::failure(&why)));
     }
     if kind == Served::Eager {
@@ -124,7 +124,7 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
             Err(why) => {
                 // Rule 8.
                 containers::unhold(civilization, run, tool).await;
-                undo(civilization, &agent, template, tool).await;
+                undo(civilization, &agent, template, tool, made).await;
                 return Ok(Frame::Error(reply::failure(&why)));
             }
         }
@@ -134,9 +134,9 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
     Ok(Frame::Attached)
 }
 
-/// Rules 4 and 5 of [`serve`]: the tool listed, and what it is; else
-/// the answer.
-async fn list(civilization: &Arc<Civilization>, standing: &Standing, agent: &Agent, record: &tools_templates::Record) -> Result<Result<(ToolKey, Served), Frame>, store::Error> {
+/// Rules 4 and 5 of [`serve`]: the tool listed, what it is, and whether
+/// it was made for this; else the answer.
+async fn list(civilization: &Arc<Civilization>, standing: &Standing, agent: &Agent, record: &tools_templates::Record) -> Result<Result<(ToolKey, Served, bool), Frame>, store::Error> {
     // Rule 4.
     let document = match images::document(civilization, &record.template.image).await? {
         Ok(document) => document,
@@ -153,7 +153,7 @@ async fn list(civilization: &Arc<Civilization>, standing: &Standing, agent: &Age
     if tools_templates::by_id(&mut tx, template, false).await?.is_none() {
         return Ok(Err(Frame::TemplateNotFound));
     }
-    let tool = tools::find_or_create(
+    let (tool, made) = tools::find_or_create(
         &mut tx,
         &tools::Had {
             template,
@@ -168,28 +168,35 @@ async fn list(civilization: &Arc<Civilization>, standing: &Standing, agent: &Age
         return Ok(Err(Frame::Error(reply::failure(&why))));
     }
     tx.commit().await?;
-    Ok(Ok((tool.id, Served::of(&tool))))
+    Ok(Ok((tool.id, Served::of(&tool), made)))
 }
 
-/// Rule 8 of [`serve`]: the tool listed no more, and removed where
-/// nothing else has it. A store that cannot be written leaves the
-/// listing, which the agent's next start deploys or fails on.
-async fn undo(civilization: &Arc<Civilization>, agent: &Agent, template: &str, tool: ToolKey) {
+/// Rule 8 of [`serve`]: the tool listed no more, and removed where the
+/// attach `made` it and nothing else has it. A store that cannot be
+/// written leaves the listing, which the agent's next start deploys or
+/// fails on.
+async fn undo(civilization: &Arc<Civilization>, agent: &Agent, template: &str, tool: ToolKey, made: bool) {
     let undone = async {
         let mut tx = civilization.store.begin().await?;
         tools::lock(&mut tx, template).await?;
         tools::holds::unlist(&mut tx, tool, agent.id).await?;
-        let reaped = containers::reap(civilization, &mut tx, std::slice::from_ref(&template.to_string())).await?;
+        let mut removed = false;
+        if made && !tools::holds::held(&mut tx, tool).await? {
+            if let Some(record) = tools::by_id(&mut tx, tool, true).await? {
+                containers::remove(civilization, &mut tx, &record, Some(agent)).await?;
+                removed = true;
+            }
+        }
         tx.commit().await?;
-        Ok::<_, store::Error>(reaped)
+        Ok::<_, store::Error>(removed)
     }
     .await;
-    let Ok(reaped) = undone else {
+    let Ok(removed) = undone else {
         return;
     };
-    let gone = reaped.contains(&tool);
-    containers::gone(civilization, reaped).await;
-    if !gone {
+    if removed {
+        containers::gone(civilization, vec![tool]).await;
+    } else {
         eager::held(civilization, tool, Cause::Attachment).await;
         crate::exposures::sync(civilization).await;
     }

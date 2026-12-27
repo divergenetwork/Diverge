@@ -11,7 +11,7 @@ use crate::store::{self, agents, tools};
 /// At the civilization's start: every eager tool an agent has, declared or
 /// listed, is kept — its supervisor starts its
 /// container, as a restart. One no agent has is left as it is:
-/// nothing holds it, and the reaping that follows removes it. Every eager agent
+/// nothing holds it, and it is down until something uses it. Every eager agent
 /// on record is kept as well, its supervisor starting its container,
 /// as a restart.
 pub async fn boot(civilization: &Arc<Civilization>) -> Result<(), store::Error> {

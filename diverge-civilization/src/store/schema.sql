@@ -453,9 +453,9 @@ CREATE TABLE IF NOT EXISTS diverge.civilizations (
 -- - `template`: nobody's in particular, as the image's scope says; one
 --   per template, lazy or eager alike.
 --
--- No request makes a row or removes one. A row is made by the first
--- agent that has the tool — see `tools_holds` — and removed once
--- nothing has it: no hold.
+-- No request makes a row. One is made by the first agent that has the
+-- tool — see `tools_holds` — and stays, whether anything has the tool or
+-- not, until the tool or the agent that owns it is deleted.
 CREATE TABLE IF NOT EXISTS diverge.tools (
     id             BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     template       TEXT NOT NULL,

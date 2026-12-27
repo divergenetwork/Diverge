@@ -25,15 +25,17 @@ pub struct Had<'a> {
 }
 
 /// The tool of the template under the owner the scope gives — the
-/// agent, or nobody — found, or made now. The template's lock is the
-/// caller's to hold: see [`lock`](super::lock).
-pub async fn find_or_create(conn: &mut PgConnection, had: &Had<'_>) -> Result<Tool, Error> {
+/// agent, or nobody — found, or made now, and whether it was made.
+/// A tool is there until it is deleted, so one nothing had meanwhile is
+/// found. The template's lock is the caller's to hold: see
+/// [`lock`](super::lock).
+pub async fn find_or_create(conn: &mut PgConnection, had: &Had<'_>) -> Result<(Tool, bool), Error> {
     let owner_agent = match had.scope {
         Scope::Instance => Some(had.agent),
         Scope::Template => None,
     };
     if let Some(found) = by_scope(conn, had.template, had.scope, owner_agent, false).await? {
-        return Ok(found);
+        return Ok((found, false));
     }
     sqlx::query(
         "INSERT INTO diverge.tools (template, scope, owner_agent, creator) \
@@ -45,7 +47,8 @@ pub async fn find_or_create(conn: &mut PgConnection, had: &Had<'_>) -> Result<To
     .bind(Json(had.creator))
     .execute(&mut *conn)
     .await?;
-    by_scope(conn, had.template, had.scope, owner_agent, false)
+    let made = by_scope(conn, had.template, had.scope, owner_agent, false)
         .await?
-        .ok_or_else(|| Error::Json(serde::de::Error::custom("the tool made is not there")))
+        .ok_or_else(|| Error::Json(serde::de::Error::custom("the tool made is not there")))?;
+    Ok((made, true))
 }

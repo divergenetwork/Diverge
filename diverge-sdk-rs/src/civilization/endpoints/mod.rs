@@ -46,7 +46,7 @@
 //! | `16` | [`identities::delete`] |
 //! | `17` | [`agents::attach`] |
 //! | `18` | [`agents::detach`] |
-//! | `19` | unused |
+//! | `19` | [`tools::delete`] |
 //! | `20` | unused |
 //! | `21` | unused |
 //! | `22` | unused |
@@ -228,7 +228,7 @@
 //! own, `103` to `108` where a vault's keys were once kept, `123`
 //! where an agent once had a frontend, and every value a tool once
 //! took as a record of its own, attached and detached by request, or
-//! as another civilization's held here: `17`, `19` to `24`, `62` to
+//! as another civilization's held here: `20` to `24`, `62` to
 //! `64`, `77`, `101`, `102`, `116`, `119`, `121`, `146` to `156`,
 //! `173`, `179`, `180`, `183` and `184`. A tool is one family now,
 //! [`tools`], and it kept the values its requests had. `81` stands

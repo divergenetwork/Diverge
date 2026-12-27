@@ -127,6 +127,7 @@ pub async fn dispatch(scope: ScopeHandle, payload: &[u8], arrival: Option<Arriva
         ClientRequest::ToolsGet(frame) => tools::get::handle(scope, frame, who, civilization).await,
         ClientRequest::ToolsTag(frame) => tools::tag::handle(scope, frame, who, civilization).await,
         ClientRequest::ToolsUntag(frame) => tools::untag::handle(scope, frame, who, civilization).await,
+        ClientRequest::ToolsDelete(frame) => tools::delete::handle(scope, frame, who, civilization).await,
         ClientRequest::ToolsFiletree(frame) => tools::filetree::handle(scope, frame, who, civilization).await,
         ClientRequest::ToolsExec(frame) => tools::exec::handle(scope, frame, who, civilization).await,
         ClientRequest::ToolsTerminal(frame) => tools::terminal::handle(scope, frame, who, civilization).await,

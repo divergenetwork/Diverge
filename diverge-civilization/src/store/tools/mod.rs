@@ -5,7 +5,7 @@
 //! template's body and its image's document. Which
 //! agents have a tool, and how — declared by a registration, listed on
 //! the record — is [`holds`]. Nothing here decides when a tool is
-//! removed: see [`reap`](crate::containers::reap).
+//! removed: see [`remove`](crate::containers::remove).
 
 mod activity;
 mod create;

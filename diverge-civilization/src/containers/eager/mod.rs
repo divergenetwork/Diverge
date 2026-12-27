@@ -18,9 +18,8 @@
 //! and its run is its idle clock's like any other: undeployed
 //! `idle_seconds` after the last hold left it, deployed again by the
 //! next thing that uses it, and kept again by the next attach. A
-//! tool's row goes with its agent's delete, or with the
-//! delete of its template's compartment of the database; a tool on
-//! record's with the tool's delete; either stops its run.
+//! tool's row goes with its own delete or with its owning agent's;
+//! either stops its run.
 //!
 //! [`held`] is the one way in: a tool's attachments read anew, and the
 //! tool kept or kept no more by them — its [`State`] made and its

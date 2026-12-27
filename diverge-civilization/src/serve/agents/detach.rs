@@ -46,9 +46,9 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 ///    same instant until the taking is made or not, a call or a read of
 ///    the agent's in any of them waits: see
 ///    [`leave`](crate::containers::mcp::Served::leave).
-/// 5. **One transaction.** Under every template's lock each listing is
-///    cleared, and each tool nothing has any more removed: see
-///    [`reap`](containers::reap). It is made whole or not at all.
+/// 5. **One transaction.** Each listing is cleared: made whole or not
+///    at all. Every tool is kept, whether anything has it still or not:
+///    attached again, it is the same tool.
 /// 6. **Served no more, at one instant.** A running agent is served
 ///    none of them from then, told its tool list changed, lets its hold
 ///    on each go, and its session in each is closed. One whose program
@@ -106,7 +106,6 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
         return Ok(Frame::Detached);
     }
     let keys: Vec<ToolKey> = taken.iter().map(|(_, tool)| *tool).collect();
-    let templates: Vec<String> = taken.iter().map(|(template, _)| template.clone()).collect();
     // Rule 4. Dropped however this ends, which is what lets the calls
     // that wait go on: after rule 6 where the taking was made, and as
     // things were where it was not.
@@ -121,16 +120,13 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
         None => None,
     };
     // Rule 5; a failure is rule 7.
-    let reaped = {
+    {
         let mut tx = civilization.store.begin().await?;
-        tools::lock_all(&mut tx, &templates).await?;
         for tool in &keys {
             tools::holds::unlist(&mut tx, *tool, id).await?;
         }
-        let reaped = containers::reap(civilization, &mut tx, &templates).await?;
         tx.commit().await?;
-        reaped
-    };
+    }
     // Rule 6.
     if let Some(run) = &run {
         let left = containers::unlisted(civilization, run, &keys).await;
@@ -142,14 +138,10 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
             }
         }
     }
-    let kept: Vec<ToolKey> = keys.into_iter().filter(|tool| !reaped.contains(tool)).collect();
-    containers::gone(civilization, reaped).await;
-    if !kept.is_empty() {
-        for tool in kept {
-            eager::held(civilization, tool, Cause::Attachment).await;
-        }
-        crate::exposures::sync(civilization).await;
+    for tool in keys {
+        eager::held(civilization, tool, Cause::Attachment).await;
     }
+    crate::exposures::sync(civilization).await;
     civilization.live.changed(Kind::Agents);
     civilization.live.changed(Kind::Tools);
     Ok(Frame::Detached)

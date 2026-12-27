@@ -22,9 +22,8 @@
 //! on every tool it is served, while it is in setup past its
 //! registration, has a message on its way or is active;
 //! [`hold`], [`listed`] and [`unlisted`] keep a running agent's served
-//! set in step with what an attach and a detach make its record list; [`reap`] and
-//! [`gone`] remove a tool nothing has any more, and [`sweep`] does at
-//! the civilization's start;
+//! set in step with what an attach and a detach make its record list; [`remove`] and
+//! [`gone`] are a tool's delete;
 //! [`mcp`] is the one tool list an agent sees and the routing of its
 //! calls; [`deploy`] records a container's declared dependencies as
 //! tools under their owners and deploys them then and there
@@ -54,6 +53,7 @@ mod activity;
 mod arrivals;
 mod attached;
 mod build;
+mod deleted;
 mod error;
 pub mod capable;
 mod holding;
@@ -65,7 +65,6 @@ mod opened;
 mod provider;
 mod pump;
 mod pump_tool;
-mod reap;
 mod revive;
 mod run;
 mod stamp;
@@ -90,6 +89,7 @@ pub use activity::*;
 pub use arrivals::*;
 pub use attached::*;
 pub use build::*;
+pub use deleted::*;
 pub use error::*;
 pub use holding::*;
 pub use holds::*;
@@ -100,7 +100,6 @@ pub use opened::*;
 pub use provider::*;
 pub use pump::*;
 pub use pump_tool::*;
-pub use reap::*;
 pub use run::*;
 pub use stamp::*;
 pub use start::*;

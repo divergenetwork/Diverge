@@ -1,6 +1,6 @@
 //! What the records want exposed, now.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use diverge_sdk::civilization::agent_log::Identity;
 use diverge_sdk::civilization::expose::{Door, Expose};
@@ -48,8 +48,8 @@ pub(super) struct Wanted {
 /// [`expose`](diverge_sdk::civilization::expose):
 ///
 /// 1. **Whose.** A tool's are its template's entries, in order, for
-///    as long as the tool is on record: while an agent has it,
-///    declared or listed.
+///    as long as an agent has the tool, declared or listed. A tool
+///    nothing has exposes nothing, though it is on record.
 /// 2. **The path.** The one the entry names; else the first
 ///    thirty-two characters of the hash of the door and of what names
 ///    the tool once and for all: its template and its owner — the
@@ -58,8 +58,9 @@ pub(super) struct Wanted {
 pub(super) async fn entries(conn: &mut PgConnection) -> Result<Vec<Entry>, store::Error> {
     let mut all = Vec::new();
     let records = agents::all(conn).await?;
+    let had: HashSet<ToolKey> = tools::holds::all(conn).await?.into_iter().map(|hold| hold.tool).collect();
     for tool in tools::all(conn).await? {
-        if tool.declared.expose.is_empty() {
+        if tool.declared.expose.is_empty() || !had.contains(&tool.id) {
             continue;
         }
         let owner = match tool.owner_agent {
