@@ -450,7 +450,7 @@ civilization does the rest.
 |---|---|
 | `door` | `"frontend"` or `"api"`. The image's `DIVERGE.md` must declare that door, or every request is refused. |
 | `provider` | optional: the provider that serves the URL. Absent, the civilization picks once: one at random among the connected providers that do. It keeps that pick while the provider stays connected; if the provider goes, or the civilization restarts, it picks again and the URL changes. Name the provider when the URL must not move. It says who serves the URL, not where the tool runs; a provider named here cannot be deleted (`providers delete` answers `"in_use"`) until the template is. |
-| `path` | optional: the last part of the URL (letters, digits, `-`, `.`, `_`, `~`; one segment). Absent, the civilization derives a fixed 32-character one from the tool (its template and its owner), the same after every restart. |
+| `path` | optional, and only where the image's `scope` is `template`: the last part of the URL (letters, digits, `-`, `.`, `_`, `~`; one segment). Absent, the civilization derives a fixed 32-character one from the tool (its template and its owner), the same after every restart. |
 
 - `expose` is part of the template, so part of its id, and cannot be changed: another list is another
   template. It is the same member whether you create the template or an agent's image declares it.
@@ -469,9 +469,10 @@ civilization does the rest.
   either name the same provider or at least one names none. This holds across every tool that exists. An
   `agents edit` that would conflict fails for that entry, and an agent's registration that would conflict is
   refused. A tool nothing has any more holds no place.
-- A named `path` on a template whose image says `scope: "instance"` can be open for one agent's tool only;
-  a second agent's tool of that template conflicts. Leave `path` out on a template more than one agent will
-  have.
+- **Name a `path` only where the image says `scope: "template"`.** With `scope: "instance"` each agent has a
+  tool of its own, and one path cannot be all of theirs. The template is still created, but no agent can have
+  the tool: `agents edit` fails for that entry, and an agent whose image declares it is refused at its
+  registration. Leave `path` out, and each agent's tool gets a URL of its own; `provider` may be named.
 - **A tool that is not exposed counts as failed.**
   - Adding a tool with `agents edit` fails for that entry unless every exposure opens (a provider that
     exposes must be connected at that moment).

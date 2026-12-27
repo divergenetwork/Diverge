@@ -17,7 +17,9 @@ answer. The rules:
 3. **The path** is the one the entry names; else thirty-two lowercase
    hexadecimal characters, the beginning of a hash of the door and of
    what names the tool once and for all: its template and its owner, an
-   owning agent by its template and its index.
+   owning agent by its template and its index. Only a tool whose image's
+   scope is `template` may have a path named: no agent is given a tool of an
+   `instance` image whose template names one.
 4. **A request wakes the tool**, and holds it up while it lasts.
 5. **The caller is the public**: `Caller` `public`, and no grant is
    judged.

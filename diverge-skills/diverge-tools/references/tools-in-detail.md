@@ -37,7 +37,7 @@ with `"extra_memory":134217728` its container's memory limit is the sum of the i
 | `image` | digest and references, as in any template. References are not in the id. The image must ship a valid `DIVERGE.md` that the civilization can read, and that document's `type` must be `tool`; otherwise a registration that declares it fails (the agent does not start), and an `agents edit` that lists it fails for that entry. `tools templates create` does not read the image. |
 | `extra_memory`, `extra_disk` | bytes, required: what the container gets beyond the `memory` and `disk` its image's document says it needs. The limit is the sum. `0` is what the image needs and no more. |
 | `arguments` | handed to the tool's program verbatim; the tool image's `DIVERGE.md` gives the schema. A credential the tool needs is a member of them. |
-| `expose` | optional: `[{"door":"frontend"\|"api","provider"?:{…},"path"?:"…"}]`, public URLs for the tool's frontend or API (see `expose` in the main file). Open while the tool exists; the tool's list item shows them under `exposures`. Allowed for any mode and scope. |
+| `expose` | optional: `[{"door":"frontend"\|"api","provider"?:{…},"path"?:"…"}]`, public URLs for the tool's frontend or API (see `expose` in the main file). Open while the tool exists; the tool's list item shows them under `exposures`. Allowed for any mode and scope, but `path` only where the image's `scope` is `template`. |
 
 There is no `type`, no name and no description, and there is no `mode` and no `scope`: the tool image's own
 `DIVERGE.md` states those two (`"mode"`: `"lazy"`, or `"eager"`, held up as well while any agent has the

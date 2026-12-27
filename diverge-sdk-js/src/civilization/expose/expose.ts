@@ -15,7 +15,7 @@ export const Expose = z.strictObject({
   door: Door,
   /** The provider that serves the URL. Absent, the civilization picks once: one at random among the connected providers that offer `expose`. */
   provider: Identity.optional(),
-  /** The last part of the URL: not empty, of letters, digits, `-`, `.`, `_` and `~`, and neither `.` nor `..`. Absent, the civilization derives it from the door and from what names the tool once and for all, the same at every start. */
+  /** The last part of the URL: not empty, of letters, digits, `-`, `.`, `_` and `~`, and neither `.` nor `..`. Named only where the image's scope is `template`: no agent is given a tool of an `instance` image whose template names one. Absent, the civilization derives it from the door and from what names the tool once and for all, the same at every start. */
   path: z.string().optional(),
 });
 export type Expose = z.infer<typeof Expose>;

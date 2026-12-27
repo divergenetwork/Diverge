@@ -64,6 +64,12 @@ A tool template is one JSON object.
   with, verbatim.
 - **`expose`.** The doors of the tool that are reached at a public
   URL. The array is absent when it is empty.
+- **The `path` of an exposure.** An exposure names a `path` only where
+  the `scope` that the document of the template's image states is
+  `template`. The civilization refuses the registration that declares
+  a template whose image's `scope` is `instance` and of which an
+  exposure names a `path`. An exposure of such a template may name a
+  `provider`.
 - **No provider.** A tool template names no provider for the
   container. The container runs where the caller chooses at each
   start. The `provider` of an exposure is the provider that serves the

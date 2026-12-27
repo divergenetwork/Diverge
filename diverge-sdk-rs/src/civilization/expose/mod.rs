@@ -29,7 +29,12 @@
 //!    lowercase hexadecimal characters, the beginning of a hash of
 //!    the door and of what names the tool once and for all — its
 //!    template and its owner, an owning agent by its template and its
-//!    index. The same tool has the same path at every start.
+//!    index. The same tool has the same path at every start. Only a
+//!    tool that is nobody's in particular — its image's scope is
+//!    `template` — may have a path named: one that is each agent's own
+//!    would be many at one address, and no agent is given a tool of an
+//!    `instance` image whose template names one. Its template is made
+//!    all the same, as the scope is the image's to state.
 //! 4. **A request wakes the tool.** A request to an exposure is a
 //!    frontend request or an API request: a tool that is down is
 //!    started for it, and held up for as long as the request lasts.
