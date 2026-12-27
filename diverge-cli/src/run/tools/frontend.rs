@@ -57,6 +57,6 @@ fn said(frame: &response::Frame) -> Said {
     match frame {
         response::Frame::Head(_) => Said::Head,
         response::Frame::Body(bytes) => Said::Body(bytes.clone()),
-        response::Frame::NotFound | response::Frame::Forbidden | response::Frame::NoFrontend | response::Frame::Error(_) => Said::Refused,
+        response::Frame::NotFound | response::Frame::Unauthorized | response::Frame::UnauthorizedWithError(_) | response::Frame::NoFrontend | response::Frame::Error(_) => Said::Refused,
     }
 }

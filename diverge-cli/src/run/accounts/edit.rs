@@ -1,5 +1,5 @@
 //! `diverge run accounts edit`: changing an account: a patch to its
-//! description and its roles, as
+//! description and its authorizer, as
 //! [`edit`](diverge_sdk::civilization::endpoints::accounts::edit) states it.
 
 use clap::Args;
@@ -7,7 +7,7 @@ use diverge_sdk::civilization::endpoints::accounts::edit::{client::request, serv
 
 use crate::run::{Below, Emitter, Error, Target, body, request_schema, response_schema, shape};
 
-/// Changing an account: a patch to its description and its roles.
+/// Changing an account: a patch to its description and its authorizer.
 #[derive(Debug, Clone, PartialEq, Eq, Args)]
 #[command(subcommand_negates_reqs = true, args_conflicts_with_subcommands = true)]
 pub struct Arguments {

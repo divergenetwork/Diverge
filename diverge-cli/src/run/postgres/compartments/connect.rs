@@ -56,8 +56,10 @@ pub enum Line {
     /// What the compartment would be of is not there, and it is on no
     /// record.
     NotFound,
-    /// The account holds no grant allowing the connection.
-    Forbidden,
+    /// The account's authorizer refused the connection.
+    Unauthorized,
+    /// The account's authorizer gave no answer, and why.
+    UnauthorizedWithError(Value),
 }
 
 /// The connection opened, the command run, and what it returned
@@ -71,7 +73,7 @@ pub enum Line {
 ///    an error an `error`, wherever it comes.
 /// 4. Ready again, the command is over: the session is ended and the
 ///    connection closed, and this command ends.
-/// 5. An answer that is no bytes — not found, forbidden, the civilization's
+/// 5. An answer that is no bytes — not found, unauthorized, the civilization's
 ///    error — is its own line, and the scope's finish ends this
 ///    command, as it does wherever it comes.
 pub async fn run(arguments: Arguments, target: &Target<'_>, emitter: &mut Emitter) -> Result<(), Error> {
@@ -102,8 +104,12 @@ pub async fn run(arguments: Arguments, target: &Target<'_>, emitter: &mut Emitte
                 emitter.emit(&Line::NotFound).await?;
                 continue;
             }
-            response::Frame::Forbidden => {
-                emitter.emit(&Line::Forbidden).await?;
+            response::Frame::Unauthorized => {
+                emitter.emit(&Line::Unauthorized).await?;
+                continue;
+            }
+            response::Frame::UnauthorizedWithError(error) => {
+                emitter.emit(&Line::UnauthorizedWithError(serde_json::to_value(&error).map_err(Error::Json)?)).await?;
                 continue;
             }
             response::Frame::Error(error) => {

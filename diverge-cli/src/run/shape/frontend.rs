@@ -17,7 +17,7 @@ pub enum Said {
     Head,
     /// A piece of the response's body.
     Body(Bytes),
-    /// Not found, forbidden, no frontend, or an error.
+    /// Not found, unauthorized, no frontend, or an error.
     Refused,
 }
 
@@ -33,7 +33,7 @@ const READ: usize = diverge_sdk::CHUNK_SIZE;
 ///    piece once the last is taken; its stdin ending is `End`.
 /// 2. The response's head is one JSON line on stderr; the body goes to
 ///    stdout as it comes, raw. An answer that is no response — not
-///    found, forbidden, no frontend, an error — is its JSON line on
+///    found, unauthorized, no frontend, an error — is its JSON line on
 ///    stderr.
 /// 3. This command exits `0` when the answer was a response that ended
 ///    whole, and `1` otherwise.

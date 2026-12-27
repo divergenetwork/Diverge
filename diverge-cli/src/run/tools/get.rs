@@ -14,8 +14,8 @@ pub struct Arguments {
     /// What the request carries, as a JSON object: see
     /// [`request::Frame`]; `relay` among its members has another civilization
     /// serve it. Its member `arguments` is required: `true` has each
-    /// template shown with its arguments, which takes the `arguments`
-    /// grant over it, and `false` has it shown without them.
+    /// template shown with its arguments, and `false` has it shown
+    /// without them.
     #[arg(value_name = "BODY")]
     pub body: Option<String>,
     /// What is beneath the request: `request-schema`, the JSON Schema

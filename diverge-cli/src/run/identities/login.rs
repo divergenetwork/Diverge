@@ -67,7 +67,7 @@ pub struct Arguments {
 ///    line, as it comes, up to and with `pending` — the user code and
 ///    where it is approved. There the waiter leaves, the command ends,
 ///    and nothing after is printed. No browser is opened. A login
-///    refused before it has a code — `held`, `forbidden`, `error` — is
+///    refused before it has a code — `held`, `unauthorized`, `error` — is
 ///    printed, and the command ends with it.
 /// 4. **Waited to the end, apart.** The waiter reads the answers to the
 ///    civilization's finish, holding the connection the login lives on: a

@@ -93,7 +93,8 @@ impl Downloaded for execute::Item {
         match self {
             execute::Item::Chunk { path, body } => Ok((path, body)),
             execute::Item::NotFound => Err(Answer::NotFound),
-            execute::Item::Forbidden => Err(Answer::Forbidden),
+            execute::Item::Unauthorized => Err(Answer::Unauthorized),
+            execute::Item::UnauthorizedWithError(error) => Err(Answer::UnauthorizedWithError(error)),
             execute::Item::Error(error) => Err(Answer::Error(error)),
         }
     }

@@ -89,7 +89,6 @@ pub mod logs;
 pub mod postgres;
 pub mod providers;
 pub mod requests;
-pub mod roles;
 pub mod tools;
 
 pub use below::*;
@@ -245,9 +244,6 @@ pub enum Command {
     /// and hearing and answering the ones made of this account.
     #[command(subcommand)]
     Requests(requests::Requests),
-    /// The requests over roles.
-    #[command(subcommand)]
-    Roles(roles::Roles),
     /// The requests over tools, and their templates.
     #[command(subcommand)]
     Tools(tools::Tools),
@@ -297,7 +293,6 @@ pub async fn dispatch(
         Command::Postgres(command) => postgres::run(command, target, emitter).await,
         Command::Providers(command) => providers::run(command, target, emitter).await,
         Command::Requests(command) => requests::run(command, target, emitter).await,
-        Command::Roles(command) => roles::run(command, target, emitter).await,
         Command::Tools(command) => tools::run(command, target, emitter).await,
     }
 }

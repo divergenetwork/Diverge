@@ -18,7 +18,7 @@ pub enum Said {
     Exited(i32),
     /// A signal ended it.
     Signaled(i32),
-    /// Not found, forbidden, or an error: no command output.
+    /// Not found, unauthorized, or an error: no command output.
     Refused,
 }
 
@@ -30,7 +30,7 @@ pub enum Said {
 ///    prints, its bytes in base64.
 /// 2. With `raw`, stdout's bytes go to this command's stdout and
 ///    stderr's to its stderr, as they come; an answer that is no output
-///    — not found, forbidden, an error — is its JSON line on stderr.
+///    — not found, unauthorized, an error — is its JSON line on stderr.
 ///    The command then exits with the command's code: its own, `128`
 ///    and the signal for a signal, `1` for anything else.
 pub async fn exec<F, E, S>(mut answers: S, raw: bool, emitter: &mut Emitter, said: fn(&F) -> Said) -> Result<(), Error>
