@@ -89,11 +89,11 @@ What names one exact record, per kind. The same in a role's grant and in a tool'
 ## tools
 
 No making shape: nothing makes a tool but an agent having it (its image declares the tool's template, or its
-record lists it). There is no `create`, `edit` or `delete` action.
+record lists it). There is no `create` or `edit` action.
 
 | Shape | Action | Allows |
 |---|---|---|
-| Over | `get`, `list` | `tools get` / `list` |
+| Over | `get`, `list`, `delete` | `tools get` / `list` / `delete`. A delete is refused while an agent has the tool, whatever the grant |
 | Over | `download`, `upload`, `transfer`, `filetree` | the file requests; `upload` also covers a transfer landing in the tool |
 | Over | `exec` | `tools exec` and `terminal` |
 | Over | `usage` | `tools memory-usage` and `disk-usage` |

@@ -151,21 +151,30 @@ does not define.
   agent is served it as before.
 - **Both ways is once.** An agent that declares a tool and whose
   record lists the same tool has that tool exactly once.
-- **A tool exists while something has it.** A tool exists while at
-  least one of the following holds: an agent declares it; the record
-  of an agent lists it; a party holds a connection open to its MCP
-  server through the caller. The first declaration or listing of a
+- **What makes a tool.** The first declaration or listing of a
   template under an owner makes the tool, and nothing else makes one.
-  No request names a tool to make it, and no request names a tool to
-  delete it.
-- **A tool nothing has is deleted.** The caller deletes a tool at
-  once when none of the three holds. With a tool whose owner is an
-  agent, the caller deletes the tool's compartment of the scope
-  `instance`, and the database of that compartment, as
+  No request names a tool to make it.
+- **A tool is kept until it is deleted.** A tool that no agent
+  declares and that no agent's record lists continues to exist. The
+  caller keeps its compartment of the scope `instance` and the
+  database of that compartment. The caller does not keep the tool's
+  container running, whatever the `mode` its image states, and opens
+  no exposure of the tool.
+- **Had again, it is the same tool.** A later declaration or listing
+  of the same template under the same owner makes no tool where that
+  tool exists. The agent has the tool that exists, and the tool's
+  program finds in the compartment of the scope `instance` everything
+  that the compartment held.
+- **What deletes a tool.** A tool is deleted by a request that names
+  it and by the deletion of the agent that owns it. The caller
+  refuses the request while any agent has the tool. A listing that
+  fails after it made a tool removes that tool where no other agent
+  has it. Nothing else deletes a tool.
+  With a tool whose owner is an agent, the caller deletes the tool's
+  compartment of the scope `instance`, and the database of that
+  compartment, as
   [Postgres](../../05_Proxy/03_Postgres/#the-three-scopes) states the
-  compartment. A tool that an agent declares no more, whose owner is
-  that agent, and that nothing else has, is deleted with everything
-  its program kept in that compartment.
+  compartment.
 - **The template stays.** The deletion of the last tool of a template
   deletes nothing of the template. A tool template is deleted only by
   a request that names it, and the caller refuses that request while
@@ -173,8 +182,8 @@ does not define.
   `template` of a tool template is deleted with the template, and by
   nothing else.
 - **The deletion of an agent.** The caller deletes, with an agent,
-  every tool whose owner is that agent. A tool the agent shared is
-  left to whatever else has it.
+  every tool whose owner is that agent. The caller deletes no other
+  tool that the agent had.
 
 The exchange is stated by `diverge-sdk-rs/src/shared/containers/dependencies/mod.rs`:
 

@@ -90,7 +90,7 @@ permission, in exactly one of the following shapes.
 |------|---------|------------------|---------|-----------------|
 | `agents` | `create` | `get`, `delete`, `rename`, `message`, `logs`, `list`, `download`, `upload`, `transfer`, `filetree`, `exec`, `connect`, `request`, `usage` | yes | `agents` |
 | `agents_templates` | `create` | `get`, `delete`, `list` | yes | `ids` |
-| `tools` | none | `get`, `list`, `download`, `upload`, `transfer`, `filetree`, `exec`, `frontend`, `api`, `logs`, `request`, `usage` | yes | `tools` |
+| `tools` | none | `get`, `list`, `delete`, `download`, `upload`, `transfer`, `filetree`, `exec`, `frontend`, `api`, `logs`, `request`, `usage` | yes | `tools` |
 | `tools_templates` | `create` | `get`, `delete`, `list` | yes | `ids` |
 | `providers` | `add` | `get`, `list`, `read`, `edit`, `delete`, `enable`, `disable` | yes | `identities` |
 | `civilizations` | `add` | `get`, `list`, `edit`, `delete`, `relay` | yes | `ids` |

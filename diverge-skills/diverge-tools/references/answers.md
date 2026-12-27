@@ -27,6 +27,7 @@ tables. Bare answers are JSON strings; answers with a payload are one-member obj
 | `list` | `--watch` | `arguments` (required bool) + filter + `count` | `{"added":<item>}`…, `"listed"`; with `--watch` also `{"changed"}`, `{"removed"}` |
 | `tag` | | `{"tool":<tool>,"tags":[…]}` | `"tagged"`, `"not_found"` |
 | `untag` | | `{"tool":<tool>,"tags":[…]}` | `"untagged"`, `"not_found"` |
+| `delete` | | `{"tool":<tool>}` | `"deleted"`, `"not_found"`, `{"in_use":{"agents":[{template,index,name}…]}}` while any agent has it |
 | `filetree` | `--watch` | `{"tool":<tool>}` | `{"filetree":{"type":"snapshot",…}}`, changes with `--watch`; `"not_found"` |
 | `download` | `--path <LOCAL>` (required) | `{"tool":<tool>,"path":[…]}` | one line per file written; `"not_found"` |
 | `upload` | `--path <LOCAL>` (required) | `{"kind":"file","tool":<tool>,"path":[…]}` or `{"kind":"directory","tool":<tool>,"path":[…],"files":[…]}` | `"uploaded"`, `"not_found"` |
@@ -37,10 +38,10 @@ tables. Bare answers are JSON strings; answers with a payload are one-member obj
 | `api` | | `{"tool":<tool>,"method":…,"path":"/api/…","headers":[[name,value]…]}`, body on stdin | as `frontend`, with `"no_api"` where it has `"no_frontend"` |
 | `memory-usage`, `disk-usage` | | `{"tool":<tool>}` | `{"usage":{"bytes":<n>}}`, `"not_deployed"`, `"unsupported"`, `"not_found"` |
 
-There is no `create`, `edit`, `delete`, `attach` or `detach` in this family (`attach` and `detach` are under
+There is no `create`, `edit`, `attach` or `detach` in this family (`attach` and `detach` are under
 `agents`). An agent comes to have a tool
-by its image declaring the tool's template or by its record listing it, and a tool is deleted when nothing
-has it. A tool's MCP tools are reached as an agent that has it, with `agents connect`.
+by its image declaring the tool's template or by its record listing it, and a tool is kept
+until it is deleted. A tool's MCP tools are reached as an agent that has it, with `agents connect`.
 
 A tool's list item: `id` (its template's), `owner`, `mode`, `scope`, `created`, `creator`, `tags`,
 `template`, `agents` (each `{"agent":{template,index,name},"declared":"<time>"?,"listed":<bool>}`), `active`,

@@ -64,7 +64,7 @@ subject that does not exist is an error, not `not_found`).
 
 The `{"template","index"}` form names an agent once and for all; a name is reusable after a delete. A tool
 has no name and no index: its template and its owner are all that names it. Logs are removed with their
-subject, and **a tool is deleted as soon as nothing has it** (no agent declares or lists it), so read a tool's log before you take the tool from its last agent.
+subject. A tool no agent has any more keeps its log until the tool is deleted.
 
 ### Filters
 

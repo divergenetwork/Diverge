@@ -225,7 +225,7 @@ Both are allowed whatever the agent is doing: container down, up, or mid-turn.
 - **`detach` takes a list, and is all or nothing.** While this agent has a tool call or a resource read
   unanswered in any of them, the answer is `{"active":{"templates":[…]}}`, naming those, and none is taken:
   wait and ask again. A tool the agent's image also declares stays served. A tool nothing has any more is
-  deleted. Answers: `"detached"` (also for tools it did not list), `"not_found"`, `{"active":…}`,
+  kept, with its data: attach it again and it is the same tool. Answers: `"detached"` (also for tools it did not list), `"not_found"`, `{"active":…}`,
   `"forbidden"`, `{"error":…}`.
 - **Grants**: one attach grant over `tools_templates` reaching both the template and the agent
   (`diverge-access`). No grant over the agent itself is needed.
@@ -242,11 +242,11 @@ diverge run agents untag  '{"agent":{"name":"echo"},"tags":["blue"]}'          #
 
 - Delete is irreversible: the container is stopped, the record goes, the name is free. Its
   `{"template","index"}` is never given to another agent. An agent that is active answers `"active"`
-  and is left alone; so does one with a tool that would go with it (one it owns, or one nothing else has)
+  and is left alone; so does one that owns a tool
   that has a call or a read unanswered. Wait and retry.
 - **Its tools go with it.** Every tool the agent owns (an image whose `scope` is `instance`) is deleted with
-  it, with that tool's `instance` database. A tool it shared is left to whatever else has it, and deleted
-  if nothing does.
+  it, with that tool's `instance` database. A tool it shared is kept, whether
+  anything else has it or not.
 - Tags are plain strings. Tagging an existing tag, or untagging an absent one, is not a failure. Tags are
   what grants and filters select by (`diverge-access`).
 

@@ -1,6 +1,6 @@
 ---
 name: diverge-tools
-description: Diverge tools (MCP-server containers served to agents) through `diverge run tools` — tool templates (`tools templates create|get|list|delete|tag|untag`, `extra_memory`, `extra_disk`, `expose`, the required `arguments` choice on `get` and `list`), how an agent comes to have a tool (its image declares the template, or its record lists it — `diverge run agents attach` and `agents detach`), adding and taking tools while the agent runs, a detach that is all or nothing (`active`), a tool's owner and the image's `mode` (lazy or eager) and `scope` (instance or template), why a tool exists only while something has it, `tools get|list|tag|untag`, how an agent sees a tool's MCP tools (the prefix is the tool server's own name), tool logs, a tool's permissions, and tool files/exec/terminal/frontend/api/usage (`filetree|download|upload|transfer|exec|terminal|frontend|api|memory-usage|disk-usage`; `frontend` is a website for people, `api` is plain HTTP for a caller that knows the protocol; both are a tool's alone). Load it when asked to give an agent a tool, take one away, make a tool template, inspect or debug a tool, or find a tool image to use (the registry's tools, https://diverge.network/registry/tools).
+description: Diverge tools (MCP-server containers served to agents) through `diverge run tools` — tool templates (`tools templates create|get|list|delete|tag|untag`, `extra_memory`, `extra_disk`, `expose`, the required `arguments` choice on `get` and `list`), how an agent comes to have a tool (its image declares the template, or its record lists it — `diverge run agents attach` and `agents detach`), adding and taking tools while the agent runs, a detach that is all or nothing (`active`), a tool's owner and the image's `mode` (lazy or eager) and `scope` (instance or template), how a tool is kept, with its data, until it is deleted, `tools get|list|tag|untag|delete`, how an agent sees a tool's MCP tools (the prefix is the tool server's own name), tool logs, a tool's permissions, and tool files/exec/terminal/frontend/api/usage (`filetree|download|upload|transfer|exec|terminal|frontend|api|memory-usage|disk-usage`; `frontend` is a website for people, `api` is plain HTTP for a caller that knows the protocol; both are a tool's alone). Load it when asked to give an agent a tool, take one away, make a tool template, inspect or debug a tool, or find a tool image to use (the registry's tools, https://diverge.network/registry/tools).
 ---
 
 # Diverge tools
@@ -15,11 +15,11 @@ There is **one family of tools**, `diverge run tools …`. Three things to keep 
 | thing | what it is | made by |
 |---|---|---|
 | **tool template** | what a tool is made from: an image, its arguments, extra limits, exposures. Named by its id, a hash | you (`tools templates create`), or an agent's image declaring it. Same template, same id, either way |
-| **tool** | one tool template under one **owner**. No name, no index | nothing you run. It exists because an agent **has** it |
+| **tool** | one tool template under one **owner**. No name, no index | nothing you run. The first agent to **have** it makes it |
 | **having a tool** | an agent has a tool when its image **declares** the template (a dependency) or its record **lists** the template | the agent's image, or you with `agents attach` |
 
-**No command creates, edits or deletes a tool.** A tool comes to exist when the first agent has it and is
-deleted at once when nothing has it any more. To give an agent a tool you change the agent, not the tool.
+**No command creates or edits a tool.** A tool comes to exist when the first agent has it, and is kept, with its
+data, until it is deleted (`tools delete`). To give an agent a tool you change the agent, not the tool.
 
 Every command is `diverge run <family> <leaf> '<JSON body>'`, one compact JSON line per answer. Run
 `<leaf> request-schema` / `<leaf> response-schema` for exact shapes. Every body may carry `relay`
@@ -102,7 +102,10 @@ Both commands are allowed whether the agent's container is down, up, or in the m
 - A call the agent makes into one of them while the detach is being made waits for it: it fails if the tool
   was taken, and goes through if it was not.
 - If the agent's image also declares the same template, the agent still has the tool and it stays served.
-- A tool nothing has any more is deleted at once.
+- Nothing is deleted. A tool nothing has any more is kept: attach it again and it is the same tool, with the
+  same data and the same log.
+- An `attach` that fails leaves nothing behind: a tool it made for this is removed, and one that was there
+  before is kept.
 - A template the agent does not list is no failure. An empty list is an `{"error":…}`.
 
 **Grants.** Each takes one grant over tool templates that holds `attach` or `detach` and reaches **both** the
@@ -164,8 +167,8 @@ taken from its arguments; its `DIVERGE.md` says. One entry of the list:
   it no longer declares is declared no more. A tool its record **lists** is untouched by a registration, and
   what it declares is untouched by an attach or a detach.
 - Declared and listed at once is one tool, served once.
-- **A changed argument is a different template, so a different tool.** The old tool is deleted with its
-  data when it is no longer declared, unless the agent's record lists it.
+- **A changed argument is a different template, so a different tool.** The old tool is kept with
+  its data; the new one starts empty. Declare the old template again and the agent has the old tool again.
 - Declaring the same template twice in one list, or an agent image, fails the registration.
 - A tool declares no dependencies of its own.
 
@@ -178,16 +181,20 @@ taken from its arguments; its `DIVERGE.md` says. One entry of the list:
 | `eager`, `scope: "instance"` | agent | that agent | held up as well for as long as the agent has it |
 | `eager`, `scope: "template"` | tool template | `"template"` | one for every agent that has it; held up as well while any has it |
 
-**A tool exists while either of these holds:**
+**An agent has a tool while either of these holds:**
 
-1. an agent's last registration **declared** its template;
-2. an agent's record **lists** its template.
+1. the agent's last registration **declared** its template;
+2. the agent's record **lists** its template.
 
-When neither holds, the tool is deleted at once. A tool an agent owns (`scope: "instance"`) is deleted with its
-own `instance` database. The template stays. **No tool runs without something having it.**
+**A tool is kept until it is deleted.** When no agent has it any more it stays on record with its data, its log
+and its tags. It is not kept running, `eager` or not, and it exposes nothing; a command into its container
+(`exec`, `frontend`, …) still deploys it. When its agent has it again, it is that same tool.
 
-Deleting an agent deletes the tools it owns and any other tool it had that nothing else has. The delete answers `"active"` while such a tool has a call or a read
-unanswered.
+**Deleting one**: `tools delete`, refused with `{"in_use":{"agents":[…]}}` while any agent has it. A tool an agent
+owns (`scope: "instance"`) goes with its own `instance` database. The template stays.
+
+Deleting an agent deletes the tools it owns and no other. The delete answers `"active"` while such a tool has a
+call or a read unanswered.
 
 **Deployed and undeployed.** A tool's container is **deployed** by the first thing that uses it, the start
 of an agent that has it among them, and **undeployed** `idle_seconds` (default 10) after the last thing
@@ -231,7 +238,7 @@ tool is started again the same way for as long as rule 7 holds.
 is shared by every tool of the same tool template, and `image` by every tool of the same image. A tool whose
 owner is `"template"` has no `instance` database.
 
-## Get, list, tag
+## Get, list, tag, delete
 
 ```bash
 diverge run tools list '{"arguments":false}'                                         # {"added":…}… "listed"
@@ -240,9 +247,11 @@ diverge run tools list '{"arguments":false,"owners":[{"agent":{"name":"echo"}}]}
 diverge run tools get '{"tool":{"template":"<id>","owner":"template"},"arguments":false}'
 diverge run tools tag '{"tool":{"template":"<id>","owner":{"agent":{"name":"echo"}}},"tags":["keep"]}'   # "tagged"
 diverge run tools untag '{"tool":{"template":"<id>","owner":"template"},"tags":["keep"]}'                # "untagged"
+diverge run tools list '{"arguments":false,"declared":false,"listed":false}'           # the tools no agent has
+diverge run tools delete '{"tool":{"template":"<id>","owner":{"agent":{"name":"echo"}}}}'  # "deleted"
 ```
 
-There is no `tools create`, `tools edit` or `tools delete`. A list item carries `id` (the template's),
+A delete cannot be undone. There is no `tools create` or `tools edit`. A list item carries `id` (the template's),
 `owner`, `mode`, `scope`, `created`, `creator`, `tags`, `template`, `agents` (each
 `{"agent":{…},"declared":"<time>","listed":<bool>}`, `declared` absent where the agent's image does not
 declare it), `active`, `last_active`, `deployed`, `last_deployed`, `run`, `permissions`, `exposures`. Fields
@@ -442,11 +451,11 @@ civilization does the rest.
 - **The program sees the caller `{"kind":"public","scope":"<uuid>"}`** in the `diverge.network` header. No
   grant is checked for the public: anyone with the URL gets through, and the program must decide what the
   public may do. Refuse it by default and allow only what you mean to publish.
-- **An exposure lasts as long as its tool exists**: while an agent has it, declared or listed. If it
+- **An exposure lasts as long as an agent has its tool**, declared or listed. If it
   closes (the connection it is on ends, or the provider closes it), the civilization opens it again as soon
   as it can, and `get` shows `closed` meanwhile.
 - **No two exposures may be at the same place.** Two entries conflict when they have the same `path` and
-  either name the same provider or at least one names none. This holds across every tool that exists. An
+  either name the same provider or at least one names none. This holds across every tool an agent has. An
   `agents attach` that would conflict fails, and an agent's registration that would conflict is
   refused. A tool nothing has any more holds no place.
 - **Name a `path` only where the image says `scope: "template"`.** With `scope: "instance"` each agent has a
@@ -493,7 +502,7 @@ Which shape for which need:
 
 | need | use |
 |---|---|
-| private state for one agent that survives its restarts | a tool image that says `lazy`, `scope: "instance"`, keeping its state in its `instance` database. It lasts while the agent has the tool |
+| private state for one agent that survives its restarts | a tool image that says `lazy`, `scope: "instance"`, keeping its state in its `instance` database. It lasts until the tool or the agent is deleted |
 | state shared by every agent that has the same tool template | any tool image keeping its state in its `template` database; `scope: "template"` if one container should serve them all (`diverge/messenger`). It lasts while the tool template exists |
 | state shared by every tool of an image, whatever its arguments | its `image` database |
 | something that must keep running between agent runs | an image that says `eager` (`diverge/background`) |
@@ -503,14 +512,14 @@ Which shape for which need:
 ## Pitfalls
 
 - A tool template alone does nothing: no tool exists until an agent declares it or lists it.
-- There is no way to keep a tool, or its `instance` data, without an agent having it. Take a tool from its
-  last agent and it is gone, with its `instance` database.
+- Taking a tool from its last agent frees nothing: the tool and its `instance` database stay until
+  `tools delete`.
 - **A tool's MCP server must name itself.** A server with no `serverInfo.name` fails the tool's start.
 - The names an agent's prompt relies on are `<the tool server's name>_<tool>`. They do not come from the
   template's id, and not from anything you name on the civilization.
 - A changed argument in a declared dependency is a new tool with empty `instance` and `template` data; the
-  old tool is deleted when nothing has it.
-- Deleting order: take the tool from every agent (and stop declaring it) → delete the tool template. The
+  old tool stays, unused, until it is deleted.
+- Deleting order: take the tool from every agent (and stop declaring it) → delete the tool → delete the tool template. The
   template's delete answers `"in_use"` until no tool is made from it.
 - `agents connect call-tool` takes the prefixed names (`notes_set_note`), not the tool's own
   (`set_note`). A tool's own name there gives an MCP error, not a Diverge one.

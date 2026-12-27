@@ -65,7 +65,7 @@ container does (see `postgres` in `diverge-storage`):
 
 | database | shared by | removed |
 |---|---|---|
-| `instance` | that one agent's tool of this tool template. A tool whose owner is `"template"` has none: the connection is refused | with the tool: when nothing has it any more, or when its agent is deleted |
+| `instance` | that one agent's tool of this tool template. A tool whose owner is `"template"` has none: the connection is refused | with the tool: by `tools delete`, or when its agent is deleted |
 | `template` | every tool of this tool template, under whatever owner | only with the tool template (`tools templates delete`). No compartments delete removes it |
 | `image` | every tool of the same image digest | by `postgres compartments delete`, only while no tool template of that image exists |
 
@@ -132,23 +132,29 @@ tool of a template, declared or listed, and each agent's item shows its `tools` 
 
 ## Deleting
 
-There is no `tools delete`. A tool is deleted when nothing has it.
+```bash
+diverge run tools delete '{"tool":{"template":"<id>","owner":{"agent":{"name":"echo"}}}}'   # "deleted" | "not_found" | {"in_use":…}
+diverge run tools list '{"arguments":false,"declared":false,"listed":false}'                # every tool no agent has
+```
 
-- **A listed tool:** take it from the agent,
-  `diverge run agents detach '{"agent":…,"templates":["<id>"]}'`. Answers
-  `{"active":{"templates":["<id>"]}}` while that agent has a call or a
-  read into the tool unanswered.
-- **A declared tool:** the agent must register without declaring it (for an image that takes its
-  declarations from its arguments, an agent made from a template whose arguments leave it out), or the agent
-  must be deleted.
-- **An agent's delete** deletes the tools it owns and any other tool it had that nothing else has. It answers `"active"` while such a tool has a call or a read
-  unanswered.
-- An `instance` tool's `instance` database goes with the tool. Nothing brings it back: an agent that comes
-  to have the same template again gets a new tool with an empty `instance` database.
-- The tool **template** stays through all of this, with its `template` database. Delete it by hand,
-  `diverge run tools templates delete '{"id":"<id>"}'`: `"in_use"` while any tool is made from it. Deleting
-  the template removes its `template` database, and is the only thing that does.
-- At its start the civilization removes every tool no agent has.
+A tool is kept until it is deleted. Only `tools delete` and the delete of the agent that owns it delete one.
+
+- **Refused while any agent has it**, running or not: `{"in_use":{"agents":[…]}}`, naming them. First take it
+  from each:
+  - A listed tool: `diverge run agents detach '{"agent":…,"templates":["<id>"]}'`. Answers
+    `{"active":{"templates":["<id>"]}}` while that agent has a call or a read into the tool unanswered.
+  - A declared tool: the agent must register without declaring it (for an image that takes its declarations
+    from its arguments, an agent made from a template whose arguments leave it out), or be deleted.
+- **It takes** the container, stopped whatever is being done in it, the tags, the log, the events, and an
+  `instance` tool's `instance` database. Nothing brings it back: an agent that comes to have the same template
+  again gets a new tool, empty.
+- **An agent's delete** deletes the tools it owns and no other. It answers `"active"` while such a tool has a
+  call or a read unanswered.
+- **The tool template stays**, with its `template` database. Delete it by hand,
+  `diverge run tools templates delete '{"id":"<id>"}'`: `"in_use"` while any tool is made from it, had or not.
+  Deleting the template removes its `template` database, and is the only thing that does.
+- **Tools no agent has add up.** A new image version or a changed argument is a new template, so each leaves
+  the tool of the old one behind. They do not run, and their databases take disk until they are deleted.
 
 ## Operating on a tool
 

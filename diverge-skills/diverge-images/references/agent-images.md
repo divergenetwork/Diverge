@@ -100,8 +100,8 @@ Rules:
 - A declaration makes the template on the civilization if it has none, and the template stays there until it is
   deleted by hand (`tools templates delete`).
 - **Changing an entry (an argument, a limit, the digest) makes it a different template, so a different
-  tool.** The tool of the old entry is deleted when the agent no longer declares it, with its own
-  `instance` data, unless the agent's record lists it.
+  tool.** The tool of the old entry is kept, with its own `instance` data, until it is deleted
+  (`tools delete`); the new one starts empty. Change the entry back and the agent has the old tool again.
 - An agent can be given further tools without changing its image or its template: `agents attach`
   (`diverge-tools`). Those are not in `dependencies`.
 - What a tool may ask of the civilization (its permissions) is **not** in the entry: the tool's

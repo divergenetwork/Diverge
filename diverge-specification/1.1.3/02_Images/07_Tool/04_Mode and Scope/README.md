@@ -154,8 +154,9 @@ of one template.
   whose image states the `scope` `template` has no compartment of the
   scope `instance`.
 - **The life of what it keeps.** A tool whose owner is an agent is
-  deleted when nothing has it, and when that agent is deleted, and
-  its compartment of the scope `instance` is deleted with it. The
+  deleted by a request that names it and by the deletion of that
+  agent, and its compartment of the scope `instance` is deleted with
+  it. A tool that no agent has keeps that compartment. The
   compartment of the scope `template` is deleted with the tool
   template, and by nothing else.
 - **Its callers.** A program of an image whose `scope` is `template`

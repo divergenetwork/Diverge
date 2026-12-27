@@ -36,7 +36,7 @@ into tasks and run the protocol once per task.
 | Image | An OCI image, named by digest plus registry references, whose program speaks the container contract. It carries a `DIVERGE.md` stating its type (`agent` or `tool`), its name, a one-line description of what it is, the schema of the arguments it takes, the memory and disk it needs, and, for a tool, how it is kept running (`mode`) and whose it is and so how far it is shared (`scope`). |
 | Template | An image plus the memory and disk it gets beyond what the image needs, and its arguments, which carry any credential the image needs. Its `arguments` are shown to whoever may see the template, and only when the request asks for them. Its id is a hash of its content: creating the same template twice answers the same id. There are agent templates and tool templates. A tool template is the same template whether you create it or an agent's image declares it. |
 | Agent | One container made from an agent template. A lazy agent (its image's `mode`) starts when it is messaged, is stopped after `idle_seconds` of disuse (default 10), and starts again on the next message; an eager agent's container is kept running for as long as the agent exists. Its record and log persist. |
-| Tool | An MCP-server container: one tool template under one owner (one agent, or nobody in particular, as the tool image's `scope` says). There is one family of tools. A tool has no name and no index, and no request makes, edits or deletes one: it exists while an agent **has** it, and is deleted at once when nothing does. |
+| Tool | An MCP-server container: one tool template under one owner (one agent, or nobody in particular, as the tool image's `scope` says). There is one family of tools. A tool has no name and no index, and no request makes or edits one: the first agent to **have** it makes it, and it is kept, with its data, until `tools delete` or the delete of the agent that owns it. |
 | Having a tool | An agent has a tool two ways: its image **declares** the tool's template (a dependency, which its program answers when its container registers), or its record **lists** it, which you change with `diverge run agents attach` and `agents detach`, while the agent runs or not. |
 | Events | The civilization's graph of who sent what to whom (accounts, agents, tools). |
 | Remote civilization | A record on this civilization of another civilization: the identity that civilization answers as, the identity this civilization presents to it (an account there), and the address this civilization dials it at. Its id is a short base62 hash of the two identities. |
@@ -160,9 +160,9 @@ the working directory is not a root: it is where an image's source keeps its `DI
 9. **`"not_found"` is an answer about one civilization and one account.** Before concluding a thing is gone, check
    the reference (rule 7), `--civilization`, and `--account`.
 10. **Deletes are final.** A deleted agent, tool or account is gone, with its data. Confirm
-    with the user before a delete they did not ask for. A tool is deleted without a delete command:
-    taking it from the last agent that has it (or deleting that agent) deletes it, with the data in its
-    own `instance` database. Confirm that too.
+    with the user before a delete they did not ask for. Deleting an agent also
+    deletes the tools it owns, each with the data in its own `instance` database. Taking a tool from an agent
+    deletes nothing.
 11. **Never print or store credentials.** A credential an image needs is a member of a template's
     `arguments`, and a token goes in on stdin or in a body. Ask for a template with `"arguments": false`
     unless you need the arguments. Two commands print a token on purpose (`diverge identities token` and
