@@ -1005,3 +1005,40 @@ BEGIN
     DROP FUNCTION pg_temp.diverge_renamed_grants(JSONB);
 END
 $renamed$;
+
+-- What was granted as `arguments` is granted no more: whoever may see a
+-- template, or a tool, may see the arguments. The rules:
+--
+-- 1. **Where.** A role's grants, and what each agent's and each tool's
+--    container last declared: the grants over agent templates, tool
+--    templates and tools.
+-- 2. **Taken out.** The action is taken out where it stands, and the
+--    grant's others are kept with what they reach. A grant of nothing
+--    else is taken out whole: alone it answered nothing.
+-- 3. **Run at every start**, since no grant is written with an
+--    `arguments`: after the first there is none for it to find.
+DO $shown$
+BEGIN
+    CREATE FUNCTION pg_temp.diverge_shown_grants(grants JSONB) RETURNS JSONB LANGUAGE sql AS $grants$
+        SELECT COALESCE(jsonb_agg(
+                   CASE
+                       WHEN held.kind IS NULL THEN given.granted
+                       ELSE jsonb_set(given.granted, ARRAY[held.kind, 'actions'], (given.granted #> ARRAY[held.kind, 'actions']) - 'arguments')
+                   END ORDER BY given.place), '[]'::jsonb)
+          FROM jsonb_array_elements(grants) WITH ORDINALITY AS given(granted, place)
+          LEFT JOIN LATERAL (
+                SELECT kind FROM unnest(ARRAY['agents_templates', 'tools_templates', 'tools']) AS kind
+                 WHERE (given.granted #> ARRAY[kind, 'actions']) ? 'arguments'
+               ) AS held ON TRUE
+         WHERE held.kind IS NULL
+            OR (given.granted #> ARRAY[held.kind, 'actions']) - 'arguments' <> '[]'::jsonb
+    $grants$;
+    UPDATE diverge.roles SET grants = pg_temp.diverge_shown_grants(grants)
+     WHERE jsonb_path_exists(grants, '$[*].*.actions[*] ? (@ == "arguments")');
+    UPDATE diverge.agents SET permissions = pg_temp.diverge_shown_grants(permissions)
+     WHERE jsonb_path_exists(permissions, '$[*].*.actions[*] ? (@ == "arguments")');
+    UPDATE diverge.tools SET permissions = pg_temp.diverge_shown_grants(permissions)
+     WHERE jsonb_path_exists(permissions, '$[*].*.actions[*] ? (@ == "arguments")');
+    DROP FUNCTION pg_temp.diverge_shown_grants(JSONB);
+END
+$shown$;

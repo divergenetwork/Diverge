@@ -13,11 +13,10 @@ use crate::civilization::endpoints::agents::create::client::request::Image;
 /// A template's arguments are what its image is told, and an image
 /// may be told a credential: so whether an answer carries them is
 /// the request's to say — its `arguments` member, `true` or `false`,
-/// required — and the caller's to be allowed, by the `arguments`
-/// action over the template. Asked for and allowed, `arguments` is
-/// the template's own, verbatim; not asked for, the member is absent,
-/// and what is left is not the bytes the id is the hash of. Every
-/// other member is the template's, as it was handed in.
+/// required. Asked for, `arguments` is the template's own, verbatim;
+/// not asked for, the member is absent, and what is left is not the
+/// bytes the id is the hash of. Whoever may see the template may see
+/// them. Every other member is the template's, as it was handed in.
 ///
 /// This is an answer's shape alone. A template handed to a create is
 /// a [`Template`], whose arguments are required.

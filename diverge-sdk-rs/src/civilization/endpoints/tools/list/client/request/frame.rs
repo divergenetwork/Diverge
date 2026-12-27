@@ -38,12 +38,8 @@ pub struct Frame {
     pub filter: Filter,
     /// Whether the list carries each template's arguments. Required,
     /// `true` or `false`, and never supposed, so `{}` is no request.
-    /// `true`, every template the list sends has its `arguments`, and
-    /// the caller's `arguments` grants reach every tool the list
-    /// shows: where they do not reach one of them the list is
-    /// answered `Forbidden`, and nothing is sent. `false`, no
-    /// template the list sends has them, and nothing beyond the
-    /// `list` is asked.
+    /// `true`, every template the list sends has its `arguments`;
+    /// `false`, none has. Either is judged by the `list` alone.
     pub arguments: bool,
     /// How many tools the list is kept to, counting what matches
     /// and not what the filter reads: the first that many that match

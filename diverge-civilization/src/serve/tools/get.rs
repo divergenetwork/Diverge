@@ -22,10 +22,9 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 }
 
 /// `Forbidden` with no `get` grant at all; `NotFound`; `Forbidden` for
-/// a tool the grants do not reach; `Forbidden` for a request whose
-/// `arguments` is `true` and a tool no `arguments` grant reaches; else
-/// the tool as a list reports it, its template's arguments with it
-/// exactly when the request's `arguments` is `true`.
+/// a tool the grants do not reach; else the tool as a list reports
+/// it, its template's arguments with it exactly when the request's
+/// `arguments` is `true`, which no further grant is asked for.
 async fn serve(frame: request::Frame, who: Who, civilization: &Civilization) -> Result<Frame, store::Error> {
     let mut conn = civilization.store.acquire().await?;
     let Some(standing) = Standing::of(&mut conn, who).await? else {
@@ -41,9 +40,6 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Civilization) -> 
         return Ok(Frame::NotFound);
     };
     if !judge::tools::over(&standing, Over::Get, &loaded.facts(&tool)) {
-        return Ok(Frame::Forbidden);
-    }
-    if frame.arguments && !judge::tools::over(&standing, Over::Arguments, &loaded.facts(&tool)) {
         return Ok(Frame::Forbidden);
     }
     let mut reported = loaded.report(&tool, frame.arguments);

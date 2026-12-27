@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 /// The actions over tools that exist, which a grant
 /// reaches as far as its `within` says: each tool is judged on its
 /// own, by the tools list filter.
-/// Snake case on the wire: `"get"`, `"list"`, `"arguments"`,
+/// Snake case on the wire: `"get"`, `"list"`,
 /// `"download"`, `"upload"`, `"transfer"`, `"filetree"`, `"exec"`,
 /// `"frontend"`, `"api"`, `"logs"`, `"request"`,
 /// `"usage"`.
@@ -21,13 +21,6 @@ pub enum Over {
     /// [`tools::list`](crate::civilization::endpoints::tools::list)
     /// does; the list sends what the grant reaches.
     List,
-    /// See the arguments of one's template: have a
-    /// [`get`](crate::civilization::endpoints::tools::get) or a
-    /// [`list`](crate::civilization::endpoints::tools::list)
-    /// whose request says `"arguments": true` answered with them. It
-    /// is held beside `get` or `list` and never in place of either:
-    /// alone it answers nothing.
-    Arguments,
     /// Send the client files out of one, running, as
     /// [`tools::download`](crate::civilization::endpoints::tools::download)
     /// does.
