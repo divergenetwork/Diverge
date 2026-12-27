@@ -124,7 +124,7 @@ refusal carries its kind — is stated in
 
 An endpoint is reached by importing it — `civilization.endpoints.<family>.<request>.client.execute` —
 never by a string. The answer is the frame: `found`, `not_found`,
-`forbidden` and the civilization's own `error` are values to match, since
+`unauthorized` and the civilization's own `error` are values to match, since
 each is something the civilization said; a thrown error is the absence of
 an answer.
 
@@ -178,7 +178,7 @@ console.log(uploaded); // "uploaded", or why not
   half.
 - `shared` — what more than one endpoint is made of: the one error,
   the filetree and its fold, the listing and its fold, the relay,
-  the canonical form a value is hashed in, the grants, and `mcp`:
+  the canonical form a value is hashed in, the question put to an authorizer, and `mcp`:
   the five MCP exchanges as frames, the server's error whole, and
   the attestation this SDK puts in a `_meta`.
 - `civilization` — the civilization protocol: the exchange shapes under

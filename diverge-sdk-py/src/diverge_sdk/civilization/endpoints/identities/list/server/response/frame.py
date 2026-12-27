@@ -18,7 +18,7 @@ __all__ = ["Frame", "FRAME", "Listed", "UnauthorizedWithError", "ErrorVariant", 
 
 
 class Listed(Strict):
-    """Every identity the filter lets through and the grants reach, each
+    """Every identity the filter lets through, each
     with its tags, by issuer and then subject. Tag `0`."""
 
     listed: list[Identity]
