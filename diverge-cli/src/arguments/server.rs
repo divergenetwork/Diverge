@@ -134,7 +134,7 @@ pub enum ExposePort {
 
 /// What is done to the provider's `images` section: see
 /// [`provider`](crate::cli::provider). The section there is the
-/// provider keeping a Store — the images clients build and push on
+/// provider keeping a Store — the images clients push and merge on
 /// it — and the section absent is it keeping none.
 #[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
 pub enum Images {
