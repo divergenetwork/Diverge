@@ -3,7 +3,6 @@ summary: 'The parts of the Endpoints layer a server holds out, stated in the cap
 files:
   capabilities: diverge-sdk-rs/src/provider/endpoints/info/server/response/capabilities.rs
   containers_capabilities: diverge-sdk-rs/src/provider/endpoints/info/server/response/containers_capabilities.rs
-  expose_capabilities: diverge-sdk-rs/src/provider/endpoints/info/server/response/expose_capabilities.rs
   images_capabilities: diverge-sdk-rs/src/provider/endpoints/info/server/response/images_capabilities.rs
 ---
 
@@ -56,7 +55,7 @@ define.
 |--------|------|--------|---------|
 | `containers` | object, [the containers object](#containers) | no object: the server runs no container | [containers.agents.run](../09_Endpoints/01_containers.agents.run/) and [containers.tools.run](../09_Endpoints/02_containers.tools.run/) |
 | `images` | object, [the images object](#images) | the object of no member: no Store and no registry | the six image endpoints, and the `Store` and `Registry` sources of a run |
-| `expose` | object, [the expose object](#expose) | no object: nothing is exposed | [expose.url](../09_Endpoints/31_expose.url/) and [expose.run](../09_Endpoints/32_expose.run/) |
+| `expose` | boolean, [`expose`](#expose) | `false`: nothing is exposed | [expose.url](../09_Endpoints/31_expose.url/) and [expose.run](../09_Endpoints/32_expose.run/) |
 
 The object is defined by
 `diverge-sdk-rs/src/provider/endpoints/info/server/response/capabilities.rs`:
@@ -278,9 +277,10 @@ to what a connected identity exposed there, as the pages of
 [expose.url](../09_Endpoints/31_expose.url/) and
 [expose.run](../09_Endpoints/32_expose.run/) define.
 
-- **The object.** The object has no member. A server that exposes
-  holds out the object, `{}`. An object with a member is malformed.
-  The URL at which an exposure is reached is no member of the object:
+- **The value.** The value of `expose` is a boolean. A server holds
+  out `expose` when it sends `true`. A server that sends no such
+  member sends `false`, and does not hold it out. The capabilities
+  object does not carry the URL at which an exposure is reached:
   [expose.url](../09_Endpoints/31_expose.url/) answers it.
 - **Held out.** The server serves
   [expose.url](../09_Endpoints/31_expose.url/) and
@@ -292,10 +292,3 @@ to what a connected identity exposed there, as the pages of
   - an [expose.run](../09_Endpoints/32_expose.run/) request with
     exactly one response, the byte `2` and nothing else, and the
     response finish; it exposes no path and forwards no request.
-
-The object is defined by
-`diverge-sdk-rs/src/provider/endpoints/info/server/response/expose_capabilities.rs`:
-
-```rust
-{{ expose_capabilities }}
-```

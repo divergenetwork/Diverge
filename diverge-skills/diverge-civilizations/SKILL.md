@@ -95,7 +95,7 @@ A provider item: `identity`, `direction` (+ `address` or `ips`), `enabled`, `des
   `disk_usage`, each `true` when it says how much of that a running container is using), `images` (an object:
   `store`, `true` when it keeps a Store; and `registries`, the registries it pulls
   from), and `expose`
-  (an empty object, present only when the provider serves frontends and APIs to the public). A member
+  (`true` when the provider serves frontends and APIs to the public). A member
   absent is the capability absent. The civilization asks a provider nothing its capabilities exclude.
 - `capacity` is the provider's latest answer, polled every ten seconds (fixed; not configurable):
   `images_disk`, `container_memory`, `container_disk`, in bytes. `container_disk` is the room
