@@ -23,7 +23,7 @@ import { skipEmpty } from "../../../wire/encode.js";
 export const Template = z.object({
   /** The image: a digest and its references, as a `containers.tools.run` request names one. A tool's. */
   image: Image,
-  /** The memory the tool container has beyond what its image says it needs, in bytes. `0` gives it what the image needs and no more. The container's limit is the image's own `memory` and this, summed: a sum past 2 to the power 64 less 1 is refused where an agent comes to have the tool — the registration's error, or the edit's. */
+  /** The memory the tool container has beyond what its image says it needs, in bytes. `0` gives it what the image needs and no more. The container's limit is the image's own `memory` and this, summed: a sum past 2 to the power 64 less 1 is refused where an agent comes to have the tool — the registration's error, or the attach's. */
   extra_memory: z.number().int().nonnegative(),
   /** The bytes the tool container may write beyond what its image says it needs. `0` gives it what the image needs and no more. The container's limit is the image's own `disk` and this, summed, as `extra_memory` is. */
   extra_disk: z.number().int().nonnegative(),

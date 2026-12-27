@@ -30,9 +30,9 @@ export const Listed = z.object({
   mode: Mode,
   /** How far the tool is shared, as its image's `scope` says: one per agent, or one for all. See `Scope`. */
   scope: Scope,
-  /** When the tool was made: by the first registration that declared the template under this owner, or the first edit that listed it. On the wire an RFC 3339 timestamp in UTC. */
+  /** When the tool was made: by the first registration that declared the template under this owner, or the first attach that listed it. On the wire an RFC 3339 timestamp in UTC. */
   created: UtcDateTime,
-  /** Who made it: the agent whose registration first declared the template under this owner, or whoever's edit first listed it. One `Creator`, the direct maker; the maker's own maker is on the maker's list item. */
+  /** Who made it: the agent whose registration first declared the template under this owner, or whoever's attach first listed it. One `Creator`, the direct maker; the maker's own maker is on the maker's list item. */
   creator: Creator,
   /** Its tags, sorted bytewise: what `tag` put on it and `untag` has not taken off. Absent when empty. */
   tags: skipEmpty(z.array(z.string())),

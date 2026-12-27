@@ -9,7 +9,7 @@ import { Inner } from "../../../../../../civilization/create/inner.js";
  * Ask the civilization to make an agent: from a template by its id, under
  * a name if one is given — `create.Inner`, flattened, and the name. The tools its program declares are
  * deployed by the civilization when its container starts, and the tools its
- * record lists are given it by an `edit`: nothing of either is named
+ * record lists are given it by an `attach`: nothing of either is named
  * here. Nothing runs: the container is work made from the record on
  * its first message. A name is unique among the
  * caller's agents, else `in_use`; a nameless agent is reached by

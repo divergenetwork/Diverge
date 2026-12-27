@@ -17,15 +17,16 @@
 //
 // 1. **An agent has a tool two ways.** Its program DECLARES the
 //    tool's template at its registration, a dependency; or its record
-//    LISTS the template, in the `tools` an `agents.edit` changes. An
-//    agent that has a tool both ways has it once.
+//    LISTS the template, given it by an `agents.attach` and
+//    taken by an `agents.detach`. An agent that has a tool both ways has it once.
 // 2. **Having it makes it.** The first declaration or listing of a
 //    template under an owner makes the tool, and makes the template
 //    where the civilization has none: a declared template needs no
 //    `templates.create` before it.
 // 3. **A registration resets what an agent declares**: exactly the
 //    tools of the templates it declared then. What an agent lists is
-//    left as it is by a registration, and what it declares by an edit.
+//    left as it is by a registration, and what it declares by an attach
+//    or a detach.
 // 4. **A tool exists while anything has it**: an agent that declares
 //    it, or an agent that lists it. When none does it is deleted at
 //    once, an `instance` tool with its `instance` compartment of the

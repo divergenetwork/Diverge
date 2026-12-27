@@ -35,7 +35,7 @@ class Template(Model):
     **What the image says, and this does not.** The image is a tool's:
     its document's `type` is `tool`. A declaration of an agent's image is
     the registration's error, and a listing of one on an agent's record
-    is the edit's. That document, and not this, says how the tool is kept
+    is the attach's. That document, and not this, says how the tool is kept
     running (its `mode`), how far it is shared (its `scope`), and the
     memory and the disk it needs. So two agents that have a tool of one
     image have one kind of tool, and no template says of an image what
@@ -68,7 +68,7 @@ class Template(Model):
     needs, in bytes. `0` gives it what the image needs and no more. A
     sum with the image's own past 2 to the power 64 less 1 is refused
     where an agent comes to have the tool: the registration's error, or
-    the edit's."""
+    the attach's."""
     extra_disk: U64
     """The bytes the tool container may write beyond what its image
     says it needs, summed with the image's own `disk` as `extra_memory`

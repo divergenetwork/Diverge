@@ -7,7 +7,9 @@ import * as agents_get from "./agents/get/client/request/index.js";
 import * as agents_delete from "./agents/delete/client/request/index.js";
 import * as agents_message from "./agents/message/client/request/index.js";
 import * as agents_list from "./agents/list/client/request/index.js";
-import * as agents_edit from "./agents/edit/client/request/index.js";
+import * as agents_rename from "./agents/rename/client/request/index.js";
+import * as agents_attach from "./agents/attach/client/request/index.js";
+import * as agents_detach from "./agents/detach/client/request/index.js";
 import * as agents_tag from "./agents/tag/client/request/index.js";
 import * as agents_untag from "./agents/untag/client/request/index.js";
 import * as agents_templates_create from "./agents/templates/create/client/request/index.js";
@@ -135,8 +137,12 @@ export type ClientRequest =
   | { readonly kind: "requests_list"; readonly frame: requests_list.Frame }
   /** Tag `5`. List the caller's agents, narrowed, and keep the list. */
   | { readonly kind: "agents_list"; readonly frame: agents_list.Frame }
-  /** Tag `6`. Change an agent. */
-  | { readonly kind: "agents_edit"; readonly frame: agents_edit.Frame }
+  /** Tag `6`. Name an agent, or leave it with no name. */
+  | { readonly kind: "agents_rename"; readonly frame: agents_rename.Frame }
+  /** Tag `17`. Give an agent a tool. */
+  | { readonly kind: "agents_attach"; readonly frame: agents_attach.Frame }
+  /** Tag `18`. Take tools from an agent. */
+  | { readonly kind: "agents_detach"; readonly frame: agents_detach.Frame }
   /** Tag `7`. Put tags on an agent. */
   | { readonly kind: "agents_tag"; readonly frame: agents_tag.Frame }
   /** Tag `8`. Take tags off an agent. */
@@ -345,7 +351,9 @@ const TABLE: readonly Row[] = [
   { tag: 3, kind: "agents_message", path: "agents/message", request: agents_message },
   { tag: 4, kind: "requests_list", path: "requests/list", request: requests_list },
   { tag: 5, kind: "agents_list", path: "agents/list", request: agents_list },
-  { tag: 6, kind: "agents_edit", path: "agents/edit", request: agents_edit },
+  { tag: 6, kind: "agents_rename", path: "agents/rename", request: agents_rename },
+  { tag: 17, kind: "agents_attach", path: "agents/attach", request: agents_attach },
+  { tag: 18, kind: "agents_detach", path: "agents/detach", request: agents_detach },
   { tag: 7, kind: "agents_tag", path: "agents/tag", request: agents_tag },
   { tag: 8, kind: "agents_untag", path: "agents/untag", request: agents_untag },
   { tag: 9, kind: "agents_templates_create", path: "agents/templates/create", request: agents_templates_create },

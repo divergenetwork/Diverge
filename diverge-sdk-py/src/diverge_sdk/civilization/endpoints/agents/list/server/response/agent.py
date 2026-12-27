@@ -10,8 +10,9 @@ from diverge_sdk.civilization._time import UtcDateTime
 from diverge_sdk._model import Model, by_key, is_empty, is_none
 from diverge_sdk.civilization.agent_log import Provider
 from diverge_sdk.civilization.creator import Creator
-from diverge_sdk.civilization.endpoints.agents.edit.client.request.listing import Listing
 from diverge_sdk.shared.permission.grant import Grant
+
+from .listing import Listing
 
 __all__ = ["Agent", "key"]
 
@@ -68,8 +69,8 @@ class Agent(Model):
     empty log."""
     tools: Annotated[dict[str, Listing], AfterValidator(by_key)] = Field(default_factory=dict[str, Listing], exclude_if=is_empty)
     """The tools its record lists, each keyed by the id of its tool
-    template, its value `{}`: what an `edit` gave it, as it stands. See
-    `Listing`. Absent when empty. The `tools` list reports the same from the other
+    template, its value `{}`: what an `attach` gave it and no `detach`
+    took. See `Listing`. Absent when empty. The `tools` list reports the same from the other
     side."""
     dependencies: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """The tool templates its LAST registration declared, by id, in the

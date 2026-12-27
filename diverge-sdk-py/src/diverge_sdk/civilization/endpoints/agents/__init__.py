@@ -8,8 +8,9 @@ civilization holds it under a name of the caller's choosing, one name, one
 agent, for as long as the agent exists.
 
 `templates` holds what agents are made from; `create` spawns an agent under a
-name from one; `delete` removes one by name; `edit` changes one's name and the
-tools its record lists; `message` sends one a message, and what one said and
+name from one; `delete` removes one by name; `rename` changes one's name;
+`attach` gives one a tool, which its record lists from then on, and `detach`
+takes tools off; `message` sends one a message, and what one said and
 what was said to it is read by `logs`; `get` answers one as a list would; `list`
 lists them, narrowed, with their tags; `tag` and `untag` change one's tags;
 `filetree` watches one's container whole; `download` sends the client a file or
@@ -29,18 +30,20 @@ from diverge_sdk._lazy import submodules
 
 if TYPE_CHECKING:
     from . import (
+        attach as attach,
         connect as connect,
         create as create,
         delete as delete,
+        detach as detach,
         disk_usage as disk_usage,
         download as download,
-        edit as edit,
         exec as exec,
         filetree as filetree,
         get as get,
         list as list,
         memory_usage as memory_usage,
         message as message,
+        rename as rename,
         tag as tag,
         templates as templates,
         terminal as terminal,
@@ -50,4 +53,4 @@ if TYPE_CHECKING:
     )
 
 if not TYPE_CHECKING:
-    __getattr__, __dir__ = submodules(__name__, ('connect', 'create', 'delete', 'disk_usage', 'download', 'edit', 'exec', 'filetree', 'get', 'list', 'memory_usage', 'message', 'tag', 'templates', 'terminal', 'transfer', 'untag', 'upload', ))
+    __getattr__, __dir__ = submodules(__name__, ('attach', 'connect', 'create', 'delete', 'detach', 'disk_usage', 'download', 'exec', 'filetree', 'get', 'list', 'memory_usage', 'message', 'rename', 'tag', 'templates', 'terminal', 'transfer', 'untag', 'upload', ))

@@ -3,8 +3,9 @@
 // An agent is made from a template under a name, lives as a record the
 // civilization keeps, and runs as a container on a provider from its
 // first message. Its log is the civilization's; its container's files are
-// reached through download, upload, transfer and a filetree watch. `edit`
-// changes one's name and the tools its record lists. The MCP servers an
+// reached through download, upload, transfer and a filetree watch. `rename`
+// changes one's name; `attach` gives one a tool, which its record lists
+// from then on, and `detach` takes tools off. The MCP servers an
 // agent calls are `tools`: those its program declares at its
 // registration, and those its record lists.
 
@@ -13,7 +14,9 @@ export * as get from "./get/index.js";
 export * as delete from "./delete/index.js";
 export * as message from "./message/index.js";
 export * as list from "./list/index.js";
-export * as edit from "./edit/index.js";
+export * as rename from "./rename/index.js";
+export * as attach from "./attach/index.js";
+export * as detach from "./detach/index.js";
 export * as tag from "./tag/index.js";
 export * as untag from "./untag/index.js";
 export * as download from "./download/index.js";

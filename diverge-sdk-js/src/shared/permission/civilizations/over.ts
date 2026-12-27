@@ -13,8 +13,7 @@ import { z } from "zod";
  * - `delete`: Delete one, as `civilizations.delete` does.
  * - `relay`: Use the civilization the record reaches, as the account the record
  *   names. One action for every use: relay any request to it, the first ID of a
- *   request's `relay`; give an agent a tool it runs, an entry of the agent's
- *   `tools` that names it, added by an `agents.edit`;  ask it for images, as
+ *   request's `relay`; ask it for images, as
  *   `images.read` does, the civilization asking only the remote civilizations
  *   whose records the grant reaches. What the civilization reached then allows
  *   that account is that civilization's to judge, by its own grants.

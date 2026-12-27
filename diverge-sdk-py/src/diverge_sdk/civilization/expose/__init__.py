@@ -29,7 +29,7 @@ answer. The rules:
    possibly the same.
 8. **No two at one place, in all the civilization.** An agent's registration
    that would put a tool at a place another has is refused, whole, and
-   so is an edit's listing of such a tool, for that tool. A tool nothing
+   so is an attach of such a tool. A tool nothing
    has holds no place.
 9. **A tool that is not exposed has failed**: declared, listed, started
    and served only where every exposure of its is open."""

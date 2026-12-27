@@ -18,7 +18,9 @@ Kind = Literal[
     "agents_message",
     "requests_list",
     "agents_list",
-    "agents_edit",
+    "agents_rename",
+    "agents_attach",
+    "agents_detach",
     "agents_tag",
     "agents_untag",
     "agents_templates_create",
@@ -124,7 +126,9 @@ Kind = Literal[
 - `agents_message`: Tag `3`. Ask an agent something: a chat message, or a structured decision.
 - `requests_list`: Tag `4`. List the requests made of the caller, and keep the list.
 - `agents_list`: Tag `5`. List the caller's agents, narrowed, and keep the list.
-- `agents_edit`: Tag `6`. Change an agent.
+- `agents_rename`: Tag `6`. Name an agent, or leave it with no name.
+- `agents_attach`: Tag `17`. Give an agent a tool.
+- `agents_detach`: Tag `18`. Take tools from an agent.
 - `agents_tag`: Tag `7`. Put tags on an agent.
 - `agents_untag`: Tag `8`. Take tags off an agent.
 - `agents_templates_create`: Tag `9`. Make a template.
@@ -245,7 +249,9 @@ _TABLE: tuple[_Row, ...] = (
     _Row(3, "agents_message", "agents/message", "agents message", "diverge_sdk.civilization.endpoints.agents.message"),
     _Row(4, "requests_list", "requests/list", "requests list", "diverge_sdk.civilization.endpoints.requests.list"),
     _Row(5, "agents_list", "agents/list", "agents list", "diverge_sdk.civilization.endpoints.agents.list"),
-    _Row(6, "agents_edit", "agents/edit", "agents edit", "diverge_sdk.civilization.endpoints.agents.edit"),
+    _Row(6, "agents_rename", "agents/rename", "agents rename", "diverge_sdk.civilization.endpoints.agents.rename"),
+    _Row(17, "agents_attach", "agents/attach", "agents attach", "diverge_sdk.civilization.endpoints.agents.attach"),
+    _Row(18, "agents_detach", "agents/detach", "agents detach", "diverge_sdk.civilization.endpoints.agents.detach"),
     _Row(7, "agents_tag", "agents/tag", "agents tag", "diverge_sdk.civilization.endpoints.agents.tag"),
     _Row(8, "agents_untag", "agents/untag", "agents untag", "diverge_sdk.civilization.endpoints.agents.untag"),
     _Row(9, "agents_templates_create", "agents/templates/create", "agents templates create", "diverge_sdk.civilization.endpoints.agents.templates.create"),

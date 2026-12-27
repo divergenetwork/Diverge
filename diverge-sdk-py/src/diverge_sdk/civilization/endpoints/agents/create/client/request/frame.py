@@ -22,7 +22,7 @@ class Frame(Inner):
     flattened in, so its members are this object's own. No account: an agent
     container holds none. The tools its program declares are deployed by the
     civilization when its container starts, and the tools its record lists are
-    given it by an `edit`: nothing of either is named here. What a caller may
+    given it by an `attach`: nothing of either is named here. What a caller may
     not choose (the container's name, its ports, its entrypoint, its
     environment) is not here at all rather than here and ignored.
 

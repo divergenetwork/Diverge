@@ -6,7 +6,7 @@ comes back on channel `0`.
 
 | endpoint | scopes |
 |----------|--------|
-| `agents` | create an agent under a name; get one; delete one; send one a message; list them, narrowed; change one's name and the tools its record lists; tag one and untag one; make, get, list, delete, tag and untag the templates agents are made from; download files out of one, upload files into one, transfer files out of one; watch one's container whole |
+| `agents` | create an agent under a name; get one; delete one; send one a message; list them, narrowed; rename one; attach a tool to one and detach tools from one; tag one and untag one; make, get, list, delete, tag and untag the templates agents are made from; download files out of one, upload files into one, transfer files out of one; watch one's container whole |
 | `tools` | make, get, list, delete, tag and untag the templates tools are made from; list the tools agents declare and list, one per template and owner, narrowed, each with the agents that have it and its run; get one; tag one and untag one; watch a running one's container whole; download files out of one, upload files into one, transfer files out of one; run a command in one, open a terminal in one, reach its frontend and its API; read what one's container uses |
 | `providers` | add a provider's record, get one, list them, edit one, delete a disabled one, enable one, disable one, tag one and untag one |
 | `civilizations` | record a remote civilization, get one, list them, edit one, delete one, tag one and untag one |
@@ -33,7 +33,7 @@ telling one request from another.
 | `3` | `agents.message` |
 | `4` | `requests.list` |
 | `5` | `agents.list` |
-| `6` | `agents.edit` |
+| `6` | `agents.rename` |
 | `7` | `agents.tag` |
 | `8` | `agents.untag` |
 | `9` | `agents.templates.create` |
@@ -44,8 +44,8 @@ telling one request from another.
 | `14` | `agents.templates.untag` |
 | `15` | `requests.respond` |
 | `16` | `identities.delete` |
-| `17` | unused |
-| `18` | unused |
+| `17` | `agents.attach` |
+| `18` | `agents.detach` |
 | `19` | unused |
 | `20` | unused |
 | `21` | unused |
