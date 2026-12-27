@@ -96,7 +96,6 @@ pub(crate) async fn run<R, D>(
         chunks,
         activity,
         dependencies: _,
-        permissions: _,
         name: _,
     } = prepared.begun;
     let run = Arc::new(Run::new(

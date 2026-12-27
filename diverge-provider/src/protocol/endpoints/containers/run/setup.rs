@@ -87,16 +87,16 @@ impl From<Error> for Failed {
 ///    its router's task kept to abort once the container is stopped.
 /// 4. The family's `begin` is opened on it — carrying the arguments,
 ///    the template, which record of it the container is and the image of the request — and its `Begun` awaited, with what the
-///    container declared: the dependencies and the permissions, for
-///    an agent container, and the permissions, for a tool container.
+///    container declared: an agent container its dependencies, a tool
+///    container nothing.
 /// 5. The id is minted and the container entered in the directory
 ///    under it — with its proxy connection and its begin scope — so
 ///    that a request naming the id is answered from now. The id is
 ///    not answered yet.
 /// 6. The container is registered with the caller
 ///    — the family's [`register`](Runs::register), one ask carrying
-///    the dependencies to deploy and the permissions to hold, the id
-///    told with them, nothing asked when it declared neither, the
+///    the dependencies to deploy, the id
+///    told with them, nothing asked when it declared none, the
 ///    caller's refusal the run's error.
 ///
 /// Every failure after the deploy takes the container out of the
@@ -169,7 +169,7 @@ where
         async move { directory.remove(&id).await }
     });
 
-    if let Err(error) = R::register(scope, &id, &begun.dependencies, &begun.permissions).await {
+    if let Err(error) = R::register(scope, &id, &begun.dependencies).await {
         removal.now().await;
         stop.now().await;
         return Err(error.into());
@@ -206,8 +206,8 @@ where
 /// its number comes back to the run: one frame back — the
 /// registration accepted; the caller's refusal is the run's error in
 /// the caller's words; a finish with nothing, or an answer this end
-/// cannot read, is the run's error too. Either family opens the ask
-/// when its container declared anything.
+/// cannot read, is the run's error too. The agents family opens
+/// the ask when its container declared anything.
 pub(crate) async fn registered(scope: &ScopeHandle, payload: &[u8]) -> Result<(), Error> {
     let mut channel = scope.send_channel_request(payload).await;
     let mut outcome = Err(render::registration_unserved());

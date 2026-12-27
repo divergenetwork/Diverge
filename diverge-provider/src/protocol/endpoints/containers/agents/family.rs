@@ -26,7 +26,6 @@ use crate::protocol::endpoints::containers::run::{encoded::encoded, render};
 use diverge_sdk::container_proxy::outside::endpoints::agents::begin::client::execute as begin;
 use diverge_sdk::shared;
 use diverge_sdk::shared::containers::response::Id;
-use diverge_sdk::shared::permission::Grant;
 use diverge_sdk::shared::containers::{civilization, dependencies, oci, postgres, registration};
 use diverge_sdk::shared::mcp;
 use diverge_sdk::shared::error::Error;
@@ -139,7 +138,6 @@ impl Runs for Agents {
                     chunks: Some(chunks),
                     activity: None,
                     dependencies: registered.dependencies,
-                    permissions: registered.permissions,
                     name: None,
                 }),
                 Err(begin::ExecuteError::Refused(error)) => Err(error),
@@ -152,15 +150,14 @@ impl Runs for Agents {
         Some(relayed(ask)?)
     }
 
-    /// What the agent declared — the dependencies to deploy and the
-    /// permissions to hold — registered with the caller on this family's
-    /// `registration` channel: nothing asked when it declared neither.
-    fn register(scope: &ScopeHandle, id: &str, dependencies: &[dependencies::Template], permissions: &[Grant]) -> impl Future<Output = Result<(), Error>> + Send {
-        let payload = (!dependencies.is_empty() || !permissions.is_empty()).then(|| {
+    /// The dependencies the agent declared, for the caller to deploy,
+    /// registered with it on this family's `registration` channel:
+    /// nothing asked when it declared none.
+    fn register(scope: &ScopeHandle, id: &str, dependencies: &[dependencies::Template]) -> impl Future<Output = Result<(), Error>> + Send {
+        let payload = (!dependencies.is_empty()).then(|| {
             encoded(&ask::Frame::Registration(registration::request::Request {
                 id: Cow::Borrowed(id),
                 dependencies: Cow::Borrowed(dependencies),
-                permissions: Cow::Borrowed(permissions),
             }))
         });
         async move {

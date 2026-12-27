@@ -16,7 +16,7 @@ pub(crate) fn proxy(error: impl fmt::Display) -> Error {
 }
 
 /// The caller did not answer the ask to register the container — its
-/// dependencies deployed, its permissions held: a finish with
+/// dependencies deployed: a finish with
 /// nothing before it, or a caller gone.
 pub(crate) fn registration_unserved() -> Error {
     Error(serde_json::json!({
