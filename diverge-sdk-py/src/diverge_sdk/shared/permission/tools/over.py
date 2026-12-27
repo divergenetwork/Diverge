@@ -6,16 +6,15 @@ from typing import Literal
 
 __all__ = ["Over"]
 
-Over = Literal["get", "list", "arguments", "download", "upload", "transfer", "filetree", "exec", "frontend", "api", "logs", "request", "usage"]
+Over = Literal["get", "list", "download", "upload", "transfer", "filetree", "exec", "frontend", "api", "logs", "request", "usage"]
 """The actions over tools that exist, which a grant reaches as far as its
 `within` says: each tool is judged on its own, by the tools list filter.
-Snake case on the wire: `"get"`, `"list"`, `"arguments"`, `"download"`,
+Snake case on the wire: `"get"`, `"list"`, `"download"`,
 `"upload"`, `"transfer"`, `"filetree"`, `"exec"`, `"frontend"`, `"api"`,
 `"logs"`, `"request"`, `"usage"`.
 
 - `get`: Get one, as `tools.get` does.
 - `list`: List them, as `tools.list` does; the list sends what the grant reaches.
-- `arguments`: See the arguments of one's template: have a `get` or a `list` whose request says `"arguments": true` answered with them. It is held beside `get` or `list` and never in place of either: alone it answers nothing.
 - `download`: Send the client files out of one, running, as `tools.download` does.
 - `upload`: Put files into one, running, as `tools.upload` does, and as a transfer landing in one does.
 - `transfer`: Copy files out of one, running, as `tools.transfer` does; where they land is judged by its own grant.

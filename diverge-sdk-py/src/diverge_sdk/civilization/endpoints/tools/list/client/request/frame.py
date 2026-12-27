@@ -30,11 +30,8 @@ class Frame(Filter):
     arguments: bool
     """Whether the list carries each template's arguments. Required, `True`
     or `False`, and never supposed, so `{}` is no request. `True`, every
-    template the list sends has its `arguments`, and the caller's
-    `arguments` grants reach every tool the list shows: where they do not
-    reach one of them the list is answered `forbidden`, and nothing is
-    sent. `False`, no template the list sends has them, and nothing
-    beyond the `list` is asked."""
+    template the list sends has its `arguments`; `False`,
+    none has. Either is judged by the `list` alone."""
     count: Annotated[int, Field(ge=0, le=0xFFFF_FFFF_FFFF_FFFF)] | None = Field(default=None, exclude_if=is_none)
     """How many tools the list is kept to, counting what matches and not
     what the filter reads: the first that many that match are the list,

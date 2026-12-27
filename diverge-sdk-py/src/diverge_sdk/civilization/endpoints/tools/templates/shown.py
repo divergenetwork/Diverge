@@ -22,11 +22,10 @@ class Shown(Model):
 
     A template's arguments are what its image is told, and an image may be
     told a credential: so whether an answer carries them is the request's
-    to say (its `arguments` member, required) and the caller's to be
-    allowed, by the `arguments` action over the tool or the template the
-    answer is of. Asked for and allowed, `arguments` is the template's
-    own, verbatim; not asked for, the member is absent, and what is left
-    is not the bytes the id is the hash of. Every other member is the
+    to say (its `arguments` member, required). Asked for, `arguments` is
+    the template's own, verbatim; not asked for, the member is absent, and
+    what is left is not the bytes the id is the hash of. Whoever may see
+    the tool or the template the answer is of may see them. Every other member is the
     template's, as it was made. This is an answer's shape alone: what a
     create is given and a program declares is a `Template`, whose
     arguments are required."""

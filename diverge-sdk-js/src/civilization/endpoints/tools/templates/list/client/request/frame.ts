@@ -14,7 +14,7 @@ import { Filter } from "./filter.js";
  */
 export const Frame = z.object({
   ...Filter.shape,
-  /** Whether the list carries each template's arguments. Required, `true` or `false`, and never supposed, so `{}` is no request. `true`, every template the list sends has its `arguments`, and the caller's `arguments` grants reach every one the list shows: where they do not reach one of them the list is answered `forbidden`, and nothing is sent. `false`, no template the list sends has them, and nothing beyond the `list` is asked. */
+  /** Whether the list carries each template's arguments. Required, `true` or `false`, and never supposed, so `{}` is no request. `true`, every template the list sends has its `arguments`; `false`, none has. Either is judged by the `list` alone. */
   arguments: z.boolean(),
   /** How many the list is kept to: the first that many that match. `0` is a list of nothing. Absent, no cap. */
   count: z.number().int().nonnegative().optional(),

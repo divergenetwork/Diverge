@@ -23,10 +23,8 @@ class Frame(Model):
     arguments: bool
     """Whether the answer carries the template's arguments. Required,
     `True` or `False`, and never supposed. `True`, the template in the
-    answer has its `arguments`, and the caller holds the `arguments` action
-    over the tool beside the `get`: one who does not is answered
-    `forbidden`. `False`, the template in the answer has none, and nothing
-    beyond the `get` is asked."""
+    answer has its `arguments`; `False`, it has none. Either is
+    judged by the `get` alone."""
     relay: Relay | None = Field(default=None, exclude_if=is_none)
     """Served by another civilization: see `Relay`. Absent, served here."""
 

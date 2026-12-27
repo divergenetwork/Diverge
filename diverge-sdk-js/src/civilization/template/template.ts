@@ -25,8 +25,8 @@ export const shownMembers = {
 
 /**
  * A template as an answer carries it: every member of it, the
- * `arguments` only where the request asked for them, which takes the
- * `arguments` action over the template. Without them it is not the
+ * `arguments` only where the request asked for them. Whoever may see
+ * the template may see them. Without them it is not the
  * bytes the id is the hash of. An answer's shape alone: a template
  * handed to a create is `template`, whose arguments are required.
  */

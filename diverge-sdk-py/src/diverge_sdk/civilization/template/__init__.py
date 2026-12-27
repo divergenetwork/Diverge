@@ -20,12 +20,11 @@ whitespace, every object key sorted at every depth; see
 create and answers it; a caller may compute it the same way and need
 not.
 
-# The arguments are shown only where asked, and allowed
+# The arguments are shown only where asked
 
 A get and a list answer a template as a `Shown`: the template, its
-`arguments` present only where the request said `"arguments": true`,
-which takes the `arguments` action over the template beside the `get`
-or the `list`."""
+`arguments` present only where the request said `"arguments": true`.
+Whoever may see the template may see them."""
 
 from .template import *  # noqa: F403
 from .shown import *  # noqa: F403

@@ -59,11 +59,6 @@ caller's is the one named (no template has the id, or the template
 has no tool under the owner), and nothing is retried. An `error` is
 the absence of an answer: the civilization could not look.
 
-A request that says `"arguments": true` asks one thing more: the
-`arguments` action over the tool, beside the `get`. A caller without
-it is answered `forbidden`, and no part of the tool is sent; the same
-request saying `false` is judged by the `get` alone.
-
 `forbidden` is an answer every endpoint has: the account the request is
 served for, or the tool the request came from, holds no grant allowing
 what the request asks over what it names, and nothing changed (see
