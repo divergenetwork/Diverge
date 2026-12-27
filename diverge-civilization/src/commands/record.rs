@@ -13,13 +13,14 @@ use crate::containers::tool_log as tool_logs;
 use crate::civilization::Civilization;
 use crate::judge::Who;
 use crate::logs;
+use crate::serve::reply;
 use crate::store::AccountId;
 
 /// Have the request kept, once its authorizer has been asked. The rules:
 ///
 /// 1. **What came of asking is kept with it**: the authorizer, whether
 ///    it authorized the request, and why it gave no answer where it gave
-///    none.
+///    none, which its requester having left first is one of.
 /// 2. **A request nothing was asked about is not kept**: its requester
 ///    is on record no more, or could not be read.
 /// 3. **Its secrets are not**: see [`body`]. The authorizer was given
@@ -40,6 +41,7 @@ pub fn record(path: &str, payload: &[u8], who: &Who, asked: &Asked, civilization
         authorized: asked.decision == Decision::Authorized,
         authorizer_error: match &asked.decision {
             Decision::Failed(error) => Some(error.clone()),
+            Decision::Left => Some(reply::failure(&"the caller left before the authorizer answered")),
             Decision::Authorized | Decision::Unauthorized => None,
         },
     };

@@ -15,9 +15,9 @@ export const Command = z.object({
   request: z.json(),
   /** What it was put to: the account's own authorizer, or that of the template the container was made from. For an administrator `"admin"`, whatever the account names. */
   authorizer: Authorizer,
-  /** Whether it was authorized: `false` exactly when it was answered `unauthorized` or `unauthorized_with_error`. */
+  /** Whether it was authorized: `false` exactly when it was not let through. */
   authorized: z.boolean(),
-  /** Why the authorizer gave no answer. Absent when it gave one. */
+  /** Why the authorizer gave no answer, the requester having left before it did included. Absent when it gave one. */
   authorizer_error: Error.optional(),
 });
 export type Command = z.infer<typeof Command>;

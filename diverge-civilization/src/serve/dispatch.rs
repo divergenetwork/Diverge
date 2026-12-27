@@ -29,8 +29,9 @@ use crate::judge::Who;
 /// 3. **Not authorized, it is answered in its own words**:
 ///    `Unauthorized`, or `UnauthorizedWithError` where no answer came.
 /// 4. **A caller that leaves is waited for no longer.** Its cancel, or
-///    its connection gone, ends the wait: the request is not served, not
-///    logged, and finished.
+///    its connection gone, ends the wait: the request is logged as one
+///    its authorizer gave no answer to, not served, and finished with
+///    nothing before it.
 /// 5. **What it holds, it holds meanwhile**: `arrival` and `relayed`
 ///    below, so that later messages of the same order wait with it.
 /// 6. **Refused, it lets go of them first**, before its answer is
@@ -59,11 +60,11 @@ pub async fn dispatch(scope: ScopeHandle, payload: &[u8], arrival: Option<Arriva
     // Rule 1.
     if !matches!(request, ClientRequest::Invalid(_)) {
         let path = request.path();
-        let asked = tokio::select! {
-            asked = authorizers::authorize(path, payload, &who, civilization) => asked,
-            // Rule 4.
-            _ = scope.over() => return scope.send_response_finish().await,
+        // Rule 4.
+        let gone = async {
+            scope.over().await;
         };
+        let asked = authorizers::authorize(path, payload, &who, gone, civilization).await;
         // Rule 2.
         crate::commands::record(path, payload, &who, &asked, civilization);
         // Rules 3 and 6.
@@ -71,6 +72,8 @@ pub async fn dispatch(scope: ScopeHandle, payload: &[u8], arrival: Option<Arriva
             Decision::Authorized => None,
             Decision::Unauthorized => Some(request.unauthorized()),
             Decision::Failed(error) => Some(request.unauthorized_with_error(error)),
+            // Rule 4: nobody is there to be answered.
+            Decision::Left => Some(None),
         };
         if let Some(refusal) = refusal {
             if let Some(mut arrival) = arrival {

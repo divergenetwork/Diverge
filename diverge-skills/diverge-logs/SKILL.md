@@ -159,7 +159,7 @@ read, or as which an `agents connect` ran it. `tools/list` and `resources/list` 
 One entry type, `command`: `path` (`agents/message`, `accounts/create`, `logs`), `request` (the body as
 sent, `relay` included, with the `arguments` of an `agents templates create` or `tools
 templates create`, and every header's value of a tool's `frontend` or `api` request, replaced by `"[redacted]"`), `authorizer` (the one asked, `"admin"` for an administrator), `authorized` (whether the request was served; a
-request that was served and then failed is still `true`) and `authorizer_error` (why the authorizer gave no answer; there only
+request that was served and then failed is still `true`) and `authorizer_error` (why the authorizer gave no answer, the requester leaving first included; there only
 then, with `authorized` `false`). One entry per request; what the request
 came to is not kept. Requests the civilization could not parse are not kept.
 

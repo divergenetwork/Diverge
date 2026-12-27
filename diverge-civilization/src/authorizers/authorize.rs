@@ -24,6 +24,8 @@ pub enum Decision {
     Unauthorized,
     /// The authorizer gave no answer, and why.
     Failed(Error),
+    /// The caller left before the authorizer answered.
+    Left,
 }
 
 /// A request put to its caller's authorizer: which, and what came of it.
@@ -60,9 +62,11 @@ struct Caller {
 ///    keeps it from answering is `Failed`, with why.
 /// 4. **Nothing is held meanwhile.** The connection to the database is
 ///    given back before the tool is started or asked.
-/// 5. **Nothing is timed.** It waits for as long as the tool takes. The
-///    caller gone is the caller of this one's to see, who drops it.
-pub async fn authorize(path: &str, payload: &[u8], who: &Who, civilization: &Arc<Civilization>) -> Asked {
+/// 5. **Nothing is timed.** It waits for as long as the tool takes, or
+///    until `gone`, which resolves once whoever asks has left: the tool
+///    is waited for no longer, and what came of it is `Left`. An answer
+///    that is there by then stands.
+pub async fn authorize(path: &str, payload: &[u8], who: &Who, gone: impl Future<Output = ()>, civilization: &Arc<Civilization>) -> Asked {
     // Rules 1 and 4.
     let caller = {
         let read = async {
@@ -79,12 +83,16 @@ pub async fn authorize(path: &str, payload: &[u8], who: &Who, civilization: &Arc
     if matches!(caller.authorizer, Authorizer::Admin(_)) {
         return Asked { authorizer: Some(caller.authorizer), decision: Decision::Authorized };
     }
-    // Rule 3.
+    // Rules 3 and 5.
     let body = payload.get(1..).unwrap_or_default();
-    let decision = match ask(caller.tool, caller.creator, path, body, civilization).await {
-        Ok(true) => Decision::Authorized,
-        Ok(false) => Decision::Unauthorized,
-        Err(why) => Decision::Failed(reply::failure(&why)),
+    let decision = tokio::select! {
+        biased;
+        answer = ask(caller.tool, caller.creator, path, body, civilization) => match answer {
+            Ok(true) => Decision::Authorized,
+            Ok(false) => Decision::Unauthorized,
+            Err(why) => Decision::Failed(reply::failure(&why)),
+        },
+        () = gone => Decision::Left,
     };
     Asked { authorizer: Some(caller.authorizer), decision }
 }

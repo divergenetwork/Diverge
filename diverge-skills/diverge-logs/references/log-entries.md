@@ -144,6 +144,9 @@ The civilization's own record of every exchange it routed into the tool; never t
   is not kept.
 - A request the civilization could not read is not kept.
 - An entry is written once the authorizer has answered: a request still waiting for it is not in the log.
+- If the requester leaves before the authorizer answers, the request is not served. Its entry has `authorized: false`
+  and an `authorizer_error` that says so. A request that was authorized before the requester left is `authorized: true`
+  and has no error, whether or not its answer could be delivered.
 - A container's own requests are in its own log as `command` entries, not here: a tool's in the tool log,
   an agent's in the agent log.
 

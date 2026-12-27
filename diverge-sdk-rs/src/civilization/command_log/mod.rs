@@ -21,14 +21,17 @@
 //! 3. `authorizer` is what authorized or refused the request: the
 //!    account's own, or that of the template the container was made from.
 //!    For an administrator it is `"admin"`, whatever the account names.
-//! 4. `authorized` is `false` exactly when the request was answered
-//!    `Unauthorized` or `UnauthorizedWithError`, and `authorizer_error` is
-//!    there exactly for the second: why the authorizer gave no answer. A
+//! 4. `authorized` is `false` exactly when the request was not let
+//!    through, and `authorizer_error` is there exactly when that is
+//!    because the authorizer gave no answer, and says why: the request was
+//!    answered `UnauthorizedWithError`, or its requester left before the
+//!    authorizer answered, and nobody was there to be answered. A
 //!    request that was authorized and then failed — not found, an error —
-//!    was authorized. What the request came to is not kept.
-//! 5. The entry is kept once the authorizer has answered, or has failed
-//!    to, before the request is served. A request still waiting for its
-//!    authorizer is not in the log.
+//!    was authorized. What the request came to is not kept, nor whether
+//!    its requester was there to be told.
+//! 5. The entry is kept once the authorizer has answered, has failed to,
+//!    or is waited for no longer, before the request is served. A request
+//!    still waiting for its authorizer is not in the log.
 //! 6. The authorizer's own log holds nothing of the question.
 //! 7. A request the civilization could not read is not kept.
 //!
