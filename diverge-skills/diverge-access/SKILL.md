@@ -142,9 +142,6 @@ A request naming several things is allowed only when every one is:
 - `accounts create` / `accounts edit` naming roles: `create` (or `edit`) over accounts **and** `grant` over
   each role named. An edit that changes the roles needs `grant` over every role in the resulting list, the
   ones kept included; an edit that leaves the roles as they were needs none.
-- Seeing a template's arguments (`"arguments": true` on `agents templates get|list`,
-  `tools templates get|list`, `tools get|list`): the `get` or `list` grant **and**
-  `arguments` over the same template or tool. Arguments carry credentials, so give `arguments` narrowly.
 - A transfer: `transfer` over the source **and** `upload` over where it lands.
 - Any request with `relay`: `relay` over the civilizations record that is the first ID, on this civilization; the
   request itself is then judged on the remote civilization, as the account the record names.
@@ -155,9 +152,9 @@ A `list` is judged record by record: it sends what the account's `list` grants r
 request's own filter) and nothing else. It is `forbidden` only when no grant holds `list` over the kind at
 all. A caller whose grants reach nothing gets `"listed"` with no items, not `forbidden`.
 
-One exception: a list whose body says `"arguments": true` is `forbidden` unless `arguments` grants reach
-**every** template the list would show. Kept open with `--watch`, it does not show a later template outside
-that reach. With `"arguments": false` the list is judged as any other and no item carries `arguments`.
+**Whoever may see a template or a tool may see its arguments**, by saying `"arguments": true` on the `get` or
+`list`. Arguments carry credentials, so give `get` and `list` over `agents_templates`, `tools_templates` and
+`tools` narrowly.
 
 ## Tags, and what a creator is
 
@@ -453,7 +450,7 @@ For `"forbidden"`, work through this list:
    not carry reaches nothing. `forbidden` is also what a record that exists but is out of reach answers;
    with no grant of the action at all, `forbidden` comes before the record is even looked up.
 5. **Does the request name a second thing?** See "Requests that need more than one grant": roles named in
-   an account, a template's `arguments` asked for, a transfer's destination, the first `relay` ID.
+   an account, a transfer's destination, the first `relay` ID.
 6. **Tagging:** the grant's `tags` must cover every tag in the request, or be `"any"`.
 7. **Relayed?** With `relay`, `forbidden` can come from this civilization (no `relay` grant reaching the record)
    or from the remote, which judges the request as the account the record names, by *its* roles there. If

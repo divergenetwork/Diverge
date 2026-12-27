@@ -787,8 +787,8 @@ set through its MCP tools (`ronald/openrouter-unofficial-agent` and `ronald/open
 one). The image's `DIVERGE.md` says which.
 
 - Anyone who may see the template's arguments sees the credential. A template comes back without its
-  `arguments` unless the request says `"arguments": true` and the account holds the `arguments` grant
-  over it (`diverge-agents`, `diverge-tools`, `diverge-access`). Give that grant narrowly.
+  `arguments` unless the request says `"arguments": true`, which anyone who may `get` or `list` it can say
+  (`diverge-access`). Give those grants narrowly.
 - The civilization's command log replaces a created template's `arguments` with `"[redacted]"`.
 - The arguments are in the template's hash: a new credential is a new template and a new agent.
 - Never echo or log a credential; build the body from a file rather than typing the value into a command.

@@ -27,8 +27,7 @@ carry `relay`. `<ref>` is an agent reference: `{"name":…}` or `{"template":…
 | `agents templates untag` | `{"id","tags":[…]}` | `"untagged"`, `"not_found"` |
 
 A listed template: `id`, `created`, `creator`, `tags`, `template`
-(the body as handed in; its `arguments` only when the request said `"arguments": true`, which needs the
-`arguments` grant: a `get` is `"forbidden"` without it, a `list` unless it reaches every template shown).
+(the body as handed in; its `arguments` only when the request said `"arguments": true`).
 `arguments` is required on both requests. A template made again after a delete keeps its first `created` and `creator`.
 
 Template list filter: `ids`, `creators`, `in_use` (bool: some agent was made from it), `all_tags`,

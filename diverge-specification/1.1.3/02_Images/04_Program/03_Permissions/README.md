@@ -89,9 +89,9 @@ permission, in exactly one of the following shapes.
 | Kind | To make | Over what exists | Tagging | A list names by |
 |------|---------|------------------|---------|-----------------|
 | `agents` | `create` | `get`, `delete`, `rename`, `message`, `logs`, `list`, `download`, `upload`, `transfer`, `filetree`, `exec`, `connect`, `request`, `usage` | yes | `agents` |
-| `agents_templates` | `create` | `get`, `arguments`, `delete`, `list` | yes | `ids` |
-| `tools` | none | `get`, `list`, `arguments`, `download`, `upload`, `transfer`, `filetree`, `exec`, `frontend`, `api`, `logs`, `request`, `usage` | yes | `tools` |
-| `tools_templates` | `create` | `get`, `arguments`, `delete`, `list` | yes | `ids` |
+| `agents_templates` | `create` | `get`, `delete`, `list` | yes | `ids` |
+| `tools` | none | `get`, `list`, `download`, `upload`, `transfer`, `filetree`, `exec`, `frontend`, `api`, `logs`, `request`, `usage` | yes | `tools` |
+| `tools_templates` | `create` | `get`, `delete`, `list` | yes | `ids` |
 | `providers` | `add` | `get`, `list`, `read`, `edit`, `delete`, `enable`, `disable` | yes | `identities` |
 | `civilizations` | `add` | `get`, `list`, `edit`, `delete`, `relay` | yes | `ids` |
 | `accounts` | `create` | `get`, `list`, `delete`, `edit`, `logs`, `disconnect`, `request` | yes | `identities` |

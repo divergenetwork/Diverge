@@ -112,11 +112,8 @@ diverge run agents templates list '{"arguments":false}'
 diverge run agents templates get '{"id":"<id>","arguments":true}'
 ```
 
-- `false`: the answer's `template` has no `arguments` member. Nothing more than `get` / `list` is needed.
-- `true`: the `template` carries its `arguments`. This needs the `arguments` grant over the template, beside
-  `get` / `list`. A `get` without it answers `"forbidden"`. A `list` answers `"forbidden"` unless `arguments`
-  grants reach **every** template it would show; kept open with `--watch`, it does not show a later template
-  outside that reach.
+- `false`: the answer's `template` has no `arguments` member.
+- `true`: the `template` carries its `arguments`. No grant beyond `get` / `list` is needed.
 
 A listed template has no `tools` member. Tags are the caller's, not in the hash.
 

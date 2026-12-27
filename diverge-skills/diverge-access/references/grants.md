@@ -82,7 +82,6 @@ What names one exact record, per kind. The same in a role's grant and in a tool'
 |---|---|---|
 | Make | `create` | `agents templates create` |
 | Over | `get`, `list`, `delete` | the `agents templates` request of the same name |
-| Over | `arguments` | a `get` or `list` whose body says `"arguments": true` being answered with the template's arguments; held beside `get` / `list`, never instead |
 | Tagging | `tag`, `untag` | `agents templates tag` / `untag` |
 
 `within`: `ids`, `creators`, `in_use`, `all_tags`, `any_tags`, `created_from`, `created_to`.
@@ -95,7 +94,6 @@ record lists it). There is no `create`, `edit` or `delete` action.
 | Shape | Action | Allows |
 |---|---|---|
 | Over | `get`, `list` | `tools get` / `list` |
-| Over | `arguments` | a `get` or `list` whose body says `"arguments": true` being answered with the template's arguments; held beside `get` / `list`, never instead |
 | Over | `download`, `upload`, `transfer`, `filetree` | the file requests; `upload` also covers a transfer landing in the tool |
 | Over | `exec` | `tools exec` and `terminal` |
 | Over | `usage` | `tools memory-usage` and `disk-usage` |
@@ -114,7 +112,6 @@ record lists it). There is no `create`, `edit` or `delete` action.
 |---|---|---|
 | Make | `create` | `tools templates create` |
 | Over | `get`, `list`, `delete` | the request of the same name |
-| Over | `arguments` | a `get` or `list` whose body says `"arguments": true` being answered with the template's arguments; held beside `get` / `list`, never instead |
 | Attach | `attach` | `agents attach` |
 | Attach | `detach` | `agents detach` |
 | Tagging | `tag`, `untag` | `tools templates tag` / `untag` |

@@ -144,8 +144,7 @@ A tool template is one JSON object:
 
 **`arguments` is required on `get` and `list`**, `true` or `false`; a body without it, a bare `list`
 included, is refused. `false`: the `template` in the answer has no `arguments`. `true`: it carries them,
-which needs the `arguments` grant beside `get` / `list`; a `get` without it answers `"forbidden"`, and a
-`list` answers `"forbidden"` unless `arguments` grants reach everything it would show. Arguments carry
+and no grant beyond `get` / `list` is needed. Arguments carry
 credentials: say `false` unless you need them. The same holds for `tools get` and `tools list`.
 
 ## Declared tools (dependencies)

@@ -13,8 +13,8 @@ tables. Bare answers are JSON strings; answers with a payload are one-member obj
 | leaf | body | answers |
 |---|---|---|
 | `create` | `image`, `extra_memory`, `extra_disk`, `arguments`, optional `expose` (`[{door, provider?, path?}]`) | `{"created":"<id>"}`, `{"exists":"<id>"}` (made before, by a create or by an agent's image declaring it) |
-| `get` | `{"id","arguments":<bool>}` (required; `true` needs the `arguments` grant, else `"forbidden"`) | `{"found":{id, created, creator, tags, template}}`, `"not_found"` |
-| `list` (`--watch`) | `arguments` (required bool; `true` is `"forbidden"` unless the grant reaches every template shown), `ids`, `creators`, `in_use`, `all_tags`, `any_tags`, `created_from`, `created_to`, `count` | `{"added":…}`…, `"listed"`; with `--watch` also `{"changed":…}`, `{"removed":…}` |
+| `get` | `{"id","arguments":<bool>}` (required) | `{"found":{id, created, creator, tags, template}}`, `"not_found"` |
+| `list` (`--watch`) | `arguments` (required bool), `ids`, `creators`, `in_use`, `all_tags`, `any_tags`, `created_from`, `created_to`, `count` | `{"added":…}`…, `"listed"`; with `--watch` also `{"changed":…}`, `{"removed":…}` |
 | `delete` | `{"id"}` | `"deleted"`, `"not_found"`, `"in_use"` (a tool is made from it) |
 | `tag` | `{"id","tags":[…]}` | `"tagged"`, `"not_found"` |
 | `untag` | `{"id","tags":[…]}` | `"untagged"`, `"not_found"` |
@@ -91,8 +91,8 @@ makes a tool `active`: only an unanswered call or read does.
 | leaf | grant |
 |---|---|
 | `tools templates create` | `create` over `tools_templates` |
-| `tools templates get` / `list` / `delete` / `tag` / `untag` | the same action over `tools_templates`; a `get` or `list` with `"arguments": true` also needs `arguments` |
-| `tools get`, `list`, `tag`, `untag`, `download`, `upload`, `transfer`, `filetree`, `frontend`, `api` | the same action over `tools`; a `get` or `list` with `"arguments": true` also needs `arguments` |
+| `tools templates get` / `list` / `delete` / `tag` / `untag` | the same action over `tools_templates` |
+| `tools get`, `list`, `tag`, `untag`, `download`, `upload`, `transfer`, `filetree`, `frontend`, `api` | the same action over `tools` |
 | `tools exec`, `terminal` | `exec` over `tools` |
 | `tools memory-usage`, `disk-usage` | `usage` over `tools` |
 | `agents attach` | one grant `{"tools_templates":{"actions":["attach"],"within":…,"agents":…}}` reaching both the template and the agent |

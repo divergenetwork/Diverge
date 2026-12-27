@@ -87,8 +87,7 @@ container does (see `postgres` in `diverge-storage`):
 
 `diverge run tools list '{"arguments":false}'` prints `{"added":<item>}` per tool then `"listed"`;
 `tools get` prints `{"found":<item>}`. Both bodies must state `arguments`, `true` or `false`; a body without
-it is refused. `true` needs the `arguments` grant over `tools` beside `get` / `list`: a `get` without it
-answers `"forbidden"`, and a `list` answers `"forbidden"` unless the grant reaches every tool it would show.
+it is refused. `true` needs no grant beyond `get` / `list`.
 
 | member | meaning |
 |---|---|
