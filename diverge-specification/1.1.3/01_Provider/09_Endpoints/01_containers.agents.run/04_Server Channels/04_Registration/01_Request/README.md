@@ -1,9 +1,10 @@
 ---
-summary: 'The payload of the channel request the server sends: the tag byte 3 and the ask, the run’s id, the tool templates the program declared as its dependencies and the permissions as JSON.'
+summary: 'The payload of the channel request the server sends: the tag byte 3 and the ask, the run’s id and the tool templates the program declared as its dependencies, as JSON.'
 files:
   frame: diverge-sdk-rs/src/provider/endpoints/containers/agents/run/server/channel_request/frame.rs
   request: diverge-sdk-rs/src/shared/containers/registration/request/request.rs
   template: diverge-sdk-rs/src/shared/containers/dependencies/template.rs
+  authorizer: diverge-sdk-rs/src/civilization/authorizer/authorizer.rs
   expose: diverge-sdk-rs/src/civilization/expose/expose.rs
   door: diverge-sdk-rs/src/civilization/expose/door.rs
 ---
@@ -18,14 +19,14 @@ files:
   entered the container among those it runs when it sends this.
 - **`dependencies`.** An array of tool templates, in the
   order the program declared them; absent when empty. Each is an
-  object of exactly four members, and one further that may be
+  object of exactly five members, and one further that may be
   absent: `image`, an object of `digest` and `references` as the
   [request](../../../../02_containers.tools.run/01_Request/) of a tools run
   names one; `extra_memory` and `extra_disk`, each a whole number of
   bytes; `arguments`, any JSON value, the `arguments` of that
-  request; and `expose`, an array of exposures, absent when empty.
-  A template carries no permissions: the tool's own program declares
-  them at the tool's own registration. The server relays every member
+  request; `authorizer`, as [Authorizers](../../../../../../02_Images/04_Program/03_Authorizers/#the-forms)
+  of the Images part states one; and `expose`, an array of exposures,
+  absent when empty. The server relays every member
   and reads none.
 - **The image of a template.** The image a template names is a
   tool's: the `type` of its
@@ -34,11 +35,6 @@ files:
   those.
 - **`extra_memory`, `extra_disk`.** What the tool container is given
   beyond what its image's document states.
-- **`permissions`.** An array of grants, in the order the program
-  declared them; absent when empty. Each grant has the form the
-  [registration request](../../../../02_containers.tools.run/04_Server%20Channels/16_Registration/01_Request/)
-  of a tools run states. The server relays the array as the proxy
-  sent it and reads none of it.
 - **The exposures.** Each member of `expose` is an object of `door`,
   exactly the string `frontend` or exactly the string `api`; of
   `provider`, an identity, absent where the template names none; and
@@ -59,7 +55,7 @@ files:
   template as compact JSON with absent members omitted, the image's
   `references` absent too, the keys of every object sorted bytewise at
   every depth, the `arguments` and every object inside them included,
-  and every exposure included. One image under different names is one
+  and the `authorizer` and every exposure included. One image under different names is one
   template. Two templates with one id are one template, and a template
   that a program declares has the id of the same template made by any
   other means.
@@ -80,6 +76,12 @@ and by `diverge-sdk-rs/src/shared/containers/dependencies/template.rs`:
 
 ```rust
 {{ template }}
+```
+
+and by `diverge-sdk-rs/src/civilization/authorizer/authorizer.rs`:
+
+```rust
+{{ authorizer }}
 ```
 
 and by `diverge-sdk-rs/src/civilization/expose/expose.rs`:

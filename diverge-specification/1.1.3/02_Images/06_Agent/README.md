@@ -32,8 +32,8 @@ image, and the rules that hold across its requests.
 
 - **No MCP server, no frontend and no API.** The proxy sends an
   agent's program no request at `/mcp`, beneath `/frontend` or
-  beneath `/api`. An agent's document states neither `frontend` nor
-  `api`.
+  beneath `/api`, and no `POST /authorizer`. An agent's document
+  states no `frontend`, no `api` and no `authorizer`.
 - **What the program may dial.** The program may use everything
   [Proxy](../05_Proxy/) offers: the MCP server, the civilization, Postgres,
   and [`POST /autonomous`](06_Autonomous/), by which it asks for a run

@@ -70,18 +70,17 @@ about the client, which may open any channel at any time.
    server stops the container, and the failure is the run's error.
    The server opens no second connection to a container.
 5. **The server registers the container.** The `Begun` the proxy
-   answers carries the dependencies and the permissions the container's program declared. The server
+   answers carries the dependencies the container's program declared. The server
    mints the id of step 7 first and enters the container among those
-   it runs. When the list of dependencies or the list of
-   permissions is not empty,
+   it runs. When the list of dependencies is not empty,
    the server opens exactly one
    [registration](04_Server%20Channels/04_Registration/) channel on the scope
-   carrying the id and both lists verbatim, and reads
+   carrying the id and the list verbatim, and reads
    the answer to its finish. A deploy lets the run go on.
    An error on the channel, a channel response finish that no
    channel response precedes on it, and a client that is gone
    are the run's error, and the server stops the container. When
-   both lists are empty the server opens no registration channel.
+   the list is empty the server opens no registration channel.
 6. **The server holds what the client opened.** A channel the client
    opens before the server sends the id is served after the id, in
    the order opened, and is neither refused nor read before the

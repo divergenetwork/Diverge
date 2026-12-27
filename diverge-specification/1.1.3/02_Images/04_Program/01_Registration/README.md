@@ -1,5 +1,5 @@
 ---
-summary: 'The proxy sends every program exactly one POST /register, before any other request: a JSON object of the arguments, the template id, which record of the template the container is, the image, and the kind of the container; the program answers 2xx with a JSON object of the dependencies it declares and the permissions it holds, or refuses.'
+summary: 'The proxy sends every program exactly one POST /register, before any other request: a JSON object of the arguments, the template id, which record of the template the container is, the image, and the kind of the container; the program answers 2xx with a JSON object of the dependencies it declares, or refuses.'
 files:
   register: diverge-sdk-rs/src/container_proxy/inside/register/mod.rs
   request: diverge-sdk-rs/src/container_proxy/inside/register/request/request.rs
@@ -12,8 +12,7 @@ files:
 The **registration** is the request `POST /register`. The proxy sends
 it to the program of every container exactly once, before any other
 request. It hands the program what the container was made with, and
-the program answers with what it depends on and what it may ask of
-the civilization. This section states the request, the answer, the status,
+the program answers with what it depends on. This section states the request, the answer, the status,
 and what follows the answer.
 
 ## The request
@@ -108,21 +107,21 @@ range `200` to `299` and a body that is exactly one JSON object.
 | Member | Value | Absent |
 |--------|-------|--------|
 | `dependencies` | an array of tool templates, as [Dependencies](../02_Dependencies/) defines one | the program declares no dependency |
-| `permissions` | an array of grants, as [Permissions](../03_Permissions/) defines one | the program holds no permission |
 
-- **Both are optional.** The object `{}` is a complete answer: the
-  program depends on nothing and may ask the civilization for nothing.
-- **An empty array is an absent member.** A member whose value is an
-  empty array states what its absence states.
+- **It is optional.** The object `{}` is a complete answer: the
+  program depends on nothing.
+- **An empty array is an absent member.** A `dependencies` whose value
+  is an empty array states what its absence states.
+- **No other member is read.** The proxy does not carry on a member of
+  any other name.
 - **`dependencies` is an agent's.** The order of the array is the
   order in which the program declares its dependencies. The proxy of
   a tool container does not carry the member on: a tool's program
   that answers with dependencies has declared none.
-- **`permissions` is either type's.** The array is every permission
-  the program holds over the civilization for the life of the container. A
-  program that answers with no permission is refused every request
-  of the civilization that a permission judges, as
-  [Permissions](../03_Permissions/#the-declaration) states.
+- **The program declares nothing of its authority.** Which requests of
+  the civilization the program is served is decided by the authorizer
+  of the template its container was made from, as
+  [Authorizers](../03_Authorizers/) states.
 - **Fixed for the life of the container.** The answer is given once.
   Nothing the program sends afterwards adds to it, removes from it or
   replaces it.
@@ -151,7 +150,7 @@ range `200` to `299` and a body that is exactly one JSON object.
 ## After the answer
 
 - **The proxy carries the answer on.** The proxy hands the
-  dependencies and the permissions to the provider's server, which
+  dependencies to the provider's server, which
   hands them to the caller. Neither reads them.
 - **The dependencies are deployed first.** The caller deploys every
   dependency the program declared before the container is held out
@@ -180,8 +179,8 @@ range `200` to `299` and a body that is exactly one JSON object.
   conform.
 
 **Remark.** A caller that is the reference civilization serves nothing a
-program asks of it until the registration is complete: until the
-permissions are held and every dependency is on record and deployed.
+program asks of it until the registration is complete: until every
+dependency is on record and deployed.
 A request the program makes of a dependency it declared a moment
 before is therefore answered by that dependency, and is not refused
 for arriving early.

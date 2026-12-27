@@ -75,7 +75,7 @@ the following holds an agent container.
 - **Being started again.** A program whose container was stopped is
   started again as another container. It answers a
   [registration](../../04_Program/01_Registration/) again, and
-  declares its dependencies and its permissions again.
+  declares its dependencies again.
 - **Started with nothing to do.** A container of an `eager` image is
   started with no message and no decision held for it. The proxy
   sends its program no `POST /run` until the proxy holds something for

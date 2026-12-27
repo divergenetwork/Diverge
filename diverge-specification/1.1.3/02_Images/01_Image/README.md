@@ -20,7 +20,7 @@ not the image's, and the life of one container of the image.
   [Agent](../06_Agent/) defines it.
 - **A tool image.** A container of a tool image runs a server of the
   [Model Context Protocol](https://modelcontextprotocol.io/specification/2025-11-25),
-  and, where the document declares them, a frontend and an API.
+  and, where the document declares them, a frontend, an API and an authorizer.
   [Tool](../07_Tool/) defines it.
 - **How a tool image is run is not the image's to state.** A caller
   runs a tool container for a tool that an agent has: because the
@@ -96,7 +96,7 @@ hold it, does not start it and does not stop it.
 - **Every start is a new container.** A container that has stopped
   is not registered again. A later run of the same record is another
   container, which is registered anew: its program declares its
-  dependencies and its permissions again, and nothing the program of
+  dependencies again, and nothing the program of
   the earlier container declared is carried over by the proxy.
 - **The container is stopped by the provider.** The provider stops
   the container. A program whose server has stopped listening is

@@ -1,0 +1,41 @@
+---
+summary: 'The one channel response the server sends: the program’s answer, or an error; the channel response finish follows it.'
+files:
+  frame: diverge-sdk-rs/src/shared/containers/authorizer/response/frame.rs
+  answer: diverge-sdk-rs/src/shared/containers/authorizer/response/answer.rs
+---
+
+```text
+[0][answer JSON …]    the program's answer
+[1][error JSON …]     the program gave no answer
+```
+
+```json
+{"authorized":true}
+```
+
+The server sends exactly one channel response, followed by the channel
+response finish. No channel response follows it.
+
+- **The answer.** After the byte `0`, exactly one JSON object that has
+  the member `authorized`, a boolean, running to the end of the frame:
+  whether the program authorizes the request.
+- **The error.** After the byte `1`, exactly one JSON value in the
+  form defined on the [images.list response](../../../../15_images.list/02_Response/)
+  page. The program answered with a status outside the range `200` to
+  `299`, answered with a body that is no answer, or was not reached.
+- **Nothing before the finish.** A channel response finish that no
+  channel response precedes states that the server did not serve the
+  question.
+
+The channel response is defined by `diverge-sdk-rs/src/shared/containers/authorizer/response/frame.rs`:
+
+```rust
+{{ frame }}
+```
+
+and by `diverge-sdk-rs/src/shared/containers/authorizer/response/answer.rs`:
+
+```rust
+{{ answer }}
+```

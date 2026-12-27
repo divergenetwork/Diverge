@@ -12,8 +12,9 @@ listens, what the proxy sends it, the form of a refusal, and what
 becomes of a program that does not listen.
 [Registration](01_Registration/) defines the one request every
 program answers. [Dependencies](02_Dependencies/) and
-[Permissions](03_Permissions/) define the two things a registration
-declares.
+[Authorizers](03_Authorizers/) define what a registration declares,
+and what decides which requests of the civilization a program is
+served.
 
 ## The address
 
@@ -58,6 +59,7 @@ declares.
 | the Model Context Protocol, at `/mcp` | a tool image | [MCP Server](../07_Tool/01_MCP%20Server/) |
 | any HTTP request whose path is beneath `/frontend` | a tool image whose document states `frontend` | [Frontend](../07_Tool/02_Frontend/) |
 | any HTTP request whose path is beneath `/api` | a tool image whose document states `api` | [API](../07_Tool/03_API/) |
+| `POST /authorizer` | a tool image whose document states `authorizer` | [Authorizer](../07_Tool/05_Authorizer/) |
 
 - **The first is the registration.** The proxy sends `POST /register`
   before any other request of this table, exactly once, and sends no
@@ -65,7 +67,8 @@ declares.
   a `2xx`.
 - **No other request.** The proxy sends the program no request that
   this table does not state. The proxy sends an agent's program no
-  request at `/mcp`, beneath `/frontend` or beneath `/api`. The proxy
+  request at `/mcp`, beneath `/frontend` or beneath `/api`, and no
+  `POST /authorizer`. The proxy
   sends a tool's program no `POST /run` and no `POST /enqueue`.
 - **Other routes are the program's own.** The program may serve any
   further path. The proxy sends no request to one.
