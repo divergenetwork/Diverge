@@ -12,7 +12,14 @@ from diverge_sdk.shared import error as shared_error
 from diverge_sdk.wire.decode import DecodeError, split_tag
 from diverge_sdk.wire.encode import tagged
 
-__all__ = ["Frame", "FRAME", "ErrorVariant", "DELETED", "NOT_FOUND", "FORBIDDEN", "ADMINISTRATOR", "ERROR", "encode", "decode"]
+__all__ = ["Frame", "FRAME", "UnauthorizedWithError", "ErrorVariant", "DELETED", "NOT_FOUND", "UNAUTHORIZED", "UNAUTHORIZED_WITH_ERROR", "ADMINISTRATOR", "ERROR", "encode", "decode"]
+
+
+class UnauthorizedWithError(Strict):
+    """The authorizer gave no answer, so the request was not let
+    through; nothing changed. The error says why. Tag `5`."""
+
+    unauthorized_with_error: shared_error.Error
 
 
 class ErrorVariant(Strict):
@@ -25,16 +32,17 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Literal["deleted", "not_found", "forbidden", "administrator"] | ErrorVariant
+Frame = Literal["deleted", "not_found", "unauthorized", "administrator"] | UnauthorizedWithError | ErrorVariant
 """A delete's answer: the account is gone, no account is the one named,
-forbidden, or a failure.
+unauthorized, or a failure.
 
-A delete is one question and one reply, so there is exactly one of
-these per scope, before the finish that ends it. A payload leads
-with one byte saying which - `0` for `Deleted`, `1`
-for `NotFound`, `2` for
-`Forbidden`, `3` for `Error` - and
-only the error carries anything after it.
+A delete is one question and one reply, so there is exactly one of these
+per scope, before the finish that ends it. A payload leads with one byte
+saying which - `0` for `Deleted`, `1` for
+`NotFound`, `2` for
+`Unauthorized`, `5` for
+`UnauthorizedWithError`, `3` for
+`Error` - and only the error carries anything after it.
 
 # Answers, and one failure
 
@@ -43,15 +51,14 @@ account is the one named; nothing changed and nothing is retried. An
 `Error` is the absence of an answer: the civilization could
 not delete it, for whatever reason it knows.
 
-# Forbidden
+# Unauthorized
 
-`Forbidden` is an answer every endpoint has: the
-account the request is served for - the connection's - or the tool
-the request came from holds no grant allowing
-what the request asks over what it names, and nothing changed. Where
-the answer is a stream it comes as an error does: exactly one, with
-nothing before it, then the finish. Nothing is retried. See
-`grant`.
+`Unauthorized` and
+`UnauthorizedWithError` are answers
+every endpoint has: the authorizer of whoever the request is served
+for refused it, or gave no answer, and nothing was done. Either
+comes alone, with nothing before it, then the finish. Nothing is
+retried. See `authorizer`.
 
 # As JSON
 
@@ -68,8 +75,10 @@ DELETED = 0
 """Tag for `deleted`."""
 NOT_FOUND = 1
 """Tag for `not_found`."""
-FORBIDDEN = 2
-"""Tag for `forbidden`."""
+UNAUTHORIZED = 2
+"""Tag for `unauthorized`."""
+UNAUTHORIZED_WITH_ERROR = 5
+"""Tag for `unauthorized_with_error`."""
 ADMINISTRATOR = 4
 """Tag for `administrator`."""
 ERROR = 3
@@ -78,9 +87,11 @@ ERROR = 3
 
 def encode(frame: Frame) -> bytes:
     """A tag, then the variant's own JSON, if it has any."""
+    if isinstance(frame, UnauthorizedWithError):
+        return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
-    return tagged({"deleted": DELETED, "not_found": NOT_FOUND, "forbidden": FORBIDDEN, "administrator": ADMINISTRATOR}[frame])
+    return tagged({"deleted": DELETED, "not_found": NOT_FOUND, "unauthorized": UNAUTHORIZED, "administrator": ADMINISTRATOR}[frame])
 
 
 def decode(data: bytes) -> Frame:
@@ -91,8 +102,10 @@ def decode(data: bytes) -> Frame:
         return "deleted"
     if tag == NOT_FOUND:
         return "not_found"
-    if tag == FORBIDDEN:
-        return "forbidden"
+    if tag == UNAUTHORIZED:
+        return "unauthorized"
+    if tag == UNAUTHORIZED_WITH_ERROR:
+        return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
     if tag == ADMINISTRATOR:
         return "administrator"
     if tag == ERROR:

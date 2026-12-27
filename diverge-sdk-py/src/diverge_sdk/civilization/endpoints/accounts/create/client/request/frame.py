@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from pydantic import Field
 
-from diverge_sdk._model import Model, is_empty, is_none
+from diverge_sdk._model import Model, is_none
+from diverge_sdk.civilization.authorizer.authorizer import Authorizer
 from diverge_sdk.shared.identity import Identity
 from diverge_sdk.shared.relay import Relay
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
@@ -15,9 +16,9 @@ __all__ = ["Frame", "TAG", "encode", "decode"]
 
 class Frame(Model):
     """Ask the civilization to create an account: an identity it admits from now
-    on, with `description` and `roles` beside. An identity that is an
-    account's already is refused; so is a role the civilization does not
-    have."""
+    on, with `description` and `authorizer` beside. An identity that is an
+    account's already is refused; so is an authorizer the civilization does
+    not have."""
 
     identity: Identity
     """The identity the account is: the `(issuer, subject)` a client's
@@ -25,10 +26,9 @@ class Frame(Model):
     description: str | None = Field(default=None, exclude_if=is_none)
     """What the account is for, in words of the caller's; compared by
     nobody and read by people. Absent, none."""
-    roles: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
-    """The roles it holds, by name, each one the civilization has and the
-    caller holds the `grant` grant over. Empty, an account that may
-    do nothing, which is not a failure."""
+    authorizer: Authorizer
+    """What authorizes every request the account puts to the civilization:
+    see `authorizer`. Required."""
     relay: Relay | None = Field(default=None, exclude_if=is_none)
     """Served by another civilization: see `Relay`. Absent, served here."""
 

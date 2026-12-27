@@ -9,27 +9,24 @@ record lists, beside whatever its program declares: see
 
 1. **While the agent runs, too**: its container may be down, up, or
    in the middle of a loop.
-2. **Judged by its own grant.** It takes one grant over tool
-   templates that holds `attach` and reaches both the template and
-   the agent, and none over the agent: see
-   `grant.tools_templates.Permission`.
-3. **It makes the tool.** The template is checked as a program's
+2. **It makes the tool.** The template is checked as a program's
    declaration of it is: its image a tool's. The tool is found or
    made under its owner - the agent, or nobody in particular, as
    the image's `scope` says.
-4. **Up before it is seen.** On an agent whose container runs the
+3. **Up before it is seen.** On an agent whose container runs the
    tool is deployed and waited for, then served to the agent, which
    is told its tool list changed; one that cannot be deployed is not
    attached, and the agent never sees it. On an agent whose
    container is down the record alone is written, and the agent's
    next start deploys it.
-5. **Once.** A tool the agent's record lists already is attached
+4. **Once.** A tool the agent's record lists already is attached
    already: the answer is the same, and nothing is done.
 
 `detach` takes tools off again.
 
-Split by who SENDS, as everywhere else: the question is in `client`, the
-answer in `server`."""
+Split by who SENDS, as everywhere else. A client asks - so the
+question is in `client` - and the civilization answers, so the answer
+is in `server`. Neither side holds both halves of the exchange."""
 
 from typing import TYPE_CHECKING
 

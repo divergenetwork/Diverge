@@ -15,27 +15,25 @@ finishes. The rules:
 3. **Refused while the agent is in one of them.** Where the agent has
    a tool call or a resource read into any of them unanswered, its
    own program's or one made as it on an
-   `agents connect`, the answer is `active`,
+   `agents connect`, the answer is `Active`,
    naming those.
 4. **A call that comes meanwhile waits.** One the agent makes into a
    tool being taken is neither refused nor sent until the detach is
    decided. The tools taken, it is refused as a call to no tool of
    the agent's; left, it goes on as any call does.
-5. **Judged by its own grant.** Each template takes one grant over
-   tool templates that holds `detach` and reaches both it and the
-   agent, and none over the agent. One that no grant allows is
-   `forbidden` for the whole.
-6. **What the program declares stays.** A tool the agent's program
+5. **What the program declares stays.** A tool the agent's program
    declares too is the agent's still, and served to it as before.
    One nothing has any more is kept, as it is, until it is
-   deleted by a `tools.delete`: attached again, it is the same tool.
-7. **Once.** A tool the agent's record does not list is detached
+   deleted: attached
+   again, it is the same tool.
+6. **Once.** A tool the agent's record does not list is detached
    already, and is no failure.
 
 `attach` gives an agent a tool.
 
-Split by who SENDS, as everywhere else: the question is in `client`, the
-answer in `server`."""
+Split by who SENDS, as everywhere else. A client asks - so the
+question is in `client` - and the civilization answers, so the answer
+is in `server`. Neither side holds both halves of the exchange."""
 
 from typing import TYPE_CHECKING
 

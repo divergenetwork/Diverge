@@ -15,9 +15,9 @@ __all__ = ["Frame", "TAG", "encode", "decode"]
 
 
 class Frame(Filter):
-    """Ask the civilization for the identities signed in on its host, narrowed.
-    Everything is optional, and a request with none of it - `{}` on the
-    wire - is every identity the grants reach."""
+    """Ask the civilization for the identities signed in on its host,
+    narrowed. Everything is optional, and a request with none of it - `{}`
+    on the wire - is every identity."""
 
     relay: Relay | None = Field(default=None, exclude_if=is_none)
     """Served by another civilization: see `Relay`. Absent, served here."""

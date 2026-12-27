@@ -19,11 +19,12 @@ __all__ = ["Frame", "TAG", "encode", "decode"]
 class Frame(Filter):
     """Ask the civilization for the images in its Stores, narrowed.
 
-    Everything is optional, and a request with none of it — `{}` on the
-    wire — is every image the caller's grants reach, on every provider.
-    The members but `count` and `relay` together are the filter. The
-    civilization applies the filter, provider by provider, and sends each image
-    it lets through as an `Image`. The count caps what comes back."""
+    Everything is optional, and a request with none of it - `{}` on the
+    wire - is every image, on every provider. The members but `count` and
+    `relay` together are the filter. The civilization applies the filter,
+    provider by provider, and sends each image it lets through as an
+    `Image`.
+    The count caps what comes back."""
 
     count: Annotated[int, Field(ge=0, le=0xFFFF_FFFF_FFFF_FFFF)] | None = Field(default=None, exclude_if=is_none)
     """How many images to send at most, counting what comes back and not what

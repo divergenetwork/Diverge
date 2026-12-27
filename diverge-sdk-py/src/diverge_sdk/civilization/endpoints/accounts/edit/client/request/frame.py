@@ -16,7 +16,7 @@ __all__ = ["Frame", "TAG", "encode", "decode"]
 
 class Frame(Model):
     """Ask the civilization to change an account: a patch to its editable
-    members - its description and its roles.
+    members - its description and its authorizer.
 
     The patch is applied to the account's `Editable`
     document, whole or not at all, and the result is the account from

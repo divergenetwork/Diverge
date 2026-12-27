@@ -20,12 +20,12 @@ class Frame(Filter):
     """Ask the civilization for the accounts, narrowed.
 
     Everything is optional, and a request with none of it - `{}` on the
-    wire - is every account the caller's grants reach. The members but
-    `count` together are the filter. The civilization applies the filter,
-    oldest first, and sends each account it lets through as an
+    wire - is every account. The members but `count` together are the
+    filter. The civilization applies the filter, oldest first, and sends
+    each account it lets through as an
     `Account`,
-    and keeps sending as the accounts change. The count keeps the
-    list to the first that many that match."""
+    and keeps sending as the accounts change. The count keeps the list to
+    the first that many that match."""
 
     count: Annotated[int, Field(ge=0, le=0xFFFF_FFFF_FFFF_FFFF)] | None = Field(default=None, exclude_if=is_none)
     """How many accounts the list is kept to, counting what matches

@@ -24,10 +24,9 @@ class Begun(Strict):
 
     Arrives once, when the container's server has taken the arguments and
     answered its registration: as JSON, a `Registered`, the dependencies
-    (a list, empty for a program that needs none) and the permissions it
-    holds (a list, empty for a program that asks the civilization nothing); see
+    (a list, empty for a program that needs none); see
     `shared.containers.registration` for what the provider does with
-    both. A channel on this scope is opened only after it."""
+    them. A channel on this scope is opened only after it."""
 
     begun: Registered
 

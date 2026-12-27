@@ -14,8 +14,9 @@ __all__ = ["Frame", "TAG", "encode", "decode"]
 
 
 class Frame(Model):
-    """Ask the civilization to make a compartment before any connection has: its
-    record, its role and its database. See `create` for the rules."""
+    """Ask the civilization to make a compartment before any connection has:
+    its record, its role and its database. See
+    `create` for the rules."""
 
     compartment: Compartment
     """Which compartment: see `Compartment`. An agent is named by its name or

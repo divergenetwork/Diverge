@@ -15,8 +15,9 @@ __all__ = ["Frame", "TAG", "encode", "decode"]
 
 class Frame(Model):
     """Ask the civilization to delete a compartment: its database, dropped with
-    everything in it, and then its role. Only a compartment whose list item says `deletable` is
-    deleted; see `compartments` for which those are."""
+    everything in it, and then its role. Only a compartment whose list item says
+    `deletable` is deleted; see `compartments`
+    for which those are."""
 
     compartment: Compartment
     """Which compartment: see `Compartment`. An agent is named by its name or

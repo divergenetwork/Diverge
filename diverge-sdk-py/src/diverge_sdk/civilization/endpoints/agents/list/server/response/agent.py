@@ -10,7 +10,6 @@ from diverge_sdk.civilization._time import UtcDateTime
 from diverge_sdk._model import Model, by_key, is_empty, is_none
 from diverge_sdk.civilization.agent_log import Provider
 from diverge_sdk.civilization.creator import Creator
-from diverge_sdk.shared.permission.grant import Grant
 
 from .listing import Listing
 
@@ -79,10 +78,6 @@ class Agent(Model):
     registration replaces them whole. A template here may be among
     `tools` as well: the agent has that tool once. Absent when empty: an
     agent that never registered, or declared nothing."""
-    permissions: list[Grant] = Field(default_factory=list[Grant], exclude_if=is_empty)
-    """What its container declared it may ask of the civilization, at its
-    registration when it last started: see `Grant`. Declared anew at
-    every start, so it changes as the image does. Absent when empty."""
     tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Its tags, sorted bytewise: what `tag` put on it and `untag` has
     not taken off. Absent when empty."""

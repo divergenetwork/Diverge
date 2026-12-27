@@ -11,7 +11,14 @@ from diverge_sdk.shared import error as shared_error
 from diverge_sdk.wire.decode import DecodeError, split_tag
 from diverge_sdk.wire.encode import tagged
 
-__all__ = ["Frame", "FRAME", "ErrorVariant", "encode", "decode"]
+__all__ = ["Frame", "FRAME", "UnauthorizedWithError", "ErrorVariant", "encode", "decode"]
+
+
+class UnauthorizedWithError(Strict):
+    """The authorizer gave no answer, so the request was not let
+    through; nothing changed. The error says why. Tag `4`."""
+
+    unauthorized_with_error: shared_error.Error
 
 
 class ErrorVariant(Strict):
@@ -23,47 +30,41 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Literal["untagged", "not_found", "forbidden"] | ErrorVariant
-"""An untag's answer: the tags are off the template, no template has the
-id, or a failure.
+Frame = Literal["untagged", "not_found", "unauthorized"] | UnauthorizedWithError | ErrorVariant
+"""An untag's answer: the tags are off the template, no template has
+the id, or a failure.
 
 An untag is one question and one reply, so there is exactly one of these
 per scope, before the finish that ends it. A payload leads with one byte
-saying which — `0` for `untagged`, `1` for `not_found`, `2` for
-`forbidden`, `3` for `error` — and only the error carries anything after
-it.
+saying which - `0` for `Untagged`, `1` for
+`NotFound`, `2` for
+`Unauthorized`, `4` for
+`UnauthorizedWithError`, `3` for
+`Error` - and only the error carries anything after it.
 
 # One answer, one failure
 
-`not_found` is an ANSWER: the civilization looked, and no template of the
-caller's has the id, and nothing is retried — the caller has the wrong
-id. An `error` is the absence of an answer: the civilization could not change
-the template's tags, for whatever reason it knows, and the tags are as
-they were.
+`NotFound` is an ANSWER: the civilization looked, and
+no template of the caller's has the id, and nothing is retried -
+the caller has the wrong id. An `Error` is the
+absence of an answer: the civilization could not change the template's
+tags, for whatever reason it knows, and the tags are as they were.
 
-# Forbidden
+# Unauthorized
 
-`forbidden` is an answer every endpoint has: the account the request is
-served for — the connection's — or the tool the request came from holds
-no grant allowing what the request asks over what it names, and nothing
-changed. Where the answer is a stream it comes as an error does: exactly
-one, with nothing before it, then the finish. Nothing is retried. See
-`grant`.
+`Unauthorized` and
+`UnauthorizedWithError` are answers
+every endpoint has: the authorizer of whoever the request is served
+for refused it, or gave no answer, and nothing was done. Either
+comes alone, with nothing before it, then the finish. Nothing is
+retried. See `authorizer`.
 
 # As JSON
 
-For a client that prints what the civilization answered: the variant, snake
-case, over its payload — `{"found":…}`, `{"error":…}` — and a bare
-variant the string alone — `"not_found"`. The wire is the tag byte and
-the payload, never this.
-
-The bare answers:
-
-- `"untagged"`: The tags are off the template. Tag `0`.
-- `"not_found"`: No template of the caller's has the id; nothing
-  changed. Tag `1`.
-- `"forbidden"`: The account the request is served for holds no grant
-  allowing it; nothing changed. Tag `2`."""
+For a client that prints what the civilization answered: the variant,
+snake case, over its payload - `{"found":...}`, `{"error":...}` - and
+a bare variant the string alone - `"not_found"`. The wire is the
+tag byte and the payload, never this."""
 
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 
@@ -71,17 +72,21 @@ UNTAGGED = 0
 """Tag for `untagged`."""
 NOT_FOUND = 1
 """Tag for `not_found`."""
-FORBIDDEN = 2
-"""Tag for `forbidden`."""
+UNAUTHORIZED = 2
+"""Tag for `unauthorized`."""
+UNAUTHORIZED_WITH_ERROR = 4
+"""Tag for `unauthorized_with_error`."""
 ERROR = 3
 """Tag for `error`."""
 
-_BARE = {"untagged": UNTAGGED, "not_found": NOT_FOUND, "forbidden": FORBIDDEN}
+_BARE = {"untagged": UNTAGGED, "not_found": NOT_FOUND, "unauthorized": UNAUTHORIZED}
 """The tag of each bare answer."""
 
 
 def encode(frame: Frame) -> bytes:
     """A tag, then the variant's own JSON, if it has any."""
+    if isinstance(frame, UnauthorizedWithError):
+        return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     return tagged(_BARE[frame])
@@ -95,8 +100,10 @@ def decode(data: bytes) -> Frame:
         return "untagged"
     if tag == NOT_FOUND:
         return "not_found"
-    if tag == FORBIDDEN:
-        return "forbidden"
+    if tag == UNAUTHORIZED:
+        return "unauthorized"
+    if tag == UNAUTHORIZED_WITH_ERROR:
+        return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
     if tag == ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     raise DecodeError("unexpected_tag", tag)

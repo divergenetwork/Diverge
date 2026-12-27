@@ -116,8 +116,8 @@ async def execute(
 
     # The serving task starts before the first frame is read
 
-    The provider asks before it answers: the image's manifest and blobs, and the
-    container's registration (its permissions held), are all channels it opens
+    The provider asks before it answers: the image's manifest and blobs
+    are channels it opens
     on the scope before it sends the id. A run that read the id first and served
     the channels after would wait for an id the provider is waiting on it to
     earn, and neither would move. So the serving task starts right after the

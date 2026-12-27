@@ -65,7 +65,7 @@ async def _dispatch(
         return await oci.prove(handle, scope, channel, image, ask.request, answerers.oci)
     if isinstance(ask, asks.Registration):
         return await registration.registration(
-            handle, scope, channel, ask.id, ask.dependencies, ask.permissions, answerers.registrar
+            handle, scope, channel, ask.id, ask.dependencies, answerers.registrar
         )
     if isinstance(ask, asks.Write):
         return await write.write(handle, scope, channel, ask.write_id, writes, encoders)

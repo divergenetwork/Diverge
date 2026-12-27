@@ -11,7 +11,14 @@ from diverge_sdk.shared import error as shared_error
 from diverge_sdk.wire.decode import DecodeError, split_tag
 from diverge_sdk.wire.encode import tagged
 
-__all__ = ["Frame", "FRAME", "ErrorVariant", "encode", "decode"]
+__all__ = ["Frame", "FRAME", "UnauthorizedWithError", "ErrorVariant", "encode", "decode"]
+
+
+class UnauthorizedWithError(Strict):
+    """The authorizer gave no answer, so the request was not let
+    through; nothing changed. The error says why. Tag `5`."""
+
+    unauthorized_with_error: shared_error.Error
 
 
 class ErrorVariant(Strict):
@@ -23,51 +30,44 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Literal["deleted", "not_found", "in_use", "forbidden"] | ErrorVariant
-"""A delete's answer: the template is deleted, no template has the id, a
-tool is made from it, or a failure.
+Frame = Literal["deleted", "not_found", "in_use", "unauthorized"] | UnauthorizedWithError | ErrorVariant
+"""A delete's answer: the template is deleted, no template has the id,
+a tool was made from it, or a failure.
 
 A delete is one question and one reply, so there is exactly one of these
 per scope, before the finish that ends it. A payload leads with one byte
-saying which — `0` for `deleted`, `1` for `not_found`, `2` for `in_use`,
-`3` for `forbidden`, `4` for `error` — and only the error carries
-anything after it.
+saying which - `0` for `Deleted`, `1` for
+`NotFound`, `2` for `InUse`, `3` for
+`Unauthorized`, `5` for
+`UnauthorizedWithError`, `4` for
+`Error` - and only the error carries anything after it.
 
 # Three answers, one failure
 
-`not_found` and `in_use` are ANSWERS: the civilization looked, and either no
-template of the caller's has the id, or one does and a tool is made
-from it, and in either case nothing was deleted and nothing is retried —
-the caller has the wrong id, or asks again once every tool of the
-template is deleted. An `error` is the absence of an answer: the civilization could
-not delete the template, for whatever reason it knows, and the template
-is as it was.
+`NotFound` and `InUse` are
+ANSWERS: the civilization looked, and either no template of the caller's
+has the id, or one does and a tool is made from
+it, and in either case nothing was deleted and nothing is retried
+- the caller has the wrong id, or asks again once every
+tool of the template is deleted. An `Error` is the absence of an answer: the
+civilization could not delete the template, for whatever reason it
+knows, and the template is as it was.
 
-# Forbidden
+# Unauthorized
 
-`forbidden` is an answer every endpoint has: the account the request is
-served for — the connection's — or the tool the request came from holds
-no grant allowing what the request asks over what it names, and nothing
-changed. Where the answer is a stream it comes as an error does: exactly
-one, with nothing before it, then the finish. Nothing is retried. See
-`grant`.
+`Unauthorized` and
+`UnauthorizedWithError` are answers
+every endpoint has: the authorizer of whoever the request is served
+for refused it, or gave no answer, and nothing was done. Either
+comes alone, with nothing before it, then the finish. Nothing is
+retried. See `authorizer`.
 
 # As JSON
 
-For a client that prints what the civilization answered: the variant, snake
-case, over its payload — `{"found":…}`, `{"error":…}` — and a bare
-variant the string alone — `"not_found"`. The wire is the tag byte and
-the payload, never this.
-
-The bare answers:
-
-- `"deleted"`: The template is deleted. Tag `0`.
-- `"not_found"`: No template of the caller's has the id; nothing was
-  deleted. Tag `1`.
-- `"in_use"`: A tool is made from the template, and it was left as it
-  is; nothing was deleted. Tag `2`.
-- `"forbidden"`: The account the request is served for holds no grant
-  allowing it; nothing changed. Tag `3`."""
+For a client that prints what the civilization answered: the variant,
+snake case, over its payload - `{"found":...}`, `{"error":...}` - and
+a bare variant the string alone - `"not_found"`. The wire is the
+tag byte and the payload, never this."""
 
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 
@@ -77,17 +77,21 @@ NOT_FOUND = 1
 """Tag for `not_found`."""
 IN_USE = 2
 """Tag for `in_use`."""
-FORBIDDEN = 3
-"""Tag for `forbidden`."""
+UNAUTHORIZED = 3
+"""Tag for `unauthorized`."""
+UNAUTHORIZED_WITH_ERROR = 5
+"""Tag for `unauthorized_with_error`."""
 ERROR = 4
 """Tag for `error`."""
 
-_BARE = {"deleted": DELETED, "not_found": NOT_FOUND, "in_use": IN_USE, "forbidden": FORBIDDEN}
+_BARE = {"deleted": DELETED, "not_found": NOT_FOUND, "in_use": IN_USE, "unauthorized": UNAUTHORIZED}
 """The tag of each bare answer."""
 
 
 def encode(frame: Frame) -> bytes:
     """A tag, then the variant's own JSON, if it has any."""
+    if isinstance(frame, UnauthorizedWithError):
+        return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     return tagged(_BARE[frame])
@@ -103,8 +107,10 @@ def decode(data: bytes) -> Frame:
         return "not_found"
     if tag == IN_USE:
         return "in_use"
-    if tag == FORBIDDEN:
-        return "forbidden"
+    if tag == UNAUTHORIZED:
+        return "unauthorized"
+    if tag == UNAUTHORIZED_WITH_ERROR:
+        return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
     if tag == ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     raise DecodeError("unexpected_tag", tag)

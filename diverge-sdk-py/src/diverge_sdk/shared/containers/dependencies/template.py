@@ -8,6 +8,7 @@ from typing import Annotated
 from pydantic import Field
 
 from diverge_sdk._model import Model, is_empty
+from diverge_sdk.civilization.authorizer.authorizer import Authorizer
 from diverge_sdk.civilization.expose.expose import Expose
 from diverge_sdk.shared import canonical
 from diverge_sdk.shared.error import JsonValue
@@ -76,6 +77,10 @@ class Template(Model):
     arguments: JsonValue
     """The arguments the tool container is registered with: the
     `arguments` of the run request that makes it, verbatim."""
+    authorizer: Authorizer
+    """What authorizes every request a container of this template puts to
+    the civilization: see `authorizer`. Required, and part of the id: it
+    never changes."""
     expose: list[Expose] = Field(default_factory=list[Expose], exclude_if=is_empty)
     """What of the tool is reached at a public URL. Of an image of any
     mode and scope, though one whose scope is `instance` has no `path`

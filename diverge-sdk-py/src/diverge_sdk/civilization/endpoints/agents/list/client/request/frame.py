@@ -17,10 +17,22 @@ __all__ = ["Frame", "TAG", "encode", "decode"]
 
 
 class Frame(Filter):
-    """Ask the civilization for the agents, narrowed. Everything is optional,
-    and a request with none of it, `{}` on the wire, is every one the
-    caller's grants reach. The members but `count` and `relay` are the
-    `Filter`, flattened in, so its members are this object's own."""
+    """Ask the civilization for the caller's agents, narrowed.
+
+    Everything is optional, and a request with none of it - `{}` on the
+    wire - is every agent of the caller's. The members but `count`
+    together are the filter. The civilization applies the filter, oldest
+    created first, and sends each agent it lets through as an
+    `Agent`.
+    The count caps what comes back.
+
+    # Any one of, every one of
+
+    A member that lists candidates - `names`, `templates`, `creators` -
+    matches a agent that is any one of them, or was made under any one
+    of them. `all_tags` matches an agent that carries every one of them,
+    and `any_tags` one that carries any one of them. An empty list is
+    absent, and matches every agent."""
 
     count: Annotated[int, Field(ge=0, le=0xFFFF_FFFF_FFFF_FFFF)] | None = Field(default=None, exclude_if=is_none)
     """How many agents the list is kept to, counting what matches and not

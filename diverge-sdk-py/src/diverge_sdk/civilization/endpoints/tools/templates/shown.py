@@ -8,6 +8,7 @@ from typing import Annotated
 from pydantic import Field
 
 from diverge_sdk._model import Model, is_empty, is_none
+from diverge_sdk.civilization.authorizer.authorizer import Authorizer
 from diverge_sdk.civilization.expose.expose import Expose
 from diverge_sdk.shared.containers.dependencies.template import Template
 from diverge_sdk.shared.containers.request.image import Image
@@ -40,6 +41,8 @@ class Shown(Model):
     """The template's `arguments`, where the request said
     `"arguments": true`. Absent where it said `false`: absent is not
     shown, and never a template without arguments, which has none."""
+    authorizer: Authorizer
+    """The template's `authorizer`."""
     expose: list[Expose] = Field(default_factory=list[Expose], exclude_if=is_empty)
     """The template's `expose`. Absent when empty."""
 
@@ -52,5 +55,6 @@ class Shown(Model):
             extra_memory=template.extra_memory,
             extra_disk=template.extra_disk,
             arguments=template.arguments if arguments else None,
+            authorizer=template.authorizer,
             expose=list(template.expose),
         )

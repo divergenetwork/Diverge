@@ -77,11 +77,10 @@ class OciHas(Strict):
 
 
 class Registration(Strict):
-    """Register the container: deploy the dependencies it declared, and
-    hold it to the permissions it declared. Tag `3`.
+    """Register the container: deploy the dependencies it declared. Tag `3`.
 
     Opened once, after the proxy's `Begun` carried a non-empty list of
-    dependencies or of permissions, and before the id; answered once,
+    dependencies, and before the id; answered once,
     deployed or why not, and the id follows a deploy. See
     `shared.containers.registration`."""
 

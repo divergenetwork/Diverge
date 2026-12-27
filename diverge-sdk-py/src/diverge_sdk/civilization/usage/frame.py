@@ -16,13 +16,15 @@ __all__ = [
     "Frame",
     "FRAME",
     "UsageVariant",
+    "UnauthorizedWithError",
     "ErrorVariant",
     "USAGE",
     "NOT_DEPLOYED",
     "UNSUPPORTED",
     "NOT_FOUND",
-    "FORBIDDEN",
+    "UNAUTHORIZED",
     "ERROR",
+    "UNAUTHORIZED_WITH_ERROR",
     "encode",
     "decode",
 ]
@@ -35,10 +37,12 @@ UNSUPPORTED = 2
 """Tag for `"unsupported"`."""
 NOT_FOUND = 3
 """Tag for `"not_found"`."""
-FORBIDDEN = 4
-"""Tag for `"forbidden"`."""
+UNAUTHORIZED = 4
+"""Tag for `"unauthorized"`."""
 ERROR = 5
 """Tag for `ErrorVariant`."""
+UNAUTHORIZED_WITH_ERROR = 6
+"""Tag for `UnauthorizedWithError`."""
 
 
 class UsageVariant(Strict):
@@ -48,6 +52,13 @@ class UsageVariant(Strict):
     usage: Usage
 
 
+class UnauthorizedWithError(Strict):
+    """The authorizer gave no answer, so the request was not let through.
+    The error says why. Tag `6`."""
+
+    unauthorized_with_error: shared_error.Error
+
+
 class ErrorVariant(Strict):
     """A failure: the provider's, where it could not take the count, or
     the civilization's, where it could not ask. Tag `5`."""
@@ -55,24 +66,27 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = UsageVariant | Literal["not_deployed", "unsupported", "not_found", "forbidden"] | ErrorVariant
+Frame = UsageVariant | Literal["not_deployed", "unsupported", "not_found", "unauthorized"] | UnauthorizedWithError | ErrorVariant
 """A usage's answer: the count, or why there is none. One per scope,
 before the finish. A payload leads with one byte saying which (`0`
 usage, `1` `not_deployed`: no container running, nothing started; `2`
 `unsupported`: the provider does not hold this count out; `3`
-`not_found`: nothing of the caller's is the one named; `4` `forbidden`;
-`5` error) and the first and the last carry JSON after it. As JSON:
+`not_found`: nothing of the caller's is the one named; `4` `unauthorized`:
+the authorizer refused; `6` unauthorized with error: it gave no answer;
+`5` error) and the first and the last two carry JSON after it. As JSON:
 `{"usage":{"bytes":...}}`, `{"error":...}`, or the bare string."""
 
-FRAME: TypeAdapter[UsageVariant | Literal["not_deployed", "unsupported", "not_found", "forbidden"] | ErrorVariant] = TypeAdapter(Frame)
+FRAME: TypeAdapter[UsageVariant | Literal["not_deployed", "unsupported", "not_found", "unauthorized"] | UnauthorizedWithError | ErrorVariant] = TypeAdapter(Frame)
 
-_BARE = {"not_deployed": NOT_DEPLOYED, "unsupported": UNSUPPORTED, "not_found": NOT_FOUND, "forbidden": FORBIDDEN}
+_BARE = {"not_deployed": NOT_DEPLOYED, "unsupported": UNSUPPORTED, "not_found": NOT_FOUND, "unauthorized": UNAUTHORIZED}
 
 
 def encode(frame: Frame) -> bytes:
     """A tag, then the variant's own JSON, if it has any."""
     if isinstance(frame, UsageVariant):
         return tagged(USAGE, json(frame.usage))
+    if isinstance(frame, UnauthorizedWithError):
+        return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     return tagged(_BARE[frame])
@@ -89,8 +103,10 @@ def decode(data: bytes) -> Frame:
         return "unsupported"
     if tag == NOT_FOUND:
         return "not_found"
-    if tag == FORBIDDEN:
-        return "forbidden"
+    if tag == UNAUTHORIZED:
+        return "unauthorized"
+    if tag == UNAUTHORIZED_WITH_ERROR:
+        return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
     if tag == ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     raise DecodeError("unexpected_tag", tag)

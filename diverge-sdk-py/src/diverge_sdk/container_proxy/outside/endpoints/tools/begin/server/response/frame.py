@@ -22,11 +22,9 @@ class Begun(Strict):
 
     Arrives once, when the container's server has taken the arguments,
     answered its registration and named itself: as JSON, a `Registered`,
-    the name its MCP server gives itself, and the permissions it holds (a
-    list, empty for a program that asks the civilization nothing); a
+    the name its MCP server gives itself; a
     tool container declares no dependencies, and a list its program
-    answers with is ignored. See `shared.containers.registration` for what
-    the provider does with it. A channel on this scope is opened only
+    answers with is ignored. A channel on this scope is opened only
     after it."""
 
     begun: Registered

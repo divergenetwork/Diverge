@@ -12,7 +12,6 @@ from diverge_sdk.shared.containers.dependencies.template import Template
 from diverge_sdk.shared.containers.oci.prove.request import request as prove
 from diverge_sdk.shared.containers.postgres.request.connect import Connect
 from diverge_sdk.shared.containers.request.image import Image
-from diverge_sdk.shared.permission.grant import Grant
 
 __all__ = [
     "Ask",
@@ -65,16 +64,12 @@ class OciProve:
 @dataclass(frozen=True, slots=True)
 class Registration:
     """The container's registration: the dependencies it declared, to
-    deploy, and the permissions it holds, with the run's id."""
+    deploy, with the run's id."""
 
     id: str
     """The run's id, told before the id response."""
     dependencies: list[Template] = field(default_factory=list[Template])
-    """The tool templates declared, in the order declared; empty for a
-    tool container."""
-    permissions: list[Grant] = field(default_factory=list[Grant])
-    """The grants the program holds over the caller, in the order
-    declared, an agent container's or a tool container's."""
+    """The tool templates declared, in the order declared."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,8 +149,8 @@ serving loop hands to a task.
 The two families' `server.channel_request.Frame`s carry the same asks
 with the same payloads, each family less what its container never asks
 (the agents family has the five MCP exchanges outward, which a tool
-container never makes; both have the civilization connection, and both the
-registration, a tool's with no dependencies in it); this is the one form
+container never makes, and the registration, which a tool container never
+has; both have the civilization connection); this is the one form
 both convert into (`of`), so the answer to each is written once. Which
 family it came from does not matter to the answer: the caller's stores,
 servers and dialer are the same behind either."""
@@ -180,7 +175,7 @@ def of(frame: BaseModel) -> Ask:
     if name == "oci_prove":
         return OciProve(value)
     if name == "registration":
-        return Registration(value.id, list(value.dependencies), list(value.permissions))
+        return Registration(value.id, list(value.dependencies))
     if name == "write":
         return Write(value.write_id)
     if name == "postgres":

@@ -8,6 +8,7 @@ from typing import Annotated, Generic, TypeVar, cast
 from pydantic import BaseModel, Field
 
 from diverge_sdk._model import is_none
+from diverge_sdk.civilization.authorizer.authorizer import Authorizer
 from diverge_sdk.civilization.endpoints.agents.create.client.request.image import Image
 from diverge_sdk.shared.error import JsonValue
 
@@ -45,6 +46,8 @@ class Shown(Flat, Generic[TypeT]):
     arguments: JsonValue | None = Field(default=None, exclude_if=is_none)
     """The template's `arguments`, where the request said
     `"arguments": true`. Absent where it said `false`."""
+    authorizer: Authorizer
+    """The template's `authorizer`."""
 
 
 def shown(template: Template[TypeT], arguments: bool) -> Shown[TypeT]:
@@ -59,4 +62,5 @@ def shown(template: Template[TypeT], arguments: bool) -> Shown[TypeT]:
         extra_memory=template.extra_memory,
         extra_disk=template.extra_disk,
         arguments=template.arguments if arguments else None,
+        authorizer=template.authorizer,
     )

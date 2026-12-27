@@ -17,7 +17,7 @@ from .merged import Merged
 from .published import Published
 from .uploaded import Uploaded
 
-__all__ = ["Frame", "FRAME", "BlobVariant", "AddedVariant", "MergedVariant", "UploadedVariant", "PublishedVariant", "ErrorVariant", "encode", "decode"]
+__all__ = ["Frame", "FRAME", "BlobVariant", "AddedVariant", "MergedVariant", "UploadedVariant", "PublishedVariant", "UnauthorizedWithError", "ErrorVariant", "encode", "decode"]
 
 
 class BlobVariant(Strict):
@@ -51,35 +51,54 @@ class PublishedVariant(Strict):
     published: Published
 
 
+class UnauthorizedWithError(Strict):
+    """The authorizer gave no answer, so the request was not let
+    through; nothing changed. The error says why. Tag `19`."""
+
+    unauthorized_with_error: shared_error.Error
+
+
 class ErrorVariant(Strict):
     """A failure, in the civilization's words or the provider's. Tag `18`."""
 
     error: shared_error.Error
 
 
-Frame = BlobVariant | AddedVariant | MergedVariant | UploadedVariant | PublishedVariant | Literal["forbidden"] | Literal["not_found"] | Literal["no_provider"] | Literal["registry_unlisted"] | Literal["unsupported"] | Literal["unavailable"] | Literal["platform_repeated"] | Literal["platform_not_found"] | Literal["insufficient_capacity"] | Literal["proof_failed"] | Literal["malformed"] | Literal["unauthorized"] | Literal["denied"] | ErrorVariant
+Frame = BlobVariant | AddedVariant | MergedVariant | UploadedVariant | PublishedVariant | Literal["unauthorized"] | Literal["not_found"] | Literal["no_provider"] | Literal["registry_unlisted"] | Literal["unsupported"] | Literal["unavailable"] | Literal["platform_repeated"] | Literal["platform_not_found"] | Literal["insufficient_capacity"] | Literal["proof_failed"] | Literal["malformed"] | Literal["registry_unauthorized"] | Literal["denied"] | UnauthorizedWithError | ErrorVariant
 """What happened, as it happened, or the one answer that ends the
 publish.
 
 A publish is a stream with an end. The rules:
 
-1. **What happened, in the order it happened**: zero or more `Blob`,
-   one per blob pulled onto the provider; zero or more `Added`, one
-   per group of platforms that landed there; at most one `Merged`,
-   where the parts were made one image; zero or more `Uploaded`, one
-   per blob the registry took.
+1. **What happened, in the order it happened**: zero or more
+   `Blob`, one per blob pulled onto the provider;
+   zero or more `Added`, one per group of platforms
+   that landed there; at most one `Merged`, where
+   the parts were made one image; zero or more
+   `Uploaded`, one per blob the registry took.
 2. **Then exactly one of the others**, and the finish, and nothing
-   after it. `Published` is the one that ends it well.
-3. **Judged first.** `Forbidden`, `NotFound`, `NoProvider`,
-   `RegistryUnlisted`, `Unsupported` and `PlatformRepeated` come with
-   nothing before them: nothing was asked of any provider.
-4. **What was told stays true.** An answer that ends the publish badly
-   takes back nothing a `Blob`, an `Added` or a `Merged` before it
-   said: what was brought in is in the civilization's Store on the provider
-   still.
+   after it. `Published` is the one that ends
+   it well.
+3. **Judged first.** `Unauthorized`, `NotFound`, `NoProvider`,
+   `RegistryUnlisted`, `Unsupported` and `PlatformRepeated` come
+   with nothing before them: nothing was asked of any provider.
+4. **What was told stays true.** An answer that ends the publish
+   badly takes back nothing a `Blob`, an `Added` or a `Merged`
+   before it said: what was brought in is in the civilization's Store on
+   the provider still.
 
 A payload leads with one byte saying which, and the rest is that
-variant's own JSON; a bare answer carries nothing after its tag."""
+variant's own JSON; a bare answer carries nothing after its tag.
+
+# Unauthorized
+
+`Unauthorized`, tag `5`, and
+`UnauthorizedWithError`, tag `19`
+and then the error, are answers every endpoint has: the authorizer
+of whoever the request is served for refused it, or gave no answer,
+and nothing was done. Either comes alone, with nothing before it,
+then the finish. Nothing is retried. See
+`authorizer`."""
 
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 
@@ -88,7 +107,8 @@ ADDED = 1
 MERGED = 2
 UPLOADED = 3
 PUBLISHED = 4
-FORBIDDEN = 5
+UNAUTHORIZED = 5
+UNAUTHORIZED_WITH_ERROR = 19
 NOT_FOUND = 6
 NO_PROVIDER = 7
 REGISTRY_UNLISTED = 8
@@ -99,7 +119,7 @@ PLATFORM_NOT_FOUND = 12
 INSUFFICIENT_CAPACITY = 13
 PROOF_FAILED = 14
 MALFORMED = 15
-UNAUTHORIZED = 16
+REGISTRY_UNAUTHORIZED = 16
 DENIED = 17
 ERROR = 18
 
@@ -116,10 +136,12 @@ def encode(frame: Frame) -> bytes:
         return tagged(UPLOADED, json(frame.uploaded))
     if isinstance(frame, PublishedVariant):
         return tagged(PUBLISHED, json(frame.published))
+    if isinstance(frame, UnauthorizedWithError):
+        return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
-    if frame == "forbidden":
-        return tagged(FORBIDDEN)
+    if frame == "unauthorized":
+        return tagged(UNAUTHORIZED)
     if frame == "not_found":
         return tagged(NOT_FOUND)
     if frame == "no_provider":
@@ -140,8 +162,8 @@ def encode(frame: Frame) -> bytes:
         return tagged(PROOF_FAILED)
     if frame == "malformed":
         return tagged(MALFORMED)
-    if frame == "unauthorized":
-        return tagged(UNAUTHORIZED)
+    if frame == "registry_unauthorized":
+        return tagged(REGISTRY_UNAUTHORIZED)
     return tagged(DENIED)
 
 
@@ -159,8 +181,10 @@ def decode(data: bytes) -> Frame:
         return UploadedVariant(uploaded=parse(Uploaded, rest))
     if tag == PUBLISHED:
         return PublishedVariant(published=parse(Published, rest))
-    if tag == FORBIDDEN:
-        return "forbidden"
+    if tag == UNAUTHORIZED:
+        return "unauthorized"
+    if tag == UNAUTHORIZED_WITH_ERROR:
+        return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
     if tag == NOT_FOUND:
         return "not_found"
     if tag == NO_PROVIDER:
@@ -181,8 +205,8 @@ def decode(data: bytes) -> Frame:
         return "proof_failed"
     if tag == MALFORMED:
         return "malformed"
-    if tag == UNAUTHORIZED:
-        return "unauthorized"
+    if tag == REGISTRY_UNAUTHORIZED:
+        return "registry_unauthorized"
     if tag == DENIED:
         return "denied"
     if tag == ERROR:

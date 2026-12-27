@@ -17,7 +17,7 @@ from diverge_sdk.wire.encode import json, tagged
 
 from .request import Request
 
-__all__ = ["Frame", "FRAME", "Added", "Changed", "Removed", "ErrorVariant", "ADDED", "CHANGED", "REMOVED", "LISTED", "FORBIDDEN", "ERROR", "encode", "decode", "change", "from_change"]
+__all__ = ["Frame", "FRAME", "Added", "Changed", "Removed", "UnauthorizedWithError", "ErrorVariant", "ADDED", "CHANGED", "REMOVED", "LISTED", "UNAUTHORIZED", "UNAUTHORIZED_WITH_ERROR", "ERROR", "encode", "decode", "change", "from_change"]
 
 
 class Added(Strict):
@@ -41,6 +41,13 @@ class Removed(Strict):
     removed: Request
 
 
+class UnauthorizedWithError(Strict):
+    """The authorizer gave no answer, so the request was not let
+    through; nothing changed. The error says why. Tag `6`."""
+
+    unauthorized_with_error: shared_error.Error
+
+
 class ErrorVariant(Strict):
     """A failure. Tag `5`.
 
@@ -50,37 +57,52 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Added | Changed | Removed | Literal["listed", "forbidden"] | ErrorVariant
+Frame = Added | Changed | Removed | Literal["listed", "unauthorized"] | UnauthorizedWithError | ErrorVariant
 """A list's answer: a request added, changed or removed, the word that
-the list is whole, forbidden, or a failure.
+the list is whole, unauthorized, or a failure.
 
 A list is a stream kept open. First every request pending that is made
 of the caller, oldest first, the first `count` of them, each as
-`Added`; then exactly one `Listed`; then, for the scope's life, a
-request come to be made of the caller as `Added`, one that differs from
-what was last sent as `Changed`, and one answered, taken back, or made
-of the caller no more as `Removed` - the listing kept as the first
-`count`, so one leaving that window is removed and one entering it
+`Added`; then exactly one `Listed`; then,
+for the scope's life, a request come to be made of the caller as
+`Added`, one that differs from what was last sent as
+`Changed`, and one answered, taken back, or made of the
+caller no more as `Removed` - the listing kept as the
+first `count`, so one leaving that window is removed and one entering it
 added. The finish follows the client's cancel, the client's connection
-ending, or exactly one `Error`; or the scope is exactly one
-`Forbidden`, then the finish. A payload leads with one byte saying
-which - `0` for `Added`, `1` for `Changed`, `2` for `Removed`, `3` for
-`Listed`, `4` for `Forbidden`, `5` for `Error` - and the rest is that
-variant's own JSON: one `Request` for the first three, the error for the
-last, nothing for the others.
+ending, or exactly one `Error`; or the scope is exactly
+one `Unauthorized`, then the finish. A payload
+leads with one byte saying which - `0` for `Added`, `1` for `Changed`,
+`2` for `Removed`, `3` for `Listed`, `4` for `Unauthorized`, `6` for
+`UnauthorizedWithError`, `5` for `Error` - and the rest is that
+variant's own JSON: one `Request` for the first three,
+the error for the last, nothing for the others.
 
-# Forbidden
+# A finish with nothing is an answer
 
-Listing takes no grant: `Forbidden` is the answer to an account that is
-one no more. It comes as an error does: exactly one, with nothing before
-it, then the finish.
+The client cancelled before anything was sent, or the request was
+not served: a scope that finishes with no response before it is
+that, not a failure; a listing with nothing pending is `Listed` at
+once, and watched. An `Error` is a
+failure: the civilization could not list, for whatever reason it knows.
+What was sent before the failure precedes the error; nothing
+follows it.
+
+# Unauthorized
+
+`Unauthorized` and
+`UnauthorizedWithError` are answers
+every endpoint has: the authorizer of whoever the request is served
+for refused it, or gave no answer, and nothing was done. Either
+comes alone, with nothing before it, then the finish. Nothing is
+retried. See `authorizer`.
 
 # As JSON
 
-For a client that prints what the civilization answered: the variant, snake
-case, over its payload - `{"added":...}`, `{"error":...}` - and a bare
-variant the string alone - `"listed"`. The wire is the tag byte and the
-payload, never this."""
+For a client that prints what the civilization answered: the variant,
+snake case, over its payload - `{"added":...}`, `{"error":...}` - and
+a bare variant the string alone - `"listed"`. The wire is the
+tag byte and the payload, never this."""
 
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 
@@ -96,8 +118,10 @@ REMOVED = 2
 """Tag for `removed`."""
 LISTED = 3
 """Tag for `listed`."""
-FORBIDDEN = 4
-"""Tag for `forbidden`."""
+UNAUTHORIZED = 4
+"""Tag for `unauthorized`."""
+UNAUTHORIZED_WITH_ERROR = 6
+"""Tag for `unauthorized_with_error`."""
 ERROR = 5
 """Tag for `error`."""
 
@@ -110,9 +134,11 @@ def encode(frame: Frame) -> bytes:
         return tagged(CHANGED, json(frame.changed, _CHANGED))
     if isinstance(frame, Removed):
         return tagged(REMOVED, json(frame.removed, _REMOVED))
+    if isinstance(frame, UnauthorizedWithError):
+        return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
-    return tagged({"listed": LISTED, "forbidden": FORBIDDEN}[frame])
+    return tagged({"listed": LISTED, "unauthorized": UNAUTHORIZED}[frame])
 
 
 def decode(data: bytes) -> Frame:
@@ -127,8 +153,10 @@ def decode(data: bytes) -> Frame:
         return Removed(removed=parse(_REMOVED, rest))
     if tag == LISTED:
         return "listed"
-    if tag == FORBIDDEN:
-        return "forbidden"
+    if tag == UNAUTHORIZED:
+        return "unauthorized"
+    if tag == UNAUTHORIZED_WITH_ERROR:
+        return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
     if tag == ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     raise DecodeError("unexpected_tag", tag)
@@ -136,7 +164,7 @@ def decode(data: bytes) -> Frame:
 
 def change(frame: Frame) -> Change[Request] | None:
     """What this frame tells a listing (a `Change`, for `Listing.push`),
-    or `None` where it tells a listing nothing: forbidden, or a failure,
+    or `None` where it tells a listing nothing: unauthorized, or a failure,
     the answers that end the scope."""
     if isinstance(frame, Added):
         return AddedChange(frame.added)

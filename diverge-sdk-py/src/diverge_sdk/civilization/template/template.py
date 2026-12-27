@@ -6,6 +6,7 @@ from typing import Annotated, Generic, TypeVar
 
 from pydantic import BaseModel, Field
 
+from diverge_sdk.civilization.authorizer.authorizer import Authorizer
 from diverge_sdk.civilization.endpoints.agents.create.client.request.image import Image
 from diverge_sdk.shared.error import JsonValue
 
@@ -68,6 +69,10 @@ class Template(Flat, Generic[TypeT]):
     arguments: JsonValue
     """What the image is told once, as the image defines it, for the
     container's life: handed to the container and not read here."""
+    authorizer: Authorizer
+    """What authorizes every request a container of this template puts to
+    the civilization: see `authorizer`. Required, and part of the id: it
+    never changes."""
 
     def hashed(self) -> Template[TypeT]:
         """The template as its id hashes it: the same, with the image's

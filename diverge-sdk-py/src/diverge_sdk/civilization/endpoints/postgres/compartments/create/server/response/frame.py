@@ -11,7 +11,14 @@ from diverge_sdk.shared import error as shared_error
 from diverge_sdk.wire.decode import DecodeError, split_tag
 from diverge_sdk.wire.encode import tagged
 
-__all__ = ["Frame", "FRAME", "ErrorVariant", "encode", "decode"]
+__all__ = ["Frame", "FRAME", "UnauthorizedWithError", "ErrorVariant", "encode", "decode"]
+
+
+class UnauthorizedWithError(Strict):
+    """The authorizer gave no answer, so the request was not let
+    through; nothing changed. The error says why. Tag `5`."""
+
+    unauthorized_with_error: shared_error.Error
 
 
 class ErrorVariant(Strict):
@@ -22,45 +29,52 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Literal["created"] | Literal["exists"] | Literal["not_found"] | Literal["forbidden"] | ErrorVariant
-"""A create's answer: the compartment is made, it was there already, what
-it would be of is not there, forbidden, or a failure.
+Frame = Literal["created"] | Literal["exists"] | Literal["not_found"] | Literal["unauthorized"] | UnauthorizedWithError | ErrorVariant
+"""A create's answer: the compartment is made, it was there already,
+what it would be of is not there, unauthorized, or a failure.
 
 One question and one reply, so there is exactly one of these per
-scope, before the finish that ends it. A payload leads with one byte
-saying which — `0` for `Created`, `1` for `Exists`, `2` for
-`NotFound`, `3` for `Forbidden`, `4` for `Error` — and only the error
-carries anything after it.
+scope, before the finish that ends it. A payload leads with one
+byte saying which - `0` for `Created`, `1` for
+`Exists`, `2` for `NotFound`, `3`
+for `Unauthorized`, `4` for `Error`
+- and only the error carries anything after it.
 
-`Exists` and `NotFound` are ANSWERS: the civilization looked, nothing
-changed and nothing is retried. An `Error` is the absence of an
-answer, and nothing was made.
+`Exists` and `NotFound` are
+ANSWERS: the civilization looked, nothing changed and nothing is retried.
+An `Error` is the absence of an answer, and nothing
+was made.
 
-# Forbidden
+# Unauthorized
 
-`Forbidden` is an answer every endpoint has: the account the request
-is served for — the connection's — or the tool the request came from
-holds no grant allowing what the request asks over what it names, and
-nothing changed. Nothing is retried. See `grant`.
+`Unauthorized` and
+`UnauthorizedWithError` are answers
+every endpoint has: the authorizer of whoever the request is served
+for refused it, or gave no answer, and nothing was done. Either
+comes alone, with nothing before it, then the finish. Nothing is
+retried. See `authorizer`.
 
 # As JSON
 
-For a client that prints what the civilization answered: the variant, snake
-case, over its payload — `{"error":…}` — and a bare variant the string
-alone — `"created"`. The wire is the tag byte and the payload, never
-this."""
+For a client that prints what the civilization answered: the variant,
+snake case, over its payload - `{"error":...}` - and a bare variant
+the string alone - `"created"`. The wire is the tag byte and the
+payload, never this."""
 
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 
 CREATED = 0
 EXISTS = 1
 NOT_FOUND = 2
-FORBIDDEN = 3
+UNAUTHORIZED = 3
+UNAUTHORIZED_WITH_ERROR = 5
 ERROR = 4
 
 
 def encode(frame: Frame) -> bytes:
     """A tag, then the variant's own JSON, if it has any."""
+    if isinstance(frame, UnauthorizedWithError):
+        return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     if frame == "created":
@@ -69,7 +83,7 @@ def encode(frame: Frame) -> bytes:
         return tagged(EXISTS)
     if frame == "not_found":
         return tagged(NOT_FOUND)
-    return tagged(FORBIDDEN)
+    return tagged(UNAUTHORIZED)
 
 
 def decode(data: bytes) -> Frame:
@@ -82,8 +96,10 @@ def decode(data: bytes) -> Frame:
         return "exists"
     if tag == NOT_FOUND:
         return "not_found"
-    if tag == FORBIDDEN:
-        return "forbidden"
+    if tag == UNAUTHORIZED:
+        return "unauthorized"
+    if tag == UNAUTHORIZED_WITH_ERROR:
+        return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
     if tag == ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     raise DecodeError("unexpected_tag", tag)

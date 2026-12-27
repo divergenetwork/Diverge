@@ -39,7 +39,7 @@ async def execute(
     `unanswered`; a chunk or a loop's word first is a proxy
     out of order, `misrouted`. What comes back is the handle, the asks
     the proxy will open, the conversation, and what the container's
-    program declared: the dependencies and the permissions, which the
+    program declared: the dependencies, which the
     server has the caller register before it sends the run's id."""
     try:
         scope = await _opening.open(handle, lambda: request.encode(request.of(arguments, template, which, image)))

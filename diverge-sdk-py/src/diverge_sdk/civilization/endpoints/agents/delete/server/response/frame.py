@@ -7,19 +7,22 @@ from typing import Literal
 from pydantic import TypeAdapter
 
 from diverge_sdk._model import Strict
+from diverge_sdk.civilization.authorizer.named import Named
 from diverge_sdk.shared import error as shared_error
-from diverge_sdk.wire.decode import DecodeError, split_tag
-from diverge_sdk.wire.encode import tagged
+from diverge_sdk.wire.decode import DecodeError, parse, split_tag
+from diverge_sdk.wire.encode import json, tagged
 
 __all__ = [
     "Frame",
     "FRAME",
-    "ErrorVariant",
+    "UnauthorizedWithError", "ErrorVariant",
     "DELETED",
     "NOT_FOUND",
     "ACTIVE",
-    "FORBIDDEN",
+    "UNAUTHORIZED", "UNAUTHORIZED_WITH_ERROR",
     "ERROR",
+    "InUse",
+    "IN_USE",
     "encode",
     "decode",
 ]
@@ -27,8 +30,24 @@ __all__ = [
 DELETED = 0
 NOT_FOUND = 1
 ACTIVE = 2
-FORBIDDEN = 3
+UNAUTHORIZED = 3
+UNAUTHORIZED_WITH_ERROR = 5
 ERROR = 4
+IN_USE = 6
+
+
+class InUse(Strict):
+    """A tool the agent owns is the authorizer of what is named here, and
+    nothing was deleted: the tool would go with the agent. Tag `6`."""
+
+    in_use: Named
+
+
+class UnauthorizedWithError(Strict):
+    """The authorizer gave no answer, so the request was not let
+    through; nothing changed. The error says why. Tag `5`."""
+
+    unauthorized_with_error: shared_error.Error
 
 
 class ErrorVariant(Strict):
@@ -38,40 +57,60 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Literal["deleted", "not_found", "active", "forbidden"] | ErrorVariant
+Frame = Literal["deleted", "not_found", "active", "unauthorized"] | InUse | UnauthorizedWithError | ErrorVariant
 """A delete's answer: the agent is deleted, no agent is the one named,
-the agent is active, forbidden, or a failure.
+the agent is active, a tool it owns is an authorizer, or a failure.
 
-One question and one reply, so there is exactly one of these per
-scope, before the finish that ends it. A payload leads with one byte
-saying which (`0` deleted, `1` not_found, `2` active, `3` forbidden,
-`4` error) and only the error carries anything after it.
+A delete is one question and one reply, so there is exactly one of these
+per scope, before the finish that ends it. A payload leads with one byte
+saying which - `0` for `Deleted`, `1` for
+`NotFound`, `2` for `Active`, `3` for
+`Unauthorized`, `5` for
+`UnauthorizedWithError`, `6` for
+`InUse`, `4` for
+`Error` - and only the errors and `InUse` carry
+anything after it.
 
-`not_found` and `active` are ANSWERS: the civilization looked, and either
-no agent of the caller's is the one named, or one is and it is
-active (a loop running in it, an exchange in flight for it, or a tool
-that would go with it, one it owns or one nothing else has, asked a call
-or a read still unanswered), and
-in either case nothing was deleted and nothing is retried: the caller
-has the wrong name, or waits for the loop to end and asks again. An
-`error` is the absence of an answer: the civilization could not delete the
-agent, for whatever reason it knows, and the agent is as it was.
+# Four answers, one failure
 
-`forbidden` is an answer every endpoint has: the account the request is
-served for, or the tool the request came from, holds no grant allowing
-what the request asks over what it names, and nothing changed (see
-`civilization.grant`). As JSON, for a client that prints what the civilization
-answered: the variant, snake case, over its payload, and a bare variant
-the string alone; the wire is the tag byte and the payload, never this."""
+`NotFound` and `Active` are
+ANSWERS: the civilization looked, and either no agent of the caller's
+is the one named, or one does and a loop is running in it, and in
+either case nothing was deleted and nothing is retried - the
+caller has the wrong name, or waits for the loop to end and asks
+again. `InUse` is one too: what is named lets the
+tool go first. An `Error` is the absence of an answer: the
+civilization could not delete the agent, for whatever reason it knows,
+and the agent is as it was.
+
+# Unauthorized
+
+`Unauthorized` and
+`UnauthorizedWithError` are answers
+every endpoint has: the authorizer of whoever the request is served
+for refused it, or gave no answer, and nothing was done. Either
+comes alone, with nothing before it, then the finish. Nothing is
+retried. See `authorizer`.
+
+# As JSON
+
+For a client that prints what the civilization answered: the variant,
+snake case, over its payload - `{"found":...}`, `{"error":...}` - and
+a bare variant the string alone - `"not_found"`. The wire is the
+tag byte and the payload, never this."""
 
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 
 
 def encode(frame: Frame) -> bytes:
     """A tag, then the variant's own JSON, if it has any."""
+    if isinstance(frame, InUse):
+        return tagged(IN_USE, json(frame.in_use))
+    if isinstance(frame, UnauthorizedWithError):
+        return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
-    return tagged({"deleted": DELETED, "not_found": NOT_FOUND, "active": ACTIVE, "forbidden": FORBIDDEN}[frame])
+    return tagged({"deleted": DELETED, "not_found": NOT_FOUND, "active": ACTIVE, "unauthorized": UNAUTHORIZED}[frame])
 
 
 def decode(data: bytes) -> Frame:
@@ -84,8 +123,12 @@ def decode(data: bytes) -> Frame:
         return "not_found"
     if tag == ACTIVE:
         return "active"
-    if tag == FORBIDDEN:
-        return "forbidden"
+    if tag == IN_USE:
+        return InUse(in_use=parse(Named, rest))
+    if tag == UNAUTHORIZED:
+        return "unauthorized"
+    if tag == UNAUTHORIZED_WITH_ERROR:
+        return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
     if tag == ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     raise DecodeError("unexpected_tag", tag)

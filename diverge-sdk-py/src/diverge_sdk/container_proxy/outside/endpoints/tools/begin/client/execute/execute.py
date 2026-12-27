@@ -41,8 +41,7 @@ async def execute(
     about the container's activity, which the `Events` hand out, and its
     end is how theirs is heard. What comes back is the handle, the asks
     the proxy will open, the events, and what the container's program
-    declared: the permissions it holds, which the server has the caller
-    register before it sends the run's id."""
+    declared: the name its MCP server gives itself."""
     try:
         scope = await _opening.open(handle, lambda: request.encode(request.of(arguments, template, which, image)))
         payload = _opening.answer(await scope.response_receiver.recv())

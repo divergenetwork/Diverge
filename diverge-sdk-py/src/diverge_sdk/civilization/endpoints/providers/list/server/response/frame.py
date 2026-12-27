@@ -14,7 +14,7 @@ from diverge_sdk.wire.encode import json, tagged
 
 from .provider import PROVIDER, Provider
 
-__all__ = ["Frame", "FRAME", "AddedVariant", "ChangedVariant", "RemovedVariant", "ErrorVariant", "encode", "decode", "change", "from_change"]
+__all__ = ["Frame", "FRAME", "AddedVariant", "ChangedVariant", "RemovedVariant", "UnauthorizedWithError", "ErrorVariant", "encode", "decode", "change", "from_change"]
 
 
 class AddedVariant(Strict):
@@ -38,6 +38,13 @@ class RemovedVariant(Strict):
     removed: Provider
 
 
+class UnauthorizedWithError(Strict):
+    """The authorizer gave no answer, so the request was not let
+    through; nothing changed. The error says why. Tag `6`."""
+
+    unauthorized_with_error: shared_error.Error
+
+
 class ErrorVariant(Strict):
     """A failure. Tag `5`.
 
@@ -46,49 +53,52 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = AddedVariant | ChangedVariant | RemovedVariant | Literal["listed"] | Literal["forbidden"] | ErrorVariant
+Frame = AddedVariant | ChangedVariant | RemovedVariant | Literal["listed"] | Literal["unauthorized"] | UnauthorizedWithError | ErrorVariant
 """A list's answer: a provider added, changed or removed, the word that
-the list is whole, forbidden, or a failure.
+the list is whole, unauthorized, or a failure.
 
 A list is a stream kept open. First every provider that matches as the
 civilization holds it, oldest first, the first `count` of them, each as
-`Added`; then exactly one `Listed`; then, for the scope's life, a
-provider come to match as `Added`, one that matches still and differs
-from what was last sent as `Changed`, one that matches no more as
-`Removed` — the listing kept as the first `count` that match, so one
-leaving that window is removed and one entering it added. The finish
-follows the client's cancel, the client's connection ending, or
-exactly one `Error`; or the scope is exactly one `Forbidden`, then the
-finish. A payload leads with one byte saying which — `0` for `Added`,
-`1` for `Changed`, `2` for `Removed`, `3` for `Listed`, `4` for
-`Forbidden`, `5` for `Error` — and the rest is that variant's own
-JSON: one `Provider` for the first three, the error for the last,
-nothing for the others.
+`Added`; then exactly one `Listed`; then,
+for the scope's life, a provider come to match as `Added`, one that
+matches still and differs from what was last sent as
+`Changed`, one that matches no more as
+`Removed` - the listing kept as the first `count` that
+match, so one leaving that window is removed and one entering it added.
+The finish follows the client's cancel, the client's connection ending,
+or exactly one `Error`; or the scope is exactly one
+`Unauthorized`, then the finish. A payload leads
+with one byte saying which - `0` for `Added`, `1` for `Changed`, `2` for
+`Removed`, `3` for `Listed`, `4` for `Unauthorized`, `6` for
+`UnauthorizedWithError`, `5` for `Error` - and the rest is that
+variant's own JSON: one `Provider` for the first
+three, the error for the last, nothing for the others.
 
 # A finish with nothing is an answer
 
-The client cancelled before anything was sent, or the request was not
-served: a scope that finishes with no response before it is that, not
-a failure; a listing with nothing that matches is `Listed` at once,
-and watched. An `Error` is a failure: the civilization could not list, for
-whatever reason it knows. What was sent before the failure precedes
-the error; nothing follows it.
+The client cancelled before anything was sent, or the request was
+not served: a scope that finishes with no response before it is
+that, not a failure; a listing with nothing that matches is
+`Listed` at once, and watched. An `Error` is a
+failure: the civilization could not list, for whatever reason it knows.
+What was sent before the failure precedes the error; nothing
+follows it.
 
-# Forbidden
+# Unauthorized
 
-`Forbidden` is an answer every endpoint has: the account the request
-is served for — the connection's — or the tool the request came from
-holds no grant allowing what the request asks over what it names, and
-nothing changed. Where the answer is a stream it comes as an error
-does: exactly one, with nothing before it, then the finish. Nothing is
-retried. See `grant`.
+`Unauthorized` and
+`UnauthorizedWithError` are answers
+every endpoint has: the authorizer of whoever the request is served
+for refused it, or gave no answer, and nothing was done. Either
+comes alone, with nothing before it, then the finish. Nothing is
+retried. See `authorizer`.
 
 # As JSON
 
-For a client that prints what the civilization answered: the variant, snake
-case, over its payload — `{"found":…}`, `{"error":…}` — and a bare
-variant the string alone — `"not_found"`. The wire is the tag byte and
-the payload, never this."""
+For a client that prints what the civilization answered: the variant,
+snake case, over its payload - `{"found":...}`, `{"error":...}` - and
+a bare variant the string alone - `"not_found"`. The wire is the
+tag byte and the payload, never this."""
 
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 
@@ -96,7 +106,8 @@ ADDED = 0
 CHANGED = 1
 REMOVED = 2
 LISTED = 3
-FORBIDDEN = 4
+UNAUTHORIZED = 4
+UNAUTHORIZED_WITH_ERROR = 6
 ERROR = 5
 
 
@@ -108,11 +119,13 @@ def encode(frame: Frame) -> bytes:
         return tagged(CHANGED, json(frame.changed))
     if isinstance(frame, RemovedVariant):
         return tagged(REMOVED, json(frame.removed))
+    if isinstance(frame, UnauthorizedWithError):
+        return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     if frame == "listed":
         return tagged(LISTED)
-    return tagged(FORBIDDEN)
+    return tagged(UNAUTHORIZED)
 
 
 def decode(data: bytes) -> Frame:
@@ -127,8 +140,10 @@ def decode(data: bytes) -> Frame:
         return RemovedVariant(removed=parse(PROVIDER, rest))
     if tag == LISTED:
         return "listed"
-    if tag == FORBIDDEN:
-        return "forbidden"
+    if tag == UNAUTHORIZED:
+        return "unauthorized"
+    if tag == UNAUTHORIZED_WITH_ERROR:
+        return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
     if tag == ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     raise DecodeError("unexpected_tag", tag)
@@ -136,7 +151,7 @@ def decode(data: bytes) -> Frame:
 
 def change(frame: Frame) -> Change[Provider] | None:
     """What this frame tells a listing (a `Change`, for `Listing.push`),
-    or `None` where it tells a listing nothing: forbidden, or a
+    or `None` where it tells a listing nothing: unauthorized, or a
     failure, the answers that end the scope."""
     if isinstance(frame, AddedVariant):
         return Added(frame.added)

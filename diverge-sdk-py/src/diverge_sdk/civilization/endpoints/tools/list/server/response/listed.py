@@ -11,7 +11,6 @@ from diverge_sdk.civilization.creator import Creator
 from diverge_sdk.civilization.expose.exposure import Exposure
 from diverge_sdk.shared.containers.info.mode import Mode
 from diverge_sdk.shared.containers.info.scope import Scope
-from diverge_sdk.shared.permission.grant import Grant
 
 from diverge_sdk.civilization.endpoints.tools.templates.shown import Shown
 
@@ -80,11 +79,6 @@ class Listed(Model):
     run: Run | None = Field(default=None, exclude_if=is_none)
     """Its run, while it is deployed: see `Run`. Absent while it does not
     run."""
-    permissions: list[Grant] = Field(default_factory=list[Grant], exclude_if=is_empty)
-    """What its container declared it may ask of the civilization, at its
-    registration when it last started: see `Grant`. Declared anew at every
-    start, so it changes as the image does. Absent when empty: a tool
-    whose container declared none, or has never started."""
     exposures: list[Exposure] = Field(default_factory=list[Exposure], exclude_if=is_empty)
     """What of it is reached at a public URL, as each of its template's
     exposures came to. See `Exposure`. Absent when empty."""

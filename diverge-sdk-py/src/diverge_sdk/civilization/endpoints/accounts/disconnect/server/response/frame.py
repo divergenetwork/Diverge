@@ -15,7 +15,7 @@ from diverge_sdk.wire.encode import json, tagged
 U64 = Annotated[int, Field(ge=0, le=0xFFFF_FFFF_FFFF_FFFF)]
 """How many: a `u64`."""
 
-__all__ = ["Frame", "FRAME", "Disconnected", "ErrorVariant", "DISCONNECTED", "NOT_FOUND", "FORBIDDEN", "ERROR", "encode", "decode"]
+__all__ = ["Frame", "FRAME", "Disconnected", "UnauthorizedWithError", "ErrorVariant", "DISCONNECTED", "NOT_FOUND", "UNAUTHORIZED", "UNAUTHORIZED_WITH_ERROR", "ERROR", "encode", "decode"]
 
 
 class Disconnected(Strict):
@@ -23,6 +23,13 @@ class Disconnected(Strict):
     which is `0` where none was open. Tag `0`."""
 
     disconnected: U64
+
+
+class UnauthorizedWithError(Strict):
+    """The authorizer gave no answer, so the request was not let
+    through; nothing changed. The error says why. Tag `4`."""
+
+    unauthorized_with_error: shared_error.Error
 
 
 class ErrorVariant(Strict):
@@ -34,24 +41,27 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Disconnected | Literal["not_found", "forbidden"] | ErrorVariant
+Frame = Disconnected | Literal["not_found", "unauthorized"] | UnauthorizedWithError | ErrorVariant
 """A disconnect's answer: how many connections were closed, no account
-is the one named, forbidden, or a failure.
+is the one named, unauthorized, or a failure.
 
-One question and one reply, so there is exactly one of these per
-scope, before the finish that ends it. A payload leads with one byte
-saying which - `0` for `Disconnected`, `1` for
-`NotFound`, `2` for `Forbidden`,
-`3` for `Error` - and `Disconnected` and the error
-carry JSON after it.
+One question and one reply, so there is exactly one of these per scope,
+before the finish that ends it. A payload leads with one byte saying
+which - `0` for `Disconnected`, `1` for
+`NotFound`, `2` for
+`Unauthorized`, `4` for
+`UnauthorizedWithError`, `3` for
+`Error` - and `Disconnected` and the error carry JSON
+after it.
 
-# Forbidden
+# Unauthorized
 
-`Forbidden` is an answer every endpoint has: the
-account the request is served for - the connection's - or the tool
-the request came from holds no grant allowing what the request asks
-over what it names, and nothing changed. See
-`grant`.
+`Unauthorized` and
+`UnauthorizedWithError` are answers
+every endpoint has: the authorizer of whoever the request is served
+for refused it, or gave no answer, and nothing was done. Either
+comes alone, with nothing before it, then the finish. Nothing is
+retried. See `authorizer`.
 
 # As JSON
 
@@ -68,8 +78,10 @@ DISCONNECTED = 0
 """Tag for `disconnected`."""
 NOT_FOUND = 1
 """Tag for `not_found`."""
-FORBIDDEN = 2
-"""Tag for `forbidden`."""
+UNAUTHORIZED = 2
+"""Tag for `unauthorized`."""
+UNAUTHORIZED_WITH_ERROR = 4
+"""Tag for `unauthorized_with_error`."""
 ERROR = 3
 """Tag for `error`."""
 
@@ -78,9 +90,11 @@ def encode(frame: Frame) -> bytes:
     """A tag, then the variant's own JSON, if it has any."""
     if isinstance(frame, Disconnected):
         return tagged(DISCONNECTED, json(frame.disconnected, _DISCONNECTED))
+    if isinstance(frame, UnauthorizedWithError):
+        return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
-    return tagged({"not_found": NOT_FOUND, "forbidden": FORBIDDEN}[frame])
+    return tagged({"not_found": NOT_FOUND, "unauthorized": UNAUTHORIZED}[frame])
 
 
 def decode(data: bytes) -> Frame:
@@ -91,8 +105,10 @@ def decode(data: bytes) -> Frame:
         return Disconnected(disconnected=parse(_DISCONNECTED, rest))
     if tag == NOT_FOUND:
         return "not_found"
-    if tag == FORBIDDEN:
-        return "forbidden"
+    if tag == UNAUTHORIZED:
+        return "unauthorized"
+    if tag == UNAUTHORIZED_WITH_ERROR:
+        return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
     if tag == ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     raise DecodeError("unexpected_tag", tag)

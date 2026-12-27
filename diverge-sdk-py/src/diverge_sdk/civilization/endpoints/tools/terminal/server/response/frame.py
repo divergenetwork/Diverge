@@ -19,12 +19,12 @@ __all__ = [
     "Stdout",
     "Exited",
     "Signaled",
-    "ErrorVariant",
+    "UnauthorizedWithError", "ErrorVariant",
     "STDOUT",
     "EXITED",
     "SIGNALED",
     "NOT_FOUND",
-    "FORBIDDEN",
+    "UNAUTHORIZED", "UNAUTHORIZED_WITH_ERROR",
     "ERROR",
     "encode",
     "decode",
@@ -55,6 +55,13 @@ class Signaled(Strict):
     signaled: _I32
 
 
+class UnauthorizedWithError(Strict):
+    """The authorizer gave no answer, so the request was not let
+    through; nothing changed. The error says why. Tag `6`."""
+
+    unauthorized_with_error: shared_error.Error
+
+
 class ErrorVariant(Strict):
     """Tag `5`: no shell started, or the civilization failed: the container's
     words, or its own."""
@@ -62,13 +69,22 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Stdout | Exited | Signaled | Literal["not_found", "forbidden"] | ErrorVariant
+Frame = Stdout | Exited | Signaled | Literal["not_found", "unauthorized"] | UnauthorizedWithError | ErrorVariant
 """One answer: a frame of the terminal's output, as
-`shared.containers.terminal` states it (any number of `stdout`, then
-exactly one `exited` or `signaled`) or exactly one `not_found` (tag `3`:
-nothing is a tool by that reference), `forbidden` (tag `4`: the
-account holds no `exec` grant reaching it) or `error`, and the finish.
-As JSON, the bytes of stdout are standard base64."""
+`terminal` states it - any
+number of `Stdout`, then exactly one `Exited` or `Signaled` - or
+exactly one `NotFound`, `Unauthorized` or `Error`, and the finish. As
+JSON, the bytes of stdout are standard base64.
+
+# Unauthorized
+
+`Unauthorized`, tag `4`, and
+`UnauthorizedWithError`, tag `6`
+and then the error, are answers every endpoint has: the authorizer
+of whoever the request is served for refused it, or gave no answer,
+and nothing was done. Either comes alone, with nothing before it,
+then the finish. Nothing is retried. See
+`authorizer`."""
 
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 
@@ -76,7 +92,8 @@ STDOUT = 0
 EXITED = 1
 SIGNALED = 2
 NOT_FOUND = 3
-FORBIDDEN = 4
+UNAUTHORIZED = 4
+UNAUTHORIZED_WITH_ERROR = 6
 ERROR = 5
 
 
@@ -100,9 +117,11 @@ def encode(frame: Frame) -> bytes:
         return tagged(EXITED, json(frame.exited))
     if isinstance(frame, Signaled):
         return tagged(SIGNALED, json(frame.signaled))
+    if isinstance(frame, UnauthorizedWithError):
+        return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
-    return tagged(NOT_FOUND if frame == "not_found" else FORBIDDEN)
+    return tagged(NOT_FOUND if frame == "not_found" else UNAUTHORIZED)
 
 
 def decode(data: bytes) -> Frame:
@@ -117,8 +136,10 @@ def decode(data: bytes) -> Frame:
         return Signaled(signaled=parse(_STRICT_I32, rest))
     if tag == NOT_FOUND:
         return "not_found"
-    if tag == FORBIDDEN:
-        return "forbidden"
+    if tag == UNAUTHORIZED:
+        return "unauthorized"
+    if tag == UNAUTHORIZED_WITH_ERROR:
+        return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
     if tag == ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     raise DecodeError("unexpected_tag", tag)

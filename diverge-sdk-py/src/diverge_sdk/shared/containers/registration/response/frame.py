@@ -22,19 +22,23 @@ class ErrorVariant(Strict):
 
 
 Frame = Literal["deployed"] | ErrorVariant
-"""Deployed, or not: the whole answer to a `Request`, and one frame is
-all there is. A channel carrying one of these finishes immediately
-after.
+"""Deployed, or not.
+
+The whole answer to a `Request`,
+and one frame is all there is - this is not a stream, and a
+channel carrying one of these finishes immediately after.
+
+# The layout
 
 ```text
 [0]                  deployed: every dependency runs
-[1][error JSON ...]  not deployed, and why
+[1][error JSON ...]    not deployed, and why
 ```
 
 A deploy carries nothing after its tag: the provider needs no id of a
 tool container, since the caller wires them. A refusal carries the
-caller's own words (a dependency that did not deploy, a permission it
-will not hold the program to) which the run's error carries on."""
+caller's own words - a dependency that did not deploy - which the
+run's error carries on."""
 
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 

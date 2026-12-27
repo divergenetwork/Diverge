@@ -16,19 +16,22 @@ __all__ = [
     "FRAME",
     "Created",
     "Exists",
-    "ErrorVariant",
+    "UnauthorizedWithError", "ErrorVariant",
     "CREATED",
     "EXISTS",
-    "FORBIDDEN",
+    "UNAUTHORIZED", "UNAUTHORIZED_WITH_ERROR",
     "ERROR",
+    "AUTHORIZER_NOT_FOUND",
     "encode",
     "decode",
 ]
 
 CREATED = 0
 EXISTS = 1
-FORBIDDEN = 2
+UNAUTHORIZED = 2
+UNAUTHORIZED_WITH_ERROR = 4
 ERROR = 3
+AUTHORIZER_NOT_FOUND = 5
 
 
 class Created(Strict):
@@ -44,6 +47,13 @@ class Exists(Strict):
     exists: str
 
 
+class UnauthorizedWithError(Strict):
+    """The authorizer gave no answer, so the request was not let
+    through; nothing changed. The error says why. Tag `4`."""
+
+    unauthorized_with_error: shared_error.Error
+
+
 class ErrorVariant(Strict):
     """A failure. See `shared.error.Error` for why it says so little. Tag
     `3`."""
@@ -51,28 +61,48 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Created | Exists | Literal["forbidden"] | ErrorVariant
+Frame = Created | Exists | Literal["unauthorized", "authorizer_not_found"] | UnauthorizedWithError | ErrorVariant
 """A create's answer: the template is made, under this id; a template
-of the same hash was made before, and this is its id; forbidden; or
-a failure.
+of the same hash was made before, and this is its id; or a
+failure.
 
-One question and one reply, so there is exactly one of these per
-scope, before the finish that ends it. A payload leads with one byte
-saying which (`0` created, `1` exists, `2` forbidden, `3` error) and
-the rest is that variant's own JSON: the id as a JSON string for the
-first two, the error for the last.
+A create is one question and one reply, so there is exactly one of these
+per scope, before the finish that ends it. A payload leads with one byte
+saying which - `0` for `Created`, `1` for
+`Exists`, `2` for `Unauthorized`,
+`4` for `UnauthorizedWithError`, `5` for
+`AuthorizerNotFound`, `3` for
+`Error` - and the rest is that variant's own JSON: the id
+as a JSON string for the first two, the error for the third.
 
-`exists` is an ANSWER, not a failure: the caller holds a template of
-exactly this hash already, and the civilization made nothing; the id
-answered is the one the caller has. An `error` is the absence of an
-answer: the template could not be made, and nothing is held.
+# Exists is not a failure
 
-`forbidden` is an answer every endpoint has: the account the request is
-served for, or the tool the request came from, holds no grant allowing
-what the request asks over what it names, and nothing changed (see
-`civilization.grant`). As JSON, for a client that prints what the civilization
-answered: the variant, snake case, over its payload, and a bare variant
-the string alone; the wire is the tag byte and the payload, never this."""
+`Exists` is an ANSWER: the caller holds a template
+of exactly this hash already, and the civilization made nothing - the id
+answered is the one the caller has, and nothing is retried. An
+`Error` is the absence of an answer: the template
+could not be made, for whatever reason the civilization knows, and
+nothing is held.
+
+`AuthorizerNotFound` is an answer too, of
+the template and not of the caller: see
+`authorizer`.
+
+# Unauthorized
+
+`Unauthorized` and
+`UnauthorizedWithError` are answers
+every endpoint has: the authorizer of whoever the request is served
+for refused it, or gave no answer, and nothing was done. Either
+comes alone, with nothing before it, then the finish. Nothing is
+retried. See `authorizer`.
+
+# As JSON
+
+For a client that prints what the civilization answered: the variant,
+snake case, over its payload - `{"found":...}`, `{"error":...}` - and
+a bare variant the string alone - `"not_found"`. The wire is the
+tag byte and the payload, never this."""
 
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 
@@ -83,9 +113,11 @@ def encode(frame: Frame) -> bytes:
         return tagged(CREATED, json(frame.created))
     if isinstance(frame, Exists):
         return tagged(EXISTS, json(frame.exists))
+    if isinstance(frame, UnauthorizedWithError):
+        return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
-    return tagged(FORBIDDEN)
+    return tagged(AUTHORIZER_NOT_FOUND if frame == "authorizer_not_found" else UNAUTHORIZED)
 
 
 def decode(data: bytes) -> Frame:
@@ -96,8 +128,12 @@ def decode(data: bytes) -> Frame:
         return Created(created=parse(str, rest))
     if tag == EXISTS:
         return Exists(exists=parse(str, rest))
-    if tag == FORBIDDEN:
-        return "forbidden"
+    if tag == AUTHORIZER_NOT_FOUND:
+        return "authorizer_not_found"
+    if tag == UNAUTHORIZED:
+        return "unauthorized"
+    if tag == UNAUTHORIZED_WITH_ERROR:
+        return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
     if tag == ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     raise DecodeError("unexpected_tag", tag)

@@ -9,6 +9,7 @@ from pydantic import Field, TypeAdapter
 
 from diverge_sdk._model import Strict
 from diverge_sdk.shared.containers.api import request as api_request
+from diverge_sdk.shared.containers.authorizer.request import request as authorizer_request
 from diverge_sdk.shared.containers.civilization.request import civilization as civilization_request
 from diverge_sdk.shared.containers.exec.request import request as exec_request
 from diverge_sdk.shared.containers.frontend import request as frontend_request
@@ -49,6 +50,7 @@ __all__ = [
     "Frontend",
     "McpCloseSession",
     "Api",
+    "Authorizer",
     "FiletreeCancel",
     "ReadCancel",
     "ExecCancel",
@@ -313,6 +315,16 @@ class TransferCancel(Strict):
     transfer_cancel: U32
 
 
+class Authorizer(Strict):
+    """Whether the program authorizes a request put to the civilization. Tag
+    `35`. Asked of the program on `POST /authorizer`, and answered once, by
+    an `authorizer.response.Frame`, then the finish; however long that
+    takes. It marks the container neither active nor inactive. See
+    `shared.containers.authorizer`."""
+
+    authorizer: authorizer_request.Request
+
+
 Frame = (
     Literal["cancel", "filetree"]
     | Read
@@ -343,6 +355,7 @@ Frame = (
     | McpNotificationsCancel
     | WriteCancel
     | TransferCancel
+    | Authorizer
     | Literal["memory_usage", "disk_usage"]
 )
 """What a caller asks a provider for while a tool container runs.
@@ -387,6 +400,7 @@ variant's own bytes.
 | `32` | `TransferCancel` |
 | `33` | `"memory_usage"`: no body; how much memory the container is using, answered with exactly one `shared.containers.usage.response.Frame` (the count in bytes, `unsupported` where the provider does not hold `memory_usage` out, or its error) and the finish. It has no cancel: it is one answer, and soon |
 | `34` | `"disk_usage"`: no body; how much of its own disk the container is using, what it has written to its own writable layer; answered as `memory_usage` is |
+| `35` | `Authorizer` |
 
 The first seven tags are the same in every container scope (the seventh unused
 in each, where an image's document was once asked for and is now read on the
@@ -433,6 +447,7 @@ _WRITE_CANCEL = 31
 _TRANSFER_CANCEL = 32
 _MEMORY_USAGE = 33
 _DISK_USAGE = 34
+_AUTHORIZER = 35
 
 CANCELS: wire_cancel.Cancels = wire_cancel.scope(_CANCEL).with_channels(
     (
@@ -498,6 +513,8 @@ def encode(frame: Frame) -> bytes:
         return tagged(_FRONTEND, json(frame.frontend))
     if isinstance(frame, McpCloseSession):
         return tagged(_MCP_CLOSE_SESSION, mcp_session.encode(frame.mcp_close_session, mcp_session.CLOSE_SESSION))
+    if isinstance(frame, Authorizer):
+        return tagged(_AUTHORIZER, authorizer_request.encode(frame.authorizer))
     if isinstance(frame, Api):
         return tagged(_API, json(frame.api))
     if isinstance(frame, FiletreeCancel):
@@ -605,4 +622,6 @@ def _decode(tag: int, rest: bytes, data: bytes) -> Frame:
         return "memory_usage"
     if tag == _DISK_USAGE:
         return "disk_usage"
+    if tag == _AUTHORIZER:
+        return Authorizer(authorizer=authorizer_request.decode(rest))
     raise DecodeError("unexpected_tag", tag)

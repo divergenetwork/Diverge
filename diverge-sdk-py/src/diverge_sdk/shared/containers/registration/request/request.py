@@ -6,7 +6,6 @@ from __future__ import annotations
 from pydantic import Field
 
 from diverge_sdk._model import Model, is_empty
-from diverge_sdk.shared.permission.grant import Grant
 from diverge_sdk.wire.decode import parse
 from diverge_sdk.wire.encode import json
 
@@ -16,8 +15,15 @@ __all__ = ["Request", "encode", "decode"]
 
 
 class Request(Model):
-    """The dependencies and the permissions, as the container's proxy
-    answered `Begun` with them, and the run's id."""
+    """The dependencies, as the container's proxy answered `Begun` with them,
+    and the run's id.
+
+    Borrowed where the provider encodes it - both are the `Begun`'s
+    for the run's life, see the agents begin's
+    `Registered`
+    and the tools begin's
+    `Registered`
+    - and owned where the caller decodes it."""
 
     id: str
     """The run's id: the one the `Id` response carries after the
@@ -28,10 +34,6 @@ class Request(Model):
     dependencies: list[Template] = Field(default_factory=list[Template], exclude_if=is_empty)
     """The dependencies, in the order the program declared them. Absent
     when empty, which a tool container's always is."""
-    permissions: list[Grant] = Field(default_factory=list[Grant], exclude_if=is_empty)
-    """What the program may ask of the caller, as grants, in the order
-    it declared them: the whole of its authority for the run. An agent
-    container's or a tool container's. Absent when empty."""
 
 
 def encode(request: Request) -> bytes:

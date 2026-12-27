@@ -45,13 +45,6 @@ Kind = Literal[
     "accounts_edit",
     "accounts_tag",
     "accounts_untag",
-    "roles_create",
-    "roles_get",
-    "roles_list",
-    "roles_delete",
-    "roles_edit",
-    "roles_tag",
-    "roles_untag",
     "agents_download",
     "agents_upload",
     "agents_transfer",
@@ -155,13 +148,6 @@ Kind = Literal[
 - `accounts_edit`: Tag `49`. Change an account.
 - `accounts_tag`: Tag `50`. Put tags on an account.
 - `accounts_untag`: Tag `51`. Take tags off an account.
-- `roles_create`: Tag `52`. Create a role.
-- `roles_get`: Tag `53`. Get one role.
-- `roles_list`: Tag `54`. List the roles, narrowed, and keep the list.
-- `roles_delete`: Tag `55`. Delete a role.
-- `roles_edit`: Tag `56`. Change a role.
-- `roles_tag`: Tag `57`. Put tags on a role.
-- `roles_untag`: Tag `58`. Take tags off a role.
 - `agents_download`: Tag `59`. Send the client files out of an agent's container.
 - `agents_upload`: Tag `60`. Put files into an agent's container.
 - `agents_transfer`: Tag `61`. Copy files out of an agent's container elsewhere.
@@ -280,13 +266,6 @@ _TABLE: tuple[_Row, ...] = (
     _Row(49, "accounts_edit", "accounts/edit", "accounts edit", "diverge_sdk.civilization.endpoints.accounts.edit"),
     _Row(50, "accounts_tag", "accounts/tag", "accounts tag", "diverge_sdk.civilization.endpoints.accounts.tag"),
     _Row(51, "accounts_untag", "accounts/untag", "accounts untag", "diverge_sdk.civilization.endpoints.accounts.untag"),
-    _Row(52, "roles_create", "roles/create", "roles create", "diverge_sdk.civilization.endpoints.roles.create"),
-    _Row(53, "roles_get", "roles/get", "roles get", "diverge_sdk.civilization.endpoints.roles.get"),
-    _Row(54, "roles_list", "roles/list", "roles list", "diverge_sdk.civilization.endpoints.roles.list"),
-    _Row(55, "roles_delete", "roles/delete", "roles delete", "diverge_sdk.civilization.endpoints.roles.delete"),
-    _Row(56, "roles_edit", "roles/edit", "roles edit", "diverge_sdk.civilization.endpoints.roles.edit"),
-    _Row(57, "roles_tag", "roles/tag", "roles tag", "diverge_sdk.civilization.endpoints.roles.tag"),
-    _Row(58, "roles_untag", "roles/untag", "roles untag", "diverge_sdk.civilization.endpoints.roles.untag"),
     _Row(59, "agents_download", "agents/download", "agents download", "diverge_sdk.civilization.endpoints.agents.download"),
     _Row(60, "agents_upload", "agents/upload", "agents upload", "diverge_sdk.civilization.endpoints.agents.upload"),
     _Row(61, "agents_transfer", "agents/transfer", "agents transfer", "diverge_sdk.civilization.endpoints.agents.transfer"),
@@ -393,15 +372,21 @@ class ClientRequest:
     def __str__(self) -> str:
         return "an invalid request" if self.kind == "invalid" else _BY_KIND[self.kind].display
 
-    def forbidden(self) -> bytes | None:
-        """The request's own `forbidden` answer, encoded: the one answer
-        every endpoint has, as the response frame of whichever request
-        this is. For a civilization that will not serve the request as asked
-        (a relay it may not make) before any handler. `None` for an
-        invalid request, which has no vocabulary."""
-        from .refusal import forbidden
+    def unauthorized(self) -> bytes | None:
+        """The request's own `unauthorized` answer, encoded: the authorizer
+        refused it, and nothing was done. `None` for an invalid request,
+        which has no vocabulary."""
+        from .refusal import unauthorized
 
-        return forbidden(self)
+        return unauthorized(self)
+
+    def unauthorized_with_error(self, error: shared_error.Error) -> bytes | None:
+        """The request's own `unauthorized_with_error` answer, encoded,
+        carrying why the authorizer gave no answer. `None` for an invalid
+        request."""
+        from .refusal import unauthorized_with_error
+
+        return unauthorized_with_error(self, error)
 
     def error(self, error: shared_error.Error) -> bytes | None:
         """The request's own `error` answer, encoded, carrying `error`:

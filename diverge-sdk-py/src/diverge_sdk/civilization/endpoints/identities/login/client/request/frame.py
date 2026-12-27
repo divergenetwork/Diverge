@@ -13,8 +13,8 @@ __all__ = ["Frame", "TAG", "encode", "decode"]
 
 
 class Frame(Model):
-    """Ask the civilization to sign an identity in, kept in its database,
-    by the device authorization grant."""
+    """Ask the civilization to sign an identity in, kept in its database, by the
+    device authorization grant."""
 
     issuer: str
     """The issuer, exactly as its discovery document names it."""

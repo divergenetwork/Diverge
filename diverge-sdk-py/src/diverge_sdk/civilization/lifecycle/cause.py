@@ -23,6 +23,7 @@ Cause = Literal[
     "terminal",
     "frontend",
     "api",
+    "authorizer",
 ]
 """What deployed a run, as its `Deployed` says. Exactly one per deploy:
 the one thing that found the container down and started it. Snake case
@@ -60,4 +61,7 @@ request.
 - `download`, `upload`, `transfer`, `filetree`, `exec`, `terminal`: a
   request into the container.
 - `frontend`, `api`: a request to the tool program's frontend or API. A
+  tool's alone.
+- `authorizer`: a request the tool was to authorize, or, of an eager
+  tool, an account or a template that came to name it its authorizer. A
   tool's alone."""

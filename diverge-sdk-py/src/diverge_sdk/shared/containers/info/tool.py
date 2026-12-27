@@ -63,6 +63,11 @@ class Tool(Strict):
     api: StrictBool = Field(default=False, exclude_if=_is_false)
     """Whether the program serves an API beneath `/api`: `True` only
     where the frontmatter says so. Absent, `False`."""
+    authorizer: StrictBool = Field(default=False, exclude_if=_is_false)
+    """Whether the program answers, on `POST /authorizer`, whether a
+    request may be served (see `shared.containers.authorizer`): `True` only
+    where the frontmatter says so. Absent, `False`, and no account and no
+    template can name a tool of the image its authorizer."""
     body: str
     """Everything after the closing `---` line, verbatim: leading blank
     lines, trailing newline and all."""

@@ -49,8 +49,7 @@ class Tool(reference_tool.Tool, _ToolTag):
 
 
 class Account(Reference, _AccountTag):
-    """An account's command log, an administrator's among them: see `civilization.command_log`. Read under the
-    accounts family's `logs` grant."""
+    """An account's command log, an administrator's among them: see `civilization.command_log`."""
 
 
 Subject = Annotated[

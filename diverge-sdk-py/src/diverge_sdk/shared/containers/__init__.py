@@ -22,7 +22,7 @@ shell on a pseudo-terminal; its `frontend` and its `api`; its `usage`; and
 The CONTAINER asks the caller, through the provider: `postgres` carries each
 database connection it opens, `civilization` a frame of the program's
 civilization connection; and once, before the id, its `registration` (the
-`dependencies` it declared and the permissions it holds).  `info`, `icon` and
+`dependencies` it declared).  `info`, `icon` and
 `oci` are what an image says of itself and its bytes, asked on the image's
 own scope; `structured_decisions` is the other thing an agent may be asked,
 beside chat.
@@ -38,6 +38,7 @@ from diverge_sdk._lazy import submodules
 if TYPE_CHECKING:
     from . import (
         api as api,
+        authorizer as authorizer,
         civilization as civilization,
         dependencies as dependencies,
         enqueue as enqueue,
@@ -65,7 +66,7 @@ if not TYPE_CHECKING:
     __getattr__, __dir__ = submodules(
         __name__,
         (
-            'api', 'civilization', 'dependencies', 'enqueue', 'exec', 'filetree', 'frontend', 
+            'api', 'authorizer', 'civilization', 'dependencies', 'enqueue', 'exec', 'filetree', 'frontend', 
             'icon', 'info', 'oci', 'postgres', 'read', 'registration', 'request', 'response',
             'structured_decisions', 'terminal', 'transfer', 'upload', 'usage', 'write_bytes', 'write_path',
         ),

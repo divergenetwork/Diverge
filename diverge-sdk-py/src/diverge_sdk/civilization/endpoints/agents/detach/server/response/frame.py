@@ -16,11 +16,11 @@ __all__ = [
     "FRAME",
     "Active",
     "ActiveVariant",
-    "ErrorVariant",
+    "UnauthorizedWithError", "ErrorVariant",
     "DETACHED",
     "NOT_FOUND",
     "ACTIVE",
-    "FORBIDDEN",
+    "UNAUTHORIZED", "UNAUTHORIZED_WITH_ERROR",
     "ERROR",
     "encode",
     "decode",
@@ -29,7 +29,8 @@ __all__ = [
 DETACHED = 0
 NOT_FOUND = 1
 ACTIVE = 2
-FORBIDDEN = 3
+UNAUTHORIZED = 3
+UNAUTHORIZED_WITH_ERROR = 5
 ERROR = 4
 
 
@@ -48,6 +49,13 @@ class ActiveVariant(Strict):
     active: Active
 
 
+class UnauthorizedWithError(Strict):
+    """The authorizer gave no answer, so the request was not let
+    through; nothing changed. The error says why. Tag `5`."""
+
+    unauthorized_with_error: shared_error.Error
+
+
 class ErrorVariant(Strict):
     """A failure. Every tool is as it was. See
     `shared.error.Error` for why it says so little. Tag `4`."""
@@ -55,33 +63,56 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Literal["detached", "not_found", "forbidden"] | ActiveVariant | ErrorVariant
-"""A detach's answer: every tool is detached, no agent is the one named, the
-agent is using some of the tools, forbidden, or a failure.
+Frame = Literal["detached", "not_found", "unauthorized"] | ActiveVariant | UnauthorizedWithError | ErrorVariant
+"""A detach's answer: every tool is detached, no agent is the one named,
+the agent is using some of the tools, or a failure.
 
-One question and one reply, so there is exactly one of these per scope,
-before the finish that ends it. A payload leads with one byte saying
-which (`0` detached, `1` not_found, `2` active, `3` forbidden, `4` error)
-and only `active` and the error carry anything after it.
+It is one question and one reply, so there is exactly one of these per
+scope, before the finish that ends it. A payload leads with one byte
+saying which: `0` for `Detached`, `1` for
+`NotFound`, `2` for `Active`, `3` for
+`Unauthorized`, `5` for
+`UnauthorizedWithError`, `4` for
+`Error`. Only `Active` and the error
+carry anything after it.
 
-- `detached`: The agent's record lists none of the tools named.
-- `not_found`: No agent is the one named; nothing changed.
-- `active`: The agent has a tool call or a resource read unanswered in the tools named here; nothing changed.
+# Answers, and one failure
 
-`forbidden` is an answer every endpoint has: see `civilization.grant`. An
-`error` is the absence of an answer: the civilization could not make the
-change, for whatever reason it knows."""
+`NotFound` and `Active` are ANSWERS:
+the civilization looked, and no agent of the caller's is the one
+named, or the agent has a call or a read unanswered in a tool named,
+and nothing is retried: the caller waits and asks again.
+An `Error` is the absence of an answer: the civilization
+could not make the change, for whatever reason it knows.
+
+# Unauthorized
+
+`Unauthorized` and
+`UnauthorizedWithError` are answers
+every endpoint has: the authorizer of whoever the request is served
+for refused it, or gave no answer, and nothing was done. Either
+comes alone, with nothing before it, then the finish. Nothing is
+retried. See `authorizer`.
+
+# As JSON
+
+For a client that prints what the civilization answered: the variant,
+snake case, over its payload - `{"found":...}`, `{"error":...}` - and
+a bare variant the string alone - `"not_found"`. The wire is the
+tag byte and the payload, never this."""
 
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 
 
 def encode(frame: Frame) -> bytes:
     """A tag, then the variant's own JSON, if it has any."""
+    if isinstance(frame, UnauthorizedWithError):
+        return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     if isinstance(frame, ActiveVariant):
         return tagged(ACTIVE, json(frame.active))
-    return tagged({"detached": DETACHED, "not_found": NOT_FOUND, "forbidden": FORBIDDEN}[frame])
+    return tagged({"detached": DETACHED, "not_found": NOT_FOUND, "unauthorized": UNAUTHORIZED}[frame])
 
 
 def decode(data: bytes) -> Frame:
@@ -94,8 +125,10 @@ def decode(data: bytes) -> Frame:
         return "not_found"
     if tag == ACTIVE:
         return ActiveVariant(active=parse(Active, rest))
-    if tag == FORBIDDEN:
-        return "forbidden"
+    if tag == UNAUTHORIZED:
+        return "unauthorized"
+    if tag == UNAUTHORIZED_WITH_ERROR:
+        return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
     if tag == ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     raise DecodeError("unexpected_tag", tag)
