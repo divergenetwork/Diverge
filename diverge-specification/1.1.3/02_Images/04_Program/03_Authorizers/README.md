@@ -57,7 +57,10 @@ never another.
    the answer.
 4. **Not authorized.** Where the program answers that the request is
    not authorized, the caller answers the request with
-   `unauthorized`, and serves no part of the request.
+   `unauthorized`, and serves no part of the request. Where the answer
+   of the program carries a message, the caller answers with
+   `unauthorized_with_message`, which carries that message unaltered,
+   in place of `unauthorized`.
 5. **No answer.** Where the tool's container does not start, or its
    program does not give an answer, the caller answers the request
    with `unauthorized_with_error`, which carries the reason, and

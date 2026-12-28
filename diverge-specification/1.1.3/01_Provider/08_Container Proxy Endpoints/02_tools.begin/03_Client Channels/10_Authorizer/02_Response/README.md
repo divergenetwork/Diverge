@@ -14,12 +14,17 @@ files:
 {"authorized":true}
 ```
 
+```json
+{"authorized":false,"message":"Only the agents tagged crew may be listed."}
+```
+
 The server sends exactly one channel response, followed by the channel
 response finish. No channel response follows it.
 
 - **The answer.** After the byte `0`, exactly one JSON object that has
   the member `authorized`, a boolean, running to the end of the frame:
-  whether the program authorizes the request.
+  whether the program authorizes the request. The object has the
+  member `message`, a string, where the program answered with one.
 - **The error.** After the byte `1`, exactly one JSON value in the
   form defined on the [images.list response](../../../../../09_Endpoints/15_images.list/02_Response/)
   page. The program answered with a status outside the range `200` to

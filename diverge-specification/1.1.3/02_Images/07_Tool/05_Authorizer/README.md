@@ -1,5 +1,5 @@
 ---
-summary: 'A tool’s program whose document states authorizer as true answers POST /authorizer: the body of the request is one JSON object of who makes a request of the civilization, the path of that request and its whole body; the program answers 2xx with exactly one JSON object whose member authorized is a boolean.'
+summary: 'A tool’s program whose document states authorizer as true answers POST /authorizer: the body of the request is one JSON object of who makes a request of the civilization, the path of that request and its whole body; the program answers 2xx with exactly one JSON object whose member authorized is a boolean, and whose member message, where it has one, is what the party that made the request is told with a refusal.'
 files:
   authorizer: diverge-sdk-rs/src/shared/containers/authorizer/mod.rs
   request: diverge-sdk-rs/src/shared/containers/authorizer/request/request.rs
@@ -67,9 +67,14 @@ The value of `caller` is exactly one of the following three objects.
 
 - **The form.** The program answers with a status in the range `200`
   to `299` and a body that is exactly one JSON object. The object has
-  the member `authorized`, a boolean.
+  the member `authorized`, a boolean, and may have the member
+  `message`, a string.
 - **`true`.** The request is authorized, and is served.
 - **`false`.** The request is not authorized, and is refused.
+- **The message.** Where `authorized` is `false` and the object has a
+  `message`, the party that made the request receives the message with
+  the refusal, exactly as the program wrote it. Where `authorized` is
+  `true`, the message is ignored. A `message` of `null` is no message.
 - **Nothing narrower.** The program does not alter the request and
   does not limit what the request does. A program that is not to
   authorize a part of what a request does answers `false`.
@@ -84,7 +89,8 @@ states.
 1. The status is not in the range `200` to `299`. The error is the one
    [A refusal](../../04_Program/#a-refusal) states.
 2. The body is not a JSON object that has the member `authorized` with
-   a boolean value. The error is a JSON object of the `kind`
+   a boolean value, or is one whose `message` is neither a string nor
+   `null`. The error is a JSON object of the `kind`
    `program`.
 3. The question did not reach the program, as
    [A program that does not listen](../../04_Program/#a-program-that-does-not-listen)
