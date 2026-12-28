@@ -38,9 +38,9 @@ across everything its program serves.
   as [MCP Server](01_MCP%20Server/#the-name) states. A container of a
   server that does not is a container that does not begin.
 - **One family.** There is exactly one family of tools. A tool is one
-  [tool template](../04_Program/02_Dependencies/#the-tool-template)
-  under one owner, whether an agent's program declared the template
-  or the record of an agent lists it. The program is registered in
+  [tool template](../04_Program/02_Tools/#the-tool-template)
+  under one owner, whether an agent's template lists the tool template
+  or the tool is attached to an agent. The program is registered in
   the same form either way, with the `kind` `tool` and an `owner`,
   and no request of this part tells the program which of the two ways
   an agent has it.
@@ -53,8 +53,8 @@ across everything its program serves.
   `true`. It is not a door: no caller of the tool reaches it.
 - **No loop.** The proxy sends a tool's program no `POST /run` and no
   `POST /enqueue`. A tool's program says no chunk.
-- **No dependency.** A tool's program has no
-  [dependency](../04_Program/02_Dependencies/).
+- **No tool of its own.** A tool has no tool. No tool template lists
+  one, and none is attached to a tool.
 
 ## What the program may dial
 

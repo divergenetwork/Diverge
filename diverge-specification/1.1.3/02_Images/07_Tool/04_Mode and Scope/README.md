@@ -17,14 +17,14 @@ an agent.
 
 - **The image.** The `mode` and the `scope` of a tool are those its
   [document](../../02_Document/#the-members-of-a-tools) states. No
-  [tool template](../../04_Program/02_Dependencies/#the-tool-template),
-  no declaration and no request states another.
+  [tool template](../../04_Program/02_Tools/#the-tool-template) and no
+  request states another.
 - **Both are required.** Every tool's document states both.
 - **Read of every tool.** There is exactly one family of tools. The
-  `mode` and the `scope` are read alike of a tool an agent declares
-  and of a tool the record of an agent lists, as
-  [Dependencies](../../04_Program/02_Dependencies/#what-a-registration-does)
-  states the two. No tool is exempt from either.
+  `mode` and the `scope` are read alike of a tool an agent's
+  template lists and of a tool attached to an agent, as
+  [Tools](../../04_Program/02_Tools/#how-an-agent-has-a-tool) states the
+  two. No tool is exempt from either.
 - **A caller reads them.** A caller keeps and shares containers of
   the image by them. This part imposes no requirement on a caller: a
   sentence of this section that states what a caller does states what
@@ -56,15 +56,14 @@ Nothing else holds a container of a `lazy` image. A container of an
   when that agent's container starts, and is then held and stopped as
   this section states. A tool that cannot be deployed fails the start
   of the agent's container.
-- **Given to a running agent.** A tool that the record of an agent
-  comes to list while that agent's container runs is deployed before
-  the agent is served it.
+- **Given to a running agent.** A tool that is attached to an
+  agent while that agent's container runs is deployed before the agent
+  is served it.
 - **A tool that nothing has.** The `mode` keeps no container running
   for a tool that no agent has and that is not
   [named](../../04_Program/03_Authorizers/#a-named-tool) as an
   authorizer. Such a tool exists until it is deleted, as
-  [Dependencies](../../04_Program/02_Dependencies/#what-a-registration-does)
-  states.
+  [Tools](../../04_Program/02_Tools/#the-life-of-a-tool) states.
 - **Notifications hold nothing.** An agent that listens for the
   notifications of the MCP server holds no container by listening.
   The stream of notifications that the agent listens to ends when the
@@ -148,8 +147,8 @@ of one template.
   template under the same owner is the same tool, joined and not
   deployed again.
 - **Either way of having it.** The `scope` gives the owner alike
-  where an agent declares the template and where the record of an
-  agent lists it.
+  where an agent's template lists the tool template and where the tool
+  is attached to an agent.
 
 ### What the scope determines
 

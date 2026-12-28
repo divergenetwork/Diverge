@@ -45,10 +45,9 @@ three icons.
   exactly one `type`. No image is of two types.
 - **How a tool's image comes to be run.** The document does not
   state how a tool container of the image comes to be run. A caller
-  runs one for a tool that an agent has: because an agent container's
-  program declared a tool template of the image at its
-  [registration](../../09_Endpoints/01_containers.agents.run/04_Server%20Channels/04_Registration/),
-  or because the caller's own record of an agent lists one. One image
+  runs one for a tool that an agent has: because the
+  agent's template lists a tool template of the image, or because a
+  tool of the image is attached to the agent. One image
   is run both ways, by the same request and in the same form.
 - **The members of every type.** A frontmatter of any type has the
   member `name`, a string, the member `description`, a string, the

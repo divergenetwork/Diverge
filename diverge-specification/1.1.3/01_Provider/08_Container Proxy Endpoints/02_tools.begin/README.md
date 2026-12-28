@@ -50,9 +50,9 @@ beyond the order [Connection](../../07_Container%20Proxy/01_Connection/) provide
    answered by exactly one response, the error, and the finish; the
    connection has not begun.
 4. **The server answers `Begun`.** Exactly once, and before any
-   channel is served, carrying the name of step 3. A tool container declares no dependencies:
-   a list its program answers its registration with is not read and
-   not carried.
+   channel is served, carrying the name of step 3 and nothing else.
+   The server does not read the body with which the program accepted its
+   registration.
 5. **The server marks the activity.** An exchange is one
    [mcp-list-tools](03_Client%20Channels/03_MCP%20list%20tools/),
    [mcp-list-resources](03_Client%20Channels/04_MCP%20list%20resources/),

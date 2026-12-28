@@ -71,11 +71,9 @@ about the client, which may open any channel at any time.
    server stops the container, and the failure is the run's error.
    The server opens no second connection to a container.
 5. **The server mints the id.** The `Begun` the proxy answers carries
-   the name the container's MCP server gives itself, and no
-   dependencies: a tool container declares none. The server keeps the
-   name for the id of step 7, mints that id, and enters the container
-   among those it runs. The server opens no registration channel for a
-   tool container.
+   the name the container's MCP server gives itself. The server keeps
+   the name for the id of step 7, mints that id, and enters the
+   container among those it runs.
 6. **The server holds what the client opened.** A channel the client
    opens before the server sends the id is served after the id, in
    the order opened, and is neither refused nor read before then.

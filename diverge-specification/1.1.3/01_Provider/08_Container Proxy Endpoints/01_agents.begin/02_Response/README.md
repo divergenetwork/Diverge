@@ -1,12 +1,11 @@
 ---
-summary: 'The server sends Begun once, carrying the dependencies the container declared, or an error and the finish; after Begun it sends Active before each loop, every chunk of that loop as a response, and Inactive after it, and the finish when the server ends.'
+summary: 'The server sends Begun once, or an error and the finish; after Begun it sends Active before each loop, every chunk of that loop as a response, and Inactive after it, and the finish when the server ends.'
 files:
   frame: diverge-sdk-rs/src/container_proxy/outside/endpoints/agents/begin/server/response/frame.rs
-  registered: diverge-sdk-rs/src/container_proxy/outside/endpoints/agents/begin/server/response/registered.rs
 ---
 
 ```text
-[0][registration JSON …]    begun: the container holds its arguments, and these are its dependencies
+[0]                         begun: the container holds its arguments
 [1][error JSON …]           not begun: the connection had begun, or the arguments were refused
 [2][chunk JSON …]           one chunk of the conversation
 [3]                         active: a loop began
@@ -34,15 +33,8 @@ files:
   no event is read as either. Neither byte carries anything after it.
   The server sends no byte `3` while a loop is open, and no byte `4`
   while none is.
-- **The registration.** The bytes after the byte `0` are a JSON
-  object of at most one member, `dependencies`, which is absent when
-  empty. `dependencies` is an
-  array of the tool templates the container's program
-  answered its registration with, each as the
-  [registration](../../../09_Endpoints/01_containers.agents.run/04_Server%20Channels/04_Registration/)
-  channel of the run defines one, in the order the program declared
-  them. The server sends the array exactly as the program produced it
-  and reads none of it.
+- **Begun.** The payload is the byte `0` and nothing else. The server
+  sends it when the container's program has accepted its registration.
 - **The chunk.** The bytes after the byte `2` are one chunk as the
   [containers.agents.run response](../../../09_Endpoints/01_containers.agents.run/02_Response/)
   defines it, as JSON, which the server sends as the agent's server
@@ -67,10 +59,4 @@ The response is defined by `diverge-sdk-rs/src/container_proxy/outside/endpoints
 
 ```rust
 {{ frame }}
-```
-
-and by `diverge-sdk-rs/src/container_proxy/outside/endpoints/agents/begin/server/response/registered.rs`:
-
-```rust
-{{ registered }}
 ```

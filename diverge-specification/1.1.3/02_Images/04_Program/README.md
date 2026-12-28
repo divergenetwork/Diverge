@@ -11,8 +11,8 @@ and the program answers each. This section states where the server
 listens, what the proxy sends it, the form of a refusal, and what
 becomes of a program that does not listen.
 [Registration](01_Registration/) defines the one request every
-program answers. [Dependencies](02_Dependencies/) and
-[Authorizers](03_Authorizers/) define what a registration declares,
+program answers. [Tools](02_Tools/) and [Authorizers](03_Authorizers/)
+define what a tool is made from and how an agent comes to have one,
 and what decides which requests of the civilization a program is
 served.
 

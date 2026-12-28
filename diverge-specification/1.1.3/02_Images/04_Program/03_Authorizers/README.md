@@ -1,5 +1,5 @@
 ---
-summary: 'Every tool template names exactly one authorizer: the string admin, the string none, or a tool, by its template or by its template and the one agent that owns it; the caller puts every request a program makes of the civilization to the authorizer of the template the container was made from, serves the request where the authorizer authorizes it, and refuses it otherwise; a named tool is held as an attached one is.'
+summary: 'Every template names exactly one authorizer: the string admin, the string none, or a tool, by its template or by its template and the one agent that owns it; the caller puts every request a program makes of the civilization to the authorizer of the template the container was made from, serves the request where the authorizer authorizes it, and refuses it otherwise; a named tool is held as an attached one is.'
 files:
   authorizer_mod: diverge-sdk-rs/src/civilization/authorizer/mod.rs
   authorizer: diverge-sdk-rs/src/civilization/authorizer/authorizer.rs
@@ -83,19 +83,19 @@ never another.
 
 ## The rules of naming
 
-Each of the following is the error of the registration where a
-declared [tool template](../02_Dependencies/#the-tool-template) does
-not keep it, and the container does not begin.
+The caller holds the authorizer of a template to each of the following
+rules when the template is made. A template whose authorizer does not
+keep them is not made, and the request that would have made it is
+refused.
 
 1. **The template exists.** The tool template that the authorizer
-   names is one the caller holds, or is one that the same answer
-   declares.
+   names is one the caller holds.
 2. **The tool of an agent exists.** The tool of an authorizer that
    names an agent exists already. The naming does not make it.
 3. **The tool of a template is made.** The tool of an authorizer that
    names a template alone is made by the naming where it does not
    exist. The making of it keeps the rules of
-   [the making of a tool](../02_Dependencies/#the-making-of-a-tool).
+   [the making of a tool](../02_Tools/#the-making-of-a-tool).
 4. **The document states it.** The image of the template named is a
    tool image whose [document](../../02_Document/#the-members-of-a-tools)
    states `authorizer` as `true`.
@@ -106,10 +106,10 @@ not keep it, and the container does not begin.
 - **Nothing else is asked.** A tool that exists is named whether or
   not a container of it is able to run. The caller serves no request
   that it puts to an authorizer that gives no answer.
-- **Any authorizer may be declared.** A program may declare a template
-  that names any authorizer that keeps these rules, the string
-  `"admin"` included, and a tool that the same agent owns included.
-  The caller asks no authorizer about a declaration.
+- **The making of a template is a request.** A program makes a template
+  only by a request of the civilization, which the caller puts to the
+  authorizer of the program's own template, as
+  [How a request is judged](#how-a-request-is-judged) states.
 
 ## A named tool
 
@@ -130,9 +130,9 @@ or an account of the caller, names it as an authorizer.
 ## The deletion of an agent that owns a named tool
 
 A tool template is **the agent's alone** where at least one tool of
-the template exists, and every tool of the template either is owned by
-the agent, or is owned by no agent and is had by that agent and by no
-other.
+the template exists, where every tool of the template either is owned
+by the agent, or is owned by no agent and is had by that agent and by
+no other, and where no agent template lists the tool template.
 
 1. **What is deleted.** The caller deletes, with an agent, every tool
    that the agent owns. The caller also deletes every tool template

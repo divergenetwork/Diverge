@@ -6,7 +6,7 @@ files:
 ---
 
 ```text
-[0][registration JSON …]    begun: the container holds its arguments, and this is its server's name
+[0][name JSON …]            begun: the container holds its arguments, and this is its server's name
 [1][error JSON …]           not begun: the connection had begun, the arguments were refused, or the server gave no name
 [2]                         active: an exchange is in flight where none was
 [3]                         inactive: the last exchange in flight was answered
@@ -35,10 +35,8 @@ files:
   number goes from one to none, after the last exchange is answered. The
   server produces both itself and relays neither from the program.
   Neither byte carries anything after it.
-- **The registration.** The bytes after the byte `0` are a JSON
-  object of exactly one member, `name`, a string. A tool container declares no dependencies: a list its
-  program answers its registration with is not carried, and the
-  object has no `dependencies` member.
+- **Begun.** The bytes after the byte `0` are a JSON object of exactly
+  one member, `name`, a string.
 - **The name.** `name` is the name the container's MCP server gives
   itself: the member `name` of the server information of that
   server's answer to `server/discover`, or else the member `name` of

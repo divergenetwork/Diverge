@@ -86,7 +86,7 @@ container.
 - **The life of each.** The compartment of the scope `instance` of a
   tool is deleted with the tool, and by nothing else. A tool that no
   agent has keeps its compartment. The deletion of a tool is stated by
-  [Dependencies](../../04_Program/02_Dependencies/#what-a-registration-does).
+  [Tools](../../04_Program/02_Tools/#the-life-of-a-tool).
   The compartment of the scope `template` of a tool template
   is deleted with the template, and by nothing else.
 - **One connection, one compartment.** A connection reaches exactly
