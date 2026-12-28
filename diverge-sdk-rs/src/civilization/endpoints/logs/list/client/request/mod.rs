@@ -8,10 +8,8 @@
 
 mod frame;
 mod item_type;
-mod subject;
 mod types;
 
 pub use frame::*;
 pub use item_type::*;
-pub use subject::*;
 pub use types::*;

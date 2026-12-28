@@ -1,8 +1,9 @@
-//! The `logs` endpoint: whose log, then sent.
+//! The `logs list` endpoint: whose log, then sent.
 
-use diverge_sdk::civilization::endpoints::logs::client::channel_request;
-use diverge_sdk::civilization::endpoints::logs::client::request::{self, Subject};
-use diverge_sdk::civilization::endpoints::logs::server::response::{Entry, Frame};
+use diverge_sdk::civilization::endpoints::logs::list::client::channel_request;
+use diverge_sdk::civilization::endpoints::logs::list::client::request;
+use diverge_sdk::civilization::endpoints::logs::list::server::response::Frame;
+use diverge_sdk::civilization::endpoints::logs::{Entry, Subject};
 use diverge_sdk::wire::decode::Decode as _;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
@@ -27,7 +28,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, civilization: &Ci
 ///
 /// 1. A subject that is not there is the scope's error.
 /// 2. Else the log is sent, and watched if asked, as
-///    [`logs`](crate::serve::logs) states, each item wrapped in the
+///    [`list`](crate::serve::logs::list) states, each item wrapped in the
 ///    subject's kind.
 async fn serve(scope: &ScopeHandle, frame: request::Frame, civilization: &Civilization) -> Result<(), Failure> {
     let mut conn = civilization.store.acquire().await?;

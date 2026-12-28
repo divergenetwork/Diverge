@@ -232,8 +232,9 @@ pub enum Command {
     Identities(identities::Identities),
     /// Asking what the civilization is: its version.
     Info(info::Arguments),
-    /// Reading a log: an agent's or a tool's, the subject named.
-    Logs(logs::Arguments),
+    /// The requests over logs: an agent's, a tool's or an account's.
+    #[command(subcommand)]
+    Logs(logs::Logs),
     /// The requests over the database.
     #[command(subcommand)]
     Postgres(postgres::Postgres),
@@ -290,7 +291,7 @@ pub async fn dispatch(
         Command::Images(command) => images::run(command, target, emitter).await,
         Command::Identities(command) => identities::run(command, target, emitter).await,
         Command::Info(arguments) => info::run(arguments, target, emitter).await,
-        Command::Logs(arguments) => logs::run(arguments, target, emitter).await,
+        Command::Logs(command) => logs::run(command, target, emitter).await,
         Command::Postgres(command) => postgres::run(command, target, emitter).await,
         Command::Providers(command) => providers::run(command, target, emitter).await,
         Command::Requests(command) => requests::run(command, target, emitter).await,

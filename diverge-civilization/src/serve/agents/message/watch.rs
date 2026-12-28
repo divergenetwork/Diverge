@@ -3,7 +3,7 @@
 
 use diverge_sdk::civilization::agent_log::Item;
 use diverge_sdk::civilization::endpoints::agents::message::server::response::Frame;
-use diverge_sdk::civilization::endpoints::logs::server::response::Entry;
+use diverge_sdk::civilization::endpoints::logs::Entry;
 use tokio::sync::watch;
 
 use crate::containers::message::{Admitted, Fate};

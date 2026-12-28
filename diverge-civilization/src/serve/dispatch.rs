@@ -190,7 +190,7 @@ pub async fn dispatch(scope: ScopeHandle, payload: &[u8], mut arrival: Option<Ar
         ClientRequest::RequestsCreate(frame) => requests::create::handle(scope, frame, who, civilization).await,
         ClientRequest::ImagesMerge(frame) => images::merge::handle(scope, frame, civilization).await,
         ClientRequest::Info(_) => info::handle(scope).await,
-        ClientRequest::Logs(frame) => logs::handle(scope, frame, civilization).await,
+        ClientRequest::LogsList(frame) => logs::list::handle(scope, frame, civilization).await,
         ClientRequest::Invalid(_) => scope.send_response_finish().await,
     }
 }

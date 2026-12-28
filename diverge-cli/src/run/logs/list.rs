@@ -1,9 +1,9 @@
-//! `diverge run logs`: a log — an agent's or a tool's, the subject
+//! `diverge run logs list`: a log — an agent's or a tool's, the subject
 //! named — read, as
-//! [`logs`](diverge_sdk::civilization::endpoints::logs) states it.
+//! [`list`](diverge_sdk::civilization::endpoints::logs::list) states it.
 
 use clap::Args;
-use diverge_sdk::civilization::endpoints::logs::{client::request, server::response};
+use diverge_sdk::civilization::endpoints::logs::list::{client::request, server::response};
 
 use crate::run::{Below, Emitter, Error, Target, body, request_schema, response_schema, shape};
 
@@ -32,10 +32,10 @@ pub async fn run(
 ) -> Result<(), Error> {
     match arguments.below {
         Some(Below::RequestSchema(_)) => {
-            return request_schema::<request::Frame>("diverge run logs", emitter).await;
+            return request_schema::<request::Frame>("diverge run logs list", emitter).await;
         }
         Some(Below::ResponseSchema(_)) => {
-            return response_schema::<response::Frame>("diverge run logs", emitter).await;
+            return response_schema::<response::Frame>("diverge run logs list", emitter).await;
         }
         None => {}
     }

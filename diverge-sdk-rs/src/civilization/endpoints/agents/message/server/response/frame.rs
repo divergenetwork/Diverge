@@ -3,7 +3,7 @@
 use serde::Serialize;
 use std::fmt;
 
-use crate::civilization::endpoints::logs::server::response::Entry;
+use crate::civilization::endpoints::logs::Entry;
 use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 use crate::shared::containers::info::Lacking;

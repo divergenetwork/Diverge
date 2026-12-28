@@ -27,7 +27,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, civilization: &Ci
 /// is whole — and from then on each agent added, changed or removed as
 /// the records, the attachments and the runs change, until the client
 /// cancels. The log's length is as of the agent's last change of state,
-/// not of its last line: the log's own growth is read on `agents logs`.
+/// not of its last line: the log's own growth is read on `logs list`.
 async fn serve(scope: &ScopeHandle, frame: request::Frame, civilization: &Civilization) -> Result<(), Failure> {
     let source = Listed {
         civilization,

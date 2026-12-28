@@ -7,7 +7,7 @@ use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 use crate::shared::error::Error;
 
-use super::Entry;
+use crate::civilization::endpoints::logs::Entry;
 
 /// A logs read's answer: one item, the mark that the read is live,
 /// unauthorized, or a failure.

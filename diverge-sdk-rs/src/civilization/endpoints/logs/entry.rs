@@ -8,7 +8,7 @@ use crate::civilization::{agent_log, command_log, tool_log};
 /// over the entry as that kind's book keeps it. Every entry of one
 /// read is of the kind its [`Subject`] named.
 ///
-/// [`Subject`]: crate::civilization::endpoints::logs::client::request::Subject
+/// [`Subject`]: crate::civilization::endpoints::logs::Subject
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
