@@ -30,8 +30,9 @@ class Account(Model):
     of its is authorized, whatever its authorizer, and it is not deleted. The
     civilization settles which accounts are administrators at its start, from
     its configuration: an identity named there with no account is given
-    one, its authorizer `"admin"`, and an account no longer named is an administrator no more, and
-    otherwise as it was."""
+    one, its authorizer `"none"`, and an account no longer named is an
+    administrator no more, and otherwise as it was: what its own
+    authorizer allows is all it may do."""
 
     identity: Identity
     """The identity the account is: the `(issuer, subject)` a client's

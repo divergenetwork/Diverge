@@ -1,15 +1,19 @@
 // What an account, an agent or a tool may do: its authorizer says.
 //
 // Every account, every agent template and every tool template names
-// exactly one `Authorizer`: the string `"admin"`, or a tool. Every
+// exactly one `Authorizer`: the string `"admin"`, the string
+// `"none"`, or a tool. Every
 // request an account puts to the civilization is put to the account's
 // authorizer first, and every request a container puts is put to that of
 // the template the container was made from. The rules:
 //
-// 1. **Admin.** An `Authorizer.Admin` authorizes everything, and
+// 1. **Admin, and none.** An `Authorizer.Admin` authorizes everything, and
 //    nothing is asked. An account the civilization's configuration names an
 //    administrator is always authorized, whatever its own authorizer
-//    is: no authorizer can shut an administrator out.
+//    is: no authorizer can shut an administrator out. An
+//    `Authorizer.None` authorizes nothing: every request is answered
+//    `unauthorized`, and nothing is asked. It is for what never asks
+//    the civilization for anything.
 // 2. **A tool.** The civilization starts the tool if it is not up, and asks
 //    its program one question on `POST /authorizer`: who asks, the
 //    request's path and its whole body, credentials included (see
@@ -36,7 +40,8 @@
 //
 // An authorizer is checked where it is named: an account's create and
 // edit, either kind of template's create, and a template an agent's
-// program declares at its registration. The rules:
+// program declares at its registration. `"admin"` and `"none"` may always
+// be named. The rules of a tool:
 //
 // 1. The tool template is one the civilization has, or, for a template a
 //    program declares, one it declares beside it. For an
