@@ -9,6 +9,8 @@ import { Reference } from "../../../../../accounts/reference.js";
 const Deleted = z.object({
   /** How many went, of all the logs together: `0` where none was within the limits. */
   count: z.number().int().nonnegative(),
+  /** How many were within the limits and stayed: always `0`, since nothing in an account's log waits for anything later in it. */
+  skipped: z.number().int().nonnegative(),
 });
 
 /** What follows the `NotFound` tag, as JSON. */
@@ -23,7 +25,7 @@ const NotFound = z.object({
  * finish.
  */
 export const Frame = z.union([
-  /** The entries are gone. Tag `0`, then `{"count":…}`. */
+  /** The entries are gone. Tag `0`, then `{"count":…,"skipped":…}`. */
   z.strictObject({ deleted: Deleted }),
   /** Some of the accounts named are none the civilization has; nothing changed, in any log. Tag `1`, then `{"accounts":[…]}`. */
   z.strictObject({ not_found: NotFound }),
