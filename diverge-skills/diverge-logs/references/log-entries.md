@@ -31,10 +31,9 @@ uses the container afterwards is not recorded.
 |---|---|---|
 | `message` | agent | A message for the agent, which starts a loop. |
 | `connect` | agent, tool | On an agent, an `agents connect` scope opening. On a tool an agent has, an exchange run as that agent on an `agents connect` scope that found the tool down. |
-| `registration` | tool | An agent's container started and its program declared the tool, of either scope, lazy or eager. A tool the agent's record lists as well still says `registration`. |
-| `agent_deployed` | tool | An agent whose record lists the tool was deployed: every tool an agent has is deployed with it. |
+| `agent_deployed` | tool | An agent that has the tool was deployed: every tool an agent has is deployed with it. |
 | `agent_active` | tool | The tool had gone down while an agent that has it stayed up, and was brought back for that agent: before a message was delivered to it, or by an exchange of its own container that found the tool down. |
-| `attachment` | tool | An agent came to have it: an eager tool an agent now declares or lists, or any tool listed on an agent (`agents attach`) while that agent's container runs. |
+| `attachment` | tool | An agent came to have it: an eager tool, by the agent's create (its template lists the tool) or by `agents attach`; or any tool attached to an agent while that agent's container runs. |
 | `restart` | eager agent, tool | An eager agent, or an eager tool still held, was started again: after its container ended, or at the civilization's start. A lazy tool whose container ended without being asked to while something held it (an agent that has it starting, with a message on its way or active) was started again. |
 | `create` | eager agent | The agent was created, and its container started with it. |
 | `download`, `upload`, `transfer`, `filetree`, `exec`, `terminal` | agent, tool | That request into the container. A transfer's destination says `transfer`. |

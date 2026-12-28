@@ -51,7 +51,7 @@ proxy, which the provider puts beside it at run time. **The proxy is never part 
 
 | container | the proxy calls | the program answers |
 |---|---|---|
-| both | `POST /register`, once, before anything else | `2xx` with `{"dependencies":[…]}`; a non-`2xx` refuses the arguments, in the program's words |
+| both | `POST /register`, once, before anything else | any `2xx`, whose body is not read; a non-`2xx` refuses the arguments, in the program's words |
 | tool | `/mcp` | an MCP server over Streamable HTTP, already serving when `/register` is answered, whose `initialize` answer carries `serverInfo.name` |
 | tool, where its document says `"authorizer": true` | `POST /authorizer`, once per request to decide | `2xx` with `{"authorized":true}` or `{"authorized":false}`, a refusal with an optional `message` (see "An authorizer" below) |
 | agent | `POST /run` | `2xx` as `text/event-stream`, each `data:` one chunk of the run; the stream's end is the run's end |
@@ -80,11 +80,13 @@ Rules:
   can. A program that answers one decision at a time holds the next decision's `/enqueue` (answers it late)
   until it is free: nothing else is sent meanwhile. Ending the run while holding one is fine: the proxy
   drops the call when the run's stream ends and starts the next run on it.
-- **`dependencies` may be left out.** They are the tools an agent's program
-  asks the civilization to deploy for it, each a whole tool template; a tool's are ignored. Each states an
-  `authorizer`, required: what decides which requests that tool may put to the civilization. `"none"` allows it
-  nothing, and is the one for a tool that asks nothing. `"admin"` allows it everything, so say in the image's `DIVERGE.md` which tools get it, or
-  take the authorizer from the image's arguments (`diverge-access`).
+- **A program does not choose its tools.** An agent has the tools its template lists and the tools attached to it,
+  and whoever makes the template decides. An agent image that needs a tool says so in its `DIVERGE.md`: the tool's
+  image, what `arguments` and `authorizer` its tool template takes, and that its id goes in the agent template's
+  `tools`. Nothing checks that it was listed, so handle the tool not being there: say in the run which tool is
+  missing. The agent finds its tools in the merged MCP list, under the tool server's name. A program that must name
+  the tool itself (to use its `api`, say) takes the tool template's id as an argument, or reads its own template with
+  `agents templates get`, which its authorizer must allow.
 - **The program declares nothing of what it will ask.** Each request it puts to the civilization is decided by the
   `authorizer` of its own template, which whoever makes the template chooses. Say in `DIVERGE.md` which requests the
   image needs, and handle `unauthorized`, `unauthorized_with_message` and `unauthorized_with_error`.
@@ -239,7 +241,7 @@ PORT=18080 ./target/debug/my-tool &
 Z=0000000000000000000000000000000000000000000000000000000000000000
 curl -sS -i -X POST http://127.0.0.1:18080/register -H 'Content-Type: application/json' \
   -d "{\"arguments\":{},\"template\":\"$Z\",\"owner\":\"template\",\"image\":{\"digest\":\"sha256:$Z\"},\"kind\":\"tool\"}"
-# 200, and the dependencies; the same request again is 409
+# 200; the same request again is 409
 
 curl -sS -X POST http://127.0.0.1:18080/mcp -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \
@@ -347,12 +349,12 @@ The image is named by its digest and a reference to where it was pushed: `$IMAGE
 
 ### A tool
 
-A tool exists only while an agent has it, so testing a tool takes an agent. Any agent does for `tester`:
+A tool comes to exist when an agent first has it, so testing a tool takes an agent. Any agent does for `tester`:
 `diverge/python-agent`, from the registry, needs no model and no credential (`diverge-images`).
 
 ```bash
 # a template of the image; nothing runs yet, and no tool exists yet
-TPL="$(diverge run tools templates create --jq '.created // .exists'   "{\"image\":$IMAGE,\"extra_memory\":0,\"extra_disk\":0,\"arguments\":{}}" | tr -d '"')"
+TPL="$(diverge run tools templates create --jq '.created // .exists'   "{\"image\":$IMAGE,\"extra_memory\":0,\"extra_disk\":0,\"arguments\":{},\"authorizer\":\"none\"}" | tr -d '"')"
 
 # give the agent the tool: this makes the tool. On a running agent it is deployed at once, so the
 # registration runs here; on a stopped agent the agent's next start deploys it.
@@ -378,16 +380,18 @@ diverge run logs "{\"of\":{\"type\":\"tool\",\"template\":\"$TPL\",\"owner\":{\"
 - **Look inside the container** when an answer is not enough:
   `diverge run tools exec --raw "{$T,\"argv\":[\"ls\",\"-la\",\"/\"]}"`.
 - **A frontend or an API** is tested with `tools frontend` and `tools api` (`diverge-tools`).
-- **A tool an agent's image declares** is the same tool template and the same program: test it listed on an
-  agent first, then through an agent whose arguments declare it (`diverge-tools`).
-- **Clean up:** take the tool from the agent (`agents detach`), which deletes the
-  tool, then `diverge run tools templates delete '{"id":"<id>"}'`.
+- **A tool an agent template lists** is the same tool and the same program: test it attached to an agent first, then
+  listed in a template (`diverge-agents`).
+- **Clean up:** take the tool from the agent (`agents detach`), delete it (`tools delete`), then
+  `diverge run tools templates delete '{"id":"<id>"}'`.
 
 ### An agent
 
+Make the tool template of each tool the agent needs first, and put the ids in `tools`.
+
 ```bash
 TPL="$(diverge run agents templates create --jq '.created // .exists' \
-  "{\"type\":\"agent\",\"image\":$IMAGE,\"extra_memory\":0,\"extra_disk\":0,\"arguments\":{…}}" | tr -d '"')"
+  "{\"type\":\"agent\",\"image\":$IMAGE,\"extra_memory\":0,\"extra_disk\":0,\"arguments\":{…},\"authorizer\":\"none\",\"tools\":[]}" | tr -d '"')"
 diverge run agents create "{\"template\":\"$TPL\",\"name\":\"my-agent-test\"}"   # {"created":{"name":"my-agent-test","template":…,"index":1}}
 
 # send a message and print what the agent did with it, to the end of that run
@@ -402,7 +406,7 @@ diverge run logs '{"of":{"type":"agent","name":"my-agent-test"}}'
 - A credential the image needs is a member of `arguments`. Build the body from a file; never type the value
   into a command or print it.
 - `diverge run agents connect list-tools '{"agent":{"name":"my-agent-test"}}'` shows the tools the agent is
-  served, its declared dependencies among them.
+  served: its template's and those attached.
 
 ### What to check, and what each failure means
 

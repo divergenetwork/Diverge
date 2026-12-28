@@ -52,8 +52,7 @@ An `authorizer` is one of four values:
 | `{"template":"<tool template id>"}` | The one tool of a template whose image's `scope` is `template`. It is made if there is none |
 | `{"template":"<tool template id>","agent":{"template":"<agent template id>","index":3}}` | The tool of that template which that one agent owns, where the image's `scope` is `instance`. It must exist already. The agent is never named by name |
 
-It is **required** in four places: `accounts create`, `agents templates create`, `tools templates create`, and each
-tool template an agent's image declares.
+It is **required** in three places: `accounts create`, `agents templates create` and `tools templates create`.
 
 ### What an authorizer decides
 
@@ -91,13 +90,23 @@ requester then makes of it:
 |---|---|
 | `accounts/create`, `accounts/edit` | the `authorizer` in the body may be `"admin"` |
 | `agents/templates/create`, `tools/templates/create` | the same |
-| `agents/create`, and anything that starts an agent | its image may declare tools with any authorizer, `"admin"` included |
 | `agents/exec`, `agents/terminal`, `tools/exec`, `tools/terminal`, uploads and transfers | whoever is inside a container may ask what that container may |
 | `postgres/compartments/connect` | full read and write of a compartment, an authorizer's own included |
 | `identities/login`, `identities/delete` | the civilization's own identities |
 | anything with a `relay` in its body | it is served elsewhere, as this civilization's account there |
 
 An authorizer reads the body, so it can allow such a request for some bodies only.
+
+**An agent is given tools by three requests, not one.** An authorizer that limits which tools agents get must look at
+all of them:
+
+| Request | What to look at in the body |
+|---|---|
+| `agents/attach` | `template`: the tool template |
+| `agents/templates/create` | `tools`: every tool template each agent of the template will have |
+| `agents/create` | `template`: the agent template, which brings its `tools` with it |
+
+Each names templates by id alone. Allow the ids you know, rather than refuse the ones you do not want.
 
 ### Naming one
 
@@ -112,9 +121,8 @@ It is checked where it is named. `accounts create`, `accounts edit` and both `te
 Nothing else is checked. A tool that cannot be started now is accepted, and requests are answered
 `unauthorized_with_error` until it can.
 
-An agent whose image declares a tool with an authorizer that fails these does not start, and its log says why. An
-image may declare a tool with any authorizer that passes them; nobody is asked about it. That
-includes one of the same agent's own tools.
+An agent template cannot list a tool template whose authorizer is a tool of one of that template's own agents: each id
+would have to contain the other. Attach such a tool to the agent once it exists.
 
 ### Changing one
 
@@ -133,10 +141,11 @@ what it exposes stays open, and it cannot be deleted.
 - `agents delete` answers `in_use` with the same three lists while a tool the agent owns is named, with one exception:
   **a tool template that only this agent uses is deleted with the agent**, and so are its tools and their data, instead
   of refusing the delete. Only this agent uses it when every tool made from it (at least one) is owned by the agent, or
-  is shared (`scope: "template"`) and had by no other agent. It is all or nothing: if anything else names such a tool,
+  is shared (`scope: "template"`) and had by no other agent, and no agent template lists it. It is all or nothing: if anything else names such a tool,
   nothing is deleted.
 - If `agents delete` lists a tool template that other agents use, take its tool from them (`agents detach`, or delete an
-  agent whose image declares it). If it lists one no agent uses, delete that template's tools and then the template.
+  agent whose template lists it). If an agent template lists it, delete that agent template first. If it lists one no
+  agent uses, delete that template's tools and then the template.
 - To let it go: delete the template, delete the account, or edit the account to name another.
 
 ## Tags, and what a creator is

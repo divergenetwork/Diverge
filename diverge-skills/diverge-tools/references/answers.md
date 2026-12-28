@@ -12,10 +12,10 @@ tables. Bare answers are JSON strings; answers with a payload are one-member obj
 
 | leaf | body | answers |
 |---|---|---|
-| `create` | `image`, `extra_memory`, `extra_disk`, `arguments`, `authorizer`, optional `expose` (`[{door, provider?, path?}]`) | `{"created":"<id>"}`, `{"exists":"<id>"}` (made before, by a create or by an agent's image declaring it), `"authorizer_not_found"` |
+| `create` | `image`, `extra_memory`, `extra_disk`, `arguments`, `authorizer`, optional `expose` (`[{door, provider?, path?}]`) | `{"created":"<id>"}`, `{"exists":"<id>"}` (made before), `"authorizer_not_found"` |
 | `get` | `{"id","arguments":<bool>}` (required) | `{"found":{id, created, creator, tags, template}}`, `"not_found"` |
 | `list` (`--watch`) | `arguments` (required bool), `ids`, `creators`, `in_use`, `all_tags`, `any_tags`, `created_from`, `created_to`, `count` | `{"added":…}`…, `"listed"`; with `--watch` also `{"changed":…}`, `{"removed":…}` |
-| `delete` | `{"id"}` | `"deleted"`, `"not_found"`, `"in_use"` (a tool is made from it) |
+| `delete` | `{"id"}` | `"deleted"`, `"not_found"`, `"in_use"` (a tool is made from it, or an agent template lists it) |
 | `tag` | `{"id","tags":[…]}` | `"tagged"`, `"not_found"` |
 | `untag` | `{"id","tags":[…]}` | `"untagged"`, `"not_found"` |
 
@@ -40,15 +40,15 @@ tables. Bare answers are JSON strings; answers with a payload are one-member obj
 
 There is no `create`, `edit`, `attach` or `detach` in this family (`attach` and `detach` are under
 `agents`). An agent comes to have a tool
-by its image declaring the tool's template or by its record listing it, and a tool is kept
+by its agent template listing the tool's template or by an attach, and a tool is kept
 until it is deleted. A tool's MCP tools are reached as an agent that has it, with `agents connect`.
 
 A tool's list item: `id` (its template's), `owner`, `mode`, `scope`, `created`, `creator`, `tags`,
-`template`, `agents` (each `{"agent":{template,index,name},"declared":"<time>"?,"listed":<bool>}`), `active`,
+`template`, `agents` (each agent that has it, `{template,index,name}`), `active`,
 `last_active`, `deployed`, `last_deployed`, `run` (`{provider, id}` while its container is up),
 `exposures`.
 
-List filter: `tools`, `ids`, `owners`, `creators`, `modes`, `scopes`, `declared` (bool), `listed` (bool),
+List filter: `tools`, `ids`, `owners`, `creators`, `modes`, `scopes`, `attached` (bool: whether any agent has it, by either way),
 `agents` (agent names; had by every one), `in_use` (bool), `all_tags`, `any_tags`, `created_from`,
 `created_to`; plus `count`.
 
@@ -60,8 +60,8 @@ source lacks stay. A tool is a destination only while it runs (`"no_destination"
 
 | leaf | body | answers |
 |---|---|---|
-| `agents attach` | `{"agent":<agent>,"template":"<tool template id>"}` | `"attached"`, `"not_found"` (no such agent), `"template_not_found"`, `"unauthorized"`, `{"error":…}` (the tool could not be made, exposed or deployed; nothing was kept) |
-| `agents detach` | `{"agent":<agent>,"templates":["<tool template id>",…]}` | `"detached"`, `"not_found"` (no such agent), `{"active":{"templates":[…]}}` (this agent has a call or a read unanswered in these), `"unauthorized"`, `{"error":…}` |
+| `agents attach` | `{"agent":<agent>,"template":"<tool template id>"}` | `"attached"`, `"in_template"` (the agent's template lists it; nothing was done), `"not_found"` (no such agent), `"template_not_found"`, `"unauthorized"`, `{"error":…}` (the tool could not be made, exposed or deployed; nothing was kept) |
+| `agents detach` | `{"agent":<agent>,"templates":["<tool template id>",…]}` | `"detached"`, `"not_found"` (no such agent), `{"active":{"templates":[…]}}` (this agent has a call or a read unanswered in these), `{"in_template":{"templates":[…]}}` (the agent's template lists these), `"unauthorized"`, `{"error":…}` |
 
 A detach takes every tool named or none: every answer but `"detached"` means nothing was taken. Both answer
 success again when repeated.
@@ -71,7 +71,7 @@ success again when repeated.
 | trigger | what it does to the tool's container |
 |---|---|
 | `tools templates create` | nothing |
-| an agent comes to have it (declared, or listed by `agents attach`) | `lazy`: nothing, unless the agent's container is running, when it is deployed before the agent is served it. `eager`: deployed, and held while any agent has it |
+| an agent comes to have it (by the create of an agent whose template lists it, or by `agents attach`) | `lazy`: nothing, unless the agent's container is running, when it is deployed before the agent is served it. `eager`: deployed, and held while any agent has it |
 | an agent that has it starts | deployed, with every other tool that agent has; held while the agent is starting. A tool that cannot be deployed fails that agent's start |
 | a message is on its way into an agent that has it | brought back if it had gone down (failing the message if it cannot be); held until the agent is active |
 | an agent that has it is active | held |
@@ -84,7 +84,7 @@ success again when repeated.
 | a scope the tool itself has open on the civilization | held while open |
 | nothing holding it for `idle_seconds` | undeployed |
 | an account or a template names it as its authorizer | `lazy`: nothing. `eager`: deployed, and held while anything does |
-| nothing **has** it any more (no agent declares or lists it) | the tool is kept, on record; `eager` no longer holds it, unless it is named as an authorizer |
+| nothing **has** it any more (no agent's template lists it, and it is attached to none) | the tool is kept, on record; `eager` no longer holds it, unless it is named as an authorizer |
 
 None of these
 makes a tool `active`: only an unanswered call or read does.

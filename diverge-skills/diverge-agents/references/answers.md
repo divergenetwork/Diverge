@@ -21,7 +21,7 @@ carry `justification` and `relay`. `<ref>` is an agent reference: `{"name":…}`
 
 | leaf | body | answers |
 |---|---|---|
-| `agents templates create` | the template: `type:"agent"`, `image`, `extra_memory`, `extra_disk`, `arguments`, `authorizer` | `{"created":"<id>"}`, `{"exists":"<id>"}`, `"authorizer_not_found"` |
+| `agents templates create` | the template: `type:"agent"`, `image`, `extra_memory`, `extra_disk`, `arguments`, `authorizer`, optional `tools` (`["<tool template id>",…]`, none twice) | `{"created":"<id>"}`, `{"exists":"<id>"}`, `"authorizer_not_found"`, `{"tool_template_not_found":{"templates":[…]}}` |
 | `agents templates get` | `{"id","arguments":<bool>}` | `{"found":<listed>}`, `"not_found"` |
 | `agents templates list` (`--watch`) | `{"arguments":<bool>}` + filter + `count` | `{"added":<listed>}`…, `"listed"`, then with `--watch` `{"added"}`, `{"changed"}`, `{"removed"}` |
 | `agents templates delete` | `{"id"}` | `"deleted"`, `"not_found"`, `"in_use"` |
@@ -32,19 +32,19 @@ A listed template: `id`, `created`, `creator`, `tags`, `template`
 (the body as handed in; its `arguments` only when the request said `"arguments": true`).
 `arguments` is required on both requests. A template made again after a delete keeps its first `created` and `creator`.
 
-Template list filter: `ids`, `creators`, `in_use` (bool: some agent was made from it), `all_tags`,
+Template list filter: `ids`, `creators`, `in_use` (bool: some agent was made from it), `tool_templates` (lists any of these tool template ids), `all_tags`,
 `any_tags`, `created_from`, `created_to`; plus `count`.
 
 ## Agents
 
 | leaf | body | answers |
 |---|---|---|
-| `agents create` | `template`, optional `name` | `{"created":{"name"?,"template","index"}}`, `"in_use"`; `{"error":{"kind":"image",…}}` when the template's image has no valid `DIVERGE.md` the civilization can find, or its `DIVERGE.md` says a `type` other than `"agent"` |
+| `agents create` | `template`, optional `name` | `{"created":{"name"?,"template","index"}}`, `"in_use"`; `{"error":{"kind":"image",…}}` when the template's image has no valid `DIVERGE.md` the civilization can find, or its `DIVERGE.md` says a `type` other than `"agent"`; `{"error":…}` naming the tool template when a tool the template lists cannot be made |
 | `agents get` | `{"agent":<ref>}` | `{"found":<agent>}`, `"not_found"` |
 | `agents list` (`--watch`) | filter + `count` | `{"added":<agent>}`…, `"listed"`, then with `--watch` `{"added"}`, `{"changed"}`, `{"removed"}` |
 | `agents rename` | `{"agent":<ref>,"name":"<name>"}`; `null` or absent leaves it with no name | `"renamed"`, `"not_found"`, `"in_use"` |
-| `agents attach` | `{"agent":<ref>,"template":"<tool template id>"}` | `"attached"`, `"not_found"` (the agent), `"template_not_found"`; `{"error":…}` when the tool cannot be made, exposed or deployed |
-| `agents detach` | `{"agent":<ref>,"templates":["<tool template id>",…]}`, at least one | `"detached"`, `"not_found"`, `{"active":{"templates":[…]}}` (a call or a read is unanswered in these; nothing was taken) |
+| `agents attach` | `{"agent":<ref>,"template":"<tool template id>"}` | `"attached"`, `"in_template"` (the agent's template lists it; nothing was done), `"not_found"` (the agent), `"template_not_found"`; `{"error":…}` when the tool cannot be made, exposed or deployed |
+| `agents detach` | `{"agent":<ref>,"templates":["<tool template id>",…]}`, at least one | `"detached"`, `"not_found"`, `{"active":{"templates":[…]}}` (a call or a read is unanswered in these; nothing was taken), `{"in_template":{"templates":[…]}}` (the agent's template lists these; nothing was taken) |
 | `agents delete` | `{"agent":<ref>}` | `"deleted"`, `"not_found"`, `"active"`, `{"in_use":{"accounts":[…],"agent_templates":[…],"tool_templates":[…]}}` (these name a tool the agent owns as their authorizer, and a tool template only this agent uses is deleted with it instead of being listed; each list is absent when empty) |
 | `agents tag` | `{"agent":<ref>,"tags":[…]}` | `"tagged"`, `"not_found"` |
 | `agents untag` | `{"agent":<ref>,"tags":[…]}` | `"untagged"`, `"not_found"` |
@@ -62,14 +62,13 @@ A listed agent:
 | `deployed`, `last_deployed` | container up now; when that last changed |
 | `provider` | where it is or was last deployed: `{"identity":{"issuer","subject"}}` |
 | `logs_index` | index of its latest log item as of its last change of state; `0` for an empty log |
-| `tools` | the tools its record lists: an object keyed by tool template id, each value `{}`; absent when empty. Changed only by `agents attach` and `agents detach` |
-| `dependencies` | the tool template ids its last registration declared; absent when none or never run. A registration replaces them whole |
+| `tools` | the tools attached to it: an object keyed by tool template id, each value `{}`; absent when empty. Changed only by `agents attach` and `agents detach`. The tools its template lists are not here: they are the template's `tools` |
 | `tags` | sorted; absent when empty |
 
 The item is the agent itself, the same in `{"added":…}`, `{"changed":…}`, `{"removed":…}` and `get`'s `{"found":…}`.
 
 Agent list filter: `names`, `templates`, `creators`, `active` (`true` | `false` | `"ever"` | `"never"`),
-`deployed`, `tool_templates` (has a tool of any of these tool template ids, declared or listed), `all_tags`, `any_tags`, `created_from`, `created_to`; plus `count`.
+`deployed`, `tool_templates` (has a tool of any of these tool template ids, by its template or attached), `all_tags`, `any_tags`, `created_from`, `created_to`; plus `count`.
 Members that list candidates match any one of them; `all_tags` needs every tag; an empty list is absent.
 The list is oldest created first. `logs_index` on a list item does not move with every log line: watch the
 log itself (`diverge-logs`) to follow a conversation.
@@ -114,9 +113,10 @@ On a failure part-way, files that already landed stay; each file is whole or as 
 
 | operation | container not running |
 |---|---|
-| `message`, `connect` exchanges | started, with every tool it has (declared or listed); stopped by the idle clock after `idle_seconds` unused |
+| `message`, `connect` exchanges | started, with every tool it has (its template's and those attached); stopped by the idle clock after `idle_seconds` unused |
 | `exec`, `terminal` | started for it, held up while it runs |
 | `memory-usage`, `disk-usage` | **not started**: answered `"not_deployed"`; a running one is neither held nor counted as used |
 | `filetree`, `download`, `upload`, `transfer` | started for the operation and held up until it ends, when its idle time begins |
-| `create`, `get`, `list`, `rename`, `detach`, `tag`, `untag` | nothing is started |
+| `create` | nothing lazy is started; an eager agent is, and every eager tool its template lists |
+| `get`, `list`, `rename`, `detach`, `tag`, `untag` | nothing is started |
 | `attach` | the agent is not started; the tool is, where the agent's container is running or the tool is eager |

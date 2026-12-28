@@ -1,6 +1,6 @@
 ---
 name: diverge-images
-description: Container images in Diverge — what an image reference is (`{digest, references:[{registry,name}]}`), where a provider gets an image from (its Store, its podman cache, a listed registry, the caller), how to build an image of your own and have a provider run it, the civilization's Stores (`diverge run images push|list|get|delete|merge|publish`), the image's `/.diverge/DIVERGE.md` (frontmatter `type` of `agent` or `tool`, `name`, `description`, `schema`, `memory`, `disk`, `mode`, a tool's `scope`, `frontend` and `api`; a tool's MCP server must name itself), the `diverge run images read` command (the one way to an image's `DIVERGE.md`), and where agent and tool images are published — the registry (https://diverge.network/registry, its images pulled from `registry.diverge.network`), fetching an image's latest digest from it, finding what `arguments` an image takes and the credential among them, what every agent image shares (its mode, runs of its own, the tools its program declares) and the `diverge/python-agent` image with a minimal template body. Load it when you need an image digest for a template, when you look for an agent or tool image to use, when a deploy fails with the image unavailable or "the provider pulls from no registry the image's references name", when you need to know what `arguments` an image takes or which of them carries its credential, when you build or rebuild an image, or when you read an image's DIVERGE.md.
+description: Container images in Diverge — what an image reference is (`{digest, references:[{registry,name}]}`), where a provider gets an image from (its Store, its podman cache, a listed registry, the caller), how to build an image of your own and have a provider run it, the civilization's Stores (`diverge run images push|list|get|delete|merge|publish`), the image's `/.diverge/DIVERGE.md` (frontmatter `type` of `agent` or `tool`, `name`, `description`, `schema`, `memory`, `disk`, `mode`, a tool's `scope`, `frontend` and `api`; a tool's MCP server must name itself), the `diverge run images read` command (the one way to an image's `DIVERGE.md`), and where agent and tool images are published — the registry (https://diverge.network/registry, its images pulled from `registry.diverge.network`), fetching an image's latest digest from it, finding what `arguments` an image takes and the credential among them, what every agent image shares (its mode, runs of its own, the tools it needs) and the `diverge/python-agent` image with a minimal template body. Load it when you need an image digest for a template, when you look for an agent or tool image to use, when a deploy fails with the image unavailable or "the provider pulls from no registry the image's references name", when you need to know what `arguments` an image takes or which of them carries its credential, when you build or rebuild an image, or when you read an image's DIVERGE.md.
 ---
 
 # Diverge images
@@ -17,7 +17,7 @@ published and how to learn what one takes. Templates, agents and tools themselve
 
 ## The image reference
 
-Every place that names an image (an agent template, a tool template, an agent image's dependency entry,
+Every place that names an image (an agent template, a tool template,
 `images read`, `images push`) uses the same object:
 
 ```json
@@ -448,8 +448,8 @@ An image is exactly one of two kinds:
 - `"type": "agent"`: an agent. An agent template names it. `mode` applies to it as to a tool: `lazy`
   agents run while something holds them, `eager` agents are kept running for as long as they exist.
 - `"type": "tool"`: a tool. A tool template names it. An agent comes to have a tool of the image two
-  ways, and the image does not say which: the agent's own image declares a tool template of it, or the
-  agent's record lists one (`agents attach`, in `diverge-tools`). It is the same tool template and the same
+  ways, and the image does not say which: the agent's template lists a tool template of it, or a
+  tool of it is attached to the agent (`agents attach`, in `diverge-tools`). It is the same tool template and the same
   kind of tool either way, and `mode` and `scope` apply both ways.
 
 The parse rules, in the order they are checked:
@@ -516,7 +516,7 @@ What each member means:
 - `memory`, `disk` — whole numbers of bytes: what a container of the image needs. A template
   does not repeat them. It states `extra_memory` and `extra_disk`, what the
   container gets beyond them, and the container's limit is the sum.
-- `mode` — both types, required. No template and no declaration says another.
+- `mode` — both types, required. No template says another.
   - A tool's: `lazy`: every tool made from the image runs while anything holds it. `eager`: it is held as
     well by any agent that has it, running or not, and by whatever names it an authorizer (see `diverge-tools` for the list of holds).
   - An agent's: `lazy`: the agent's container runs while something holds it (a message, an
@@ -528,7 +528,7 @@ What each member means:
     own (`POST /autonomous`, below).
 - `scope` — a tool's image only, and required. Whose a tool made from the image is, and so how far it is
   shared: `instance` (one per agent, owned by that agent) or `template` (one for every agent that has the
-  template, nobody's in particular). No template and no declaration says another, and it applies to every
+  template, nobody's in particular). No template says another, and it applies to every
   tool of the image, however an agent came to have it. It does not decide
   what the tool's databases are (see `postgres` in `diverge-storage`), except that a `template` tool has
   no `instance` database.
@@ -575,8 +575,8 @@ What each member means:
   descriptions and score levels) may carry beside text.
 - An agent's image declares at least one of the two as an object, or its document is invalid; a
   tool's image must not state either.
-- **The document is required.** `agents create`, an agent image's declaration of a tool, and an
-  `agents attach` each read the image's document and refuse an image that ships none,
+- **The document is required.** `agents create` (for the agent's image and for each tool its
+  template lists) and `agents attach` read the image's document and refuse an image that ships none,
   that nobody in reach holds, or whose document does not parse. An agent is also refused when its
   image's document is a tool's, and a tool when its image's document is an agent's. A template is not
   checked: `templates create` takes any image.
@@ -587,7 +587,8 @@ What each member means:
   id), its `image`, its `kind` (`"agent"` or `"tool"`), and which record of that template it is:
   `"index": N` for an agent, `"owner": "template"` or `"owner": {"agent":{"template":…,"index":…}}` for a
   tool. A tool has no index. The template and that member are the record's own name in anything the
-  program asks of the civilization, so an agent can name the tools it owns:
+  program asks of the civilization, so an agent that knows a tool template's id can name the
+  tool it owns:
   `{"template":"<tool template id>","owner":{"agent":{"template":"<its template>","index":<its index>}}}`.
 - **A tool's MCP server must name itself.** As soon as a tool's program has answered its registration,
   the container's proxy asks the program's MCP server its name: one `initialize`, with no caller, read for
@@ -721,8 +722,8 @@ Rules:
   document is recorded: a `"missing"` and an `{"error":…}` are asked again. The image must still be
   held somewhere for the scope to open.
 - **No container is asked.** A document is read out of the image, never from a running container of it.
-- **`agents create`, a declared tool's deployment and an `agents attach` read the document
-  themselves**, from the record or from any source the civilization reaches, and refuse an image with none. The first create of a new image can take as long as a provider needs
+- **`agents create`, for the agent's image and for each tool its template lists, and `agents attach` read the
+  document themselves**, from the record or from any source the civilization reaches, and refuse an image with none. The first create of a new image can take as long as a provider needs
   to pull it.
 - A remote civilization in `ignore`, or the civilization itself, is never asked, so rings of civilizations end. Leave
   `ignore` out.
@@ -763,7 +764,7 @@ To use an image from the registry:
 4. **Name it in a template** by that digest, with that reference:
    `{"digest":"<digest>","references":[{"registry":"registry.diverge.network","name":"<namespace>/<image>"}]}`.
 
-What every agent image shares (its mode, runs of its own, the tool templates its program declares) and
+What every agent image shares (its mode, runs of its own, how it says which tools it needs) and
 `diverge/python-agent`, the agent with no model that these skills' examples use, with a minimal template body:
 [references/agent-images.md](references/agent-images.md).
 
@@ -782,14 +783,17 @@ one). The image's `DIVERGE.md` says which.
 - The arguments are in the template's hash: a new credential is a new template and a new agent.
 - Never echo or log a credential; build the body from a file rather than typing the value into a command.
 
-### How dependencies work for an image (summary)
+### An agent image that needs tools
 
-An agent's program declares tool templates when its container registers: a list the civilization deploys and
-serves to the agent as MCP servers. Which tools they are is the image's own, written into its program or
-taken from its arguments, as its `DIVERGE.md` says. Each is an ordinary tool template, the same one
-`diverge run tools templates create` would make, with the same id. Each entry is
-`{"image":{…},"extra_memory":N,"extra_disk":N,"arguments":{…},"authorizer":…}`, optionally with `expose`, and its image must be a `tool` image. It states no `mode` and no `scope`: the tool image's own document does. A credential a
-dependency needs is a member of its own `arguments`. Details and lifecycle are in `diverge-tools`; the entry shape is in
+An image does not give its agent any tool. Its `DIVERGE.md` says which tools it needs, and whoever makes the agent
+template lists them:
+
+1. Read the image's `DIVERGE.md`: the tool images it needs, and the arguments and authorizer each is to be given.
+2. Make a tool template of each (`tools templates create`, in `diverge-tools`). A credential a tool needs is a member of
+   its own `arguments`.
+3. Put the ids in the agent template's `tools` (`diverge-agents`).
+
+Nothing checks that a needed tool was listed: the agent is made and runs without it. More in
 [references/agent-images.md](references/agent-images.md).
 
 ## Troubleshooting
