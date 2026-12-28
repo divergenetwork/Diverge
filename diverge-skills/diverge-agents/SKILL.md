@@ -333,6 +333,8 @@ Rules:
   - Two messages sent on one connection arrive in the order they were sent. On two connections they arrive
     in whichever order the network brings them. **Each CLI command is its own connection**: when order
     matters, run the commands one after another, each only after the one before has answered.
+  - While a sender's authorizer is deciding on a message, that sender's later messages to the agent wait for it.
+    Nobody else's do, so theirs may be taken first.
   - A message that carries `relay` is ordered by the civilization it is relayed to, as it arrives there.
   - A message that is refused (`"unauthorized"`, no such agent, content the image does not take) takes no
     place and holds nothing back.

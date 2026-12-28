@@ -27,7 +27,9 @@
 //    it, off whatever connection it came on: a client's socket, or a
 //    container's own connection.
 // 3. **Whoever sent it.** Two senders' requests for one agent are
-//    taken in the order they arrived, as one sender's are. Two
+//    taken in the order they arrived, as one sender's are, but for
+//    one: while a sender's authorizer is asked about a request, that
+//    sender's later ones wait for it, and nobody else's do. Two
 //    requests one sender puts on one connection arrive in the order
 //    it sent them. On two connections they arrive in whichever
 //    order the network brings them: a sender that needs an order
