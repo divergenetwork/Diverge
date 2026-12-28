@@ -1,7 +1,7 @@
 // What a server's response frame carries for a tool container begin.
 
 import { z } from "zod";
-import { DecodeError, jsonOf, splitTag } from "../../../../../../../wire/decode.js";
+import { DecodeError, over, splitTag, valueOf } from "../../../../../../../wire/decode.js";
 import { json, tagged } from "../../../../../../../wire/encode.js";
 import { Error } from "../../../../../../../shared/error.js";
 import { Registered } from "./registered.js";
@@ -55,6 +55,13 @@ export const Frame = z.union([
   z.literal("active"),
   /** Tag `3`, and nothing after it. */
   z.literal("inactive"),
+  /**
+   * The registration or the error there was to answer with is over
+   * `MAX_VALUE_SIZE`, and it has not begun: the finish follows. Tag `4`.
+   *
+   * One sent over the limit all the same is read as this.
+   */
+  z.literal("too_large"),
 ]);
 export type Frame = z.infer<typeof Frame>;
 
@@ -64,9 +71,14 @@ const ERROR = 1;
 export const ACTIVE = 2;
 /** Tag for `inactive`. Public, so the proxy writes the one byte that is the whole frame. */
 export const INACTIVE = 3;
+/** Tag for `too_large`. */
+export const TOO_LARGE = 4;
 
 /** A tag, and that variant's own JSON — or the tag alone. */
 export function encode(frame: Frame): Uint8Array {
+  if (frame === "too_large") {
+    return tagged(TOO_LARGE);
+  }
   if (frame === "active") {
     return tagged(ACTIVE);
   }
@@ -79,6 +91,9 @@ export function encode(frame: Frame): Uint8Array {
 /** A frame out of its payload. */
 export function decode(bytes: Uint8Array): Frame {
   const [tag, rest] = splitTag(bytes);
+  if (over(rest)) {
+    return "too_large";
+  }
   const body = <T>(read: () => T): T => {
     try {
       return read();
@@ -88,13 +103,15 @@ export function decode(bytes: Uint8Array): Frame {
   };
   switch (tag) {
     case BEGUN:
-      return { begun: body(() => Registered.parse(jsonOf(rest))) };
+      return { begun: body(() => Registered.parse(valueOf(rest))) };
     case ERROR:
-      return { error: body(() => Error.parse(jsonOf(rest))) };
+      return { error: body(() => Error.parse(valueOf(rest))) };
     case ACTIVE:
       return "active";
     case INACTIVE:
       return "inactive";
+    case TOO_LARGE:
+      return "too_large";
     default:
       throw new DecodeError("unexpected_tag", tag);
   }

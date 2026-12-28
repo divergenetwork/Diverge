@@ -8,5 +8,8 @@ import type { Answer } from "../../../../../shared/containers/authorizer/respons
 /** The program's answer, once; or why it gave none. */
 export const Authorizer: Answered<Answer, Error> = (payload) => {
   const answer = frame.decode(payload);
+  if (answer === "too_large") {
+    return "too_large";
+  }
   return "answer" in answer ? { item: answer.answer } : { refusal: answer.error };
 };

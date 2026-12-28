@@ -50,6 +50,9 @@ export async function execute(handle: Handle, frame: request.Frame): Promise<[Ex
   }
   scope.requestReceiver.letGo();
   scope.responseReceiver.letGo();
+  if (begun === "too_large") {
+    throw new ExecuteError("too_large");
+  }
   if (typeof begun === "object" && "error" in begun) {
     throw new ExecuteError("refused", undefined, begun.error);
   }

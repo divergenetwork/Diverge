@@ -26,6 +26,7 @@ export type ExecuteErrorKind =
   | "response"
   | "unsupported"
   | "proof_failed"
+  | "too_large"
   | "provider";
 
 
@@ -155,6 +156,8 @@ export async function execute(handle: Handle, frame: request.Frame, answerers: A
       throw new ExecuteError("unsupported");
     case "proof_failed":
       throw new ExecuteError("proof_failed");
+    case "too_large":
+      throw new ExecuteError("too_large");
     // The proxy speaks only after the id; either word first is a
     // provider out of order, which is a frame this end cannot place.
     case "active":

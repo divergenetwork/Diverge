@@ -10,7 +10,9 @@ import * as response from "../../server/response/frame.js";
  * loop; `active`, a loop began — the agent's server took the message
  * and is working, and every chunk until the matching `inactive` is
  * this loop's; or `inactive`, a loop ended, however it ended, and the
- * agent is quiet until the next message. The begin's own frame, less
+ * agent is quiet until the next message; or `too_large`, one chunk
+ * over `MAX_VALUE_SIZE`, which was not sent, and the conversation goes
+ * on. The begin's own frame, less
  * the two that come once and first.
  */
 export type ChunkEvent = Exclude<response.Frame, "begun" | { readonly error: unknown }>;

@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { Creator } from "../../../../civilization/creator/creator.js";
-import { jsonOf } from "../../../../wire/decode.js";
+import { valueOf } from "../../../../wire/decode.js";
 import { json } from "../../../../wire/encode.js";
 
 /** The question, JSON on every hop, the program's included: `{"caller":…,"path":…,"request":…}`. */
@@ -23,5 +23,5 @@ export function encode(request: Request): Uint8Array {
 
 /** The request out of its JSON. */
 export function decode(bytes: Uint8Array): Request {
-  return Request.parse(jsonOf(bytes));
+  return Request.parse(valueOf(bytes));
 }
