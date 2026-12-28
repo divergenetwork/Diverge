@@ -146,12 +146,12 @@ The value of `image` is a JSON object.
   connection is answered, is never answered. Such an image does not
   conform.
 
-**Remark.** A caller that is the reference civilization serves nothing a
-program asks of a tool until the start of the agent that the program
-is of is complete: until every tool the agent has is deployed.
-A request the program makes of a tool of its agent as soon as it has
-answered its registration is therefore answered by that tool, and is
-not refused for arriving early.
+**Remark.** The reference civilization holds the tools of an agent on
+record before it asks for the agent's container. A request that the
+program makes of a tool of its agent as soon as it has answered its
+registration is answered by that tool. Where the tool is not running,
+the request waits until the start of the agent is complete, and is not
+refused for arriving early.
 
 The registration is stated by `diverge-sdk-rs/src/container_proxy/inside/register/mod.rs`:
 
