@@ -10,6 +10,7 @@ use crate::run::{Emitter, Error, Target};
 
 pub mod accounts;
 pub mod list;
+pub mod tools;
 
 /// The requests over logs.
 #[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
@@ -20,6 +21,9 @@ pub enum Logs {
     /// Reading a log, narrowed, and perhaps watching it: an agent's, a
     /// tool's or an account's, the subject named.
     List(list::Arguments),
+    /// The requests over tools' logs.
+    #[command(subcommand)]
+    Tools(tools::Tools),
 }
 
 /// The request put, by its subcommand.
@@ -27,5 +31,6 @@ pub async fn run(command: Logs, target: &Target<'_>, emitter: &mut Emitter) -> R
     match command {
         Logs::Accounts(command) => accounts::run(command, target, emitter).await,
         Logs::List(arguments) => list::run(arguments, target, emitter).await,
+        Logs::Tools(command) => tools::run(command, target, emitter).await,
     }
 }
