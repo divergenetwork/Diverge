@@ -49,11 +49,15 @@ use crate::civilization::endpoints::accounts::Reference;
 #[derive(schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Frame {
-    /// The entries are gone. Tag `0`, then `{"count":…}`.
+    /// The entries are gone. Tag `0`, then
+    /// `{"count":…,"skipped":…}`.
     Deleted {
         /// How many went, of all the logs together: `0` where none was
         /// within the limits.
         count: u64,
+        /// How many were within the limits and stayed: always `0`, since
+        /// nothing in an account's log waits for anything later in it.
+        skipped: u64,
     },
     /// Some of the accounts named are none the civilization has; nothing
     /// changed, in any log. Tag `1`, then `{"accounts":[…]}`.
@@ -100,6 +104,8 @@ const ERROR: u8 = 3;
 struct Deleted {
     /// How many entries went.
     count: u64,
+    /// How many were within the limits and stayed.
+    skipped: u64,
 }
 
 /// What follows the `NotFound` tag, as JSON.
@@ -118,9 +124,9 @@ impl Encode for Frame {
     // called `Error`, so the associated type is ambiguous by that name.
     fn encode(&self, out: &mut Writer<'_>) -> Result<(), serde_json::Error> {
         match self {
-            Frame::Deleted { count } => {
+            Frame::Deleted { count, skipped } => {
                 out.extend_from_slice(&[DELETED]);
-                serde_json::to_writer(out, &Deleted { count: *count })
+                serde_json::to_writer(out, &Deleted { count: *count, skipped: *skipped })
             }
             Frame::NotFound { accounts } => {
                 out.extend_from_slice(&[NOT_FOUND]);
@@ -155,7 +161,7 @@ impl Decode<'_> for Frame {
         let (tag, rest) = bytes.split_first().ok_or(FrameError::Empty)?;
         match *tag {
             DELETED => serde_json::from_slice::<Deleted>(rest)
-                .map(|deleted| Frame::Deleted { count: deleted.count })
+                .map(|deleted| Frame::Deleted { count: deleted.count, skipped: deleted.skipped })
                 .map_err(FrameError::Deleted),
             NOT_FOUND => serde_json::from_slice::<NotFound<Vec<Reference>>>(rest)
                 .map(|none| Frame::NotFound { accounts: none.accounts })

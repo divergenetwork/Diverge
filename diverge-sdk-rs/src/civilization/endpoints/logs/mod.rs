@@ -10,11 +10,13 @@
 //!
 //! [`list`] reads a log, narrowed, and perhaps watches it: whose it is,
 //! is its [`Subject`], and each item it sends is an [`Entry`].
-//! [`accounts`] deletes accounts' logs, from the oldest entry on.
+//! [`accounts`] deletes accounts' logs, and [`tools`] tools', each from the
+//! oldest entry on.
 //!
 //! A log is kept until a request deletes it, or its owner is deleted.
 //! What a request deletes is always the oldest of it, so a log is whole
-//! from its first entry on, whatever that one's `logs_index` is; and its
+//! from its first entry on, whatever that one's `logs_index` is, but for
+//! the start of a run that is not over, which stays before a gap; and its
 //! numbers are never given again while its owner is.
 
 mod entry;
@@ -25,3 +27,4 @@ pub use subject::*;
 
 pub mod accounts;
 pub mod list;
+pub mod tools;

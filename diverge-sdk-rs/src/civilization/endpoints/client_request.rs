@@ -230,6 +230,8 @@ pub enum ClientRequest<'a> {
     ToolsDiskUsage(tools::disk_usage::client::request::Frame),
     /// Tag `195`. Delete the oldest entries of accounts' logs, or all.
     LogsAccountsDelete(logs::accounts::delete::client::request::Frame),
+    /// Tag `196`. Delete the oldest entries of tools' logs, or all.
+    LogsToolsDelete(logs::tools::delete::client::request::Frame),
     /// Tag `174`. One HTTP request to a tool's API.
     ToolsApi(tools::api::client::request::Frame),
     /// No tag of its own. It is not a request a client sends — it is
@@ -348,6 +350,7 @@ impl Encode for ClientRequest<'_> {
             ClientRequest::ToolsMemoryUsage(frame) => frame.encode(out),
             ClientRequest::ToolsDiskUsage(frame) => frame.encode(out),
             ClientRequest::LogsAccountsDelete(frame) => frame.encode(out),
+            ClientRequest::LogsToolsDelete(frame) => frame.encode(out),
             ClientRequest::ToolsApi(frame) => frame.encode(out),
             ClientRequest::Invalid(bytes) => {
                 out.extend_from_slice(bytes);
@@ -667,6 +670,9 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
             195 => logs::accounts::delete::client::request::Frame::decode(bytes)
                 .map(ClientRequest::LogsAccountsDelete)
                 .ok(),
+            196 => logs::tools::delete::client::request::Frame::decode(bytes)
+                .map(ClientRequest::LogsToolsDelete)
+                .ok(),
             174 => tools::api::client::request::Frame::decode(bytes)
                 .map(ClientRequest::ToolsApi)
                 .ok(),
@@ -777,6 +783,7 @@ impl fmt::Display for ClientRequest<'_> {
             ClientRequest::ToolsMemoryUsage(_) => f.write_str("tools memory usage"),
             ClientRequest::ToolsDiskUsage(_) => f.write_str("tools disk usage"),
             ClientRequest::LogsAccountsDelete(_) => f.write_str("logs accounts delete"),
+            ClientRequest::LogsToolsDelete(_) => f.write_str("logs tools delete"),
             ClientRequest::ToolsApi(_) => f.write_str("tools api"),
             ClientRequest::Invalid(_) => f.write_str("an invalid request"),
         }
@@ -995,6 +1002,7 @@ impl ClientRequest<'_> {
             ClientRequest::ToolsMemoryUsage(_) => "tools/memory_usage",
             ClientRequest::ToolsDiskUsage(_) => "tools/disk_usage",
             ClientRequest::LogsAccountsDelete(_) => "logs/accounts/delete",
+            ClientRequest::LogsToolsDelete(_) => "logs/tools/delete",
             ClientRequest::ToolsApi(_) => "tools/api",
             ClientRequest::Invalid(_) => "",
         }
