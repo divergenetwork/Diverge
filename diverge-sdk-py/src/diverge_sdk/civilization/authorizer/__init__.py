@@ -42,12 +42,16 @@ program declares at its registration. The rules:
    program declares, one it declares beside it. For an
    `Authorizer.Instance`, the tool is too. Otherwise nothing is made
    or changed, and the answer is `authorizer_not_found`.
-2. For an `Authorizer.Template`, the tool is made if there is none.
+2. For an `Authorizer.Template`, the tool is made if there is none, as
+   an attach makes one, and one that may not be made is an error.
 3. The template's image is a tool's, its `scope` is the one the form
    names, and its document says `authorizer`
-   (`Tool.authorizer`);
-   and what the template exposes is what the image can expose, as
-   where an agent is attached to the tool. Otherwise it is an error.
+   (its `authorizer` member).
+   Otherwise it is an error.
+
+Nothing else is asked where one is named. A tool that is there may be
+named whether or not it can be started: one that cannot be gives no
+answer when it is asked.
 
 # Changing one
 
@@ -61,7 +65,7 @@ the account's connections.
 For as long as an account or a template names a tool, the tool is held
 as it is by an agent attached to it: an eager one is kept running,
 what it exposes stays open, and it cannot be deleted, nor can the
-agent that owns it. See `Named`."""
+agent that owns it. See `Named`.
 
 One thing lets such an agent be deleted: each that names a tool the
 agent owns is a tool template that is the agent's alone. A tool was
@@ -69,7 +73,7 @@ made from it, and every tool made from it is one the agent owns, or
 one that is no agent's in particular and that the agent has and no
 other agent does. Those templates and their tools are deleted with
 the agent, all of it or none, and so are the templates that name
-those tools, by the same rule.
+those tools, by the same rule."""
 
 from .authorizer import *  # noqa: F403
 from .named import *  # noqa: F403
