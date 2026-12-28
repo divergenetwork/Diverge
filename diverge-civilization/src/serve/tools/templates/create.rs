@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use diverge_sdk::civilization::authorizer::Authorizer;
 use diverge_sdk::civilization::endpoints::tools::templates::create::client::request;
 use diverge_sdk::civilization::endpoints::tools::templates::create::server::response::Frame;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
@@ -10,7 +11,7 @@ use crate::authorizers::{self, Refused};
 use crate::civilization::{Civilization, Kind};
 use crate::judge::Who;
 use crate::serve::reply;
-use crate::store::{self, tools_templates};
+use crate::store::{self, tools, tools_templates};
 use crate::store::hash;
 use crate::store::tools::named::Namer;
 
@@ -44,10 +45,19 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
     let Some(creator) = who.creator(&mut tx).await? else {
         return Ok(Frame::Unauthorized);
     };
+    // Its own lock, which its delete takes, and its authorizer's, in the
+    // one order, before any row.
+    let id = hash::template_id(&frame.template.hashed()).map_err(store::Error::Json)?;
+    let mut locked = vec![id.clone()];
+    match &frame.template.authorizer {
+        Authorizer::Admin(_) | Authorizer::None(_) => {}
+        Authorizer::Instance(named) => locked.push(named.template.clone()),
+        Authorizer::Template(named) => locked.push(named.template.clone()),
+    }
+    tools::lock_all(&mut tx, &locked).await?;
     if let Some(why) = crate::exposures::check(&mut tx, &frame.template.expose).await? {
         return Ok(Frame::Error(reply::failure(&why)));
     }
-    let id = hash::template_id(&frame.template.hashed()).map_err(store::Error::Json)?;
     let new = tools_templates::New {
         id: id.clone(),
         template: frame.template,
