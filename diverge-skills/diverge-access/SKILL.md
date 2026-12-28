@@ -97,6 +97,10 @@ requester then makes of it:
 
 An authorizer reads the body, so it can allow such a request for some bodies only.
 
+**`logs/accounts/delete` removes the record of what accounts did.** Whoever may ask it can erase their own command
+log or anyone's, though the delete itself is always left in the log of the account that asked. Its `accounts` names
+exactly whose logs would go; `logs_index_to` and `created_to` say how far, and with neither, all of each goes.
+
 **An agent is given tools by three requests, not one.** An authorizer that limits which tools agents get must look at
 all of them:
 

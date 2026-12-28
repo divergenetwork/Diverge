@@ -166,7 +166,7 @@ the working directory is not a root: it is where an image's source keeps its `DI
    without answering`, which means the identity is not an account or an admin of that civilization at all.
 9. **`"not_found"` is an answer about one civilization and one account.** Before concluding a thing is gone, check
    the reference (rule 7), `--civilization`, and `--account`.
-10. **Deletes are final.** A deleted agent, tool or account is gone, with its data. Confirm
+10. **Deletes are final.** A deleted agent, tool or account is gone, with its data, and so are deleted log entries. Confirm
     with the user before a delete they did not ask for. Deleting an agent also
     deletes the tools it owns, each with the data in its own `instance` database, and any tool template only that agent
     uses whose authorizer is one of those tools. Taking a tool from an agent
@@ -193,7 +193,7 @@ owns none: it is a path through the others' commands, for one kind of work.
 | The civilization's Postgres and the compartments of it each container reaches | `diverge-storage` | `diverge run postgres …` (including `postgres compartments …`) |
 | Accounts, admins, authorizers, tags; why something is `unauthorized`; asking accounts and tools a question and answering the ones asked of you | `diverge-access` | `diverge run accounts …`, `diverge run requests create\|list\|respond` |
 | Provider records on the civilization; remote civilization records and how one civilization reaches another; `relay` | `diverge-civilizations` | `diverge run providers …`, `diverge run civilizations …` |
-| Reading what happened: logs of an agent, tool or account; the event graph; watching lists; the civilization's version; shaping output with `--jq` | `diverge-logs` | `diverge run logs list`, `diverge run events list`, `diverge run info` |
+| Reading what happened: logs of an agent, tool or account; deleting accounts' logs; the event graph; watching lists; the civilization's version; shaping output with `--jq` | `diverge-logs` | `diverge run logs list`, `diverge run logs accounts delete`, `diverge run events list`, `diverge run info` |
 | Making an agent or a tool of your own and releasing it: what its program must answer, its `DIVERGE.md` and Containerfile, building its image and testing it with the CLI, the token for the registry's API, the registry repository and its trusted publisher, the GitHub release workflow, the version of Diverge an image is built for | [`diverge-development`](../diverge-development/SKILL.md) | None of its own. It uses `diverge run images read`, `diverge run tools …`, `diverge run agents …`, `diverge identity.diverge.network accounts token`, and the HTTP API of `registry.diverge.network` |
 
 Choosing when a task seems to fit two:

@@ -1,11 +1,11 @@
 ---
 name: diverge-logs
-description: Observing a running Diverge civilization. Covers `diverge run logs list` (the one log read for an agent, a tool or an account's command log; index and time ranges, `types` to include or exclude, `last`, `count`, `watch`; what every log entry type means), `diverge run events list` (the graph of who sent to whom, parties and counts), `--watch` on list commands and the added / changed / removed / listed frames, `diverge run info`, and `--jq` recipes for common questions. Load it when asked what an agent said or did, whether an agent or tool is deployed or active, why a container stopped, who messaged whom, which tool calls were made, which requests an account made or was refused, to follow a log or a list live, to wait for an agent's reply, or to check that a civilization is up and which version it is.
+description: Observing a running Diverge civilization. Covers `diverge run logs list` (the one log read for an agent, a tool or an account's command log; index and time ranges, `types` to include or exclude, `last`, `count`, `watch`; what every log entry type means), `diverge run logs accounts delete` (deleting accounts' logs, oldest entries first), `diverge run events list` (the graph of who sent to whom, parties and counts), `--watch` on list commands and the added / changed / removed / listed frames, `diverge run info`, and `--jq` recipes for common questions. Load it when asked what an agent said or did, whether an agent or tool is deployed or active, why a container stopped, who messaged whom, which tool calls were made, which requests an account made or was refused, to follow a log or a list live, to delete old entries of an account's log, to wait for an agent's reply, or to check that a civilization is up and which version it is.
 ---
 
 # Diverge logs, events, watching
 
-The civilization keeps three kinds of record of what happened, all read-only over the wire:
+The civilization keeps three kinds of record of what happened:
 
 - **Logs**, one per agent, per tool and per requester. An agent's log is its whole conversation plus its
   container's life. A tool's log is every call and read routed into it. An account's
@@ -65,13 +65,13 @@ subject that does not exist is an error, not `not_found`).
 
 The `{"template","index"}` form names an agent once and for all; a name is reusable after a delete. A tool
 has no name and no index: its template and its owner are all that names it. Logs are removed with their
-subject. A tool no agent has any more keeps its log until the tool is deleted.
+subject; an account's can also be deleted by request (section 2). A tool no agent has any more keeps its log until the tool is deleted.
 
 ### Filters
 
 | Member | Meaning |
 |---|---|
-| `logs_index_from`, `logs_index_to` | Inclusive span of entry indexes. Indexes count up from 1 per log and never repeat. |
+| `logs_index_from`, `logs_index_to` | Inclusive span of entry indexes. Indexes count up from 1 per log and never repeat, even after entries are deleted, so a log may begin above 1. |
 | `created_from`, `created_to` | Inclusive span of time, RFC 3339 UTC (`2026-11-10T06:00:00Z`). |
 | `include` | Only entries of these types, by name (table below): `"include":["<type>",…]`. An empty list sends nothing. A name the log read does not have has no effect. |
 | `exclude` | Every entry but these types: `"exclude":["<type>",…]`. An empty list sends everything. Never with `include`: a request holding both is refused. Neither given, every type. |
@@ -165,7 +165,39 @@ then, with `authorized` `false`). One entry per request; what the request
 came to is not kept. `request.justification` is why the requester said it ran the command. It is never redacted, so put
 no secret in one. Requests the civilization could not parse are not kept.
 
-## 2. `diverge run events list`
+## 2. `diverge run logs accounts delete`
+
+Deletes accounts' command logs, always from the oldest entry on. The accounts themselves stay.
+
+```bash
+# Everything up to a time, of two accounts
+diverge run logs accounts delete '{"accounts":[{"issuer":"…","subject":"ronald.alice"},{"issuer":"…","subject":"ronald.bob"}],"created_to":"2026-11-01T00:00:00Z"}'
+# Up to an entry, of one account
+diverge run logs accounts delete '{"accounts":[{"issuer":"…","subject":"ronald.alice"}],"logs_index_to":500}'
+# The whole log
+diverge run logs accounts delete '{"accounts":[{"issuer":"…","subject":"ronald.alice"}]}'
+```
+
+| Member | Meaning |
+|---|---|
+| `accounts` | Required, at least one. By identity only: to delete by tag, list the accounts first (`accounts list` with `all_tags`) and name them. |
+| `logs_index_to` | The last entry to delete, inclusive, in each account's own log. |
+| `created_to` | The latest time to delete, inclusive. |
+
+- **With neither limit, the whole log goes.** With both, the earlier one decides.
+- **There is no "from".** A log is only ever cut from its oldest entry, never in the middle. Any other member is
+  refused.
+- **Deletion is final**, and it is all of the accounts or none. Confirm with the user first.
+- The delete's own entry stays, in the log of the account that asked, even where that log is wiped.
+- Indexes go on from where they were: after a wipe of a log that reached 500, the next entry is 501.
+
+Answers: `{"deleted":{"count":1234}}` (all the logs together; `0` when nothing was within the limits);
+`{"not_found":{"accounts":[…]}}`, the ones that do not exist, with nothing deleted from any;
+`"unauthorized"`; `{"error":…}`.
+
+The logs of agents and tools cannot be deleted by request. They go with their agent or tool.
+
+## 3. `diverge run events list`
 
 ```bash
 diverge run events list
@@ -195,7 +227,7 @@ diverge run events list --watch                              # then {"changed":{
 For "when" and "what", go to the logs: the agent's log has the `user_*` entries with `sender` and time, a
 tool's log has each `call` with its `caller`.
 
-## 3. `--watch` on lists
+## 4. `--watch` on lists
 
 Without `--watch`, a list prints each record as `{"added":{…}}`, then `"listed"`, and the command ends.
 With `--watch` the command stays open after `"listed"` and prints every change until it is ended:
@@ -234,7 +266,7 @@ diverge run --timeout 120 agents list --watch '{"names":["echo"]}' \
   --jq '(.added?, .changed?) | select(. != null) | {active, deployed, logs_index}'
 ```
 
-## 4. `diverge run info`
+## 5. `diverge run info`
 
 ```bash
 diverge run info                              # {"info":{"version":"1.1.2"}}
@@ -249,7 +281,7 @@ for it is wrong (`diverge cli civilizations <INDEX> address get`); if the connec
 (`diverge-access`). A provider whose `status.type` is `different_version` in `providers list` is not at
 this version (`diverge-civilizations`).
 
-## 5. `--jq` recipes
+## 6. `--jq` recipes
 
 ```bash
 # Is this agent deployed / active right now?

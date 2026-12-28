@@ -7,7 +7,7 @@ Every line of `diverge run logs list` that carries an entry is
 ```
 
 `<subject kind>` is the request's `of.type` (`agent`, `tool`, `account`, `admin`). `logs_index` counts up from 1 within that one log and never
-repeats. `created` is when the civilization kept the entry. The entry's own members lie flat beside those two.
+repeats, whatever was deleted. `created` is when the civilization kept the entry. The entry's own members lie flat beside those two.
 The request's `types` filter (`{"include":[…]}` or `{"exclude":[…]}`) takes any name below; a name the log being read does not have has no effect.
 
 For exact shapes: `diverge run logs list response-schema --jq '."$defs" | keys'`.

@@ -199,7 +199,7 @@ diverge run agents list --watch '{"templates":["<id>"]}'       # stays open: add
 
 A list prints `{"added":{…}}` per agent, oldest first, then `"listed"`, and ends there unless `--watch`.
 Each item is the agent itself, as `get`'s `{"found":{…}}` is. It carries `name`, `template`, `index`, `creator`, `created`, `active`, `last_active`, `deployed`,
-`last_deployed`, `provider`, `logs_index` (length of its log), `tools` (the tools **attached** to it: an
+`last_deployed`, `provider`, `logs_index` (the index of its latest log entry), `tools` (the tools **attached** to it: an
 object keyed by tool template id, each value `{}`; absent when empty) and `tags`. The tools its template lists are not
 in `tools`: read them with `agents templates get`. All of them, however it has them, are in `diverge run tools list '{"arguments":false,"agents":["<name>"]}'`.
 
