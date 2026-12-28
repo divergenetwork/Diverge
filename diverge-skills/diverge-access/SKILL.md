@@ -12,7 +12,8 @@ The answer is yes or no.
 
 All commands here are `diverge run <family> <request> '<JSON body>'`. Each prints one compact JSON line per
 answer. Run `<command> request-schema` or `<command> response-schema` for exact shapes (they dial nothing).
-Every body may also carry `relay` (see the `diverge-civilizations` skill).
+Every body may also carry `justification`, a string that says why you are running the command, and `relay` (see the
+`diverge-civilizations` skill).
 
 ## The model in six rules
 
@@ -334,7 +335,7 @@ diverge run identities list
 |---|---|
 | The command fails before any answer: the civilization "closed the connection with no answer" / rejected | **Not admitted.** The identity is no account of this civilization, or the token could not be had (not signed in on this root). Fix: `accounts create` (as an administrator), check the identity of the CLI account you dialled as (`diverge cli civilizations <INDEX> accounts get`), `diverge identities list`. |
 | `"unauthorized"` | **Admitted, and refused.** The requester's authorizer said no, or is `"none"`. Nothing was done. Do not retry: the answer is a decision. |
-| `{"unauthorized_with_message":"…"}` | **Admitted, and refused, with a word on it.** The authorizer said no and says more, often what you may do instead. Nothing was done. Do not repeat the same request: read the message, and make the request it allows. |
+| `{"unauthorized_with_message":"…"}` | **Admitted, and refused, with a word on it.** The authorizer said no and says more, often what you may do instead. Nothing was done. Do not repeat the same request: read the message, and make the request it allows, or add the `justification` it asks for. |
 | `{"unauthorized_with_error":…}` | **Admitted, and nobody answered.** The authorizer could not be started, failed, or answered with something that is no answer. The error says which. Nothing was done. |
 | `"authorizer_not_found"` | The request was allowed. The `authorizer` in its body names no tool. |
 | `"not_found"`, `"in_use"`, `{"error":…}` | The request was allowed and came to something else. Not an access problem. |
@@ -356,6 +357,9 @@ Work through this list:
    `authorizer_message` is there only when the authorizer said something with its refusal. A container's own requests are `command` entries in its own
    log. See `diverge-logs`.
 3. **For `unauthorized` and `unauthorized_with_message`**, read the message, where there is one, then what the authorizer allows: its image's `DIVERGE.md`, and its template's `arguments`.
+   Every body may carry `justification`: why you are running the command. An authorizer may weigh it, or refuse without
+   one. Where the message asks for a reason, or for a better one, send the request again with the true reason in
+   `justification`. Never make one up.
 4. **For `unauthorized_with_error`**, look at the authorizer as at any tool that will not start: its log
    (`diverge run logs '{"of":{"type":"tool",…}}'`), and its `exposures`, since a tool with a closed exposure is not
    started (`diverge-tools`).

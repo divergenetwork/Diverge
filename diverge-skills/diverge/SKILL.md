@@ -149,6 +149,9 @@ the working directory is not a root: it is where an image's source keeps its `DI
    `diverge cli civilizations <INDEX> default set <INDEX>` (skill `diverge-config`).
 6. **`relay` exists on every request.** Any body may carry `"relay": ["<civilization id>"]` to have a remote civilization
    serve the request instead. Leave it out unless you mean it (skill `diverge-civilizations`).
+   **So does `justification`**, a string: why you are running this command. Your authorizer reads it when it decides,
+   so say the reason, not what the command does: `"justification":"Alice asked me to clean up finished agents."`.
+   It is optional, changes nothing about what the request does, and is kept in your log: put no secret in it.
 7. **Naming an agent: by name, or by template and index.** `{"name":"echo"}` names the one that has
    the name now; the name is free again after a delete. `{"template":"<id>","index":<n>}` names one for ever,
    and is the only way to reach an agent created without a name. Never put members of both in one

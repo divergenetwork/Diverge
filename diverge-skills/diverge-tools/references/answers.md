@@ -1,7 +1,7 @@
 # `tools`: every leaf, its body, its answers
 
 Every leaf has `request-schema` and `response-schema` beneath it and takes the global `run` options
-`--civilization`, `--account`, `--jq`, `--timeout`. Every body may carry `relay`. Every leaf can also answer
+`--civilization`, `--account`, `--jq`, `--timeout`. Every body may carry `justification` and `relay`. Every leaf can also answer
 `"unauthorized"`, `{"unauthorized_with_message":…}` or `{"unauthorized_with_error":…}` (`diverge-access`; nothing changed) and `{"error":…}`; they are left out of the
 tables. Bare answers are JSON strings; answers with a payload are one-member objects.
 

@@ -2,7 +2,7 @@
 
 Every leaf also has `request-schema` and `response-schema` beneath it (they print JSON Schema and dial
 nothing), and takes the global `run` options `--civilization`, `--account`, `--jq`, `--timeout`. Every body may
-carry `relay`. `<ref>` is an agent reference: `{"name":…}` or `{"template":…,"index":…}`.
+carry `justification` and `relay`. `<ref>` is an agent reference: `{"name":…}` or `{"template":…,"index":…}`.
 
 ## How to read an answer
 

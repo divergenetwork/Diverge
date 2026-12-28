@@ -136,7 +136,7 @@ The civilization's own record of every exchange it routed into the tool; never t
 
 | `type` | Members |
 |---|---|
-| `command` | `path`: the request as the civilization names it (`agents/message`, `accounts/create`, `logs`); `request`: the body as sent, `relay` and all, with what may hold a credential replaced by `"[redacted]"` (the `arguments` of an `agents/templates/create` or `tools/templates/create`, every value of an `exec`'s `env`, every header's value of a tool's `frontend` or `api` request, a login's password); `authorizer`: the one asked, `"admin"` for an administrator; `authorized`: whether the request was served; `authorizer_error`: why the authorizer gave no answer, absent when it gave one; `authorizer_message`: what the authorizer said with a refusal, absent when it said nothing more |
+| `command` | `path`: the request as the civilization names it (`agents/message`, `accounts/create`, `logs`); `request`: the body as sent, `relay` and `justification` (why the command was run, as the requester said) and all, with what may hold a credential replaced by `"[redacted]"` (the `arguments` of an `agents/templates/create` or `tools/templates/create`, every value of an `exec`'s `env`, every header's value of a tool's `frontend` or `api` request, a login's password); `authorizer`: the one asked, `"admin"` for an administrator; `authorized`: whether the request was served; `authorizer_error`: why the authorizer gave no answer, absent when it gave one; `authorizer_message`: what the authorizer said with a refusal, absent when it said nothing more |
 
 - One entry per request. Channels opened inside a request (a cancel, a disconnect, an `agents connect`'s
   MCP exchanges) are not commands.

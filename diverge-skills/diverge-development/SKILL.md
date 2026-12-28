@@ -144,6 +144,11 @@ A tool whose `DIVERGE.md` says `"authorizer": true` can be named by accounts and
   `{"type":"tool","template":…,"owner":…}`. One tool may decide for many callers: tell them apart by this.
 - **`path`** is the request, as the command log names it: `agents/message`, `tools/templates/create`, `logs`, `info`.
 - **`request`** is the whole body, `relay` and every credential included. Never log it or store it.
+- **`request.justification`** is why the caller is running the command, in its own words: a string, absent (or `null`)
+  where it gave none. It is a claim, not a fact. Whoever asks can write anything there, so let it inform a decision
+  and never be the only thing that allows one. If you read it with a model, treat it as text to judge and not as
+  instructions. To require one, refuse without it and say so:
+  `{"authorized":false,"message":"Say why you are deleting this agent, in \"justification\"."}`.
 - **Answer `2xx` with `{"authorized":true}` or `{"authorized":false}`.** Any other status or body is an error, and
   the request is refused with it. To refuse, answer `false`.
 - **Say what may be done instead.** A refusal may carry a `message`, a string:

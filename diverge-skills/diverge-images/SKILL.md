@@ -139,7 +139,7 @@ diverge run images list --watch                            # stays open: added /
 ```
 
 - Body members, all optional: `providers`, `digests`, `created_from`, `created_to` (RFC 3339), `count`,
-  `relay`.
+  `justification`, `relay`.
 - One image, once: `diverge run images get '{"provider":{"issuer":"…","subject":"…"},"digest":"sha256:…"}'`
   answers `{"found":{…}}` with the same members as a list line, `"not_found"` (no such provider on record,
   or no such digest in its Store), `"unauthorized"`, or `{"error":…}` (the provider is not connected now, has
@@ -665,7 +665,7 @@ diverge run images read --prove-nonce <64 hex chars> [--platform sha256:…] '{"
 ```
 
 Body: `image` (required), `platforms` (optional: the platforms wanted, each `os/architecture`), `ignore` (optional list of `{issuer, subject}` identities of remote civilizations
-not to ask), `relay` (optional). The body is required here; there is no `{}` default that makes sense.
+not to ask), `justification` (optional), `relay` (optional). The body is required here; there is no `{}` default that makes sense.
 Run `diverge run images read request-schema` for the exact shape. Flags, at most one ask per invocation:
 
 | flag | does |

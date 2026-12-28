@@ -13,7 +13,9 @@ while there is work for it.
 
 Everything here is one request per command: `diverge run agents <leaf> '<JSON body>'`. Every answer is one
 compact JSON line. Run `<leaf> request-schema` or `<leaf> response-schema` for exact shapes; neither dials a
-civilization. Every body may also carry `relay` (see `diverge-civilizations`).
+civilization. Every body may also carry `justification`, a string that says why you are running the command, for
+your authorizer to read (see `diverge-access`), and `relay` (see `diverge-civilizations`). An agent you message is not
+shown the `justification`.
 
 ```bash
 diverge run agents --help

@@ -31,6 +31,7 @@ go right after `run`: `--civilization`, `--account`, `--jq`, `--timeout`.
 - A civilization-side failure is an answer, `{"error":{"kind":"civilization","error":"the agent named is none the civilization has"}}`,
   and the command still exits 0. Check the line, not the exit code. A connection, body or timeout problem
   is the CLI's own error on stderr with a non-zero exit.
+- Every body may carry `"justification":"…"`, why you are running the command, for your authorizer to read.
 - Every body may carry `"relay":["<civilization id>"]` to read another civilization's logs, events or lists
   (`diverge-civilizations`).
 
@@ -157,11 +158,12 @@ read, or as which an `agents connect` ran it. `tools/list` and `resources/list` 
 ### What a command log holds
 
 One entry type, `command`: `path` (`agents/message`, `accounts/create`, `logs`), `request` (the body as
-sent, `relay` included, with the `arguments` of an `agents templates create` or `tools
+sent, `relay` and `justification` included, with the `arguments` of an `agents templates create` or `tools
 templates create`, and every header's value of a tool's `frontend` or `api` request, replaced by `"[redacted]"`), `authorizer` (the one asked, `"admin"` for an administrator), `authorized` (whether the request was served; a
 request that was served and then failed is still `true`), `authorizer_message` (what the authorizer said with a refusal, where it said anything) and `authorizer_error` (why the authorizer gave no answer, the requester leaving first included; there only
 then, with `authorized` `false`). One entry per request; what the request
-came to is not kept. Requests the civilization could not parse are not kept.
+came to is not kept. `request.justification` is why the requester said it ran the command. It is never redacted, so put
+no secret in one. Requests the civilization could not parse are not kept.
 
 ## 2. `diverge run events list`
 

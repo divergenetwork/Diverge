@@ -22,8 +22,8 @@ There is **one family of tools**, `diverge run tools …`. Three things to keep 
 data, until it is deleted (`tools delete`). To give an agent a tool you change the agent, not the tool.
 
 Every command is `diverge run <family> <leaf> '<JSON body>'`, one compact JSON line per answer. Run
-`<leaf> request-schema` / `<leaf> response-schema` for exact shapes. Every body may carry `relay`
-(`diverge-civilizations`). Agents and agent templates are in `diverge-agents`; images and each image's
+`<leaf> request-schema` / `<leaf> response-schema` for exact shapes. Every body may carry
+`justification`, why you are running the command (`diverge-access`), and `relay` (`diverge-civilizations`). Agents and agent templates are in `diverge-agents`; images and each image's
 `DIVERGE.md` are in `diverge-images`.
 
 There is one kind of tool **image**: its `DIVERGE.md` says `"type":"tool"`. The image states a `mode` and a

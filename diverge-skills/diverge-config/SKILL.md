@@ -597,7 +597,7 @@ The identities the civilization you dial is signed in with. Each has a `source`:
 or `"filesystem"`, signed in under its root and used while `filesystem_identities` is `true`. `"missing"` is one in neither,
 known by its tags or by a remote civilization record that names it. `login` and `delete` work on the database alone. One in both is listed once, as `"postgres"`, and that one is used.
 These are requests to the civilization: they take
-the usual `run` flags and `relay`, and answer `"unauthorized"` where the account's authorizer refuses them (skill `diverge-access`).
+the usual `run` flags, `justification` and `relay`, and answer `"unauthorized"` where the account's authorizer refuses them (skill `diverge-access`).
 
 ```bash
 diverge run identities list                                   # {"listed":[{"issuer":…,"subject":…,"tags":[…],"source":"postgres"}, …]}
