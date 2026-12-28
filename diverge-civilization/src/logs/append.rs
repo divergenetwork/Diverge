@@ -15,6 +15,8 @@ pub struct Prepared {
     /// Whether it is an error, which the latest entry may be counted
     /// again for.
     error: bool,
+    /// The number of the entry it finishes, where it finishes one.
+    answers: Option<u64>,
 }
 
 /// `item`, kept at `created`, as the database is to have it: see
@@ -24,7 +26,7 @@ pub fn prepared<B: Book>(created: DateTime<Utc>, item: <B::Entry as Entry>::Item
     let entry = B::Entry::wrap(0, created, item);
     let kind = B::Entry::kind(entry.item());
     let text = stored(entry.item()).map_err(Error::Json)?.to_string();
-    Ok(Prepared { kind, text, error: B::Entry::error_of(entry.item()).is_some() })
+    Ok(Prepared { kind, text, error: B::Entry::error_of(entry.item()).is_some(), answers: B::Entry::answers(entry.item()) })
 }
 
 /// Keep `item` in `book`'s log now, one past the last number it has
@@ -47,14 +49,17 @@ pub async fn append<B: Book>(conn: &mut PgConnection, book: B, item: <B::Entry a
 ///    `created`, and written in its place; its index is the one handed
 ///    back. Only an error has the latest entry read, and only one that
 ///    is an error is sent. The two are compared as the database keeps
-///    them.
+///    them. An entry a [`delete`](super::delete) is taking, or took
+///    since it was read, is none to count on, and none to wait for: the
+///    error is then an entry of its own, so it is never lost.
 /// 2. **Anything else is an entry of its own**, numbered one past
 ///    `last`.
 /// 3. **Written again, it is written once.** The same item, `created`
 ///    and `last` are put again where the write before seemed to fail. If
 ///    it landed, its number is taken, and by it alone, since nobody else
 ///    writes the log; or the latest entry is counted as of `created`
-///    already. Either is left as it is.
+///    already. Either is left as it is, and nothing is counted on
+///    an entry another follows.
 /// 4. **For an owner on record alone**: `None` where it is not, and
 ///    nothing is written. Its row is locked against being deleted by the
 ///    statement that writes the entry, until the entry is committed. So
@@ -76,8 +81,8 @@ pub async fn put<B: Book>(conn: &mut PgConnection, book: B, last: u64, created: 
     let on_record: bool = sqlx::query_scalar(AssertSqlSafe(format!(
         "WITH record AS MATERIALIZED (SELECT id FROM {} WHERE id = $3 FOR KEY SHARE),
               entry AS (
-                  INSERT INTO diverge.logs (index, created, owner, owner_type, type, item)
-                  SELECT $1, $2, id, $4::TEXT::diverge.log_owner_type, $5::TEXT::diverge.log_type, $6::TEXT::JSON FROM record
+                  INSERT INTO diverge.logs (index, created, owner, owner_type, type, item, answers, latest)
+                  SELECT $1, $2, id, $4::TEXT::diverge.log_owner_type, $5::TEXT::diverge.log_type, $6::TEXT::JSON, $7, $8 FROM record
                   ON CONFLICT (owner, owner_type, index) DO NOTHING
               )
          SELECT EXISTS (SELECT 1 FROM record)",
@@ -89,6 +94,8 @@ pub async fn put<B: Book>(conn: &mut PgConnection, book: B, last: u64, created: 
     .bind(B::OWNER_TYPE)
     .bind(item.kind)
     .bind(item.text.as_str())
+    .bind(item.answers.map(signed))
+    .bind(item.error.then_some(created))
     .fetch_one(&mut *conn)
     .await?;
     Ok(on_record.then_some(index))
@@ -96,11 +103,15 @@ pub async fn put<B: Book>(conn: &mut PgConnection, book: B, last: u64, created: 
 
 /// Rule 1: `item` counted on the entry of `book`'s log numbered `last`,
 /// where that entry is the same error. Whether it was; nothing is
-/// written where it is not, or there is none.
+/// written where it is not, or there is none, or a delete has it.
 async fn counted<B: Book>(conn: &mut PgConnection, book: B, last: u64, created: DateTime<Utc>, item: &Prepared) -> Result<bool, Error> {
     let row = sqlx::query(
         "SELECT created, item::TEXT AS item FROM diverge.logs
-          WHERE owner = $1 AND owner_type = $2::TEXT::diverge.log_owner_type AND index = $3 AND type = $4::TEXT::diverge.log_type",
+          WHERE owner = $1 AND owner_type = $2::TEXT::diverge.log_owner_type AND index = $3 AND type = $4::TEXT::diverge.log_type
+            AND NOT EXISTS (
+                SELECT 1 FROM diverge.logs AS after
+                 WHERE after.owner = $1 AND after.owner_type = $2::TEXT::diverge.log_owner_type AND after.index = $3 + 1
+            )",
     )
     .bind(book.owner())
     .bind(B::OWNER_TYPE)
@@ -122,15 +133,21 @@ async fn counted<B: Book>(conn: &mut PgConnection, book: B, last: u64, created: 
         return Ok(true);
     }
     latest.count(1, created);
-    sqlx::query(
-        "UPDATE diverge.logs SET item = $4::TEXT::JSON
-          WHERE owner = $1 AND owner_type = $2::TEXT::diverge.log_owner_type AND index = $3",
+    let written = sqlx::query(
+        "WITH free AS MATERIALIZED (
+             SELECT index FROM diverge.logs
+              WHERE owner = $1 AND owner_type = $2::TEXT::diverge.log_owner_type AND index = $3
+                FOR UPDATE SKIP LOCKED
+         )
+         UPDATE diverge.logs SET item = $4::TEXT::JSON, latest = $5
+          WHERE owner = $1 AND owner_type = $2::TEXT::diverge.log_owner_type AND index = (SELECT index FROM free)",
     )
     .bind(book.owner())
     .bind(B::OWNER_TYPE)
     .bind(signed(last))
     .bind(stored(latest.item()).map_err(Error::Json)?.to_string())
+    .bind(created)
     .execute(&mut *conn)
     .await?;
-    Ok(true)
+    Ok(written.rows_affected() > 0)
 }

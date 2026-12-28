@@ -621,10 +621,16 @@ CREATE TABLE IF NOT EXISTS diverge.requests (
 --    several times as much, and past 255 MiB is refused.
 -- 4. **No U+0000 in `item`**, which no operator of the database reads:
 --    each one an item carries is kept as U+FFFD.
--- 5. **No foreign key.** `owner` names a row of one of three tables. A
+-- 5. **`answers` and `latest` are read from `item`**, for a log to be
+--    told about without its items, which may be 64 MiB each. `answers`
+--    is the `index` of the call or the read that a tool's entry
+--    finishes, whose result, error or interruption it is. `latest` is
+--    when an error was last counted, written with its `count`. Each is
+--    null in every other entry.
+-- 6. **No foreign key.** `owner` names a row of one of three tables. A
 --    log goes once its owner has, nothing is kept for an owner that is
 --    gone, and what a crash leaves is deleted at the next start.
--- 6. **One index**, the primary key: each more is work at every append.
+-- 7. **One index**, the primary key: each more is work at every append.
 --
 -- The types read as their names in a query, and take four bytes. Every
 -- item type of the wire's three logs is one of `log_type`. One the wire
@@ -661,6 +667,8 @@ CREATE TABLE IF NOT EXISTS diverge.logs (
     owner_type diverge.log_owner_type NOT NULL,
     type       diverge.log_type NOT NULL,
     item       JSON NOT NULL,
+    answers    INTEGER,
+    latest     TIMESTAMPTZ,
     PRIMARY KEY (owner, owner_type, index)
 );
 

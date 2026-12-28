@@ -10,53 +10,118 @@ use super::{Book, Error, signed};
 pub struct Limits {
     /// The last `logs_index` to delete, inclusive, in each log.
     pub logs_index_to: Option<u64>,
-    /// The latest `created` to delete, inclusive.
+    /// The latest time to delete, inclusive: an entry's `created`, and
+    /// an error's `latest`.
     pub created_to: Option<DateTime<Utc>>,
     /// When the request was let through: what was kept from then on
     /// stays.
     pub before: DateTime<Utc>,
 }
 
+/// What a delete came to, of all its logs together.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Deleted {
+    /// How many entries went.
+    pub count: u64,
+    /// How many were within the limits and stayed: rules 3 and 4 of
+    /// [`delete`].
+    pub skipped: u64,
+}
+
 /// Delete the oldest entries of each of `books`' logs, as far as
 /// `limits` go, on the caller's transaction, which makes it all of them
-/// or none: how many went. The rules:
+/// or none. The rules:
 ///
-/// 1. **Up to the first entry past a limit**, and not beyond it, whatever
-///    comes after: where the log goes on is one number, so nothing is
-///    ever gone from between two entries that stay, though a clock set
-///    back left a later entry an earlier time.
-/// 2. **No limit passed**, and every entry the log holds as it is read
-///    goes. One appended meanwhile is not read, and stays.
-/// 3. **The number is kept.** The last number that went is put on the
+/// 1. **The destination is the first entry past a limit**, and nothing
+///    from it on goes, whatever comes after: though a clock set back left
+///    a later entry an earlier time. No limit passed, it is the log's
+///    end.
+/// 2. **An error is of the time it was last counted**, wherever a time
+///    decides. Only the latest entry is ever counted again, so whatever
+///    follows an error was kept after that time too.
+/// 3. **It stops before the first ask not finished by then**: a `call` or
+///    a `read` whose finisher is not among what goes, there being none
+///    yet, or it being past where the delete stops. So it stops at the
+///    latest place that no ask and its finisher are on either side of.
+/// 4. **Everything before that goes, but for the start of a stretch whose
+///    end does not**: an `active` with no `inactive` after it among what
+///    goes, a `deployed` with no `undeployed`. A stretch has one end, and
+///    the next begins after it, so at most one of each stays, and goes
+///    with its end in a later delete.
+/// 5. **Decided and done at one moment**, in one statement for each log.
+///    What is appended meanwhile is not read, and stays; it could only
+///    have let more go, since it finishes an ask or ends a stretch, and
+///    never undoes either. So nobody who appends waits for a delete, and
+///    no delete fails for what is appended.
+/// 6. **But for an error counted again meanwhile**, which is no new
+///    entry: its time is looked at once more as it is deleted, and past a
+///    limit it stays. Nothing after it goes, there being nothing after
+///    it at that moment. One counted later still finds it gone, and is
+///    kept anew: see [`put`](super::put).
+/// 7. **The number is kept.** The last number that went is put on the
 ///    owner's row, and is never lowered: see
 ///    [`last_number`](super::last_number).
-/// 4. **In one order.** The logs are taken by their owners' ids, each
-///    once, and so are the owners' rows, so that two deletes at once wait
-///    for one another and never on each other.
-/// 5. **The owners' rows last**, once every entry is gone, so that nobody
-///    who writes one waits for a long log to be deleted.
-pub async fn delete<B: Book>(conn: &mut PgConnection, books: &[B], limits: Limits) -> Result<u64, Error> {
-    // Rule 4.
+/// 8. **One delete at a time in a log**, by request or by its owner's
+///    end: see [`lock`]. All the logs are locked before the first is
+///    read.
+/// 9. **The owners' rows last**, by their ids, once every entry is gone,
+///    so that nobody who writes one waits for a long log to be deleted.
+///
+/// What waits to be written in a live log is not here to be deleted, and
+/// one of them may have been written though it seemed to fail: deleted,
+/// it would be written again. So the caller has each log
+/// [flushed](super::Live::flush) first, once `before` is taken: then
+/// all that was kept before it is written for certain, and what fails
+/// after was kept after it, and stays.
+///
+/// A log with no asks and no stretches, as a command log is, has nothing
+/// of rules 3 and 4, and skips nothing.
+pub async fn delete<B: Book>(conn: &mut PgConnection, books: &[B], limits: Limits) -> Result<Deleted, Error> {
     let mut books = books.to_vec();
     books.sort_unstable_by_key(|book| book.owner());
     books.dedup_by_key(|book| book.owner());
-    let mut count = 0;
+    // Rule 8.
+    lock(conn, &books).await?;
+    let mut deleted = Deleted::default();
     let mut taken = Vec::new();
     for book in books {
-        // Rules 1 and 2.
-        let (gone, last): (i64, Option<i32>) = sqlx::query_as(
-            "WITH gone AS (
-                 DELETE FROM diverge.logs
+        // Rules 1 to 6. In `reached`, an entry is reached as far as its
+        // finisher, or as itself where it needs none; where the furthest
+        // reached so far is the entry itself, all before it is finished.
+        let (gone, last, held): (i64, Option<i32>, i64) = sqlx::query_as(
+            "WITH span AS MATERIALIZED (
+                 SELECT index, type, answers FROM diverge.logs
                   WHERE owner = $1 AND owner_type = $2::TEXT::diverge.log_owner_type
                     AND index < COALESCE(
                         (SELECT past.index FROM diverge.logs AS past
                           WHERE past.owner = $1 AND past.owner_type = $2::TEXT::diverge.log_owner_type
-                            AND (past.index > $3 OR past.created > $4 OR past.created >= $5)
+                            AND (past.index > $3 OR COALESCE(past.latest, past.created) > $4 OR COALESCE(past.latest, past.created) >= $5)
                           ORDER BY past.index LIMIT 1)::BIGINT,
                         2147483648)
+             ),
+             reached AS (
+                 SELECT span.index,
+                        MAX(CASE WHEN span.type IN ('call', 'read') THEN COALESCE(finisher.index::BIGINT, 2147483648) ELSE span.index END)
+                            OVER (ORDER BY span.index) AS furthest
+                   FROM span LEFT JOIN span AS finisher ON finisher.answers = span.index
+             ),
+             cut AS MATERIALIZED (SELECT MAX(index) AS last FROM reached WHERE furthest = index),
+             ends AS MATERIALIZED (
+                 SELECT COALESCE(MAX(index) FILTER (WHERE type = 'inactive'), 0) AS inactive,
+                        COALESCE(MAX(index) FILTER (WHERE type = 'undeployed'), 0) AS undeployed
+                   FROM span WHERE index <= (SELECT last FROM cut)
+             ),
+             gone AS (
+                 DELETE FROM diverge.logs
+                  WHERE owner = $1 AND owner_type = $2::TEXT::diverge.log_owner_type
+                    AND index <= (SELECT last FROM cut)
+                    AND NOT (type = 'active' AND index > (SELECT inactive FROM ends))
+                    AND NOT (type = 'deployed' AND index > (SELECT undeployed FROM ends))
+                    AND ($4::TIMESTAMPTZ IS NULL OR latest IS NULL OR latest <= $4)
+                    AND (latest IS NULL OR latest < $5)
                  RETURNING index
              )
-             SELECT COUNT(*), MAX(index) FROM gone",
+             SELECT (SELECT COUNT(*) FROM gone), (SELECT MAX(index) FROM gone), (SELECT COUNT(*) FROM span)",
         )
         .bind(book.owner())
         .bind(B::OWNER_TYPE)
@@ -66,12 +131,13 @@ pub async fn delete<B: Book>(conn: &mut PgConnection, books: &[B], limits: Limit
         .bind(limits.before.trunc_subsecs(6))
         .fetch_one(&mut *conn)
         .await?;
-        count += u64::try_from(gone).unwrap_or(0);
+        deleted.count += u64::try_from(gone).unwrap_or(0);
+        deleted.skipped += u64::try_from(held - gone).unwrap_or(0);
         if let Some(last) = last {
             taken.push((book, last));
         }
     }
-    // Rules 3 and 5.
+    // Rules 7 and 9.
     for (book, last) in taken {
         sqlx::query(AssertSqlSafe(format!("UPDATE {} SET logs_index = GREATEST(logs_index, $2) WHERE id = $1", B::RECORDS)))
             .bind(book.owner())
@@ -79,5 +145,24 @@ pub async fn delete<B: Book>(conn: &mut PgConnection, books: &[B], limits: Limit
             .execute(&mut *conn)
             .await?;
     }
-    Ok(count)
+    Ok(deleted)
+}
+
+/// Have nobody else delete from `books`' logs until the caller's
+/// transaction ends. Only a delete takes these locks, so it is all that
+/// waits for one; and every delete takes its own in one order, so none
+/// waits for another that waits for it.
+pub(super) async fn lock<B: Book>(conn: &mut PgConnection, books: &[B]) -> Result<(), Error> {
+    let owners: Vec<i64> = books.iter().map(|book| book.owner()).collect();
+    sqlx::query(
+        "SELECT pg_advisory_xact_lock(taken.key) FROM (
+             SELECT DISTINCT hashtextextended('diverge.logs:' || $1 || ':' || owner, 0) AS key FROM UNNEST($2::BIGINT[]) AS owner
+              ORDER BY key OFFSET 0
+         ) AS taken",
+    )
+    .bind(B::OWNER_TYPE)
+    .bind(owners)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
 }

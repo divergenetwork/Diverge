@@ -42,6 +42,13 @@ pub trait Entry: Serialize + DeserializeOwned + Clone + PartialEq + Send + Sync 
     /// The error `item` is, where it is one.
     fn error_of(item: &Self::Item) -> Option<&shared::error::Error>;
 
+    /// The number of the entry `item` finishes: the call or the read
+    /// whose result, error or interruption it is. `None` for any other
+    /// item, and in any log but a tool's.
+    fn answers(_item: &Self::Item) -> Option<u64> {
+        None
+    }
+
     /// The error the entry holds, where it holds one.
     fn error(&self) -> Option<&shared::error::Error>;
 
@@ -196,6 +203,26 @@ impl Entry for tool_log::ItemWrapper {
         match item {
             tool_log::Item::Error(error) => Some(&error.error),
             _ => None,
+        }
+    }
+
+    fn answers(item: &Self::Item) -> Option<u64> {
+        match item {
+            tool_log::Item::CallResult(answer) => Some(answer.call),
+            tool_log::Item::CallError(answer) => Some(answer.call),
+            tool_log::Item::CallInterrupted(answer) => Some(answer.call),
+            tool_log::Item::ReadResult(answer) => Some(answer.read),
+            tool_log::Item::ReadError(answer) => Some(answer.read),
+            tool_log::Item::ReadInterrupted(answer) => Some(answer.read),
+            tool_log::Item::Deployed(_)
+            | tool_log::Item::Active
+            | tool_log::Item::Inactive
+            | tool_log::Item::Undeployed(_)
+            | tool_log::Item::Call(_)
+            | tool_log::Item::Read(_)
+            | tool_log::Item::Notification(_)
+            | tool_log::Item::Error(_)
+            | tool_log::Item::Command(_) => None,
         }
     }
 
