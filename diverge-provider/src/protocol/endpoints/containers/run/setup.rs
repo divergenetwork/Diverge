@@ -60,6 +60,8 @@ pub(crate) struct Prepared {
 pub(crate) enum Failed {
     /// The nonce check failed.
     ProofFailed,
+    /// What the program registered with is over the limit.
+    TooLarge,
     /// Anything else.
     Error(Error),
 }
@@ -143,7 +145,7 @@ where
         Ok(begun) => begun,
         Err(error) => {
             stop.now().await;
-            return Err(error.into());
+            return Err(error);
         }
     };
 

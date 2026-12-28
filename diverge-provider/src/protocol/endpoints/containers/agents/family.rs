@@ -18,6 +18,7 @@ use crate::protocol::endpoints::containers::run::begin::{Begin, Begun};
 use crate::protocol::endpoints::containers::run::family::{Family, Opened, Runs};
 use crate::protocol::endpoints::containers::run::own::Own;
 use crate::protocol::endpoints::containers::run::run::Run;
+use crate::protocol::endpoints::containers::run::setup::Failed;
 use crate::protocol::endpoints::containers::run::serve::agent;
 use crate::protocol::endpoints::containers::run::{encoded::encoded, render};
 use diverge_sdk::container_proxy::outside::endpoints::agents::begin::client::execute as begin;
@@ -97,6 +98,10 @@ impl Family for Agents {
         encoded(&filetree::Frame::Error(error.clone()))
     }
 
+    fn filetree_too_large() -> Option<Vec<u8>> {
+        encoded(&filetree::Frame::TooLarge)
+    }
+
     fn read_body(bytes: &[u8]) -> Option<Vec<u8>> {
         encoded(&read::Frame::Body(shared::containers::read::response::Frame(bytes)))
     }
@@ -125,7 +130,7 @@ impl Family for Agents {
 impl Runs for Agents {
     type Ask<'a> = ask::Frame;
 
-    fn begin(proxy: &Handle, arguments: Value, template: String, which: shared::containers::request::Which, image: shared::containers::request::Image) -> impl Future<Output = Result<Begun, Error>> + Send {
+    fn begin(proxy: &Handle, arguments: Value, template: String, which: shared::containers::request::Which, image: shared::containers::request::Image) -> impl Future<Output = Result<Begun, Failed>> + Send {
         let proxy = proxy.clone();
         async move {
             match begin::execute(&proxy, arguments, template, which, image).await {
@@ -136,8 +141,9 @@ impl Runs for Agents {
                     activity: None,
                     name: None,
                 }),
-                Err(begin::ExecuteError::Refused(error)) => Err(error),
-                Err(error) => Err(render::proxy(error)),
+                Err(begin::ExecuteError::Refused(error)) => Err(Failed::Error(error)),
+                Err(begin::ExecuteError::TooLarge) => Err(Failed::TooLarge),
+                Err(error) => Err(Failed::Error(render::proxy(error))),
             }
         }
     }
@@ -156,6 +162,10 @@ impl Runs for Agents {
 
     fn proof_failed() -> Option<Vec<u8>> {
         encoded(&response::Frame::ProofFailed)
+    }
+
+    fn too_large() -> Option<Vec<u8>> {
+        encoded(&response::Frame::TooLarge)
     }
 }
 
