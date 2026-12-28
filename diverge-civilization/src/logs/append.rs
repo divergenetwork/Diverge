@@ -28,10 +28,10 @@ pub fn prepared<B: Book>(created: DateTime<Utc>, item: <B::Entry as Entry>::Item
 }
 
 /// Keep `item` in `book`'s log now, one past the last number it has
-/// given, and hand back its `logs_index`: for a log that nothing is live
+/// given, and hand back its `logs_index`, as [`put`] does: for a log that nothing is live
 /// beside, on the caller's transaction. A live log is written through
 /// [`Live`](super::Live).
-pub async fn append<B: Book>(conn: &mut PgConnection, book: B, item: <B::Entry as Entry>::Item) -> Result<u64, Error> {
+pub async fn append<B: Book>(conn: &mut PgConnection, book: B, item: <B::Entry as Entry>::Item) -> Result<Option<u64>, Error> {
     let created = Utc::now().trunc_subsecs(6);
     let last = count_on(conn, book).await?;
     put(conn, book, last, created, &prepared::<B>(created, item)?).await
@@ -55,24 +55,32 @@ pub async fn append<B: Book>(conn: &mut PgConnection, book: B, item: <B::Entry a
 ///    it landed, its number is taken, and by it alone, since nobody else
 ///    writes the log; or the latest entry is counted as of `created`
 ///    already. Either is left as it is.
-///
-/// 4. **For an owner on record alone.** Nothing is written for one that
-///    is deleted: whoever writes late leaves no log that is nobody's.
+/// 4. **For an owner on record alone**: `None` where it is not, and
+///    nothing is written. Its row is locked against being deleted by the
+///    statement that writes the entry, until the entry is committed. So
+///    a delete under way is waited for, and the entry kept only where
+///    that did not commit; and one that begins later commits after the
+///    entry is there, and finds it as it removes the log. An edit that
+///    has the row locked is waited for too, so nobody holds one locked
+///    while waiting for a log.
 ///
 /// Each write is one statement, so a caller cancelled midway leaves it
 /// done whole or not at all.
-pub async fn put<B: Book>(conn: &mut PgConnection, book: B, last: u64, created: DateTime<Utc>, item: &Prepared) -> Result<u64, Error> {
+pub async fn put<B: Book>(conn: &mut PgConnection, book: B, last: u64, created: DateTime<Utc>, item: &Prepared) -> Result<Option<u64>, Error> {
     // Rule 1.
     if item.error && counted(conn, book, last, created, item).await? {
-        return Ok(last);
+        return Ok(Some(last));
     }
     // Rules 2 to 4.
     let index = last + 1;
-    sqlx::query(AssertSqlSafe(format!(
-        "INSERT INTO diverge.logs (index, created, owner, owner_type, type, item)
-         SELECT $1, $2, $3, $4::TEXT::diverge.log_owner_type, $5::TEXT::diverge.log_type, $6::TEXT::JSON
-          WHERE EXISTS (SELECT 1 FROM {} WHERE id = $3)
-         ON CONFLICT (owner, owner_type, index) DO NOTHING",
+    let on_record: bool = sqlx::query_scalar(AssertSqlSafe(format!(
+        "WITH record AS MATERIALIZED (SELECT id FROM {} WHERE id = $3 FOR KEY SHARE),
+              entry AS (
+                  INSERT INTO diverge.logs (index, created, owner, owner_type, type, item)
+                  SELECT $1, $2, id, $4::TEXT::diverge.log_owner_type, $5::TEXT::diverge.log_type, $6::TEXT::JSON FROM record
+                  ON CONFLICT (owner, owner_type, index) DO NOTHING
+              )
+         SELECT EXISTS (SELECT 1 FROM record)",
         B::RECORDS,
     )))
     .bind(signed(index))
@@ -81,9 +89,9 @@ pub async fn put<B: Book>(conn: &mut PgConnection, book: B, last: u64, created: 
     .bind(B::OWNER_TYPE)
     .bind(item.kind)
     .bind(item.text.as_str())
-    .execute(&mut *conn)
+    .fetch_one(&mut *conn)
     .await?;
-    Ok(index)
+    Ok(on_record.then_some(index))
 }
 
 /// Rule 1: `item` counted on the entry of `book`'s log numbered `last`,
