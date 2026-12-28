@@ -102,7 +102,11 @@ It is checked where it is named. `accounts create`, `accounts edit` and both `te
 - `"authorizer_not_found"`: there is no such tool template, or, for an agent's own tool, no such tool. Nothing was
   made or changed.
 - `{"error":…}`: the image is not a tool's, its `DIVERGE.md` does not say `"authorizer": true`, its `scope` is not the
-  one the form is for, or the template exposes what its image cannot.
+  one the form is for, or the tool is not there yet and cannot be made, for a reason `agents attach` would also
+  give (`diverge-tools`).
+
+Nothing else is checked. A tool that cannot be started now is accepted, and requests are answered
+`unauthorized_with_error` until it can.
 
 An agent whose image declares a tool with an authorizer that fails these does not start, and its log says why. An
 image may declare a tool with any authorizer that passes them; nobody is asked about it. That

@@ -438,9 +438,10 @@ civilization does the rest.
   closes (the connection it is on ends, or the provider closes it), the civilization opens it again as soon
   as it can, and `get` shows `closed` meanwhile.
 - **No two exposures may be at the same place.** Two entries conflict when they have the same `path` and
-  either name the same provider or at least one names none. This holds across every tool an agent has. An
-  `agents attach` that would conflict fails, and an agent's registration that would conflict is
-  refused. A tool nothing has any more holds no place.
+  either name the same provider or at least one names none. This holds across every tool there is, whether
+  anything has it or not. A tool that would conflict is not made: the `agents attach` fails, the agent's
+  registration is refused, or the authorizer is not accepted. A tool keeps its path until it is deleted, so
+  detaching it does not free the path; `tools delete` does.
 - **Expose only a door the image has.** `diverge run images read` shows whether its `DIVERGE.md` says
   `frontend: true` or `api: true`. The template is still created without it, but `agents attach` fails, and an
   agent whose image declares the tool is refused at its registration.
