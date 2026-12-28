@@ -8,5 +8,4 @@ kind but them."""
 
 from .frame import *  # noqa: F403
 from .item_type import *  # noqa: F403
-from .subject import *  # noqa: F403
 from .types import *  # noqa: F403

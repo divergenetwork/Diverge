@@ -13,7 +13,7 @@ from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
 
 from . import types
-from .subject import Subject
+from diverge_sdk.civilization.endpoints.logs.subject import Subject
 
 __all__ = ["Frame", "FRAME", "IncludeFrame", "ExcludeFrame", "EveryFrame", "TAG", "encode", "decode"]
 

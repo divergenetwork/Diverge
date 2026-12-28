@@ -64,7 +64,7 @@ Kind = Literal[
     "tools_transfer",
     "events_list",
     "info",
-    "logs",
+    "logs_list",
     "agents_exec",
     "tools_exec",
     "agents_terminal",
@@ -167,7 +167,7 @@ Kind = Literal[
 - `tools_transfer`: Tag `97`. Transfer out of a running tool's container.
 - `events_list`: Tag `109`. List the events, narrowed, and keep the list.
 - `info`: Tag `111`. Say what the civilization is: its version.
-- `logs`: Tag `114`. Read an agent's or a tool's log, and perhaps watch it.
+- `logs_list`: Tag `114`. Read an agent's or a tool's log, and perhaps watch it.
 - `agents_exec`: Tag `115`. Run one command in an agent's container, its output streamed.
 - `tools_exec`: Tag `117`. Run one command in a tool's container, its output streamed.
 - `agents_terminal`: Tag `118`. An interactive shell in an agent's container, on a terminal.
@@ -284,7 +284,7 @@ _TABLE: tuple[_Row, ...] = (
     _Row(97, "tools_transfer", "tools/transfer", "tools transfer", "diverge_sdk.civilization.endpoints.tools.transfer"),
     _Row(109, "events_list", "events/list", "events list", "diverge_sdk.civilization.endpoints.events.list"),
     _Row(111, "info", "info", "info", "diverge_sdk.civilization.endpoints.info"),
-    _Row(114, "logs", "logs", "logs", "diverge_sdk.civilization.endpoints.logs"),
+    _Row(114, "logs_list", "logs/list", "logs list", "diverge_sdk.civilization.endpoints.logs.list"),
     _Row(115, "agents_exec", "agents/exec", "agents exec", "diverge_sdk.civilization.endpoints.agents.exec"),
     _Row(117, "tools_exec", "tools/exec", "tools exec", "diverge_sdk.civilization.endpoints.tools.exec"),
     _Row(118, "agents_terminal", "agents/terminal", "agents terminal", "diverge_sdk.civilization.endpoints.agents.terminal"),

@@ -11,7 +11,7 @@ from diverge_sdk.shared import error as shared_error
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
 
-from .entry import ENTRY, Entry
+from diverge_sdk.civilization.endpoints.logs.entry import ENTRY, Entry
 
 __all__ = ["Frame", "FRAME", "Item", "UnauthorizedWithError", "UnauthorizedWithMessage", "ErrorVariant", "encode", "decode"]
 

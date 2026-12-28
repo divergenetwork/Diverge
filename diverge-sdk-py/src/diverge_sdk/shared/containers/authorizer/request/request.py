@@ -20,7 +20,7 @@ class Request(Model):
     has."""
     path: str
     """The request's path, as the civilization names it: `agents/message`,
-    `agents/templates/create`, `logs`."""
+    `agents/templates/create`, `logs/list`."""
     request: JsonValue
     """The request's body, whole, `relay` and every credential in it
     included."""
