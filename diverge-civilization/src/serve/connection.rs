@@ -128,7 +128,7 @@ pub async fn client(connection: Connection, who: Who, civilization: Arc<Civiliza
         let Received::Request(payload, scope) = received else {
             break;
         };
-        let arrival = arrive(&civilization, &payload).await;
+        let arrival = arrive(&civilization, &payload, &who).await;
         let relayed = relays.place(&payload).await;
         let civilization = Arc::clone(&civilization);
         let who = who.clone();

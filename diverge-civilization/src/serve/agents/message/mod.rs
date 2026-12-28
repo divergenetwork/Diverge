@@ -20,6 +20,7 @@ use diverge_sdk::shared::error::Error;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use self::sink::Sink;
+use crate::commands::Commander;
 use crate::containers::{Arrival, Spellings, Target, Written, message};
 use crate::civilization::Civilization;
 use crate::judge::Who;
@@ -45,7 +46,7 @@ pub mod watch;
 ///    that order.
 /// 3. **The agent** is not yet known: the request is kept with what it
 ///    wrote, until its lookups say which agent that is.
-pub async fn arrive(civilization: &Arc<Civilization>, payload: &[u8]) -> Option<Arrival> {
+pub async fn arrive(civilization: &Arc<Civilization>, payload: &[u8], who: &Who) -> Option<Arrival> {
     // Rule 1.
     let addressee = Addressee::peek(payload)?;
     // Rule 2.
@@ -53,7 +54,7 @@ pub async fn arrive(civilization: &Arc<Civilization>, payload: &[u8]) -> Option<
         return None;
     }
     // Rule 3.
-    Some(civilization.live.arrivals.unresolved(Written::of(&addressee.agent)).await)
+    Some(civilization.live.arrivals.unresolved(Written::of(&addressee.agent), Commander::of(who)).await)
 }
 
 /// Serve the request and finish the scope. `arrival` is the request's

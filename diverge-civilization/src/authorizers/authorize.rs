@@ -11,6 +11,7 @@ use diverge_sdk::shared::error::Error;
 use sqlx::PgConnection;
 
 use crate::civilization::Civilization;
+use crate::containers::Arrival;
 use crate::judge::{Container, Who};
 use crate::serve::{files, reply};
 use crate::store::tools::named::{self, Namer};
@@ -68,7 +69,10 @@ struct Caller {
 ///    until `gone`, which resolves once whoever asks has left: the tool
 ///    is waited for no longer, and what came of it is `Left`. An answer
 ///    that is there by then stands.
-pub async fn authorize(path: &str, payload: &[u8], who: &Who, gone: impl Future<Output = ()>, civilization: &Arc<Civilization>) -> Asked {
+/// 6. **A message holds its own sender's alone meanwhile**: `arrival`, its
+///    place in its agent's order, is told that a tool is asked: rule 9 of
+///    [`Arrivals`](crate::containers::Arrivals).
+pub async fn authorize(path: &str, payload: &[u8], who: &Who, arrival: Option<&mut Arrival>, gone: impl Future<Output = ()>, civilization: &Arc<Civilization>) -> Asked {
     // Rules 1 and 4.
     let caller = {
         let read = async {
@@ -89,6 +93,10 @@ pub async fn authorize(path: &str, payload: &[u8], who: &Who, gone: impl Future<
     };
     if let Some(decision) = settled {
         return Asked { authorizer: Some(caller.authorizer), decision };
+    }
+    // Rule 6.
+    if let Some(arrival) = arrival {
+        arrival.asked().await;
     }
     // Rules 3 and 5.
     let body = payload.get(1..).unwrap_or_default();

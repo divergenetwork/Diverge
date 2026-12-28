@@ -34,7 +34,8 @@ use crate::judge::Who;
 ///    its authorizer gave no answer to, not served, and finished with
 ///    nothing before it.
 /// 5. **What it holds, it holds meanwhile**: `arrival` and `relayed`
-///    below, so that later messages of the same order wait with it.
+///    below, so that later messages of the same party to the same agent,
+///    and later requests of the same line, wait with it.
 /// 6. **Refused, it lets go of them first**, before its answer is
 ///    written, so that a caller that reads slowly holds nobody's place.
 ///
@@ -56,7 +57,7 @@ use crate::judge::Who;
 /// requests has a handler. A payload that is no request at all is
 /// finished with nothing before it, which is what the wire means by a
 /// request that was not served.
-pub async fn dispatch(scope: ScopeHandle, payload: &[u8], arrival: Option<Arrival>, relayed: Option<relay::Place>, who: Who, civilization: &Arc<Civilization>) {
+pub async fn dispatch(scope: ScopeHandle, payload: &[u8], mut arrival: Option<Arrival>, relayed: Option<relay::Place>, who: Who, civilization: &Arc<Civilization>) {
     let request = ClientRequest::decode(payload).unwrap_or_else(|never| match never {});
     // Rule 1.
     if !matches!(request, ClientRequest::Invalid(_)) {
@@ -65,7 +66,7 @@ pub async fn dispatch(scope: ScopeHandle, payload: &[u8], arrival: Option<Arriva
         let gone = async {
             scope.over().await;
         };
-        let asked = authorizers::authorize(path, payload, &who, gone, civilization).await;
+        let asked = authorizers::authorize(path, payload, &who, arrival.as_mut(), gone, civilization).await;
         // Rule 2.
         crate::commands::record(path, payload, &who, &asked, civilization);
         // Rules 3 and 6.
