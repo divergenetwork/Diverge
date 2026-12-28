@@ -64,8 +64,8 @@ It is **required** in three places: `accounts create`, `agents templates create`
   idle, as any tool (`diverge-tools`). Its log's `deployed` says `"cause":"authorizer"`. The questions themselves
   are not in its log.
 - **There is no time limit.** A request waits as long as its authorizer takes. Bound a command with `--timeout`.
-- **Messages keep their order.** Two messages from one requester to one agent are delivered in the order they were
-  sent, so the later waits for the earlier one's answer.
+- **Messages keep their order.** Two messages from one requester to one agent are delivered in the order the
+  civilization read them, so the later waits for the earlier one's answer.
 - **It sees credentials.** The body it is given is whole, a template's `arguments` included. Name only an image you
   would trust with them.
 

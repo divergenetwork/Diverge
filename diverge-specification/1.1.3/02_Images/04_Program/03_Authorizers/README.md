@@ -73,7 +73,8 @@ never another.
   authorizer takes. A request waits for the answer until the program
   that made the request ends the scope or the connection.
 - **The order of messages.** Two messages that one party sends to one
-  agent are delivered in the order they were sent. The later message
+  agent are delivered in the order in which the caller reads them,
+  whichever connection carries each. The later message
   waits for the answer to the earlier one. An authorizer that sends a
   message to the same agent on behalf of the same party, and that
   waits for the outcome before it answers, never answers.

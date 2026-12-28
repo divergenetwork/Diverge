@@ -335,7 +335,9 @@ Rules:
     matters, run the commands one after another, each only after the one before has answered.
   - While a sender's authorizer is deciding on a message, that sender's later messages to the agent wait for it.
     Nobody else's do, so theirs may be taken first.
-  - A message that carries `relay` is ordered by the civilization it is relayed to, as it arrives there.
+  - Messages that carry `relay` keep their sender's order: one sender's messages to an agent, all with the same
+    `relay`, are taken in the order the first civilization read them. Between two senders, or two different
+    `relay`s, there is no such order.
   - A message that is refused (`"unauthorized"`, no such agent, content the image does not take) takes no
     place and holds nothing back.
   - One limit: a message written with a name the agent was given only after a later message for it had

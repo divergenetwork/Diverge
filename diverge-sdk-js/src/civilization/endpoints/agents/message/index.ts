@@ -41,8 +41,12 @@
 // 5. **A request refused takes no place.** One that is unauthorized,
 //    names no agent, or is refused for its content holds nothing
 //    back.
-// 6. **A relayed request is ordered where it is served**: by the
-//    civilization it is relayed to, as it arrives there.
+// 6. **A relayed request keeps its sender's order.** One sender's
+//    requests for an agent, relayed along one route, are taken in the
+//    order the first civilization read them, off whatever connections
+//    they came on, however many civilizations are between. Between two
+//    senders, or two routes, the order is the one they arrive in where
+//    the agent is.
 // 7. **A name that changes hands.** A request written with a name
 //    the agent was given only after a later request for it had been
 //    looked up is not ordered against that later one. Template and

@@ -283,10 +283,12 @@ How it is served:
 2. It picks one of the connections it keeps to that remote, each made **as the account the record
    names**, and puts the request there with the first ID removed, beside whatever else that connection
    carries. Nothing of you goes with it.
-3. **Messages in the order you sent them.** Each `agents message` it reads off your connection for one remote
-   is put there in the order it read them, so messages you send an agent through a relay reach it in the
-   order you sent them, however many civilizations are between. A message whose authorizer is slow to
-   answer holds back your later messages to that remote. No other request waits for a message.
+3. **Your messages stay in order.** Your `agents message` requests for one remote are put there in the order it
+   read them, whichever of your connections each came on. So your messages to an agent along one route are
+   taken in that order, however many civilizations are between. Messages sent on one connection are read in
+   the order you sent them; on several, in whichever order the network brings them. A message whose
+   authorizer is slow to answer holds back your later messages to that remote. No other request waits for a
+   message.
 4. The remote asks **the authorizer of that account on the remote** about what is left, and serves it, or relays
    it on by the next ID. The remote sees a request from
    that account, and nothing of whom it was relayed for.
