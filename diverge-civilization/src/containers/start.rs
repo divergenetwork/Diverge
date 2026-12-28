@@ -275,6 +275,16 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
                 tasks.extend([pumping.abort_handle(), clock.abort_handle(), watching.abort_handle()]);
             }
         }
+        // An agent deleted while it was starting: its delete stops the run
+        // it finds live, so one that went before this was live is found
+        // gone here, and one that goes after finds it.
+        if let Ok(mut conn) = civilization.store.acquire().await
+            && let Ok(None) = agents::by_id(&mut conn, agent.id, false).await
+        {
+            drop(conn);
+            stop::undo_agent(civilization, run, true).await;
+            return Err(StartError::NoAgent);
+        }
         // Setup rule 4.
         let setup = run.holding.end().await;
         if cause == Cause::Message {

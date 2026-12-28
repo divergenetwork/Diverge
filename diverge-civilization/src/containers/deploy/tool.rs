@@ -38,7 +38,8 @@ use diverge_sdk::shared::containers::info::Scope;
 ///    [`idle_tool`](crate::containers::idle::idle_tool) — whatever its
 ///    mode and scope.
 /// 5. A per-agent tool whose agent is gone cannot be named and is not
-///    started. A failure once the run is made undoes it as
+///    started, and a tool deleted while it starts is stopped as it comes
+///    up. A failure once the run is made undoes it as
 ///    [`undo_tool`](crate::containers::undo_tool) states.
 ///
 /// The start runs in a task of its own, waited for: a caller
@@ -162,6 +163,16 @@ async fn start(civilization: &Arc<Civilization>, tool: &Tool, cause: Cause) -> R
                 // Rule 4.
                 tasks.push(tokio::spawn(idle::idle_tool(Arc::clone(civilization), Arc::clone(&run))).abort_handle());
             }
+        }
+        // Rule 5: deleted while it was starting. Its delete stops the run
+        // it finds live, so one that went before this was live is found
+        // gone here, and one that goes after finds it.
+        if let Ok(mut conn) = civilization.store.acquire().await
+            && let Ok(None) = crate::store::tools::by_id(&mut conn, key, false).await
+        {
+            drop(conn);
+            undo_tool(civilization, run, true).await;
+            return Err(StartError::Gone);
         }
         return Ok(run);
     }
