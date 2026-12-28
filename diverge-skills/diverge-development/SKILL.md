@@ -96,6 +96,13 @@ Rules:
 - **An MCP session must not end for being idle.** MCP server libraries often end a session after some
   minutes of silence or one that is slow to begin. The proxy keeps one session for the container's life, so
   turn both timeouts off.
+- **Nothing whole that the program answers may be over 64 MiB**, as JSON. What is over it is not passed on, and the
+  caller is told only that it was too large. A tool's MCP answer becomes an MCP error; one chunk of a run is dropped, and
+  the run goes on; one notification is dropped; a refusal loses its words; an authorizer's answer is no answer; a name or
+  a refusal at the start fails the start. `frontend` and `api` bodies are streams, and may be any length: give
+  anything large that way, or as a file.
+- **Nor may anything it asks.** An MCP call over 64 MiB is answered with an error. A request to the civilization over
+  it ends that connection: the SDKs refuse to send one, and say so, so use an SDK.
 - **An agent echoes what it takes.** The first chunks of a run are the messages' user parts, each under the
   `key` it was handed. See `/.diverge/DIVERGE.md` in `diverge-images` for a run's bodies and chunks.
 

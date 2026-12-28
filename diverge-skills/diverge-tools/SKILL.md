@@ -314,6 +314,11 @@ Item types: the lifecycle `deployed`, `active`, `inactive`, `undeployed` (as for
 `read` then `read_result`, `read_error` or `read_interrupted`; `notification`; `error`; `command`. Each call
 records the caller the civilization attested. A tool's log is readable whether or not it runs.
 
+**A call's arguments and a tool's answer are at most 64 MiB each**, as JSON. An answer over it never reaches the
+caller, which gets an MCP error that says so, and the log keeps it as `call_error` or `read_error`. Arguments over it never
+reach the tool, and are not logged. A list of tools or of resources over it is an MCP error too. A tool with more to give
+should write a file, or serve it from its `api`, whose bodies have no such limit.
+
 ## What a tool may ask
 
 A tool's program may put requests to the civilization over its own civilization connection: message the agents that have

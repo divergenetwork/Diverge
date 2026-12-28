@@ -346,6 +346,11 @@ Rules:
 - **Errors**: no such agent is an `{"error":…}` here (not `"not_found"`); so is an image that refuses a block
   kind it cannot take (the whole message is refused), and a run that could not start (arguments the image refuses,
   a tool of its that did not deploy, no capable provider). The same failure is kept in the agent's log.
+- **A message is at most 64 MiB**, everything in it included, images and files as the base64 they are sent in. A
+  larger one is an `{"error":…}` and is not sent. For anything large, `agents upload` the file and name its path in the
+  message.
+- **One piece of an agent's output is at most 64 MiB** too. A larger one is lost: the agent's log has an `error` that
+  says so in its place, and the agent goes on.
 - A first message that fails with "connection ended before the channel answered" usually means its
   tools were still deploying. Send it again.
 

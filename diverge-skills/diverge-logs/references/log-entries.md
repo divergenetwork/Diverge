@@ -95,7 +95,7 @@ connection):
 | `assistant_refusal` | The model declining. | `text` |
 | `tool_response` | A tool call's result. | `id` (the call's `id`), `content`, `structuredContent`, `isError` |
 | `notification` | Something about the run itself. | `message`, `is_fatal` |
-| `error` | The run that would not start, or the message the agent refused, in the words the civilization received. The same error again with nothing between is counted on this entry rather than kept as a new one. | `error`: an arbitrary JSON value; `count`: how many times in a row, `1` for once; `latest`: when the last of them happened (`created` is the first) |
+| `error` | The run that would not start, or the message the agent refused, in the words the civilization received; or one piece of the agent's output that was over 64 MiB, which is not kept. The same error again with nothing between is counted on this entry rather than kept as a new one. | `error`: an arbitrary JSON value; `count`: how many times in a row, `1` for once; `latest`: when the last of them happened (`created` is the first) |
 | `command` | A request the agent's own container put to the civilization. Makes the agent neither active nor inactive. | `path`, `request`, `authorizer`, `authorized`, `authorizer_error`, `authorizer_message`, as in the [command log](#command-log-account-admin) |
 
 - The six assistant types and `tool_response` may carry `parent_tool_call_id`: absent, the main thread;
@@ -115,11 +115,11 @@ The civilization's own record of every exchange it routed into the tool; never t
 | `deployed`, `active`, `inactive`, `undeployed` | The run's life, as above. | as above |
 | `call` | A `tools/call` routed into the tool. Kept before the tool is asked. | `caller`, `name` (the tool's own name for it, not the prefixed one the agent saw), `arguments` |
 | `call_result` | The tool's answer, whole (an answer the tool marked an error included). | `call` (the call's `logs_index`), `result` (`content`, `structuredContent`, `isError`) |
-| `call_error` | The tool did not answer: it could not be started, or the exchange failed. | `call`, `error` |
+| `call_error` | The tool did not answer: it could not be started, the exchange failed, or its answer was over 64 MiB, none of which is kept. | `call`, `error` |
 | `call_interrupted` | The call was still open when the run went down; the caller got an error. | `call` |
 | `read` | A `resources/read` routed into the tool. | `caller`, `uri` |
 | `read_result` | The tool's answer. | `read` (the read's `logs_index`), `result` (`contents`) |
-| `read_error` | The tool did not answer, or answered with an error. An agent's read is asked of each served tool in turn; each one asked keeps its own `read`, and each that did not hold the resource its own `read_error`. | `read`, `error` |
+| `read_error` | The tool did not answer, answered with an error, or answered with more than 64 MiB. An agent's read is asked of each served tool in turn; each one asked keeps its own `read`, and each that did not hold the resource its own `read_error`. | `read`, `error` |
 | `read_interrupted` | The read was still open when the run went down. | `read` |
 | `notification` | One notification the tool sent, as MCP JSON. | `to` (the caller whose session it was sent on), `notification` (`method`, `params`) |
 | `error` | An error of the civilization's own, met keeping the tool. Never an ask's answer. Counted as an agent's `error` is. | `error`, `count`, `latest` |

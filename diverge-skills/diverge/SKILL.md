@@ -178,6 +178,10 @@ the working directory is not a root: it is where an image's source keeps its `DI
     into the command that needs it, and never echo it or write it to a file or a log.
 12. **Lists end; watches do not.** A command with `--watch`, or a `logs list` body with `"watch": true`, runs until
     you end it. Give it `--timeout` or run it in the background.
+13. **Nothing whole may be over 64 MiB** (67108864 bytes, as JSON): not a request's body, a message, a tool's
+    arguments, a tool's answer, or one piece of an agent's output. A request over it is an `{"error":…}` that says so,
+    before your authorizer is asked, and is not kept in your log. Files, and the bytes of `exec`, `terminal`, `frontend`,
+    `api` and Postgres, are streams and have no such limit: move anything large as a file.
 
 ## Which skill to load
 

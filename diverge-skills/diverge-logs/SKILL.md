@@ -106,7 +106,7 @@ Every entry has `logs_index`, `created` and `type`. The common ones:
 | `user_structured_decisions` | A structured decision that landed, whole. | `id` (the log's number for it), `key`, `content`, `questions`, `sender` |
 | `structured_decisions_response` | The agent's answers to one. | `id`, `key` (the decision's it answers, as the agent said it), `decisions`: question id → `{"noul":n}`, `{"choice":value,"probabilities":{value:n}}` or `{"score":n,"probabilities":[n…]}`. `choice` (highest probability, alphabetically first on a tie) and `score` (sum of probability × level position, first level 0) are the civilization's, computed as the item is written |
 | `notification` | Something about the run itself. | `message`, `is_fatal` |
-| `error` | A run that would not start, or a message the agent refused. The same error several times in a row is one entry. | `error` (free-form), `count`, `latest` |
+| `error` | A run that would not start, a message the agent refused, or one piece of its output over 64 MiB. The same error several times in a row is one entry. | `error` (free-form), `count`, `latest` |
 
 Also `user_image_content`, `user_audio_content`, `user_resource`, `user_resource_link`,
 `assistant_image_content`, `assistant_audio_content`. The complete tables for all three logs, with every
