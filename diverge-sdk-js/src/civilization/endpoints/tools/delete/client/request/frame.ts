@@ -9,10 +9,12 @@ import { Tool } from "../../../../../../civilization/reference/tool.js";
  * Ask the civilization to delete a tool: see `reference.Tool`, the template by id and whose it is.
  */
 export const Frame = z.object({
-  /** The tool: its template and its owner. */
-  tool: Tool,
+  /** The justification for running this command: why it is being run, in the caller's words. Mostly for the caller's authorizer to read: see `civilization.authorizer`. Absent, none given. */
+  justification: z.string().optional(),
   /** Served by another civilization: see `Relay`. Absent, served here. */
   relay: Relay.optional(),
+  /** The tool: its template and its owner. */
+  tool: Tool,
 });
 export type Frame = z.infer<typeof Frame>;
 

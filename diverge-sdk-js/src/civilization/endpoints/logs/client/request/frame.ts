@@ -27,6 +27,10 @@ import { Types } from "./types.js";
  * civilization counts back sent after the history. `0` sends no history.
  */
 const Head = z.object({
+  /** The justification for running this command: why it is being run, in the caller's words. Mostly for the caller's authorizer to read: see `civilization.authorizer`. Absent, none given. */
+  justification: z.string().optional(),
+  /** Served by another civilization: see `Relay`. Absent, served here. */
+  relay: Relay.optional(),
   /** Whose log: an agent's or a tool's, or an account's commands. */
   of: Subject,
   /** The first `logs_index` to read, inclusive; absent, the log's first. */
@@ -47,8 +51,6 @@ const Tail = z.object({
   count: z.number().int().nonnegative().optional(),
   /** Whether to watch: `true`, the civilization sends what matches now and then runs the filter over each item as it lands, until the count is met, the filter can never match again, a cancel, or the subject's deletion; `false` or absent, the civilization sends what matches now and finishes. */
   watch: z.boolean().optional(),
-  /** Served by another civilization: see `Relay`. Absent, served here. */
-  relay: Relay.optional(),
 });
 
 /**

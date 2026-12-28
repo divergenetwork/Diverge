@@ -12,11 +12,13 @@ import { Filter } from "./filter.js";
  * the filter, flattened in.
  */
 export const Frame = z.object({
+  /** The justification for running this command: why it is being run, in the caller's words. Mostly for the caller's authorizer to read: see `civilization.authorizer`. Absent, none given. */
+  justification: z.string().optional(),
+  /** Served by another civilization: see `Relay`. Absent, served here. */
+  relay: Relay.optional(),
   ...Filter.shape,
   /** How many accounts the list is kept to: the first that many that match are the list, one leaving that window removed as one entering it is added. `0` is a list of nothing. Absent, no cap. */
   count: z.number().int().nonnegative().optional(),
-  /** Served by another civilization: see `Relay`. Absent, served here. */
-  relay: Relay.optional(),
 });
 export type Frame = z.infer<typeof Frame>;
 

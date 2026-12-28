@@ -13,14 +13,16 @@ import { Relay } from "../../../../../../shared/relay.js";
  * authorizer the civilization does not have.
  */
 export const Frame = z.object({
+  /** The justification for running this command: why it is being run, in the caller's words. Mostly for the caller's authorizer to read: see `civilization.authorizer`. Absent, none given. */
+  justification: z.string().optional(),
+  /** Served by another civilization: see `Relay`. Absent, served here. */
+  relay: Relay.optional(),
   /** The identity the account is: the `(issuer, subject)` a client's token must establish to be served as it. */
   identity: Identity,
   /** What the account is for, in words of the caller's; compared by nobody and read by people. Absent, none. */
   description: z.string().optional(),
   /** What authorizes every request the account puts to the civilization: see `authorizer`. Required. */
   authorizer: Authorizer,
-  /** Served by another civilization: see `Relay`. Absent, served here. */
-  relay: Relay.optional(),
 });
 export type Frame = z.infer<typeof Frame>;
 

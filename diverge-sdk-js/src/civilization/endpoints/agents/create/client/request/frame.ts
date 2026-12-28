@@ -16,11 +16,13 @@ import { Inner } from "../../../../../../civilization/create/inner.js";
  * template and index.
  */
 export const Frame = z.object({
+  /** The justification for running this command: why it is being run, in the caller's words. Mostly for the caller's authorizer to read: see `civilization.authorizer`. Absent, none given. */
+  justification: z.string().optional(),
+  /** Served by another civilization: see `Relay`. Absent, served here. */
+  relay: Relay.optional(),
   ...Inner.shape,
   /** The name, if the agent is to have one; unique among the caller's agents. Absent, none. */
   name: z.string().optional(),
-  /** Served by another civilization: see `Relay`. Absent, served here. */
-  relay: Relay.optional(),
 });
 export type Frame = z.infer<typeof Frame>;
 
