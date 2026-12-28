@@ -3,7 +3,6 @@
 use std::sync::Arc;
 
 use diverge_sdk::civilization::authorizer::Authorizer;
-use diverge_sdk::civilization::endpoints::tools::templates::Template;
 use diverge_sdk::shared::containers::info::Scope;
 
 use crate::civilization::Civilization;
@@ -26,10 +25,8 @@ pub enum Refused {
 /// in order:
 ///
 /// 1. **Admin and none may always be named.**
-/// 2. **Its template is there**: on record, or among `beside`, the
-///    templates an agent's program declares together with the one that
-///    names it, each under its id. A tool one agent owns is there too.
-///    Else [`NotFound`](Refused::NotFound).
+/// 2. **Its template is there**, on record. A tool one agent owns is
+///    there too. Else [`NotFound`](Refused::NotFound).
 /// 3. **Its image is a tool's, of the scope named**: `instance` where an
 ///    agent is named, `template` where none is.
 /// 4. **Its image's document says `authorizer`.**
@@ -37,7 +34,7 @@ pub enum Refused {
 /// Nothing else is asked of it here. Whether a tool that is not there may
 /// be made is asked as it is made, and whether one can be started, as it
 /// is started.
-pub async fn fit(civilization: &Arc<Civilization>, authorizer: &Authorizer, beside: &[(String, Template)]) -> Result<Result<(), Refused>, store::Error> {
+pub async fn fit(civilization: &Arc<Civilization>, authorizer: &Authorizer) -> Result<Result<(), Refused>, store::Error> {
     // Rule 1.
     let (id, owner) = match authorizer {
         Authorizer::Admin(_) | Authorizer::None(_) => return Ok(Ok(())),
@@ -47,12 +44,8 @@ pub async fn fit(civilization: &Arc<Civilization>, authorizer: &Authorizer, besi
     // Rule 2.
     let template = {
         let mut conn = civilization.store.acquire().await?;
-        let template = match beside.iter().find(|(declared, _)| declared == id) {
-            Some((_, template)) => template.clone(),
-            None => match tools_templates::by_id(&mut conn, id, false).await? {
-                Some(record) => record.template,
-                None => return Ok(Err(Refused::NotFound)),
-            },
+        let Some(record) = tools_templates::by_id(&mut conn, id, false).await? else {
+            return Ok(Err(Refused::NotFound));
         };
         if let Some(agent) = owner {
             let reference = reference::Agent::TemplateIndex { template: agent.template.clone(), index: agent.index };
@@ -63,7 +56,7 @@ pub async fn fit(civilization: &Arc<Civilization>, authorizer: &Authorizer, besi
                 return Ok(Err(Refused::NotFound));
             }
         }
-        template
+        record.template
     };
     let refused = |why: String| Ok(Err(Refused::Error(format!("the authorizer: {why}"))));
     // Rule 3.

@@ -8,7 +8,7 @@ use super::execute_handle::ExecuteHandle;
 use super::ExecuteStream;
 use crate::wire::client::handle::{Handle, SendError};
 use crate::provider::client::{
-    Answerers, Civilization, McpServer, OciStore, PostgresDialer, Registrar,
+    Answerers, Civilization, McpServer, OciStore, PostgresDialer,
 };
 use crate::wire::decode::Decode as _;
 use crate::wire::encode::{Encode, Writer};
@@ -60,14 +60,13 @@ use crate::shared::error::Error;
 /// the serving task goes on answering the provider's asks until the
 /// scope's request stream ends, which the router closes with the
 /// scope.
-pub async fn execute<O, T, P, D, M>(
+pub async fn execute<O, P, D, M>(
     handle: &Handle,
     request: &request::Frame,
-    answerers: Answerers<O, T, P, D, M>,
+    answerers: Answerers<O, P, D, M>,
 ) -> Result<(Id, ExecuteHandle, ExecuteStream), ExecuteError>
 where
     O: OciStore + 'static,
-    T: Registrar + 'static,
     P: PostgresDialer + 'static,
     D: Civilization + 'static,
     M: McpServer + 'static,
@@ -80,8 +79,7 @@ where
         .send_request(&payload)
         .await
         .map_err(ExecuteError::Send)?;
-    // Served from here on: the provider's asks precede its id, and
-    // the registration among them is answered by this end.
+    // Served from here on: the provider's asks precede its id.
     let writes = Arc::new(Writes::new());
     tokio::spawn(serve::serve(
         scope.request_receiver,

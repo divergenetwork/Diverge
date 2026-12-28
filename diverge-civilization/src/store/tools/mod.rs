@@ -3,8 +3,7 @@
 //!
 //! One table holds every tool. A tool is a [`Tool`], read with its
 //! template's body and its image's document. Which
-//! agents have a tool, and how — declared by a registration, listed on
-//! the record — is [`holds`]. Nothing here decides when a tool is
+//! agents have a tool is [`holds`]. Nothing here decides when a tool is
 //! removed: see [`remove`](crate::containers::remove).
 
 mod activity;

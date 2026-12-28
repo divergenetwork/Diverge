@@ -29,21 +29,23 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, civilization: &Ar
 /// 2. **One change of its tools at a time**: the agent's start lock,
 ///    taken and held to the end, as an [`attach`](super::attach)
 ///    takes it.
-/// 3. **Only what is listed.** One the agent's record does not list is taken already; where it
-///    lists none of them, the answer is `Detached`, nothing done.
+/// 3. **Only what is attached.** Where the agent's own template lists any
+///    of them the answer is `InTemplate`, naming each such, and nothing is
+///    done: the agent has those for as long as it is. One the agent has
+///    not is taken already; where it has none of them, the answer is
+///    `Detached`, nothing done.
 /// 4. **Not while the agent is in any of them.** Where a running agent
 ///    has a call or a read unanswered in one, the answer is `Active`,
 ///    naming each such, and nothing was held back. Otherwise, from the
 ///    same instant until the taking is made or not, a call or a read of
 ///    the agent's in any of them waits: see
 ///    [`leave`](crate::containers::mcp::Served::leave).
-/// 5. **One transaction.** Each listing is cleared: made whole or not
+/// 5. **One transaction.** Each is the agent's no more: made whole or not
 ///    at all. Every tool is kept, whether anything has it still or not:
 ///    attached again, it is the same tool.
 /// 6. **Served no more, at one instant.** A running agent is served
 ///    none of them from then, told its tool list changed, lets its hold
-///    on each go, and its session in each is closed. One whose program
-///    declares a tool is served that one as before.
+///    on each go, and its session in each is closed.
 /// 7. **A taking that is not made changes nothing**: the agent is
 ///    served what it was, and the calls that waited go on.
 async fn serve(frame: request::Frame, civilization: &Arc<Civilization>) -> Result<Frame, store::Error> {
@@ -68,11 +70,15 @@ async fn serve(frame: request::Frame, civilization: &Arc<Civilization>) -> Resul
     let mut taken: Vec<(String, ToolKey)> = Vec::with_capacity(templates.len());
     {
         let mut conn = civilization.store.acquire().await?;
-        if agents::by_id(&mut conn, id, false).await?.is_none() {
+        let Some(agent) = agents::by_id(&mut conn, id, false).await? else {
             return Ok(Frame::NotFound);
+        };
+        let given: Vec<String> = templates.iter().filter(|template| agent.given.contains(template)).cloned().collect();
+        if !given.is_empty() {
+            return Ok(Frame::InTemplate { templates: given });
         }
         for template in templates {
-            if let Some(tool) = tools::listed(&mut conn, id, &template).await? {
+            if let Some(tool) = tools::had(&mut conn, id, &template).await? {
                 taken.push((template, tool));
             }
         }
@@ -98,7 +104,7 @@ async fn serve(frame: request::Frame, civilization: &Arc<Civilization>) -> Resul
     {
         let mut tx = civilization.store.begin().await?;
         for tool in &keys {
-            tools::holds::unlist(&mut tx, *tool, id).await?;
+            tools::holds::remove(&mut tx, *tool, id).await?;
         }
         tx.commit().await?;
     }

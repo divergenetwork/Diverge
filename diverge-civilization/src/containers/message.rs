@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::collections::HashMap;
 
 use diverge_sdk::civilization::creator::Creator;
+use diverge_sdk::civilization::lifecycle::Cause;
 use diverge_sdk::shared::containers::enqueue;
 use diverge_sdk::shared::containers::structured_decisions::{Decision, Question};
 use diverge_sdk::shared::error::Error;
@@ -15,7 +16,7 @@ use futures_util::stream::FuturesUnordered;
 use rmcp::model::ContentBlock;
 use tokio::sync::oneshot;
 
-use super::deploy::{self, Causes};
+use super::deploy;
 use super::{AgentRun, Message, StartError, events, hold_tools, inflight};
 use crate::civilization::Civilization;
 use crate::serve::reply;
@@ -222,7 +223,7 @@ async fn watched(civilization: Arc<Civilization>, id: AgentId) {
 /// ends it; a pump that dies is [`watched`]'s.
 async fn pump(civilization: Arc<Civilization>, id: AgentId) {
     while let Some(agent) = civilization.live.waiting(id).await {
-        let run = match super::agent(&civilization, &agent, diverge_sdk::civilization::lifecycle::Cause::Message).await {
+        let run = match super::agent(&civilization, &agent, Cause::Message).await {
             Ok(run) => run,
             Err(error) => {
                 answer(civilization.live.take_waiting(id).await, &Fate::Error(unstarted(&error)));
@@ -243,7 +244,7 @@ async fn pump(civilization: Arc<Civilization>, id: AgentId) {
         }
         // Rule 4.
         hold_tools(&civilization, &run).await;
-        if let Err((name, reason)) = deploy::served(&civilization, &run.served, Causes::MESSAGE).await {
+        if let Err((name, reason)) = deploy::served(&civilization, &run.served, Cause::AgentActive).await {
             answer(civilization.live.take_waiting(id).await, &Fate::Error(unstarted(&StartError::Tool { name, reason })));
             drop(pending);
             continue;

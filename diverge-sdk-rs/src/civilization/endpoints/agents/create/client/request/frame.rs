@@ -14,11 +14,10 @@ use crate::civilization::create::Inner;
 /// [`template`](Inner::template), named by its id; what is this
 /// agent's own is here: the name
 /// the agent is held under from then on. Where it runs is the
-/// civilization's to choose, at each start. The tools its program
-/// declares are deployed by the civilization when its container starts, and
-/// the tools its record lists are given it by an
-/// [`attach`](crate::civilization::endpoints::agents::attach):
-/// nothing of either is named here. What a caller may not choose is not here at
+/// civilization's to choose, at each start. Its template lists the
+/// tools it always has, and an
+/// [`attach`](crate::civilization::endpoints::agents::attach) gives it
+/// more: no tool is named here. What a caller may not choose is not here at
 /// all rather than here and ignored: the container's name, its ports,
 /// its entrypoint and its environment are the provider's, because they
 /// are how the provider reaches the container and how the container

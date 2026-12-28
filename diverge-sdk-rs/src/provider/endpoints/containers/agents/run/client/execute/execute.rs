@@ -8,7 +8,7 @@ use super::execute_handle::ExecuteHandle;
 use super::ExecuteStream;
 use crate::wire::client::handle::{Handle, SendError};
 use crate::provider::client::{
-    Answerers, Civilization, McpServer, OciStore, PostgresDialer, Registrar,
+    Answerers, Civilization, McpServer, OciStore, PostgresDialer,
 };
 use crate::wire::decode::Decode as _;
 use crate::wire::encode::{Encode, Writer};
@@ -33,9 +33,8 @@ use crate::shared::error::Error;
 ///
 /// # The serving task starts before the first frame is read
 ///
-/// The provider asks before it answers: the image's manifest and blobs,
-/// the container's registration — its dependencies deployed — are all
-/// channels it opens on the scope before it sends the id. A run that read
+/// The provider asks before it answers: the image's manifest and blobs
+/// are channels it opens on the scope before it sends the id. A run that read
 /// the id first and served the channels after would wait for an id the
 /// provider is waiting on it to earn, and neither would move. So the
 /// serving task is spawned right after the request goes out; a refusal
@@ -61,14 +60,13 @@ use crate::shared::error::Error;
 /// the serving task goes on answering the provider's asks until the
 /// scope's request stream ends, which the router closes with the
 /// scope.
-pub async fn execute<O, T, P, D, M>(
+pub async fn execute<O, P, D, M>(
     handle: &Handle,
     request: &request::Frame,
-    answerers: Answerers<O, T, P, D, M>,
+    answerers: Answerers<O, P, D, M>,
 ) -> Result<(Id, ExecuteHandle, ExecuteStream), ExecuteError>
 where
     O: OciStore + 'static,
-    T: Registrar + 'static,
     P: PostgresDialer + 'static,
     D: Civilization + 'static,
     M: McpServer + 'static,
@@ -81,8 +79,7 @@ where
         .send_request(&payload)
         .await
         .map_err(ExecuteError::Send)?;
-    // Served from here on: the provider's asks precede its id, and
-    // the registration among them is answered by this end.
+    // Served from here on: the provider's asks precede its id.
     let writes = Arc::new(Writes::new());
     tokio::spawn(serve::serve(
         scope.request_receiver,

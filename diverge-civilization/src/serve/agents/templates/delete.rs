@@ -29,7 +29,8 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, civilization: &Ar
 /// template deleted — its compartment of the database dropped with its
 /// every table, its row kept, so one made anew is this one again, with a
 /// fresh compartment. Its image's compartment stays: that goes by a
-/// delete of its own.
+/// delete of its own. The tool templates it listed are listed by it no
+/// more.
 async fn serve(frame: request::Frame, civilization: &Arc<Civilization>) -> Result<Frame, store::Error> {
     let mut tx = civilization.store.begin().await?;
     let Some(record) = agents_templates::by_id(&mut tx, &frame.id, true).await? else {
@@ -51,6 +52,7 @@ async fn serve(frame: request::Frame, civilization: &Arc<Civilization>) -> Resul
     // or the next start, finishes it: the delete is done either way.
     let _ = database::drop_pending(&civilization.store, &civilization.database).await;
     civilization.live.changed(Kind::AgentsTemplates);
+    civilization.live.changed(Kind::ToolsTemplates);
     civilization.live.changed(Kind::PostgresCompartments);
     Ok(Frame::Deleted)
 }

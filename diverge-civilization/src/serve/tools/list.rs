@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::future::Future;
 
 use diverge_sdk::civilization::endpoints::tools::list::client::request::{self, Filter};
-use diverge_sdk::civilization::endpoints::tools::list::server::response::{Attached, Frame, Listed};
+use diverge_sdk::civilization::endpoints::tools::list::server::response::{Frame, Listed};
 use diverge_sdk::civilization::key;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
@@ -25,9 +25,9 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, civilization: &Ci
 
 /// Every tool the request's filter lets through, oldest first, the first
 /// `count` of them, one frame each, then the word that the list is whole
-/// — and from then on each tool added, changed or removed as
-/// registrations and edits make tools and change which agents have them,
-/// as tools are tagged and removed, and as their containers start and
+/// — and from then on each tool added, changed or removed as tools are
+/// made, as agents come to have them and have them no more, as tools are
+/// tagged and removed, and as their containers start and
 /// stop, until the client cancels. The agents and who has which tool are
 /// one load each for the whole list, at every reading; a tool whose
 /// owning agent is gone is left out. Where the request's `arguments` is
@@ -58,21 +58,17 @@ impl Source for Tools<'_> {
 
     fn read(&self) -> impl Future<Output = Result<Vec<((String, key::Owner), Listed)>, store::Error>> + Send {
         async move {
-            let (all, rows, attached) = {
+            let (all, rows, had) = {
                 let mut conn = self.civilization.store.acquire().await?;
                 let all = tools::all(&mut conn).await?;
                 let rows: HashMap<_, _> = agents::all(&mut conn).await?.into_iter().map(|agent| (agent.id, agent)).collect();
-                let mut attached: HashMap<ToolId, Vec<Attached>> = HashMap::new();
+                let mut had: HashMap<ToolId, Vec<key::Agent>> = HashMap::new();
                 for hold in tools::holds::all(&mut conn).await? {
                     if let Some(agent) = rows.get(&hold.agent) {
-                        attached.entry(hold.tool).or_default().push(Attached {
-                            agent: agent.key(),
-                            declared: hold.declared,
-                            listed: hold.listed,
-                        });
+                        had.entry(hold.tool).or_default().push(agent.key());
                     }
                 }
-                (all, rows, attached)
+                (all, rows, had)
             };
             let runs: HashMap<_, _> = self
                 .civilization
@@ -91,7 +87,7 @@ impl Source for Tools<'_> {
                 };
                 let loaded = Loaded {
                     owner,
-                    attached: attached.get(&tool.id).cloned().unwrap_or_default(),
+                    agents: had.get(&tool.id).cloned().unwrap_or_default(),
                     run: runs.get(&tool.id).cloned(),
                     active: busy.contains(&tool.id),
                 };

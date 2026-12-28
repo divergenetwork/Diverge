@@ -1,21 +1,16 @@
-//! One tool template: what an agent's program declares as a
-//! dependency, and what a civilization makes a tool from.
+//! One tool template: what a civilization makes a tool from.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::super::request::Image;
 use crate::civilization::authorizer::Authorizer;
 use crate::civilization::expose::Expose;
+use crate::shared::containers::request::Image;
 
-/// One tool container, as a template: everything the
-/// caller needs to deploy it that the tool's image does not say for
-/// itself, as fields and not as words. An agent's program declares one
-/// for each tool it depends on, and it is the civilization's tool template —
-/// what a
-/// [`tools::templates::create`](crate::civilization::endpoints::tools::templates::create)
-/// makes and an agent's record lists by id — one shape and one id
-/// either way. A tool container depends on nothing.
+/// One tool container, as a template: everything the civilization
+/// needs to deploy it that the tool's image does not say for itself. A
+/// [`create`](super::create) makes one, and an agent's template lists
+/// it, or an attach names it, by its id.
 ///
 /// A [`Container`](crate::shared::containers::request::Container) is an
 /// image, two limits and arguments. The image and the
@@ -26,10 +21,9 @@ use crate::civilization::expose::Expose;
 ///
 /// # What the image says, and this does not
 ///
-/// The image is a tool's: its document's `type` is `tool`. A
-/// declaration of an agent's image is the registration's error, and a
-/// listing of one on an agent's record is the attach's. That document,
-/// and not this, says:
+/// The image is a tool's: its document's `type` is `tool`. No tool is
+/// made from a template of an agent's image, and what would have made it
+/// is refused. That document, and not this, says:
 ///
 /// 1. How the tool is kept running, its
 ///    [`mode`](crate::shared::containers::info::Mode): lazy or eager.
@@ -43,26 +37,23 @@ use crate::civilization::expose::Expose;
 ///
 /// # Where it runs
 ///
-/// A template names no provider: the caller chooses one at each start.
+/// A template names no provider: the civilization chooses one at each
+/// start.
 ///
 /// What the tool may ask of the civilization is its `authorizer`'s to
 /// say, asked of every request the tool puts: see
 /// [`authorizer`](crate::civilization::authorizer).
 ///
-/// There are no instructions: everything the caller deploys is a
-/// field, and the caller needs no prose to choose it.
-///
 /// There is no name. A template is named by its ID: the lowercase
 /// hexadecimal SHA-256 of its [`canonical`](crate::shared::canonical)
 /// bytes — this template as compact JSON, absent members omitted, the
 /// image's `references` absent too, every object key sorted at every
-/// depth, the `arguments` included — sixty-four characters, which the caller computes over
-/// [`hashed`](Self::hashed). Two declarations with one id are one
-/// dependency, and a list that declares one twice is refused; the same
+/// depth, the `arguments` included — sixty-four characters, computed over
+/// [`hashed`](Self::hashed). The same
 /// template under the same owner — the one agent, for an image whose
 /// `scope` is `instance`, or nobody in particular, for one whose
 /// `scope` is `template` — is the same tool, whichever way an agent
-/// has it. The caller merges
+/// has it. The civilization merges
 /// the tool's MCP tools into an agent's list under the name the tool's
 /// own server gives itself, and the
 /// program knows which tool serves each by the keys under `_meta`, see
@@ -77,8 +68,7 @@ pub struct Template {
     /// needs, in bytes. `0` gives it what the image needs and no more.
     /// The container's limit is the image's own `memory` and this,
     /// summed: a sum past 2 to the power 64 less 1 is refused where
-    /// an agent comes to have the tool — the registration's error, or
-    /// the edit's.
+    /// the tool would be made.
     pub extra_memory: u64,
     /// The bytes the tool container may write beyond what its image
     /// says it needs. `0` gives it what the image needs and no more.
@@ -112,5 +102,4 @@ impl Template {
             ..self.clone()
         }
     }
-
 }

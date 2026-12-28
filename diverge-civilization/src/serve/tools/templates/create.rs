@@ -37,7 +37,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 /// until its delete the template holds every provider its exposures
 /// name: see [`in_use`](store::providers::in_use).
 async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>) -> Result<Frame, store::Error> {
-    if let Err(refused) = authorizers::fit(civilization, &frame.template.authorizer, &[]).await? {
+    if let Err(refused) = authorizers::fit(civilization, &frame.template.authorizer).await? {
         return Ok(refusal(refused));
     }
     let mut tx = civilization.store.begin().await?;

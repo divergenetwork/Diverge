@@ -50,9 +50,8 @@ pub struct Filter {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deployed: Option<bool>,
     /// Having a tool of any one of these tool templates, by id: an
-    /// agent whose LAST registration declared one of them, as its
-    /// `dependencies` say, or whose record lists one, as its `tools`
-    /// say. Absent when empty, and
+    /// agent whose template lists one of them, or whose record does, as
+    /// its `tools` say. Absent when empty, and
     /// then whatever tools it has, or none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tool_templates: Vec<String>,

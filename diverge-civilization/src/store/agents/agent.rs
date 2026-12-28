@@ -34,12 +34,12 @@ pub struct Agent {
     pub created: DateTime<Utc>,
     /// Who made it.
     pub creator: Creator,
-    /// The tool templates its last registration declared, by
-    /// id, each once, in the order first declared: read with the row
-    /// from its holds, never stored on it.
-    pub dependencies: Vec<String>,
-    /// The tools its record lists, each by its template's id, and
-    /// where it is: read with the row from its holds, likewise.
+    /// The tool templates its own template lists, by id, in that order:
+    /// the tools it has for as long as it is. Read with the row from the
+    /// template's, never stored on it.
+    pub given: Vec<String>,
+    /// The tools attached to it, each by its template's id: every one it
+    /// has but those `given`. Read with the row from its holds, likewise.
     pub tools: BTreeMap<String, Listing>,
 }
 
@@ -79,7 +79,6 @@ impl Agent {
             provider: self.last_provider.clone().map(|identity| logs::Provider { identity }),
             logs_index,
             tools: self.tools.clone(),
-            dependencies: self.dependencies.clone(),
             tags: self.tags.clone(),
         }
     }

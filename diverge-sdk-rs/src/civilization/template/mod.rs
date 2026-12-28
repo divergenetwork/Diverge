@@ -3,16 +3,16 @@
 //! A template is everything about an agent that is the
 //! same for every one made from it and that its image does not say of
 //! itself: the image, what a container of it is given beyond what the
-//! image needs, and the arguments. What the image says of itself, in its
+//! image needs, the arguments, and the tools every agent of it has. What the image says of itself, in its
 //! [document](crate::shared::containers::info::Document), no template
 //! says again: the memory and the disk it needs. The shape is
 //! [`Template`], written once here and typed by what it is for: its
 //! `type`, the first member, is `"agent"` for an [agent
 //! template](crate::civilization::endpoints::agents::templates). A [tool
 //! template](crate::civilization::endpoints::tools::templates) is another
-//! shape, the
-//! [`dependencies::Template`](crate::shared::containers::dependencies::Template)
-//! an agent's program declares, which carries no `type`: the two kinds
+//! shape, a
+//! [`Template`](crate::civilization::endpoints::tools::templates::Template)
+//! of its own, which carries no `type`: the two kinds
 //! never hash the same, and each family makes, lists and deletes its
 //! own. A
 //! template is the same template on any civilization, hashing the

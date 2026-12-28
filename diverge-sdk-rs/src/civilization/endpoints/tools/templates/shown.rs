@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::civilization::authorizer::Authorizer;
+use super::Template;
 use crate::civilization::expose::Expose;
-use crate::shared::containers::dependencies::Template;
 use crate::shared::containers::request::Image;
 
 /// A tool [`Template`] as an answer carries it: every member of
@@ -21,8 +21,8 @@ use crate::shared::containers::request::Image;
 /// template the answer is of may see them. Every other member is the
 /// template's, as it was made.
 ///
-/// This is an answer's shape alone. What a create is given and a
-/// program declares is a [`Template`], whose arguments are required.
+/// This is an answer's shape alone. What a create is given is a
+/// [`Template`], whose arguments are required.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 #[schemars(rename = "ToolsTemplatesShown")]

@@ -26,9 +26,8 @@ use crate::shared::description::Description;
 ///
 /// An image is one of the two and never both. How an agent comes to
 /// have a tool of a tool's image is not the image's to say: its
-/// program declares a template of the image, or its record lists one,
-/// and one image may be had both ways at
-/// once. See [`Tool`].
+/// template lists a tool template of the image, or one is attached to
+/// it. See [`Tool`].
 ///
 /// The two are different documents and not one with members left
 /// out: an image is asked for its document by its digest, by a caller

@@ -1,12 +1,8 @@
 //! The arguments, the template, which record of it the container is,
-//! and the image, told to the program's
-//! server once: `POST /register`, answered with the dependencies the program
-//! declares.
+//! and the image, told to the program's server once: `POST /register`.
 
 use diverge_sdk::container_proxy::inside::register::request::Request;
 use diverge_sdk::civilization::endpoints::postgres::compartments::Kind;
-use diverge_sdk::container_proxy::inside::register::response::Response;
-use diverge_sdk::shared::containers::dependencies::Template;
 use diverge_sdk::shared::containers::request::{Image, Which};
 use diverge_sdk::shared::error::Error;
 use reqwest::header::CONTENT_TYPE;
@@ -14,27 +10,15 @@ use serde_json::Value;
 
 use super::{Upstream, refused, status_error};
 
-/// What the program's server answered the registration with.
-pub struct Registered {
-    /// The dependencies the program declares, which an agent
-    /// container's `Begun` carries and a tool container's begin
-    /// drops.
-    pub dependencies: Vec<Template>,
-}
-
 /// Register `arguments`, `template`, the id of the template the
 /// container is made from, `which`, the record of that template the
 /// container is, `image`, the image it runs as the
 /// server's begin carried it, and `kind`, what kind of container it
-/// is, with the program's server. A `2xx` is
-/// the four held for the container's life, and its body the dependencies
-/// the program declares; a non-`2xx` is the
-/// image refusing them, in its own words, and a server that cannot be
-/// reached is the refusal too. So is a `2xx` whose body is not the
-/// response: the dependencies are part of
-/// registration, and a registration the proxy cannot read has not
-/// happened.
-pub async fn register(upstream: &Upstream, arguments: Value, template: String, which: Which, image: Image, kind: Kind) -> Result<Registered, Error> {
+/// is, with the program's server. A `2xx` is the five held for the
+/// container's life, whatever its body, which is not read; a non-`2xx` is
+/// the image refusing them, in its own words, and a server that cannot be
+/// reached is the refusal too.
+pub async fn register(upstream: &Upstream, arguments: Value, template: String, which: Which, image: Image, kind: Kind) -> Result<(), Error> {
     let body = serde_json::to_vec(&Request { arguments, template, which, image, kind }).map_err(|error| {
         Error(serde_json::json!({
             "kind": "program",
@@ -48,20 +32,9 @@ pub async fn register(upstream: &Upstream, arguments: Value, template: String, w
         .body(body)
         .send()
         .await;
-    let response = match response {
-        Err(error) => return Err(refused(&error)),
-        Ok(response) if !response.status().is_success() => return Err(status_error(response).await),
-        Ok(response) => response,
-    };
-    let body = response.bytes().await.map_err(|error| refused(&error))?;
-    serde_json::from_slice::<Response>(&body)
-        .map(|response| Registered {
-            dependencies: response.dependencies,
-        })
-        .map_err(|error| {
-            Error(serde_json::json!({
-                "kind": "program",
-                "error": format!("the register answer did not parse: {error}"),
-            }))
-        })
+    match response {
+        Err(error) => Err(refused(&error)),
+        Ok(response) if !response.status().is_success() => Err(status_error(response).await),
+        Ok(_) => Ok(()),
+    }
 }

@@ -2,7 +2,7 @@
 
 use chrono::{DateTime, Utc};
 use diverge_sdk::civilization::creator::Creator;
-use diverge_sdk::civilization::endpoints::tools::list::server::response::{Attached, Listed, Run};
+use diverge_sdk::civilization::endpoints::tools::list::server::response::{Listed, Run};
 use diverge_sdk::civilization::endpoints::tools::templates::{Shown, Template};
 use diverge_sdk::civilization::key;
 use diverge_sdk::shared::containers::info::{self, Mode, Scope};
@@ -78,7 +78,7 @@ impl Tool {
     }
 
     /// The tool as a list reports it.
-    pub fn report(&self, owner: key::Owner, agents: Vec<Attached>, active: bool, run: Option<Run>, arguments: bool) -> Listed {
+    pub fn report(&self, owner: key::Owner, agents: Vec<key::Agent>, active: bool, run: Option<Run>, arguments: bool) -> Listed {
         Listed {
             id: self.template.clone(),
             owner,

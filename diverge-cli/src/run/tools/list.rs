@@ -1,5 +1,4 @@
-//! `diverge run tools list`: listing a caller's dependency
-//! tools, as
+//! `diverge run tools list`: listing the tools, as
 //! [`list`](diverge_sdk::civilization::endpoints::tools::list)
 //! states it.
 

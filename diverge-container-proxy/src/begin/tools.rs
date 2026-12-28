@@ -25,8 +25,7 @@ use crate::{inside, program, tool};
 /// in its own words, and the connection has not begun — the server is
 /// asked its name, once — see [`tool::name`], whose refusal is the
 /// `Error` likewise — and then
-/// `Begun` goes out carrying that name, the dependencies it
-/// answered with dropped, since a tool container declares none.
+/// `Begun` goes out carrying that name.
 /// The scope is published to every surface inside the container, and
 /// every channel the server opens on the scope is served on a task
 /// of its own: one exchange with the tool's

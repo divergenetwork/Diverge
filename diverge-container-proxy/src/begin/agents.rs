@@ -23,8 +23,7 @@ use crate::{agent, inside, program};
 /// the first goes on. Otherwise the arguments, the template and the
 /// image are registered with the program's server — its refusal is the `Error`,
 /// in its own words, and the connection has not begun — and then
-/// `Begun` goes out carrying the dependencies
-/// the program answered with.
+/// `Begun` goes out.
 /// The scope is published to
 /// every surface inside the container, the queue's driver and the
 /// resident notifications ask are started, and every channel the
@@ -45,19 +44,13 @@ pub async fn agents(proxy: Arc<Proxy>, scope: ScopeHandle, frame: request::Frame
         refuse(&scope, begun()).await;
         return;
     }
-    let registered = match program::register(&proxy.upstream, frame.arguments, frame.template, frame.which, frame.image, Kind::Agent).await {
-        Ok(registered) => registered,
-        Err(error) => {
-            proxy.release_begin().await;
-            refuse(&scope, error).await;
-            return;
-        }
-    };
+    if let Err(error) = program::register(&proxy.upstream, frame.arguments, frame.template, frame.which, frame.image, Kind::Agent).await {
+        proxy.release_begin().await;
+        refuse(&scope, error).await;
+        return;
+    }
     let scope = Arc::new(scope);
-    let begun = response::Registered {
-        dependencies: registered.dependencies,
-    };
-    if let Some(payload) = encoded(&response::Frame::Begun(begun)) {
+    if let Some(payload) = encoded(&response::Frame::Begun) {
         scope.send_response(&payload).await;
     }
     // The driver before the publish: whoever the publish releases — a

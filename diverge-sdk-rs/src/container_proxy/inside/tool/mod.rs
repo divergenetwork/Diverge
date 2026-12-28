@@ -12,7 +12,7 @@
 //!
 //! | the proxy calls | with | the program answers |
 //! |-----------------|------|---------------------|
-//! | `POST /register` | the [`register::request::Request`](crate::container_proxy::inside::register::request::Request) JSON | `2xx` with the [`register::response::Response`](crate::container_proxy::inside::register::response::Response) JSON — its dependencies ignored — the arguments, the template id and the image held for the container's life; or a non-`2xx` |
+//! | `POST /register` | the [`register::request::Request`](crate::container_proxy::inside::register::request::Request) JSON | `2xx`, its body not read, the arguments, the template id and the image held for the container's life; or a non-`2xx` |
 //! | `/mcp` | MCP over Streamable HTTP | the server itself: every exchange the caller opens on the provider, made by the proxy |
 //! | `POST /authorizer` | the [`authorizer::request::Request`](crate::shared::containers::authorizer::request::Request) JSON | `2xx` with the [`authorizer::response::Answer`](crate::shared::containers::authorizer::response::Answer) JSON. Called only of a program whose image's document says `authorizer` |
 //!

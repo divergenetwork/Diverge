@@ -8,8 +8,7 @@ use super::{held, keep_agent};
 use crate::civilization::Civilization;
 use crate::store::{self, agents, tools};
 
-/// At the civilization's start: every eager tool an agent has, declared or
-/// listed, or something names its authorizer, is kept — its supervisor starts its
+/// At the civilization's start: every eager tool an agent has, or something names its authorizer, is kept — its supervisor starts its
 /// container, as a restart. One with neither is left as it is:
 /// nothing holds it, and it is down until something uses it. Every eager agent
 /// on record is kept as well, its supervisor starting its container,

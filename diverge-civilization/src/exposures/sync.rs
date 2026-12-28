@@ -19,9 +19,9 @@ use crate::civilization::{Civilization, Kind};
 ///
 /// It is called wherever what is wanted, or what may be opened, may
 /// have changed: the civilization started; a provider connected, or gone; an
-/// agent's registration recorded, or its record edited, either of
-/// which may make a tool and may leave one nothing has; an agent
-/// deleted; a tool removed; an exposure ended by itself. So an exposure is held for as long as its tool has it,
+/// agent created, or a tool attached to it or detached from it, which may
+/// make a tool and may leave one nothing has; an authorizer named; an
+/// agent deleted; a tool removed; an exposure ended by itself. So an exposure is held for as long as its tool has it,
 /// and asked for again whenever it may be had. The rules:
 ///
 /// 1. **One at a time.** A sync holds the exposures for its whole
@@ -149,7 +149,7 @@ impl Closed {
 
 /// [`sync`], on a task of its own: for where what is wanted changed
 /// and nothing waits to read what it came to — a provider's
-/// connection made, an agent's registration recorded. Nothing awaits
+/// connection made. Nothing awaits
 /// it: the lists are told when it is done.
 pub fn sync_soon(civilization: &Arc<Civilization>) {
     let civilization = Arc::clone(civilization);

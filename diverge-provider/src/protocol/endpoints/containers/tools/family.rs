@@ -12,7 +12,6 @@ use diverge_sdk::provider::endpoints::containers::tools::run::client::channel_re
 use diverge_sdk::provider::endpoints::containers::tools::run::server::channel_response::{filetree, read, transfer, write_path};
 use diverge_sdk::provider::endpoints::containers::tools::run::server::{channel_request as ask, response};
 use diverge_sdk::wire::client::handle::Handle;
-use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 use diverge_sdk::container_proxy::outside::client::Ask;
 use diverge_sdk::wire::decode::Decode as _;
 use crate::protocol::endpoints::containers::run::begin::{Begin, Begun};
@@ -24,7 +23,7 @@ use crate::protocol::endpoints::containers::run::{encoded::encoded, render};
 use diverge_sdk::container_proxy::outside::endpoints::tools::begin::client::execute as begin;
 use diverge_sdk::shared;
 use diverge_sdk::shared::containers::response::Id;
-use diverge_sdk::shared::containers::{dependencies, oci, postgres};
+use diverge_sdk::shared::containers::{oci, postgres};
 use diverge_sdk::shared::containers::civilization;
 use diverge_sdk::shared::error::Error;
 use diverge_sdk::shared::filetree as tree;
@@ -149,7 +148,6 @@ impl Runs for Tools {
                     asks,
                     chunks: None,
                     activity: Some(events),
-                    dependencies: Vec::new(),
                     name: Some(registered.name),
                 }),
                 Err(begin::ExecuteError::Refused(error)) => Err(error),
@@ -160,12 +158,6 @@ impl Runs for Tools {
 
     fn relayed(ask: &Ask) -> Option<ask::Frame> {
         Some(relayed(ask)?)
-    }
-
-    /// Nothing: a tool container declares no dependencies, and its
-    /// family's wire has no `registration` channel.
-    async fn register(_scope: &ScopeHandle, _id: &str, _dependencies: &[dependencies::Template]) -> Result<(), Error> {
-        Ok(())
     }
 
     /// The id, with the name the tool's begin told: a tool's begin

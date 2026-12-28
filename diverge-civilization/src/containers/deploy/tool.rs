@@ -9,12 +9,12 @@ use diverge_sdk::provider::endpoints::containers::tools::run::client::{execute a
 use diverge_sdk::shared::mcp::prefix::fold;
 use tokio::sync::{Mutex, watch};
 
-use crate::containers::answerers::{Answerer, Registration};
+use crate::containers::answerers::Answerer;
 use crate::containers::capable::Needs;
 use crate::containers::images::Pulls;
 use crate::containers::mcp::Served;
 use crate::containers::start::Starting;
-use crate::containers::{AgentStamp, Stamp, ToolStamp, called, Holding, Inflight, Key, StartError, ToolHandle, ToolRun, build, idle, provider, pump_tool, undo_tool};
+use crate::containers::{AgentStamp, Stamp, ToolStamp, called, Inflight, Key, StartError, ToolHandle, ToolRun, build, idle, provider, pump_tool, undo_tool};
 use crate::civilization::{Civilization, Kind};
 use crate::judge::Container;
 use crate::store::tools::Tool;
@@ -33,8 +33,7 @@ use diverge_sdk::shared::containers::info::Scope;
 ///    and it is started alone: the agent whose own it is need not be
 ///    up.
 /// 3. It runs on the first candidate provider that will. Its run is entered
-///    as live under its row with its pump. A tool's program declares
-///    nothing, so its registration is settled from the first.
+///    as live under its row with its pump.
 /// 4. Its run has the idle clock every tool's run has —
 ///    [`idle_tool`](crate::containers::idle::idle_tool) — whatever its
 ///    mode and scope.
@@ -107,15 +106,10 @@ async fn start(civilization: &Arc<Civilization>, tool: &Tool, cause: Cause) -> R
             touched: touched.clone(),
             inflight: Arc::new(Inflight::new()),
             scopes: Arc::new(Inflight::new()),
-            holding: Holding::new(),
-            kept: Mutex::new(None),
-            registration: watch::Sender::new(Registration::Settled),
         });
         let started = tools_run::execute(&picked, &tools_request::Frame(container.clone()), answerer.set()).await;
         drop(picked);
-        // The run is answered: its pull is over either way, and so is
-        // the wait on its registration.
-        answerer.answered(started.is_ok());
+        // The run is answered: its pull is over either way.
         answerer.pulls.release().await;
         let (id, handle, stream) = match started {
             Ok(opened) => opened,

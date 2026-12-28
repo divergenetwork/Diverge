@@ -24,8 +24,7 @@ use crate::wire::encode::{Encode, Writer};
 /// # Exists is not a failure
 ///
 /// [`Exists`](Self::Exists) is an ANSWER: the civilization holds a template
-/// of exactly this hash already, made by a create or declared by an
-/// agent's program, and it made nothing — the id
+/// of exactly this hash already, and it made nothing — the id
 /// answered is the one that template has, and nothing is retried. An
 /// [`Error`](Self::Error) is the absence of an answer: the template
 /// could not be made, for whatever reason the civilization knows, and

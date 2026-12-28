@@ -49,12 +49,10 @@
 //! # Naming one
 //!
 //! An authorizer is checked where it is named: an account's create and
-//! edit, either kind of template's create, and a template an agent's
-//! program declares at its registration. `"admin"` and `"none"` may always
-//! be named. The rules of a tool:
+//! edit, and either kind of template's create. `"admin"` and `"none"` may
+//! always be named. The rules of a tool:
 //!
-//! 1. The tool template is one the civilization has, or, for a template a
-//!    program declares, one it declares beside it. For an
+//! 1. The tool template is one the civilization has. For an
 //!    [`Authorizer::Instance`], the tool is too. Otherwise nothing is made
 //!    or changed, and the answer is `AuthorizerNotFound`.
 //! 2. For an [`Authorizer::Template`], the tool is made if there is none, as
@@ -86,7 +84,7 @@
 //! agent owns is a tool template that is the agent's alone. A tool was
 //! made from it, and every tool made from it is one the agent owns, or
 //! one that is no agent's in particular and that the agent has and no
-//! other agent does. Those templates and their tools are deleted with
+//! other agent does; and no agent template lists it. Those templates and their tools are deleted with
 //! the agent, all of it or none, and so are the templates that name
 //! those tools, by the same rule.
 

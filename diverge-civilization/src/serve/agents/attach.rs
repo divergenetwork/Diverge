@@ -35,8 +35,10 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 ///    one agent are made one after the other, so that a start reads the
 ///    agent's tools as a change left them, and a change finds the run a
 ///    start left.
-/// 3. `TemplateNotFound` for a template that is not on record. A tool
-///    the agent's record lists already is `Attached`, nothing done.
+/// 3. `TemplateNotFound` for a template that is not on record;
+///    `InTemplate` for one the agent's own template lists, whose tool the
+///    agent has for as long as it is. A tool attached already is
+///    `Attached`, nothing done.
 /// 4. **Its image is a tool's**, by its document.
 /// 5. **The tool found, or made, and listed**, under the template's
 ///    lock: whose it is, is its image's scope's to say — this agent's,
@@ -80,6 +82,9 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
         };
         (agent, record)
     };
+    if agent.given.iter().any(|given| given == template) {
+        return Ok(Frame::InTemplate);
+    }
     if agent.tools.contains_key(template) {
         return Ok(Frame::Attached);
     }
@@ -143,7 +148,7 @@ async fn list(civilization: &Arc<Civilization>, creator: &Creator, agent: &Agent
         Ok(made) => made,
         Err(why) => return Ok(Err(Frame::Error(reply::failure(&why)))),
     };
-    tools::holds::list(&mut tx, tool.id, agent.id).await?;
+    tools::holds::add(&mut tx, tool.id, agent.id).await?;
     tx.commit().await?;
     Ok(Ok((tool.id, Served::of(&tool), made)))
 }
@@ -156,7 +161,7 @@ async fn undo(civilization: &Arc<Civilization>, agent: &Agent, template: &str, t
     let undone = async {
         let mut tx = civilization.store.begin().await?;
         tools::lock(&mut tx, template).await?;
-        tools::holds::unlist(&mut tx, tool, agent.id).await?;
+        tools::holds::remove(&mut tx, tool, agent.id).await?;
         let mut removed = false;
         if made && !tools::holds::held(&mut tx, tool).await? && !tools::named::is(&mut tx, tool).await? {
             if let Some(record) = tools::by_id(&mut tx, tool, true).await? {

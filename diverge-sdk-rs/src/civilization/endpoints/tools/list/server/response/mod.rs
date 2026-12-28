@@ -8,15 +8,12 @@
 //! made it — its [`creator`](crate::civilization::creator) — its tags, the
 //! template itself, a
 //! [`Shown`](crate::civilization::endpoints::tools::templates::Shown), the
-//! agents that have it, each an
-//! [`Attached`], and its [`Run`], if any.
+//! agents that have it, and its [`Run`], if any.
 
-mod attached;
 mod frame;
 mod listed;
 mod run;
 
-pub use attached::*;
 pub use frame::*;
 pub use listed::*;
 pub use run::*;

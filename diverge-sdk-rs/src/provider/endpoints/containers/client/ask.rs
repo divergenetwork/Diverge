@@ -5,15 +5,14 @@ use rmcp::model::{CallToolRequestParams, PaginatedRequestParams, ReadResourceReq
 use crate::provider::endpoints::containers::{agents, tools};
 use crate::shared::containers::{oci, postgres};
 use crate::shared::containers::request::Image;
-use crate::shared::containers::dependencies::Template;
 
 /// A server-opened channel request on a run scope, with nothing
 /// borrowed: what the serving loop hands to a task.
 ///
 /// The two families' `server::channel_request::Frame`s carry the same
 /// asks with the same payloads, each family less what its container
-/// never asks — the agents family has the registration and the five MCP
-/// exchanges outward, neither of which a tool container ever asks; both
+/// never asks — the agents family has the five MCP
+/// exchanges outward, none of which a tool container ever asks; both
 /// have the civilization connection — and borrow from the frame
 /// they were decoded from; this is the one owned form both convert
 /// into, so the answer to each is written once. Which family it came
@@ -31,14 +30,6 @@ pub enum Ask {
     /// manifest's digest when its digest names an index, and the
     /// nonce.
     OciProve(oci::prove::request::Request),
-    /// An agent container's registration: the dependencies it declared,
-    /// to deploy, with the run's id.
-    Registration {
-        /// The run's id, told before the id response.
-        id: String,
-        /// The tool templates declared, in the order declared.
-        dependencies: Vec<Template>,
-    },
     /// The content of a write this caller started, by its id.
     Write(u32),
     /// A database connection the container opened, by the id the
@@ -60,18 +51,14 @@ pub enum Ask {
     McpNotifications,
 }
 
-impl From<agents::run::server::channel_request::Frame<'_>> for Ask {
-    fn from(frame: agents::run::server::channel_request::Frame<'_>) -> Self {
+impl From<agents::run::server::channel_request::Frame> for Ask {
+    fn from(frame: agents::run::server::channel_request::Frame) -> Self {
         use agents::run::server::channel_request::Frame;
         match frame {
             Frame::OciManifest(request) => Ask::OciManifest(request.digest),
             Frame::OciBlob(request) => Ask::OciBlob(request.digest),
             Frame::OciHas(request) => Ask::OciHas(request.image),
             Frame::OciProve(request) => Ask::OciProve(request),
-            Frame::Registration(request) => Ask::Registration {
-                id: request.id.into_owned(),
-                dependencies: request.dependencies.into_owned(),
-            },
             Frame::Write(request) => Ask::Write(request.write_id),
             Frame::Postgres(request) => Ask::Postgres(request),
             Frame::Civilization(request) => Ask::Civilization(request.connection_id),

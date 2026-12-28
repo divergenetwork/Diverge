@@ -52,15 +52,11 @@ pub struct Filter {
     /// when empty, and then any scope.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub scopes: Vec<Scope>,
-    /// Whether some agent's last registration declared it, `true`, or
-    /// none did, `false`; absent, either.
+    /// Whether some agent has it, by its template or attached, `true`,
+    /// or none does, `false`; absent, either.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub declared: Option<bool>,
-    /// Whether some agent's record lists it, `true`, or none does,
-    /// `false`; absent, either.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub listed: Option<bool>,
-    /// Had by every one of these agents, by name, either way. Absent
+    pub attached: Option<bool>,
+    /// Had by every one of these agents, by name. Absent
     /// when empty, and then by any agents, or none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub agents: Vec<String>,

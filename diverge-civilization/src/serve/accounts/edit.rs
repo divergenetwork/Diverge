@@ -59,7 +59,7 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
         // One named already is held, and is what it was.
         if result.authorizer != current.authorizer && fitting.as_ref() != Some(&result.authorizer) {
             drop(tx);
-            if let Err(refused) = authorizers::fit(civilization, &result.authorizer, &[]).await? {
+            if let Err(refused) = authorizers::fit(civilization, &result.authorizer).await? {
                 return Ok(refusal(refused));
             }
             fitting = Some(result.authorizer);

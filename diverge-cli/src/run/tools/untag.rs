@@ -1,5 +1,4 @@
-//! `diverge run tools untag`: taking tags off a dependency
-//! tool, as
+//! `diverge run tools untag`: taking tags off a tool, as
 //! [`untag`](diverge_sdk::civilization::endpoints::tools::untag)
 //! states it.
 

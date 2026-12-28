@@ -19,9 +19,7 @@ use diverge_sdk::container_proxy::outside::client::Ask;
 use diverge_sdk::wire::decode::Decode;
 use diverge_sdk::wire::encode::Encode;
 use diverge_sdk::shared::containers::response::Id;
-use diverge_sdk::shared::containers::dependencies::Template;
 use diverge_sdk::shared::containers::request::{Image, Which};
-use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 use diverge_sdk::shared::error::Error;
 use diverge_sdk::shared::filetree;
 
@@ -80,21 +78,9 @@ pub(crate) trait Runs: Family {
     /// its `template`, the id of the template it is made from,
     /// `which`, the record of that template it is, and
     /// its `image`, the image of the run request, each verbatim. What
-    /// comes back is the scope and what rides it, with what the
-    /// container declared; an error is the run's, in the proxy's
-    /// words where it refused.
+    /// comes back is the scope and what rides it; an error is the
+    /// run's, in the proxy's words where it refused.
     fn begin(proxy: &Handle, arguments: Value, template: String, which: Which, image: Image) -> impl Future<Output = Result<Begun, Error>> + Send;
-
-    /// What the container declared, registered with the caller before
-    /// the id goes out but with the id minted and told: the
-    /// `dependencies` it declared, for the caller to deploy, on the
-    /// agents family's `registration` channel. `Ok(())` is the
-    /// registration accepted, or a container that declared none — every
-    /// tool container is one — for which nothing is asked;
-    /// anything
-    /// else is the run's error, in the caller's words where it
-    /// refused.
-    fn register(scope: &ScopeHandle, id: &str, dependencies: &[Template]) -> impl Future<Output = Result<(), Error>> + Send;
 
     /// The proxy's ask on the begin scope, as this family's frame to
     /// the caller — or [`None`] for one that is not carried as it

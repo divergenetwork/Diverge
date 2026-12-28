@@ -43,6 +43,9 @@ pub struct Shown<Type> {
     pub arguments: Option<Value>,
     /// The template's [`authorizer`](Template::authorizer).
     pub authorizer: Authorizer,
+    /// The template's [`tools`](Template::tools). Absent when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tools: Vec<String>,
 }
 
 impl<Type: Clone> Template<Type> {
@@ -56,6 +59,7 @@ impl<Type: Clone> Template<Type> {
             extra_disk: self.extra_disk,
             arguments: arguments.then(|| self.arguments.clone()),
             authorizer: self.authorizer.clone(),
+            tools: self.tools.clone(),
         }
     }
 }

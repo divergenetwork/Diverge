@@ -26,8 +26,7 @@
 //! of that template it is, and the image
 //! it runs, as the server's begin carried them,
 //! with the program's own server on the loopback when the server
-//! begins, and hands the server the dependencies the program answered
-//! with.
+//! begins.
 //! What the arguments may be is the image's `/.diverge/DIVERGE.md`, which is
 //! read of the image and not of the container: the proxy answers it
 //! to nobody, and reads it only to learn whether the image serves a

@@ -23,16 +23,14 @@ use crate::wire::frame;
 /// [`Refused`](ExecuteError::Refused), the container's server's own
 /// words; a finish first is [`Unanswered`](ExecuteError::Unanswered); a
 /// chunk or a loop's word first is a proxy out of order. What comes back
-/// is the handle, the asks the proxy will open, the conversation, and
-/// what the container's program declared — the dependencies, which the
-/// server has the caller register before it sends the run's id.
+/// is the handle, the asks the proxy will open and the conversation.
 pub async fn execute(
     handle: &Handle,
     arguments: Value,
     template: String,
     which: Which,
     image: Image,
-) -> Result<(ExecuteHandle, Asks<Ask>, Chunks, response::Registered), ExecuteError> {
+) -> Result<(ExecuteHandle, Asks<Ask>, Chunks), ExecuteError> {
     let mut payload = Vec::new();
     request::Frame { arguments, template, which, image }
         .encode(&mut Writer::new(&mut payload))
@@ -46,8 +44,8 @@ pub async fn execute(
         frame::server::ServerFrame::ResponseFinish { .. } => return Err(ExecuteError::Unanswered),
         _ => return Err(ExecuteError::Misrouted),
     };
-    let registered = match response::Frame::decode(payload).map_err(ExecuteError::Response)? {
-        response::Frame::Begun(registered) => registered,
+    match response::Frame::decode(payload).map_err(ExecuteError::Response)? {
+        response::Frame::Begun => {}
         response::Frame::Error(error) => return Err(ExecuteError::Refused(error)),
         // The agent speaks only after `Begun`, and no loop runs
         // before it; any of the three first is a proxy out of order,
@@ -55,13 +53,12 @@ pub async fn execute(
         response::Frame::Chunk(_) | response::Frame::Active | response::Frame::Inactive => {
             return Err(ExecuteError::Misrouted);
         }
-    };
+    }
 
     Ok((
         ExecuteHandle::new(handle.clone(), scope.scope),
         Asks::new(scope.request_receiver, decode_ask),
         Chunks::new(scope.response_receiver),
-        registered,
     ))
 }
 

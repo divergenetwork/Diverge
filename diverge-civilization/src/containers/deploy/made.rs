@@ -12,8 +12,8 @@ use crate::store::{self, AgentId};
 /// The tool of the template under its owner — `agent`, or nobody, as
 /// the scope of `document`, its image's, says — found or made now, and
 /// whether it was made; else why it may not be made, in a sentence.
-/// Whatever comes to use a tool comes by it here: an attach, an agent's
-/// registration, an authorizer named. The rules:
+/// Whatever comes to use a tool comes by it here: an agent's create, an
+/// attach, an authorizer named. The rules:
 ///
 /// 1. **Under the template's lock**, which is the caller's to hold: see
 ///    [`lock`](tools::lock).

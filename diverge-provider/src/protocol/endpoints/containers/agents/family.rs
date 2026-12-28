@@ -1,6 +1,5 @@
 //! This scope's frames, named for the machinery.
 
-use std::borrow::Cow;
 use std::future::Future;
 use std::sync::Arc;
 
@@ -20,13 +19,11 @@ use crate::protocol::endpoints::containers::run::family::{Family, Opened, Runs};
 use crate::protocol::endpoints::containers::run::own::Own;
 use crate::protocol::endpoints::containers::run::run::Run;
 use crate::protocol::endpoints::containers::run::serve::agent;
-use crate::protocol::endpoints::containers::run::setup::registered;
-use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 use crate::protocol::endpoints::containers::run::{encoded::encoded, render};
 use diverge_sdk::container_proxy::outside::endpoints::agents::begin::client::execute as begin;
 use diverge_sdk::shared;
 use diverge_sdk::shared::containers::response::Id;
-use diverge_sdk::shared::containers::{civilization, dependencies, oci, postgres, registration};
+use diverge_sdk::shared::containers::{civilization, oci, postgres};
 use diverge_sdk::shared::mcp;
 use diverge_sdk::shared::error::Error;
 use diverge_sdk::shared::filetree as tree;
@@ -126,18 +123,17 @@ impl Family for Agents {
 }
 
 impl Runs for Agents {
-    type Ask<'a> = ask::Frame<'a>;
+    type Ask<'a> = ask::Frame;
 
     fn begin(proxy: &Handle, arguments: Value, template: String, which: shared::containers::request::Which, image: shared::containers::request::Image) -> impl Future<Output = Result<Begun, Error>> + Send {
         let proxy = proxy.clone();
         async move {
             match begin::execute(&proxy, arguments, template, which, image).await {
-                Ok((handle, asks, chunks, registered)) => Ok(Begun {
+                Ok((handle, asks, chunks)) => Ok(Begun {
                     begin: Begin::Agents(handle),
                     asks,
                     chunks: Some(chunks),
                     activity: None,
-                    dependencies: registered.dependencies,
                     name: None,
                 }),
                 Err(begin::ExecuteError::Refused(error)) => Err(error),
@@ -146,27 +142,8 @@ impl Runs for Agents {
         }
     }
 
-    fn relayed<'a>(ask: &'a Ask) -> Option<ask::Frame<'a>> {
+    fn relayed(ask: &Ask) -> Option<ask::Frame> {
         Some(relayed(ask)?)
-    }
-
-    /// The dependencies the agent declared, for the caller to deploy,
-    /// registered with it on this family's `registration` channel:
-    /// nothing asked when it declared none.
-    fn register(scope: &ScopeHandle, id: &str, dependencies: &[dependencies::Template]) -> impl Future<Output = Result<(), Error>> + Send {
-        let payload = (!dependencies.is_empty()).then(|| {
-            encoded(&ask::Frame::Registration(registration::request::Request {
-                id: Cow::Borrowed(id),
-                dependencies: Cow::Borrowed(dependencies),
-            }))
-        });
-        async move {
-            match payload {
-                None => Ok(()),
-                Some(Some(payload)) => registered(scope, &payload).await,
-                Some(None) => Err(render::registration_failed("the registration ask did not encode")),
-            }
-        }
     }
 
     fn id(id: &Id, _name: Option<&str>) -> Option<Vec<u8>> {
@@ -185,7 +162,7 @@ impl Runs for Agents {
 /// The proxy's ask as this family's frame; a database connection and
 /// a civilization connection are re-asked under this end's own id, see
 /// `Own`.
-fn relayed(ask: &Ask) -> Option<ask::Frame<'_>> {
+fn relayed(ask: &Ask) -> Option<ask::Frame> {
     Some(match ask {
         Ask::Postgres(_) => return None,
         Ask::Civilization(_) => return None,
@@ -199,7 +176,7 @@ fn relayed(ask: &Ask) -> Option<ask::Frame<'_>> {
 
 /// Every own ask as this family's frame: an agent container's wire
 /// has a frame for each.
-impl<'a> From<Own<'a>> for ask::Frame<'a> {
+impl<'a> From<Own<'a>> for ask::Frame {
     fn from(own: Own<'a>) -> Self {
         match own {
             Own::OciManifest(digest) => ask::Frame::OciManifest(oci::manifest::request::Request {

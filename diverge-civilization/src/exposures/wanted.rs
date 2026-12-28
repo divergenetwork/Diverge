@@ -157,8 +157,7 @@ pub(super) fn resolve(entry: &Entry, exposing: &[Identity], picks: &mut HashMap<
 }
 
 /// Every exposure the records want, each on its provider by
-/// [`resolve`]: the entries of every tool that an agent has, declared or
-/// listed, or that an account or a template names its authorizer; the records read now, the providers as they are
+/// [`resolve`]: the entries of every tool that an agent has, or that an account or a template names its authorizer; the records read now, the providers as they are
 /// connected now, and the picks kept. A pick of an entry that is no
 /// more is forgotten.
 pub(super) async fn wanted(civilization: &Civilization) -> Result<Vec<Wanted>, store::Error> {

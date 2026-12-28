@@ -15,8 +15,7 @@ use crate::store::{self, tools};
 /// or kept no more by it. The rules:
 ///
 /// 1. **Eager, and had.** A tool whose image's mode is
-///    `eager`, that any agent has, declared by its latest
-///    registration or listed on its record, or that an account or a
+///    `eager`, that any agent has, by its template or attached, or that an account or a
 ///    template names its authorizer. Its [`Holds`](crate::containers::Holds) say
 ///    so — rule 7 of [`idle_tool`](crate::containers::idle_tool) — and
 ///    it is kept: its supervisor started if it had none, its first
@@ -49,8 +48,7 @@ pub async fn held(civilization: &Arc<Civilization>, key: ToolKey, cause: Cause) 
     }
 }
 
-/// Whether the tool is an eager tool an agent has, declared or
-/// listed, or something names its authorizer, from the records.
+/// Whether the tool is an eager tool an agent has, or something names its authorizer, from the records.
 async fn attached(conn: &mut PgConnection, key: ToolKey) -> Result<bool, store::Error> {
     let Some(tool) = tools::by_id(conn, key, false).await? else {
         return Ok(false);

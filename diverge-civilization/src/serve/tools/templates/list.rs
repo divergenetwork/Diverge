@@ -25,7 +25,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, civilization: &Ci
 /// first `count` of them, one frame each, then the word that the list is
 /// whole — and from then on each template added, changed or removed as
 /// templates are made, tagged and deleted and as the tools made from them
-/// come and go, until the client cancels. Where the request's `arguments`
+/// and the agent templates that list them come and go, until the client cancels. Where the request's `arguments`
 /// is `true` each template listed carries its template's arguments:
 /// whoever may see the template may see them.
 async fn serve(scope: &ScopeHandle, frame: request::Frame, civilization: &Civilization) -> Result<(), store::Error> {

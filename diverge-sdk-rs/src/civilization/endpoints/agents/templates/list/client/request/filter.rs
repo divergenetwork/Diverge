@@ -33,6 +33,14 @@ pub struct Filter {
     /// answers `InUse` for — `true`, or none, `false`; absent, either.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub in_use: Option<bool>,
+    /// Listing any one of these tool templates among its
+    /// [`tools`](crate::civilization::template::Template::tools), by id:
+    /// what a tool template's
+    /// [`delete`](crate::civilization::endpoints::tools::templates::delete)
+    /// answers `InUse` for. Absent when empty, and then whatever tools it
+    /// lists, or none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tool_templates: Vec<String>,
     /// Every one of these among the template's tags, as
     /// [`tag`](crate::civilization::endpoints::agents::templates::tag) put
     /// them. Absent when empty, and then any tags.

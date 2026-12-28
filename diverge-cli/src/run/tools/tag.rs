@@ -1,5 +1,4 @@
-//! `diverge run tools tag`: putting tags on a dependency
-//! tool, as
+//! `diverge run tools tag`: putting tags on a tool, as
 //! [`tag`](diverge_sdk::civilization::endpoints::tools::tag)
 //! states it.
 

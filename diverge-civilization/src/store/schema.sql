@@ -311,10 +311,10 @@ CREATE TABLE IF NOT EXISTS diverge.agents_templates (
     deleted  BOOLEAN NOT NULL DEFAULT false
 );
 
--- A tool template: made by a create, or by an agent's registration
--- that declares one the civilization has none of, and the same template
--- either way. Nothing removes one but its own delete, which is refused
--- while a tool is made from it.
+-- A tool template: made by a create. Its own delete removes it, which is
+-- refused while a tool is made from it or an agent template lists it, and
+-- so does the delete of an agent where the template names a tool of that
+-- agent's its authorizer and is that agent's alone.
 CREATE TABLE IF NOT EXISTS diverge.tools_templates (
     id       TEXT PRIMARY KEY,
     template JSONB NOT NULL,
@@ -323,6 +323,19 @@ CREATE TABLE IF NOT EXISTS diverge.tools_templates (
     creator  JSONB NOT NULL,
     deleted  BOOLEAN NOT NULL DEFAULT false
 );
+
+-- The tools an agent template lists, by their templates, `place` the
+-- order it lists them in: what every agent of it has for as long as the
+-- agent is. The rows are written with the template and removed with its
+-- delete, so a tool template with a row here is one an agent template
+-- that is not deleted lists, and is not deleted itself.
+CREATE TABLE IF NOT EXISTS diverge.agents_templates_tools (
+    agents_template TEXT NOT NULL REFERENCES diverge.agents_templates(id) ON DELETE CASCADE,
+    tools_template  TEXT NOT NULL REFERENCES diverge.tools_templates(id) ON DELETE RESTRICT,
+    place           BIGINT NOT NULL,
+    PRIMARY KEY (agents_template, tools_template)
+);
+CREATE INDEX IF NOT EXISTS agents_templates_tools_template ON diverge.agents_templates_tools (tools_template);
 
 -- The once-and-for-all index of a container among those made the same
 -- way: one row per way, advanced in the transaction that makes the
@@ -430,8 +443,8 @@ CREATE TABLE IF NOT EXISTS diverge.civilizations (
 -- - `template`: nobody's in particular, as the image's scope says; one
 --   per template, lazy or eager alike.
 --
--- No request makes a row. One is made by the first agent that has the
--- tool — see `tools_holds` — and stays, whether anything has the tool or
+-- One is made by the first agent that has the tool — see `tools_holds` —
+-- or the first naming of it as an authorizer, and stays, whether anything has the tool or
 -- not, until the tool or the agent that owns it is deleted.
 CREATE TABLE IF NOT EXISTS diverge.tools (
     id             BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -568,21 +581,17 @@ CREATE UNIQUE INDEX IF NOT EXISTS tools_per_template
 CREATE INDEX IF NOT EXISTS tools_template ON diverge.tools (template);
 CREATE INDEX IF NOT EXISTS tools_owner_agent ON diverge.tools (owner_agent);
 
--- An agent that has a tool, and how. `declared`: its last registration
--- declared the tool's template, at that time — a registration that
--- declares it again moves it forward, and one that does not sets it
--- null. `listed`: its record lists the template, which an edit of the
--- agent's `tools` sets and clears. A row is there while either holds,
--- and removed when neither does. `seq` is the order the agent first
--- came to have the tool, which is the order it is served its tools in.
+-- An agent that has a tool: by its template, which lists the tool's —
+-- see `agents_templates_tools` — or attached to it. Those of its template
+-- are written with the agent, and removed only with it; one attached is
+-- written by the attach and removed by a detach. `seq` is the order the
+-- agent came to have the tool, which is the order it is served its tools
+-- in: its template's first, as the template lists them.
 CREATE TABLE IF NOT EXISTS diverge.tools_holds (
     tool        BIGINT NOT NULL REFERENCES diverge.tools(id) ON DELETE CASCADE,
     agent       BIGINT NOT NULL REFERENCES diverge.agents(id) ON DELETE CASCADE,
     seq         BIGINT GENERATED ALWAYS AS IDENTITY,
-    declared    TIMESTAMPTZ,
-    listed      BOOLEAN NOT NULL DEFAULT false,
-    PRIMARY KEY (tool, agent),
-    CONSTRAINT tools_holds_held CHECK (declared IS NOT NULL OR listed)
+    PRIMARY KEY (tool, agent)
 );
 CREATE INDEX IF NOT EXISTS tools_holds_agent ON diverge.tools_holds (agent);
 
@@ -919,8 +928,7 @@ $unmounted$;
 -- 3. **Its holds and its events go with its row**, and its logs are
 --    deleted at this start, as any log no row owns is.
 -- 4. **Its agent and its template are kept.** The agent lists it no
---    more. An agent whose program declares it is refused at its
---    registration, as at any other.
+--    more.
 -- 5. **Run at every start**, since no tool is made that it would find:
 --    after the first there is nothing for it to delete.
 DO $pathed$
@@ -979,7 +987,8 @@ $pathed$;
 --    an account's is of commands, none of which says what authorizer
 --    answered for it.
 -- 7. **The columns go**: what an agent's and a tool's container declared
---    it may ask.
+--    it may ask, and how an agent has a tool, which was by its program's
+--    word or by its record.
 -- 8. **In one statement.** The block is one transaction of its own: a
 --    start cut short leaves the database as it was, and the next start
 --    does all of it.
@@ -1014,5 +1023,6 @@ BEGIN
     -- Rule 7.
     ALTER TABLE diverge.agents DROP COLUMN permissions;
     ALTER TABLE diverge.tools DROP COLUMN permissions;
+    ALTER TABLE diverge.tools_holds DROP COLUMN declared, DROP COLUMN listed;
 END
 $authorized$;

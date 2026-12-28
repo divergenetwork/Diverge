@@ -30,7 +30,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 /// client whose token establishes the identity is admitted at the
 /// handshake as the account.
 async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>) -> Result<Frame, store::Error> {
-    if let Err(refused) = authorizers::fit(civilization, &frame.authorizer, &[]).await? {
+    if let Err(refused) = authorizers::fit(civilization, &frame.authorizer).await? {
         return Ok(refusal(refused));
     }
     let mut tx = civilization.store.begin().await?;

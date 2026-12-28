@@ -25,15 +25,17 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, civilization: &Ar
     scope.send_response_finish().await;
 }
 
-/// `NotFound`; `InUse` while some tool was made from it; else the
+/// `NotFound`; `InUse` while some tool is made from it, or some agent
+/// template lists it; else the
 /// template deleted — its compartment of the database dropped with its
 /// every table, its row kept, so one made anew is this one again, with a
 /// fresh compartment. Its image's compartment stays: that goes by a
 /// delete of its own.
 async fn serve(frame: request::Frame, civilization: &Arc<Civilization>) -> Result<Frame, store::Error> {
     let mut tx = civilization.store.begin().await?;
-    // The template's lock first: what makes a tool of it holds the
-    // same, so none is made while this looks for one.
+    // The template's lock first: what makes a tool of it, and what makes
+    // an agent template that lists it, hold the same, so neither is made
+    // while this looks for one.
     store::tools::lock(&mut tx, &frame.id).await?;
     let Some(record) = tools_templates::by_id(&mut tx, &frame.id, true).await? else {
         return Ok(Frame::NotFound);

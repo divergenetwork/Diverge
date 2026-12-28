@@ -19,10 +19,9 @@
 //! a provider from its first message and stops after `idle_seconds`
 //! unused — active being a loop running or a call in flight, and
 //! nothing else; a tool's runs while a container of the civilization's uses
-//! it, and not a moment longer; an agent's declared dependencies are deployed the moment
-//! its container asks, tools of its own for its container's life;
+//! it, and not a moment longer;
 //! the provider's asks on a run — the container's `/civilization`
-//! connections, its tool calls, its dependencies — are
+//! connections, its tool calls — are
 //! answered by [`containers`]; its database
 //! connections each reach one of its three compartments — its own,
 //! its template's or its image's, as the connection names — the

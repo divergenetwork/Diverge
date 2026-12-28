@@ -222,7 +222,7 @@ pub async fn member_provisioned(civilization: &Civilization, owner: &Scope, name
 
 /// The making of [`provisioned`], on one connection, the rules checked
 /// in its transaction and the compartment's lock taken there, after
-/// the dependency template's, the order a removal takes them in; the
+/// the template's, the order a removal takes them in; the
 /// record and the role committed; then the database made, which no
 /// transaction may hold. A compartment still to be dropped is dropped
 /// first, under the lock, and the making begun again, so that what is

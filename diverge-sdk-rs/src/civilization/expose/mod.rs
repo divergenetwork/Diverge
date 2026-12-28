@@ -12,7 +12,7 @@
 //! tool answer. The rules:
 //!
 //! 1. **An exposure is open for as long as something has its tool**: an
-//!    agent, declared or listed, or an account or a template that names it
+//!    agent, by its template or attached, or an account or a template that names it
 //!    its authorizer; the tool's container running or not. The civilization
 //!    holds it open for all of that time, and asks for it again whenever it
 //!    is not and may be: at its own start, when a provider connects or
@@ -55,13 +55,10 @@
 //!    across every exposure of every tool there is, whether anything has the
 //!    tool or not. A tool that would be at a place another has is not made,
 //!    and what would have made it is refused, whole: an attach, an agent's
-//!    registration, or the naming of an authorizer. A tool has its places
+//!    create, or the naming of an authorizer. A tool has its places
 //!    from its making until its delete, so deleting it is what frees them.
 //! 9. **A tool that is not exposed has failed.** A tool is open in
 //!    all of it where every exposure of its is open.
-//!    - An agent's registration that declares a tool with
-//!      an exposure that does not open is refused, as one whose tool
-//!      does not start is.
 //!    - An attach of a tool with an exposure that does not open
 //!      is refused: the agent is not given it.
 //!    - A tool's container is started only so. One that is not is not
@@ -73,9 +70,9 @@
 //!      start, and the next deployment, that fail.
 //! 10. **Only a door the image has.** An entry's door is one the
 //!    document of the template's image states: its `frontend`, or its
-//!    `api`. A registration that declares a tool whose template
-//!    exposes a door its image does not state is refused, and so is an
-//!    attach of such a tool. Its template is made all the same, as
+//!    `api`. A tool whose template exposes a door its image does not
+//!    state is not made, and what would have made it is refused, as in
+//!    rule 8. Its template is made all the same, as
 //!    the doors are the image's to state.
 
 mod door;

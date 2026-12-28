@@ -8,10 +8,9 @@
 //! at every start and harmless when it has been. Nothing is seeded: a
 //! database with no account admits no client. [`accounts`] — each an
 //! `(issuer, subject)` — [`agents_templates`],
-//! [`tools_templates`] — made by hand, or by an agent's program
-//! declaring one — [`agents`] and [`tools`] — one per template and
+//! [`tools_templates`], [`agents`] and [`tools`] — one per template and
 //! owner, each with the agents that have
-//! it, declared or listed — are the records of each kind;
+//! it — are the records of each kind;
 //! [`events`] the graph of who sent what to
 //! whom through the civilization;
 //! loaded whole and written whole; [`image_info`] what the civilization

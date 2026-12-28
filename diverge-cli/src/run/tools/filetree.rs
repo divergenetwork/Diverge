@@ -1,4 +1,4 @@
-//! `diverge run tools filetree`: watching a dependency
+//! `diverge run tools filetree`: watching a
 //! tool's container's filesystem, whole, as
 //! [`filetree`](diverge_sdk::civilization::endpoints::tools::filetree)
 //! states it.

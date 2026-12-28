@@ -8,7 +8,7 @@ use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 
 /// A delete's answer: the template is deleted, no template has the id,
-/// a tool was made from it, or a failure.
+/// a tool is made from it or an agent template lists it, or a failure.
 ///
 /// A delete is one question and one reply, so there is exactly one of these
 /// per scope, before the finish that ends it. A payload leads with one byte
@@ -24,9 +24,11 @@ use crate::wire::encode::{Encode, Writer};
 /// [`NotFound`](Self::NotFound) and [`InUse`](Self::InUse) are
 /// ANSWERS: the civilization looked, and either no template of the caller's
 /// has the id, or one does and a tool is made from
-/// it, and in either case nothing was deleted and nothing is retried
-/// — the caller has the wrong id, or asks again once every
-/// tool of the template is deleted. An [`Error`](Self::Error) is the absence of an answer: the
+/// it or an agent template lists it, and in either case nothing was
+/// deleted and nothing is retried — the caller has the wrong id, or asks
+/// again once every tool made from the template, and every agent template
+/// that lists it, is deleted. The tools of a template and the agent
+/// templates that list it are found by either family's list. An [`Error`](Self::Error) is the absence of an answer: the
 /// civilization could not delete the template, for whatever reason it
 /// knows, and the template is as it was.
 ///
@@ -56,8 +58,8 @@ pub enum Frame {
     /// No template of the caller's has the id; nothing was deleted.
     /// Tag `1`.
     NotFound,
-    /// A tool is made from the template, and it
-    /// was left as it is; nothing was deleted. Tag `2`.
+    /// A tool is made from the template, or an agent template lists it,
+    /// and it was left as it is; nothing was deleted. Tag `2`.
     InUse,
     /// The authorizer refused the request; nothing changed. Tag `3`.
     Unauthorized,

@@ -38,10 +38,9 @@ use crate::shared::containers::{civilization, oci, postgres, write_bytes};
 /// rest because it came last — and the rest are the CONTAINER's, relayed:
 /// its database connections and its civilization connection. The unused
 /// tags once carried what a mount asked of the caller and a tool
-/// container's registration, and are never given to another request. No tool call outward: a tool container makes
-/// none, and only an agent container asks the caller's MCP servers;
-/// and no registration, since a tool container declares no
-/// dependencies.
+/// container's registration, and are never given to another
+/// request. No tool call outward: a tool container makes none, and only
+/// an agent container asks the caller's MCP servers.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Frame {
     /// A manifest of the run's image, by digest. Tag `0`.

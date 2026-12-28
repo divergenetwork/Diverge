@@ -25,7 +25,7 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, civilization: &Ar
 /// Delete the tool. The rules:
 ///
 /// 1. `NotFound` for a tool that is none.
-/// 2. **Not while an agent has it**, declared or listed, **or an account
+/// 2. **Not while an agent has it**, by its template or attached, **or an account
 ///    or a template names it its authorizer**: `InUse`, with all of
 ///    those. It is read under the template's lock, which what
 ///    gives an agent a tool, and what names one, takes too, so nothing
@@ -47,9 +47,9 @@ async fn serve(frame: request::Frame, civilization: &Arc<Civilization>) -> Resul
     };
     // Rule 2.
     let named = tools::named::of(&mut tx, &[tool.id]).await?;
-    if !loaded.attached.is_empty() || !named.is_empty() {
+    if !loaded.agents.is_empty() || !named.is_empty() {
         return Ok(Frame::InUse {
-            agents: loaded.attached.into_iter().map(|attached| attached.agent).collect(),
+            agents: loaded.agents,
             named,
         });
     }
