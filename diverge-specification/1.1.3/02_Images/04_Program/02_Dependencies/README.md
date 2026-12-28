@@ -142,6 +142,28 @@ not kept, and the container does not begin.
   declared. The caller puts no question to the authorizer of the
   declaring program for it.
 
+## The making of a tool
+
+The caller makes a tool where a registration declares its template,
+where a request of a client gives it to an agent, or where an
+authorizer names it, and where it does not exist.
+
+1. **The template admits it.** The template keeps the rules of
+   `extra_memory`, of `extra_disk` and of
+   [an exposure](#the-tool-template).
+2. **No path is another tool's.** No exposure of the tool has the path
+   of an exposure of another tool that exists, where both name the same
+   provider or where either names none.
+3. **A path is kept.** A tool has the paths of its exposures from its
+   making until its deletion, whether or not an agent has it and
+   whether or not it is named.
+
+- **A tool that is not made.** A tool that does not keep these rules
+  is not made. The registration, the request or the naming that would
+  have made it is refused.
+- **A tool that exists.** A tool that exists is held to none of these
+  rules again.
+
 ## What a registration does
 
 An agent **has** a tool in exactly two ways. The agent **declares**

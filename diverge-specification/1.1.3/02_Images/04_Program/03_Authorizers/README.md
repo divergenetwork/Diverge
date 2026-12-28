@@ -88,17 +88,18 @@ not keep it, and the container does not begin.
    names an agent exists already. The naming does not make it.
 3. **The tool of a template is made.** The tool of an authorizer that
    names a template alone is made by the naming where it does not
-   exist.
+   exist. The making of it keeps the rules of
+   [the making of a tool](../02_Dependencies/#the-making-of-a-tool).
 4. **The document states it.** The image of the template named is a
    tool image whose [document](../../02_Document/#the-members-of-a-tools)
    states `authorizer` as `true`.
 5. **The form is of the scope.** The image of the template named
    states the `scope` that the table of [The forms](#the-forms)
    states for the form.
-6. **The exposures are ones the image admits.** The template named
-   keeps the rules of
-   [an exposure](../02_Dependencies/#the-tool-template).
 
+- **Nothing else is asked.** A tool that exists is named whether or
+  not a container of it is able to run. The caller serves no request
+  that it puts to an authorizer that gives no answer.
 - **Any authorizer may be declared.** A program may declare a template
   that names any authorizer that keeps these rules, the string
   `"admin"` included, and a tool that the same agent owns included.
