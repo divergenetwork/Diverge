@@ -45,6 +45,12 @@ of exactly three members.
   as the party that makes the request sent it. The `relay` of the
   body and every credential in the body are included. A program that
   records the value records those credentials.
+- **The justification.** The body of every request may have the member
+  `justification`, a string, which states why the command is being run.
+  It is the statement of the party that makes the request. No party
+  attests it, and the caller of the container does not read it. A body
+  without the member, or whose `justification` is `null`, states no
+  justification.
 - **What the requests are.** The paths, and the form of the body of
   each, are those of the `civilization` module of the reference crate.
   This part does not define them, as [Images](../../#not-defined)
