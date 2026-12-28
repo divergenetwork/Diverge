@@ -28,6 +28,7 @@
 use std::sync::Arc;
 
 use diverge_sdk::civilization::tool_log;
+use diverge_sdk::wire::encode::json_fits;
 use futures_util::StreamExt as _;
 use diverge_sdk::civilization::key;
 use diverge_sdk::shared::containers::request::Image;
@@ -113,6 +114,10 @@ pub async fn session(civilization: &Arc<Civilization>, run: &Arc<ToolRun>, calle
             return;
         };
         while let Some(Ok(notification)) = stream.next().await {
+            // One over the limit, which was not sent, or is not kept.
+            let Some(notification) = notification.filter(json_fits) else {
+                continue;
+            };
             let notification = serde_json::to_value(&notification).unwrap_or(serde_json::Value::Null);
             let item = tool_log::Item::Notification(tool_log::Notification { to: to.attestation(), notification });
             note(&civilization, tapped.id, item).await;

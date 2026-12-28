@@ -24,7 +24,8 @@ use crate::serve::reply;
 ///    the shell waits while the client falls behind.
 /// 3. `Stdin` and `Resize` are served as they arrive, beside the
 ///    output, and each channel is finished once the provider has done
-///    it; a failure is the scope's error.
+///    it; a failure is the scope's error, and so is a `Stdin` over
+///    [`CHUNK_SIZE`](diverge_sdk::CHUNK_SIZE).
 /// 4. The scope ends at the shell's end — its exit or signal sent, or
 ///    the container stopped under it —, at the client's `Close`, or
 ///    at the client gone; a stream that breaks is the error, after
@@ -84,6 +85,7 @@ where
                     Ok(channel_request::Frame::Resize(size)) => {
                         serving.push(Box::pin(async move { (channel, opened.terminal_resize(id, size).await) }));
                     }
+                    Err(error @ channel_request::FrameError::TooLarge(_)) => return Err(error.to_string()),
                     Err(_) => scope.send_channel_response_finish(channel).await,
                 }
             }

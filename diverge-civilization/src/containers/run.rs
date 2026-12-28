@@ -588,9 +588,16 @@ pub enum AskError {
     /// tool answered: the ask was interrupted, and the run's
     /// `undeployed` says why.
     Interrupted,
+    /// What the tool answered with is over
+    /// [`MAX_VALUE_SIZE`](diverge_sdk::MAX_VALUE_SIZE): said by its
+    /// proxy, or found here.
+    TooLarge,
     /// Anything else, in the civilization's words.
     Other(String),
 }
+
+/// What an [`AskError::TooLarge`] is of.
+const ANSWER: &str = "the tool's answer";
 
 impl AskError {
     /// A unary exchange's failure, told apart: the channel closing or
@@ -601,6 +608,7 @@ impl AskError {
     {
         match error {
             UnaryError::Closed | UnaryError::Unanswered => AskError::Interrupted,
+            UnaryError::TooLarge => AskError::TooLarge,
             error => AskError::Other(error.to_string()),
         }
     }
@@ -616,6 +624,7 @@ impl AskError {
                 }
                 rmcp::model::ErrorData::internal_error("the tool's run ended before it answered", Some(data))
             }
+            AskError::TooLarge => diverge_sdk::shared::mcp::too_large(ANSWER),
             AskError::Other(error) => rmcp::model::ErrorData::internal_error(error.clone(), None),
         }
     }
@@ -625,6 +634,7 @@ impl std::fmt::Display for AskError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             AskError::Interrupted => f.write_str("the tool's run ended before it answered"),
+            AskError::TooLarge => f.write_str(&diverge_sdk::shared::mcp::too_large(ANSWER).message),
             AskError::Other(error) => f.write_str(error),
         }
     }

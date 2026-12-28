@@ -2,7 +2,8 @@
 
 use chrono::Utc;
 use diverge_sdk::civilization::endpoints::ClientRequest;
-use diverge_sdk::wire::decode::Decode as _;
+use diverge_sdk::shared::error::Error;
+use diverge_sdk::wire::decode::{Decode as _, over};
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use std::sync::Arc;
@@ -41,6 +42,9 @@ use crate::judge::Who;
 ///    and later messages of the same line, wait with it.
 /// 6. **Refused, it lets go of them first**, before its answer is
 ///    written, so that a caller that reads slowly holds nobody's place.
+/// 7. **Over [`MAX_VALUE_SIZE`](diverge_sdk::MAX_VALUE_SIZE), it is none
+///    of this**: it is answered its own `Error` before anything is asked,
+///    and is not logged.
 ///
 /// `arrival` is the request's place in its agent's order — see
 /// [`Arrivals`](crate::containers::Arrivals) — and is a message's
@@ -63,6 +67,17 @@ use crate::judge::Who;
 pub async fn dispatch(scope: ScopeHandle, payload: &[u8], mut arrival: Option<Arrival>, relayed: Option<relay::Place>, who: Who, civilization: &Arc<Civilization>) {
     let mut before = Utc::now();
     let request = ClientRequest::decode(payload).unwrap_or_else(|never| match never {});
+    // Rule 7.
+    if over(payload.get(1..).unwrap_or_default()) {
+        if let Some(mut arrival) = arrival {
+            arrival.leave().await;
+        }
+        drop(relayed);
+        if let Some(answer) = request.error(Error::too_large("civilization", "the request")) {
+            scope.send_response(&answer).await;
+        }
+        return scope.send_response_finish().await;
+    }
     // Rule 1.
     if !matches!(request, ClientRequest::Invalid(_)) {
         let path = request.path();

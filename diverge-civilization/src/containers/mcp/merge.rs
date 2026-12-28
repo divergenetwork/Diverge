@@ -11,8 +11,10 @@ use std::sync::Arc;
 use futures_util::{Stream, StreamExt as _};
 use diverge_sdk::civilization::lifecycle::Cause;
 use diverge_sdk::civilization::tool_log::{self as log, Item};
+use diverge_sdk::shared::mcp;
 use diverge_sdk::shared::mcp::attest_request;
 use diverge_sdk::shared::mcp::attestation;
+use diverge_sdk::wire::encode::{json_fits, json_size};
 use rmcp::model::{
     CallToolRequestParams, CallToolResult, ErrorData, GetMeta as _, ListResourcesResult, ListToolsResult, PaginatedRequestParams, ReadResourceRequestParams,
     ReadResourceResult, ServerNotification,
@@ -113,6 +115,22 @@ fn no_caller() -> ErrorData {
     ErrorData::invalid_params("a tool container calls no tool", None)
 }
 
+/// `list`, where it is within the limit as it is sent.
+fn whole<T: serde::Serialize>(list: T, what: &str) -> Result<T, ErrorData> {
+    match json_fits(&list) {
+        true => Ok(list),
+        false => Err(mcp::too_large(what)),
+    }
+}
+
+/// Whether `params`, attested, may be asked of a tool on `caller`'s
+/// session: the two are one value on the wire.
+fn askable<T: serde::Serialize>(caller: &attestation::Caller, params: &T) -> bool {
+    /// More than what names the two takes up.
+    const NAMES: usize = 32;
+    json_size(caller).zip(json_size(params)).is_some_and(|(caller, params)| caller + params + NAMES <= diverge_sdk::MAX_VALUE_SIZE)
+}
+
 /// The union of every served tool's tools, each name under its
 /// prefix: every tool served as of this moment asked, and every one
 /// waited for. A tool that does not answer lists nothing. Each ask is
@@ -144,10 +162,10 @@ pub async fn list_tools(context: &Context, _: Option<PaginatedRequestParams>) ->
                     tools.push(tool);
                 }
             }
-            Err(AskError::Interrupted | AskError::Other(_)) => {}
+            Err(_) => {}
         }
     }
-    Ok(ListToolsResult::with_all_items(tools))
+    whole(ListToolsResult::with_all_items(tools), "the merged list of tools")
 }
 
 /// The union of every served tool's resources, verbatim.
@@ -174,10 +192,10 @@ pub async fn list_resources(context: &Context, _: Option<PaginatedRequestParams>
                     resources.push(resource);
                 }
             }
-            Err(AskError::Interrupted | AskError::Other(_)) => {}
+            Err(_) => {}
         }
     }
-    Ok(ListResourcesResult::with_all_items(resources))
+    whole(ListResourcesResult::with_all_items(resources), "the merged list of resources")
 }
 
 /// One call or read of the agent's begun in the tool, once no taking of
@@ -240,15 +258,20 @@ pub async fn call_tool(context: &Context, mut params: CallToolRequestParams) -> 
         .unwrap_or_else(|error| Err(ErrorData::internal_error(error.to_string(), None)))
 }
 
-/// The call, kept, routed and answered on `run`'s log.
+/// The call, attested, kept, routed and answered on `run`'s log. One
+/// over the limit as it would be asked is neither kept nor asked.
 async fn asked_call(
     civilization: Arc<Civilization>,
     stamp: CallerStamp,
     caller: attestation::Caller,
     run: Arc<ToolRun>,
     call: log::Call,
-    params: CallToolRequestParams,
+    mut params: CallToolRequestParams,
 ) -> Result<CallToolResult, ErrorData> {
+    attest_request(&mut params, &caller);
+    if !askable(&caller, &params) {
+        return Err(mcp::too_large("the call's arguments"));
+    }
     let ask = tool_log::begin(&civilization, &run, Item::Call(call), Ask::Call).await;
     let answered = routed_call(&civilization, &stamp, &caller, &run, params).await;
     let kept: Answer<Item> = match &answered {
@@ -269,17 +292,20 @@ async fn asked_call(
     }
 }
 
-/// The call, routed: the call attested, the event
+/// The call, routed: the event
 /// recorded, and the tool asked on the caller's session.
-async fn routed_call(civilization: &Arc<Civilization>, stamp: &CallerStamp, caller: &attestation::Caller, run: &Arc<ToolRun>, mut params: CallToolRequestParams) -> Result<CallToolResult, AskError> {
-    attest_request(&mut params, caller);
+async fn routed_call(civilization: &Arc<Civilization>, stamp: &CallerStamp, caller: &attestation::Caller, run: &Arc<ToolRun>, params: CallToolRequestParams) -> Result<CallToolResult, AskError> {
     tool_log::session(civilization, run, stamp).await;
     run.touch();
     let _flying = run.inflight.enter();
     events::record(civilization, &stamp.agent.sender(), &run.stamp.sender()).await;
     let mut result = run.handle.call_tool(caller, params).await?;
     run.attest(result.meta.get_or_insert_default());
-    Ok(result)
+    // Measured as it is kept and handed on.
+    match json_fits(&result) {
+        true => Ok(result),
+        false => Err(AskError::TooLarge),
+    }
 }
 
 /// The read, from the first served tool that answers it: on the graph
@@ -328,14 +354,24 @@ pub async fn read_resource(context: &Context, params: ReadResourceRequestParams)
 async fn asked_read(civilization: Arc<Civilization>, stamp: CallerStamp, run: Arc<ToolRun>, mut params: ReadResourceRequestParams) -> Result<ReadResourceResult, AskError> {
     let caller = stamp.attestation();
     attest_request(&mut params, &caller);
+    if !askable(&caller, &params) {
+        return Err(AskError::Other(mcp::too_large("the resource's URI").message.into_owned()));
+    }
     tool_log::session(&civilization, &run, &stamp).await;
     let read = log::Read { caller: caller.clone(), uri: params.uri.clone() };
     let ask = tool_log::begin(&civilization, &run, Item::Read(read), Ask::Read).await;
     let _flying = run.inflight.enter();
-    match run.handle.read_resource(&caller, params).await {
-        Ok(mut result) => {
+    // Measured as it is kept and handed on.
+    let answered = run.handle.read_resource(&caller, params).await.and_then(|mut result| {
+        run.attest(result.meta.get_or_insert_default());
+        match json_fits(&result) {
+            true => Ok(result),
+            false => Err(AskError::TooLarge),
+        }
+    });
+    match answered {
+        Ok(result) => {
             run.touch();
-            run.attest(result.meta.get_or_insert_default());
             events::record(&civilization, &stamp.agent.sender(), &run.stamp.sender()).await;
             let kept = result.clone();
             tool_log::end(&civilization, &run, ask, Answer::Kept(Box::new(|read| Item::ReadResult(log::ReadResult { read, result: kept })))).await;
@@ -368,7 +404,7 @@ async fn asked_read(civilization: Arc<Civilization>, stamp: CallerStamp, run: Ar
 ///    list changing is nothing: the merged server serves no prompts.
 /// 3. **Everything else a tool says** is forwarded, attested as that
 ///    tool's: a resource update coalesced by its URI, the rest in
-///    order — see [`Outbox`].
+///    order — see [`Outbox`]. One over the limit is let go.
 /// 4. **A relay per served tool**, started when the tool is served and
 ///    its run is up, ended when it leaves the set or its run ends, kept
 ///    in step at every change of the set and every start of a served
@@ -441,8 +477,11 @@ pub async fn notifications(context: &Context) -> Notifications {
                             item = stream.next() => item,
                         };
                         // Rule 5.
-                        let Some(Ok(mut notification)) = item else {
-                            break;
+                        let mut notification = match item {
+                            Some(Ok(Some(notification))) => notification,
+                            // One over the limit, which was not sent.
+                            Some(Ok(None)) => continue,
+                            Some(Err(_)) | None => break,
                         };
                         let push = match notification {
                             // Rule 2.
@@ -452,6 +491,10 @@ pub async fn notifications(context: &Context) -> Notifications {
                             // Rule 3.
                             _ => {
                                 run.attest(notification.get_meta_mut());
+                                // Rule 3.
+                                if !json_fits(&notification) {
+                                    continue;
+                                }
                                 Push::Notification(notification)
                             }
                         };

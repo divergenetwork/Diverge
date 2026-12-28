@@ -8,6 +8,7 @@ use diverge_sdk::civilization::agent_log::{self as log, Item};
 use diverge_sdk::provider::endpoints::containers::agents::run::client::execute::{Event, ExecuteStream};
 use diverge_sdk::provider::endpoints::containers::agents::run::server::response::AgenticLoopChunk;
 use diverge_sdk::provider::endpoints::containers::client::WaitError;
+use diverge_sdk::wire::encode::json_fits;
 use futures_util::{FutureExt as _, StreamExt as _};
 use tokio::sync::oneshot;
 
@@ -84,6 +85,12 @@ async fn read(civilization: &Arc<Civilization>, run: &Arc<AgentRun>, mut stream:
         match event {
             Ok(Event::Chunk(mut chunk)) => {
                 chunk.attest(&run.stamp.attestation());
+                // Measured as it is kept: one over the limit is what the
+                // proxy says one is.
+                if !json_fits(&chunk) {
+                    too_large(civilization, run).await;
+                    continue;
+                }
                 match chunk {
                     // A structured decision, or its answers: numbered,
                     // under the one lock, so the ids follow the order
@@ -133,6 +140,7 @@ async fn read(civilization: &Arc<Civilization>, run: &Arc<AgentRun>, mut stream:
                     }
                 }
             }
+            Ok(Event::TooLarge) => too_large(civilization, run).await,
             Ok(Event::Active) => {
                 run.loop_active.send_replace(true);
                 run.touch();
@@ -156,6 +164,13 @@ async fn read(civilization: &Arc<Civilization>, run: &Arc<AgentRun>, mut stream:
         }
     }
     ended
+}
+
+/// One chunk over [`MAX_VALUE_SIZE`](diverge_sdk::MAX_VALUE_SIZE), whoever
+/// found it so: an `error` item in its place, and the agent goes on.
+async fn too_large(civilization: &Civilization, run: &AgentRun) {
+    let error = diverge_sdk::shared::error::Error::too_large("agent", "one piece of the agent's output");
+    kept(civilization, run, crate::logs::agent_error(error), None).await;
 }
 
 /// A failure that ends the run: kept as a `run` error item, and the
