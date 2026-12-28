@@ -1,11 +1,11 @@
-//! The relayed requests one connection read, handed on in the order it
+//! The relayed messages one connection read, handed on in the order it
 //! read them.
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use diverge_sdk::civilization::endpoints::agents::message::client::request::Addressee;
 use diverge_sdk::civilization::endpoints::civilizations::CivilizationId;
-use serde::Deserialize;
 use tokio::sync::{Mutex, oneshot};
 
 use crate::civilization::Civilization;
@@ -13,20 +13,25 @@ use crate::civilizations::{self, Fail};
 use crate::pool::Picked;
 use crate::store::civilizations::Record;
 
-/// The relayed requests one connection read, a line for each civilization
+/// The relayed messages one connection read, a line for each civilization
 /// their relays name first, each handed on in the order it was read.
 /// One per connection the civilization serves, whoever is at the other end:
 /// a client, a container, another civilization relaying on. The order an
 /// agent takes its messages in is the order the civilization that has it
 /// read them, and that civilization reads what is relayed to it in the
 /// order each civilization before it handed it on; so each keeps the order
-/// it read its requests in, and none looks at what a request asks.
+/// it read its messages in. Only an agent's messages are promised an
+/// order, so only they have a line: every other request is handed on as
+/// soon as it is authorized, and waits for no message.
 /// The rules:
 ///
-/// 1. **A place as it is read.** A request that carries a relay is
-///    given its place in the line of the civilization its relay names first
-///    by whatever reads it off the connection, before the next is
-///    read there: [`place`](Self::place). Nothing else has one.
+/// 1. **A place as it is read.** An `agents message` that carries a
+///    relay is given its place in the line of the civilization its relay
+///    names first by whatever reads it off the connection, before the
+///    next is read there: [`place`](Self::place). Nothing else has one.
+///    The line is the civilization's and not one agent's, since only the
+///    civilization that has the agent knows when two ways of naming one
+///    are the same agent's.
 /// 2. **Handed on in its turn.** Whatever it waits for before it is
 ///    sent — its caller's authorizer asked, a connection picked — it waits for
 ///    beside every other, and its request is put on a connection only
@@ -45,7 +50,7 @@ use crate::store::civilizations::Record;
 /// 4. **Answered** is the next civilization's first frame of the request, or
 ///    its end: by then the next civilization has read it, and put any
 ///    message it carries in its agent's order.
-/// 5. **One line never waits on another.** Requests for another
+/// 5. **One line never waits on another.** Messages for another
 ///    civilization, and those another connection read, are in lines of
 ///    their own, and nothing of one is waited for by another.
 #[derive(Default)]
@@ -73,21 +78,12 @@ struct Riding {
     unanswered: usize,
 }
 
-/// What rule 1 reads of a request: the relay alone.
-#[derive(Deserialize)]
-struct Relayed {
-    relay: Option<Vec<CivilizationId>>,
-}
-
 impl Relays {
-    /// Rule 1: the place of the request in `payload` — a tag, then a
-    /// JSON object — in the line of the first civilization its relay names;
-    /// `None` for a request that carries no relay, or none
-    /// [`peel`](super::peel) would read.
+    /// Rule 1: the place of the message in `payload` in the line of the
+    /// first civilization its relay names; `None` for any other request,
+    /// and for a message that carries no relay.
     pub async fn place(&self, payload: &[u8]) -> Option<Place> {
-        let (_, body) = payload.split_first()?;
-        let relayed: Relayed = serde_json::from_slice(body).ok()?;
-        let first = relayed.relay?.into_iter().next()?;
+        let first = Addressee::peek(payload)?.relay?.0.into_iter().next()?;
         let line = Arc::clone(self.lines.lock().await.entry(first).or_default());
         let (mine, next) = oneshot::channel();
         let before = line.lock().await.last.replace(next);
@@ -95,7 +91,7 @@ impl Relays {
     }
 }
 
-/// One relayed request's place in its line, carried from the moment it
+/// One relayed message's place in its line, carried from the moment it
 /// is read until it is answered or let go.
 pub struct Place {
     /// Its line.

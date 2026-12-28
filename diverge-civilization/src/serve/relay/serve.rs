@@ -33,7 +33,7 @@ use crate::store;
 /// scope let go, which sends the remote the request's own cancel:
 /// see [`conduit::run`].
 ///
-/// `place` is the request's place in the line of the civilization it is
+/// `place` is a message's place in the line of the civilization it is
 /// relayed to, taken as it was read: it is authorized beside every other,
 /// and handed on in its turn, on the connection its line rides — see
 /// [`Relays`](super::Relays). `None` hands it on as soon as it is

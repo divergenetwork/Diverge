@@ -112,7 +112,7 @@ pub async fn client(connection: Connection, who: Who, civilization: Arc<Civiliza
         None => (None, tokio::sync::watch::channel(false).1),
     };
     let mut scopes = JoinSet::new();
-    // The relayed requests this connection reads, handed on in the
+    // The relayed messages this connection reads, handed on in the
     // order they were read: see `Relays`.
     let relays = Relays::default();
     loop {

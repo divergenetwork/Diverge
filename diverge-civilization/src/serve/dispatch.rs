@@ -35,7 +35,7 @@ use crate::judge::Who;
 ///    nothing before it.
 /// 5. **What it holds, it holds meanwhile**: `arrival` and `relayed`
 ///    below, so that later messages of the same party to the same agent,
-///    and later requests of the same line, wait with it.
+///    and later messages of the same line, wait with it.
 /// 6. **Refused, it lets go of them first**, before its answer is
 ///    written, so that a caller that reads slowly holds nobody's place.
 ///
@@ -46,7 +46,7 @@ use crate::judge::Who;
 /// none, since the civilization it is relayed to orders it; and nothing
 /// else has one.
 ///
-/// `relayed` is the place of a request that carries a relay in the
+/// `relayed` is the place of a message that carries a relay in the
 /// line of the civilization it is relayed to, taken as it was read — see
 /// [`Relays`](relay::Relays) — so that it is handed on in the order
 /// this connection read it, and read there in that order; nothing
