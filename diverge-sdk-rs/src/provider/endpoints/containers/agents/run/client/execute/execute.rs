@@ -118,6 +118,7 @@ where
         server::response::Frame::Unsupported => return Err(ExecuteError::Unsupported),
         server::response::Frame::ProofFailed => return Err(ExecuteError::ProofFailed),
         server::response::Frame::Error(error) => return Err(ExecuteError::Provider(error)),
+        server::response::Frame::TooLarge => return Err(ExecuteError::TooLarge),
         // The agent speaks only after the id, and no loop runs before
         // it; any of the three first is a provider out of order,
         // which is a frame this end cannot place.
@@ -203,6 +204,9 @@ pub enum ExecuteError {
     ProofFailed,
     /// The provider could not run the container, and said so.
     Provider(Error),
+    /// What the program registered with, its name or its error, is over
+    /// [`MAX_VALUE_SIZE`](crate::MAX_VALUE_SIZE): it is not begun.
+    TooLarge,
 }
 
 impl fmt::Display for ExecuteError {
@@ -220,6 +224,7 @@ impl fmt::Display for ExecuteError {
             ExecuteError::Unsupported => f.write_str("the provider runs no containers"),
             ExecuteError::ProofFailed => f.write_str("the caller did not prove it holds the image"),
             ExecuteError::Provider(_) => f.write_str("the provider could not run the container"),
+            ExecuteError::TooLarge => write!(f, "what the program registered with is over {} bytes", crate::MAX_VALUE_SIZE),
         }
     }
 }
@@ -239,7 +244,8 @@ impl std::error::Error for ExecuteError {
             | ExecuteError::Misrouted
             | ExecuteError::Unsupported
             | ExecuteError::ProofFailed
-            | ExecuteError::Provider(_) => None,
+            | ExecuteError::Provider(_)
+            | ExecuteError::TooLarge => None,
         }
     }
 }

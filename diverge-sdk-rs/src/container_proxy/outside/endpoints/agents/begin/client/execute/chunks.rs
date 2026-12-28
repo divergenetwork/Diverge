@@ -66,6 +66,7 @@ impl Stream for Chunks {
             Ok(response::Frame::Chunk(chunk)) => Poll::Ready(Some(Ok(Event::Chunk(chunk)))),
             Ok(response::Frame::Active) => Poll::Ready(Some(Ok(Event::Active))),
             Ok(response::Frame::Inactive) => Poll::Ready(Some(Ok(Event::Inactive))),
+            Ok(response::Frame::TooLarge) => Poll::Ready(Some(Ok(Event::TooLarge))),
             Ok(response::Frame::Error(error)) => self.end(ChunksError::Refused(error)),
             // `Begun` comes once, and it came before this stream
             // existed.

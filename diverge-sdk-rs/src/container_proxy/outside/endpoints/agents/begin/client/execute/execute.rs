@@ -47,6 +47,7 @@ pub async fn execute(
     match response::Frame::decode(payload).map_err(ExecuteError::Response)? {
         response::Frame::Begun => {}
         response::Frame::Error(error) => return Err(ExecuteError::Refused(error)),
+        response::Frame::TooLarge => return Err(ExecuteError::TooLarge),
         // The agent speaks only after `Begun`, and no loop runs
         // before it; any of the three first is a proxy out of order,
         // which is a frame this end cannot place.

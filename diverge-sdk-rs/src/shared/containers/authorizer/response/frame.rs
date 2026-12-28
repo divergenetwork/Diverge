@@ -4,7 +4,7 @@ use std::fmt;
 
 use super::Answer;
 use crate::shared::error::Error;
-use crate::wire::decode::Decode;
+use crate::wire::decode::{Decode, over};
 use crate::wire::encode::{Encode, Writer};
 
 /// The program's answer, or why it gave none.
@@ -19,6 +19,12 @@ pub enum Frame {
     /// It said nothing that can be read as an answer, and this is why.
     /// Tag `1`.
     Error(Error),
+    /// The answer, or the error, is over
+    /// [`MAX_VALUE_SIZE`](crate::MAX_VALUE_SIZE), and is not sent: nothing
+    /// is authorized by it. Tag `2`.
+    ///
+    /// One sent over the limit all the same is read as this.
+    TooLarge,
 }
 
 /// Tag for [`Frame::Answer`].
@@ -26,6 +32,9 @@ const ANSWER: u8 = 0;
 
 /// Tag for [`Frame::Error`].
 const ERROR: u8 = 1;
+
+/// Tag for [`Frame::TooLarge`].
+const TOO_LARGE: u8 = 2;
 
 impl Encode for Frame {
     /// The ordinary JSON failure.
@@ -35,6 +44,10 @@ impl Encode for Frame {
     // called `Error`, so the associated type is ambiguous by that name.
     fn encode(&self, out: &mut Writer<'_>) -> Result<(), serde_json::Error> {
         match self {
+            Frame::TooLarge => {
+                out.extend_from_slice(&[TOO_LARGE]);
+                Ok(())
+            }
             Frame::Answer(answer) => {
                 out.extend_from_slice(&[ANSWER]);
                 serde_json::to_writer(out, answer)
@@ -54,7 +67,11 @@ impl Decode<'_> for Frame {
     // Spelled out for the same reason as `encode` above.
     fn decode(bytes: &[u8]) -> Result<Self, FrameError> {
         let (tag, rest) = bytes.split_first().ok_or(FrameError::Empty)?;
+        if over(rest) {
+            return Ok(Frame::TooLarge);
+        }
         match *tag {
+            TOO_LARGE => Ok(Frame::TooLarge),
             ANSWER => crate::wire::decode::json(rest).map(Frame::Answer).map_err(FrameError::Body),
             ERROR => Error::decode(rest).map(Frame::Error).map_err(FrameError::Body),
             tag => Err(FrameError::UnknownTag(tag)),

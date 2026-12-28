@@ -52,7 +52,7 @@ pub trait Decode<'a>: Sized {
 }
 
 /// A payload over the limit of what it is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TooLarge {
     /// A piece of content over [`CHUNK_SIZE`](crate::CHUNK_SIZE).
     Content(usize),
