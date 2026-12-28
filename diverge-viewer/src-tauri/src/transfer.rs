@@ -183,7 +183,7 @@ async fn chunks(handle: &Handle, files: &Target, relay: &Option<Relay>, path: Ve
     Ok(match files {
         Target::Agent(agent) => {
             use agents::download::client::{execute, request};
-            let opened = execute::execute(handle, &request::Frame { agent: agent.clone(), path, relay: relay.clone() }).await.map_err(|error| error.to_string())?;
+            let opened = execute::execute(handle, &request::Frame { agent: agent.clone(), path, justification: None, relay: relay.clone() }).await.map_err(|error| error.to_string())?;
             Box::pin(opened.map(move |item| match item {
                 Ok(execute::Item::Chunk { path, body }) => Got::Chunk(path, body),
                 Ok(execute::Item::NotFound) => Got::End(Outcome::NotFound),
@@ -196,7 +196,7 @@ async fn chunks(handle: &Handle, files: &Target, relay: &Option<Relay>, path: Ve
         }
         Target::Tool(tool) => {
             use tools::download::client::{execute, request};
-            let opened = execute::execute(handle, &request::Frame { tool: tool.clone(), path, relay: relay.clone() }).await.map_err(|error| error.to_string())?;
+            let opened = execute::execute(handle, &request::Frame { tool: tool.clone(), path, justification: None, relay: relay.clone() }).await.map_err(|error| error.to_string())?;
             Box::pin(opened.map(move |item| match item {
                 Ok(execute::Item::Chunk { path, body }) => Got::Chunk(path, body),
                 Ok(execute::Item::NotFound) => Got::End(Outcome::NotFound),
@@ -389,8 +389,8 @@ async fn upload(handle: &Handle, files: &Target, relay: &Option<Relay>, path: Ve
         Target::Agent(agent) => {
             use agents::upload::{client::execute, client::request, server::response};
             let request = match named {
-                None => request::Frame::File { agent: agent.clone(), path, relay: relay.clone() },
-                Some(files) => request::Frame::Directory { agent: agent.clone(), path, files, relay: relay.clone() },
+                None => request::Frame::File { agent: agent.clone(), path, justification: None, relay: relay.clone() },
+                Some(files) => request::Frame::Directory { agent: agent.clone(), path, files, justification: None, relay: relay.clone() },
             };
             match execute::execute(handle, &request, source).await {
                 Ok(response::Frame::Uploaded) => Outcome::Done { bytes: 0 },
@@ -405,8 +405,8 @@ async fn upload(handle: &Handle, files: &Target, relay: &Option<Relay>, path: Ve
         Target::Tool(tool) => {
             use tools::upload::{client::execute, client::request, server::response};
             let request = match named {
-                None => request::Frame::File { tool: tool.clone(), path, relay: relay.clone() },
-                Some(files) => request::Frame::Directory { tool: tool.clone(), path, files, relay: relay.clone() },
+                None => request::Frame::File { tool: tool.clone(), path, justification: None, relay: relay.clone() },
+                Some(files) => request::Frame::Directory { tool: tool.clone(), path, files, justification: None, relay: relay.clone() },
             };
             match execute::execute(handle, &request, source).await {
                 Ok(response::Frame::Uploaded) => Outcome::Done { bytes: 0 },

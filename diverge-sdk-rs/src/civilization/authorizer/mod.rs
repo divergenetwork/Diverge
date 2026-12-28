@@ -37,6 +37,14 @@
 //!    the later waits for the earlier one's authorizer. An authorizer
 //!    that itself messages the agent, and waits for what comes of it
 //!    before it answers, never answers.
+//! 7. **A justification is the caller's word.** Every request may carry
+//!    `justification`, a string: why the command is being run. The
+//!    authorizer reads it in the body, as sent. It is a claim and proves
+//!    nothing. The civilization does not read it, asks for none, and does
+//!    nothing differently for it; an authorizer that wants one refuses a
+//!    request without one, and may say so. It stays in a relayed request,
+//!    for the next civilization's authorizer, and in the command log, as
+//!    written, so it is no place for a secret.
 //!
 //! # Naming one
 //!

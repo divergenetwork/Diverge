@@ -23,10 +23,11 @@ use crate::run::{Below, Emitter, Error, Target, body, request_schema, response_s
 #[command(subcommand_negates_reqs = true, args_conflicts_with_subcommands = true)]
 #[command(group(ArgGroup::new("ask").args(["info", "icon", "manifest", "blob", "prove_nonce"]).multiple(false)))]
 pub struct Arguments {
-    /// What the request carries, as a JSON object: see
-    /// [`request::Frame`] — the image, the `platforms` wanted of it,
-    /// and the remote civilizations not to ask; `relay` among its members
-    /// has another civilization serve it.
+    /// What the request carries, as a JSON object: see [`request::Frame`] —
+    /// the image, the `platforms` wanted of it, and the remote
+    /// civilizations not to ask; among its members, `justification` says
+    /// why the command is being run, and `relay` has another civilization
+    /// serve it.
     #[arg(value_name = "BODY")]
     pub body: Option<String>,
     /// Once held, the image's DIVERGE.md, printed parsed: its name, the

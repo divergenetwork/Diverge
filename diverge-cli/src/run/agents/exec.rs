@@ -12,10 +12,10 @@ use crate::run::{Below, Emitter, Error, Target, body, request_schema, response_s
 #[derive(Debug, Clone, PartialEq, Eq, Args)]
 #[command(subcommand_negates_reqs = true, args_conflicts_with_subcommands = true)]
 pub struct Arguments {
-    /// What the request carries, as a JSON object: see
-    /// [`request::Frame`] — whose container, `argv`, and perhaps `cwd`
-    /// and `env`; `relay` among its members has another civilization serve
-    /// it.
+    /// What the request carries, as a JSON object: see [`request::Frame`] —
+    /// whose container, `argv`, and perhaps `cwd` and `env`; among its
+    /// members, `justification` says why the command is being run, and
+    /// `relay` has another civilization serve it.
     #[arg(value_name = "BODY")]
     pub body: Option<String>,
     /// The command's own output instead of JSON lines: its stdout to

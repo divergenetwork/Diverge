@@ -20,7 +20,8 @@
 //! Every body may carry `relay`, naming a civilization record and an
 //! account on it: the civilization dialled then serves the request on that
 //! civilization as that account, a conduit, and the answers come back as
-//! the request's own.
+//! the request's own. Every body may carry `justification` too: why the
+//! command is being run, for the caller's authorizer to read.
 //!
 //! The selected civilization is the [`Target`], dialled with the SDK's
 //! [`dial`](diverge_sdk::wire::client::dial::dial) as the selected

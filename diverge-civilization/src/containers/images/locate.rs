@@ -401,7 +401,7 @@ async fn asks(civilization: &Arc<Civilization>, image: &Image, reach: &Reach, ig
         asking.push(
             async move {
                 let picked = civilizations::pick(&civilization, &record).await.ok()?;
-                let frame = civilization_request::Frame { image, platforms, ignore: passed.to_vec(), relay: None };
+                let frame = civilization_request::Frame { image, platforms, ignore: passed.to_vec(), justification: None, relay: None };
                 let scope = civilization_execute::execute(&picked, &frame).await.ok()?;
                 Some(Source { holder: Holder::Civilization(record.id), scope })
             }
