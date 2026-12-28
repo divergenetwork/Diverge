@@ -24,7 +24,7 @@ import { CivilizationId } from "../civilization/endpoints/civilizations/id.js";
  * record reaches and as whom, so no civilization along the route can re-point
  * a hop: it holds the record the ID names, or none, and refuses. A relay
  * the civilization will not make is answered as the request's own `unauthorized`,
- * `unauthorized_with_error` or `error`.
+ * `unauthorized_with_message`, `unauthorized_with_error` or `error`.
  */
 export const Relay = z.array(CivilizationId);
 export type Relay = z.infer<typeof Relay>;

@@ -184,10 +184,10 @@ export class Section {
   }
 }
 
-/** A command a log holds: a request put to the civilization, the authorizer it was put to, whether that authorized it, and why it gave no answer where it gave none. */
-export type Command = { path: string; request: unknown; authorizer: civilization.authorizer.Authorizer; authorized: boolean; authorizer_error?: unknown };
+/** A command a log holds: a request put to the civilization, the authorizer it was put to, whether that authorized it, why it gave no answer where it gave none, and what it said with a refusal. */
+export type Command = { path: string; request: unknown; authorizer: civilization.authorizer.Authorizer; authorized: boolean; authorizer_error?: unknown; authorizer_message?: string };
 
-/** A command's card: a prompt, its path over its request, and beneath it the authorizer, with why it gave no answer where it gave none; grey when authorized, red when not. */
+/** A command's card: a prompt, its path over its request, and beneath it the authorizer, with why it gave no answer where it gave none and what it said with a refusal; grey when authorized, red when not. */
 export function commandCard(command: Command): HTMLElement {
   const card = callCard(command.path);
   card.card.classList.add("command");
@@ -199,6 +199,12 @@ export function commandCard(command: Command): HTMLElement {
     why.className = "note";
     why.textContent = `gave no answer: ${errorWords(command.authorizer_error)}`;
     card.response.append(why);
+  }
+  if (command.authorizer_message !== undefined) {
+    const said = document.createElement("p");
+    said.className = "note";
+    said.textContent = command.authorizer_message;
+    card.response.append(said);
   }
   card.status.replaceChildren(icon("prompt"));
   card.card.classList.toggle("failed", !command.authorized);

@@ -33,6 +33,8 @@ export const Frame = z.union([
   z.literal("unauthorized"),
   /** The authorizer gave no answer, so the request was not let through; nothing changed. The error says why. Tag `13`. */
   z.strictObject({ unauthorized_with_error: Error }),
+  /** The authorizer refused the request, and says more; nothing changed. Its message, as it wrote it. Tag `14`. */
+  z.strictObject({ unauthorized_with_message: z.string() }),
   /** The provider named is none the civilization keeps a record of. Tag `4`. */
   z.literal("not_found"),
   /** The provider named keeps no Store. Tag `5`. */
@@ -84,6 +86,8 @@ export function decode(bytes: Uint8Array): Frame {
       return { error: Error.parse(jsonOf(rest)) };
     case 13:
       return { unauthorized_with_error: Error.parse(jsonOf(rest)) };
+    case 14:
+      return { unauthorized_with_message: z.string().parse(jsonOf(rest)) };
     default: {
       const bare = (BARE as Record<number, (typeof BARE)[keyof typeof BARE]>)[tag];
       if (bare === undefined) {

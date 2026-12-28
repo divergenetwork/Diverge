@@ -19,5 +19,7 @@ export const Command = z.object({
   authorized: z.boolean(),
   /** Why the authorizer gave no answer, the requester having left before it did included. Absent when it gave one. */
   authorizer_error: Error.optional(),
+  /** What the authorizer said with its refusal. Absent when it said nothing more, or did not refuse. */
+  authorizer_message: z.string().optional(),
 });
 export type Command = z.infer<typeof Command>;

@@ -27,6 +27,8 @@ export const Frame = z.union([
   z.literal("unauthorized"),
   /** The authorizer gave no answer, so the request was not let through; nothing changed. The error says why. Tag `4`. */
   z.strictObject({ unauthorized_with_error: Error }),
+  /** The authorizer refused the request, and says more; nothing changed. Its message, as it wrote it. Tag `6`. */
+  z.strictObject({ unauthorized_with_message: z.string() }),
   /** The authorizer names a tool template, or a tool of an agent's, the civilization does not have; nothing was created. Tag `5`. */
   z.literal("authorizer_not_found"),
   /** A failure. See `shared.error.Error` for why it says so little. Tag `3`. */
@@ -38,6 +40,7 @@ const CREATED = 0;
 const EXISTS = 1;
 const UNAUTHORIZED = 2;
 const UNAUTHORIZED_WITH_ERROR = 4;
+const UNAUTHORIZED_WITH_MESSAGE = 6;
 const ERROR = 3;
 const AUTHORIZER_NOT_FOUND = 5;
 
@@ -58,6 +61,8 @@ export function decode(bytes: Uint8Array): Frame {
       return "unauthorized";
     case UNAUTHORIZED_WITH_ERROR:
       return { unauthorized_with_error: Error.parse(jsonOf(rest)) };
+    case UNAUTHORIZED_WITH_MESSAGE:
+      return { unauthorized_with_message: z.string().parse(jsonOf(rest)) };
     case AUTHORIZER_NOT_FOUND:
       return "authorizer_not_found";
     case ERROR:

@@ -3,7 +3,7 @@
 
 import { civilization } from "@diverge/sdk";
 import { handle, type Route, relayed } from "../lib/wire";
-import { unanswered } from "../lib/words";
+import { refused, unanswered } from "../lib/words";
 import type { Block } from "./attach";
 
 /** An agent, as a request names it. */
@@ -91,7 +91,7 @@ const words = (error: unknown) => (typeof error === "string" ? error : JSON.stri
  * 2. `delivered` — the agent's program accepted it — marks it
  *    delivered: it stays until the log shows it (rule 7), and is
  *    taken out at once if the log showed it already.
- * 3. `unauthorized`, `unauthorized_with_error`, `no_chat`, `unsupported_modalities`, an error, and
+ * 3. `unauthorized`, `unauthorized_with_error`, `unauthorized_with_message`, `no_chat`, `unsupported_modalities`, an error, and
  *    a request that fails mark it failed, with words that say why; it
  *    stays until dismissed (rule 4).
  * 4. `dismiss` takes a failed message out. A waiting or delivered
@@ -134,6 +134,7 @@ export const outbox = {
           return fail(key, held, `this agent does not take ${answer.unsupported_modalities.prompt.join(", ")}`);
         }
         if ("unauthorized_with_error" in answer) return fail(key, held, unanswered(answer));
+        if ("unauthorized_with_message" in answer) return fail(key, held, refused(answer));
         fail(key, held, `the civilization could not deliver it: ${words(answer.error)}`);
       } catch (error) {
         fail(key, held, error instanceof Error ? error.message : String(error));

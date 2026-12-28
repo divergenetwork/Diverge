@@ -18,6 +18,8 @@ export const Frame = z.union([
   z.literal("unauthorized"),
   /** The authorizer gave no answer, so the request was not let through; nothing changed. The error says why. Tag `7`. */
   z.strictObject({ unauthorized_with_error: Error }),
+  /** The authorizer refused the request, and says more; nothing changed. Its message, as it wrote it. Tag `8`. */
+  z.strictObject({ unauthorized_with_message: z.string() }),
   /** The identity is a file on the civilization's host and not in its database: it is removed there. Nothing changed. Tag `4`. */
   z.literal("filesystem"),
   /** The identity is the civilization's own, which is not deleted; nothing changed. Tag `5`. */
@@ -33,6 +35,7 @@ const DELETED = 0;
 const NOT_FOUND = 1;
 const UNAUTHORIZED = 2;
 const UNAUTHORIZED_WITH_ERROR = 7;
+const UNAUTHORIZED_WITH_MESSAGE = 8;
 const ERROR = 3;
 const FILESYSTEM = 4;
 const OWN = 5;
@@ -53,6 +56,8 @@ export function decode(bytes: Uint8Array): Frame {
       return "unauthorized";
     case UNAUTHORIZED_WITH_ERROR:
       return { unauthorized_with_error: Error.parse(jsonOf(rest)) };
+    case UNAUTHORIZED_WITH_MESSAGE:
+      return { unauthorized_with_message: z.string().parse(jsonOf(rest)) };
     case FILESYSTEM:
       return "filesystem";
     case OWN:

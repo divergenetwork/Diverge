@@ -7,7 +7,7 @@ import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import { css } from "../lib/theme";
 import { handle, type Route, relayed } from "../lib/wire";
-import { unanswered } from "../lib/words";
+import { refused, unanswered } from "../lib/words";
 import type { Files } from "../world/model";
 
 /** Whose shell it is: an agent's or a tool's, as its files are named. */
@@ -170,6 +170,7 @@ export class Console {
         else if ("exited" in item) why = `exited ${item.exited}`;
         else if ("signaled" in item) why = `killed by signal ${item.signaled}`;
         else if ("unauthorized_with_error" in item) why = unanswered(item);
+        else if ("unauthorized_with_message" in item) why = refused(item);
         else why = typeof item.error === "string" ? item.error : JSON.stringify(item.error);
       }
     } catch (error) {

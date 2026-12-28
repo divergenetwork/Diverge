@@ -30,18 +30,21 @@ export const Frame = z.union([
   z.literal("unauthorized"),
   /** The authorizer gave no answer, so the request was not let through; nothing changed. The error says why. Tag `4`. */
   z.strictObject({ unauthorized_with_error: Error }),
+  /** The authorizer refused the request, and says more; nothing changed. Its message, as it wrote it. Tag `5`. */
+  z.strictObject({ unauthorized_with_message: z.string() }),
   /** A failure before anything was dialled. Tag `3`. */
   z.strictObject({ error: Error }),
 ]);
 export type Frame = z.infer<typeof Frame>;
 
 /** One answer as the stream yields it: the frame with the database's bytes. */
-export type Item = { readonly bytes: Uint8Array } | "not_found" | "unauthorized" | { readonly unauthorized_with_error: Error } | { readonly error: Error };
+export type Item = { readonly bytes: Uint8Array } | "not_found" | "unauthorized" | { readonly unauthorized_with_error: Error } | { readonly unauthorized_with_message: string } | { readonly error: Error };
 
 const BYTES = 0;
 const NOT_FOUND = 1;
 const UNAUTHORIZED = 2;
 const UNAUTHORIZED_WITH_ERROR = 4;
+const UNAUTHORIZED_WITH_MESSAGE = 5;
 const ERROR = 3;
 
 /**
@@ -61,6 +64,8 @@ export function decode(bytes: Uint8Array): Item {
       return "unauthorized";
     case UNAUTHORIZED_WITH_ERROR:
       return { unauthorized_with_error: Error.parse(jsonOf(rest)) };
+    case UNAUTHORIZED_WITH_MESSAGE:
+      return { unauthorized_with_message: z.string().parse(jsonOf(rest)) };
     case ERROR:
       return { error: Error.parse(jsonOf(rest)) };
     default:

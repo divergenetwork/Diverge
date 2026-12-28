@@ -25,7 +25,9 @@
 //    through, and `authorizer_error` is there exactly when that is
 //    because the authorizer gave no answer, and says why: the request was
 //    answered `unauthorized_with_error`, or its requester left before the
-//    authorizer answered, and nobody was there to be answered. A
+//    authorizer answered, and nobody was there to be answered. What the
+//    authorizer said with a refusal is `authorizer_message`, there only
+//    where it said something. A
 //    request that was authorized and then failed — not found, an error —
 //    was authorized. What the request came to is not kept, nor whether
 //    its requester was there to be told.

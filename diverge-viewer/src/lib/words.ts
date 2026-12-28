@@ -14,3 +14,13 @@ export function errorWords(error: unknown): string {
 export function unanswered(answer: { unauthorized_with_error: unknown }): string {
   return `this account's authorizer gave no answer: ${errorWords(answer.unauthorized_with_error)}`;
 }
+
+/** Whether an answer is the account's authorizer refusing, with a message or without. */
+export function unauthorized(answer: unknown): boolean {
+  return answer === "unauthorized" || (typeof answer === "object" && answer !== null && "unauthorized_with_message" in answer);
+}
+
+/** `unauthorized_with_message` in a line of words: the account's authorizer refused, and what it said. */
+export function refused(answer: { unauthorized_with_message: string }): string {
+  return `not authorized: ${answer.unauthorized_with_message}`;
+}

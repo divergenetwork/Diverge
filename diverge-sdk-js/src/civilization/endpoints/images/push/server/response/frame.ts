@@ -46,6 +46,8 @@ export const Frame = z.union([
   z.literal("unauthorized"),
   /** The authorizer gave no answer, so the request was not let through; nothing changed. The error says why. Tag `13`. */
   z.strictObject({ unauthorized_with_error: Error }),
+  /** The authorizer refused the request, and says more; nothing changed. Its message, as it wrote it. Tag `14`. */
+  z.strictObject({ unauthorized_with_message: z.string() }),
   /** The provider is none the civilization keeps a record of. Tag `9`. */
   z.literal("not_found"),
   /** A failure, in the civilization's words or the provider's. Tag `10`. */
@@ -67,6 +69,7 @@ const MALFORMED = 6;
 const UNSUPPORTED = 7;
 const UNAUTHORIZED = 8;
 const UNAUTHORIZED_WITH_ERROR = 13;
+const UNAUTHORIZED_WITH_MESSAGE = 14;
 const NOT_FOUND = 9;
 const ERROR = 10;
 const PLATFORM_NOT_FOUND = 11;
@@ -100,6 +103,8 @@ export function decode(bytes: Uint8Array): Frame {
       return "unauthorized";
     case UNAUTHORIZED_WITH_ERROR:
       return { unauthorized_with_error: Error.parse(jsonOf(rest)) };
+    case UNAUTHORIZED_WITH_MESSAGE:
+      return { unauthorized_with_message: z.string().parse(jsonOf(rest)) };
     case NOT_FOUND:
       return "not_found";
     case ERROR:

@@ -4,6 +4,7 @@
 
 import { civilization, shared } from "@diverge/sdk";
 import { handle } from "../lib/wire";
+import { unauthorized } from "../lib/words";
 import { imageInfo } from "./names";
 
 type Account = civilization.endpoints.accounts.list.server.response.Account;
@@ -62,7 +63,7 @@ export class ListFailed extends Error {
  *
  * 1. Every frame is folded into the listing until `listed`, at which
  *    the scope is cancelled and the listing is the answer.
- * 2. `unauthorized` is an empty list that says so.
+ * 2. `unauthorized`, with a message or without, is an empty list that says so.
  * 3. `error` is `ListFailed`.
  * 4. A stream that finishes before `listed` is the listing as it got.
  */
@@ -70,7 +71,7 @@ async function once<T, F>(spec: Spec<T, F>): Promise<Read<T>> {
   const listing = new shared.listing.Listing<T>(spec.key);
   const [stream, cancel] = await spec.open();
   for await (const frame of stream) {
-    if (frame === "unauthorized") return { items: [], unauthorized: true };
+    if (unauthorized(frame)) return { items: [], unauthorized: true };
     const change = spec.change(frame);
     if (change === null) throw new ListFailed(spec.name);
     if (change.kind === "listed") {

@@ -21,6 +21,8 @@ export const Frame = z.union([
   z.literal("unauthorized"),
   /** The authorizer gave no answer, so the request was not let through; nothing changed. The error says why. Tag `3`. */
   z.strictObject({ unauthorized_with_error: Error }),
+  /** The authorizer refused the request, and says more; nothing changed. Its message, as it wrote it. Tag `6`. */
+  z.strictObject({ unauthorized_with_message: z.string() }),
   /** A failure. See `shared.error.Error` for why it says so little. Tag `5`. */
   z.strictObject({ error: Error }),
 ]);
@@ -31,6 +33,7 @@ const NOT_FOUND = 1;
 const NO_DESTINATION = 2;
 const UNAUTHORIZED = 4;
 const UNAUTHORIZED_WITH_ERROR = 3;
+const UNAUTHORIZED_WITH_MESSAGE = 6;
 const ERROR = 5;
 
 /**
@@ -52,6 +55,8 @@ export function decode(bytes: Uint8Array): Frame {
       return "unauthorized";
     case UNAUTHORIZED_WITH_ERROR:
       return { unauthorized_with_error: Error.parse(jsonOf(rest)) };
+    case UNAUTHORIZED_WITH_MESSAGE:
+      return { unauthorized_with_message: z.string().parse(jsonOf(rest)) };
     case ERROR:
       return { error: Error.parse(jsonOf(rest)) };
     default:

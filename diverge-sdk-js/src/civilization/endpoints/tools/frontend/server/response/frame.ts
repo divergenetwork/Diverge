@@ -26,6 +26,8 @@ export const Frame = z.union([
   z.literal("unauthorized"),
   /** The authorizer gave no answer, so the request was not let through; nothing changed. The error says why. Tag `6`. */
   z.strictObject({ unauthorized_with_error: Error }),
+  /** The authorizer refused the request, and says more; nothing changed. Its message, as it wrote it. Tag `7`. */
+  z.strictObject({ unauthorized_with_message: z.string() }),
   /** The tool's image declares no frontend. Tag `4`. */
   z.literal("no_frontend"),
   /** No answer, or the civilization failed. Tag `5`. */
@@ -40,6 +42,7 @@ export type Item =
   | "not_found"
   | "unauthorized"
   | { readonly unauthorized_with_error: Error }
+  | { readonly unauthorized_with_message: string }
   | "no_frontend"
   | { readonly error: Error };
 
@@ -48,6 +51,7 @@ const BODY = 1;
 const NOT_FOUND = 2;
 const UNAUTHORIZED = 3;
 const UNAUTHORIZED_WITH_ERROR = 6;
+const UNAUTHORIZED_WITH_MESSAGE = 7;
 const NO_FRONTEND = 4;
 const ERROR = 5;
 
@@ -69,6 +73,8 @@ export function decode(bytes: Uint8Array): Item {
       return "unauthorized";
     case UNAUTHORIZED_WITH_ERROR:
       return { unauthorized_with_error: Error.parse(jsonOf(rest)) };
+    case UNAUTHORIZED_WITH_MESSAGE:
+      return { unauthorized_with_message: z.string().parse(jsonOf(rest)) };
     case NO_FRONTEND:
       return "no_frontend";
     case ERROR:

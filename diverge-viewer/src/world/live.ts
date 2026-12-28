@@ -4,7 +4,7 @@
 
 import { civilization, shared } from "@diverge/sdk";
 import { handle, type Route, relayed } from "../lib/wire";
-import { unanswered } from "../lib/words";
+import { unanswered, unauthorized } from "../lib/words";
 import { askImages } from "./names";
 import type { Snapshot } from "./snapshot";
 import type { Watching } from "./watch";
@@ -180,7 +180,7 @@ export function follow(route: Route, changed: (world: Snapshot) => void, event: 
           let told: shared.listing.Key[] | null = [];
           for await (const frame of stream) {
             if (stopped) break;
-            if (frame === "unauthorized") {
+            if (unauthorized(frame)) {
               // Rule 3.
               list.listing.items = [];
               list.unauthorized = true;

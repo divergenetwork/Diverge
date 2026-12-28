@@ -7,14 +7,14 @@ import * as response from "../../server/response/index.js";
 import { ExecuteHandle } from "./execute_handle.js";
 
 /** Why a connect did not hand back a handle. */
-export type ConnectErrorKind = "send" | "request" | "closed" | "frame" | "unanswered" | "misrouted" | "response" | "not_found" | "unauthorized" | "unauthorized_with_error" | "civilization";
+export type ConnectErrorKind = "send" | "request" | "closed" | "frame" | "unanswered" | "misrouted" | "response" | "not_found" | "unauthorized" | "unauthorized_with_error" | "unauthorized_with_message" | "civilization";
 
 /**
  * A connect that did not connect: the machinery failing as a
  * one-answer exchange's can, or the civilization's answer that is not
  * `connected` — no agent is the one named, unauthorized, no
- * answer from the authorizer, or the civilization's failure, the last two's
- * value the `cause`. The last four are what the civilization said; the rest, the absence of an answer.
+ * answer from the authorizer, unauthorized with its message, or the
+ * civilization's failure, the last three's value the `cause`. The last five are what the civilization said; the rest, the absence of an answer.
  */
 export class ConnectError extends Error {
   /** Which. */
@@ -78,6 +78,9 @@ export async function execute(handle: Handle, frame: request.Frame): Promise<Exe
   }
   if ("unauthorized_with_error" in answer) {
     throw new ConnectError("unauthorized_with_error", answer.unauthorized_with_error);
+  }
+  if ("unauthorized_with_message" in answer) {
+    throw new ConnectError("unauthorized_with_message", answer.unauthorized_with_message);
   }
   throw new ConnectError("civilization", answer.error);
 }
