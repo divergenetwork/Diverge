@@ -312,7 +312,8 @@ diverge run logs list '{"of":{"type":"tool","template":"<id>","owner":"template"
 Item types: the lifecycle `deployed`, `active`, `inactive`, `undeployed` (as for an agent; a tool is
 `active` while a call or read is in flight); `call` then `call_result`, `call_error` or `call_interrupted`;
 `read` then `read_result`, `read_error` or `read_interrupted`; `notification`; `error`; `command`. Each call
-records the caller the civilization attested. A tool's log is readable whether or not it runs.
+records the caller the civilization attested. A tool's log is readable whether or not it runs. Its oldest entries
+can be deleted with `logs tools delete`, also while it runs (`diverge-logs`).
 
 **A call's arguments and a tool's answer are at most 64 MiB each**, as JSON. An answer over it never reaches the
 caller, which gets an MCP error that says so, and the log keeps it as `call_error` or `read_error`. Arguments over it never

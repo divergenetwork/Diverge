@@ -1,6 +1,6 @@
 ---
 name: diverge-logs
-description: Observing a running Diverge civilization. Covers `diverge run logs list` (the one log read for an agent, a tool or an account's command log; index and time ranges, `types` to include or exclude, `last`, `count`, `watch`; what every log entry type means), `diverge run logs accounts delete` (deleting accounts' logs, oldest entries first), `diverge run events list` (the graph of who sent to whom, parties and counts), `--watch` on list commands and the added / changed / removed / listed frames, `diverge run info`, and `--jq` recipes for common questions. Load it when asked what an agent said or did, whether an agent or tool is deployed or active, why a container stopped, who messaged whom, which tool calls were made, which requests an account made or was refused, to follow a log or a list live, to delete old entries of an account's log, to wait for an agent's reply, or to check that a civilization is up and which version it is.
+description: Observing a running Diverge civilization. Covers `diverge run logs list` (the one log read for an agent, a tool or an account's command log; index and time ranges, `types` to include or exclude, `last`, `count`, `watch`; what every log entry type means), `diverge run logs accounts delete` and `diverge run logs tools delete` (deleting accounts' and tools' logs, oldest entries first), `diverge run events list` (the graph of who sent to whom, parties and counts), `--watch` on list commands and the added / changed / removed / listed frames, `diverge run info`, and `--jq` recipes for common questions. Load it when asked what an agent said or did, whether an agent or tool is deployed or active, why a container stopped, who messaged whom, which tool calls were made, which requests an account made or was refused, to follow a log or a list live, to delete old entries of an account's or a tool's log, to wait for an agent's reply, or to check that a civilization is up and which version it is.
 ---
 
 # Diverge logs, events, watching
@@ -65,13 +65,13 @@ subject that does not exist is an error, not `not_found`).
 
 The `{"template","index"}` form names an agent once and for all; a name is reusable after a delete. A tool
 has no name and no index: its template and its owner are all that names it. Logs are removed with their
-subject; an account's can also be deleted by request (section 2). A tool no agent has any more keeps its log until the tool is deleted.
+subject; an account's and a tool's can also be deleted by request (section 2). A tool no agent has any more keeps its log until the tool is deleted.
 
 ### Filters
 
 | Member | Meaning |
 |---|---|
-| `logs_index_from`, `logs_index_to` | Inclusive span of entry indexes. Indexes count up from 1 per log and never repeat, even after entries are deleted, so a log may begin above 1. |
+| `logs_index_from`, `logs_index_to` | Inclusive span of entry indexes. Indexes count up from 1 per log and never repeat, even after entries are deleted, so a log may begin above 1, and a tool's may skip from the start of a run to a later entry (section 2). |
 | `created_from`, `created_to` | Inclusive span of time, RFC 3339 UTC (`2026-11-10T06:00:00Z`). |
 | `include` | Only entries of these types, by name (table below): `"include":["<type>",…]`. An empty list sends nothing. A name the log read does not have has no effect. |
 | `exclude` | Every entry but these types: `"exclude":["<type>",…]`. An empty list sends everything. Never with `include`: a request holding both is refused. Neither given, every type. |
@@ -165,9 +165,10 @@ then, with `authorized` `false`). One entry per request; what the request
 came to is not kept. `request.justification` is why the requester said it ran the command. It is never redacted, so put
 no secret in one. Requests the civilization could not parse are not kept.
 
-## 2. `diverge run logs accounts delete`
+## 2. `diverge run logs accounts delete` and `diverge run logs tools delete`
 
-Deletes accounts' command logs, always from the oldest entry on. The accounts themselves stay.
+Deletes accounts' command logs, or tools' logs, always from the oldest entry on. The accounts and the tools
+themselves stay.
 
 ```bash
 # Everything up to a time, of two accounts
@@ -176,26 +177,39 @@ diverge run logs accounts delete '{"accounts":[{"issuer":"…","subject":"ronald
 diverge run logs accounts delete '{"accounts":[{"issuer":"…","subject":"ronald.alice"}],"logs_index_to":500}'
 # The whole log
 diverge run logs accounts delete '{"accounts":[{"issuer":"…","subject":"ronald.alice"}]}'
+# A tool's, everything up to a time
+diverge run logs tools delete '{"tools":[{"template":"<tool template id>","owner":"template"}],"created_to":"2026-11-01T00:00:00Z"}'
 ```
 
 | Member | Meaning |
 |---|---|
-| `accounts` | Required, at least one. By identity only: to delete by tag, list the accounts first (`accounts list` with `all_tags`) and name them. |
-| `logs_index_to` | The last entry to delete, inclusive, in each account's own log. |
-| `created_to` | The latest time to delete, inclusive. |
+| `accounts` | For `accounts delete`. Required, at least one. By identity only: to delete by tag, list the accounts first (`accounts list` with `all_tags`) and name them. |
+| `tools` | For `tools delete`. Required, at least one, each by its `template` and `owner`. To delete by tag, list the tools first (`tools list` with `all_tags`) and name them. |
+| `logs_index_to` | The last entry to delete, inclusive, in each log on its own. |
+| `created_to` | The latest time to delete, inclusive. An error that was repeated is judged by its `latest`, not its `created`. |
 
 - **With neither limit, the whole log goes.** With both, the earlier one decides.
-- **There is no "from".** A log is only ever cut from its oldest entry, never in the middle. Any other member is
-  refused.
-- **Deletion is final**, and it is all of the accounts or none. Confirm with the user first.
-- The delete's own entry stays, in the log of the account that asked, even where that log is wiped.
+- **There is no "from".** A log is always deleted from its oldest entry on. Any other member is refused.
+- **Deletion is final**, and it is all of the logs named or none. Confirm with the user first.
+- The delete's own entry stays, in the log of the account (or tool) that asked, even where that log is wiped.
 - Indexes go on from where they were: after a wipe of a log that reached 500, the next entry is 501.
 
-Answers: `{"deleted":{"count":1234}}` (all the logs together; `0` when nothing was within the limits);
-`{"not_found":{"accounts":[…]}}`, the ones that do not exist, with nothing deleted from any;
+**A tool's log keeps what is not finished.** The tool may be running and called meanwhile; that never fails a delete.
+
+- It is deleted up to the first `call` or `read` whose result, error or interruption is missing or past the limit.
+  A call and what finished it go together or stay together, so with overlapping calls it may stop well before the
+  limit.
+- Before that point everything goes, except the `deployed` and the `active` of a run that has not ended by then: at
+  most one of each. They are the only entries ever left with a gap after them, and a later delete that reaches
+  their `undeployed` and `inactive` takes them.
+- What was within the limits and stayed is counted as `skipped`. To clear more, delete again once the calls have
+  finished, or the tool has stopped. Wiping the log of a tool that is up and idle answers `skipped: 1`, its `deployed`.
+
+Answers: `{"deleted":{"count":1234,"skipped":3}}` (all the logs together; `skipped` is always `0` for accounts);
+`{"not_found":{"accounts":[…]}}` or `{"not_found":{"tools":[…]}}`, the ones that do not exist, with nothing deleted from any;
 `"unauthorized"`; `{"error":…}`.
 
-The logs of agents and tools cannot be deleted by request. They go with their agent or tool.
+An agent's log cannot be deleted by request. It goes with its agent.
 
 ## 3. `diverge run events list`
 
