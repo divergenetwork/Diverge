@@ -260,13 +260,13 @@ impl Decode<'_> for Frame {
     fn decode(bytes: &[u8]) -> Result<Self, FrameError> {
         let (tag, rest) = bytes.split_first().ok_or(FrameError::Empty)?;
         match *tag {
-            ID => serde_json::from_slice(rest)
+            ID => crate::wire::decode::json(rest)
                 .map(Frame::Id)
                 .map_err(FrameError::Id),
             ERROR => Error::decode(rest)
                 .map(Frame::Error)
                 .map_err(FrameError::Error),
-            CHUNK => serde_json::from_slice(rest)
+            CHUNK => crate::wire::decode::json(rest)
                 .map(Frame::Chunk)
                 .map_err(FrameError::Chunk),
             ACTIVE => Ok(Frame::Active),

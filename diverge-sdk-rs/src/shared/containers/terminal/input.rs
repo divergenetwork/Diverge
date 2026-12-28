@@ -56,7 +56,7 @@ impl<'a> Decode<'a> for Input<'a> {
         let (&tag, rest) = bytes.split_first().ok_or(InputError::Empty)?;
         Ok(match tag {
             STDIN => Input::Stdin(rest),
-            RESIZE => Input::Resize(serde_json::from_slice(rest).map_err(InputError::Body)?),
+            RESIZE => Input::Resize(crate::wire::decode::json(rest).map_err(InputError::Body)?),
             CANCEL => Input::Cancel,
             other => return Err(InputError::UnknownTag(other)),
         })

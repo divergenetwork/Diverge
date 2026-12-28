@@ -40,7 +40,7 @@ use crate::proxy::Proxy;
 /// container's own, so there
 /// is no credential to take and nothing to refuse here.
 pub async fn serve(State(proxy): State<Arc<Proxy>>, upgrade: WebSocketUpgrade) -> Response {
-    upgrade.on_upgrade(move |socket| connection(socket, proxy)).into_response()
+    diverge_sdk::wire::connection::sized(upgrade).on_upgrade(move |socket| connection(socket, proxy)).into_response()
 }
 
 /// The server opened its half of `connection_id` on `channel`: hand

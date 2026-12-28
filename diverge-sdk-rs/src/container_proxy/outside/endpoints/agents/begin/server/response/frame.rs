@@ -170,7 +170,7 @@ impl Decode<'_> for Frame {
             ERROR => {
                 Error::decode(rest).map(Frame::Error).map_err(FrameError::Error)
             }
-            CHUNK => serde_json::from_slice(rest)
+            CHUNK => crate::wire::decode::json(rest)
                 .map(Frame::Chunk)
                 .map_err(FrameError::Chunk),
             ACTIVE => Ok(Frame::Active),

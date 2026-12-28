@@ -142,7 +142,7 @@ impl Decode<'_> for Opened {
         let (&tag, rest) = bytes.split_first().ok_or(AnswerError::Empty)?;
         match tag {
             OPENED => rest.first_chunk::<4>().map(|id| Opened::Opened(u32::from_be_bytes(*id))).ok_or(AnswerError::Empty),
-            ERROR => serde_json::from_slice(rest).map(Opened::Error).map_err(AnswerError::Body),
+            ERROR => crate::wire::decode::json(rest).map(Opened::Error).map_err(AnswerError::Body),
             other => Err(AnswerError::UnknownTag(other)),
         }
     }
@@ -175,7 +175,7 @@ impl Decode<'_> for Answer {
         let (&tag, rest) = bytes.split_first().ok_or(AnswerError::Empty)?;
         match tag {
             DONE => Ok(Answer::Done),
-            ERROR => serde_json::from_slice(rest).map(Answer::Error).map_err(AnswerError::Body),
+            ERROR => crate::wire::decode::json(rest).map(Answer::Error).map_err(AnswerError::Body),
             other => Err(AnswerError::UnknownTag(other)),
         }
     }

@@ -65,7 +65,7 @@ impl Decode<'_> for Frame {
             // Rule 1: whatever follows the tag is ignored, as an empty
             // request ignores its bytes.
             CLOSED => Ok(Frame::Closed),
-            ERROR => serde_json::from_slice(rest)
+            ERROR => crate::wire::decode::json(rest)
                 .map(Frame::Error)
                 .map_err(FrameError::Body),
             tag => Err(FrameError::UnknownTag(tag)),

@@ -49,7 +49,7 @@ async fn accept(
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     upgrade: WebSocketUpgrade,
 ) -> Response {
-    upgrade
+    diverge_sdk::wire::connection::sized(upgrade)
         .on_upgrade(move |socket| async move {
             provider.accept(Connection::Incoming(socket), peer.ip()).await;
         })

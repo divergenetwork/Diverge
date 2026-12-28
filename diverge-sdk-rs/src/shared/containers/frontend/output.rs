@@ -106,9 +106,9 @@ impl<'a> Decode<'a> for Frame<'a> {
     fn decode(bytes: &'a [u8]) -> Result<Self, FrameError> {
         let (&tag, rest) = bytes.split_first().ok_or(FrameError::Empty)?;
         Ok(match tag {
-            HEAD => Frame::Head(serde_json::from_slice(rest).map_err(FrameError::Body)?),
+            HEAD => Frame::Head(crate::wire::decode::json(rest).map_err(FrameError::Body)?),
             BODY => Frame::Body(rest),
-            ERROR => Frame::Error(serde_json::from_slice(rest).map_err(FrameError::Body)?),
+            ERROR => Frame::Error(crate::wire::decode::json(rest).map_err(FrameError::Body)?),
             other => return Err(FrameError::UnknownTag(other)),
         })
     }

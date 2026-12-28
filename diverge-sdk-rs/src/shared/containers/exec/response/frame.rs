@@ -117,9 +117,9 @@ impl<'a> Decode<'a> for Frame<'a> {
         Ok(match tag {
             STDOUT => Frame::Stdout(rest),
             STDERR => Frame::Stderr(rest),
-            EXITED => Frame::Exited(serde_json::from_slice(rest).map_err(FrameError::Body)?),
-            SIGNALED => Frame::Signaled(serde_json::from_slice(rest).map_err(FrameError::Body)?),
-            ERROR => Frame::Error(serde_json::from_slice(rest).map_err(FrameError::Body)?),
+            EXITED => Frame::Exited(crate::wire::decode::json(rest).map_err(FrameError::Body)?),
+            SIGNALED => Frame::Signaled(crate::wire::decode::json(rest).map_err(FrameError::Body)?),
+            ERROR => Frame::Error(crate::wire::decode::json(rest).map_err(FrameError::Body)?),
             other => return Err(FrameError::UnknownTag(other)),
         })
     }

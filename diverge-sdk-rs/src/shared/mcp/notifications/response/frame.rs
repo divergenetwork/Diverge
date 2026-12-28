@@ -106,10 +106,10 @@ impl Decode<'_> for Frame {
     fn decode(bytes: &[u8]) -> Result<Self, FrameError> {
         let (tag, rest) = bytes.split_first().ok_or(FrameError::Empty)?;
         match *tag {
-            NOTIFICATION => serde_json::from_slice(rest)
+            NOTIFICATION => crate::wire::decode::json(rest)
                 .map(Frame::Notification)
                 .map_err(FrameError::Body),
-            ERROR => serde_json::from_slice(rest)
+            ERROR => crate::wire::decode::json(rest)
                 .map(Frame::Error)
                 .map_err(FrameError::Body),
             tag => Err(FrameError::UnknownTag(tag)),

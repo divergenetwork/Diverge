@@ -692,25 +692,25 @@ impl Decode<'_> for Frame {
             TERMINAL_OPEN => terminal::open::Open::decode(rest)
                 .map(Frame::TerminalOpen)
                 .map_err(FrameError::Terminal),
-            TERMINAL_ATTACH => serde_json::from_slice(rest)
+            TERMINAL_ATTACH => crate::wire::decode::json(rest)
                 .map(Frame::TerminalAttach)
                 .map_err(FrameError::Terminal),
             TERMINAL_STDIN => terminal::session::Stdin::decode(rest)
                 .map(|stdin| Frame::TerminalStdin { id: stdin.id, bytes: stdin.bytes.to_vec() })
                 .map_err(|_| FrameError::TerminalStdin),
-            TERMINAL_RESIZE => serde_json::from_slice(rest)
+            TERMINAL_RESIZE => crate::wire::decode::json(rest)
                 .map(Frame::TerminalResize)
                 .map_err(FrameError::Terminal),
-            TERMINAL_CLOSE => serde_json::from_slice(rest)
+            TERMINAL_CLOSE => crate::wire::decode::json(rest)
                 .map(Frame::TerminalClose)
                 .map_err(FrameError::Terminal),
-            FRONTEND => serde_json::from_slice(rest)
+            FRONTEND => crate::wire::decode::json(rest)
                 .map(Frame::Frontend)
                 .map_err(FrameError::Frontend),
             MCP_CLOSE_SESSION => Sessioned::<mcp::close_session::request::Request>::decode(rest)
                 .map(Frame::McpCloseSession)
                 .map_err(FrameError::McpParams),
-            API => serde_json::from_slice(rest)
+            API => crate::wire::decode::json(rest)
                 .map(Frame::Api)
                 .map_err(FrameError::Api),
             FILETREE_CANCEL => crate::wire::cancel::channel_of(bytes).map(Frame::FiletreeCancel).ok_or(FrameError::Cancel),
