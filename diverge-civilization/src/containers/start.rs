@@ -277,13 +277,21 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
         }
         // An agent deleted while it was starting: its delete stops the run
         // it finds live, so one that went before this was live is found
-        // gone here, and one that goes after finds it.
-        if let Ok(mut conn) = civilization.store.acquire().await
-            && let Ok(None) = agents::by_id(&mut conn, agent.id, false).await
-        {
-            drop(conn);
+        // gone here, and one that goes after finds it. A store that will
+        // not say fails the start: a run is left up only for an agent
+        // known to be there.
+        let there = match civilization.store.acquire().await {
+            Ok(mut conn) => agents::by_id(&mut conn, agent.id, false).await,
+            Err(error) => Err(error),
+        };
+        let gone = match there {
+            Ok(Some(_)) => None,
+            Ok(None) => Some(StartError::NoAgent),
+            Err(error) => Some(error.into()),
+        };
+        if let Some(error) = gone {
             stop::undo_agent(civilization, run, true).await;
-            return Err(StartError::NoAgent);
+            return Err(error);
         }
         // Setup rule 4.
         let setup = run.holding.end().await;

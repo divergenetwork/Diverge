@@ -166,13 +166,21 @@ async fn start(civilization: &Arc<Civilization>, tool: &Tool, cause: Cause) -> R
         }
         // Rule 5: deleted while it was starting. Its delete stops the run
         // it finds live, so one that went before this was live is found
-        // gone here, and one that goes after finds it.
-        if let Ok(mut conn) = civilization.store.acquire().await
-            && let Ok(None) = crate::store::tools::by_id(&mut conn, key, false).await
-        {
-            drop(conn);
+        // gone here, and one that goes after finds it. A store that will
+        // not say fails the start: a run is left up only for a tool known
+        // to be there.
+        let there = match civilization.store.acquire().await {
+            Ok(mut conn) => crate::store::tools::by_id(&mut conn, key, false).await,
+            Err(error) => Err(error),
+        };
+        let gone = match there {
+            Ok(Some(_)) => None,
+            Ok(None) => Some(StartError::Gone),
+            Err(error) => Some(error.into()),
+        };
+        if let Some(error) = gone {
             undo_tool(civilization, run, true).await;
-            return Err(StartError::Gone);
+            return Err(error);
         }
         return Ok(run);
     }
