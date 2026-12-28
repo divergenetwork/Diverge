@@ -611,15 +611,19 @@ CREATE TABLE IF NOT EXISTS diverge.requests (
 --    own row, as its `logs_index`, in the same transaction; so a log's
 --    last number is the greater of its latest entry's and that one.
 --    Appends to one log are made one at a time, under its live lock,
---    each numbered one past it.
+--    each numbered one past it. An append made again, since it seemed
+--    to fail, is given the same number, so it is kept once.
 -- 3. **`type` and `item`** are the entry's item: its type, and its other
 --    members as JSON. `item` never carries `type` itself, nor the
 --    entry's `logs_index` and `created`, which are columns.
--- 4. **No U+0000 in `item`**, which JSONB refuses: each one an item
---    carries is kept as U+FFFD.
+--    It is JSON and not JSONB: the text as it was written, which takes
+--    no more room than it had. A JSONB of the same value may take
+--    several times as much, and past 255 MiB is refused.
+-- 4. **No U+0000 in `item`**, which no operator of the database reads:
+--    each one an item carries is kept as U+FFFD.
 -- 5. **No foreign key.** `owner` names a row of one of three tables. A
---    log goes once its owner has and the owner's last entries are
---    kept, and what a crash leaves is deleted at the next start.
+--    log goes once its owner has, nothing is kept for an owner that is
+--    gone, and what a crash leaves is deleted at the next start.
 -- 6. **One index**, the primary key: each more is work at every append.
 --
 -- The types read as their names in a query, and take four bytes. Every
@@ -656,7 +660,7 @@ CREATE TABLE IF NOT EXISTS diverge.logs (
     owner      BIGINT NOT NULL,
     owner_type diverge.log_owner_type NOT NULL,
     type       diverge.log_type NOT NULL,
-    item       JSONB NOT NULL,
+    item       JSON NOT NULL,
     PRIMARY KEY (owner, owner_type, index)
 );
 

@@ -59,13 +59,14 @@ pub async fn pump(civilization: Arc<Civilization>, run: Arc<AgentRun>, stream: E
         Ok(ended) => ended,
         Err(_) => {
             let words = "the civilization's reader of the run panicked".to_string();
-            let _ = append(
+            kept(
                 &civilization,
                 &run,
                 crate::logs::agent_error(diverge_sdk::shared::error::Error(serde_json::json!({
                     "kind": "run",
                     "error": words,
                 }))),
+                None,
             )
             .await;
             Ended::Failed(words)
@@ -100,7 +101,7 @@ async fn read(civilization: &Arc<Civilization>, run: &Arc<AgentRun>, mut stream:
                             }
                         };
                         let item = Item::UserStructuredDecisions(log::UserStructuredDecisions { id, sender, chunk });
-                        say(echo, kept(&civilization, &run, item).await);
+                        kept(&civilization, &run, item, echo).await;
                     }
                     AgenticLoopChunk::StructuredDecisionsResponse(chunk) => {
                         let mut decisions = run.decisions.lock().await;
@@ -112,7 +113,7 @@ async fn read(civilization: &Arc<Civilization>, run: &Arc<AgentRun>, mut stream:
                             }
                         };
                         let item = Item::StructuredDecisionsResponse(log::StructuredDecisionsResponse::new(id, chunk));
-                        let _ = append(&civilization, &run, item).await;
+                        kept(&civilization, &run, item, None).await;
                     }
                     mut chunk => {
                         let (sender, echo) = match user_key(&chunk) {
@@ -128,7 +129,7 @@ async fn read(civilization: &Arc<Civilization>, run: &Arc<AgentRun>, mut stream:
                                 Item::Chunk(chunk)
                             }
                         };
-                        say(echo, kept(&civilization, &run, item).await);
+                        kept(&civilization, &run, item, echo).await;
                     }
                 }
             }
@@ -160,13 +161,14 @@ async fn read(civilization: &Arc<Civilization>, run: &Arc<AgentRun>, mut stream:
 /// A failure that ends the run: kept as a `run` error item, and the
 /// end it makes.
 async fn failed(civilization: &Civilization, run: &AgentRun, words: String) -> Ended {
-    let _ = append(
+    kept(
         civilization,
         run,
         crate::logs::agent_error(diverge_sdk::shared::error::Error(serde_json::json!({
             "kind": "run",
             "error": words,
         }))),
+        None,
     )
     .await;
     Ended::Failed(words)
@@ -175,11 +177,12 @@ async fn failed(civilization: &Civilization, run: &AgentRun, words: String) -> E
 /// Where the numbering of the agent's structured decisions stands,
 /// read back from its log the first time a run needs it: the highest
 /// id any decision or response there has, and every decision no
-/// response has taken, by its key. A log that cannot be read is the
-/// run's failure: numbering from nothing would give an id the log
-/// already holds again.
+/// response has taken, by its key. What waits to be written there is
+/// written first. A log that cannot be read whole is the run's failure:
+/// numbering from less would give an id the log already holds again.
 async fn numbering<'a>(civilization: &Civilization, run: &AgentRun, decisions: &'a mut Option<Decisions>) -> Result<&'a mut Decisions, logs::Error> {
     if decisions.is_none() {
+        run.log.flush(&civilization.logs).await?;
         let mut read = Decisions::default();
         // The items that carry an id, and no other.
         let filter = logs::Filter::only(&[log::ItemType::UserStructuredDecisions.name(), log::ItemType::StructuredDecisionsResponse.name()]);
@@ -219,34 +222,20 @@ async fn echoed(run: &AgentRun, key: &str) -> (Option<diverge_sdk::civilization:
     }
 }
 
-/// The echo said, where this item is one and it was kept: its
-/// `logs_index`. An item the log did not keep is no echo, and the
-/// sender is dropped unsaid.
-fn say(echo: Option<oneshot::Sender<u64>>, index: Option<u64>) {
-    if let (Some(echo), Some(index)) = (echo, index) {
-        let _ = echo.send(index);
-    }
-}
-
 /// One item onto the run's log — the one it took at its start — under
-/// its live lock, and the watchers told: its `logs_index`, or `None`
-/// where the log kept nothing.
-async fn kept(civilization: &Civilization, run: &AgentRun, item: Item) -> Option<u64> {
-    lifecycle::note(civilization.store.clone(), run.id, Arc::clone(&run.log), item).await
-}
-
-/// One item onto the run's log, as [`kept`] keeps it.
-pub async fn append(civilization: &Civilization, run: &AgentRun, item: Item) -> Result<(), logs::Error> {
-    let _ = kept(civilization, run, item).await;
-    Ok(())
+/// its live lock, and the watchers told. `echo` is who is told its
+/// `logs_index`, once it is written: the message's sender, where the
+/// item is the message's echo. An item the log never keeps is no echo,
+/// and the sender is dropped unsaid.
+async fn kept(civilization: &Civilization, run: &AgentRun, item: Item, echo: Option<oneshot::Sender<u64>>) {
+    lifecycle::note(&civilization.logs, &run.log, item, echo).await;
 }
 
 /// One item onto the log of the agent with the id, running or not; a
 /// deleted agent's keeps nothing.
-pub async fn append_for(civilization: &Civilization, id: AgentId, item: Item) -> Result<(), logs::Error> {
-    let log = civilization.live.log(&civilization.store, id).await;
-    let _ = lifecycle::note(civilization.store.clone(), id, log, item).await;
-    Ok(())
+pub async fn append_for(civilization: &Civilization, id: AgentId, item: Item) {
+    let log = civilization.live.log(&civilization.logs, &civilization.store, id).await;
+    lifecycle::note(&civilization.logs, &log, item, None).await;
 }
 
 /// The key a user part carries: the message it landed from.

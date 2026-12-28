@@ -48,6 +48,9 @@ pub trait Entry: Serialize + DeserializeOwned + Clone + PartialEq + Send + Sync 
     /// The entry's error counted `more` times again, the last of them
     /// kept at `latest`. Nothing, for an entry that holds no error.
     fn count(&mut self, more: u64, latest: DateTime<Utc>);
+
+    /// When the entry's error was last counted, where it holds one.
+    fn counted_at(&self) -> Option<DateTime<Utc>>;
 }
 
 /// An agent's log's error item, `error` whole: its `count` and
@@ -114,6 +117,13 @@ impl Entry for agent_log::ItemWrapper {
             error.latest = latest;
         }
     }
+
+    fn counted_at(&self) -> Option<DateTime<Utc>> {
+        match &self.item {
+            agent_log::Item::Error(error) => Some(error.latest),
+            _ => None,
+        }
+    }
 }
 
 /// A command log holds no error.
@@ -149,6 +159,10 @@ impl Entry for command_log::ItemWrapper {
     }
 
     fn count(&mut self, _more: u64, _latest: DateTime<Utc>) {}
+
+    fn counted_at(&self) -> Option<DateTime<Utc>> {
+        None
+    }
 }
 
 impl Entry for tool_log::ItemWrapper {
@@ -193,6 +207,13 @@ impl Entry for tool_log::ItemWrapper {
         if let tool_log::Item::Error(error) = &mut self.item {
             error.count = error.count.saturating_add(more);
             error.latest = latest;
+        }
+    }
+
+    fn counted_at(&self) -> Option<DateTime<Utc>> {
+        match &self.item {
+            tool_log::Item::Error(error) => Some(error.latest),
+            _ => None,
         }
     }
 }

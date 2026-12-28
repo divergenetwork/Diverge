@@ -251,12 +251,18 @@ async fn asked_call(
 ) -> Result<CallToolResult, ErrorData> {
     let ask = tool_log::begin(&civilization, &run, Item::Call(call), Ask::Call).await;
     let answered = routed_call(&civilization, &stamp, &caller, &run, params).await;
-    tool_log::end(&civilization, &run, ask, |call| match &answered {
-        Ok(result) => Answer::Kept(Item::CallResult(log::CallResult { call, result: result.clone() })),
+    let kept: Answer<Item> = match &answered {
+        Ok(result) => {
+            let result = result.clone();
+            Answer::Kept(Box::new(|call| Item::CallResult(log::CallResult { call, result })))
+        }
         Err(AskError::Interrupted) => Answer::Interrupted,
-        Err(error) => Answer::Kept(Item::CallError(log::CallError { call, error: tool_log::words(&error.to_string()) })),
-    })
-    .await;
+        Err(error) => {
+            let error = tool_log::words(&error.to_string());
+            Answer::Kept(Box::new(|call| Item::CallError(log::CallError { call, error })))
+        }
+    };
+    tool_log::end(&civilization, &run, ask, kept).await;
     match answered {
         Ok(result) => Ok(result),
         Err(error) => Err(error.to_error_data(run.ending.lock().await.and_then(End::reason))),
@@ -331,16 +337,17 @@ async fn asked_read(civilization: Arc<Civilization>, stamp: CallerStamp, run: Ar
             run.touch();
             run.attest(result.meta.get_or_insert_default());
             events::record(&civilization, &stamp.agent.sender(), &run.stamp.sender()).await;
-            tool_log::end(&civilization, &run, ask, |read| Answer::Kept(Item::ReadResult(log::ReadResult { read, result: result.clone() }))).await;
+            let kept = result.clone();
+            tool_log::end(&civilization, &run, ask, Answer::Kept(Box::new(|read| Item::ReadResult(log::ReadResult { read, result: kept })))).await;
             Ok(result)
         }
         Err(AskError::Interrupted) => {
-            tool_log::end(&civilization, &run, ask, |_| Answer::Interrupted).await;
+            tool_log::end(&civilization, &run, ask, Answer::Interrupted).await;
             Err(AskError::Interrupted)
         }
         Err(error) => {
-            let words = error.to_string();
-            tool_log::end(&civilization, &run, ask, |read| Answer::Kept(Item::ReadError(log::ReadError { read, error: tool_log::words(&words) }))).await;
+            let words = tool_log::words(&error.to_string());
+            tool_log::end(&civilization, &run, ask, Answer::Kept(Box::new(|read| Item::ReadError(log::ReadError { read, error: words })))).await;
             Err(error)
         }
     }

@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
-use sqlx::{AssertSqlSafe, Row as _};
+use sqlx::{AssertSqlSafe, PgConnection, Row as _};
 
 use super::{Book, Entry, Error, Filter, last_number, restored, signed, unsigned};
 use crate::store::{AgentId, Store};
@@ -15,6 +15,11 @@ const PAGE: u8 = 64;
 /// a log never appended to.
 pub async fn count<B: Book>(store: &Store, book: B) -> Result<u64, Error> {
     let mut conn = store.logs().await?;
+    count_on(&mut conn, book).await
+}
+
+/// [`count`], on the caller's connection.
+pub async fn count_on<B: Book>(conn: &mut PgConnection, book: B) -> Result<u64, Error> {
     let last: i32 = sqlx::query_scalar(AssertSqlSafe(format!("SELECT {}", last_number::<B>())))
         .bind(book.owner())
         .bind(B::OWNER_TYPE)

@@ -9,7 +9,6 @@ use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use super::{Span, send};
 use crate::serve::logs::Failure;
-use crate::commands::Commander;
 use crate::civilization::Civilization;
 use crate::logs::Filter;
 use crate::serve::{reply, tools};
@@ -51,7 +50,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, civilization: &Civili
             // Subscribe before the first read; the handle itself is let
             // go, so the agent's deletion — the sender gone — ends the
             // watch.
-            let latest = civilization.live.log(&civilization.store, agent.id).await.latest.subscribe();
+            let latest = civilization.live.log(&civilization.logs, &civilization.store, agent.id).await.latest.subscribe();
             send(scope, civilization, agent.id, latest, &span, &filter, |item| Frame::Item(Entry::Agent(item)), Frame::Watch, is_cancel).await?;
         }
         Subject::Tool(reference) => {
@@ -61,7 +60,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, civilization: &Civili
             };
             let key = tool.id;
             drop(conn);
-            let latest = civilization.live.tool_log(&civilization.store, key).await.latest.subscribe();
+            let latest = civilization.live.tool_log(&civilization.logs, &civilization.store, key).await.latest.subscribe();
             send(scope, civilization, key, latest, &span, &filter, |item| Frame::Item(Entry::Tool(item)), Frame::Watch, is_cancel).await?;
         }
         Subject::Account(identity) => {
@@ -72,10 +71,9 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, civilization: &Civili
             drop(conn);
             // The handle let go at once, so the account's deletion ends
             // the watch; the entry let go once the watch is over.
-            let commander = Commander::Account(account.id);
-            let latest = civilization.live.command_log(commander).await.latest.subscribe();
+            let latest = civilization.live.command_log(account.id).await.latest.subscribe();
             let sent = send(scope, civilization, account.id, latest, &span, &filter, |item| Frame::Item(Entry::Account(item)), Frame::Watch, is_cancel).await;
-            civilization.live.release_command_log(commander).await;
+            civilization.live.release_command_log(account.id).await;
             sent?;
         }
     }

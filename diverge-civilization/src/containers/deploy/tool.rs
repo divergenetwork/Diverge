@@ -137,7 +137,7 @@ async fn start(civilization: &Arc<Civilization>, tool: &Tool, cause: Cause) -> R
             tasks: Mutex::new(Vec::new()),
             sessions: Mutex::new(HashMap::new()),
             epoch: civilization.live.epoch().await,
-            log: civilization.live.tool_log(&civilization.store, key).await,
+            log: civilization.live.tool_log(&civilization.logs, &civilization.store, key).await,
             ending: Mutex::new(None),
         });
         // From here a failure is the run's undoing. A server whose
@@ -147,7 +147,7 @@ async fn start(civilization: &Arc<Civilization>, tool: &Tool, cause: Cause) -> R
             undo_tool(civilization, run, false).await;
             return Err(StartError::Run(crate::containers::start::unnamed(&id.name)));
         }
-        crate::containers::lifecycle::deployed(civilization.store.clone(), run.id, Arc::clone(&run.log), run.epoch, identity.clone(), cause).await;
+        crate::containers::lifecycle::deployed(&civilization.logs, &run.log, run.epoch, identity.clone(), cause).await;
         if let Ok(mut conn) = civilization.store.acquire().await {
             let _ = crate::store::tools::set_deployed(&mut conn, tool.id, chrono::Utc::now()).await;
         }

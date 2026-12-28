@@ -9,11 +9,14 @@
 //! the order appended, and no number is given twice: see
 //! [`last_number`].
 //!
-//! [`append`] adds one item, which the caller serializes under the log's
-//! live lock — [`RunLog`](crate::containers::lifecycle::RunLog) for an
-//! agent's or a tool's, [`Log`](crate::civilization::Log) for a command
-//! log's — or counts an error on the latest item where it is the same
-//! error. [`count`] is the last number given, and [`counts`] that of
+//! A log is written through [`Live`] alone, one item after another
+//! under its lock: [`RunLog`](crate::containers::lifecycle::RunLog) is an
+//! agent's or a tool's, [`Log`](crate::civilization::Log) a command
+//! log's. What the database will not take waits there, in order, and is
+//! written once it will: see [`Logs`]. [`put`] is the write itself,
+//! which adds one item, or counts an error on the latest item where it
+//! is the same error, and [`append`] is that for a log nothing is live
+//! beside. [`count`] is the last number given, and [`counts`] that of
 //! each of several agents'; [`page`] is the items of a span a [`Filter`] lets through, a
 //! page at a time; [`last`] is where the last so many of them begin;
 //! [`delete`] is the oldest of several logs gone, by request, and
@@ -35,6 +38,7 @@ mod book;
 mod delete;
 mod error;
 mod filter;
+mod live;
 mod number;
 mod read;
 mod remove;
@@ -46,6 +50,7 @@ pub use book::*;
 pub use delete::*;
 pub use error::*;
 pub use filter::*;
+pub use live::*;
 pub use number::*;
 pub use read::*;
 pub use remove::*;

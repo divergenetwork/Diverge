@@ -7,7 +7,6 @@ use diverge_sdk::civilization::endpoints::accounts::delete::server::response::Fr
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use crate::authorizers;
-use crate::commands::Commander;
 use crate::logs;
 use crate::civilization::{Civilization, Kind};
 use crate::serve::reply;
@@ -42,9 +41,10 @@ async fn serve(frame: request::Frame, civilization: &Arc<Civilization>) -> Resul
     tx.commit().await?;
     civilization.live.disconnect(account.id).await;
     authorizers::settle(civilization, &named).await;
-    // Its command log goes with it; a log that cannot be removed is
-    // left where it lies, the account gone either way.
-    civilization.live.end_command_log(Commander::Account(account.id)).await;
+    // Its command log goes with it, what waits to be written there
+    // first; a log that cannot be removed is left where it lies, the
+    // account gone either way.
+    civilization.live.end_command_log(&civilization.logs, account.id).await;
     let _ = logs::remove(&civilization.store, account.id).await;
     civilization.live.changed(Kind::Accounts);
     Ok(Frame::Deleted)

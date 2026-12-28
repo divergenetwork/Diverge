@@ -144,7 +144,7 @@ pub(super) async fn admitted(
     // agent's deletion — the sender gone — ends the watch.
     let latest = match watched {
         Some(true) => {
-            let log = civilization.live.log(&civilization.store, id).await;
+            let log = civilization.live.log(&civilization.logs, &civilization.store, id).await;
             Some(log.latest.subscribe())
         }
         _ => None,

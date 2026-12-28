@@ -132,8 +132,8 @@ pub async fn close<B: RunBook>(conn: &mut PgConnection, book: B, deployed: i32) 
         return Err(Error::Deployed { owner_type: B::OWNER_TYPE, owner: book.owner() });
     };
     for (index, ask) in open {
-        if let Some(item) = B::interrupted(index, ask) {
-            logs::append(conn, book, item).await?;
+        if let Some(make) = B::interrupted(ask) {
+            logs::append(conn, book, make(index)).await?;
         }
     }
     if active {

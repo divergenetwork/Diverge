@@ -119,7 +119,7 @@ pub struct AgentRun {
     pub epoch: u64,
     /// Its log, live, taken when it started: every lifecycle item of
     /// the run is kept through this one.
-    pub log: Arc<RunLog>,
+    pub log: Arc<RunLog<AgentId>>,
     /// How the run is ending, once whoever ends it first has said: what
     /// its `undeployed` carries. See [`End`].
     pub ending: Mutex<Option<End>>,
@@ -702,7 +702,7 @@ pub struct ToolRun {
     pub epoch: u64,
     /// Its log, live, taken when it started: every lifecycle item of
     /// the run is kept through this one.
-    pub log: Arc<RunLog>,
+    pub log: Arc<RunLog<ToolKey>>,
     /// How the run is ending, once whoever ends it first has said: what
     /// its `undeployed` carries. See [`End`].
     pub ending: Mutex<Option<End>>,
