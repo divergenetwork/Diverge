@@ -327,22 +327,10 @@ Rules:
   each then idles out by itself.
 - The request waits for all of that, however long it takes; use `--timeout` if you need a bound. An
   abandoned request does not recall the message.
-- **Order**: an agent takes its messages in the order the civilization received them, whoever sent them,
-  whatever connection each came on, and whether it named the agent by name or by template and index. The
-  order is each agent's own: nothing is said of two messages for two agents.
-  - Two messages sent on one connection arrive in the order they were sent. On two connections they arrive
-    in whichever order the network brings them. **Each CLI command is its own connection**: when order
-    matters, run the commands one after another, each only after the one before has answered.
-  - While a sender's authorizer is deciding on a message, that sender's later messages to the agent wait for it.
-    Nobody else's do, so theirs may be taken first.
-  - Messages that carry `relay` keep their sender's order: one sender's messages to an agent, all with the same
-    `relay`, are taken in the order the first civilization read them. Between two senders, or two different
-    `relay`s, there is no such order.
-  - A message that is refused (`"unauthorized"`, no such agent, content the image does not take) takes no
-    place and holds nothing back.
-  - One limit: a message written with a name the agent was given only after a later message for it had
-    been looked up is not ordered against that later one. `{"template":…,"index":…}` never changes and is
-    always ordered.
+- **Order**: messages from the same sender to the same agent are delivered in order, whether the agent is on
+  this civilization or on another one reached with the same `relay`.
+  - **Each CLI command is its own connection**, so commands run at the same time may arrive in any order. When
+    order matters, run them one after another, each only after the one before has answered.
 - **Joining**: messages that are waiting while the agent starts are joined, in order, into its first turn as
   one user message. Text parts stay separate blocks.
 - **Idle stop**: once a lazy agent is inactive and unused for the civilization's `idle_seconds` (default 10), its
