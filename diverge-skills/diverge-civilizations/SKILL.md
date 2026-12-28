@@ -333,7 +333,7 @@ diverge run civilizations get '{"id":"'$ID_B'"}' --jq '.found.connections'  # 1 
 
 # --- Message B's agent "keeper" through the relay, and read its answer in B's log of it.
 diverge run agents message '{"agent":{"name":"keeper"},"type":"chat","content":[{"type":"text","text":"remember that the launch is on Friday"}],"relay":["'$ID_B'"]}'   # "delivered"
-diverge run logs '{"of":{"type":"agent","name":"keeper"},"last":20,"relay":["'$ID_B'"]}'
+diverge run logs list '{"of":{"type":"agent","name":"keeper"},"last":20,"relay":["'$ID_B'"]}'
 diverge run tools list '{"arguments":false,"relay":["'$ID_B'"]}'      # B's tools, as ronald.civilization-a's account sees them
 ```
 

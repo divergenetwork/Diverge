@@ -300,13 +300,13 @@ To see exactly what an agent has, list as the agent: `diverge run agents connect
 
 ## Tool logs
 
-The civilization keeps a log per tool of every call and read it routed into it. Read it with the root `logs`
+The civilization keeps a log per tool of every call and read it routed into it. Read it with the `logs list`
 command (`diverge-logs` has every filter):
 
 ```bash
-diverge run logs '{"of":{"type":"tool","template":"<id>","owner":"template"}}'
-diverge run logs '{"of":{"type":"tool","template":"<id>","owner":{"agent":{"name":"echo"}}},"include":["call_error"]}'
-diverge run logs '{"of":{"type":"tool","template":"<id>","owner":"template"},"watch":true}'
+diverge run logs list '{"of":{"type":"tool","template":"<id>","owner":"template"}}'
+diverge run logs list '{"of":{"type":"tool","template":"<id>","owner":{"agent":{"name":"echo"}}},"include":["call_error"]}'
+diverge run logs list '{"of":{"type":"tool","template":"<id>","owner":"template"},"watch":true}'
 ```
 
 Item types: the lifecycle `deployed`, `active`, `inactive`, `undeployed` (as for an agent; a tool is

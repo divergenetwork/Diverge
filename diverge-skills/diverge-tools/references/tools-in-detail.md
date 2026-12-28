@@ -172,5 +172,5 @@ diverge run tools exec --raw "{\"tool\":{\"template\":\"$ID\",\"owner\":{\"agent
 The log, by contrast, is readable at any time:
 
 ```bash
-diverge run logs "{\"of\":{\"type\":\"tool\",\"template\":\"$ID\",\"owner\":{\"agent\":{\"name\":\"echo\"}}}}"
+diverge run logs list "{\"of\":{\"type\":\"tool\",\"template\":\"$ID\",\"owner\":{\"agent\":{\"name\":\"echo\"}}}}"
 ```

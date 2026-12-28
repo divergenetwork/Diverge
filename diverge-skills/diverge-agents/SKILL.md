@@ -37,7 +37,7 @@ diverge run agents create request-schema
 5. Give this one agent further tools if wanted: `agents attach` (below, and `diverge-tools`).
 6. `agents message` → the container starts (an eager agent's is already up), the agent works, and a lazy
    agent's container is stopped when idle.
-7. Read what it said with `diverge run logs` (`diverge-logs`).
+7. Read what it said with `diverge run logs list` (`diverge-logs`).
 
 ## Naming an agent: two references
 
@@ -419,7 +419,7 @@ Rules:
 
 `"watch":true` ties what you sent to what the agent did with it. The command then prints the part of the
 agent's log that belongs to your request, one line per entry, in the same `{"item":{"agent":{…}}}` shape
-`diverge run logs` prints, and exits by itself:
+`diverge run logs list` prints, and exits by itself:
 
 ```bash
 diverge run agents message '{"agent":{"name":"echo"},"type":"chat","watch":true,
@@ -447,8 +447,8 @@ diverge run agents message '{"agent":{"name":"echo"},"type":"chat","watch":true,
 Read the reply:
 
 ```bash
-diverge run logs '{"of":{"type":"agent","name":"echo"}}'
-diverge run logs '{"of":{"type":"agent","name":"echo"},"watch":true,"include":["assistant_text_content"]}'
+diverge run logs list '{"of":{"type":"agent","name":"echo"}}'
+diverge run logs list '{"of":{"type":"agent","name":"echo"},"watch":true,"include":["assistant_text_content"]}'
 ```
 
 ## The lifecycle, as the log shows it

@@ -1,6 +1,6 @@
 ---
 name: diverge-logs
-description: Observing a running Diverge civilization. Covers `diverge run logs` (the one log read for an agent, a tool or an account's command log; index and time ranges, `types` to include or exclude, `last`, `count`, `watch`; what every log entry type means), `diverge run events list` (the graph of who sent to whom, parties and counts), `--watch` on list commands and the added / changed / removed / listed frames, `diverge run info`, and `--jq` recipes for common questions. Load it when asked what an agent said or did, whether an agent or tool is deployed or active, why a container stopped, who messaged whom, which tool calls were made, which requests an account made or was refused, to follow a log or a list live, to wait for an agent's reply, or to check that a civilization is up and which version it is.
+description: Observing a running Diverge civilization. Covers `diverge run logs list` (the one log read for an agent, a tool or an account's command log; index and time ranges, `types` to include or exclude, `last`, `count`, `watch`; what every log entry type means), `diverge run events list` (the graph of who sent to whom, parties and counts), `--watch` on list commands and the added / changed / removed / listed frames, `diverge run info`, and `--jq` recipes for common questions. Load it when asked what an agent said or did, whether an agent or tool is deployed or active, why a container stopped, who messaged whom, which tool calls were made, which requests an account made or was refused, to follow a log or a list live, to wait for an agent's reply, or to check that a civilization is up and which version it is.
 ---
 
 # Diverge logs, events, watching
@@ -35,18 +35,18 @@ go right after `run`: `--civilization`, `--account`, `--jq`, `--timeout`.
 - Every body may carry `"relay":["<civilization id>"]` to read another civilization's logs, events or lists
   (`diverge-civilizations`).
 
-## 1. `diverge run logs`
+## 1. `diverge run logs list`
 
 One request for every log. `of` names the subject; everything else narrows.
 
 ```bash
-diverge run logs '{"of":{"type":"agent","name":"echo"}}'                       # the whole log, oldest first
-diverge run logs '{"of":{"type":"agent","name":"echo"},"logs_index_from":120}'  # from entry 120 on
-diverge run logs '{"of":{"type":"agent","name":"echo"},"include":["assistant_text_content"],"count":5}'
-diverge run logs '{"of":{"type":"agent","name":"echo"},"last":20}'              # the newest 20 entries, oldest first
-diverge run logs '{"of":{"type":"agent","name":"echo"},"last":20,"exclude":["active","inactive"]}'
-diverge run logs '{"of":{"type":"agent","name":"echo"},"created_from":"2026-11-10T06:00:00Z","created_to":"2026-11-10T07:00:00Z"}'
-diverge run logs '{"of":{"type":"agent","name":"echo"},"logs_index_from":178,"watch":true}'   # then follow live
+diverge run logs list '{"of":{"type":"agent","name":"echo"}}'                       # the whole log, oldest first
+diverge run logs list '{"of":{"type":"agent","name":"echo"},"logs_index_from":120}'  # from entry 120 on
+diverge run logs list '{"of":{"type":"agent","name":"echo"},"include":["assistant_text_content"],"count":5}'
+diverge run logs list '{"of":{"type":"agent","name":"echo"},"last":20}'              # the newest 20 entries, oldest first
+diverge run logs list '{"of":{"type":"agent","name":"echo"},"last":20,"exclude":["active","inactive"]}'
+diverge run logs list '{"of":{"type":"agent","name":"echo"},"created_from":"2026-11-10T06:00:00Z","created_to":"2026-11-10T07:00:00Z"}'
+diverge run logs list '{"of":{"type":"agent","name":"echo"},"logs_index_from":178,"watch":true}'   # then follow live
 ```
 
 Answers: `{"item":{"<subject kind>":{"logs_index":…,"created":…,"type":…, …}}}` per entry;
@@ -140,7 +140,7 @@ Reading rules:
   unanswered decision has) takes the next id. An agent may answer several decisions at once and in any
   order, so `decision a, decision b, response b, response a, response` (the last with no key) reads
   `0, 1, 1, 0, 2`: a response answers the decision with the same `id`, and a response whose id no
-  decision has was unprompted. `"include":["structured_decisions_response"]` in the logs request narrows
+  decision has was unprompted. `"include":["structured_decisions_response"]` in the `logs list` request narrows
   to the answers.
 - `_meta["diverge.network"]` on a chunk is the civilization's attestation of which agent spoke.
 
@@ -157,7 +157,7 @@ read, or as which an `agents connect` ran it. `tools/list` and `resources/list` 
 
 ### What a command log holds
 
-One entry type, `command`: `path` (`agents/message`, `accounts/create`, `logs`), `request` (the body as
+One entry type, `command`: `path` (`agents/message`, `accounts/create`, `logs/list`), `request` (the body as
 sent, `relay` and `justification` included, with the `arguments` of an `agents templates create` or `tools
 templates create`, and every header's value of a tool's `frontend` or `api` request, replaced by `"[redacted]"`), `authorizer` (the one asked, `"admin"` for an administrator), `authorized` (whether the request was served; a
 request that was served and then failed is still `true`), `authorizer_message` (what the authorizer said with a refusal, where it said anything) and `authorizer_error` (why the authorizer gave no answer, the requester leaving first included; there only
@@ -219,7 +219,7 @@ Leaves with `--watch`:
 - Filetrees: `agents filetree`, `tools filetree` (they end at the
   first snapshot without `--watch`; see `diverge-agents` and `diverge-tools`).
 
-Not watchable this way: `identities list` (one snapshot answer), `logs` (use `"watch":true` in the body).
+Not watchable this way: `identities list` (one snapshot answer), `logs list` (use `"watch":true` in the body).
 
 What counts as a change depends on the record: an agent's `active`, `deployed`, `last_active`,
 `logs_index`; an account's `connected`; a provider's `status` and `capacity`; an event's `count`. The
@@ -259,11 +259,11 @@ diverge run agents get '{"agent":{"name":"echo"}}' --jq '.found | {active, deplo
 diverge run agents list --jq '.added? | {name, active, deployed, last_active}'
 
 # What did it last say?  (its last text entry)
-diverge run logs '{"of":{"type":"agent","name":"echo"},"last":1,"include":["assistant_text_content"]}' \
+diverge run logs list '{"of":{"type":"agent","name":"echo"},"last":1,"include":["assistant_text_content"]}' \
   --jq '.item.agent.text'
 
 # The last stretch of the conversation, compact
-diverge run logs '{"of":{"type":"agent","name":"echo"},"last":30}' \
+diverge run logs list '{"of":{"type":"agent","name":"echo"},"last":30}' \
   --jq '.item.agent | [.logs_index, .type, (.text // .name // .reason // "")] | join(" ")'
 
 # Send a message and print the reply: "watch" streams the log entries of that message's run, from the
@@ -272,38 +272,38 @@ diverge run --timeout 300 agents message '{"agent":{"name":"echo"},"type":"chat"
   --jq '.item.agent | select(.type=="assistant_text_content") | .text'
 
 # Who messaged this agent, when, and what
-diverge run logs '{"of":{"type":"agent","name":"echo"},"include":["user_text_content"]}' \
+diverge run logs list '{"of":{"type":"agent","name":"echo"},"include":["user_text_content"]}' \
   --jq '.item.agent | {created, from: (.sender.identity.subject // .sender.name // .sender.type), text}'
 
 # Who messaged whom (the graph)
 diverge run events list --jq '.added? | "\(.sender.kind):\(.sender.subject // .sender.index) -> \(.receiver.kind):\(.receiver.index) x\(.count)"'
 
 # Which tools did the agent call, with arguments and results
-diverge run logs '{"of":{"type":"agent","name":"echo"}}' \
+diverge run logs list '{"of":{"type":"agent","name":"echo"}}' \
   --jq '.item.agent | select(.type=="assistant_tool_call" or .type=="tool_response") | {logs_index, type, id, name, arguments, isError}'
 
 # Every call into a tool, and who made it
-diverge run logs '{"of":{"type":"tool","template":"<tool template id>","owner":"template"},"include":["call"]}' \
+diverge run logs list '{"of":{"type":"tool","template":"<tool template id>","owner":"template"},"include":["call"]}' \
   --jq '.item.tool | {logs_index, created, tool: .name, by: (.caller.name // .caller.identity.subject), arguments}'
 
 # Calls that failed or were cut off
-diverge run logs '{"of":{"type":"tool","template":"<tool template id>","owner":"template"}}' \
+diverge run logs list '{"of":{"type":"tool","template":"<tool template id>","owner":"template"}}' \
   --jq '.item.tool | select(.type=="call_error" or .type=="call_interrupted")'
 
 # Why did the container stop?  (no reason = expected: idle or deleted)
-diverge run logs '{"of":{"type":"agent","name":"echo"},"include":["undeployed"]}' --jq '.item.agent | {created, reason, interrupted}'
+diverge run logs list '{"of":{"type":"agent","name":"echo"},"include":["undeployed"]}' --jq '.item.agent | {created, reason, interrupted}'
 
 # Errors in a log
-diverge run logs '{"of":{"type":"agent","name":"echo"},"include":["error"]}' --jq '.item.agent | {created, error}'
+diverge run logs list '{"of":{"type":"agent","name":"echo"},"include":["error"]}' --jq '.item.agent | {created, error}'
 
 # What an account did, and what it was refused
-diverge run logs '{"of":{"type":"account","issuer":"https://identity.diverge.network","subject":"ronald.alice"}}' \
+diverge run logs list '{"of":{"type":"account","issuer":"https://identity.diverge.network","subject":"ronald.alice"}}' \
   --jq '.item.account | {created, path, authorized}'
-diverge run logs '{"of":{"type":"account","issuer":"https://identity.diverge.network","subject":"ronald.alice"}}' \
+diverge run logs list '{"of":{"type":"account","issuer":"https://identity.diverge.network","subject":"ronald.alice"}}' \
   --jq '.item.account | select(.authorized == false) | {created, path, request, authorizer, authorizer_error, authorizer_message}'
 
 # My own requests as an administrator in the last hour
-diverge run logs '{"of":{"type":"account","issuer":"https://identity.diverge.network","subject":"ronald.admin"},"created_from":"2026-11-10T06:00:00Z"}' \
+diverge run logs list '{"of":{"type":"account","issuer":"https://identity.diverge.network","subject":"ronald.admin"},"created_from":"2026-11-10T06:00:00Z"}' \
   --jq '.item.account | select(.path=="agents/message") | {created, to: .request.agent, authorized}'
 
 # Is the provider connected?
@@ -320,16 +320,16 @@ bare number, which `.found.logs_index` prints.
 - A relayed read is asked about on the remote too, of the authorizer of the account the record names.
 - Reading a log does not start a container, and a watch on a stopped agent simply waits.
 - `events` has no times and no content; do not try to reconstruct a conversation from it.
-- Command logs include the `logs` requests themselves, so reading a busy administrator's own log grows it.
+- Command logs include the `logs list` requests themselves, so reading a busy administrator's own log grows it.
 
 ## Not verified
 
-- Run live while writing this (read-only, as an administrator): `info`; `logs` on an agent with
+- Run live while writing this (read-only, as an administrator): `info`; `logs list` on an agent with
   `logs_index_from`, `logs_index_to`, `type`, `count`, `created_from` and `watch`; an administrator's
   command log; `events list` with and without `receivers`; `agents list|get`; the `.added?` jq form. Entry
   shapes shown for agents, command logs and events are real output.
 - **`count: 0`**: the SDK says it sends nothing; the installed civilization answered one entry for
-  `{"count":0}` on `logs`. Do not rely on `0`; use `count >= 1`.
+  `{"count":0}` on `logs list`. Do not rely on `0`; use `count >= 1`.
 - Tool-log entries (`call`, `read`, `notification`, tool `command`), `account`-typed command logs,
   the `tool` subject, and `removed` frames were not observed live;
   their shapes are from the SDK types and the CLI's `response-schema`.

@@ -144,7 +144,7 @@ A tool whose `DIVERGE.md` says `"authorizer": true` can be named by accounts and
 - **`caller`** is who asks, set by the civilization: `{"type":"client","identity":{"issuer":…,"subject":…}}`,
   `{"type":"agent","template":…,"index":…,"name":…}` (`name` absent where it has none), or
   `{"type":"tool","template":…,"owner":…}`. One tool may decide for many callers: tell them apart by this.
-- **`path`** is the request, as the command log names it: `agents/message`, `tools/templates/create`, `logs`, `info`.
+- **`path`** is the request, as the command log names it: `agents/message`, `tools/templates/create`, `logs/list`, `info`.
 - **`request`** is the whole body, `relay` and every credential included. Never log it or store it.
 - **`request.justification`** is why the caller is running the command, in its own words: a string, absent (or `null`)
   where it gave none. It is a claim, not a fact. Whoever asks can write anything there, so let it inform a decision
@@ -370,7 +370,7 @@ diverge run agents connect call-tool --name my-tool_hello --arguments '{}' '{"ag
 T="\"tool\":{\"template\":\"$TPL\",\"owner\":{\"agent\":{\"name\":\"tester\"}}}"
 
 # what happened, the start error among it
-diverge run logs "{\"of\":{\"type\":\"tool\",\"template\":\"$TPL\",\"owner\":{\"agent\":{\"name\":\"tester\"}}}}"
+diverge run logs list "{\"of\":{\"type\":\"tool\",\"template\":\"$TPL\",\"owner\":{\"agent\":{\"name\":\"tester\"}}}}"
 ```
 
 - **Each `agents connect` command is one exchange.** It starts the tool if it is down and keeps nothing
@@ -398,7 +398,7 @@ diverge run agents create "{\"template\":\"$TPL\",\"name\":\"my-agent-test\"}"  
 diverge run agents message --timeout 300 '{"agent":{"name":"my-agent-test"},"type":"chat","watch":true,
   "content":[{"type":"text","text":"hello"}]}'
 
-diverge run logs '{"of":{"type":"agent","name":"my-agent-test"}}'
+diverge run logs list '{"of":{"type":"agent","name":"my-agent-test"}}'
 ```
 
 - The first line is your message echoed, then every entry of the run. `"dropped"` means the program

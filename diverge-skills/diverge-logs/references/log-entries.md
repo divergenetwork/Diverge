@@ -1,6 +1,6 @@
 # Every log entry type
 
-Every line of `diverge run logs` that carries an entry is
+Every line of `diverge run logs list` that carries an entry is
 
 ```json
 {"item":{"<subject kind>":{"logs_index":177,"created":"2026-11-10T06:33:05.628392800Z","type":"<type>", …}}}
@@ -10,7 +10,7 @@ Every line of `diverge run logs` that carries an entry is
 repeats. `created` is when the civilization kept the entry. The entry's own members lie flat beside those two.
 The request's `types` filter (`{"include":[…]}` or `{"exclude":[…]}`) takes any name below; a name the log being read does not have has no effect.
 
-For exact shapes: `diverge run logs response-schema --jq '."$defs" | keys'`.
+For exact shapes: `diverge run logs list response-schema --jq '."$defs" | keys'`.
 
 ## The run's life (agent logs and tool logs alike)
 
@@ -135,7 +135,7 @@ The civilization's own record of every exchange it routed into the tool; never t
 
 | `type` | Members |
 |---|---|
-| `command` | `path`: the request as the civilization names it (`agents/message`, `accounts/create`, `logs`); `request`: the body as sent, `relay` and `justification` (why the command was run, as the requester said) and all, with what may hold a credential replaced by `"[redacted]"` (the `arguments` of an `agents/templates/create` or `tools/templates/create`, every value of an `exec`'s `env`, every header's value of a tool's `frontend` or `api` request, a login's password); `authorizer`: the one asked, `"admin"` for an administrator; `authorized`: whether the request was served; `authorizer_error`: why the authorizer gave no answer, absent when it gave one; `authorizer_message`: what the authorizer said with a refusal, absent when it said nothing more |
+| `command` | `path`: the request as the civilization names it (`agents/message`, `accounts/create`, `logs/list`); `request`: the body as sent, `relay` and `justification` (why the command was run, as the requester said) and all, with what may hold a credential replaced by `"[redacted]"` (the `arguments` of an `agents/templates/create` or `tools/templates/create`, every value of an `exec`'s `env`, every header's value of a tool's `frontend` or `api` request, a login's password); `authorizer`: the one asked, `"admin"` for an administrator; `authorized`: whether the request was served; `authorizer_error`: why the authorizer gave no answer, absent when it gave one; `authorizer_message`: what the authorizer said with a refusal, absent when it said nothing more |
 
 - One entry per request. Channels opened inside a request (a cancel, a disconnect, an `agents connect`'s
   MCP exchanges) are not commands.

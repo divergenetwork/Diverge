@@ -38,7 +38,7 @@ of exactly three members.
 | Member | Value | States |
 |--------|-------|--------|
 | `caller` | a JSON object, as [The caller](#the-caller) states | who makes the request |
-| `path` | a string | the path of the request, as the civilization names it: `agents/message`, `agents/templates/create`, `logs` |
+| `path` | a string | the path of the request, as the civilization names it: `agents/message`, `agents/templates/create`, `logs/list` |
 | `request` | any JSON value | the body of the request, whole |
 
 - **The body is whole.** `request` carries every member of the body

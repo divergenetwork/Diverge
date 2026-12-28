@@ -56,7 +56,7 @@ It is **required** in three places: `accounts create`, `agents templates create`
 
 ### What an authorizer decides
 
-- **Yes or no, to the whole request.** The tool is told who asks, the request's path (`agents/message`, `logs`) and
+- **Yes or no, to the whole request.** The tool is told who asks, the request's path (`agents/message`, `logs/list`) and
   its whole body. An authorized request does all of what it says: a `list` shows everything its own filter matches,
   `images read` looks everywhere, `requests create` reaches everyone it addresses. Nothing is left out of an answer
   because of who asked. An authorizer that finds a list's filter too wide refuses the request.
@@ -358,7 +358,7 @@ Work through this list:
 2. **Read the command log.** Every request is kept with the authorizer asked and what came of it:
 
    ```bash
-   diverge run logs '{"of":{"type":"account","issuer":"https://identity.diverge.network","subject":"ronald.alice"}}' \
+   diverge run logs list '{"of":{"type":"account","issuer":"https://identity.diverge.network","subject":"ronald.alice"}}' \
      --jq '.item.account | select(.authorized == false) | {logs_index, created, path, request, authorizer, authorizer_error, authorizer_message}'
    ```
 
@@ -370,7 +370,7 @@ Work through this list:
    one. Where the message asks for a reason, or for a better one, send the request again with the true reason in
    `justification`. Never make one up.
 4. **For `unauthorized_with_error`**, look at the authorizer as at any tool that will not start: its log
-   (`diverge run logs '{"of":{"type":"tool",…}}'`), and its `exposures`, since a tool with a closed exposure is not
+   (`diverge run logs list '{"of":{"type":"tool",…}}'`), and its `exposures`, since a tool with a closed exposure is not
    started (`diverge-tools`).
 5. **Relayed?** With `relay`, the refusal can come from this civilization, whose authorizer is asked about the whole
    request, `relay` included, or from the remote, which asks the authorizer of the account the record names.
