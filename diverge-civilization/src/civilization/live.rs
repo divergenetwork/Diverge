@@ -126,6 +126,10 @@ pub struct Live {
     /// admitted, and the order they are admitted in: see
     /// [`Arrivals`](crate::containers::Arrivals).
     pub arrivals: Arc<crate::containers::Arrivals>,
+    /// Every message to be relayed that has been read and is not yet
+    /// answered, and the order each sender's are handed on in: see
+    /// [`Relays`](crate::serve::relay::Relays).
+    pub relays: Arc<crate::serve::relay::Relays>,
     /// Held by whoever applies a change of a provider's or a remote
     /// civilization's record to what is live, from its reading the record to
     /// its having applied it: one at a time, so the last to apply

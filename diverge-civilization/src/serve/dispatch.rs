@@ -48,8 +48,8 @@ use crate::judge::Who;
 ///
 /// `relayed` is the place of a message that carries a relay in the
 /// line of the civilization it is relayed to, taken as it was read — see
-/// [`Relays`](relay::Relays) — so that it is handed on in the order
-/// this connection read it, and read there in that order; nothing
+/// [`Relays`](relay::Relays) — so that its sender's are handed on in the order
+/// they were read here, and read there in that order; nothing
 /// else has one.
 ///
 /// One arm per request of the wire, so that a request added to the

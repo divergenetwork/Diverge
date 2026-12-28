@@ -14,9 +14,9 @@ use tokio::task::JoinSet;
 
 use super::agents::message::arrive;
 use super::dispatch;
-use super::relay::Relays;
 use crate::containers::Inflight;
 use crate::civilization::Civilization;
+use crate::commands::Commander;
 use crate::store::AccountId;
 use crate::judge::{Admitted, Expected, Who};
 use crate::providers;
@@ -112,9 +112,6 @@ pub async fn client(connection: Connection, who: Who, civilization: Arc<Civiliza
         None => (None, tokio::sync::watch::channel(false).1),
     };
     let mut scopes = JoinSet::new();
-    // The relayed messages this connection reads, handed on in the
-    // order they were read: see `Relays`.
-    let relays = Relays::default();
     loop {
         let received = tokio::select! {
             received = session.next() => received,
@@ -129,7 +126,7 @@ pub async fn client(connection: Connection, who: Who, civilization: Arc<Civiliza
             break;
         };
         let arrival = arrive(&civilization, &payload, &who).await;
-        let relayed = relays.place(&payload).await;
+        let relayed = civilization.live.relays.place(&payload, Commander::of(&who)).await;
         let civilization = Arc::clone(&civilization);
         let who = who.clone();
         // A tool's own scope holds the tool's run for the scope's
