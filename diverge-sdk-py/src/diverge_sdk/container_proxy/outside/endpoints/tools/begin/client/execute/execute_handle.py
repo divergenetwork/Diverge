@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Never
+from typing import Literal, Never
 
 from mcp_types import CallToolResult, ErrorData, ListResourcesResult, ListToolsResult, ReadResourceResult
 
@@ -88,7 +88,7 @@ class ExecuteHandle:
         payload = _payload(channel_request.McpReadResource(mcp_read_resource=request))
         return await unary(self._handle, self._scope, payload, McpReadResource)
 
-    async def notifications(self, session: _Caller) -> ChannelStream[Notification, ErrorData]:
+    async def notifications(self, session: _Caller) -> ChannelStream[Notification | Literal["too_large"], ErrorData]:
         """Everything it says on its own account on `session`'s MCP
         session, for as long as the channel lives. Letting go of the
         stream before its finish sends the channel's own cancel."""

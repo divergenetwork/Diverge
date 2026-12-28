@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from mcp_types import (
     CallToolRequestParams,
     CallToolResult,
@@ -61,7 +63,7 @@ from .write_path import WritePath
 
 __all__ = ["ExecuteHandle", "McpNotificationsStream"]
 
-McpNotificationsStream = ChannelStream[Notification, ErrorData]
+McpNotificationsStream = ChannelStream[Notification | Literal["too_large"], ErrorData]
 """The servers' notifications, for as long as the channel lives."""
 
 

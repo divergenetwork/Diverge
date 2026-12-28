@@ -25,7 +25,7 @@ from diverge_sdk.shared.mcp.list_resources.request import request as list_resour
 from diverge_sdk.shared.mcp.list_tools.request import request as list_tools
 from diverge_sdk.shared.mcp.read_resource.request import request as read_resource
 from diverge_sdk.wire import cancel as wire_cancel
-from diverge_sdk.wire.decode import DecodeError, parse, split_tag
+from diverge_sdk.wire.decode import DecodeError, split_tag, value_of
 from diverge_sdk.wire.encode import json, tagged
 
 __all__ = [
@@ -587,19 +587,19 @@ def _decode(tag: int, rest: bytes, data: bytes) -> Frame:
     if tag == _TERMINAL_OPEN:
         return TerminalOpen(terminal_open=terminal_open_request.decode(rest))
     if tag == _TERMINAL_ATTACH:
-        return TerminalAttach(terminal_attach=parse(terminal_session.Id, rest))
+        return TerminalAttach(terminal_attach=value_of(terminal_session.Id, rest))
     if tag == _TERMINAL_STDIN:
         return TerminalStdin(terminal_stdin=terminal_session.decode_stdin(rest))
     if tag == _TERMINAL_RESIZE:
-        return TerminalResize(terminal_resize=parse(terminal_session.Resize, rest))
+        return TerminalResize(terminal_resize=value_of(terminal_session.Resize, rest))
     if tag == _TERMINAL_CLOSE:
-        return TerminalClose(terminal_close=parse(terminal_session.Id, rest))
+        return TerminalClose(terminal_close=value_of(terminal_session.Id, rest))
     if tag == _FRONTEND:
-        return Frontend(frontend=parse(frontend_request.Request, rest))
+        return Frontend(frontend=value_of(frontend_request.Request, rest))
     if tag == _MCP_CLOSE_SESSION:
         return McpCloseSession(mcp_close_session=mcp_session.decode(rest, mcp_session.CLOSE_SESSION))
     if tag == _API:
-        return Api(api=parse(api_request.Request, rest))
+        return Api(api=value_of(api_request.Request, rest))
     if tag == _FILETREE_CANCEL:
         return FiletreeCancel(filetree_cancel=_cancelled(data))
     if tag == _READ_CANCEL:
