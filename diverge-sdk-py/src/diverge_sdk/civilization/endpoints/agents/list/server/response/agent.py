@@ -63,9 +63,9 @@ class Agent(Model):
     """The provider it is deployed on, or was last; absent for an agent
     never deployed. See `Provider`."""
     logs_index: Annotated[int, Field(ge=0, le=0xFFFF_FFFF_FFFF_FFFF)]
-    """The `logs_index` of its latest log item: how long its log is, and
-    where a read that wants only what comes next starts. `0` for an
-    empty log."""
+    """The `logs_index` of its latest log item, deleted since or not: a
+    read that wants only what comes next starts one past it. `0` for an
+    agent whose log never held one."""
     tools: Annotated[dict[str, Listing], AfterValidator(by_key)] = Field(default_factory=dict[str, Listing], exclude_if=is_empty)
     """The tools attached to it, each keyed by the id of its tool
     template, its value `{}`: what an `attach` gave it and no `detach`
