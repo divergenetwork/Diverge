@@ -34,7 +34,7 @@ async fn serve(scope: &ScopeHandle, frame: request::Frame, civilization: &Civili
         filter: &frame.filter,
         arguments: frame.arguments,
     };
-    stream::listing(scope, civilization, &[Kind::AgentsTemplates, Kind::Agents, Kind::Tools, Kind::Tools], frame.count, &source, Frame::from)
+    stream::listing(scope, civilization, &[Kind::AgentsTemplates, Kind::Agents], frame.count, &source, Frame::from)
     .await
 }
 
