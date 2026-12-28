@@ -13,7 +13,7 @@ import * as response from "../../server/response/frame.js";
  * agent is quiet until the next message. The begin's own frame, less
  * the two that come once and first.
  */
-export type ChunkEvent = Exclude<response.Frame, { readonly begun: unknown } | { readonly error: unknown }>;
+export type ChunkEvent = Exclude<response.Frame, "begun" | { readonly error: unknown }>;
 
 /** Why the conversation stopped short of the proxy's finish. */
 export type ChunksErrorKind = StreamFailure;
@@ -57,11 +57,11 @@ export class Chunks extends MainStream<ChunkEvent, Refusal, ChunksError> {
       receiver,
       (payload) => {
         const frame = response.decode(payload);
-        if (typeof frame === "string" || "chunk" in frame) {
-          return { item: frame };
-        }
         // `begun` comes once, and it came before this stream existed.
-        return "error" in frame ? { refusal: frame.error } : "misrouted";
+        if (frame === "begun") {
+          return "misrouted";
+        }
+        return typeof frame === "object" && "error" in frame ? { refusal: frame.error } : { item: frame };
       },
       (kind, cause, refusal) => new ChunksError(kind, cause, refusal),
     );

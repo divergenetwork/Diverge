@@ -49,10 +49,11 @@ notifications that [The notifications](#the-notifications) states.
   server, and the caller merges the tools and the resources of every
   tool the agent is served into the one list of each.
 - **The tools an agent is served.** An agent is served every tool it
-  has: every tool its program declared at its latest registration,
-  and every tool its record lists, as
-  [Dependencies](../../04_Program/02_Dependencies/#what-a-registration-does)
-  states the two. A tool the agent has both ways is served once.
+  has: every tool its template lists, and every tool attached to it, as
+  [Tools](../../04_Program/02_Tools/#how-an-agent-has-a-tool) states the
+  two. The tools its template lists come first, in the order the
+  template lists them. The tools attached to it follow, in the order
+  they were attached.
 - **Relayed as sent.** The proxy relays the parameters of each
   exchange as the program sent them, the program's own `_meta`
   included, and sets nothing in them.
@@ -179,7 +180,7 @@ the character `_`, and the name the tool server gave that tool:
   [The image](../../04_Program/01_Registration/#the-image) states
   one.
 - **`template`.** The id of the
-  [tool template](../../04_Program/02_Dependencies/#the-id) the tool
+  [tool template](../../04_Program/02_Tools/#the-id) the tool
   is made from.
 - **`owner`.** Whose the tool is, in exactly one of two forms: the
   string `template`, for a tool that is no one agent's; or the object

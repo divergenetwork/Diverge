@@ -18,7 +18,7 @@ pub enum Said {
     Exited(i32),
     /// A signal ended it.
     Signaled(i32),
-    /// Not found, forbidden, or an error: no terminal.
+    /// Not found, unauthorized, or an error: no terminal.
     Refused,
 }
 
@@ -40,7 +40,7 @@ const EOF: &[u8] = &[0x04];
 ///    everything before it; the terminal is not closed, so what was
 ///    sent runs to the end.
 /// 3. What the terminal prints goes to this command's stdout as it
-///    comes; an answer that is no output — not found, forbidden, an
+///    comes; an answer that is no output — not found, unauthorized, an
 ///    error — is its JSON line on stderr.
 /// 4. This command exits with the shell's code: its own, `128` and the
 ///    signal for a signal, `1` for anything else. Ending this command

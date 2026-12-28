@@ -87,10 +87,9 @@ pub struct Live {
     agents: Mutex<HashMap<AgentId, Arc<AgentRun>>>,
     /// The tools running now, or joined: records and tools.
     tools: Mutex<HashMap<ToolKey, Arc<ToolRun>>>,
-    /// Every eager tool kept now, run or no run, by its tool — a
-    /// record whose image's mode is an eager tool, or a dependency
-    /// tool's row whose template is one — while any agent is attached
-    /// to it: its supervisor, and what its last start came to.
+    /// Every eager tool kept now, run or no run, by its tool —
+    /// one whose image's mode is eager — while any agent has it or
+    /// anything names it its authorizer: its supervisor, and what its last start came to.
     eager: Mutex<HashMap<ToolKey, Arc<State>>>,
     /// Every eager agent kept now, run or no run, by its id — an agent
     /// whose template's image's mode is eager — for as long as it is on
@@ -761,8 +760,8 @@ impl Live {
         Arc::clone(self.holds.lock().await.entry(key).or_default())
     }
 
-    /// One agent the tool is served to — in setup past its
-    /// registration, with a message on its way, or active — holds it
+    /// One agent the tool is served to — in setup, with a
+    /// message on its way, or active — holds it
     /// from now on, until the guard is dropped: counted in under the lock the entry
     /// is forgotten under, so the count is never an entry's that has
     /// left.

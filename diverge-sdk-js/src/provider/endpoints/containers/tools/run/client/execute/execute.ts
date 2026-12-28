@@ -96,8 +96,8 @@ async function cancel(handle: Handle, scope: number): Promise<void> {
  * keeps are made.
  *
  * The serving task starts before the first frame is read: the
- * provider asks before it answers — the image's manifest and blobs,
- * the container's registration, its permissions held, are all channels it
+ * provider asks before it answers — the image's manifest and blobs
+ * are channels it
  * opens on the scope before it sends the id.
  *
  * The id names the container to anything outside; the handle is the
@@ -122,8 +122,7 @@ export async function execute(handle: Handle, frame: request.Frame, answerers: A
   } catch (cause) {
     throw new ExecuteError("send", { cause });
   }
-  // Served from here on: the provider's asks precede its id, and the
-  // registration among them is answered by this end.
+  // Served from here on: the provider's asks precede its id.
   const writes = new Writes();
   void serve(scope.requestReceiver, handle, scope.scope, frame.image, writes, answerers, decodeAsk, ENCODERS);
   const bytes = await scope.responseReceiver.next();

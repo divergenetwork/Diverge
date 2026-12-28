@@ -33,8 +33,8 @@ pub(crate) const RETRY: Duration = Duration::from_secs(5);
 ///    came up is a [`Cause::Restart`].
 /// 3. **A start that fails is tried again** after `RETRY`.
 /// 4. **Every start's outcome is said** on `outcomes` — up once the
-///    run is live, or why it failed — which is what a registration
-///    that declared the eager tool waits on.
+///    run is live, or why it failed — which is what a use of
+///    the tool waits on.
 /// 5. **A row that is gone is an eager tool deleted**, and the
 ///    supervisor ends.
 ///

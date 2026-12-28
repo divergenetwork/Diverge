@@ -9,6 +9,7 @@ use diverge_sdk::civilization::agent_log::Identity;
 use diverge_sdk::provider::endpoints::containers::agents::run::client::execute::ExecuteHandle as AgentHandle;
 use diverge_sdk::provider::endpoints::containers::tools::run::client::execute::{ExecuteHandle as ToolContainerHandle, McpNotificationsStream};
 use diverge_sdk::provider::endpoints::containers::client::{UnaryError, WaitError};
+use diverge_sdk::shared::containers::authorizer;
 use diverge_sdk::shared::mcp::attest;
 use diverge_sdk::shared::mcp::attestation;
 use bytes::Bytes;
@@ -72,18 +73,17 @@ pub struct AgentRun {
     pub scopes: Arc<Inflight>,
     /// When it was last used; what the idle clock runs from.
     pub touched: watch::Sender<Instant>,
-    /// The tools it is served: attached ones and its dependencies.
+    /// The tools it is served: its template's, and those attached to it.
     pub served: Arc<Mutex<Served>>,
     /// The hold it has on every tool it is served, while it is in
-    /// setup past its registration, has a message on its way or is
-    /// active, and its setup's count: made with the start, and shared
-    /// with its answerer, since the hold begins at the registration,
-    /// before the run is made — see [`Holding`].
+    /// setup, has a message on its way or is active, and its setup's
+    /// count: made with the start, since the hold begins before the run
+    /// is made — see [`Holding`].
     pub holding: Arc<Holding>,
     /// The setup's count of a start made for a message, from the
     /// start's end until the agent's outbox pump has entered `pending`
     /// for the message, which takes it: so the tools the setup
-    /// deployed are held from the registration to the loop with no
+    /// deployed are held from the setup to the loop with no
     /// moment between. `None` for a start made for anything else,
     /// whose setup's count is dropped at the start's end.
     pub arrival: Mutex<Option<Guard>>,
@@ -309,7 +309,7 @@ impl AgentRun {
     }
 
     /// Whether the agent holds the tools it is served now: it is in
-    /// setup past its registration, a message is on its way into it,
+    /// setup, a message is on its way into it,
     /// or it is active — rule 1 of [`Holding`]. Exactly those three.
     pub fn holds_tools(&self) -> bool {
         self.holding.setup.is_busy() || self.pending.is_busy() || self.is_active()
@@ -393,6 +393,11 @@ impl AgentRun {
 pub struct ToolHandle(pub ToolContainerHandle);
 
 impl ToolHandle {
+    /// Whether the program, an authorizer, authorizes a request.
+    pub async fn authorize(&self, request: authorizer::request::Request) -> Result<authorizer::response::Answer, String> {
+        self.0.authorize(request).await.map_err(|error| error.to_string())
+    }
+
     /// The tool's MCP tools, on `session`'s MCP session.
     pub async fn list_tools(&self, session: &attestation::Caller, params: Option<PaginatedRequestParams>) -> Result<ListToolsResult, AskError> {
         self.0.list_tools(session, params).await.map_err(AskError::of)

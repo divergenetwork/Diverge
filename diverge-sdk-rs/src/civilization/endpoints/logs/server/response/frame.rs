@@ -10,21 +10,22 @@ use crate::shared::error::Error;
 use super::Entry;
 
 /// A logs read's answer: one item, the mark that the read is live,
-/// forbidden, or a failure.
+/// unauthorized, or a failure.
 ///
-/// A read is a stream: zero or more items, each one that matches as the
-/// log holds it, in the log's order oldest first, then the finish; or
-/// exactly one [`Forbidden`](Self::Forbidden), then the finish; or
-/// items and then exactly one error, then the finish. A count on the
-/// request caps the items, watching or not. Watching, the items go on
-/// as they land, and the finish comes when the count is met, when the
-/// filter can never match again, on a cancel, or on the subject's
-/// deletion — the request frame says exactly when. A payload leads with
-/// one byte saying which — `0` for [`Item`](Self::Item), `1` for
-/// [`Forbidden`](Self::Forbidden), `2` for [`Error`](Self::Error), `3`
-/// for [`Watch`](Self::Watch) — and the rest is that variant's own
-/// JSON: one [`Entry`](super::Entry) for the first, nothing for the
-/// second, the error for the third, nothing for the fourth.
+/// A read is a stream: zero or more items, each one that matches as the log
+/// holds it, in the log's order oldest first, then the finish; or exactly
+/// one [`Unauthorized`](Self::Unauthorized), then the finish; or items and
+/// then exactly one error, then the finish. A count on the request caps the
+/// items, watching or not. Watching, the items go on as they land, and the
+/// finish comes when the count is met, when the filter can never match
+/// again, on a cancel, or on the subject's deletion — the request frame
+/// says exactly when. A payload leads with one byte saying which — `0` for
+/// [`Item`](Self::Item), `1` for [`Unauthorized`](Self::Unauthorized), `4`
+/// for [`UnauthorizedWithError`](Self::UnauthorizedWithError), `5` for
+/// [`UnauthorizedWithMessage`](Self::UnauthorizedWithMessage), `2` for
+/// [`Error`](Self::Error), `3` for [`Watch`](Self::Watch) — and the rest is
+/// that variant's own JSON: one [`Entry`](super::Entry) for the first,
+/// nothing for the second, the error for the third, nothing for the fourth.
 ///
 /// # Watch
 ///
@@ -53,15 +54,16 @@ use super::Entry;
 /// An [`Error`](Self::Error) is a failure: no subject is the one named, or the civilization could not read, in its own words. Items
 /// sent before the failure precede the error; none follow it.
 ///
-/// # Forbidden
+/// # Unauthorized
 ///
-/// [`Forbidden`](Self::Forbidden) is an answer every endpoint has: the
-/// account the request is served for — the connection's — or the tool
-/// the request came from holds no grant allowing
-/// what the request asks over what it names, and nothing changed. Where
-/// the answer is a stream it comes as an error does: exactly one, with
-/// nothing before it, then the finish. Nothing is retried. See
-/// [`grant`](crate::civilization::grant).
+/// [`Unauthorized`](Self::Unauthorized),
+/// [`UnauthorizedWithMessage`](Self::UnauthorizedWithMessage) and
+/// [`UnauthorizedWithError`](Self::UnauthorizedWithError) are answers
+/// every endpoint has: the authorizer of whoever the request is served
+/// for refused it, saying more or not,
+/// or gave no answer, and nothing was done. Each
+/// comes alone, with nothing before it, then the finish. Nothing is
+/// retried. See [`authorizer`](crate::civilization::authorizer).
 ///
 /// # As JSON
 ///
@@ -76,9 +78,14 @@ pub enum Frame {
     /// One matching entry of the log: its index, its time, and the
     /// item. Tag `0`.
     Item(Entry),
-    /// The account the request is served for holds no grant allowing
-    /// it; nothing was sent. Tag `1`.
-    Forbidden,
+    /// The authorizer refused the request; nothing was sent. Tag `1`.
+    Unauthorized,
+    /// The authorizer gave no answer, so the request was not let
+    /// through; nothing changed. The error says why. Tag `4`.
+    UnauthorizedWithError(Error),
+    /// The authorizer refused the request, and says more; nothing
+    /// changed. Its message, as it wrote it. Tag `5`.
+    UnauthorizedWithMessage(String),
     /// A failure. Tag `2`.
     ///
     /// See [`shared::error::Error`](crate::shared::error::Error) for
@@ -93,8 +100,14 @@ pub enum Frame {
 /// Tag for [`Frame::Item`].
 const ITEM: u8 = 0;
 
-/// Tag for [`Frame::Forbidden`].
-const FORBIDDEN: u8 = 1;
+/// Tag for [`Frame::Unauthorized`].
+const UNAUTHORIZED: u8 = 1;
+
+/// Tag for [`Frame::UnauthorizedWithError`].
+const UNAUTHORIZED_WITH_ERROR: u8 = 4;
+
+/// Tag for [`Frame::UnauthorizedWithMessage`].
+const UNAUTHORIZED_WITH_MESSAGE: u8 = 5;
 
 /// Tag for [`Frame::Error`].
 const ERROR: u8 = 2;
@@ -115,9 +128,17 @@ impl Encode for Frame {
                 out.extend_from_slice(&[ITEM]);
                 serde_json::to_writer(out, item)
             }
-            Frame::Forbidden => {
-                out.extend_from_slice(&[FORBIDDEN]);
+            Frame::Unauthorized => {
+                out.extend_from_slice(&[UNAUTHORIZED]);
                 Ok(())
+            }
+            Frame::UnauthorizedWithError(error) => {
+                out.extend_from_slice(&[UNAUTHORIZED_WITH_ERROR]);
+                error.encode(out)
+            }
+            Frame::UnauthorizedWithMessage(message) => {
+                out.extend_from_slice(&[UNAUTHORIZED_WITH_MESSAGE]);
+                serde_json::to_writer(out, message)
             }
             Frame::Error(error) => {
                 out.extend_from_slice(&[ERROR]);
@@ -140,7 +161,9 @@ impl Decode<'_> for Frame {
         let (tag, rest) = bytes.split_first().ok_or(FrameError::Empty)?;
         match *tag {
             ITEM => serde_json::from_slice(rest).map(Frame::Item).map_err(FrameError::Item),
-            FORBIDDEN => Ok(Frame::Forbidden),
+            UNAUTHORIZED => Ok(Frame::Unauthorized),
+            UNAUTHORIZED_WITH_ERROR => Error::decode(rest).map(Frame::UnauthorizedWithError).map_err(FrameError::Error),
+            UNAUTHORIZED_WITH_MESSAGE => serde_json::from_slice(rest).map(Frame::UnauthorizedWithMessage).map_err(FrameError::Error),
             ERROR => Error::decode(rest).map(Frame::Error).map_err(FrameError::Error),
             WATCH => Ok(Frame::Watch),
             tag => Err(FrameError::UnknownTag(tag)),
@@ -153,11 +176,11 @@ impl Decode<'_> for Frame {
 pub enum FrameError {
     /// No bytes at all, so not even a tag.
     Empty,
-    /// A tag that is none of this frame's four.
+    /// A tag that is none of this frame's six.
     UnknownTag(u8),
     /// The item did not parse.
     Item(serde_json::Error),
-    /// The error did not parse.
+    /// The error or the message did not parse.
     Error(serde_json::Error),
 }
 

@@ -6,7 +6,7 @@ use std::fmt;
 use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 
-use super::{accounts, agents, civilizations, events, identities, images, info, logs, postgres, providers, requests, roles, tools};
+use super::{accounts, agents, civilizations, events, identities, images, info, logs, postgres, providers, requests, tools};
 
 /// The payload of a
 /// [`Request`](crate::wire::frame::client::ClientFrame::Request).
@@ -97,20 +97,6 @@ pub enum ClientRequest<'a> {
     AccountsTag(accounts::tag::client::request::Frame),
     /// Tag `51`. Take tags off an account.
     AccountsUntag(accounts::untag::client::request::Frame),
-    /// Tag `52`. Create a role.
-    RolesCreate(roles::create::client::request::Frame),
-    /// Tag `53`. Get one role.
-    RolesGet(roles::get::client::request::Frame),
-    /// Tag `54`. List the roles, narrowed, and keep the list.
-    RolesList(roles::list::client::request::Frame),
-    /// Tag `55`. Delete a role.
-    RolesDelete(roles::delete::client::request::Frame),
-    /// Tag `56`. Change a role.
-    RolesEdit(roles::edit::client::request::Frame),
-    /// Tag `57`. Put tags on a role.
-    RolesTag(roles::tag::client::request::Frame),
-    /// Tag `58`. Take tags off a role.
-    RolesUntag(roles::untag::client::request::Frame),
     /// Tag `59`. Send the client files out of an agent's container.
     AgentsDownload(agents::download::client::request::Frame),
     /// Tag `60`. Put files into an agent's container.
@@ -135,6 +121,8 @@ pub enum ClientRequest<'a> {
     ToolsTag(tools::tag::client::request::Frame),
     /// Tag `93`. Take tags off a tool.
     ToolsUntag(tools::untag::client::request::Frame),
+    /// Tag `19`. Delete a tool.
+    ToolsDelete(tools::delete::client::request::Frame),
     /// Tag `94`. Watch a running tool's container whole.
     ToolsFiletree(tools::filetree::client::request::Frame),
     /// Tag `95`. Download out of a running tool's
@@ -293,13 +281,6 @@ impl Encode for ClientRequest<'_> {
             ClientRequest::AccountsEdit(frame) => frame.encode(out),
             ClientRequest::AccountsTag(frame) => frame.encode(out),
             ClientRequest::AccountsUntag(frame) => frame.encode(out),
-            ClientRequest::RolesCreate(frame) => frame.encode(out),
-            ClientRequest::RolesGet(frame) => frame.encode(out),
-            ClientRequest::RolesList(frame) => frame.encode(out),
-            ClientRequest::RolesDelete(frame) => frame.encode(out),
-            ClientRequest::RolesEdit(frame) => frame.encode(out),
-            ClientRequest::RolesTag(frame) => frame.encode(out),
-            ClientRequest::RolesUntag(frame) => frame.encode(out),
             ClientRequest::AgentsDownload(frame) => frame.encode(out),
             ClientRequest::AgentsUpload(frame) => frame.encode(out),
             ClientRequest::AgentsTransfer(frame) => frame.encode(out),
@@ -312,6 +293,7 @@ impl Encode for ClientRequest<'_> {
             ClientRequest::ToolsGet(frame) => frame.encode(out),
             ClientRequest::ToolsTag(frame) => frame.encode(out),
             ClientRequest::ToolsUntag(frame) => frame.encode(out),
+            ClientRequest::ToolsDelete(frame) => frame.encode(out),
             ClientRequest::ToolsFiletree(frame) => frame.encode(out),
             ClientRequest::ToolsDownload(frame) => frame.encode(out),
             ClientRequest::ToolsUpload(frame) => frame.encode(out),
@@ -415,6 +397,9 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
             18 => agents::detach::client::request::Frame::decode(bytes)
                 .map(ClientRequest::AgentsDetach)
                 .ok(),
+            19 => tools::delete::client::request::Frame::decode(bytes)
+                .map(ClientRequest::ToolsDelete)
+                .ok(),
             7 => agents::tag::client::request::Frame::decode(bytes)
                 .map(ClientRequest::AgentsTag)
                 .ok(),
@@ -489,27 +474,6 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
                 .ok(),
             51 => accounts::untag::client::request::Frame::decode(bytes)
                 .map(ClientRequest::AccountsUntag)
-                .ok(),
-            52 => roles::create::client::request::Frame::decode(bytes)
-                .map(ClientRequest::RolesCreate)
-                .ok(),
-            53 => roles::get::client::request::Frame::decode(bytes)
-                .map(ClientRequest::RolesGet)
-                .ok(),
-            54 => roles::list::client::request::Frame::decode(bytes)
-                .map(ClientRequest::RolesList)
-                .ok(),
-            55 => roles::delete::client::request::Frame::decode(bytes)
-                .map(ClientRequest::RolesDelete)
-                .ok(),
-            56 => roles::edit::client::request::Frame::decode(bytes)
-                .map(ClientRequest::RolesEdit)
-                .ok(),
-            57 => roles::tag::client::request::Frame::decode(bytes)
-                .map(ClientRequest::RolesTag)
-                .ok(),
-            58 => roles::untag::client::request::Frame::decode(bytes)
-                .map(ClientRequest::RolesUntag)
                 .ok(),
             59 => agents::download::client::request::Frame::decode(bytes)
                 .map(ClientRequest::AgentsDownload)
@@ -742,13 +706,6 @@ impl fmt::Display for ClientRequest<'_> {
             ClientRequest::AccountsEdit(_) => f.write_str("accounts edit"),
             ClientRequest::AccountsTag(_) => f.write_str("accounts tag"),
             ClientRequest::AccountsUntag(_) => f.write_str("accounts untag"),
-            ClientRequest::RolesCreate(_) => f.write_str("roles create"),
-            ClientRequest::RolesGet(_) => f.write_str("roles get"),
-            ClientRequest::RolesList(_) => f.write_str("roles list"),
-            ClientRequest::RolesDelete(_) => f.write_str("roles delete"),
-            ClientRequest::RolesEdit(_) => f.write_str("roles edit"),
-            ClientRequest::RolesTag(_) => f.write_str("roles tag"),
-            ClientRequest::RolesUntag(_) => f.write_str("roles untag"),
             ClientRequest::AgentsDownload(_) => f.write_str("agents download"),
             ClientRequest::AgentsUpload(_) => f.write_str("agents upload"),
             ClientRequest::AgentsTransfer(_) => f.write_str("agents transfer"),
@@ -761,6 +718,7 @@ impl fmt::Display for ClientRequest<'_> {
             ClientRequest::ToolsGet(_) => f.write_str("tools get"),
             ClientRequest::ToolsTag(_) => f.write_str("tools tag"),
             ClientRequest::ToolsUntag(_) => f.write_str("tools untag"),
+            ClientRequest::ToolsDelete(_) => f.write_str("tools delete"),
             ClientRequest::ToolsFiletree(_) => f.write_str("tools filetree"),
             ClientRequest::ToolsDownload(_) => f.write_str("tools download"),
             ClientRequest::ToolsUpload(_) => f.write_str("tools upload"),
@@ -858,13 +816,6 @@ pub fn tag(path: &str) -> Option<u8> {
         "accounts/edit" => Some(49),
         "accounts/tag" => Some(50),
         "accounts/untag" => Some(51),
-        "roles/create" => Some(52),
-        "roles/get" => Some(53),
-        "roles/list" => Some(54),
-        "roles/delete" => Some(55),
-        "roles/edit" => Some(56),
-        "roles/tag" => Some(57),
-        "roles/untag" => Some(58),
         "agents/download" => Some(59),
         "agents/upload" => Some(60),
         "agents/transfer" => Some(61),
@@ -877,6 +828,7 @@ pub fn tag(path: &str) -> Option<u8> {
         "tools/get" => Some(90),
         "tools/tag" => Some(92),
         "tools/untag" => Some(93),
+        "tools/delete" => Some(19),
         "tools/filetree" => Some(94),
         "tools/download" => Some(95),
         "tools/upload" => Some(96),
@@ -971,13 +923,6 @@ impl ClientRequest<'_> {
             ClientRequest::AccountsEdit(_) => "accounts/edit",
             ClientRequest::AccountsTag(_) => "accounts/tag",
             ClientRequest::AccountsUntag(_) => "accounts/untag",
-            ClientRequest::RolesCreate(_) => "roles/create",
-            ClientRequest::RolesGet(_) => "roles/get",
-            ClientRequest::RolesList(_) => "roles/list",
-            ClientRequest::RolesDelete(_) => "roles/delete",
-            ClientRequest::RolesEdit(_) => "roles/edit",
-            ClientRequest::RolesTag(_) => "roles/tag",
-            ClientRequest::RolesUntag(_) => "roles/untag",
             ClientRequest::AgentsDownload(_) => "agents/download",
             ClientRequest::AgentsUpload(_) => "agents/upload",
             ClientRequest::AgentsTransfer(_) => "agents/transfer",
@@ -990,6 +935,7 @@ impl ClientRequest<'_> {
             ClientRequest::ToolsGet(_) => "tools/get",
             ClientRequest::ToolsTag(_) => "tools/tag",
             ClientRequest::ToolsUntag(_) => "tools/untag",
+            ClientRequest::ToolsDelete(_) => "tools/delete",
             ClientRequest::ToolsFiletree(_) => "tools/filetree",
             ClientRequest::ToolsDownload(_) => "tools/download",
             ClientRequest::ToolsUpload(_) => "tools/upload",
@@ -1073,7 +1019,6 @@ pub fn cancels(payload: &[u8]) -> crate::wire::cancel::Cancels {
         27 => tools::templates::list::client::channel_request::CANCELS,
         33 => providers::list::client::channel_request::CANCELS,
         47 => accounts::list::client::channel_request::CANCELS,
-        54 => roles::list::client::channel_request::CANCELS,
         59 => agents::download::client::channel_request::CANCELS,
         60 => agents::upload::client::channel_request::CANCELS,
         76 => agents::filetree::client::channel_request::CANCELS,

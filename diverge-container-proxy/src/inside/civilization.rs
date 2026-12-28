@@ -36,8 +36,8 @@ use crate::ask;
 use crate::own::Own;
 use crate::proxy::Proxy;
 
-/// The upgrade, and nothing before it: the connection is served
-/// under the permissions the container's program declared, so there
+/// The upgrade, and nothing before it: the connection is the
+/// container's own, so there
 /// is no credential to take and nothing to refuse here.
 pub async fn serve(State(proxy): State<Arc<Proxy>>, upgrade: WebSocketUpgrade) -> Response {
     upgrade.on_upgrade(move |socket| connection(socket, proxy)).into_response()

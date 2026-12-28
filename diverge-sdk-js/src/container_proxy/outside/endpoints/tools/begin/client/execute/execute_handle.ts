@@ -11,6 +11,10 @@ import type { Handle } from "../../../../../../../wire/client/handle.js";
 import { ChannelStream } from "../../../../../../../provider/endpoints/containers/client/channel_stream.js";
 import { OpenError } from "../../../../../../../provider/endpoints/containers/client/error.js";
 import { unary } from "../../../../../../../provider/endpoints/containers/client/unary.js";
+import { Authorizer } from "../../../../../../../provider/endpoints/containers/client/answered/authorizer.js";
+import type * as authorizer_request from "../../../../../../../shared/containers/authorizer/request/request.js";
+import type { Answer } from "../../../../../../../shared/containers/authorizer/response/answer.js";
+import type { Error as Refusal } from "../../../../../../../shared/error.js";
 import * as civilization_client from "../../../../../../../shared/containers/civilization/client/frame.js";
 import type { Caller } from "../../../../../../../shared/mcp/attestation/caller.js";
 import type * as call_tool from "../../../../../../../shared/mcp/call_tool/request/request.js";
@@ -113,6 +117,15 @@ export class ExecuteHandle {
       const frame = close_session_response.decode(payload);
       return frame === "closed" ? { item: null } : { refusal: frame.error };
     });
+  }
+
+  /**
+   * Ask the program whether a request is authorized. Resolves once it
+   * has answered, however long that takes; why it gave no answer is the
+   * `refused` `UnaryError`.
+   */
+  authorize(request: authorizer_request.Request): Promise<Answer> {
+    return unary<Answer, Refusal>(this.#handle, this.#scope, channel_request.encode({ authorizer: request }), Authorizer);
   }
 
   /**

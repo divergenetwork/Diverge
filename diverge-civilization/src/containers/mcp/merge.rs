@@ -58,7 +58,9 @@ pub struct Context {
 /// 1. The exchange waits for the agent's start to be over, by its
 ///    start lock, and holds nothing once it is: the start waits for
 ///    no exchange of the container's, each of which is answered in a
-///    task of its own, so the wait ends.
+///    task of its own, so the wait ends. A program that answers its
+///    registration only once such an exchange is answered waits on
+///    itself: its run does not start.
 /// 2. A start that left the agent's run live: the exchange goes on as
 ///    any other, and finds the tool the start deployed, or
 ///    deploys it.
@@ -105,7 +107,7 @@ async fn relayed(served: &Mutex<Served>, civilization: &Civilization, key: ToolK
 }
 
 /// The refusal for a call or a read with no caller: a tool container
-/// calls no tool — a tool declares no dependencies, so nothing is ever
+/// calls no tool — a tool has no tools, so nothing is ever
 /// served to one, and no session could name it.
 fn no_caller() -> ErrorData {
     ErrorData::invalid_params("a tool container calls no tool", None)

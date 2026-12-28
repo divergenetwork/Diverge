@@ -26,8 +26,8 @@ use crate::civilization::{Civilization, Kind};
 ///    kept or told for it.
 /// 4. **A time that cannot be kept fails nothing.**
 /// 5. **Holding its tools is three things, and its own condition.**
-///    The agent holds every tool it is served while it is in setup
-///    past its registration, while a message is on its way into it,
+///    The agent holds every tool it is served while it is in setup,
+///    while a message is on its way into it,
 ///    or while it is active — rule 1 of
 ///    [`Holding`](super::Holding), which is rule 1 of
 ///    [`idle_tool`](super::idle_tool) — and lets them go when none of
@@ -37,8 +37,8 @@ use crate::civilization::{Civilization, Kind};
 ///    neither is a turn of rule 2. The run's end lets them go as
 ///    well, whoever ends it.
 /// 6. **The first look reconciles.** The setup's hold was taken
-///    before this began — at the registration, when the run was not
-///    made yet — so the first look takes or lets go by what is so
+///    before this began — as the container came up, when the run was
+///    not made yet — so the first look takes or lets go by what is so
 ///    then, whatever was done before it.
 ///
 /// The run starts inactive, and is spawned after its `deployed`; its

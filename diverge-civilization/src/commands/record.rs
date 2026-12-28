@@ -4,52 +4,54 @@ use std::sync::Arc;
 
 use diverge_sdk::civilization::agent_log;
 use diverge_sdk::civilization::command_log::{self, Command};
-use diverge_sdk::civilization::endpoints::ClientRequest;
 use diverge_sdk::civilization::tool_log;
-use diverge_sdk::wire::server::scope_handle::ScopeHandle;
-use diverge_sdk::wire::server::verdict::Verdict;
 
 use super::{Commander, body};
+use crate::authorizers::{Asked, Decision};
 use crate::containers::lifecycle;
 use crate::containers::tool_log as tool_logs;
 use crate::civilization::Civilization;
 use crate::judge::Who;
 use crate::logs;
+use crate::serve::reply;
 use crate::store::AccountId;
 
-/// Have the request kept when the civilization decides it.
+/// Have the request kept, once its authorizer has been asked. The rules:
 ///
-/// The rules:
-///
-/// 1. A request the civilization could not read is not kept.
-/// 2. The scope's [`Verdict`] decides `allowed`: the handler's word that
-///    it let the request through, or a scope ended with no answer, is
-///    `true`; a first answer is `false` exactly when it is the request's
-///    own `Forbidden`, byte for byte.
-/// 3. The command goes into the requester's book ([`Commander`]), kept
-///    on a task of its own so the scope never waits on the log.
-pub async fn record(scope: &ScopeHandle, request: &ClientRequest<'_>, payload: &[u8], who: &Who, civilization: &Arc<Civilization>) {
-    // Rule 1.
-    if let ClientRequest::Invalid(_) = request {
+/// 1. **What came of asking is kept with it**: the authorizer, whether
+///    it authorized the request, what it said with a refusal, and why it gave no answer where it gave
+///    none, which its requester having left first is one of.
+/// 2. **A request nothing was asked about is not kept**: its requester
+///    is on record no more, or could not be read.
+/// 3. **Its secrets are not**: see [`body`]. The authorizer was given
+///    them.
+/// 4. **Into the requester's book** ([`Commander`]), on a task of its
+///    own, so that the request never waits on the log.
+pub fn record(path: &str, payload: &[u8], who: &Who, asked: &Asked, civilization: &Arc<Civilization>) {
+    // Rule 2.
+    let Some(authorizer) = asked.authorizer.clone() else {
         return;
-    }
-    let commander = Commander::of(who);
-    let path = request.path();
-    let forbidden = request.forbidden();
-    let request = body(path, payload);
-    let civilization = Arc::clone(civilization);
-    scope
-        .on_verdict(Box::new(move |verdict| {
-            // Rule 2.
-            let allowed = match verdict {
-                Verdict::Allowed | Verdict::Nothing => true,
-                Verdict::Response(bytes) => forbidden.as_deref() != Some(bytes),
-            };
-            let command = Command { path: path.to_string(), request, allowed };
-            // Rule 3.
-            tokio::spawn(async move { keep(&civilization, commander, command).await });
-        }))
-        .await;
+    };
+    let command = Command {
+        path: path.to_string(),
+        // Rule 3.
+        request: body(path, payload),
+        // Rule 1.
+        authorizer,
+        authorized: asked.decision == Decision::Authorized,
+        authorizer_error: match &asked.decision {
+            Decision::Failed(error) => Some(error.clone()),
+            Decision::Left => Some(reply::failure(&"the caller left before the authorizer answered")),
+            Decision::Authorized | Decision::Unauthorized(_) => None,
+        },
+        authorizer_message: match &asked.decision {
+            Decision::Unauthorized(message) => message.clone(),
+            Decision::Authorized | Decision::Failed(_) | Decision::Left => None,
+        },
+    };
+    // Rule 4.
+    let (commander, civilization) = (Commander::of(who), Arc::clone(civilization));
+    tokio::spawn(async move { keep(&civilization, commander, command).await });
 }
 
 /// The command into its book, under the book's live lock, which is let

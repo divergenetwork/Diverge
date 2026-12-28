@@ -21,7 +21,7 @@ use crate::shared::error::Error;
 ///
 /// | the scope | means |
 /// |-----------|-------|
-/// | a begun, then quiet, and stays open | the connection has begun, what its program declared is known, and no exchange has been in flight |
+/// | a begun, then quiet, and stays open | the connection has begun, its server has named itself, and no exchange has been in flight |
 /// | a begun, an active, and stays open | one or more MCP exchanges are in flight: the container is serving |
 /// | …an active, an inactive, and stays open | the last in flight has been answered; the container is idle until the next |
 /// | an error, then a finish | it has not begun — this connection had already begun, the arguments were refused, or its server gave itself no name |
@@ -46,18 +46,11 @@ use crate::shared::error::Error;
 #[derive(Debug, Clone, PartialEq)]
 pub enum Frame {
     /// The connection has begun, the container holds its arguments
-    /// for its life, and this is what its program declared. Tag `0`.
+    /// for its life, and this is the name its server gives itself. Tag `0`.
     ///
-    /// Arrives once, when the container's server has taken the
-    /// arguments, answered its registration and named itself — as
-    /// JSON, a
-    /// [`Registered`]: the name its MCP server gives itself, and the
-    /// permissions it holds, a list, empty for a
-    /// program that asks the civilization nothing; a tool container declares
-    /// no dependencies, and a list its program answers with is ignored.
-    /// See [`registration`](crate::shared::containers::registration)
-    /// for what the provider does with it. A channel on this scope is
-    /// opened only after it.
+    /// Arrives once, when the container's server has taken the arguments,
+    /// answered its registration and named itself — as JSON, a
+    /// [`Registered`]. A channel on this scope is opened only after it.
     Begun(Registered),
     /// A failure. Tag `1`.
     ///
@@ -157,7 +150,7 @@ pub enum FrameError {
     Empty,
     /// A tag that is none of this frame's four.
     UnknownTag(u8),
-    /// What the program declared did not parse.
+    /// What the begun carries did not parse.
     Begun(serde_json::Error),
     /// The error did not parse.
     Error(serde_json::Error),

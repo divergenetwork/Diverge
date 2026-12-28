@@ -1,14 +1,16 @@
-//! The tools family's own exchanges: the five MCP exchanges and the
-//! close of a caller's MCP session, channels on the begin scope, each
-//! with the session it names passed on to the proxy as it came.
+//! The tools family's own exchanges: the five MCP exchanges, the close
+//! of a caller's MCP session, and the question an authorizer is asked, channels on the begin scope, each
+//! passed on to the proxy as it came, the session it names with it.
 
 use std::sync::Arc;
 
 use futures_util::StreamExt as _;
 
 use super::super::encoded::encoded;
+use super::super::render;
 use super::super::run::Run;
 use diverge_sdk::provider::endpoints::containers::client::{ChannelStreamError, UnaryError};
+use diverge_sdk::shared::containers::authorizer;
 use diverge_sdk::shared::mcp;
 use diverge_sdk::shared::mcp::session::Sessioned;
 
@@ -27,6 +29,8 @@ pub(crate) enum Exchange {
     Notifications(Sessioned<mcp::notifications::request::Request>),
     /// One caller's session, closed.
     CloseSession(Sessioned<mcp::close_session::request::Request>),
+    /// Whether a request is authorized.
+    Authorizer(authorizer::request::Request),
 }
 
 /// Serve one, to the end: the proxy's answer on the caller's channel
@@ -37,7 +41,9 @@ pub(crate) enum Exchange {
 /// proxy's stream go — sending the proxy that stream's cancel — and
 /// finishes the channel. A close is relayed as the
 /// four unary exchanges are: the proxy's `Closed` or its error, then
-/// the finish.
+/// the finish. So is an authorizer's question, but that one the proxy
+/// could not serve is answered with an error that says so, since its
+/// caller has a request waiting on it.
 pub(crate) async fn serve(run: Arc<Run>, channel: u32, exchange: Exchange) {
     let Some(begin) = run.begin.tools() else {
         // An agent container has no MCP server of its own; nothing
@@ -85,6 +91,14 @@ pub(crate) async fn serve(run: Arc<Run>, channel: u32, exchange: Exchange) {
                 Err(_) => None,
             };
             run.respond(channel, answer).await;
+        }
+        Exchange::Authorizer(request) => {
+            let answer = match begin.authorize(request).await {
+                Ok(answer) => authorizer::response::Frame::Answer(answer),
+                Err(UnaryError::Refused(error)) => authorizer::response::Frame::Error(error),
+                Err(error) => authorizer::response::Frame::Error(render::proxy(error)),
+            };
+            run.respond(channel, encoded(&answer)).await;
         }
         Exchange::Notifications(request) => {
             if let Ok(mut notifications) = begin.notifications(request.session).await {

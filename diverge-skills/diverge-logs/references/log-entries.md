@@ -31,14 +31,14 @@ uses the container afterwards is not recorded.
 |---|---|---|
 | `message` | agent | A message for the agent, which starts a loop. |
 | `connect` | agent, tool | On an agent, an `agents connect` scope opening. On a tool an agent has, an exchange run as that agent on an `agents connect` scope that found the tool down. |
-| `registration` | tool | An agent's container started and its program declared the tool, of either scope, lazy or eager. A tool the agent's record lists as well still says `registration`. |
-| `agent_deployed` | tool | An agent whose record lists the tool was deployed: every tool an agent has is deployed with it. |
+| `agent_deployed` | tool | An agent that has the tool was deployed: every tool an agent has is deployed with it. |
 | `agent_active` | tool | The tool had gone down while an agent that has it stayed up, and was brought back for that agent: before a message was delivered to it, or by an exchange of its own container that found the tool down. |
-| `attachment` | tool | An agent came to have it: an eager tool an agent now declares or lists, or any tool listed on an agent (`agents attach`) while that agent's container runs. |
+| `attachment` | tool | An agent came to have it: an eager tool, by the agent's create (its template lists the tool) or by `agents attach`; or any tool attached to an agent while that agent's container runs. |
 | `restart` | eager agent, tool | An eager agent, or an eager tool still held, was started again: after its container ended, or at the civilization's start. A lazy tool whose container ended without being asked to while something held it (an agent that has it starting, with a message on its way or active) was started again. |
 | `create` | eager agent | The agent was created, and its container started with it. |
 | `download`, `upload`, `transfer`, `filetree`, `exec`, `terminal` | agent, tool | That request into the container. A transfer's destination says `transfer`. |
 | `frontend`, `api` | tool | That request into the tool's program. |
+| `authorizer` | tool | A request was put to the tool as the authorizer of whoever made it. The question itself is not an entry. An eager tool that comes to be named as an authorizer says `attachment`. |
 
 `undeployed.reason`, present only for an end nobody asked for:
 
@@ -96,7 +96,7 @@ connection):
 | `tool_response` | A tool call's result. | `id` (the call's `id`), `content`, `structuredContent`, `isError` |
 | `notification` | Something about the run itself. | `message`, `is_fatal` |
 | `error` | The run that would not start, or the message the agent refused, in the words the civilization received. The same error again with nothing between is counted on this entry rather than kept as a new one. | `error`: an arbitrary JSON value; `count`: how many times in a row, `1` for once; `latest`: when the last of them happened (`created` is the first) |
-| `command` | A request the agent's own container put to the civilization. Makes the agent neither active nor inactive. | `path`, `request`, `allowed` |
+| `command` | A request the agent's own container put to the civilization. Makes the agent neither active nor inactive. | `path`, `request`, `authorizer`, `authorized`, `authorizer_error`, `authorizer_message`, as in the [command log](#command-log-account-admin) |
 
 - The six assistant types and `tool_response` may carry `parent_tool_call_id`: absent, the main thread;
   present, the `id` of the tool call whose sub-agent produced the entry.
@@ -123,7 +123,7 @@ The civilization's own record of every exchange it routed into the tool; never t
 | `read_interrupted` | The read was still open when the run went down. | `read` |
 | `notification` | One notification the tool sent, as MCP JSON. | `to` (the caller whose session it was sent on), `notification` (`method`, `params`) |
 | `error` | An error of the civilization's own, met keeping the tool. Never an ask's answer. Counted as an agent's `error` is. | `error`, `count`, `latest` |
-| `command` | A request the tool's own container put to the civilization. | `path`, `request`, `allowed` |
+| `command` | A request the tool's own container put to the civilization. | `path`, `request`, `authorizer`, `authorized`, `authorizer_error`, `authorizer_message`, as in the [command log](#command-log-account-admin) |
 
 - Every `call` and `read` is answered exactly once in the log, by the entry whose `call` / `read` equals
   its `logs_index`.
@@ -135,14 +135,17 @@ The civilization's own record of every exchange it routed into the tool; never t
 
 | `type` | Members |
 |---|---|
-| `command` | `path`: the request as the civilization names it (`agents/message`, `roles/create`, `logs`); `request`: the body as sent, `relay` and all, with what may hold a credential replaced by `"[redacted]"` (the `arguments` of an `agents/templates/create` or `tools/templates/create`, every value of an `exec`'s `env`, every header's value of a tool's `frontend` or `api` request, a login's password); `allowed`: `false` exactly when the civilization answered `forbidden` |
+| `command` | `path`: the request as the civilization names it (`agents/message`, `accounts/create`, `logs`); `request`: the body as sent, `relay` and `justification` (why the command was run, as the requester said) and all, with what may hold a credential replaced by `"[redacted]"` (the `arguments` of an `agents/templates/create` or `tools/templates/create`, every value of an `exec`'s `env`, every header's value of a tool's `frontend` or `api` request, a login's password); `authorizer`: the one asked, `"admin"` for an administrator; `authorized`: whether the request was served; `authorizer_error`: why the authorizer gave no answer, absent when it gave one; `authorizer_message`: what the authorizer said with a refusal, absent when it said nothing more |
 
 - One entry per request. Channels opened inside a request (a cancel, a disconnect, an `agents connect`'s
   MCP exchanges) are not commands.
-- A request that was let through and then came to `not_found` or an error is `allowed: true`; the outcome
+- A request that was served and then came to `not_found` or an error is `authorized: true`; the outcome
   is not kept.
 - A request the civilization could not read is not kept.
-- An account's log is read with the `logs` grant over accounts reaching that account.
+- An entry is written once the authorizer has answered: a request still waiting for it is not in the log.
+- If the requester leaves before the authorizer answers, the request is not served. Its entry has `authorized: false`
+  and an `authorizer_error` that says so. A request that was authorized before the requester left is `authorized: true`
+  and has no error, whether or not its answer could be delivered.
 - A container's own requests are in its own log as `command` entries, not here: a tool's in the tool log,
   an agent's in the agent log.
 

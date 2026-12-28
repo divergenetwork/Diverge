@@ -116,9 +116,8 @@ async def execute(
 
     # The serving task starts before the first frame is read
 
-    The provider asks before it answers: the image's manifest and blobs, and the
-    container's registration (its dependencies deployed, its permissions held),
-    are all channels it opens on the scope before it sends the id. A run that
+    The provider asks before it answers: the image's manifest and blobs
+    are channels it opens on the scope before it sends the id. A run that
     read the id first and served the channels after would wait for an id the
     provider is waiting on it to earn, and neither would move. So the serving
     task starts right after the request goes out; a refusal ends it with the
@@ -149,8 +148,7 @@ async def execute(
         scope = await handle.send_request(payload)
     except Exception as cause:
         raise ExecuteError("send") from cause
-    # Served from here on: the provider's asks precede its id, and the
-    # registration among them is answered by this end.
+    # Served from here on: the provider's asks precede its id.
     writes = Writes()
     task = asyncio.get_running_loop().create_task(
         serve(

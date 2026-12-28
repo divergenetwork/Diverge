@@ -1,12 +1,12 @@
 ---
-summary: 'The server sends Begun once, carrying the name the container’s MCP server gives itself and the permissions the container holds, or an error and the finish; after Begun it sends Active whenever an exchange is in flight where none was and Inactive whenever the last in flight is answered, and the finish when the server ends.'
+summary: 'The server sends Begun once, carrying the name the container’s MCP server gives itself, or an error and the finish; after Begun it sends Active whenever an exchange is in flight where none was and Inactive whenever the last in flight is answered, and the finish when the server ends.'
 files:
   frame: diverge-sdk-rs/src/container_proxy/outside/endpoints/tools/begin/server/response/frame.rs
   registered: diverge-sdk-rs/src/container_proxy/outside/endpoints/tools/begin/server/response/registered.rs
 ---
 
 ```text
-[0][registration JSON …]    begun: the container holds its arguments, and these are its server's name and its permissions
+[0][name JSON …]            begun: the container holds its arguments, and this is its server's name
 [1][error JSON …]           not begun: the connection had begun, the arguments were refused, or the server gave no name
 [2]                         active: an exchange is in flight where none was
 [3]                         inactive: the last exchange in flight was answered
@@ -35,16 +35,8 @@ files:
   number goes from one to none, after the last exchange is answered. The
   server produces both itself and relays neither from the program.
   Neither byte carries anything after it.
-- **The registration.** The bytes after the byte `0` are a JSON
-  object of exactly two members. `name` is a string, and is always
-  present. `permissions` is an array of grants, absent when empty, in
-  the order the program declared them, in the form the
-  [registration request](../../../09_Endpoints/02_containers.tools.run/04_Server%20Channels/16_Registration/01_Request/)
-  states. A tool container declares no dependencies: a list its
-  program answers its registration with is not carried, and the
-  object has no `dependencies` member. The server sends the
-  permissions exactly as the program produced
-  them and reads none of them.
+- **Begun.** The bytes after the byte `0` are a JSON object of exactly
+  one member, `name`, a string.
 - **The name.** `name` is the name the container's MCP server gives
   itself: the member `name` of the server information of that
   server's answer to `server/discover`, or else the member `name` of

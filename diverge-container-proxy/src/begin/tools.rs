@@ -25,8 +25,7 @@ use crate::{inside, program, tool};
 /// in its own words, and the connection has not begun — the server is
 /// asked its name, once — see [`tool::name`], whose refusal is the
 /// `Error` likewise — and then
-/// `Begun` goes out carrying that name and the permissions it holds, the dependencies it
-/// answered with dropped, since a tool container declares none.
+/// `Begun` goes out carrying that name.
 /// The scope is published to every surface inside the container, and
 /// every channel the server opens on the scope is served on a task
 /// of its own: one exchange with the tool's
@@ -49,14 +48,11 @@ pub async fn tools(proxy: Arc<Proxy>, scope: ScopeHandle, frame: request::Frame)
         refuse(&scope, super::agents::begun()).await;
         return;
     }
-    let registered = match program::register(&proxy.upstream, frame.arguments, frame.template, frame.which, frame.image, Kind::Tool).await {
-        Ok(registered) => registered,
-        Err(error) => {
-            proxy.release_begin().await;
-            refuse(&scope, error).await;
-            return;
-        }
-    };
+    if let Err(error) = program::register(&proxy.upstream, frame.arguments, frame.template, frame.which, frame.image, Kind::Tool).await {
+        proxy.release_begin().await;
+        refuse(&scope, error).await;
+        return;
+    }
     let name = match tool::name().await {
         Ok(name) => name,
         Err(error) => {
@@ -68,7 +64,6 @@ pub async fn tools(proxy: Arc<Proxy>, scope: ScopeHandle, frame: request::Frame)
     let scope = Arc::new(scope);
     let begun = response::Registered {
         name,
-        permissions: registered.permissions,
     };
     if let Some(payload) = encoded(&response::Frame::Begun(begun)) {
         scope.send_response(&payload).await;
@@ -115,6 +110,9 @@ pub async fn tools(proxy: Arc<Proxy>, scope: ScopeHandle, frame: request::Frame)
             }
             Ok(channel_request::Frame::McpCloseSession(request)) => {
                 tasks.spawn(async move { tool::close_session(&proxy, &scope, channel, request).await });
+            }
+            Ok(channel_request::Frame::Authorizer(request)) => {
+                tasks.spawn(async move { tool::authorizer(&proxy, &scope, channel, request).await });
             }
             // A notification stream's cancel is acted on where it
             // arrives, and none is filed here: one that is named

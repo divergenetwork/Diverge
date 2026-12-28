@@ -16,7 +16,7 @@ import { Registered } from "./registered.js";
  *
  * | the scope | means |
  * |-----------|-------|
- * | a begun, then quiet, and stays open | the connection has begun, what its program declared is known, and no exchange has been in flight |
+ * | a begun, then quiet, and stays open | the connection has begun, its server has named itself, and no exchange has been in flight |
  * | a begun, an active, and stays open | one or more MCP exchanges are in flight: the container is serving |
  * | …an active, an inactive, and stays open | the last in flight has been answered; the container is idle until the next |
  * | an error, then a finish | it has not begun — this connection had already begun, the arguments were refused, or its server gave itself no name |
@@ -31,9 +31,8 @@ import { Registered } from "./registered.js";
  * is answered. Nothing the program says is read as either word.
  *
  * - `begun`: the connection has begun, the container holds its
- *   arguments for its life, and this is what its program declared —
- *   a `Registered`: the name its MCP server gives itself, and the
- *   permissions it holds; a tool container declares no dependencies.
+ *   arguments for its life, and this is the name its server gives
+ *   itself, a `Registered`.
  *   Arrives once, when the container's server has taken the
  *   arguments, answered its registration and named itself; a channel
  *   on this scope is opened only after it.

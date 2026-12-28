@@ -33,13 +33,6 @@ import * as accounts_delete from "./accounts/delete/client/request/index.js";
 import * as accounts_edit from "./accounts/edit/client/request/index.js";
 import * as accounts_tag from "./accounts/tag/client/request/index.js";
 import * as accounts_untag from "./accounts/untag/client/request/index.js";
-import * as roles_create from "./roles/create/client/request/index.js";
-import * as roles_get from "./roles/get/client/request/index.js";
-import * as roles_list from "./roles/list/client/request/index.js";
-import * as roles_delete from "./roles/delete/client/request/index.js";
-import * as roles_edit from "./roles/edit/client/request/index.js";
-import * as roles_tag from "./roles/tag/client/request/index.js";
-import * as roles_untag from "./roles/untag/client/request/index.js";
 import * as agents_download from "./agents/download/client/request/index.js";
 import * as agents_upload from "./agents/upload/client/request/index.js";
 import * as agents_transfer from "./agents/transfer/client/request/index.js";
@@ -51,6 +44,7 @@ import * as civilizations_list from "./civilizations/list/client/request/index.j
 import * as tools_list from "./tools/list/client/request/index.js";
 import * as tools_get from "./tools/get/client/request/index.js";
 import * as tools_tag from "./tools/tag/client/request/index.js";
+import * as tools_delete from "./tools/delete/client/request/index.js";
 import * as tools_untag from "./tools/untag/client/request/index.js";
 import * as tools_filetree from "./tools/filetree/client/request/index.js";
 import * as tools_download from "./tools/download/client/request/index.js";
@@ -191,20 +185,6 @@ export type ClientRequest =
   | { readonly kind: "accounts_tag"; readonly frame: accounts_tag.Frame }
   /** Tag `51`. Take tags off an account. */
   | { readonly kind: "accounts_untag"; readonly frame: accounts_untag.Frame }
-  /** Tag `52`. Create a role. */
-  | { readonly kind: "roles_create"; readonly frame: roles_create.Frame }
-  /** Tag `53`. Get one role. */
-  | { readonly kind: "roles_get"; readonly frame: roles_get.Frame }
-  /** Tag `54`. List the roles, narrowed, and keep the list. */
-  | { readonly kind: "roles_list"; readonly frame: roles_list.Frame }
-  /** Tag `55`. Delete a role. */
-  | { readonly kind: "roles_delete"; readonly frame: roles_delete.Frame }
-  /** Tag `56`. Change a role. */
-  | { readonly kind: "roles_edit"; readonly frame: roles_edit.Frame }
-  /** Tag `57`. Put tags on a role. */
-  | { readonly kind: "roles_tag"; readonly frame: roles_tag.Frame }
-  /** Tag `58`. Take tags off a role. */
-  | { readonly kind: "roles_untag"; readonly frame: roles_untag.Frame }
   /** Tag `59`. Send the client files out of an agent's container. */
   | { readonly kind: "agents_download"; readonly frame: agents_download.Frame }
   /** Tag `60`. Put files into an agent's container. */
@@ -229,6 +209,7 @@ export type ClientRequest =
   | { readonly kind: "tools_tag"; readonly frame: tools_tag.Frame }
   /** Tag `93`. Take tags off a tool. */
   | { readonly kind: "tools_untag"; readonly frame: tools_untag.Frame }
+  | { readonly kind: "tools_delete"; readonly frame: tools_delete.Frame }
   /** Tag `94`. Watch a running tool's container whole. */
   | { readonly kind: "tools_filetree"; readonly frame: tools_filetree.Frame }
   /** Tag `95`. Download out of a running tool's container. */
@@ -354,6 +335,7 @@ const TABLE: readonly Row[] = [
   { tag: 6, kind: "agents_rename", path: "agents/rename", request: agents_rename },
   { tag: 17, kind: "agents_attach", path: "agents/attach", request: agents_attach },
   { tag: 18, kind: "agents_detach", path: "agents/detach", request: agents_detach },
+  { tag: 19, kind: "tools_delete", path: "tools/delete", request: tools_delete },
   { tag: 7, kind: "agents_tag", path: "agents/tag", request: agents_tag },
   { tag: 8, kind: "agents_untag", path: "agents/untag", request: agents_untag },
   { tag: 9, kind: "agents_templates_create", path: "agents/templates/create", request: agents_templates_create },
@@ -379,13 +361,6 @@ const TABLE: readonly Row[] = [
   { tag: 49, kind: "accounts_edit", path: "accounts/edit", request: accounts_edit },
   { tag: 50, kind: "accounts_tag", path: "accounts/tag", request: accounts_tag },
   { tag: 51, kind: "accounts_untag", path: "accounts/untag", request: accounts_untag },
-  { tag: 52, kind: "roles_create", path: "roles/create", request: roles_create },
-  { tag: 53, kind: "roles_get", path: "roles/get", request: roles_get },
-  { tag: 54, kind: "roles_list", path: "roles/list", request: roles_list },
-  { tag: 55, kind: "roles_delete", path: "roles/delete", request: roles_delete },
-  { tag: 56, kind: "roles_edit", path: "roles/edit", request: roles_edit },
-  { tag: 57, kind: "roles_tag", path: "roles/tag", request: roles_tag },
-  { tag: 58, kind: "roles_untag", path: "roles/untag", request: roles_untag },
   { tag: 59, kind: "agents_download", path: "agents/download", request: agents_download },
   { tag: 60, kind: "agents_upload", path: "agents/upload", request: agents_upload },
   { tag: 61, kind: "agents_transfer", path: "agents/transfer", request: agents_transfer },

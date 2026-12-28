@@ -7,16 +7,15 @@ use std::time::Instant;
 use bytes::Bytes;
 use diverge_sdk::civilization::endpoints::postgres::compartments::connect::client::{channel_request, request};
 use diverge_sdk::civilization::endpoints::postgres::compartments::connect::server::response::Frame;
-use diverge_sdk::civilization::grant::postgres_compartments::Over;
 use diverge_sdk::wire::decode::Decode as _;
 use diverge_sdk::wire::frame::client::ClientFrame;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 use tokio::sync::{mpsc, watch};
 
-use super::{Admitted, Refused, admit};
+use super::{Admitted, admit};
 use crate::civilization::Civilization;
 use crate::database::connect::{self, Asker, Client};
-use crate::judge::{self, Standing, Who};
+use crate::judge::Who;
 use crate::serve::reply;
 use crate::store;
 
@@ -34,39 +33,28 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 /// Who connects, to what, or the answer that says there is no
 /// connection. The rules, in order:
 ///
-/// 1. `Forbidden` with no `connect` grant at all.
-/// 2. A compartment on record is reached as it is, whatever it was
-///    of; `Forbidden` where the grants do not reach it.
-/// 3. One not on record is made by this connection: `NotFound` where
-///    what it would be of is not there, `Forbidden` where the grants
-///    do not reach what it would be.
+/// 1. A compartment on record is reached as it is, whatever it was of.
+/// 2. One not on record is made by this connection: `NotFound` where
+///    what it would be of is not there.
 async fn admitted(frame: request::Frame, who: Who, civilization: &Civilization) -> Result<Result<Client, Frame>, store::Error> {
     let mut conn = civilization.store.acquire().await?;
-    // Rule 1.
-    let Some(standing) = Standing::of(&mut conn, who).await? else {
-        return Ok(Err(Frame::Forbidden));
+    let Some(holder) = who.creator(&mut conn).await? else {
+        return Ok(Err(Frame::Unauthorized));
     };
-    if !judge::postgres_compartments::holds(&standing, Over::Connect) {
-        return Ok(Err(Frame::Forbidden));
-    }
-    let holder = standing.creator.clone();
-    Ok(match admit(&mut conn, &standing, Over::Connect, &frame.compartment).await? {
-        // Rule 2.
-        Ok(Admitted::Recorded(entry)) => Ok(Client {
+    Ok(match admit(&mut conn, &frame.compartment).await? {
+        // Rule 1.
+        Some(Admitted::Recorded(entry)) => Ok(Client {
             holder,
             compartment: entry.compartment,
             kind: entry.kind,
-            made: true,
         }),
-        // Rule 3.
-        Ok(Admitted::Unmade(compartment, kind)) => Ok(Client {
+        // Rule 2.
+        Some(Admitted::Unmade(compartment, kind)) => Ok(Client {
             holder,
             compartment,
             kind,
-            made: false,
         }),
-        Err(Refused::NotFound) => Err(Frame::NotFound),
-        Err(Refused::Forbidden) => Err(Frame::Forbidden),
+        None => Err(Frame::NotFound),
     })
 }
 

@@ -9,12 +9,12 @@ use diverge_sdk::civilization::lifecycle::Cause;
 use diverge_sdk::provider::endpoints::containers::agents::run::client::{execute as agents_run, request as agents_request};
 use tokio::sync::{Mutex, watch};
 
-use super::answerers::{Answerer, Registration};
+use super::answerers::Answerer;
 use super::images::{self, Pulls};
 use super::capable::Needs;
 use super::lifecycle;
-use super::mcp::{How, Kind as ServedKind, Served};
-use super::{AgentRun, Gate, Holding, Inflight, activity, deploy, Key, StartError, build, idle, provider, pump, eager, stop, AgentStamp, CallerStamp, Stamp, called};
+use super::mcp::{Kind as ServedKind, Served};
+use super::{AgentRun, Gate, Holding, Inflight, activity, deploy, Key, StartError, build, idle, provider, pump, stop, AgentStamp, CallerStamp, Stamp, called};
 use crate::civilization::{Civilization, Kind};
 use crate::judge::Container;
 use crate::store::agents::Agent;
@@ -23,11 +23,9 @@ use crate::store::{agents, agents_templates};
 
 /// The agent's run, started now if it was not up, `cause` being what
 /// started it: the providers it
-/// may run on found, the attached tools served,
-/// the run opened on the first provider that runs it — its
-/// dependencies deployed meanwhile — its dependencies settled to none
-/// when its program declared none, its id taken, every tool it is
-/// served deployed — see [`start_agent`]'s setup rules — the log told
+/// may run on found, every tool it has served,
+/// the run opened on the first provider that runs it, its id taken,
+/// every tool it is served deployed — see [`start_agent`]'s setup rules — the log told
 /// it began, the pump and the idle clock running. A start that fails
 /// keeps an `Error` item in the log;
 /// one that fails after
@@ -109,18 +107,13 @@ impl Drop for Starting {
 /// One start of an agent. Its SETUP, the part of it the agent's tools
 /// are held through, by these rules:
 ///
-/// 1. **The setup's hold begins at the registration.** Where the
-///    program declared a dependency, the registration begins it, once
-///    the declaration is on record — see
-///    [`deploy`](super::deploy::deploy). Where it declared nothing it
-///    is registered for nothing, and the hold begins as soon as the
-///    container's id is out. From there the agent holds every tool it
-///    is served — [`Holding`]. Tools the program declared on an
-///    earlier start and not on this one are not served, not held and
-///    not touched.
+/// 1. **What it is served is what it has**, read from the records before
+///    any provider is asked: the tools of its template, as the template
+///    lists them, and those attached to it, in the order they were. The
+///    setup's hold on them — [`Holding`] — begins as soon as the
+///    container's id is out, so an attempt that fails has held nothing.
 /// 2. **Every served tool is deployed, at once, and waited for** —
-///    [`deploy::served`]: every tool its program declared and every
-///    one its record lists, of either scope, lazy or eager.
+///    [`deploy::served`] — of either scope, lazy or eager.
 ///    This is before the run's `deployed` is kept: an agent whose
 ///    tools are not all up did not come up.
 /// 3. **One that cannot be deployed fails the start**, naming it —
@@ -132,33 +125,25 @@ impl Drop for Starting {
 /// 4. **The hold ends with the start**, unless the start was made for
 ///    a message: then the setup's count is kept on the run —
 ///    `arrival` — until the agent's outbox pump has entered the
-///    message's own hold, so the tools are held from the registration
+///    message's own hold, so the tools are held from the setup
 ///    to the loop with no moment between. A start for anything else
 ///    lets the tools go as it ends, and their idle countdowns begin.
-/// 5. **An attempt that fails lets go.** A provider that does not run
-///    the container ends that attempt's hold; the next attempt's
-///    registration begins its own.
 async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cause) -> Result<Arc<AgentRun>, StartError> {
-    let (template, listed, called) = {
+    let (template, had, called) = {
         let mut conn = civilization.store.acquire().await?;
         let (_, called) = called(civilization, &mut conn, agent.id).await?.ok_or(StartError::NoAgent)?;
         let template = agents_templates::by_id(&mut conn, &agent.template, false)
             .await?
             .ok_or_else(|| StartError::NoTemplate(agent.template.clone()))?;
-        // The tools the agent's record lists, in the order it came to
-        // have them, so the prefixes are the same at every run. What
-        // its program declares is its registration's to say, and is
-        // served as that says.
-        let mut listed = Vec::new();
+        // Setup rule 1: in the order it came to have them, so the
+        // prefixes are the same at every run.
+        let mut had = Vec::new();
         for hold in tool_records::holds::of_agent(&mut conn, agent.id).await? {
-            if !hold.listed {
-                continue;
-            }
             if let Some(tool) = tool_records::by_id(&mut conn, hold.tool, false).await? {
-                listed.push((tool.id, tool.template.clone(), ServedKind::of(&tool)));
+                had.push((tool.id, tool.template.clone(), ServedKind::of(&tool)));
             }
         }
-        (template, listed, called)
+        (template, had, called)
     };
     // What the container needs is the image's own to say: its
     // document, and what the template adds to it.
@@ -177,8 +162,8 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
     let served = Arc::new(Mutex::new(Served::new()));
     {
         let mut set = served.lock().await;
-        for (id, template, kind) in &listed {
-            set.insert(*id, template, *kind, How::Listed);
+        for (id, template, kind) in &had {
+            set.insert(*id, template, *kind);
         }
     }
     let touched = watch::channel(Instant::now()).0;
@@ -203,42 +188,26 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
             key: Key::Agent(agent.id),
             stamp: Stamp::Agent(stamp.clone()),
             container: Container::Agent(agent.id),
-            permissions: Mutex::new(Vec::new()),
             provider: identity.clone(),
             served: Arc::clone(&served),
             pulls: Arc::new(Pulls::new()),
             touched: touched.clone(),
             inflight: Arc::clone(&inflight),
             scopes: Arc::clone(&scopes),
-            holding: Arc::clone(&holding),
-            kept: Mutex::new(None),
-            registration: watch::Sender::new(Registration::Pending),
         });
         let opened = agents_run::execute(&picked, &agents_request::Frame(container.clone()), answerer.set()).await;
         drop(picked);
-        // The run is answered: its pull is over either way, and so is
-        // the wait on its registration.
-        answerer.answered(opened.is_ok());
+        // The run is answered: its pull is over either way.
         answerer.pulls.release().await;
         let (id, handle, stream) = match opened {
             Ok(opened) => opened,
             Err(error) => {
-                // What this attempt's registration declared goes with
-                // it — the next attempt registers anew — and what the
-                // agent's record lists stays.
-                served.lock().await.undeclare_except(&[]);
-                // Setup rule 5.
-                holding.forget(civilization).await;
                 last = format!("{error:?}");
                 continue;
             }
         };
-        if answerer.kept.lock().await.is_none() {
-            eager::settle(civilization, agent.id).await;
-        }
-        // Setup rule 1: begun by the registration where there was
-        // one, and here where the program declared nothing.
-        holding.begin(civilization, &served, &[]).await;
+        // Setup rule 1.
+        holding.begin(civilization, &served).await;
         let run = Arc::new(AgentRun {
             id: agent.id,
             stamp,
@@ -267,18 +236,15 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
             ended: watch::channel(false).0,
         });
         // Setup rules 2 and 3.
-        if let Err((name, reason)) = deploy::served(civilization, &run.served, deploy::Causes::SETUP).await {
+        if let Err((name, reason)) = deploy::served(civilization, &run.served, Cause::AgentDeployed).await {
             stop::undo_agent(civilization, run, false).await;
             return Err(StartError::Tool { name, reason });
         }
         lifecycle::deployed(civilization.store.clone(), run.id, Arc::clone(&run.log), run.epoch, identity.clone(), cause).await;
-        // From here a failure is the run's undoing: its container, its
-        // dependencies and its `deployed`. What its program
-        // declared it may ask of the civilization is kept on its row.
-        let permissions = answerer.permissions.lock().await.clone();
+        // From here a failure is the run's undoing: its container and
+        // its `deployed`.
         let recorded: Result<(), crate::store::Error> = async {
             let mut conn = civilization.store.acquire().await?;
-            agents::set_permissions(&mut conn, agent.id, &permissions).await?;
             agents::set_deployed(&mut conn, agent.id, &identity, Utc::now()).await?;
             Ok(())
         }
@@ -308,6 +274,24 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
                 let watching = tokio::spawn(activity::activity(Arc::clone(civilization), Arc::clone(&run)));
                 tasks.extend([pumping.abort_handle(), clock.abort_handle(), watching.abort_handle()]);
             }
+        }
+        // An agent deleted while it was starting: its delete stops the run
+        // it finds live, so one that went before this was live is found
+        // gone here, and one that goes after finds it. A store that will
+        // not say fails the start: a run is left up only for an agent
+        // known to be there.
+        let there = match civilization.store.acquire().await {
+            Ok(mut conn) => agents::by_id(&mut conn, agent.id, false).await,
+            Err(error) => Err(error),
+        };
+        let gone = match there {
+            Ok(Some(_)) => None,
+            Ok(None) => Some(StartError::NoAgent),
+            Err(error) => Some(error.into()),
+        };
+        if let Some(error) = gone {
+            stop::undo_agent(civilization, run, true).await;
+            return Err(error);
         }
         // Setup rule 4.
         let setup = run.holding.end().await;

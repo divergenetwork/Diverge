@@ -75,7 +75,7 @@ pub struct Held {
 /// socket ends.
 ///
 /// The connection counts itself in as its account — a container's,
-/// served under the grants its program declared, is no account's,
+/// is no account's,
 /// and with `held` each scope it opens holds the container up until
 /// the scope ends — and every
 /// scope the client opens is read as a request and handed to
@@ -112,7 +112,7 @@ pub async fn client(connection: Connection, who: Who, civilization: Arc<Civiliza
         None => (None, tokio::sync::watch::channel(false).1),
     };
     let mut scopes = JoinSet::new();
-    // The relayed requests this connection reads, handed on in the
+    // The relayed messages this connection reads, handed on in the
     // order they were read: see `Relays`.
     let relays = Relays::default();
     loop {
@@ -128,7 +128,7 @@ pub async fn client(connection: Connection, who: Who, civilization: Arc<Civiliza
         let Received::Request(payload, scope) = received else {
             break;
         };
-        let arrival = arrive(&civilization, &payload).await;
+        let arrival = arrive(&civilization, &payload, &who).await;
         let relayed = relays.place(&payload).await;
         let civilization = Arc::clone(&civilization);
         let who = who.clone();
