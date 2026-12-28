@@ -87,7 +87,7 @@ The value of `caller` is exactly one of the following three objects.
 
 ## What is not an answer
 
-Each of the following is no answer. The request is refused with the
+Each of the following four is no answer. The request is refused with the
 error, as
 [How a request is judged](../../04_Program/03_Authorizers/#how-a-request-is-judged)
 states.
@@ -98,7 +98,9 @@ states.
    a boolean value, or is one whose `message` is neither a string nor
    `null`. The error is a JSON object of the `kind`
    `program`.
-3. The question did not reach the program, as
+3. The body is more than 67108864 bytes. The error states that it is too
+   large.
+4. The question did not reach the program, as
    [A program that does not listen](../../04_Program/#a-program-that-does-not-listen)
    states.
 

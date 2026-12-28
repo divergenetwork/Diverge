@@ -159,6 +159,12 @@ the character `_`, and the name the tool server gave that tool:
   server's answer, with the code that tool's server gave it. A
   failure of the relay is answered as an internal error of the
   protocol.
+- **An exchange that is too large.** An exchange whose parameters are
+  more than 67108864 bytes as JSON is not relayed, and an answer of
+  more than 67108864 bytes does not reach the program. A `tools/call`
+  of either kind is answered as a result whose `isError` is `true`,
+  and each of the other three with an error of the protocol. Each
+  states that the size is over the limit.
 - **Not asked again by the proxy.** The proxy relays an exchange
   once. An exchange the caller could not serve is answered as failed,
   and the proxy does not send it a second time.

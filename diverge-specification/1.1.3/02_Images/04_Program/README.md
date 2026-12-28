@@ -94,6 +94,36 @@ served.
   `{"kind":"unregistered"}` and `{"kind":"closed"}`. The page of the
   request that answers each states when.
 
+## The size of what the program produces
+
+The proxy sends the provider's server no value of more than 67108864
+bytes. The rules of this section hold for everything the program
+answers and everything it sends.
+
+- **Measured as it is carried.** A value is measured as the JSON that
+  the proxy sends. That JSON may be longer than the bytes the program
+  wrote.
+- **Never a part.** The proxy sends no part of a value that is too
+  large, and does not divide it. The caller is told that the value was
+  too large, and nothing of what it was.
+- **Streams of bytes have no such limit.** The body of a
+  [frontend](../07_Tool/02_Frontend/) answer and of an
+  [API](../07_Tool/03_API/) answer is carried in pieces, and may be of
+  any length.
+
+What becomes of the exchange is as follows.
+
+| What is too large | What becomes of it |
+|-------------------|--------------------|
+| the body of a refusal | the refusal stands, and its reason is not carried |
+| the name a tool's MCP server gives itself | the container does not begin |
+| one chunk of a [run](../06_Agent/01_Run/) | the chunk is not carried, and the loop goes on |
+| the answer to `tools/list`, `tools/call`, `resources/list` or `resources/read` | the exchange is answered as too large |
+| one MCP notification | the notification is not carried, and those after it are |
+| the answer to `POST /authorizer` | it is no answer |
+| the parameters of an exchange an agent's program sends at [`/mcp`](../05_Proxy/01_MCP/) | the exchange is not relayed, and is answered as failed |
+| a frame the program sends on [`/civilization`](../05_Proxy/02_Civilization/) | the connection ends |
+
 ## A program that does not listen
 
 - **What it is.** A program does not listen when the proxy cannot
