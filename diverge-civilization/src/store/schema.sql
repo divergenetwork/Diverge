@@ -18,22 +18,10 @@ REVOKE ALL ON SCHEMA diverge FROM PUBLIC;
 --    1.0.3 made and this schema never does: where it is not there, the
 --    database is this schema's own and nothing below is run. That is
 --    the whole of what a start pays for this block from then on.
--- 2. **What survives is made readable.** An agent, an account, a role,
+-- 2. **What survives is made readable.** An agent, an account,
 --    a provider's record and a remote civilization's are kept. What of them
 --    names a 1.0.3 tool is rewritten, since this civilization reads every
 --    record strictly:
---    - a role's grants lose every grant of the four tool kinds 1.0.3
---      had, and the `attach` action over agent templates, which
---      attached a tool to every agent of one; a grant over agents that
---      reached by the dependency templates they declared reaches by the
---      tool templates they have;
---    - a grant over compartments that reached by the two tool kinds
---      1.0.3 had reaches by the one kind, `tool`; and one that named
---      compartments one by one names those of them that are no 1.0.3
---      tool's and no 1.0.3 tool template's — a grant left naming none
---      is taken out whole, since a grant that names none reaches all;
---    - an agent's declared permissions are emptied: its next start
---      declares them anew;
 --    - a creator that is a 1.0.3 tool is the tool as this civilization names
 --      one, by its template and its owner — a standalone tool's owner
 --      nobody in particular, its index and its name let go — which
@@ -44,9 +32,7 @@ REVOKE ALL ON SCHEMA diverge FROM PUBLIC;
 -- 3. **Every tool record is dropped**, and the graph of events, whose
 --    rows held tools by their rows. Nothing of them can be read by this
 --    civilization, and two of the tables would refuse the delete of a remote
---    civilization's record and of an agent template for good. An agent's
---    program declares its tools again at its next start; a tool an
---    account attached is listed on the agent again by an edit.
+--    civilization's record and of an agent template for good.
 -- 4. **In one statement.** The block is one transaction of its own: a
 --    start cut short leaves the database as 1.0.3 left it, and the
 --    next start does all of it.
@@ -71,65 +57,6 @@ BEGIN
         diverge.dependency_attachments
         CASCADE;
     DELETE FROM diverge.counters WHERE key LIKE 'tools:%' OR key LIKE 'dependency_tools:%';
-    UPDATE diverge.roles AS role SET grants = COALESCE((
-        SELECT jsonb_agg(reached.granted ORDER BY given.place)
-          FROM jsonb_array_elements(role.grants) WITH ORDINALITY AS given(granted, place)
-         CROSS JOIN LATERAL (
-            SELECT CASE
-                WHEN jsonb_typeof(given.granted #> '{agents_templates,actions}') = 'array'
-                THEN jsonb_set(given.granted, '{agents_templates,actions}', (given.granted #> '{agents_templates,actions}') - 'attach')
-                ELSE given.granted
-            END AS granted
-         ) AS unattached
-         CROSS JOIN LATERAL (
-            SELECT CASE
-                WHEN jsonb_typeof(unattached.granted #> '{agents,within}') = 'object'
-                     AND (unattached.granted #> '{agents,within}') ? 'dependency_tool_templates'
-                THEN jsonb_set(
-                    unattached.granted #- '{agents,within,dependency_tool_templates}',
-                    '{agents,within,tool_templates}',
-                    unattached.granted #> '{agents,within,dependency_tool_templates}')
-                ELSE unattached.granted
-            END AS granted
-         ) AS reached
-         WHERE NOT (given.granted ?| ARRAY['standalone_tools', 'standalone_tools_templates', 'connected_standalone_tools', 'dependency_tools'])
-    ), '[]'::jsonb);
-    -- A grant over compartments, narrowed to what this civilization names.
-    UPDATE diverge.roles AS role SET grants = COALESCE((
-        SELECT jsonb_agg(
-                   CASE
-                       WHEN fixed.kinds IS NOT NULL AND fixed.kept IS NOT NULL
-                       THEN jsonb_set(jsonb_set(given.granted, '{postgres_compartments,within,kinds}', fixed.kinds),
-                                      '{postgres_compartments,within,compartments}', fixed.kept)
-                       WHEN fixed.kinds IS NOT NULL
-                       THEN jsonb_set(given.granted, '{postgres_compartments,within,kinds}', fixed.kinds)
-                       WHEN fixed.kept IS NOT NULL
-                       THEN jsonb_set(given.granted, '{postgres_compartments,within,compartments}', fixed.kept)
-                       ELSE given.granted
-                   END ORDER BY given.place)
-          FROM jsonb_array_elements(role.grants) WITH ORDINALITY AS given(granted, place)
-         CROSS JOIN LATERAL (
-            SELECT CASE
-                WHEN jsonb_typeof(given.granted #> '{postgres_compartments,within}') = 'object'
-                THEN given.granted #> '{postgres_compartments,within}'
-            END AS within
-         ) AS had
-         CROSS JOIN LATERAL (
-            SELECT
-                (SELECT jsonb_agg(DISTINCT CASE
-                            WHEN kind.named IN ('"standalone_tool"'::jsonb, '"dependency_tool"'::jsonb) THEN '"tool"'::jsonb
-                            ELSE kind.named
-                        END)
-                   FROM jsonb_array_elements(had.within -> 'kinds') AS kind(named)) AS kinds,
-                (SELECT jsonb_agg(listed.named ORDER BY listed.place)
-                   FROM jsonb_array_elements(had.within -> 'compartments') WITH ORDINALITY AS listed(named, place)
-                  WHERE NOT COALESCE((listed.named -> 'instance') ?| ARRAY['tool', 'dependency'], false)
-                    AND COALESCE(listed.named #>> '{template,kind}', 'agent') NOT IN ('standalone_tool', 'dependency_tool')) AS kept,
-                COALESCE(jsonb_array_length(had.within -> 'compartments'), 0) AS listed
-         ) AS fixed
-         WHERE fixed.listed = 0 OR fixed.kept IS NOT NULL
-    ), '[]'::jsonb);
-    UPDATE diverge.agents SET permissions = '[]';
     FOR held IN
         SELECT table_name FROM information_schema.columns
          WHERE table_schema = 'diverge' AND column_name = 'creator'
@@ -181,21 +108,15 @@ $forward$;
 -- 4. **What cannot be rewritten is left as it is.** A template is the
 --    hash of its content and is never changed: one whose mount names a
 --    volume on another civilization names it still, and a container made of
---    it does not start until a record of that ID is there again. A
---    role's grant that names records by ID is left too, and reaches
---    them again once they are.
--- 5. **Grants of the kind that is gone are taken out.** A role's
---    grants, and what each agent's and each tool's container last
---    declared, lose every grant of the kind `providers_civilizations`, which
---    this civilization reads none of and would refuse the whole record for.
--- 6. **The columns.** `civilizations` loses its three route filters and
+--    it does not start until a record of that ID is there again.
+-- 5. **The columns.** `civilizations` loses its three route filters and
 --    gains `address`; `providers` loses `announcement`,
 --    `accept_civilizations` and `messageable`.
--- 7. **After the block above, and able to follow it.** A database
+-- 6. **After the block above, and able to follow it.** A database
 --    1.0.3 made is brought forward by both, in this order, and has no
 --    `tools` table when this one runs: what is done to `tools` is done
 --    only where it is there.
--- 8. **In one statement.** The block is one transaction of its own: a
+-- 7. **In one statement.** The block is one transaction of its own: a
 --    start cut short leaves the database as 1.0.7 left it, and the
 --    next start does all of it.
 DO $dialled$
@@ -207,14 +128,9 @@ BEGIN
     ) THEN
         RETURN;
     END IF;
-    -- Rules 3, 5 and 7.
+    -- Rules 3 and 6.
     IF to_regclass('diverge.tools') IS NOT NULL THEN
         DELETE FROM diverge.tools WHERE scope = 'remote';
-        UPDATE diverge.tools AS tool SET permissions = COALESCE((
-            SELECT jsonb_agg(given.granted ORDER BY given.place)
-              FROM jsonb_array_elements(tool.permissions) WITH ORDINALITY AS given(granted, place)
-             WHERE NOT (given.granted ? 'providers_civilizations')
-        ), '[]'::jsonb);
     END IF;
     -- Rule 3: a mount names another civilization by its `civilization` member, and
     -- one of this civilization's own has none, or a null.
@@ -228,22 +144,10 @@ BEGIN
             SELECT jsonb_agg(given.mount ORDER BY given.place)
               FROM jsonb_array_elements(agent.fuse_directory_mounts) WITH ORDINALITY AS given(mount, place)
              WHERE COALESCE(given.mount -> 'civilization', 'null'::jsonb) = 'null'::jsonb
-        ), '[]'::jsonb),
-        -- Rule 5.
-        permissions = COALESCE((
-            SELECT jsonb_agg(given.granted ORDER BY given.place)
-              FROM jsonb_array_elements(agent.permissions) WITH ORDINALITY AS given(granted, place)
-             WHERE NOT (given.granted ? 'providers_civilizations')
         ), '[]'::jsonb);
-    -- Rule 5.
-    UPDATE diverge.roles AS role SET grants = COALESCE((
-        SELECT jsonb_agg(given.granted ORDER BY given.place)
-          FROM jsonb_array_elements(role.grants) WITH ORDINALITY AS given(granted, place)
-         WHERE NOT (given.granted ? 'providers_civilizations')
-    ), '[]'::jsonb);
     -- Rule 2: after the tools that held them by their rows.
     DELETE FROM diverge.civilizations;
-    -- Rule 6. The table is empty, so the new column needs no default.
+    -- Rule 5. The table is empty, so the new column needs no default.
     ALTER TABLE diverge.civilizations
         DROP COLUMN providers,
         DROP COLUMN IF EXISTS ips,
@@ -509,13 +413,7 @@ $owned$;
 -- 4. **The columns go**: `civilization` and `route`, and with them the
 --    check and the indexes that read them, which the database drops
 --    with a column they name. The check is made again here.
--- 5. **What is granted loses what is gone.** A role's grants, and what
---    each agent's and each tool's container last declared, lose the
---    `agents_…` actions of a grant over accounts, `connect` of a
---    grant over tools and `delete_external` of a grant over agents,
---    which this civilization would refuse the whole record for. A
---    grant left with no action is taken out whole.
--- 6. **In one statement.** The block is one transaction of its own: a
+-- 5. **In one statement.** The block is one transaction of its own: a
 --    start cut short leaves the database as it was, and the next start
 --    does all of it.
 DO $local$
@@ -538,40 +436,6 @@ BEGIN
         (scope = 'instance' AND owner_agent IS NOT NULL)
         OR (scope = 'template' AND owner_agent IS NULL)
     );
-    -- Rule 5.
-    CREATE FUNCTION pg_temp.diverge_local_grants(grants JSONB) RETURNS JSONB LANGUAGE sql AS $grants$
-        SELECT COALESCE(jsonb_agg(kept.granted ORDER BY kept.place), '[]'::jsonb)
-          FROM (
-            SELECT given.place,
-                   CASE
-                       WHEN jsonb_typeof(given.granted #> '{accounts,actions}') = 'array' THEN
-                           jsonb_set(given.granted, '{accounts,actions}', COALESCE((
-                               SELECT jsonb_agg(action) FROM jsonb_array_elements(given.granted #> '{accounts,actions}') AS action
-                                WHERE action #>> '{}' NOT LIKE 'agents%'
-                           ), '[]'::jsonb))
-                       WHEN jsonb_typeof(given.granted #> '{tools,actions}') = 'array' THEN
-                           jsonb_set(given.granted, '{tools,actions}', COALESCE((
-                               SELECT jsonb_agg(action) FROM jsonb_array_elements(given.granted #> '{tools,actions}') AS action
-                                WHERE action #>> '{}' <> 'connect'
-                           ), '[]'::jsonb))
-                       WHEN jsonb_typeof(given.granted #> '{agents,actions}') = 'array' THEN
-                           jsonb_set(given.granted, '{agents,actions}', COALESCE((
-                               SELECT jsonb_agg(action) FROM jsonb_array_elements(given.granted #> '{agents,actions}') AS action
-                                WHERE action #>> '{}' <> 'delete_external'
-                           ), '[]'::jsonb))
-                       ELSE given.granted
-                   END AS granted
-              FROM jsonb_array_elements(grants) WITH ORDINALITY AS given(granted, place)
-          ) AS kept
-         WHERE NOT EXISTS (
-             SELECT 1 FROM jsonb_each(kept.granted) AS member(kind, permission)
-              WHERE jsonb_typeof(member.permission) = 'object' AND member.permission -> 'actions' = '[]'::jsonb
-         )
-    $grants$;
-    UPDATE diverge.roles SET grants = pg_temp.diverge_local_grants(grants);
-    UPDATE diverge.agents SET permissions = pg_temp.diverge_local_grants(permissions);
-    UPDATE diverge.tools SET permissions = pg_temp.diverge_local_grants(permissions);
-    DROP FUNCTION pg_temp.diverge_local_grants(JSONB);
 END
 $local$;
 CREATE UNIQUE INDEX IF NOT EXISTS tools_per_agent
@@ -809,19 +673,14 @@ CREATE TABLE IF NOT EXISTS diverge.logs (
 --    each deleted template's, taken off record here, and its database
 --    dropped once this has committed. An image's stays, as it does when
 --    the last thing made from the image is deleted.
--- 6. **What is granted loses what is gone.** A role's grants, and what
---    each agent's and each tool's container last declared, lose every
---    grant over volumes, and the `build` action of a grant over images,
---    which this civilization would refuse the whole record for. A grant
---    left with no action is taken out whole.
--- 7. **Two words a log could hold are gone**: an `undeployed` whose
+-- 6. **Two words a log could hold are gone**: an `undeployed` whose
 --    reason is `mount_lost`, and a `deployed` whose cause is
 --    `dependency_tool`. Those entries are deleted, and the entries
 --    after them keep their `index`: a log that held one has that
 --    number left out.
--- 8. **The columns and the table go**, last, and with the table what
+-- 7. **The columns and the table go**, last, and with the table what
 --    rule 1 asks by.
--- 9. **In one statement.** The block is one transaction of its own: a
+-- 8. **In one statement.** The block is one transaction of its own: a
 --    start cut short leaves the database as 1.1.2 left it, and the next
 --    start does all of it.
 DO $unmounted$
@@ -882,29 +741,10 @@ BEGIN
     DELETE FROM diverge.tools_templates WHERE id = ANY(gone_tools_templates);
     DELETE FROM diverge.agents_templates WHERE id = ANY(gone_agents_templates);
     -- Rule 6.
-    CREATE FUNCTION pg_temp.diverge_unmounted_grants(grants JSONB) RETURNS JSONB LANGUAGE sql AS $grants$
-        SELECT COALESCE(jsonb_agg(kept.granted ORDER BY kept.place), '[]'::jsonb)
-          FROM (
-            SELECT given.place,
-                   CASE
-                       WHEN jsonb_typeof(given.granted #> '{images,actions}') = 'array' THEN
-                           jsonb_set(given.granted, '{images,actions}', (given.granted #> '{images,actions}') - 'build')
-                       ELSE given.granted
-                   END AS granted
-              FROM jsonb_array_elements(grants) WITH ORDINALITY AS given(granted, place)
-             WHERE NOT (given.granted ? 'volumes')
-          ) AS kept
-         WHERE (kept.granted #> '{images,actions}') IS DISTINCT FROM '[]'::jsonb
-    $grants$;
-    UPDATE diverge.roles SET grants = pg_temp.diverge_unmounted_grants(grants);
-    UPDATE diverge.agents SET permissions = pg_temp.diverge_unmounted_grants(permissions);
-    UPDATE diverge.tools SET permissions = pg_temp.diverge_unmounted_grants(permissions);
-    DROP FUNCTION pg_temp.diverge_unmounted_grants(JSONB);
-    -- Rule 7.
     DELETE FROM diverge.logs
      WHERE (type = 'undeployed' AND item ->> 'reason' = 'mount_lost')
         OR (type = 'deployed' AND item ->> 'cause' = 'dependency_tool');
-    -- Rules 4 and 8.
+    -- Rules 4 and 7.
     ALTER TABLE diverge.agents
         DROP COLUMN provider,
         DROP COLUMN volume_mounts,
@@ -988,7 +828,8 @@ $pathed$;
 --    answered for it.
 -- 7. **The columns go**: what an agent's and a tool's container declared
 --    it may ask, and how an agent has a tool, which was by its program's
---    word or by its record.
+--    word or by its record. A database 1.0.3 made had its tools' tables
+--    made by this schema, just now, without them.
 -- 8. **In one statement.** The block is one transaction of its own: a
 --    start cut short leaves the database as it was, and the next start
 --    does all of it.
@@ -1022,7 +863,7 @@ BEGIN
     TRUNCATE diverge.logs;
     -- Rule 7.
     ALTER TABLE diverge.agents DROP COLUMN permissions;
-    ALTER TABLE diverge.tools DROP COLUMN permissions;
-    ALTER TABLE diverge.tools_holds DROP COLUMN declared, DROP COLUMN listed;
+    ALTER TABLE diverge.tools DROP COLUMN IF EXISTS permissions;
+    ALTER TABLE diverge.tools_holds DROP COLUMN IF EXISTS declared, DROP COLUMN IF EXISTS listed;
 END
 $authorized$;
