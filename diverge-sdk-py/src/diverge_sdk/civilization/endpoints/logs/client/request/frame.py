@@ -21,6 +21,12 @@ __all__ = ["Frame", "FRAME", "IncludeFrame", "ExcludeFrame", "EveryFrame", "TAG"
 class _Head(Strict):
     """The members before the kinds."""
 
+    justification: str | None = Field(default=None, exclude_if=is_none)
+    """The justification for running this command: why it is being run, in
+    the caller's words. Mostly for the caller's authorizer to read: see
+    `civilization.authorizer`. Absent, none given."""
+    relay: Relay | None = Field(default=None, exclude_if=is_none)
+    """Served by another civilization: see `Relay`. Absent, served here."""
     of: Subject
     """Whose log: an agent's or a tool's, or an account's
     commands."""
@@ -54,8 +60,6 @@ class _Tail(Strict):
     the filter can never match again, a cancel, or the subject's deletion,
     with one `Watch` between what matched then and what lands after;
     `false` or absent, the civilization sends what matches now and finishes."""
-    relay: Relay | None = Field(default=None, exclude_if=is_none)
-    """Served by another civilization: see `Relay`. Absent, served here."""
 
 
 class IncludeFrame(_Tail, types.Include, _Head):

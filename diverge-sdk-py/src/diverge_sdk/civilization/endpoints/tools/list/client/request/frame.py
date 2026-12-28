@@ -7,7 +7,7 @@ from typing import Annotated
 from pydantic import Field
 
 from diverge_sdk._model import is_none
-from diverge_sdk.shared.relay import Relay
+from diverge_sdk.civilization._request import RequestHead
 
 from .filter import Filter
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
@@ -16,12 +16,12 @@ from diverge_sdk.wire.encode import json, tagged
 __all__ = ["Frame", "TAG", "encode", "decode"]
 
 
-class Frame(Filter):
+class Frame(Filter, RequestHead):
     """Ask the civilization for the caller's tools, narrowed. Everything
     but `arguments` is optional, and a request with nothing else,
     `{"arguments":false}` on the wire, is every tool of the caller's, each
-    template without its arguments. The members but `arguments`, `count`
-    and `relay` are the `Filter`, flattened in. The civilization applies the
+    template without its arguments. The members but `arguments`, `count`,
+    `justification` and `relay` are the `Filter`, flattened in. The civilization applies the
     filter, oldest made first, sends each tool it lets through as a
     `Listed`, and keeps sending as the tools, the agents that have them
     and what runs change. The count keeps the list to the first that many
@@ -37,8 +37,6 @@ class Frame(Filter):
     what the filter reads: the first that many that match are the list,
     and one leaving that window is removed as one entering it is added.
     `0` is a list of nothing, told whole at once. Absent, no cap."""
-    relay: Relay | None = Field(default=None, exclude_if=is_none)
-    """Served by another civilization: see `Relay`. Absent, served here."""
 
 
 TAG = 89

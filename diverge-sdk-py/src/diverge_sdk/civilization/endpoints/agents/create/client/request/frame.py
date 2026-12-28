@@ -6,14 +6,14 @@ from pydantic import Field
 
 from diverge_sdk._model import is_none
 from diverge_sdk.civilization.create.inner import Inner
-from diverge_sdk.shared.relay import Relay
+from diverge_sdk.civilization._request import RequestHead
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
 
 __all__ = ["Frame", "TAG", "encode", "decode"]
 
 
-class Frame(Inner):
+class Frame(Inner, RequestHead):
     """Ask the civilization to create an agent under a name, from a template.
 
     What every agent made from the template shares (the image, the limits, and
@@ -36,8 +36,6 @@ class Frame(Inner):
     """The name, if any, unique among the caller's agents, by which the
     agent is reached afterwards beside its template and its index.
     Absent, the agent has none, and is reached once and for all only."""
-    relay: Relay | None = Field(default=None, exclude_if=is_none)
-    """Served by another civilization: see `Relay`. Absent, served here."""
 
 
 TAG = 0

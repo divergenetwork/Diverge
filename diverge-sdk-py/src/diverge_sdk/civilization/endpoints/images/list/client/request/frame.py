@@ -7,7 +7,7 @@ from typing import Annotated
 from pydantic import Field
 
 from diverge_sdk._model import is_none
-from diverge_sdk.shared.relay import Relay
+from diverge_sdk.civilization._request import RequestHead
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
 
@@ -16,12 +16,12 @@ from .filter import Filter
 __all__ = ["Frame", "TAG", "encode", "decode"]
 
 
-class Frame(Filter):
+class Frame(Filter, RequestHead):
     """Ask the civilization for the images in its Stores, narrowed.
 
     Everything is optional, and a request with none of it - `{}` on the
-    wire - is every image, on every provider. The members but `count` and
-    `relay` together are the filter. The civilization applies the filter,
+    wire - is every image, on every provider. The members but `count`,
+    `justification` and `relay` together are the filter. The civilization applies the filter,
     provider by provider, and sends each image it lets through as an
     `Image`.
     The count caps what comes back."""
@@ -31,8 +31,6 @@ class Frame(Filter):
     the filter reads; once that many have been sent the scope finishes,
     whether or not more would have matched. `0` sends nothing and finishes
     at once. Absent, no cap."""
-    relay: Relay | None = Field(default=None, exclude_if=is_none)
-    """Served by another civilization: see `Relay`. Absent, served here."""
 
 
 TAG = 159

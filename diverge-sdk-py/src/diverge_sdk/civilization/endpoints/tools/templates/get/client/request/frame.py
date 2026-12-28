@@ -17,6 +17,12 @@ class Frame(Model):
     its hash, and the request states whether its arguments are to be
     shown."""
 
+    justification: str | None = Field(default=None, exclude_if=is_none)
+    """The justification for running this command: why it is being run, in
+    the caller's words. Mostly for the caller's authorizer to read: see
+    `civilization.authorizer`. Absent, none given."""
+    relay: Relay | None = Field(default=None, exclude_if=is_none)
+    """Served by another civilization: see `Relay`. Absent, served here."""
     id: str
     """The template's id: its hash, as its create answered it."""
 
@@ -26,8 +32,6 @@ class Frame(Model):
     answer has its `arguments`; `False`, it has none. Either is
     judged by the `get` alone."""
 
-    relay: Relay | None = Field(default=None, exclude_if=is_none)
-    """Served by another civilization: see `Relay`. Absent, served here."""
 
 
 TAG = 26

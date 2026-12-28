@@ -244,7 +244,10 @@ answered, on one held listen. Every one of them carries the optional
 member `relay` - see `Relay` - by
 which a civilization serves it on another civilization, as an account it holds
 there, as a conduit; the member is taken out before the request
-goes on, so it is never relayed twice. Tags are handed out in the order scopes are defined
+goes on, so it is never relayed twice. Every one carries the
+optional member `justification` before it: why the command is being
+run, for the caller's authorizer to read - see
+`civilization.authorizer`. Tags are handed out in the order scopes are defined
 and nothing reads them in order; a new scope takes the next value
 wherever it belongs conceptually. This table is the whole
 allocation: each request states its own value and points here,

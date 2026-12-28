@@ -20,6 +20,12 @@ class Frame(Model):
     account's already is refused; so is an authorizer the civilization does
     not have."""
 
+    justification: str | None = Field(default=None, exclude_if=is_none)
+    """The justification for running this command: why it is being run, in
+    the caller's words. Mostly for the caller's authorizer to read: see
+    `civilization.authorizer`. Absent, none given."""
+    relay: Relay | None = Field(default=None, exclude_if=is_none)
+    """Served by another civilization: see `Relay`. Absent, served here."""
     identity: Identity
     """The identity the account is: the `(issuer, subject)` a client's
     token must establish to be served as it."""
@@ -29,8 +35,6 @@ class Frame(Model):
     authorizer: Authorizer
     """What authorizes every request the account puts to the civilization:
     see `authorizer`. Required."""
-    relay: Relay | None = Field(default=None, exclude_if=is_none)
-    """Served by another civilization: see `Relay`. Absent, served here."""
 
 
 TAG = 45
