@@ -69,7 +69,7 @@ diverge run agents templates create '{
 | `extra_memory` | Bytes, required: the memory the container gets beyond what its image's `DIVERGE.md` says it needs. The container's limit is the sum of the image's `memory` and this. `0` is what the image needs and no more. The limit is a hard ceiling: a process over it is killed. |
 | `extra_disk` | Bytes, required: what the container may write over its image beyond what the image's `DIVERGE.md` says it needs. The limit is the sum of the image's `disk` and this. `0` is what the image needs and no more. |
 | `arguments` | Any JSON value, handed to the image's program verbatim. Its shape is the image's own: read the image's `DIVERGE.md` (`diverge run images read --info`, see `diverge-images`). A credential the image needs is a member of them (the `openrouter` image's `api_key`), so anyone who may see the template's arguments sees it. |
-| `authorizer` | Required: what decides which requests the agent's program may put to the civilization. `"admin"` allows it everything; a tool answers yes or no to each. See `diverge-access`, and choose `"admin"` only for an image you trust with the whole civilization. |
+| `authorizer` | Required: what decides which requests the agent's program may put to the civilization. `"admin"` allows it everything; `"none"` allows it nothing, and is the one for an agent that asks the civilization for nothing; a tool answers yes or no to each. See `diverge-access`, and choose `"admin"` only for an image you trust with the whole civilization. |
 
 **No member names a provider.** The civilization chooses one at each start: a connected provider that can run the
 image, and of those the one with the most room.

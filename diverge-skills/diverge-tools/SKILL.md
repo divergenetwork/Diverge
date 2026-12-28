@@ -118,7 +118,7 @@ A tool template is one JSON object:
 | `image` | `{"digest":…,"references":[…]}`. Must be a tool image (`"type":"tool"` in its `DIVERGE.md`) |
 | `extra_memory`, `extra_disk` | bytes, required: what the container gets beyond what its image's document says it needs. The limit is the sum; `0` is what the image needs and no more |
 | `arguments` | whatever the image's `DIVERGE.md` schema says; `{}` for an image that takes none. A credential an image takes as an argument is a member of them |
-| `authorizer` | required: what decides which requests the tool's program may put to the civilization. `"admin"` allows everything; a tool answers yes or no to each. See `diverge-access`. A tool that asks the civilization for nothing works under any |
+| `authorizer` | required: what decides which requests the tool's program may put to the civilization. `"admin"` allows everything; `"none"` allows nothing; a tool answers yes or no to each. See `diverge-access`. Choose `"none"` for a tool that asks the civilization for nothing |
 | `expose` | optional: public URLs for the tool's frontend or API (see `expose` below) |
 
 - These members and no others. There is no provider to run on: the civilization chooses one at each start. There is no `type`, no name, no description, no `mode`, no `scope`, no

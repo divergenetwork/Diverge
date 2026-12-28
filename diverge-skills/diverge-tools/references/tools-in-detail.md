@@ -39,7 +39,7 @@ with `"extra_memory":134217728` its container's memory limit is the sum of the i
 | `image` | digest and references, as in any template. References are not in the id. The image must ship a valid `DIVERGE.md` that the civilization can read, and that document's `type` must be `tool`; otherwise a registration that declares it fails (the agent does not start), and an `agents attach` of it fails. `tools templates create` does not read the image. |
 | `extra_memory`, `extra_disk` | bytes, required: what the container gets beyond the `memory` and `disk` its image's document says it needs. The limit is the sum. `0` is what the image needs and no more. |
 | `arguments` | handed to the tool's program verbatim; the tool image's `DIVERGE.md` gives the schema. A credential the tool needs is a member of them. |
-| `authorizer` | required: what decides which requests the tool's program may put to the civilization: `"admin"` for everything, or a tool (`diverge-access`). |
+| `authorizer` | required: what decides which requests the tool's program may put to the civilization: `"admin"` for everything, `"none"` for nothing, or a tool (`diverge-access`). |
 | `expose` | optional: `[{"door":"frontend"\|"api","provider"?:{…},"path"?:"…"}]`, public URLs for the tool's frontend or API (see `expose` in the main file). Open while an agent has the tool, or something names it as its authorizer; the tool's list item shows them under `exposures`. Allowed for any mode and scope, but only a door the image has, and `path` only where the image's `scope` is `template`. |
 
 There is no `type`, no name and no description, and there is no `mode` and no `scope`: the tool image's own

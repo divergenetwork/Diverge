@@ -73,7 +73,7 @@ One entry:
 | `image` | the tool's image, same shape as everywhere. It must be a `tool` image: an agent image here fails the registration |
 | `extra_memory`, `extra_disk` | required, in bytes: what the tool container gets beyond the `memory` and `disk` its image's `DIVERGE.md` states. The container's limit is the sum; `0` is what the image needs and no more |
 | `arguments` | handed to the tool's program verbatim; what it may be is the tool image's `DIVERGE.md` schema. A credential the tool needs is a member of them |
-| `authorizer` | required: what decides which requests the tool's program may put to the civilization: `"admin"` for everything, or a tool (`diverge-access`) |
+| `authorizer` | required: what decides which requests the tool's program may put to the civilization: `"admin"` for everything, `"none"` for nothing, or a tool (`diverge-access`) |
 | `expose` | optional: public URLs for the tool's frontend or API. See `diverge-tools` |
 
 An entry states no `mode` and no `scope`. The tool image's own `DIVERGE.md` states both, and no entry

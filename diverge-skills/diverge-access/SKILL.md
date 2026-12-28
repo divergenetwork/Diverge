@@ -1,6 +1,6 @@
 ---
 name: diverge-access
-description: Who may do what on a Diverge civilization. Covers accounts (an (issuer, subject) identity the civilization admits), the civilization's administrators, authorizers (what every account, agent template and tool template names to decide its requests — `"admin"`, or a tool that answers yes or no to each one), choosing, naming, changing and holding one, tags, creators, requests (a question put to accounts, agents and tools, and the one answer it gets), the civilization's own identities, and how to diagnose an `unauthorized`, `unauthorized_with_error` or `authorizer_not_found` answer or a connection the civilization closes. Load it before running any `diverge run accounts …`, `diverge run requests …` or `diverge run identities …` command, when creating an account for a person, an agent host or another civilization, when choosing the `authorizer` of an account or a template, when deciding what an agent or a tool may ask of the civilization, when disconnecting an account, when asking an account or a tool a question and waiting for its answer, when listing and answering the questions asked of this account, or whenever a Diverge request answers `unauthorized`.
+description: Who may do what on a Diverge civilization. Covers accounts (an (issuer, subject) identity the civilization admits), the civilization's administrators, authorizers (what every account, agent template and tool template names to decide its requests — `"admin"`, `"none"`, or a tool that answers yes or no to each one), choosing, naming, changing and holding one, tags, creators, requests (a question put to accounts, agents and tools, and the one answer it gets), the civilization's own identities, and how to diagnose an `unauthorized`, `unauthorized_with_error` or `authorizer_not_found` answer or a connection the civilization closes. Load it before running any `diverge run accounts …`, `diverge run requests …` or `diverge run identities …` command, when creating an account for a person, an agent host or another civilization, when choosing the `authorizer` of an account or a template, when deciding what an agent or a tool may ask of the civilization, when disconnecting an account, when asking an account or a tool a question and waiting for its answer, when listing and answering the questions asked of this account, or whenever a Diverge request answers `unauthorized`.
 ---
 
 # Diverge access: accounts and authorizers
@@ -26,11 +26,11 @@ Every body may also carry `relay` (see the `diverge-civilizations` skill).
 3. **An administrator is an account that is always authorized**, whatever authorizer it names. Which accounts are
    administrators is the civilization's `admins` setting (`diverge civilization admins get`), read once at its start
    (see `diverge-config` to change it): every identity named there is one, and is made an account, with the authorizer
-   `"admin"`, if it is none. So a fresh civilization's first accounts are its administrators, and they make the others.
+   `"none"`, if it is none. So a fresh civilization's first accounts are its administrators, and they make the others.
    - It cannot be deleted (`"administrator"`), and `accounts create` of its identity answers `"exists"`.
    - **Taken out of `admins`, it stays an account** after the next start, with the authorizer it names. An
-     account the civilization made from `admins` names `"admin"`, so it may still do everything: edit its
-     authorizer, or delete it.
+     account the civilization made from `admins` names `"none"`, so it may do nothing from then on, unless its
+     authorizer was edited.
 4. **Admin status is local to one civilization.** Being an administrator of civilization A gives nothing on civilization B.
    A request relayed to B is served as whatever account the presented identity is **on B**. B knows nothing of who it
    was relayed for, and asks that account's authorizer alone.
@@ -42,11 +42,12 @@ Every body may also carry `relay` (see the `diverge-civilizations` skill).
 
 ## Authorizers
 
-An `authorizer` is one of three values:
+An `authorizer` is one of four values:
 
 | Form | Is |
 |---|---|
 | `"admin"` | Everything is authorized, and nothing is asked |
+| `"none"` | Nothing is authorized, and nothing is asked: every request is answered `"unauthorized"`, `info` included |
 | `{"template":"<tool template id>"}` | The one tool of a template whose image's `scope` is `template`. It is made if there is none |
 | `{"template":"<tool template id>","agent":{"template":"<agent template id>","index":3}}` | The tool of that template which that one agent owns, where the image's `scope` is `instance`. It must exist already. The agent is never named by name |
 
@@ -70,15 +71,17 @@ tool template an agent's image declares.
 
 ### Choosing one
 
-- **`"admin"` for whatever you trust with everything.** It is the right one for your own accounts, and the only one
-  that needs no tool. An agent or a tool whose template says `"admin"` may do anything on the civilization, to every
+- **`"admin"` for whatever you trust with everything.** It is the right one for your own accounts. An agent or a tool whose template says `"admin"` may do anything on the civilization, to every
   record of it: choose it for an image only when you mean that.
+- **`"none"` for whatever asks the civilization for nothing**, which is most tools and many agents. It limits only
+  the requests its program puts to the civilization: the agent still runs, is messaged, and uses its tools and its
+  database.
 - **Otherwise a tool whose image is an authorizer**: one whose `DIVERGE.md` says `"authorizer": true`
   (`diverge run images read --info`, skill `diverge-images`). What it allows is the image's own to say and is set by
   its `arguments`, so a different policy is usually a different tool template. To write one, see
   `diverge-development`.
 - **The authorizer's own template names one too.** It governs what the authorizer itself may ask of the civilization.
-  For an image that asks nothing, any will do; `"admin"` ends the chain.
+  For an image that asks nothing, name `"none"`.
 
 **What amounts to giving everything away.** An authorizer that allows one of these allows, in effect, whatever the
 requester then makes of it:
@@ -330,7 +333,7 @@ diverge run identities list
 | What you see | What it is |
 |---|---|
 | The command fails before any answer: the civilization "closed the connection with no answer" / rejected | **Not admitted.** The identity is no account of this civilization, or the token could not be had (not signed in on this root). Fix: `accounts create` (as an administrator), check the identity of the CLI account you dialled as (`diverge cli civilizations <INDEX> accounts get`), `diverge identities list`. |
-| `"unauthorized"` | **Admitted, and refused.** The requester's authorizer said no. Nothing was done. Do not retry: the answer is a decision. |
+| `"unauthorized"` | **Admitted, and refused.** The requester's authorizer said no, or is `"none"`. Nothing was done. Do not retry: the answer is a decision. |
 | `{"unauthorized_with_error":…}` | **Admitted, and nobody answered.** The authorizer could not be started, failed, or answered with something that is no answer. The error says which. Nothing was done. |
 | `"authorizer_not_found"` | The request was allowed. The `authorizer` in its body names no tool. |
 | `"not_found"`, `"in_use"`, `{"error":…}` | The request was allowed and came to something else. Not an access problem. |

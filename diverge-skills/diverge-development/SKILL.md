@@ -82,8 +82,8 @@ Rules:
   drops the call when the run's stream ends and starts the next run on it.
 - **`dependencies` may be left out.** They are the tools an agent's program
   asks the civilization to deploy for it, each a whole tool template; a tool's are ignored. Each states an
-  `authorizer`, required: what decides which requests that tool may put to the civilization. A tool that asks
-  nothing works under any. `"admin"` allows it everything, so say in the image's `DIVERGE.md` which tools get it, or
+  `authorizer`, required: what decides which requests that tool may put to the civilization. `"none"` allows it
+  nothing, and is the one for a tool that asks nothing. `"admin"` allows it everything, so say in the image's `DIVERGE.md` which tools get it, or
   take the authorizer from the image's arguments (`diverge-access`).
 - **The program declares nothing of what it will ask.** Each request it puts to the civilization is decided by the
   `authorizer` of its own template, which whoever makes the template chooses. Say in `DIVERGE.md` which requests the

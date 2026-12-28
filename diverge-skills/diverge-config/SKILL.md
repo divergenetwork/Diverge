@@ -98,8 +98,8 @@ diverge civilization postgres set remote --url postgres://diverge@db.example.com
   civilization's own `identity` in with `diverge run identities login`: it completes no handshake without it.
 - `admins` are the accounts that may do everything, whatever authorizer they name. At its start the civilization makes an account of each that is
   none, so a fresh civilization has its administrators and they make the other accounts. One taken out of the list
-  stays an account, with the authorizer it names, which is `"admin"` for one the civilization made itself: to shut it out, delete it (`diverge run accounts delete`) after
-  the next start. `admins add` refuses one already listed.
+  stays an account, with the authorizer it names, which is `"none"` for one the civilization made itself: after
+  the next start it may do nothing, unless its authorizer was edited. `admins add` refuses one already listed.
 - `idle_seconds`: a container unused this long is stopped; the next use starts it again.
 - `postgres set` writes the whole choice and carries nothing over: `set local` without `--max-connections`
   writes 8192, and `set remote` without `--password` writes no password, whatever was set before. `--url` is
