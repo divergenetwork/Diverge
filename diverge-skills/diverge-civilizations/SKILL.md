@@ -299,8 +299,8 @@ Consequences:
 
 - **Your identity on the remote is the record's `identity`, not you.** Things created through a relay have
   that account as their creator there. Being an administrator on A means nothing on B.
-- A refusal looks like the request's own answer: `"unauthorized"` or `{"unauthorized_with_error":…}` (an
-  authorizer refused it or gave no answer) or `{"error":…}` (no record of that ID, the record has no address,
+- A refusal looks like the request's own answer: `"unauthorized"`, `{"unauthorized_with_message":…}` or
+  `{"unauthorized_with_error":…}` (an authorizer refused it, with a message or without, or gave no answer) or `{"error":…}` (no record of that ID, the record has no address,
   the remote could not be dialled there, the handshake did not complete, or the connection was lost
   mid-request). The same `unauthorized` can
   come from either civilization: your own command log here says whether this one refused it (`diverge-logs`).
@@ -352,7 +352,7 @@ may do there. Messages and log reads are covered in `diverge-agents` and `diverg
 | `civilizations add` answers a parse error | The body has no `address`, or lacks `civilization` or `identity`. All three are required. |
 | `civilizations edit` answers a parse error | The body names a member `edit` does not take. It takes only `id`, `description` and `address`. |
 | Relayed request answers `{"error":…}` | No record of that ID; the record's address is empty or wrong, or nothing answers there (B down, or not reachable from A's host); the civilization that answers there is not the record's `civilization`; B has no **account** for the identity presented and it is not one of B's administrators; the identity is not signed in on A's host. The error says which: no address, could not be dialled, or the handshake did not complete. |
-| Relayed request answers `"unauthorized"` | Your authorizer on A refused it, or the authorizer of the account on B did. |
+| Relayed request answers `"unauthorized"` or `{"unauthorized_with_message":…}` | Your authorizer on A refused it, or the authorizer of the account on B did. |
 | Relayed request answers `{"unauthorized_with_error":…}` | One of those two authorizers gave no answer. The error says why. |
 | A relayed request does not answer | Nothing answers at the address and nothing refuses the connection (a firewall that drops it, for example). The civilization sets no deadline on a dial and waits until the network gives up: end the command, or run it with `--timeout`, and fix the address or the network. |
 | `civilizations get` shows `connections` at `0` | The remote is not reached: this civilization keeps connections open to it whenever it can. Nothing answers at the record's address, or the address is empty; the civilization that answers there is not the record's `civilization`; it has no account for the record's `identity`; or that identity is not signed in on this host. This civilization dials again five seconds after each attempt that fails. A relayed `info` answers `{"error":…}` with why. |

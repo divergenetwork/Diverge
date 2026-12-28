@@ -150,7 +150,7 @@ Reading rules:
 `result`), `call_error` (`call`, `error`) or `call_interrupted` (`call`); `read` (`caller`, `uri`) answered
 by `read_result`, `read_error` or `read_interrupted` (each with `read`); `notification` (`to`,
 `notification`); `error` (the civilization's own; `count` and `latest` as an agent's); `command` (a request the tool's container put to the civilization:
-`path`, `request`, `authorizer`, `authorized`, `authorizer_error`, as in a command log). `caller` is always an agent,
+`path`, `request`, `authorizer`, `authorized`, `authorizer_error`, `authorizer_message`, as in a command log). `caller` is always an agent,
 `{"kind":"agent","template":…,"index":…,"name":…,"image":…}`: the agent whose container made the call or
 read, or as which an `agents connect` ran it. `tools/list` and `resources/list` are not logged.
 
@@ -159,7 +159,7 @@ read, or as which an `agents connect` ran it. `tools/list` and `resources/list` 
 One entry type, `command`: `path` (`agents/message`, `accounts/create`, `logs`), `request` (the body as
 sent, `relay` included, with the `arguments` of an `agents templates create` or `tools
 templates create`, and every header's value of a tool's `frontend` or `api` request, replaced by `"[redacted]"`), `authorizer` (the one asked, `"admin"` for an administrator), `authorized` (whether the request was served; a
-request that was served and then failed is still `true`) and `authorizer_error` (why the authorizer gave no answer, the requester leaving first included; there only
+request that was served and then failed is still `true`), `authorizer_message` (what the authorizer said with a refusal, where it said anything) and `authorizer_error` (why the authorizer gave no answer, the requester leaving first included; there only
 then, with `authorized` `false`). One entry per request; what the request
 came to is not kept. Requests the civilization could not parse are not kept.
 
@@ -204,7 +204,7 @@ With `--watch` the command stays open after `"listed"` and prints every change u
 | `{"changed":{…}}` | A record already listed, whole, as it is now. |
 | `{"removed":{…}}` | A record already listed that no longer matches or was deleted, as last sent. |
 | `"listed"` | The initial listing is complete. Sent once. |
-| `"unauthorized"` / `{"unauthorized_with_error":…}` / `{"error":…}` | Your authorizer refused the list / gave no answer / a failure; the list ends. |
+| `"unauthorized"` or `{"unauthorized_with_message":…}` / `{"unauthorized_with_error":…}` / `{"error":…}` | Your authorizer refused the list / gave no answer / a failure; the list ends. |
 
 Leaves with `--watch`:
 
@@ -298,7 +298,7 @@ diverge run logs '{"of":{"type":"agent","name":"echo"},"include":["error"]}' --j
 diverge run logs '{"of":{"type":"account","issuer":"https://identity.diverge.network","subject":"ronald.alice"}}' \
   --jq '.item.account | {created, path, authorized}'
 diverge run logs '{"of":{"type":"account","issuer":"https://identity.diverge.network","subject":"ronald.alice"}}' \
-  --jq '.item.account | select(.authorized == false) | {created, path, request, authorizer, authorizer_error}'
+  --jq '.item.account | select(.authorized == false) | {created, path, request, authorizer, authorizer_error, authorizer_message}'
 
 # My own requests as an administrator in the last hour
 diverge run logs '{"of":{"type":"account","issuer":"https://identity.diverge.network","subject":"ronald.admin"},"created_from":"2026-11-10T06:00:00Z"}' \

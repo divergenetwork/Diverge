@@ -8,7 +8,8 @@ carry `relay`. `<ref>` is an agent reference: `{"name":…}` or `{"template":…
 
 - A bare answer is a JSON string: `"deleted"`, `"not_found"`, `"unauthorized"`.
 - An answer with a payload is an object with one member: `{"found":{…}}`, `{"error":…}`.
-- `"unauthorized"` and `{"unauthorized_with_error":…}` exist on every leaf: the authorizer refused the request, or
+- `"unauthorized"`, `{"unauthorized_with_message":…}` and `{"unauthorized_with_error":…}` exist on every leaf: the
+  authorizer refused the request, refused it and says why or what to do instead, or
   gave no answer (`diverge-access`); nothing changed.
 - `{"error":…}` exists on every leaf: the civilization (or the container) could not do it, in its own words.
 - Answers such as `"not_found"`, `"in_use"`, `"active"` are definite: the civilization looked, nothing changed,

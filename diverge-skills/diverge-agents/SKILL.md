@@ -449,7 +449,7 @@ undeployed          container is down: {"interrupted":false} and no "reason" whe
 - `deployed` carries `cause`, what found the container down and started it: `message`, `connect` (an `agents connect` scope opening), `create` (an eager agent was created, and its container started with it), `restart` (an eager agent was started again: after its container ended, or at the civilization's start), or one of `download`, `upload`, `transfer`, `filetree`, `exec`, `terminal`.
 - A run that never came up keeps an `error` item and no `deployed`. An eager agent that keeps failing to
   start keeps one `error` whose `count` rises with each try (see `diverge-logs`).
-- A `command` item (`path`, `request`, `authorizer`, `authorized`, and `authorizer_error` when there was no answer) is one request the agent's own container put to the
+- A `command` item (`path`, `request`, `authorizer`, `authorized`, `authorizer_error` when there was no answer, and `authorizer_message` when a refusal came with one) is one request the agent's own container put to the
   civilization. It makes the agent neither active nor inactive.
 - Each user part carries `sender` (who sent the message) and `key` (which message it belongs to). One the
   agent's program emitted for no message enqueued on that run carries neither.

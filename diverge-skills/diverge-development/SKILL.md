@@ -53,7 +53,7 @@ proxy, which the provider puts beside it at run time. **The proxy is never part 
 |---|---|---|
 | both | `POST /register`, once, before anything else | `2xx` with `{"dependencies":[…]}`; a non-`2xx` refuses the arguments, in the program's words |
 | tool | `/mcp` | an MCP server over Streamable HTTP, already serving when `/register` is answered, whose `initialize` answer carries `serverInfo.name` |
-| tool, where its document says `"authorizer": true` | `POST /authorizer`, once per request to decide | `2xx` with `{"authorized":true}` or `{"authorized":false}` (see "An authorizer" below) |
+| tool, where its document says `"authorizer": true` | `POST /authorizer`, once per request to decide | `2xx` with `{"authorized":true}` or `{"authorized":false}`, a refusal with an optional `message` (see "An authorizer" below) |
 | agent | `POST /run` | `2xx` as `text/event-stream`, each `data:` one chunk of the run; the stream's end is the run's end |
 | agent | `POST /enqueue` | `204`: the item is accepted into the run in progress, at once or held until the program can take it; `409 {"kind":"closed"}` once the run has taken its last look |
 
@@ -87,7 +87,7 @@ Rules:
   take the authorizer from the image's arguments (`diverge-access`).
 - **The program declares nothing of what it will ask.** Each request it puts to the civilization is decided by the
   `authorizer` of its own template, which whoever makes the template chooses. Say in `DIVERGE.md` which requests the
-  image needs, and handle `unauthorized` and `unauthorized_with_error`.
+  image needs, and handle `unauthorized`, `unauthorized_with_message` and `unauthorized_with_error`.
 - **Nothing reaches the program, and nothing it asks is served, before it has answered `/register`.**
   A program that asks the civilization something and holds its answer to `/register` for the reply waits on
   itself.
@@ -146,6 +146,11 @@ A tool whose `DIVERGE.md` says `"authorizer": true` can be named by accounts and
 - **`request`** is the whole body, `relay` and every credential included. Never log it or store it.
 - **Answer `2xx` with `{"authorized":true}` or `{"authorized":false}`.** Any other status or body is an error, and
   the request is refused with it. To refuse, answer `false`.
+- **Say what may be done instead.** A refusal may carry a `message`, a string:
+  `{"authorized":false,"message":"You can't list every agent, but you can list the ones tagged crew."}`. The caller
+  gets it word for word, as `{"unauthorized_with_message":"…"}`, and an agent acts on it. Write one wherever there is
+  something the caller may do, and put nothing in it the caller may not know: it is also kept in the caller's log.
+  With `"authorized":true` it is ignored.
 - **Yes means all of it.** Nothing is narrowed for you. To let a caller list only some records, allow the list only
   when its body's filter asks for no more than those.
 - **Refuse what you do not know.** Allow by a list of paths, and refuse every other. Read "What amounts to giving

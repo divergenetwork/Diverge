@@ -156,7 +156,9 @@ the working directory is not a root: it is where an image's source keeps its `DI
    the owner being `{"agent":<agent>}` or `"template"` (nobody in particular).
 8. **What `"unauthorized"` means.** The civilization admitted you, and the account's authorizer refused this request.
    Nothing was done. It is not a transient failure: do not retry;
-   diagnose it with the `diverge-access` skill. `{"unauthorized_with_error":…}` means the authorizer gave no answer, and
+   diagnose it with the `diverge-access` skill. `{"unauthorized_with_message":"…"}` is the same refusal
+   with a message from the authorizer, often what you may do instead: read it and do that.
+   `{"unauthorized_with_error":…}` means the authorizer gave no answer, and
    why. This differs from `Error: the civilization closed the connection
    without answering`, which means the identity is not an account or an admin of that civilization at all.
 9. **`"not_found"` is an answer about one civilization and one account.** Before concluding a thing is gone, check

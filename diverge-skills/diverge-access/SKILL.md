@@ -334,6 +334,7 @@ diverge run identities list
 |---|---|
 | The command fails before any answer: the civilization "closed the connection with no answer" / rejected | **Not admitted.** The identity is no account of this civilization, or the token could not be had (not signed in on this root). Fix: `accounts create` (as an administrator), check the identity of the CLI account you dialled as (`diverge cli civilizations <INDEX> accounts get`), `diverge identities list`. |
 | `"unauthorized"` | **Admitted, and refused.** The requester's authorizer said no, or is `"none"`. Nothing was done. Do not retry: the answer is a decision. |
+| `{"unauthorized_with_message":"…"}` | **Admitted, and refused, with a word on it.** The authorizer said no and says more, often what you may do instead. Nothing was done. Do not repeat the same request: read the message, and make the request it allows. |
 | `{"unauthorized_with_error":…}` | **Admitted, and nobody answered.** The authorizer could not be started, failed, or answered with something that is no answer. The error says which. Nothing was done. |
 | `"authorizer_not_found"` | The request was allowed. The `authorizer` in its body names no tool. |
 | `"not_found"`, `"in_use"`, `{"error":…}` | The request was allowed and came to something else. Not an access problem. |
@@ -348,12 +349,13 @@ Work through this list:
 
    ```bash
    diverge run logs '{"of":{"type":"account","issuer":"https://identity.diverge.network","subject":"ronald.alice"}}' \
-     --jq '.item.account | select(.authorized == false) | {logs_index, created, path, request, authorizer, authorizer_error}'
+     --jq '.item.account | select(.authorized == false) | {logs_index, created, path, request, authorizer, authorizer_error, authorizer_message}'
    ```
 
-   `authorizer_error` is there only when no answer came, the requester leaving before the answer included. A container's own requests are `command` entries in its own
+   `authorizer_error` is there only when no answer came, the requester leaving before the answer included.
+   `authorizer_message` is there only when the authorizer said something with its refusal. A container's own requests are `command` entries in its own
    log. See `diverge-logs`.
-3. **For `unauthorized`**, read what the authorizer allows: its image's `DIVERGE.md`, and its template's `arguments`.
+3. **For `unauthorized` and `unauthorized_with_message`**, read the message, where there is one, then what the authorizer allows: its image's `DIVERGE.md`, and its template's `arguments`.
 4. **For `unauthorized_with_error`**, look at the authorizer as at any tool that will not start: its log
    (`diverge run logs '{"of":{"type":"tool",…}}'`), and its `exposures`, since a tool with a closed exposure is not
    started (`diverge-tools`).

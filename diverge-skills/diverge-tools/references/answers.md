@@ -2,7 +2,7 @@
 
 Every leaf has `request-schema` and `response-schema` beneath it and takes the global `run` options
 `--civilization`, `--account`, `--jq`, `--timeout`. Every body may carry `relay`. Every leaf can also answer
-`"unauthorized"` or `{"unauthorized_with_error":…}` (`diverge-access`; nothing changed) and `{"error":…}`; they are left out of the
+`"unauthorized"`, `{"unauthorized_with_message":…}` or `{"unauthorized_with_error":…}` (`diverge-access`; nothing changed) and `{"error":…}`; they are left out of the
 tables. Bare answers are JSON strings; answers with a payload are one-member objects.
 
 `<tool>` is `{"template":"<tool template id>","owner":<owner>}` with owner `{"agent":<agent>}` or `"template"`.

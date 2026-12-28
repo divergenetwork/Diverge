@@ -12,8 +12,8 @@ no credential: its own, its template's and its image's. Each compartment is a da
 Every command is `diverge run <family> <leaf> [BODY]`, the body one JSON object. `request-schema` and
 `response-schema` beneath any leaf print the exact shapes and dial nothing. Global flags
 (`--civilization`, `--account`, `--jq`, `--timeout`) go right after `run`. Every body also accepts `relay`
-(see `diverge-civilizations`). Every leaf can answer `"unauthorized"` or
-`{"unauthorized_with_error":…}` (`diverge-access`) and `{"error":…}`.
+(see `diverge-civilizations`). Every leaf can answer `"unauthorized"`,
+`{"unauthorized_with_message":…}` or `{"unauthorized_with_error":…}` (`diverge-access`) and `{"error":…}`.
 
 ---
 
