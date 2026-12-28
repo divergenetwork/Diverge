@@ -17,8 +17,9 @@ use crate::shared::listing::Keyed;
 /// of its is authorized, whatever its authorizer, and it is not deleted. The
 /// civilization settles which accounts are administrators at its start, from
 /// its configuration: an identity named there with no account is given
-/// one, its authorizer `"admin"`, and an account no longer named is an administrator no more, and
-/// otherwise as it was.
+/// one, its authorizer `"none"`, and an account no longer named is an
+/// administrator no more, and otherwise as it was: what its own
+/// authorizer allows is all it may do.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[derive(schemars::JsonSchema)]
 pub struct Account {

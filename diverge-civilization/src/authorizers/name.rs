@@ -29,7 +29,7 @@ use crate::store::{self, ToolId, agents, image_info, tools, tools_templates};
 ///    nothing more: whether it can be started is asked where it is.
 pub async fn name(conn: &mut PgConnection, namer: Namer<'_>, authorizer: &Authorizer, creator: &Creator) -> Result<Result<Vec<ToolId>, Refused>, store::Error> {
     let tool = match authorizer {
-        Authorizer::Admin(_) => None,
+        Authorizer::Admin(_) | Authorizer::None(_) => None,
         Authorizer::Instance(named) => {
             // Rule 1.
             tools::lock(conn, &named.template).await?;

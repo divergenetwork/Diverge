@@ -18,7 +18,7 @@ pub enum Namer<'a> {
 }
 
 /// The tool the namer names; `None` where it names none, its authorizer
-/// being `Admin`.
+/// being `Admin` or `None`.
 pub async fn by(conn: &mut PgConnection, namer: Namer<'_>) -> Result<Option<ToolId>, Error> {
     let query = match namer {
         Namer::Account(id) => sqlx::query_scalar("SELECT tool FROM diverge.tools_named WHERE account = $1").bind(id.0),

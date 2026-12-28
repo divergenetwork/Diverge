@@ -5,11 +5,12 @@ use serde::{Deserialize, Serialize};
 use crate::civilization::key::{self, exact};
 
 /// What authorizes the requests of whoever names it: see the
-/// [rules](super). Untagged JSON, one of three:
+/// [rules](super). Untagged JSON, one of four:
 ///
 /// | form | is |
 /// |------|----|
 /// | `"admin"` | [`Admin`](Self::Admin) |
+/// | `"none"` | [`None`](Self::None) |
 /// | `{"template":…,"agent":{"template":…,"index":…}}` | [`Instance`](Self::Instance) |
 /// | `{"template":…}` | [`Template`](Self::Template) |
 ///
@@ -21,6 +22,9 @@ pub enum Authorizer {
     /// Everything is authorized, and nothing is asked: the string
     /// `"admin"`.
     Admin(Admin),
+    /// Nothing is authorized, and nothing is asked: the string
+    /// `"none"`.
+    None(Nothing),
     /// A tool one agent owns: of a template whose image's `scope` is
     /// `instance`. It must exist already.
     Instance(Instance),
@@ -37,6 +41,16 @@ pub enum Authorizer {
 pub enum Admin {
     /// `"admin"`.
     Admin,
+}
+
+/// The string `"none"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(schemars::JsonSchema)]
+#[schemars(rename = "AuthorizerNone")]
+#[serde(rename_all = "snake_case")]
+pub enum Nothing {
+    /// `"none"`.
+    None,
 }
 
 /// A tool one agent owns, as an authorizer names it.
@@ -65,11 +79,15 @@ impl Authorizer {
     /// The authorizer that authorizes everything.
     pub const ADMIN: Authorizer = Authorizer::Admin(Admin::Admin);
 
+    /// The authorizer that authorizes nothing.
+    pub const NONE: Authorizer = Authorizer::None(Nothing::None);
+
     /// The tool it is, once and for all; `None` for
-    /// [`Admin`](Self::Admin), which is no tool.
+    /// [`Admin`](Self::Admin) and [`None`](Self::None), which are no
+    /// tool.
     pub fn tool(&self) -> Option<key::Tool> {
         match self {
-            Authorizer::Admin(_) => None,
+            Authorizer::Admin(_) | Authorizer::None(_) => None,
             Authorizer::Instance(instance) => Some(key::Tool {
                 template: instance.template.clone(),
                 owner: key::Owner::Agent(key::Agent {

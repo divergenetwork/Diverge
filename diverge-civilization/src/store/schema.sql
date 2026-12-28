@@ -588,7 +588,7 @@ CREATE INDEX IF NOT EXISTS tools_holds_agent ON diverge.tools_holds (agent);
 
 -- An account, an agent template or a tool template that names a tool its
 -- authorizer: one row for each that names one, and none for one whose
--- authorizer is `admin`. A tool named is not deleted, nor is the agent
+-- authorizer is `admin` or `none`. A tool named is not deleted, nor is the agent
 -- that owns it, which the row's reference holds the database to as well.
 -- `seq` is the order they came to name them in.
 CREATE TABLE IF NOT EXISTS diverge.tools_named (
@@ -961,8 +961,10 @@ $pathed$;
 --
 -- 1. **Asked by one name.** `roles` is a table this schema never makes:
 --    where it is not there, nothing below is run.
--- 2. **Every account is kept, its authorizer `admin`**, whatever its
---    roles were. The roles go.
+-- 2. **Every account is kept.** The authorizer of one that somebody made
+--    is `admin`, whatever its roles were. One the civilization made
+--    itself, for an administrator, had none, and its authorizer is
+--    `none`. The roles go.
 -- 3. **Every agent template and every tool template is deleted**, marked
 --    deleted or not. A template names its authorizer, is the hash of its
 --    content and is never changed, so none of them can be made one that
@@ -990,6 +992,7 @@ BEGIN
     -- Rule 2.
     ALTER TABLE diverge.accounts ADD COLUMN authorizer JSONB NOT NULL DEFAULT '"admin"'::jsonb;
     ALTER TABLE diverge.accounts ALTER COLUMN authorizer DROP DEFAULT;
+    UPDATE diverge.accounts SET authorizer = '"none"'::jsonb WHERE creator IS NULL;
     DROP TABLE IF EXISTS diverge.account_roles;
     DROP TABLE diverge.roles;
     -- Rule 5.

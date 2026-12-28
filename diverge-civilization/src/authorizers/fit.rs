@@ -25,7 +25,7 @@ pub enum Refused {
 /// document may have to be read from whoever holds the image. The rules,
 /// in order:
 ///
-/// 1. **Admin may always be named.**
+/// 1. **Admin and none may always be named.**
 /// 2. **Its template is there**: on record, or among `beside`, the
 ///    templates an agent's program declares together with the one that
 ///    names it, each under its id. A tool one agent owns is there too.
@@ -40,7 +40,7 @@ pub enum Refused {
 pub async fn fit(civilization: &Arc<Civilization>, authorizer: &Authorizer, beside: &[(String, Template)]) -> Result<Result<(), Refused>, store::Error> {
     // Rule 1.
     let (id, owner) = match authorizer {
-        Authorizer::Admin(_) => return Ok(Ok(())),
+        Authorizer::Admin(_) | Authorizer::None(_) => return Ok(Ok(())),
         Authorizer::Instance(named) => (&named.template, Some(&named.agent)),
         Authorizer::Template(named) => (&named.template, None),
     };

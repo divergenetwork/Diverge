@@ -44,7 +44,7 @@ pub struct Asked {
 struct Caller {
     creator: Creator,
     authorizer: Authorizer,
-    /// The tool the authorizer is; `None` for `Admin`, and for one
+    /// The tool the authorizer is; `None` for `Admin` and `None`, and for one
     /// whose tool is not on record.
     tool: Option<ToolId>,
 }
@@ -56,7 +56,7 @@ struct Caller {
 ///    administrator's is `Admin`, whatever its account names; another
 ///    account's is its account's; a container's is its template's. A
 ///    caller on record no more is `Unauthorized`.
-/// 2. **Admin authorizes**, and nothing is asked.
+/// 2. **Admin authorizes, and none refuses**, and nothing is asked.
 /// 3. **A tool is asked**: started where it is down, held up while it is
 ///    asked, and told who asks, the path and the whole body. Whatever
 ///    keeps it from answering is `Failed`, with why.
@@ -80,8 +80,13 @@ pub async fn authorize(path: &str, payload: &[u8], who: &Who, gone: impl Future<
         }
     };
     // Rule 2.
-    if matches!(caller.authorizer, Authorizer::Admin(_)) {
-        return Asked { authorizer: Some(caller.authorizer), decision: Decision::Authorized };
+    let settled = match &caller.authorizer {
+        Authorizer::Admin(_) => Some(Decision::Authorized),
+        Authorizer::None(_) => Some(Decision::Unauthorized),
+        Authorizer::Instance(_) | Authorizer::Template(_) => None,
+    };
+    if let Some(decision) = settled {
+        return Asked { authorizer: Some(caller.authorizer), decision };
     }
     // Rules 3 and 5.
     let body = payload.get(1..).unwrap_or_default();
