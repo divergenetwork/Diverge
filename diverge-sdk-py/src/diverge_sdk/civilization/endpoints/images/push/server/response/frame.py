@@ -16,7 +16,7 @@ from .blob import Blob
 from .exists import Exists
 from .pushed import Pushed
 
-__all__ = ["Frame", "FRAME", "BlobVariant", "AddedVariant", "PushedVariant", "ExistsVariant", "UnauthorizedWithError", "ErrorVariant", "encode", "decode"]
+__all__ = ["Frame", "FRAME", "BlobVariant", "AddedVariant", "PushedVariant", "ExistsVariant", "UnauthorizedWithError", "UnauthorizedWithMessage", "ErrorVariant", "encode", "decode"]
 
 
 class BlobVariant(Strict):
@@ -51,13 +51,20 @@ class UnauthorizedWithError(Strict):
     unauthorized_with_error: shared_error.Error
 
 
+class UnauthorizedWithMessage(Strict):
+    """The authorizer refused the request, and says more; nothing
+    changed. Its message, as it wrote it. Tag `14`."""
+
+    unauthorized_with_message: str
+
+
 class ErrorVariant(Strict):
     """A failure, in the civilization's words or the provider's. Tag `10`."""
 
     error: shared_error.Error
 
 
-Frame = BlobVariant | AddedVariant | PushedVariant | ExistsVariant | Literal["insufficient_capacity"] | Literal["unavailable"] | Literal["proof_failed"] | Literal["malformed"] | Literal["unsupported"] | Literal["unauthorized"] | Literal["not_found"] | UnauthorizedWithError | ErrorVariant | Literal["platform_not_found"]
+Frame = BlobVariant | AddedVariant | PushedVariant | ExistsVariant | Literal["insufficient_capacity"] | Literal["unavailable"] | Literal["proof_failed"] | Literal["malformed"] | Literal["unsupported"] | Literal["unauthorized"] | Literal["not_found"] | UnauthorizedWithError | UnauthorizedWithMessage | ErrorVariant | Literal["platform_not_found"]
 """A blob pulled, or the one answer that ends the push.
 
 A push is a stream with an end: zero or more `Blob`
@@ -92,11 +99,14 @@ variant's own JSON; a bare answer carries nothing after its tag.
 
 # Unauthorized
 
-`Unauthorized`, tag `8`, and
+`Unauthorized`, tag `8`,
+`UnauthorizedWithMessage`, tag `14`
+and then the message, and
 `UnauthorizedWithError`, tag `13`
 and then the error, are answers every endpoint has: the authorizer
-of whoever the request is served for refused it, or gave no answer,
-and nothing was done. Either comes alone, with nothing before it,
+of whoever the request is served for refused it, saying more or not,
+or gave no answer,
+and nothing was done. Each comes alone, with nothing before it,
 then the finish. Nothing is retried. See
 `authorizer`."""
 
@@ -112,6 +122,7 @@ MALFORMED = 6
 UNSUPPORTED = 7
 UNAUTHORIZED = 8
 UNAUTHORIZED_WITH_ERROR = 13
+UNAUTHORIZED_WITH_MESSAGE = 14
 NOT_FOUND = 9
 ERROR = 10
 PLATFORM_NOT_FOUND = 11
@@ -130,6 +141,8 @@ def encode(frame: Frame) -> bytes:
         return tagged(EXISTS, json(frame.exists))
     if isinstance(frame, UnauthorizedWithError):
         return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
+    if isinstance(frame, UnauthorizedWithMessage):
+        return tagged(UNAUTHORIZED_WITH_MESSAGE, json(frame.unauthorized_with_message))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     if frame == "insufficient_capacity":
@@ -175,6 +188,8 @@ def decode(data: bytes) -> Frame:
         return "unauthorized"
     if tag == UNAUTHORIZED_WITH_ERROR:
         return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
+    if tag == UNAUTHORIZED_WITH_MESSAGE:
+        return UnauthorizedWithMessage(unauthorized_with_message=parse(str, rest))
     if tag == NOT_FOUND:
         return "not_found"
     if tag == ERROR:

@@ -19,12 +19,12 @@ __all__ = [
     "Stdout",
     "Exited",
     "Signaled",
-    "UnauthorizedWithError", "ErrorVariant",
+    "UnauthorizedWithError", "UnauthorizedWithMessage", "ErrorVariant",
     "STDOUT",
     "EXITED",
     "SIGNALED",
     "NOT_FOUND",
-    "UNAUTHORIZED", "UNAUTHORIZED_WITH_ERROR",
+    "UNAUTHORIZED", "UNAUTHORIZED_WITH_ERROR", "UNAUTHORIZED_WITH_MESSAGE",
     "ERROR",
     "encode",
     "decode",
@@ -62,6 +62,13 @@ class UnauthorizedWithError(Strict):
     unauthorized_with_error: shared_error.Error
 
 
+class UnauthorizedWithMessage(Strict):
+    """The authorizer refused the request, and says more; nothing
+    changed. Its message, as it wrote it. Tag `7`."""
+
+    unauthorized_with_message: str
+
+
 class ErrorVariant(Strict):
     """Tag `5`: no shell started, or the civilization failed: the container's
     words, or its own."""
@@ -69,7 +76,7 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Stdout | Exited | Signaled | Literal["not_found", "unauthorized"] | UnauthorizedWithError | ErrorVariant
+Frame = Stdout | Exited | Signaled | Literal["not_found", "unauthorized"] | UnauthorizedWithError | UnauthorizedWithMessage | ErrorVariant
 """One answer: a frame of the terminal's output, as
 `terminal` states it - any
 number of `Stdout`, then exactly one `Exited` or `Signaled` - or
@@ -78,11 +85,14 @@ JSON, the bytes of stdout are standard base64.
 
 # Unauthorized
 
-`Unauthorized`, tag `4`, and
+`Unauthorized`, tag `4`,
+`UnauthorizedWithMessage`, tag `7`
+and then the message, and
 `UnauthorizedWithError`, tag `6`
 and then the error, are answers every endpoint has: the authorizer
-of whoever the request is served for refused it, or gave no answer,
-and nothing was done. Either comes alone, with nothing before it,
+of whoever the request is served for refused it, saying more or not,
+or gave no answer,
+and nothing was done. Each comes alone, with nothing before it,
 then the finish. Nothing is retried. See
 `authorizer`."""
 
@@ -94,6 +104,7 @@ SIGNALED = 2
 NOT_FOUND = 3
 UNAUTHORIZED = 4
 UNAUTHORIZED_WITH_ERROR = 6
+UNAUTHORIZED_WITH_MESSAGE = 7
 ERROR = 5
 
 
@@ -119,6 +130,8 @@ def encode(frame: Frame) -> bytes:
         return tagged(SIGNALED, json(frame.signaled))
     if isinstance(frame, UnauthorizedWithError):
         return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
+    if isinstance(frame, UnauthorizedWithMessage):
+        return tagged(UNAUTHORIZED_WITH_MESSAGE, json(frame.unauthorized_with_message))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     return tagged(NOT_FOUND if frame == "not_found" else UNAUTHORIZED)
@@ -140,6 +153,8 @@ def decode(data: bytes) -> Frame:
         return "unauthorized"
     if tag == UNAUTHORIZED_WITH_ERROR:
         return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
+    if tag == UNAUTHORIZED_WITH_MESSAGE:
+        return UnauthorizedWithMessage(unauthorized_with_message=parse(str, rest))
     if tag == ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     raise DecodeError("unexpected_tag", tag)

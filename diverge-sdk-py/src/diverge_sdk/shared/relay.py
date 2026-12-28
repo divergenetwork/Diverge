@@ -49,5 +49,5 @@ The rules:
 A relay the civilization will not make - no record of the first ID,
 the caller's authorizer did not authorize it, the remote could not be
 reached - is answered as the request's own `unauthorized`,
-`unauthorized_with_error` or `error`, the one answer every endpoint
+`unauthorized_with_message`, `unauthorized_with_error` or `error`, the one answer every endpoint
 has, so a client reading the endpoint's own frames reads it."""

@@ -14,7 +14,7 @@ from diverge_sdk.shared import error as shared_error
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
 
-__all__ = ["Frame", "FRAME", "BlobVariant", "AddedVariant", "MergedVariant", "UnauthorizedWithError", "ErrorVariant", "encode", "decode"]
+__all__ = ["Frame", "FRAME", "BlobVariant", "AddedVariant", "MergedVariant", "UnauthorizedWithError", "UnauthorizedWithMessage", "ErrorVariant", "encode", "decode"]
 
 
 class BlobVariant(Strict):
@@ -42,13 +42,20 @@ class UnauthorizedWithError(Strict):
     unauthorized_with_error: shared_error.Error
 
 
+class UnauthorizedWithMessage(Strict):
+    """The authorizer refused the request, and says more; nothing
+    changed. Its message, as it wrote it. Tag `14`."""
+
+    unauthorized_with_message: str
+
+
 class ErrorVariant(Strict):
     """A failure, in the civilization's words or the provider's. Tag `12`."""
 
     error: shared_error.Error
 
 
-Frame = BlobVariant | AddedVariant | MergedVariant | Literal["unauthorized"] | Literal["not_found"] | Literal["unsupported"] | Literal["unavailable"] | Literal["platform_repeated"] | Literal["platform_not_found"] | Literal["insufficient_capacity"] | Literal["proof_failed"] | Literal["malformed"] | UnauthorizedWithError | ErrorVariant
+Frame = BlobVariant | AddedVariant | MergedVariant | Literal["unauthorized"] | Literal["not_found"] | Literal["unsupported"] | Literal["unavailable"] | Literal["platform_repeated"] | Literal["platform_not_found"] | Literal["insufficient_capacity"] | Literal["proof_failed"] | Literal["malformed"] | UnauthorizedWithError | UnauthorizedWithMessage | ErrorVariant
 """What happened, as it happened, or the one answer that ends the
 merge.
 
@@ -64,11 +71,14 @@ variant's own JSON; a bare answer carries nothing after its tag.
 
 # Unauthorized
 
-`Unauthorized`, tag `3`, and
+`Unauthorized`, tag `3`,
+`UnauthorizedWithMessage`, tag `14`
+and then the message, and
 `UnauthorizedWithError`, tag `13`
 and then the error, are answers every endpoint has: the authorizer
-of whoever the request is served for refused it, or gave no answer,
-and nothing was done. Either comes alone, with nothing before it,
+of whoever the request is served for refused it, saying more or not,
+or gave no answer,
+and nothing was done. Each comes alone, with nothing before it,
 then the finish. Nothing is retried. See
 `authorizer`.
 
@@ -85,6 +95,7 @@ ADDED = 1
 MERGED = 2
 UNAUTHORIZED = 3
 UNAUTHORIZED_WITH_ERROR = 13
+UNAUTHORIZED_WITH_MESSAGE = 14
 NOT_FOUND = 4
 UNSUPPORTED = 5
 UNAVAILABLE = 6
@@ -106,6 +117,8 @@ def encode(frame: Frame) -> bytes:
         return tagged(MERGED, json(frame.merged))
     if isinstance(frame, UnauthorizedWithError):
         return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
+    if isinstance(frame, UnauthorizedWithMessage):
+        return tagged(UNAUTHORIZED_WITH_MESSAGE, json(frame.unauthorized_with_message))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     if frame == "unauthorized":
@@ -141,6 +154,8 @@ def decode(data: bytes) -> Frame:
         return "unauthorized"
     if tag == UNAUTHORIZED_WITH_ERROR:
         return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
+    if tag == UNAUTHORIZED_WITH_MESSAGE:
+        return UnauthorizedWithMessage(unauthorized_with_message=parse(str, rest))
     if tag == NOT_FOUND:
         return "not_found"
     if tag == UNSUPPORTED:

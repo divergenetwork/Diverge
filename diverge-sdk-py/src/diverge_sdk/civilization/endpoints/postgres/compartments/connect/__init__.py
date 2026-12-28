@@ -40,7 +40,8 @@ code, and it begins where that one does. The rules:
 
 In order:
 
-1. `unauthorized`, or `unauthorized_with_error`, where the caller's
+1. `unauthorized`, `unauthorized_with_message` or
+   `unauthorized_with_error`, where the caller's
    authorizer did not authorize it.
 2. A compartment on record is reached as it is - one whose agent, tool
    or template is gone among them, for as long as it is on record.

@@ -27,3 +27,6 @@ class Command(Model):
     authorizer_error: Error | None = Field(default=None, exclude_if=is_none)
     """Why the authorizer gave no answer (rule 4). Absent when it gave
     one."""
+    authorizer_message: str | None = Field(default=None, exclude_if=is_none)
+    """What the authorizer said with its refusal (rule 4). Absent when it
+    said nothing more, or did not refuse."""

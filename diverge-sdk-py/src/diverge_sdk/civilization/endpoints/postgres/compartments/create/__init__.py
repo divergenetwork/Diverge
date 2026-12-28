@@ -8,7 +8,8 @@ it - see `compartments`. This makes one early, exactly as
 that connection would: its record, its role and its database. The
 rules, in order:
 
-1. `unauthorized`, or `unauthorized_with_error`, where the caller's
+1. `unauthorized`, `unauthorized_with_message` or
+   `unauthorized_with_error`, where the caller's
    authorizer did not authorize it.
 2. A compartment on record already is `Exists`; nothing changes.
 3. `not_found` where what the compartment would be of is not there:

@@ -12,7 +12,7 @@ from diverge_sdk.shared import error as shared_error
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
 
-__all__ = ["Frame", "FRAME", "Held", "HeldPlatforms", "UnauthorizedWithError", "ErrorVariant", "encode", "decode"]
+__all__ = ["Frame", "FRAME", "Held", "HeldPlatforms", "UnauthorizedWithError", "UnauthorizedWithMessage", "ErrorVariant", "encode", "decode"]
 
 _PLATFORMS: TypeAdapter[list[str]] = TypeAdapter(list[str])
 
@@ -40,6 +40,13 @@ class UnauthorizedWithError(Strict):
     unauthorized_with_error: shared_error.Error
 
 
+class UnauthorizedWithMessage(Strict):
+    """The authorizer refused the request, and says more; nothing
+    changed. Its message, as it wrote it. Tag `6`."""
+
+    unauthorized_with_message: str
+
+
 class ErrorVariant(Strict):
     """A failure. Tag `3`.
 
@@ -48,7 +55,7 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Held | Literal["not_found"] | Literal["unauthorized"] | UnauthorizedWithError | ErrorVariant | Literal["settled"]
+Frame = Held | Literal["not_found"] | Literal["unauthorized"] | UnauthorizedWithError | UnauthorizedWithMessage | ErrorVariant | Literal["settled"]
 """Held, or not found, unauthorized, or the word that the civilization could
 not: the answer to the scope's request, which is the question
 whether the civilization can supply the image.
@@ -58,7 +65,8 @@ FIRST response on channel `0`. A payload leads with one byte saying
 which - `0` for `Held`, `1` for
 `NotFound`, `2` for
 `Unauthorized`, `5` for
-`UnauthorizedWithError`, `3` for
+`UnauthorizedWithError`, `6` for
+`UnauthorizedWithMessage`, `3` for
 `Error`, `4` for `Settled` - and the
 rest is the platforms' JSON for `Held`, the error's JSON for `Error`,
 and nothing for the other three.
@@ -96,11 +104,14 @@ the finish. The rules:
 
 # Unauthorized
 
-`Unauthorized`, tag `2`, and
+`Unauthorized`, tag `2`,
+`UnauthorizedWithMessage`, tag `6`
+and then the message, and
 `UnauthorizedWithError`, tag `5`
 and then the error, are answers every endpoint has: the authorizer
-of whoever the request is served for refused it, or gave no answer,
-and nothing was done. Either comes alone, with nothing before it,
+of whoever the request is served for refused it, saying more or not,
+or gave no answer,
+and nothing was done. Each comes alone, with nothing before it,
 then the finish. Nothing is retried. See
 `authorizer`.
 
@@ -117,6 +128,7 @@ HELD = 0
 NOT_FOUND = 1
 UNAUTHORIZED = 2
 UNAUTHORIZED_WITH_ERROR = 5
+UNAUTHORIZED_WITH_MESSAGE = 6
 ERROR = 3
 SETTLED = 4
 
@@ -127,6 +139,8 @@ def encode(frame: Frame) -> bytes:
         return tagged(HELD, json(frame.held.platforms, _PLATFORMS))
     if isinstance(frame, UnauthorizedWithError):
         return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
+    if isinstance(frame, UnauthorizedWithMessage):
+        return tagged(UNAUTHORIZED_WITH_MESSAGE, json(frame.unauthorized_with_message))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     if frame == "not_found":
@@ -148,6 +162,8 @@ def decode(data: bytes) -> Frame:
         return "unauthorized"
     if tag == UNAUTHORIZED_WITH_ERROR:
         return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
+    if tag == UNAUTHORIZED_WITH_MESSAGE:
+        return UnauthorizedWithMessage(unauthorized_with_message=parse(str, rest))
     if tag == ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     if tag == SETTLED:

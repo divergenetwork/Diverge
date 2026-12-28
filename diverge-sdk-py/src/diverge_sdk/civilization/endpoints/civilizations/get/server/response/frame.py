@@ -12,7 +12,7 @@ from diverge_sdk.shared import error as shared_error
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
 
-__all__ = ["Frame", "FRAME", "Found", "UnauthorizedWithError", "ErrorVariant", "encode", "decode"]
+__all__ = ["Frame", "FRAME", "Found", "UnauthorizedWithError", "UnauthorizedWithMessage", "ErrorVariant", "encode", "decode"]
 
 
 class Found(Strict):
@@ -28,6 +28,13 @@ class UnauthorizedWithError(Strict):
     unauthorized_with_error: shared_error.Error
 
 
+class UnauthorizedWithMessage(Strict):
+    """The authorizer refused the request, and says more; nothing
+    changed. Its message, as it wrote it. Tag `5`."""
+
+    unauthorized_with_message: str
+
+
 class ErrorVariant(Strict):
     """A failure. Tag `3`.
 
@@ -36,7 +43,7 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Found | Literal["not_found"] | Literal["unauthorized"] | UnauthorizedWithError | ErrorVariant
+Frame = Found | Literal["not_found"] | Literal["unauthorized"] | UnauthorizedWithError | UnauthorizedWithMessage | ErrorVariant
 """A get's answer: the civilization, no civilization is the one named, or a
 failure.
 
@@ -45,7 +52,8 @@ per scope, before the finish that ends it. A payload leads with one byte
 saying which - `0` for `Found`, `1` for
 `NotFound`, `2` for
 `Unauthorized`, `4` for
-`UnauthorizedWithError`, `3` for
+`UnauthorizedWithError`, `5` for
+`UnauthorizedWithMessage`, `3` for
 `Error` - and the rest is that variant's own JSON: one
 `Civilization`
 for the first, as a list reports it; nothing for the second; the error
@@ -60,10 +68,12 @@ not look, for whatever reason it knows.
 
 # Unauthorized
 
-`Unauthorized` and
+`Unauthorized`,
+`UnauthorizedWithMessage` and
 `UnauthorizedWithError` are answers
 every endpoint has: the authorizer of whoever the request is served
-for refused it, or gave no answer, and nothing was done. Either
+for refused it, saying more or not,
+or gave no answer, and nothing was done. Each
 comes alone, with nothing before it, then the finish. Nothing is
 retried. See `authorizer`.
 
@@ -80,6 +90,7 @@ FOUND = 0
 NOT_FOUND = 1
 UNAUTHORIZED = 2
 UNAUTHORIZED_WITH_ERROR = 4
+UNAUTHORIZED_WITH_MESSAGE = 5
 ERROR = 3
 
 
@@ -89,6 +100,8 @@ def encode(frame: Frame) -> bytes:
         return tagged(FOUND, json(frame.found))
     if isinstance(frame, UnauthorizedWithError):
         return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
+    if isinstance(frame, UnauthorizedWithMessage):
+        return tagged(UNAUTHORIZED_WITH_MESSAGE, json(frame.unauthorized_with_message))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     if frame == "not_found":
@@ -108,6 +121,8 @@ def decode(data: bytes) -> Frame:
         return "unauthorized"
     if tag == UNAUTHORIZED_WITH_ERROR:
         return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
+    if tag == UNAUTHORIZED_WITH_MESSAGE:
+        return UnauthorizedWithMessage(unauthorized_with_message=parse(str, rest))
     if tag == ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     raise DecodeError("unexpected_tag", tag)

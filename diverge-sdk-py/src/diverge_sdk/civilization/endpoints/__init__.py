@@ -274,7 +274,8 @@ the connection dialed in as - or by a container, an agent's or a
 tool's. Every one is put to the caller's
 authorizer first: the account's own,
 or that of the container's template. Every response has an
-`unauthorized` answer for a request the authorizer refused, and an
+`unauthorized` answer for a request the authorizer refused, an
+`unauthorized_with_message` for one it refused with a message, and an
 `unauthorized_with_error` for one it gave no answer to.
 
 # The wire is the provider's

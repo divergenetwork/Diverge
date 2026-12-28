@@ -23,7 +23,7 @@ __all__ = [
     "Added",
     "Changed",
     "Removed",
-    "UnauthorizedWithError", "ErrorVariant",
+    "UnauthorizedWithError", "UnauthorizedWithMessage", "ErrorVariant",
     "encode",
     "decode",
     "change",
@@ -59,6 +59,13 @@ class UnauthorizedWithError(Strict):
     unauthorized_with_error: shared_error.Error
 
 
+class UnauthorizedWithMessage(Strict):
+    """The authorizer refused the request, and says more; nothing
+    changed. Its message, as it wrote it. Tag `7`."""
+
+    unauthorized_with_message: str
+
+
 class ErrorVariant(Strict):
     """A failure. Tag `5`. See `shared.error.Error` for why it says so
     little."""
@@ -66,7 +73,7 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Added | Changed | Removed | Literal["listed", "unauthorized"] | UnauthorizedWithError | ErrorVariant
+Frame = Added | Changed | Removed | Literal["listed", "unauthorized"] | UnauthorizedWithError | UnauthorizedWithMessage | ErrorVariant
 """A list's answer: an agent added, changed or removed, the word that
 the list is whole, unauthorized, or a failure.
 
@@ -85,7 +92,8 @@ cancel, the client's connection ending, or exactly one
 `Unauthorized`, then the finish. A payload leads
 with one byte saying which - `0` for `Added`, `1` for `Changed`, `2` for
 `Removed`, `3` for `Listed`, `4` for `Unauthorized`, `6` for
-`UnauthorizedWithError`, `5` for `Error` - and the rest is that
+`UnauthorizedWithError`, `7` for
+`UnauthorizedWithMessage`, `5` for `Error` - and the rest is that
 variant's own JSON: one `Agent` for the first three, the
 error for the last, nothing for the others.
 
@@ -101,10 +109,12 @@ follows it.
 
 # Unauthorized
 
-`Unauthorized` and
+`Unauthorized`,
+`UnauthorizedWithMessage` and
 `UnauthorizedWithError` are answers
 every endpoint has: the authorizer of whoever the request is served
-for refused it, or gave no answer, and nothing was done. Either
+for refused it, saying more or not,
+or gave no answer, and nothing was done. Each
 comes alone, with nothing before it, then the finish. Nothing is
 retried. See `authorizer`.
 
@@ -125,6 +135,7 @@ REMOVED = 2
 LISTED = 3
 UNAUTHORIZED = 4
 UNAUTHORIZED_WITH_ERROR = 6
+UNAUTHORIZED_WITH_MESSAGE = 7
 ERROR = 5
 
 
@@ -138,6 +149,8 @@ def encode(frame: Frame) -> bytes:
         return tagged(REMOVED, json(frame.removed, _AGENT))
     if isinstance(frame, UnauthorizedWithError):
         return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
+    if isinstance(frame, UnauthorizedWithMessage):
+        return tagged(UNAUTHORIZED_WITH_MESSAGE, json(frame.unauthorized_with_message))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     return tagged(LISTED if frame == "listed" else UNAUTHORIZED)
@@ -159,6 +172,8 @@ def decode(data: bytes) -> Frame:
         return "unauthorized"
     if tag == UNAUTHORIZED_WITH_ERROR:
         return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
+    if tag == UNAUTHORIZED_WITH_MESSAGE:
+        return UnauthorizedWithMessage(unauthorized_with_message=parse(str, rest))
     if tag == ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     raise DecodeError("unexpected_tag", tag)

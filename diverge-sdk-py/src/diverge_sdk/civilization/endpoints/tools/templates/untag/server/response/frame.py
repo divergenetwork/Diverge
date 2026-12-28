@@ -8,10 +8,10 @@ from pydantic import TypeAdapter
 
 from diverge_sdk._model import Strict
 from diverge_sdk.shared import error as shared_error
-from diverge_sdk.wire.decode import DecodeError, split_tag
-from diverge_sdk.wire.encode import tagged
+from diverge_sdk.wire.decode import DecodeError, parse, split_tag
+from diverge_sdk.wire.encode import json, tagged
 
-__all__ = ["Frame", "FRAME", "UnauthorizedWithError", "ErrorVariant", "encode", "decode"]
+__all__ = ["Frame", "FRAME", "UnauthorizedWithError", "UnauthorizedWithMessage", "ErrorVariant", "encode", "decode"]
 
 
 class UnauthorizedWithError(Strict):
@@ -19,6 +19,13 @@ class UnauthorizedWithError(Strict):
     through; nothing changed. The error says why. Tag `4`."""
 
     unauthorized_with_error: shared_error.Error
+
+
+class UnauthorizedWithMessage(Strict):
+    """The authorizer refused the request, and says more; nothing
+    changed. Its message, as it wrote it. Tag `5`."""
+
+    unauthorized_with_message: str
 
 
 class ErrorVariant(Strict):
@@ -30,7 +37,7 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Literal["untagged", "not_found", "unauthorized"] | UnauthorizedWithError | ErrorVariant
+Frame = Literal["untagged", "not_found", "unauthorized"] | UnauthorizedWithError | UnauthorizedWithMessage | ErrorVariant
 """An untag's answer: the tags are off the template, no template has
 the id, or a failure.
 
@@ -39,7 +46,8 @@ per scope, before the finish that ends it. A payload leads with one byte
 saying which - `0` for `Untagged`, `1` for
 `NotFound`, `2` for
 `Unauthorized`, `4` for
-`UnauthorizedWithError`, `3` for
+`UnauthorizedWithError`, `5` for
+`UnauthorizedWithMessage`, `3` for
 `Error` - and only the error carries anything after it.
 
 # One answer, one failure
@@ -52,10 +60,12 @@ tags, for whatever reason it knows, and the tags are as they were.
 
 # Unauthorized
 
-`Unauthorized` and
+`Unauthorized`,
+`UnauthorizedWithMessage` and
 `UnauthorizedWithError` are answers
 every endpoint has: the authorizer of whoever the request is served
-for refused it, or gave no answer, and nothing was done. Either
+for refused it, saying more or not,
+or gave no answer, and nothing was done. Each
 comes alone, with nothing before it, then the finish. Nothing is
 retried. See `authorizer`.
 
@@ -76,6 +86,8 @@ UNAUTHORIZED = 2
 """Tag for `unauthorized`."""
 UNAUTHORIZED_WITH_ERROR = 4
 """Tag for `unauthorized_with_error`."""
+UNAUTHORIZED_WITH_MESSAGE = 5
+"""Tag for `unauthorized_with_message`."""
 ERROR = 3
 """Tag for `error`."""
 
@@ -87,6 +99,8 @@ def encode(frame: Frame) -> bytes:
     """A tag, then the variant's own JSON, if it has any."""
     if isinstance(frame, UnauthorizedWithError):
         return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
+    if isinstance(frame, UnauthorizedWithMessage):
+        return tagged(UNAUTHORIZED_WITH_MESSAGE, json(frame.unauthorized_with_message))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     return tagged(_BARE[frame])
@@ -104,6 +118,8 @@ def decode(data: bytes) -> Frame:
         return "unauthorized"
     if tag == UNAUTHORIZED_WITH_ERROR:
         return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
+    if tag == UNAUTHORIZED_WITH_MESSAGE:
+        return UnauthorizedWithMessage(unauthorized_with_message=parse(str, rest))
     if tag == ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     raise DecodeError("unexpected_tag", tag)

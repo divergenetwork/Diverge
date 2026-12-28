@@ -17,7 +17,7 @@ from .merged import Merged
 from .published import Published
 from .uploaded import Uploaded
 
-__all__ = ["Frame", "FRAME", "BlobVariant", "AddedVariant", "MergedVariant", "UploadedVariant", "PublishedVariant", "UnauthorizedWithError", "ErrorVariant", "encode", "decode"]
+__all__ = ["Frame", "FRAME", "BlobVariant", "AddedVariant", "MergedVariant", "UploadedVariant", "PublishedVariant", "UnauthorizedWithError", "UnauthorizedWithMessage", "ErrorVariant", "encode", "decode"]
 
 
 class BlobVariant(Strict):
@@ -58,13 +58,20 @@ class UnauthorizedWithError(Strict):
     unauthorized_with_error: shared_error.Error
 
 
+class UnauthorizedWithMessage(Strict):
+    """The authorizer refused the request, and says more; nothing
+    changed. Its message, as it wrote it. Tag `20`."""
+
+    unauthorized_with_message: str
+
+
 class ErrorVariant(Strict):
     """A failure, in the civilization's words or the provider's. Tag `18`."""
 
     error: shared_error.Error
 
 
-Frame = BlobVariant | AddedVariant | MergedVariant | UploadedVariant | PublishedVariant | Literal["unauthorized"] | Literal["not_found"] | Literal["no_provider"] | Literal["registry_unlisted"] | Literal["unsupported"] | Literal["unavailable"] | Literal["platform_repeated"] | Literal["platform_not_found"] | Literal["insufficient_capacity"] | Literal["proof_failed"] | Literal["malformed"] | Literal["registry_unauthorized"] | Literal["denied"] | UnauthorizedWithError | ErrorVariant
+Frame = BlobVariant | AddedVariant | MergedVariant | UploadedVariant | PublishedVariant | Literal["unauthorized"] | Literal["not_found"] | Literal["no_provider"] | Literal["registry_unlisted"] | Literal["unsupported"] | Literal["unavailable"] | Literal["platform_repeated"] | Literal["platform_not_found"] | Literal["insufficient_capacity"] | Literal["proof_failed"] | Literal["malformed"] | Literal["registry_unauthorized"] | Literal["denied"] | UnauthorizedWithError | UnauthorizedWithMessage | ErrorVariant
 """What happened, as it happened, or the one answer that ends the
 publish.
 
@@ -92,11 +99,14 @@ variant's own JSON; a bare answer carries nothing after its tag.
 
 # Unauthorized
 
-`Unauthorized`, tag `5`, and
+`Unauthorized`, tag `5`,
+`UnauthorizedWithMessage`, tag `20`
+and then the message, and
 `UnauthorizedWithError`, tag `19`
 and then the error, are answers every endpoint has: the authorizer
-of whoever the request is served for refused it, or gave no answer,
-and nothing was done. Either comes alone, with nothing before it,
+of whoever the request is served for refused it, saying more or not,
+or gave no answer,
+and nothing was done. Each comes alone, with nothing before it,
 then the finish. Nothing is retried. See
 `authorizer`."""
 
@@ -109,6 +119,7 @@ UPLOADED = 3
 PUBLISHED = 4
 UNAUTHORIZED = 5
 UNAUTHORIZED_WITH_ERROR = 19
+UNAUTHORIZED_WITH_MESSAGE = 20
 NOT_FOUND = 6
 NO_PROVIDER = 7
 REGISTRY_UNLISTED = 8
@@ -138,6 +149,8 @@ def encode(frame: Frame) -> bytes:
         return tagged(PUBLISHED, json(frame.published))
     if isinstance(frame, UnauthorizedWithError):
         return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
+    if isinstance(frame, UnauthorizedWithMessage):
+        return tagged(UNAUTHORIZED_WITH_MESSAGE, json(frame.unauthorized_with_message))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     if frame == "unauthorized":
@@ -185,6 +198,8 @@ def decode(data: bytes) -> Frame:
         return "unauthorized"
     if tag == UNAUTHORIZED_WITH_ERROR:
         return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
+    if tag == UNAUTHORIZED_WITH_MESSAGE:
+        return UnauthorizedWithMessage(unauthorized_with_message=parse(str, rest))
     if tag == NOT_FOUND:
         return "not_found"
     if tag == NO_PROVIDER:

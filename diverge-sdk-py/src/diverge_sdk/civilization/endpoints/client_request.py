@@ -388,6 +388,14 @@ class ClientRequest:
 
         return unauthorized_with_error(self, error)
 
+    def unauthorized_with_message(self, message: str) -> bytes | None:
+        """The request's own `unauthorized_with_message` answer, encoded,
+        carrying what the authorizer said with its refusal. `None` for an
+        invalid request."""
+        from .refusal import unauthorized_with_message
+
+        return unauthorized_with_message(self, message)
+
     def error(self, error: shared_error.Error) -> bytes | None:
         """The request's own `error` answer, encoded, carrying `error`:
         likewise, for a failure before any handler. `None` for an invalid

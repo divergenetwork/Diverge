@@ -18,11 +18,11 @@ __all__ = [
     "FRAME",
     "HeadVariant",
     "Body",
-    "UnauthorizedWithError", "ErrorVariant",
+    "UnauthorizedWithError", "UnauthorizedWithMessage", "ErrorVariant",
     "HEAD",
     "BODY",
     "NOT_FOUND",
-    "UNAUTHORIZED", "UNAUTHORIZED_WITH_ERROR",
+    "UNAUTHORIZED", "UNAUTHORIZED_WITH_ERROR", "UNAUTHORIZED_WITH_MESSAGE",
     "NO_API",
     "ERROR",
     "encode",
@@ -51,6 +51,13 @@ class UnauthorizedWithError(Strict):
     unauthorized_with_error: shared_error.Error
 
 
+class UnauthorizedWithMessage(Strict):
+    """The authorizer refused the request, and says more; nothing
+    changed. Its message, as it wrote it. Tag `7`."""
+
+    unauthorized_with_message: str
+
+
 class ErrorVariant(Strict):
     """Tag `5`: no answer, or the civilization failed: the container's words,
     or its own."""
@@ -58,7 +65,7 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = HeadVariant | Body | Literal["not_found", "unauthorized", "no_api"] | UnauthorizedWithError | ErrorVariant
+Frame = HeadVariant | Body | Literal["not_found", "unauthorized", "no_api"] | UnauthorizedWithError | UnauthorizedWithMessage | ErrorVariant
 """One answer: a frame of the program's answer, as
 `api` states it -
 exactly one `Head`, then any number of `Body` - or exactly one
@@ -68,11 +75,14 @@ are standard base64.
 
 # Unauthorized
 
-`Unauthorized`, tag `3`, and
+`Unauthorized`, tag `3`,
+`UnauthorizedWithMessage`, tag `7`
+and then the message, and
 `UnauthorizedWithError`, tag `6`
 and then the error, are answers every endpoint has: the authorizer
-of whoever the request is served for refused it, or gave no answer,
-and nothing was done. Either comes alone, with nothing before it,
+of whoever the request is served for refused it, saying more or not,
+or gave no answer,
+and nothing was done. Each comes alone, with nothing before it,
 then the finish. Nothing is retried. See
 `authorizer`."""
 
@@ -83,6 +93,7 @@ BODY = 1
 NOT_FOUND = 2
 UNAUTHORIZED = 3
 UNAUTHORIZED_WITH_ERROR = 6
+UNAUTHORIZED_WITH_MESSAGE = 7
 NO_API = 4
 ERROR = 5
 
@@ -106,6 +117,8 @@ def encode(frame: Frame) -> bytes:
         return tagged(BODY, frame.body)
     if isinstance(frame, UnauthorizedWithError):
         return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
+    if isinstance(frame, UnauthorizedWithMessage):
+        return tagged(UNAUTHORIZED_WITH_MESSAGE, json(frame.unauthorized_with_message))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     if frame == "not_found":
@@ -129,6 +142,8 @@ def decode(data: bytes) -> Frame:
         return "unauthorized"
     if tag == UNAUTHORIZED_WITH_ERROR:
         return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
+    if tag == UNAUTHORIZED_WITH_MESSAGE:
+        return UnauthorizedWithMessage(unauthorized_with_message=parse(str, rest))
     if tag == NO_API:
         return "no_api"
     if tag == ERROR:

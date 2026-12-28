@@ -16,10 +16,10 @@ __all__ = [
     "FRAME",
     "Created",
     "Exists",
-    "UnauthorizedWithError", "ErrorVariant",
+    "UnauthorizedWithError", "UnauthorizedWithMessage", "ErrorVariant",
     "CREATED",
     "EXISTS",
-    "UNAUTHORIZED", "UNAUTHORIZED_WITH_ERROR",
+    "UNAUTHORIZED", "UNAUTHORIZED_WITH_ERROR", "UNAUTHORIZED_WITH_MESSAGE",
     "ERROR",
     "AUTHORIZER_NOT_FOUND",
     "encode",
@@ -30,6 +30,7 @@ CREATED = 0
 EXISTS = 1
 UNAUTHORIZED = 2
 UNAUTHORIZED_WITH_ERROR = 4
+UNAUTHORIZED_WITH_MESSAGE = 6
 ERROR = 3
 AUTHORIZER_NOT_FOUND = 5
 
@@ -54,6 +55,13 @@ class UnauthorizedWithError(Strict):
     unauthorized_with_error: shared_error.Error
 
 
+class UnauthorizedWithMessage(Strict):
+    """The authorizer refused the request, and says more; nothing
+    changed. Its message, as it wrote it. Tag `6`."""
+
+    unauthorized_with_message: str
+
+
 class ErrorVariant(Strict):
     """A failure. See `shared.error.Error` for why it says so little. Tag
     `3`."""
@@ -61,7 +69,7 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Created | Exists | Literal["unauthorized", "authorizer_not_found"] | UnauthorizedWithError | ErrorVariant
+Frame = Created | Exists | Literal["unauthorized", "authorizer_not_found"] | UnauthorizedWithError | UnauthorizedWithMessage | ErrorVariant
 """A create's answer: the template is made, under this id; a template
 of the same hash was made before, and this is its id; or a
 failure.
@@ -70,7 +78,8 @@ A create is one question and one reply, so there is exactly one of these
 per scope, before the finish that ends it. A payload leads with one byte
 saying which - `0` for `Created`, `1` for
 `Exists`, `2` for `Unauthorized`,
-`4` for `UnauthorizedWithError`, `5` for
+`4` for `UnauthorizedWithError`, `6` for
+`UnauthorizedWithMessage`, `5` for
 `AuthorizerNotFound`, `3` for
 `Error` - and the rest is that variant's own JSON: the id
 as a JSON string for the first two, the error for the third.
@@ -90,10 +99,12 @@ the template and not of the caller: see
 
 # Unauthorized
 
-`Unauthorized` and
+`Unauthorized`,
+`UnauthorizedWithMessage` and
 `UnauthorizedWithError` are answers
 every endpoint has: the authorizer of whoever the request is served
-for refused it, or gave no answer, and nothing was done. Either
+for refused it, saying more or not,
+or gave no answer, and nothing was done. Each
 comes alone, with nothing before it, then the finish. Nothing is
 retried. See `authorizer`.
 
@@ -115,6 +126,8 @@ def encode(frame: Frame) -> bytes:
         return tagged(EXISTS, json(frame.exists))
     if isinstance(frame, UnauthorizedWithError):
         return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
+    if isinstance(frame, UnauthorizedWithMessage):
+        return tagged(UNAUTHORIZED_WITH_MESSAGE, json(frame.unauthorized_with_message))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     return tagged(AUTHORIZER_NOT_FOUND if frame == "authorizer_not_found" else UNAUTHORIZED)
@@ -134,6 +147,8 @@ def decode(data: bytes) -> Frame:
         return "unauthorized"
     if tag == UNAUTHORIZED_WITH_ERROR:
         return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
+    if tag == UNAUTHORIZED_WITH_MESSAGE:
+        return UnauthorizedWithMessage(unauthorized_with_message=parse(str, rest))
     if tag == ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     raise DecodeError("unexpected_tag", tag)

@@ -26,7 +26,8 @@ async def execute(handle: Handle, frame: request.Frame) -> ExecuteHandle:
     `platforms` the first the civilization found and every later held and the
     settled read by its `more`; every other
     answer is the `ExecuteError` of the kind it is: `not_found`,
-    `unauthorized`, `unauthorized_with_error` and
+    `unauthorized`, `unauthorized_with_error`,
+    `unauthorized_with_message` and
     `civilization`, the scope finishing behind them with no ask answered. A
     finish before any answer, or anything else first, is `unanswered`:
     a settled is never first, a civilization that held nothing says not found.
@@ -77,6 +78,8 @@ async def execute(handle: Handle, frame: request.Frame) -> ExecuteHandle:
     scope.response_receiver.disarm()
     if isinstance(answer, response.UnauthorizedWithError):
         raise ExecuteError("unauthorized_with_error", answer.unauthorized_with_error)
+    if isinstance(answer, response.UnauthorizedWithMessage):
+        raise ExecuteError("unauthorized_with_message", answer.unauthorized_with_message)
     if isinstance(answer, response.ErrorVariant):
         raise ExecuteError("civilization", answer.error)
     raise ExecuteError(answer)

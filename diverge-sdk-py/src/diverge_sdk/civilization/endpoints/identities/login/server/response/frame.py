@@ -14,7 +14,7 @@ from diverge_sdk.wire.encode import json, tagged
 
 from .pending import Pending
 
-__all__ = ["Frame", "FRAME", "PendingVariant", "SignedIn", "OtherSubject", "UnauthorizedWithError", "ErrorVariant", "PENDING", "SIGNED_IN", "HELD", "DENIED", "EXPIRED", "OTHER_SUBJECT", "UNAUTHORIZED", "UNAUTHORIZED_WITH_ERROR", "ERROR", "encode", "decode"]
+__all__ = ["Frame", "FRAME", "PendingVariant", "SignedIn", "OtherSubject", "UnauthorizedWithError", "UnauthorizedWithMessage", "ErrorVariant", "PENDING", "SIGNED_IN", "HELD", "DENIED", "EXPIRED", "OTHER_SUBJECT", "UNAUTHORIZED", "UNAUTHORIZED_WITH_ERROR", "UNAUTHORIZED_WITH_MESSAGE", "ERROR", "encode", "decode"]
 
 
 class PendingVariant(Strict):
@@ -45,6 +45,13 @@ class UnauthorizedWithError(Strict):
     unauthorized_with_error: shared_error.Error
 
 
+class UnauthorizedWithMessage(Strict):
+    """The authorizer refused the request, and says more; nothing
+    changed. Its message, as it wrote it. Tag `9`."""
+
+    unauthorized_with_message: str
+
+
 class ErrorVariant(Strict):
     """A failure: the issuer could not be reached, refused, or the
     identity could not be written. Tag `7`.
@@ -55,7 +62,7 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = PendingVariant | SignedIn | Literal["held", "denied", "expired", "unauthorized"] | OtherSubject | UnauthorizedWithError | ErrorVariant
+Frame = PendingVariant | SignedIn | Literal["held", "denied", "expired", "unauthorized"] | OtherSubject | UnauthorizedWithError | UnauthorizedWithMessage | ErrorVariant
 """A login's answers: the code a person approves, then how the login
 ended; or why it did not begin.
 
@@ -77,10 +84,12 @@ decided: the login ended, and nothing was written.
 
 # Unauthorized
 
-`Unauthorized` and
+`Unauthorized`,
+`UnauthorizedWithMessage` and
 `UnauthorizedWithError` are answers
 every endpoint has: the authorizer of whoever the request is served
-for refused it, or gave no answer, and nothing was done. Either
+for refused it, saying more or not,
+or gave no answer, and nothing was done. Each
 comes alone, with nothing before it, then the finish. Nothing is
 retried. See `authorizer`.
 
@@ -113,6 +122,8 @@ UNAUTHORIZED = 6
 """Tag for `unauthorized`."""
 UNAUTHORIZED_WITH_ERROR = 8
 """Tag for `unauthorized_with_error`."""
+UNAUTHORIZED_WITH_MESSAGE = 9
+"""Tag for `unauthorized_with_message`."""
 ERROR = 7
 """Tag for `error`."""
 
@@ -127,6 +138,8 @@ def encode(frame: Frame) -> bytes:
         return tagged(OTHER_SUBJECT, json(frame.other_subject, _OTHER_SUBJECT))
     if isinstance(frame, UnauthorizedWithError):
         return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
+    if isinstance(frame, UnauthorizedWithMessage):
+        return tagged(UNAUTHORIZED_WITH_MESSAGE, json(frame.unauthorized_with_message))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     return tagged({"held": HELD, "denied": DENIED, "expired": EXPIRED, "unauthorized": UNAUTHORIZED}[frame])
@@ -152,6 +165,8 @@ def decode(data: bytes) -> Frame:
         return "unauthorized"
     if tag == UNAUTHORIZED_WITH_ERROR:
         return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
+    if tag == UNAUTHORIZED_WITH_MESSAGE:
+        return UnauthorizedWithMessage(unauthorized_with_message=parse(str, rest))
     if tag == ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     raise DecodeError("unexpected_tag", tag)

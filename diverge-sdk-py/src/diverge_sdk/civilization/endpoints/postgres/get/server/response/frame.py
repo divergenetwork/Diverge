@@ -12,7 +12,7 @@ from diverge_sdk.shared import error as shared_error
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
 
-__all__ = ["Frame", "FRAME", "ModeVariant", "UnauthorizedWithError", "ErrorVariant", "encode", "decode"]
+__all__ = ["Frame", "FRAME", "ModeVariant", "UnauthorizedWithError", "UnauthorizedWithMessage", "ErrorVariant", "encode", "decode"]
 
 
 class ModeVariant(Strict):
@@ -29,6 +29,13 @@ class UnauthorizedWithError(Strict):
     unauthorized_with_error: shared_error.Error
 
 
+class UnauthorizedWithMessage(Strict):
+    """The authorizer refused the request, and says more; nothing
+    changed. Its message, as it wrote it. Tag `4`."""
+
+    unauthorized_with_message: str
+
+
 class ErrorVariant(Strict):
     """A failure. Tag `2`.
 
@@ -37,14 +44,15 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = ModeVariant | Literal["unauthorized"] | UnauthorizedWithError | ErrorVariant
+Frame = ModeVariant | Literal["unauthorized"] | UnauthorizedWithError | UnauthorizedWithMessage | ErrorVariant
 """A get's answer: the mode, unauthorized, or a failure.
 
 A get is one question and one reply, so there is exactly one of these
 per scope, before the finish that ends it. A payload leads with one byte
 saying which - `0` for `Mode`, `1` for
 `Unauthorized`, `3` for
-`UnauthorizedWithError`, `2` for
+`UnauthorizedWithError`, `4` for
+`UnauthorizedWithMessage`, `2` for
 `Error` - and the rest is that variant's own JSON: the
 mode for the first, nothing for the bare answers, the error for the
 last.
@@ -60,10 +68,12 @@ reason it knows.
 
 # Unauthorized
 
-`Unauthorized` and
+`Unauthorized`,
+`UnauthorizedWithMessage` and
 `UnauthorizedWithError` are answers
 every endpoint has: the authorizer of whoever the request is served
-for refused it, or gave no answer, and nothing was done. Either
+for refused it, saying more or not,
+or gave no answer, and nothing was done. Each
 comes alone, with nothing before it, then the finish. Nothing is
 retried. See `authorizer`.
 
@@ -81,6 +91,7 @@ _MODE: TypeAdapter[Mode] = TypeAdapter(Mode)
 MODE = 0
 UNAUTHORIZED = 1
 UNAUTHORIZED_WITH_ERROR = 3
+UNAUTHORIZED_WITH_MESSAGE = 4
 ERROR = 2
 
 
@@ -90,6 +101,8 @@ def encode(frame: Frame) -> bytes:
         return tagged(MODE, json(frame.mode, _MODE))
     if isinstance(frame, UnauthorizedWithError):
         return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
+    if isinstance(frame, UnauthorizedWithMessage):
+        return tagged(UNAUTHORIZED_WITH_MESSAGE, json(frame.unauthorized_with_message))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     return tagged(UNAUTHORIZED)
@@ -105,6 +118,8 @@ def decode(data: bytes) -> Frame:
         return "unauthorized"
     if tag == UNAUTHORIZED_WITH_ERROR:
         return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
+    if tag == UNAUTHORIZED_WITH_MESSAGE:
+        return UnauthorizedWithMessage(unauthorized_with_message=parse(str, rest))
     if tag == ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     raise DecodeError("unexpected_tag", tag)

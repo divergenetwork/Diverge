@@ -38,3 +38,5 @@ class Command(Model):
     """See `command_log.Command.authorized`."""
     authorizer_error: Error | None = Field(default=None, exclude_if=is_none)
     """See `command_log.Command.authorizer_error`."""
+    authorizer_message: str | None = Field(default=None, exclude_if=is_none)
+    """See `command_log.Command.authorizer_message`."""

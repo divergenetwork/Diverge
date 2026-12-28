@@ -19,9 +19,11 @@ the template the container was made from. The rules:
    request's path and its whole body, credentials included (see
    `authorizer`). The answer is
    `true` or `false`, and nothing narrower: an authorized request does
-   all of what it says.
+   all of what it says. A `false` may carry a message for whoever asks,
+   of what it may do instead, say.
 3. **What comes of it.** `true`: the request is served. `false`: it is
-   answered `unauthorized`. No answer - the tool would not start, its
+   answered `unauthorized`, or `unauthorized_with_message` where the
+   answer carries one, passed on as it was written. No answer - the tool would not start, its
    program answered with something else, or not at all - is
    `unauthorized_with_error`, with why. Either refusal leaves everything
    as it was.

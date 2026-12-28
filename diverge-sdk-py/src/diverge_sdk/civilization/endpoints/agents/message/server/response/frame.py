@@ -16,7 +16,7 @@ from diverge_sdk.wire.encode import json, tagged
 __all__ = [
     "Frame",
     "FRAME",
-    "UnauthorizedWithError", "ErrorVariant",
+    "UnauthorizedWithError", "UnauthorizedWithMessage", "ErrorVariant",
     "UnsupportedModalities",
     "Item",
     "encode",
@@ -31,6 +31,13 @@ class UnauthorizedWithError(Strict):
     through; nothing changed. The error says why. Tag `8`."""
 
     unauthorized_with_error: shared_error.Error
+
+
+class UnauthorizedWithMessage(Strict):
+    """The authorizer refused the request, and says more; nothing
+    changed. Its message, as it wrote it. Tag `9`."""
+
+    unauthorized_with_message: str
 
 
 class ErrorVariant(Strict):
@@ -64,7 +71,7 @@ class Item(Strict):
 
 Frame = (
     Literal["delivered", "unauthorized"]
-    | UnauthorizedWithError | ErrorVariant
+    | UnauthorizedWithError | UnauthorizedWithMessage | ErrorVariant
     | Literal["no_chat"]
     | UnsupportedModalities
     | Literal["no_structured_decisions"]
@@ -77,7 +84,8 @@ took of it.
 A payload leads with one byte saying which - `0` for
 `Delivered`, `1` for
 `Unauthorized`, `8` for
-`UnauthorizedWithError`, `2` for
+`UnauthorizedWithError`, `9` for
+`UnauthorizedWithMessage`, `2` for
 `Error`, `3` for `NoChat`, `4` for
 `UnsupportedModalities`, `5` for
 `NoStructuredDecisions`, `6` for
@@ -171,10 +179,12 @@ could start on it, in the civilization's or the agent's own words.
 
 # Unauthorized
 
-`Unauthorized` and
+`Unauthorized`,
+`UnauthorizedWithMessage` and
 `UnauthorizedWithError` are answers
 every endpoint has: the authorizer of whoever the request is served
-for refused it, or gave no answer, and nothing was done. Either
+for refused it, saying more or not,
+or gave no answer, and nothing was done. Each
 comes alone, with nothing before it, then the finish. Nothing is
 retried. See `authorizer`.
 
@@ -190,6 +200,7 @@ FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 DELIVERED = 0
 UNAUTHORIZED = 1
 UNAUTHORIZED_WITH_ERROR = 8
+UNAUTHORIZED_WITH_MESSAGE = 9
 ERROR = 2
 NO_CHAT = 3
 UNSUPPORTED_MODALITIES = 4
@@ -211,6 +222,8 @@ def encode(frame: Frame) -> bytes:
     variant's own JSON."""
     if isinstance(frame, UnauthorizedWithError):
         return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
+    if isinstance(frame, UnauthorizedWithMessage):
+        return tagged(UNAUTHORIZED_WITH_MESSAGE, json(frame.unauthorized_with_message))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     if isinstance(frame, UnsupportedModalities):
@@ -230,6 +243,8 @@ def decode(data: bytes) -> Frame:
         return "unauthorized"
     if tag == UNAUTHORIZED_WITH_ERROR:
         return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
+    if tag == UNAUTHORIZED_WITH_MESSAGE:
+        return UnauthorizedWithMessage(unauthorized_with_message=parse(str, rest))
     if tag == ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     if tag == NO_CHAT:

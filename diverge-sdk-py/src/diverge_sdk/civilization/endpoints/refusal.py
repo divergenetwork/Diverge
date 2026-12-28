@@ -46,6 +46,21 @@ def unauthorized_with_error(request: ClientRequest, error: shared_error.Error) -
     return encoded
 
 
+def unauthorized_with_message(request: ClientRequest, message: str) -> bytes | None:
+    """The request's own `unauthorized_with_message` answer, encoded,
+    carrying `message`, what the authorizer said with its refusal; `None`
+    for an invalid request, or a frame that cannot be written. The Rust's
+    `ClientRequest::unauthorized_with_message`."""
+    if request.kind == "invalid":
+        return None
+    response = _response(request)
+    try:
+        encoded: bytes = response.encode(response.UnauthorizedWithMessage(unauthorized_with_message=message))
+    except Exception:  # noqa: BLE001 - a frame that cannot be written is none
+        return None
+    return encoded
+
+
 def error(request: ClientRequest, error: shared_error.Error) -> bytes | None:
     """The request's own `error` answer, encoded, carrying `error`;
     `None` for an invalid request, or a frame that cannot be written.

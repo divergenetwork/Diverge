@@ -16,11 +16,11 @@ __all__ = [
     "FRAME",
     "Active",
     "ActiveVariant",
-    "UnauthorizedWithError", "ErrorVariant",
+    "UnauthorizedWithError", "UnauthorizedWithMessage", "ErrorVariant",
     "DETACHED",
     "NOT_FOUND",
     "ACTIVE",
-    "UNAUTHORIZED", "UNAUTHORIZED_WITH_ERROR",
+    "UNAUTHORIZED", "UNAUTHORIZED_WITH_ERROR", "UNAUTHORIZED_WITH_MESSAGE",
     "ERROR",
     "encode",
     "decode",
@@ -31,6 +31,7 @@ NOT_FOUND = 1
 ACTIVE = 2
 UNAUTHORIZED = 3
 UNAUTHORIZED_WITH_ERROR = 5
+UNAUTHORIZED_WITH_MESSAGE = 6
 ERROR = 4
 
 
@@ -56,6 +57,13 @@ class UnauthorizedWithError(Strict):
     unauthorized_with_error: shared_error.Error
 
 
+class UnauthorizedWithMessage(Strict):
+    """The authorizer refused the request, and says more; nothing
+    changed. Its message, as it wrote it. Tag `6`."""
+
+    unauthorized_with_message: str
+
+
 class ErrorVariant(Strict):
     """A failure. Every tool is as it was. See
     `shared.error.Error` for why it says so little. Tag `4`."""
@@ -63,7 +71,7 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Literal["detached", "not_found", "unauthorized"] | ActiveVariant | UnauthorizedWithError | ErrorVariant
+Frame = Literal["detached", "not_found", "unauthorized"] | ActiveVariant | UnauthorizedWithError | UnauthorizedWithMessage | ErrorVariant
 """A detach's answer: every tool is detached, no agent is the one named,
 the agent is using some of the tools, or a failure.
 
@@ -72,7 +80,8 @@ scope, before the finish that ends it. A payload leads with one byte
 saying which: `0` for `Detached`, `1` for
 `NotFound`, `2` for `Active`, `3` for
 `Unauthorized`, `5` for
-`UnauthorizedWithError`, `4` for
+`UnauthorizedWithError`, `6` for
+`UnauthorizedWithMessage`, `4` for
 `Error`. Only `Active` and the error
 carry anything after it.
 
@@ -87,10 +96,12 @@ could not make the change, for whatever reason it knows.
 
 # Unauthorized
 
-`Unauthorized` and
+`Unauthorized`,
+`UnauthorizedWithMessage` and
 `UnauthorizedWithError` are answers
 every endpoint has: the authorizer of whoever the request is served
-for refused it, or gave no answer, and nothing was done. Either
+for refused it, saying more or not,
+or gave no answer, and nothing was done. Each
 comes alone, with nothing before it, then the finish. Nothing is
 retried. See `authorizer`.
 
@@ -108,6 +119,8 @@ def encode(frame: Frame) -> bytes:
     """A tag, then the variant's own JSON, if it has any."""
     if isinstance(frame, UnauthorizedWithError):
         return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
+    if isinstance(frame, UnauthorizedWithMessage):
+        return tagged(UNAUTHORIZED_WITH_MESSAGE, json(frame.unauthorized_with_message))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     if isinstance(frame, ActiveVariant):
@@ -129,6 +142,8 @@ def decode(data: bytes) -> Frame:
         return "unauthorized"
     if tag == UNAUTHORIZED_WITH_ERROR:
         return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
+    if tag == UNAUTHORIZED_WITH_MESSAGE:
+        return UnauthorizedWithMessage(unauthorized_with_message=parse(str, rest))
     if tag == ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     raise DecodeError("unexpected_tag", tag)

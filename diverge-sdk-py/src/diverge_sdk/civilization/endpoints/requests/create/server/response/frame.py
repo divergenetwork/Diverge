@@ -14,7 +14,7 @@ from diverge_sdk.wire.encode import json, tagged
 from .created import Created
 from .responded import Responded
 
-__all__ = ["Frame", "FRAME", "CreatedVariant", "RespondedVariant", "UnauthorizedWithError", "ErrorVariant", "encode", "decode"]
+__all__ = ["Frame", "FRAME", "CreatedVariant", "RespondedVariant", "UnauthorizedWithError", "UnauthorizedWithMessage", "ErrorVariant", "encode", "decode"]
 
 
 class CreatedVariant(Strict):
@@ -36,13 +36,20 @@ class UnauthorizedWithError(Strict):
     unauthorized_with_error: shared_error.Error
 
 
+class UnauthorizedWithMessage(Strict):
+    """The authorizer refused the request, and says more; nothing
+    changed. Its message, as it wrote it. Tag `6`."""
+
+    unauthorized_with_message: str
+
+
 class ErrorVariant(Strict):
     """A failure. Tag `5`."""
 
     error: shared_error.Error
 
 
-Frame = CreatedVariant | RespondedVariant | Literal["unauthorized"] | Literal["no_recipient"] | UnauthorizedWithError | ErrorVariant
+Frame = CreatedVariant | RespondedVariant | Literal["unauthorized"] | Literal["no_recipient"] | UnauthorizedWithError | UnauthorizedWithMessage | ErrorVariant
 """What becomes of a request, or the one refusal that ends the create.
 
 A create is a stream with an end: `Created`,
@@ -58,11 +65,14 @@ variant's own JSON; a bare answer carries nothing after its tag.
 
 # Unauthorized
 
-`Unauthorized`, tag `3`, and
+`Unauthorized`, tag `3`,
+`UnauthorizedWithMessage`, tag `6`
+and then the message, and
 `UnauthorizedWithError`, tag `1`
 and then the error, are answers every endpoint has: the authorizer
-of whoever the request is served for refused it, or gave no answer,
-and nothing was done. Either comes alone, with nothing before it,
+of whoever the request is served for refused it, saying more or not,
+or gave no answer,
+and nothing was done. Each comes alone, with nothing before it,
 then the finish. Nothing is retried. See
 `authorizer`.
 
@@ -78,6 +88,7 @@ CREATED = 0
 RESPONDED = 2
 UNAUTHORIZED = 3
 UNAUTHORIZED_WITH_ERROR = 1
+UNAUTHORIZED_WITH_MESSAGE = 6
 NO_RECIPIENT = 4
 ERROR = 5
 
@@ -90,6 +101,8 @@ def encode(frame: Frame) -> bytes:
         return tagged(RESPONDED, json(frame.responded))
     if isinstance(frame, UnauthorizedWithError):
         return tagged(UNAUTHORIZED_WITH_ERROR, shared_error.encode(frame.unauthorized_with_error))
+    if isinstance(frame, UnauthorizedWithMessage):
+        return tagged(UNAUTHORIZED_WITH_MESSAGE, json(frame.unauthorized_with_message))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
     if frame == "unauthorized":
@@ -109,6 +122,8 @@ def decode(data: bytes) -> Frame:
         return "unauthorized"
     if tag == UNAUTHORIZED_WITH_ERROR:
         return UnauthorizedWithError(unauthorized_with_error=shared_error.decode(rest))
+    if tag == UNAUTHORIZED_WITH_MESSAGE:
+        return UnauthorizedWithMessage(unauthorized_with_message=parse(str, rest))
     if tag == NO_RECIPIENT:
         return "no_recipient"
     if tag == ERROR:
