@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { DecodeError, jsonOf, splitTag } from "../../../../../../wire/decode.js";
-import { Entry } from "../../../../logs/server/response/entry.js";
+import { Entry } from "../../../../logs/entry.js";
 import { Lacking } from "../../../../../../shared/containers/info/structured_decisions.js";
 import { Error } from "../../../../../../shared/error.js";
 

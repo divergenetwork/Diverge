@@ -52,7 +52,7 @@ import * as tools_upload from "./tools/upload/client/request/index.js";
 import * as tools_transfer from "./tools/transfer/client/request/index.js";
 import * as events_list from "./events/list/client/request/index.js";
 import * as info from "./info/client/request/index.js";
-import * as logs from "./logs/client/request/index.js";
+import * as logs_list from "./logs/list/client/request/index.js";
 import * as agents_exec from "./agents/exec/client/request/index.js";
 import * as tools_exec from "./tools/exec/client/request/index.js";
 import * as agents_terminal from "./agents/terminal/client/request/index.js";
@@ -223,7 +223,7 @@ export type ClientRequest =
   /** Tag `111`. Say what the civilization is: its version. */
   | { readonly kind: "info"; readonly frame: info.Frame }
   /** Tag `114`. Read an agent's or a tool's log, and perhaps watch it. */
-  | { readonly kind: "logs"; readonly frame: logs.Frame }
+  | { readonly kind: "logs_list"; readonly frame: logs_list.Frame }
   /** Tag `115`. Run one command in an agent's container, its output streamed. */
   | { readonly kind: "agents_exec"; readonly frame: agents_exec.Frame }
   /** Tag `117`. Run one command in a tool's container, its output streamed. */
@@ -379,7 +379,7 @@ const TABLE: readonly Row[] = [
   { tag: 97, kind: "tools_transfer", path: "tools/transfer", request: tools_transfer },
   { tag: 109, kind: "events_list", path: "events/list", request: events_list },
   { tag: 111, kind: "info", path: "info", request: info },
-  { tag: 114, kind: "logs", path: "logs", request: logs },
+  { tag: 114, kind: "logs_list", path: "logs/list", request: logs_list },
   { tag: 115, kind: "agents_exec", path: "agents/exec", request: agents_exec },
   { tag: 117, kind: "tools_exec", path: "tools/exec", request: tools_exec },
   { tag: 118, kind: "agents_terminal", path: "agents/terminal", request: agents_terminal },

@@ -1,7 +1,7 @@
 // Whose log a request reads.
 
 import { z } from "zod";
-import { Owner } from "../../../../reference/owner.js";
+import { Owner } from "../../reference/owner.js";
 
 /**
  * Whose log: `type` naming the kind, and beside it the members of the

@@ -19,7 +19,7 @@ const NEAR = 48;
  * A batch is then `BATCH` entries there is something to see of, or
  * that close a message.
  */
-const UNDRAWN: civilization.endpoints.logs.client.request.Types = { exclude: ["active", "inactive"] };
+const UNDRAWN: civilization.endpoints.logs.list.client.request.Types = { exclude: ["active", "inactive"] };
 
 /**
  * What draws a log: a `Fold` or a `ToolFold`, taking its items in order,

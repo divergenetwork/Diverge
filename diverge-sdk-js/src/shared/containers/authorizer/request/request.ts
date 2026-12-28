@@ -9,7 +9,7 @@ import { json } from "../../../../wire/encode.js";
 export const Request = z.object({
   /** Who put it: an account, an agent or a tool, in the form a `Creator` has. */
   caller: Creator,
-  /** The request's path, as the civilization names it: `agents/message`, `agents/templates/create`, `logs`. */
+  /** The request's path, as the civilization names it: `agents/message`, `agents/templates/create`, `logs/list`. */
   path: z.string(),
   /** The request's body, whole, `relay` and every credential in it included. */
   request: z.json(),

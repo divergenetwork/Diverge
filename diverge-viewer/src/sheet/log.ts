@@ -7,20 +7,20 @@ import { refused, unanswered } from "../lib/words";
 import type { Subject } from "../world/model";
 
 /** One entry of a log, in its subject's kind. */
-export type Entry = civilization.endpoints.logs.server.response.Entry;
+export type Entry = civilization.endpoints.logs.Entry;
 
 /** A log being followed, until `stop`. */
 export type Following = { stop(): void };
 
 /** Where a read begins and what it leaves out: the last so-many entries, of the kinds let through. */
-export type Reach = { last: number } & civilization.endpoints.logs.client.request.Types;
+export type Reach = { last: number } & civilization.endpoints.logs.list.client.request.Types;
 
 /**
  * Follow `subject`'s log, on the civilization `route` reaches.
  *
  * The rules:
  *
- * 1. The log is asked with `watch` (the root `logs` read), of the
+ * 1. The log is asked with `watch` (the `logs list` read), of the
  *    civilization `route` reaches (`relayed`): the last entries `reach` asks
  *    for, in order, then every new one as it is kept, each handed to
  *    `entry`.
@@ -38,7 +38,7 @@ export function follow(subject: Subject, route: Route, reach: Reach, entry: (ent
   void (async () => {
     try {
       // Rule 1.
-      const [stream, c] = await civilization.endpoints.logs.client.execute(handle, { of: subject, watch: true, ...reach, ...relayed(route) });
+      const [stream, c] = await civilization.endpoints.logs.list.client.execute(handle, { of: subject, watch: true, ...reach, ...relayed(route) });
       cancel = c;
       if (stopped) {
         await c.cancel();
@@ -87,7 +87,7 @@ export function follow(subject: Subject, route: Route, reach: Reach, entry: (ent
  */
 export async function older(subject: Subject, route: Route, to: number, reach: Reach): Promise<Entry[]> {
   // Rule 1.
-  const [stream] = await civilization.endpoints.logs.client.execute(handle, { of: subject, logs_index_to: to, ...reach, ...relayed(route) });
+  const [stream] = await civilization.endpoints.logs.list.client.execute(handle, { of: subject, logs_index_to: to, ...reach, ...relayed(route) });
   const entries: Entry[] = [];
   for await (const frame of stream) {
     if (frame === "watch") continue;

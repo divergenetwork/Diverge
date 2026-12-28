@@ -1,9 +1,9 @@
 // One entry of a log, in its subject's kind.
 
 import { z } from "zod";
-import { ItemWrapper as AgentItem } from "../../../../agent_log/item_wrapper.js";
-import { ItemWrapper as ToolItem } from "../../../../tool_log/item_wrapper.js";
-import { ItemWrapper as CommandItem } from "../../../../command_log/item_wrapper.js";
+import { ItemWrapper as AgentItem } from "../../agent_log/item_wrapper.js";
+import { ItemWrapper as ToolItem } from "../../tool_log/item_wrapper.js";
+import { ItemWrapper as CommandItem } from "../../command_log/item_wrapper.js";
 
 /**
  * One entry of the log read: one member, naming the subject's kind,

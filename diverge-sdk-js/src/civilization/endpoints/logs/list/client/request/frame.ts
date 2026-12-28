@@ -1,10 +1,10 @@
 // Reading a log: an agent's or a tool's, the subject named.
 
 import { z } from "zod";
-import { UtcDateTime } from "../../../../time.js";
-import { json, tagged } from "../../../../../wire/encode.js";
-import { Relay } from "../../../../../shared/relay.js";
-import { Subject } from "./subject.js";
+import { UtcDateTime } from "../../../../../time.js";
+import { json, tagged } from "../../../../../../wire/encode.js";
+import { Relay } from "../../../../../../shared/relay.js";
+import { Subject } from "../../../subject.js";
 import { Types } from "./types.js";
 
 /**

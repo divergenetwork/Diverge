@@ -9,7 +9,7 @@ import { Authorizer } from "../authorizer/authorizer.js";
  * whether it was authorized. See the rules in `command_log`.
  */
 export const Command = z.object({
-  /** The request's path, as the civilization names it: `agents/message`, `agents/templates/create`, `logs`. */
+  /** The request's path, as the civilization names it: `agents/message`, `agents/templates/create`, `logs/list`. */
   path: z.string(),
   /** The request's body as sent, but that the `arguments` of a template made by `agents/templates/create` or `tools/templates/create` are replaced. */
   request: z.json(),

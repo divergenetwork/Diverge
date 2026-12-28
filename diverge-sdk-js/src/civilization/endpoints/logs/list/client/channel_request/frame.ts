@@ -1,6 +1,6 @@
 // The one channel a client opens on a log: the cancel.
 
-import { scope, type Cancels } from "../../../../../wire/cancel.js";
+import { scope, type Cancels } from "../../../../../../wire/cancel.js";
 
 /**
  * What a client asks the civilization for while a log is open: one thing,

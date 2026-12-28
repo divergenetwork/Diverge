@@ -1,8 +1,8 @@
 // Performing the exchange: one request, the log streamed.
 
-import type { Handle } from "../../../../wire/client/handle.js";
-import type { Cancel } from "../../../../civilization/client/cancel.js";
-import * as stream from "../../../../civilization/client/stream.js";
+import type { Handle } from "../../../../../wire/client/handle.js";
+import type { Cancel } from "../../../../../civilization/client/cancel.js";
+import * as stream from "../../../../../civilization/client/stream.js";
 import * as request from "./request/index.js";
 import * as response from "../server/response/index.js";
 
@@ -10,7 +10,7 @@ import * as response from "../server/response/index.js";
 export type ExecuteStream = stream.ExecuteStream<response.Frame>;
 
 /** Why the scope did not open: `civilization.client.OpenError`. */
-export { OpenError } from "../../../../civilization/client/error.js";
+export { OpenError } from "../../../../../civilization/client/error.js";
 
 /**
  * Send the request and hand back the stream of items — each as kept,

@@ -1,9 +1,9 @@
 // A log's answer: a stream.
 
 import { z } from "zod";
-import { DecodeError, jsonOf, splitTag } from "../../../../../wire/decode.js";
-import { Error } from "../../../../../shared/error.js";
-import { Entry } from "./entry.js";
+import { DecodeError, jsonOf, splitTag } from "../../../../../../wire/decode.js";
+import { Error } from "../../../../../../shared/error.js";
+import { Entry } from "../../../entry.js";
 
 /**
  * A log's answer: one item, the mark that the read is live,
