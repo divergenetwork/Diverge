@@ -42,12 +42,16 @@
 //    program declares, one it declares beside it. For an
 //    `Authorizer.Instance`, the tool is too. Otherwise nothing is made
 //    or changed, and the answer is `authorizer_not_found`.
-// 2. For an `Authorizer.Template`, the tool is made if there is none.
+// 2. For an `Authorizer.Template`, the tool is made if there is none, as
+//    an attach makes one, and one that may not be made is an error.
 // 3. The template's image is a tool's, its `scope` is the one the form
 //    names, and its document says `authorizer`
-//    (`Tool.authorizer`);
-//    and what the template exposes is what the image can expose, as
-//    where an agent is attached to the tool. Otherwise it is an error.
+//    (its `authorizer` member).
+//    Otherwise it is an error.
+//
+// Nothing else is asked where one is named. A tool that is there may be
+// named whether or not it can be started: one that cannot be gives no
+// answer when it is asked.
 //
 // # Changing one
 //

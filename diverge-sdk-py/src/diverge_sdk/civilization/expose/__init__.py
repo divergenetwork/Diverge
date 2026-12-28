@@ -11,13 +11,12 @@ it sends a frontend request or an API request of its own clients.
 What each came to is an `Exposure`, which a get and a list of the
 tool answer. The rules:
 
-1. **An exposure lasts as long as an agent has its tool**,
-   declared or listed, the tool's container running or not. A tool
-   nothing has exposes nothing. The civilization holds
-   it open for all of
-   that time, and asks for it again whenever it is not and may be:
-   at its own start, when a provider connects or goes, and when
-   the exposure ends by itself.
+1. **An exposure is open for as long as something has its tool**: an
+   agent, declared or listed, or an account or a template that names it
+   its authorizer; the tool's container running or not. The civilization
+   holds it open for all of that time, and asks for it again whenever it
+   is not and may be: at its own start, when a provider connects or
+   goes, and when the exposure ends by itself.
 2. **The provider** is the one the entry names, and no other. Of
    an entry that names none it is picked once: one at random among
    the providers that are connected and offer `expose`. The pick is
@@ -53,13 +52,11 @@ tool answer. The rules:
    same: both name the same one, or either names none. A list with
    two alike is the error of whatever names it.
 8. **No two at one place, in all the civilization.** Rule 7's test holds
-   across every exposure there is by rule 1: every tool's that an
-   agent has. An agent's registration that would put a tool at a place
-   another has is refused, whole, and so is an attach of
-   such a tool. A tool nothing has
-   holds no place: one registration that leaves a
-   tool and declares another at its place is taken, the first
-   ended before the second is opened.
+   across every exposure of every tool there is, whether anything has the
+   tool or not. A tool that would be at a place another has is not made,
+   and what would have made it is refused, whole: an attach, an agent's
+   registration, or the naming of an authorizer. A tool has its places
+   from its making until its delete, so deleting it is what frees them.
 9. **A tool that is not exposed has failed.** A tool is open in
    all of it where every exposure of its is open.
    - An agent's registration that declares a tool with
