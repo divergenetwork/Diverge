@@ -110,6 +110,7 @@ Kind = Literal[
     "tools_memory_usage",
     "tools_disk_usage",
     "logs_accounts_delete",
+    "logs_tools_delete",
     "tools_api",
     "invalid",
 ]
@@ -213,6 +214,7 @@ Kind = Literal[
 - `tools_memory_usage`: Tag `181`. How much memory a tool's container is using.
 - `tools_disk_usage`: Tag `182`. How much of its own disk a tool's container is using.
 - `logs_accounts_delete`: Tag `195`. Delete the oldest entries of accounts' logs, or all.
+- `logs_tools_delete`: Tag `196`. Delete the oldest entries of tools' logs, or all.
 - `tools_api`: Tag `174`. One HTTP request to a tool's API.
 - `invalid`: no tag of its own. It is not a request a client sends; it
   is what a request BECOMES when the civilization cannot make one of the
@@ -331,6 +333,7 @@ _TABLE: tuple[_Row, ...] = (
     _Row(181, "tools_memory_usage", "tools/memory_usage", "tools memory usage", "diverge_sdk.civilization.endpoints.tools.memory_usage"),
     _Row(182, "tools_disk_usage", "tools/disk_usage", "tools disk usage", "diverge_sdk.civilization.endpoints.tools.disk_usage"),
     _Row(195, "logs_accounts_delete", "logs/accounts/delete", "logs accounts delete", "diverge_sdk.civilization.endpoints.logs.accounts.delete"),
+    _Row(196, "logs_tools_delete", "logs/tools/delete", "logs tools delete", "diverge_sdk.civilization.endpoints.logs.tools.delete"),
     _Row(174, "tools_api", "tools/api", "tools api", "diverge_sdk.civilization.endpoints.tools.api"),
 )
 """The table, as a type: one row per request, in the Rust's variant

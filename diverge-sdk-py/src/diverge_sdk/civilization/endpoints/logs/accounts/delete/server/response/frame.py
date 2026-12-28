@@ -16,11 +16,14 @@ __all__ = ["Frame", "FRAME", "Deleted", "DeletedVariant", "NotFound", "NotFoundV
 
 
 class Deleted(Model):
-    """What follows the `deleted` tag, as JSON: `{"count":...}`."""
+    """What follows the `deleted` tag, as JSON: `{"count":...,"skipped":...}`."""
 
     count: Annotated[int, Field(ge=0, le=0xFFFF_FFFF_FFFF_FFFF)]
     """How many went, of all the logs together: `0` where none was within
     the limits."""
+    skipped: Annotated[int, Field(ge=0, le=0xFFFF_FFFF_FFFF_FFFF)]
+    """How many were within the limits and stayed: always `0`, since
+    nothing in an account's log waits for anything later in it."""
 
 
 class DeletedVariant(Strict):

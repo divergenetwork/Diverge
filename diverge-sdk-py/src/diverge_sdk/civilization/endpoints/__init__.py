@@ -15,7 +15,7 @@ comes back on channel `0`.
 | `events` | list the events - who sent what to whom through the civilization, a message, an MCP call or an MCP read, and how often - narrowed, the latest so many, and keep the list |
 | `images` | ask whether an image can be supplied, and read it: its manifests, its blobs, its proof and its DIVERGE.md; push one to a provider, list the civilization's Stores and get one image of them |
 | `info` | say what the civilization is: its version |
-| `logs` | an agent's, a tool's and an account's log: read one, narrowed, and watch it; delete the oldest of accounts' |
+| `logs` | an agent's, a tool's and an account's log: read one, narrowed, and watch it; delete the oldest of accounts' and of tools' |
 
 # The tags
 
@@ -221,8 +221,9 @@ telling one request from another.
 | `193` | unused |
 | `194` | unused |
 | `195` | `logs.accounts.delete` |
+| `196` | `logs.tools.delete` |
 
-One hundred and ninety-five, so far, the value `110` standing empty
+One hundred and ninety-six, so far, the value `110` standing empty
 where an image's document was once its own request, `91` where a
 tool template's tools were once deleted by a request of their
 own, `103` to `108` where a vault's keys were once kept, `123`
