@@ -99,6 +99,7 @@ import * as agents_memory_usage from "./agents/memory_usage/client/request/index
 import * as agents_disk_usage from "./agents/disk_usage/client/request/index.js";
 import * as tools_memory_usage from "./tools/memory_usage/client/request/index.js";
 import * as tools_disk_usage from "./tools/disk_usage/client/request/index.js";
+import * as logs_accounts_delete from "./logs/accounts/delete/client/request/index.js";
 import * as tools_api from "./tools/api/client/request/index.js";
 
 /**
@@ -311,6 +312,8 @@ export type ClientRequest =
   | { readonly kind: "tools_memory_usage"; readonly frame: tools_memory_usage.Frame }
   /** Tag `182`. How much of its own disk a tool's container is using. */
   | { readonly kind: "tools_disk_usage"; readonly frame: tools_disk_usage.Frame }
+  /** Tag `195`. Delete the oldest entries of accounts' logs, or all. */
+  | { readonly kind: "logs_accounts_delete"; readonly frame: logs_accounts_delete.Frame }
   /** Tag `174`. One HTTP request to a tool's API. */
   | { readonly kind: "tools_api"; readonly frame: tools_api.Frame }
   /** No tag of its own: what a payload becomes when no other variant can be made of it, carried verbatim. */
@@ -423,6 +426,7 @@ const TABLE: readonly Row[] = [
   { tag: 178, kind: "agents_disk_usage", path: "agents/disk_usage", request: agents_disk_usage },
   { tag: 181, kind: "tools_memory_usage", path: "tools/memory_usage", request: tools_memory_usage },
   { tag: 182, kind: "tools_disk_usage", path: "tools/disk_usage", request: tools_disk_usage },
+  { tag: 195, kind: "logs_accounts_delete", path: "logs/accounts/delete", request: logs_accounts_delete },
   { tag: 174, kind: "tools_api", path: "tools/api", request: tools_api },
 ];
 
