@@ -34,10 +34,8 @@
 //! Its own files are flattened into it, so everything is named through
 //! this module and not through the file it lives in.
 
-mod failure;
 mod handle;
 mod send;
 
-pub use failure::*;
 pub use handle::*;
 pub use send::*;

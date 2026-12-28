@@ -1,5 +1,6 @@
 //! Every request, to its handler.
 
+use chrono::Utc;
 use diverge_sdk::civilization::endpoints::ClientRequest;
 use diverge_sdk::wire::decode::Decode as _;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
@@ -26,6 +27,8 @@ use crate::judge::Who;
 ///    A payload that is no request is not.
 /// 2. **Then it is logged**, with what came of asking, in its caller's
 ///    command log: see [`commands::record`](crate::commands::record).
+///    `before` is the moment before it is, for a request that deletes
+///    what came before itself.
 /// 3. **Not authorized, it is answered in its own words**:
 ///    `Unauthorized`, `UnauthorizedWithMessage` where the authorizer said
 ///    more, or `UnauthorizedWithError` where no answer came.
@@ -58,6 +61,7 @@ use crate::judge::Who;
 /// finished with nothing before it, which is what the wire means by a
 /// request that was not served.
 pub async fn dispatch(scope: ScopeHandle, payload: &[u8], mut arrival: Option<Arrival>, relayed: Option<relay::Place>, who: Who, civilization: &Arc<Civilization>) {
+    let mut before = Utc::now();
     let request = ClientRequest::decode(payload).unwrap_or_else(|never| match never {});
     // Rule 1.
     if !matches!(request, ClientRequest::Invalid(_)) {
@@ -68,6 +72,7 @@ pub async fn dispatch(scope: ScopeHandle, payload: &[u8], mut arrival: Option<Ar
         };
         let asked = authorizers::authorize(path, payload, &who, arrival.as_mut(), gone, civilization).await;
         // Rule 2.
+        before = Utc::now();
         crate::commands::record(path, payload, &who, &asked, civilization);
         // Rules 3 and 6.
         let refusal = match asked.decision {
@@ -191,6 +196,7 @@ pub async fn dispatch(scope: ScopeHandle, payload: &[u8], mut arrival: Option<Ar
         ClientRequest::ImagesMerge(frame) => images::merge::handle(scope, frame, civilization).await,
         ClientRequest::Info(_) => info::handle(scope).await,
         ClientRequest::LogsList(frame) => logs::list::handle(scope, frame, civilization).await,
+        ClientRequest::LogsAccountsDelete(frame) => logs::accounts::delete::handle(scope, frame, before, civilization).await,
         ClientRequest::Invalid(_) => scope.send_response_finish().await,
     }
 }

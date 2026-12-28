@@ -6,7 +6,7 @@
 //! failure. [`Agent`] is one agent as the civilization
 //! holds it — its name, its template and its number among the agents
 //! made from it, who made it — its [`creator`](crate::civilization::creator)
-//! — its activity, its provider, its log's length, the tools
+//! — its activity, its provider, its log's last number, the tools
 //! attached to it, and its tags.
 
 mod agent;

@@ -19,7 +19,7 @@ use super::Agent;
 /// for the scope's life, an agent come to match as `Added`, one that
 /// matches still and differs from what was last sent as
 /// [`Changed`](Self::Changed) — its record, the tools it has, whether it is
-/// active, when it last was, and its log's length as of its last change of
+/// active, when it last was, and its log's last number as of its last change of
 /// state — one that matches no more as [`Removed`](Self::Removed) — the
 /// listing kept as the first `count` that match, so one leaving that window
 /// is removed and one entering it added. The finish follows the client's

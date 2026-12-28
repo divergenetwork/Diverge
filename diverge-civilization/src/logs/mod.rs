@@ -6,15 +6,17 @@
 //! Whose log it is, is a [`Book`], which names the owner its rows are
 //! under. A row is one [`Entry`]: its number, when it was kept, its
 //! item's type, and the item's other members, as [`stored`] makes them. Items are numbered from `1` in
-//! the order appended, so the latest's number is the length of the log.
+//! the order appended, and no number is given twice: see
+//! [`last_number`].
 //!
 //! [`append`] adds one item, which the caller serializes under the log's
 //! live lock — [`RunLog`](crate::containers::lifecycle::RunLog) for an
 //! agent's or a tool's, [`Log`](crate::civilization::Log) for a command
 //! log's — or counts an error on the latest item where it is the same
-//! error. [`count`] is the length, and [`counts`] every one of several
-//! agents'; [`page`] is the items of a span a [`Filter`] lets through, a
+//! error. [`count`] is the last number given, and [`counts`] that of
+//! each of several agents'; [`page`] is the items of a span a [`Filter`] lets through, a
 //! page at a time; [`last`] is where the last so many of them begin;
+//! [`delete`] is the oldest of several logs gone, by request, and
 //! [`remove`] is the owner deleted. A log outlives every run and is
 //! removed with its owner.
 //!
@@ -30,8 +32,10 @@
 mod again;
 mod append;
 mod book;
+mod delete;
 mod error;
 mod filter;
+mod number;
 mod read;
 mod remove;
 mod stored;
@@ -39,8 +43,10 @@ mod stored;
 pub use again::*;
 pub use append::*;
 pub use book::*;
+pub use delete::*;
 pub use error::*;
 pub use filter::*;
+pub use number::*;
 pub use read::*;
 pub use remove::*;
 pub use stored::*;

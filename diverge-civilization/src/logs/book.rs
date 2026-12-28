@@ -207,6 +207,9 @@ pub trait Book: Copy + Send + Sync + 'static {
     /// names it.
     const OWNER_TYPE: &'static str;
 
+    /// The table itself.
+    const RECORDS: &'static str;
+
     /// The owner's row id.
     fn owner(self) -> i64;
 }
@@ -216,6 +219,7 @@ impl Book for AgentId {
     type Entry = agent_log::ItemWrapper;
 
     const OWNER_TYPE: &'static str = "agent";
+    const RECORDS: &'static str = "diverge.agents";
 
     fn owner(self) -> i64 {
         self.0
@@ -227,6 +231,7 @@ impl Book for ToolKey {
     type Entry = tool_log::ItemWrapper;
 
     const OWNER_TYPE: &'static str = "tool";
+    const RECORDS: &'static str = "diverge.tools";
 
     fn owner(self) -> i64 {
         self.0
@@ -238,6 +243,7 @@ impl Book for AccountId {
     type Entry = command_log::ItemWrapper;
 
     const OWNER_TYPE: &'static str = "account";
+    const RECORDS: &'static str = "diverge.accounts";
 
     fn owner(self) -> i64 {
         self.0

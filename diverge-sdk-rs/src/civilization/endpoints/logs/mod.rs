@@ -6,11 +6,16 @@
 //! call and read routed into it; an account's is [`command_log`](crate::civilization::command_log),
 //! every request it put to the civilization. Two logs may each tell of
 //! one exchange, a message sent and a message received, and neither
-//! refers to the other. A log is deleted with its owner.
+//! refers to the other.
 //!
-//! Whose log a request is of is its [`Subject`]. [`list`] is the one request:
-//! it reads a log, narrowed, and perhaps watches it, and each item it
-//! sends is an [`Entry`].
+//! [`list`] reads a log, narrowed, and perhaps watches it: whose it is,
+//! is its [`Subject`], and each item it sends is an [`Entry`].
+//! [`accounts`] deletes accounts' logs, from the oldest entry on.
+//!
+//! A log is kept until a request deletes it, or its owner is deleted.
+//! What a request deletes is always the oldest of it, so a log is whole
+//! from its first entry on, whatever that one's `logs_index` is; and its
+//! numbers are never given again while its owner is.
 
 mod entry;
 mod subject;
@@ -18,4 +23,5 @@ mod subject;
 pub use entry::*;
 pub use subject::*;
 
+pub mod accounts;
 pub mod list;

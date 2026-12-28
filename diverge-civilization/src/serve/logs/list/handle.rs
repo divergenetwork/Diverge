@@ -7,7 +7,8 @@ use diverge_sdk::civilization::endpoints::logs::{Entry, Subject};
 use diverge_sdk::wire::decode::Decode as _;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
-use super::{Failure, Span, send};
+use super::{Span, send};
+use crate::serve::logs::Failure;
 use crate::commands::Commander;
 use crate::civilization::Civilization;
 use crate::logs::Filter;

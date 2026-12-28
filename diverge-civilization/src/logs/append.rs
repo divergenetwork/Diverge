@@ -2,9 +2,9 @@
 
 use chrono::{DateTime, SubsecRound as _, Utc};
 use sqlx::types::Json;
-use sqlx::{PgConnection, Row as _};
+use sqlx::{AssertSqlSafe, PgConnection, Row as _};
 
-use super::{Book, Entry, Error, repeats, restored, stored, unsigned};
+use super::{Book, Entry, Error, last_number, repeats, restored, stored, unsigned};
 
 /// Keep `item` in `book`'s log, and hand back the `logs_index` it is
 /// kept at. The caller holds the log's live lock across this, so that
@@ -16,8 +16,9 @@ use super::{Book, Entry, Error, repeats, restored, stored, unsigned};
 ///    and written in its place; its index is the one handed back. Only
 ///    an error has the latest entry read, and only one that is an error
 ///    is sent. The two are compared as the database keeps them.
-/// 2. **Anything else is appended**, numbered one past the last and
-///    stamped now: one statement.
+/// 2. **Anything else is appended**, numbered one past the last number
+///    the log has given — see [`last_number`] — and stamped now: one
+///    statement.
 /// 3. **Now is to the microsecond**, which is what the database keeps.
 ///
 /// Each write is one statement, so a caller cancelled midway leaves it
@@ -34,12 +35,12 @@ pub async fn append<B: Book>(conn: &mut PgConnection, book: B, item: <B::Entry a
     // Rule 2. The database numbers it, and its number is no part of
     // what is written of the item.
     let entry = B::Entry::wrap(0, now, item);
-    let index: i32 = sqlx::query_scalar(
+    let index: i32 = sqlx::query_scalar(AssertSqlSafe(format!(
         "INSERT INTO diverge.logs (index, created, owner, owner_type, type, item)
-         SELECT COALESCE(MAX(index), 0) + 1, $3, $1, $2::TEXT::diverge.log_owner_type, $4::TEXT::diverge.log_type, $5
-           FROM diverge.logs WHERE owner = $1 AND owner_type = $2::TEXT::diverge.log_owner_type
+         SELECT {} + 1, $3, $1, $2::TEXT::diverge.log_owner_type, $4::TEXT::diverge.log_type, $5
          RETURNING index",
-    )
+        last_number::<B>(),
+    )))
     .bind(book.owner())
     .bind(B::OWNER_TYPE)
     .bind(now)

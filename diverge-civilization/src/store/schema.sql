@@ -182,8 +182,11 @@ CREATE TABLE IF NOT EXISTS diverge.accounts (
     -- Whether it is an administrator, whose authorizer is asked nothing:
     -- settled at every start, from the configuration.
     admin       BOOLEAN NOT NULL DEFAULT false,
+    -- The last number of its log that was deleted: rule 2 of the logs.
+    logs_index  INTEGER NOT NULL DEFAULT 0,
     UNIQUE (issuer, subject)
 );
+ALTER TABLE diverge.accounts ADD COLUMN IF NOT EXISTS logs_index INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE diverge.accounts ADD COLUMN IF NOT EXISTS admin BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE diverge.accounts ALTER COLUMN creator DROP NOT NULL;
 
@@ -300,8 +303,11 @@ CREATE TABLE IF NOT EXISTS diverge.agents (
     tags                  TEXT[] NOT NULL DEFAULT '{}',
     created               TIMESTAMPTZ NOT NULL DEFAULT now(),
     creator               JSONB NOT NULL,
+    -- The last number of its log that was deleted: rule 2 of the logs.
+    logs_index            INTEGER NOT NULL DEFAULT 0,
     UNIQUE (template, index)
 );
+ALTER TABLE diverge.agents ADD COLUMN IF NOT EXISTS logs_index INTEGER NOT NULL DEFAULT 0;
 
 -- The providers the civilization works with: one record per provider
 -- identity, with the direction its connection is made in — the
@@ -363,11 +369,14 @@ CREATE TABLE IF NOT EXISTS diverge.tools (
     last_active    TIMESTAMPTZ,
     created        TIMESTAMPTZ NOT NULL DEFAULT now(),
     creator        JSONB NOT NULL,
+    -- The last number of its log that was deleted: rule 2 of the logs.
+    logs_index     INTEGER NOT NULL DEFAULT 0,
     CONSTRAINT tools_scope CHECK (
         (scope = 'instance' AND owner_agent IS NOT NULL)
         OR (scope = 'template' AND owner_agent IS NULL)
     )
 );
+ALTER TABLE diverge.tools ADD COLUMN IF NOT EXISTS logs_index INTEGER NOT NULL DEFAULT 0;
 -- A table an earlier shape of this schema made, brought forward: it
 -- kept, for a remote tool, the agent the tool was for on the civilization
 -- that runs it. The rules:
@@ -596,16 +605,20 @@ CREATE TABLE IF NOT EXISTS diverge.requests (
 --
 -- 1. **Whose** log an entry is in is `owner`, the row's id, in the table
 --    `owner_type` says: `agents`, `tools` or `accounts`.
--- 2. **`index`** is the entry's `logs_index`: from 1 in each log, with
---    none left out. Appends to one log are made one at a time, under
---    its live lock, each numbered one past the latest.
+-- 2. **`index`** is the entry's `logs_index`: from 1 in each log, and
+--    never given again. What a request deletes of a log is always the
+--    oldest of it, and the last number so deleted is kept on the owner's
+--    own row, as its `logs_index`, in the same transaction; so a log's
+--    last number is the greater of its latest entry's and that one.
+--    Appends to one log are made one at a time, under its live lock,
+--    each numbered one past it.
 -- 3. **`type` and `item`** are the entry's item: its type, and its other
 --    members as JSON. `item` never carries `type` itself, nor the
 --    entry's `logs_index` and `created`, which are columns.
 -- 4. **No U+0000 in `item`**, which JSONB refuses: each one an item
 --    carries is kept as U+FFFD.
 -- 5. **No foreign key.** `owner` names a row of one of three tables. A
---    log is deleted once its owner is and the owner's last entries are
+--    log goes once its owner has and the owner's last entries are
 --    kept, and what a crash leaves is deleted at the next start.
 -- 6. **One index**, the primary key: each more is work at every append.
 --
