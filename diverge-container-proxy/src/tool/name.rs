@@ -10,6 +10,7 @@ use rmcp::{ClientLifecycleMode, serve_client_with_lifecycle};
 use rmcp::{ErrorData, RoleClient, Service};
 
 use super::{url, version};
+use crate::program::Failed;
 
 /// The server's `serverInfo.name`, as it answers a `server/discover` on
 /// 2026-07-28, or else one `initialize`.
@@ -31,7 +32,7 @@ use super::{url, version};
 ///    nothing else to merge it under.
 /// 4. **It is told as the server said it.** Unfolded: whoever merges
 ///    the list folds it.
-pub async fn name() -> Result<String, Error> {
+pub async fn name() -> Result<String, Failed> {
     let modern = serve_client_with_lifecycle(
         Asker,
         StreamableHttpClientTransport::from_uri(url()),
@@ -68,11 +69,11 @@ pub async fn name() -> Result<String, Error> {
 }
 
 /// Why the name could not be had, as the begin's `Error`.
-fn refusal(reason: String) -> Error {
-    Error(serde_json::json!({
+fn refusal(reason: String) -> Failed {
+    Failed::Error(Error(serde_json::json!({
         "kind": "program",
         "error": reason,
-    }))
+    })))
 }
 
 /// The asker's own side: it introduces nobody, answers the server's

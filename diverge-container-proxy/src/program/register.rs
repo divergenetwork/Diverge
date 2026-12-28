@@ -8,7 +8,7 @@ use diverge_sdk::shared::error::Error;
 use reqwest::header::CONTENT_TYPE;
 use serde_json::Value;
 
-use super::{Upstream, refused, status_error};
+use super::{Failed, Upstream, refused, status_error};
 
 /// Register `arguments`, `template`, the id of the template the
 /// container is made from, `which`, the record of that template the
@@ -18,12 +18,12 @@ use super::{Upstream, refused, status_error};
 /// container's life, whatever its body, which is not read; a non-`2xx` is
 /// the image refusing them, in its own words, and a server that cannot be
 /// reached is the refusal too.
-pub async fn register(upstream: &Upstream, arguments: Value, template: String, which: Which, image: Image, kind: Kind) -> Result<(), Error> {
+pub async fn register(upstream: &Upstream, arguments: Value, template: String, which: Which, image: Image, kind: Kind) -> Result<(), Failed> {
     let body = serde_json::to_vec(&Request { arguments, template, which, image, kind }).map_err(|error| {
-        Error(serde_json::json!({
+        Failed::Error(Error(serde_json::json!({
             "kind": "program",
             "error": format!("the arguments did not serialize: {error}"),
-        }))
+        })))
     })?;
     let response = upstream
         .http()
@@ -33,7 +33,7 @@ pub async fn register(upstream: &Upstream, arguments: Value, template: String, w
         .send()
         .await;
     match response {
-        Err(error) => Err(refused(&error)),
+        Err(error) => Err(Failed::Error(refused(&error))),
         Ok(response) if !response.status().is_success() => Err(status_error(response).await),
         Ok(_) => Ok(()),
     }

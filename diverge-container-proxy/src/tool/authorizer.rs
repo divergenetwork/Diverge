@@ -3,8 +3,8 @@
 use diverge_sdk::shared::containers::authorizer::{request, response};
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
-use crate::encode::encoded;
-use crate::program;
+use crate::encode::fitting;
+use crate::program::{self, Failed};
 use crate::proxy::Proxy;
 use crate::reply::reply;
 
@@ -14,7 +14,8 @@ use crate::reply::reply;
 pub async fn authorizer(proxy: &Proxy, scope: &ScopeHandle, channel: u32, request: request::Request) {
     let frame = match program::authorize(&proxy.upstream, &request).await {
         Ok(answer) => response::Frame::Answer(answer),
-        Err(error) => response::Frame::Error(error),
+        Err(Failed::Error(error)) => response::Frame::Error(error),
+        Err(Failed::TooLarge) => response::Frame::TooLarge,
     };
-    reply(scope, channel, encoded(&frame)).await;
+    reply(scope, channel, fitting(&frame, &response::Frame::TooLarge)).await;
 }
