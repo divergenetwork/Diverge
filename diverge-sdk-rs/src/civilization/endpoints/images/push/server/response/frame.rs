@@ -42,11 +42,14 @@ use crate::shared::error::Error;
 ///
 /// # Unauthorized
 ///
-/// [`Unauthorized`](Self::Unauthorized), tag `8`, and
+/// [`Unauthorized`](Self::Unauthorized), tag `8`,
+/// [`UnauthorizedWithMessage`](Self::UnauthorizedWithMessage), tag `14`
+/// and then the message, and
 /// [`UnauthorizedWithError`](Self::UnauthorizedWithError), tag `13`
 /// and then the error, are answers every endpoint has: the authorizer
-/// of whoever the request is served for refused it, or gave no answer,
-/// and nothing was done. Either comes alone, with nothing before it,
+/// of whoever the request is served for refused it, saying more or not,
+/// or gave no answer,
+/// and nothing was done. Each comes alone, with nothing before it,
 /// then the finish. Nothing is retried. See
 /// [`authorizer`](crate::civilization::authorizer).
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -83,6 +86,9 @@ pub enum Frame {
     /// The authorizer gave no answer, so the request was not let
     /// through; nothing changed. The error says why. Tag `13`.
     UnauthorizedWithError(Error),
+    /// The authorizer refused the request, and says more; nothing
+    /// changed. Its message, as it wrote it. Tag `14`.
+    UnauthorizedWithMessage(String),
     /// The provider pushed to is none the civilization keeps a record of.
     /// Tag `9`.
     NotFound,
@@ -122,6 +128,9 @@ const UNAUTHORIZED: u8 = 8;
 
 /// Tag for [`Frame::UnauthorizedWithError`].
 const UNAUTHORIZED_WITH_ERROR: u8 = 13;
+
+/// Tag for [`Frame::UnauthorizedWithMessage`].
+const UNAUTHORIZED_WITH_MESSAGE: u8 = 14;
 
 /// Tag for [`Frame::NotFound`].
 const NOT_FOUND: u8 = 9;
@@ -176,6 +185,10 @@ impl Encode for Frame {
                 out.extend_from_slice(&[UNAUTHORIZED_WITH_ERROR]);
                 error.encode(out)
             }
+            Frame::UnauthorizedWithMessage(message) => {
+                out.extend_from_slice(&[UNAUTHORIZED_WITH_MESSAGE]);
+                serde_json::to_writer(out, message)
+            }
             Frame::Error(error) => {
                 out.extend_from_slice(&[ERROR]);
                 error.encode(out)
@@ -208,6 +221,7 @@ impl Decode<'_> for Frame {
             UNAUTHORIZED => Ok(Frame::Unauthorized),
             NOT_FOUND => Ok(Frame::NotFound),
             UNAUTHORIZED_WITH_ERROR => Error::decode(rest).map(Frame::UnauthorizedWithError).map_err(FrameError::Error),
+            UNAUTHORIZED_WITH_MESSAGE => serde_json::from_slice(rest).map(Frame::UnauthorizedWithMessage).map_err(FrameError::Error),
             ERROR => Error::decode(rest).map(Frame::Error).map_err(FrameError::Error),
             PLATFORM_NOT_FOUND => Ok(Frame::PlatformNotFound),
             tag => Err(FrameError::UnknownTag(tag)),
@@ -220,14 +234,14 @@ impl Decode<'_> for Frame {
 pub enum FrameError {
     /// No bytes at all, so not even a tag.
     Empty,
-    /// A tag that is none of this frame's fourteen.
+    /// A tag that is none of this frame's fifteen.
     UnknownTag(u8),
     /// The blob pulled did not parse.
     Blob(serde_json::Error),
     /// The image pushed, the platforms added, or the image owned
     /// already, did not parse.
     Pushed(serde_json::Error),
-    /// The error did not parse.
+    /// The error or the message did not parse.
     Error(serde_json::Error),
 }
 

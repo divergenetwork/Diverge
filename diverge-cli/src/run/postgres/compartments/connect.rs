@@ -60,6 +60,8 @@ pub enum Line {
     Unauthorized,
     /// The account's authorizer gave no answer, and why.
     UnauthorizedWithError(Value),
+    /// The account's authorizer refused the connection, and what it said.
+    UnauthorizedWithMessage(String),
 }
 
 /// The connection opened, the command run, and what it returned
@@ -110,6 +112,10 @@ pub async fn run(arguments: Arguments, target: &Target<'_>, emitter: &mut Emitte
             }
             response::Frame::UnauthorizedWithError(error) => {
                 emitter.emit(&Line::UnauthorizedWithError(serde_json::to_value(&error).map_err(Error::Json)?)).await?;
+                continue;
+            }
+            response::Frame::UnauthorizedWithMessage(message) => {
+                emitter.emit(&Line::UnauthorizedWithMessage(message)).await?;
                 continue;
             }
             response::Frame::Error(error) => {

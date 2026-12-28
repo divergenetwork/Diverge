@@ -17,6 +17,8 @@ pub enum Answer {
     Unauthorized,
     /// The account's authorizer gave no answer, and why.
     UnauthorizedWithError(Error),
+    /// The account's authorizer refused the request, and what it said.
+    UnauthorizedWithMessage(String),
     /// The civilization's own failure.
     Error(Error),
 }

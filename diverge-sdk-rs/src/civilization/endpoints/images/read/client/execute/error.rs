@@ -36,6 +36,8 @@ pub enum ExecuteError {
     Unauthorized,
     /// The authorizer gave no answer, and this is why.
     UnauthorizedWithError(Error),
+    /// The authorizer refused the request, and this is its message.
+    UnauthorizedWithMessage(String),
     /// The civilization could not answer, and said so.
     ///
     /// **Not a not found.** This is the absence of an answer, where
@@ -55,6 +57,7 @@ impl fmt::Display for ExecuteError {
             ExecuteError::NotFound => f.write_str("the civilization cannot supply the image"),
             ExecuteError::Unauthorized => f.write_str("the request was not authorized"),
             ExecuteError::UnauthorizedWithError(_) => f.write_str("the authorizer gave no answer"),
+            ExecuteError::UnauthorizedWithMessage(message) => write!(f, "the request was not authorized: {message}"),
             ExecuteError::Civilization(_) => f.write_str("the civilization could not answer the images read scope"),
         }
     }
@@ -75,6 +78,7 @@ impl std::error::Error for ExecuteError {
             | ExecuteError::NotFound
             | ExecuteError::Unauthorized
             | ExecuteError::UnauthorizedWithError(_)
+            | ExecuteError::UnauthorizedWithMessage(_)
             | ExecuteError::Civilization(_) => None,
         }
     }

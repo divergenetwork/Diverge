@@ -50,6 +50,9 @@ where
         Err(agent_execute::ExecuteError::UnauthorizedWithError(error)) => {
             return emit(emitter, Line::<T>::Answer(Answer::UnauthorizedWithError(error))).await;
         }
+        Err(agent_execute::ExecuteError::UnauthorizedWithMessage(message)) => {
+            return emit(emitter, Line::<T>::Answer(Answer::UnauthorizedWithMessage(message))).await;
+        }
         Err(agent_execute::ExecuteError::Civilization(error)) => {
             return emit(emitter, Line::<T>::Answer(Answer::Error(error))).await;
         }

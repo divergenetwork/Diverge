@@ -48,6 +48,7 @@ pub async fn execute(handle: &Handle, request: &request::Frame) -> Result<Execut
         response::Frame::NotFound => Err(ExecuteError::NotFound),
         response::Frame::Unauthorized => Err(ExecuteError::Unauthorized),
         response::Frame::UnauthorizedWithError(error) => Err(ExecuteError::UnauthorizedWithError(error)),
+        response::Frame::UnauthorizedWithMessage(message) => Err(ExecuteError::UnauthorizedWithMessage(message)),
         response::Frame::Error(error) => Err(ExecuteError::Civilization(error)),
     }
 }

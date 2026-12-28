@@ -41,6 +41,8 @@ pub enum Item {
     Unauthorized,
     /// The authorizer gave no answer, and this is why.
     UnauthorizedWithError(Error),
+    /// The authorizer refused the request, and this is its message.
+    UnauthorizedWithMessage(String),
     /// The civilization's failure.
     Error(Error),
 }
@@ -60,6 +62,7 @@ fn decode(bytes: &Bytes, payload: &[u8]) -> Result<Item, response::FrameError> {
         response::Frame::NotFound => Item::NotFound,
         response::Frame::Unauthorized => Item::Unauthorized,
         response::Frame::UnauthorizedWithError(error) => Item::UnauthorizedWithError(error),
+        response::Frame::UnauthorizedWithMessage(message) => Item::UnauthorizedWithMessage(message),
         response::Frame::Error(error) => Item::Error(error),
     })
 }
@@ -95,6 +98,11 @@ impl Serialize for Item {
             Item::UnauthorizedWithError(error) => {
                 let mut map = serializer.serialize_map(Some(1))?;
                 map.serialize_entry("unauthorized_with_error", error)?;
+                map.end()
+            }
+            Item::UnauthorizedWithMessage(message) => {
+                let mut map = serializer.serialize_map(Some(1))?;
+                map.serialize_entry("unauthorized_with_message", message)?;
                 map.end()
             }
             Item::Error(error) => {

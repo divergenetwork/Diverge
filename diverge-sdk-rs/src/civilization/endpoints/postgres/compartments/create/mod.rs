@@ -8,7 +8,8 @@
 //! that connection would: its record, its role and its database. The
 //! rules, in order:
 //!
-//! 1. `Unauthorized`, or `UnauthorizedWithError`, where the caller's
+//! 1. `Unauthorized`, `UnauthorizedWithMessage` or
+//!    `UnauthorizedWithError`, where the caller's
 //!    authorizer did not authorize it.
 //! 2. A compartment on record already is `Exists`; nothing changes.
 //! 3. `NotFound` where what the compartment would be of is not there:

@@ -14,7 +14,8 @@ use crate::wire::encode::{Encode, Writer};
 /// before the finish that ends it. A payload leads with one byte saying
 /// which — `0` for [`Info`](Self::Info), `1` for
 /// [`Unauthorized`](Self::Unauthorized), `3` for
-/// [`UnauthorizedWithError`](Self::UnauthorizedWithError), `2` for
+/// [`UnauthorizedWithError`](Self::UnauthorizedWithError), `4` for
+/// [`UnauthorizedWithMessage`](Self::UnauthorizedWithMessage), `2` for
 /// [`Error`](Self::Error) — and the rest is that variant's own JSON: the
 /// [`Info`] for the first, nothing for the bare answer, the error for the
 /// last.
@@ -28,11 +29,14 @@ use crate::wire::encode::{Encode, Writer};
 ///
 /// # Unauthorized
 ///
-/// [`Unauthorized`](Self::Unauthorized), tag `1`, and
+/// [`Unauthorized`](Self::Unauthorized), tag `1`,
+/// [`UnauthorizedWithMessage`](Self::UnauthorizedWithMessage), tag `4`
+/// and then the message, and
 /// [`UnauthorizedWithError`](Self::UnauthorizedWithError), tag `3`
 /// and then the error, are answers every endpoint has: the authorizer
-/// of whoever the request is served for refused it, or gave no answer,
-/// and nothing was done. Either comes alone, with nothing before it,
+/// of whoever the request is served for refused it, saying more or not,
+/// or gave no answer,
+/// and nothing was done. Each comes alone, with nothing before it,
 /// then the finish. Nothing is retried. See
 /// [`authorizer`](crate::civilization::authorizer).
 ///
@@ -54,6 +58,9 @@ pub enum Frame {
     /// The authorizer gave no answer, so the request was not let
     /// through; nothing changed. The error says why. Tag `3`.
     UnauthorizedWithError(Error),
+    /// The authorizer refused the request, and says more; nothing
+    /// changed. Its message, as it wrote it. Tag `4`.
+    UnauthorizedWithMessage(String),
     /// A failure. Tag `2`.
     ///
     /// See [`shared::error::Error`](crate::shared::error::Error) for
@@ -69,6 +76,9 @@ const UNAUTHORIZED: u8 = 1;
 
 /// Tag for [`Frame::UnauthorizedWithError`].
 const UNAUTHORIZED_WITH_ERROR: u8 = 3;
+
+/// Tag for [`Frame::UnauthorizedWithMessage`].
+const UNAUTHORIZED_WITH_MESSAGE: u8 = 4;
 
 /// Tag for [`Frame::Error`].
 const ERROR: u8 = 2;
@@ -94,6 +104,10 @@ impl Encode for Frame {
                 out.extend_from_slice(&[UNAUTHORIZED_WITH_ERROR]);
                 error.encode(out)
             }
+            Frame::UnauthorizedWithMessage(message) => {
+                out.extend_from_slice(&[UNAUTHORIZED_WITH_MESSAGE]);
+                serde_json::to_writer(out, message)
+            }
             Frame::Error(error) => {
                 out.extend_from_slice(&[ERROR]);
                 error.encode(out)
@@ -113,6 +127,7 @@ impl Decode<'_> for Frame {
             INFO => serde_json::from_slice(rest).map(Frame::Info).map_err(FrameError::Info),
             UNAUTHORIZED => Ok(Frame::Unauthorized),
             UNAUTHORIZED_WITH_ERROR => Error::decode(rest).map(Frame::UnauthorizedWithError).map_err(FrameError::Error),
+            UNAUTHORIZED_WITH_MESSAGE => serde_json::from_slice(rest).map(Frame::UnauthorizedWithMessage).map_err(FrameError::Error),
             ERROR => Error::decode(rest).map(Frame::Error).map_err(FrameError::Error),
             tag => Err(FrameError::UnknownTag(tag)),
         }
@@ -124,11 +139,11 @@ impl Decode<'_> for Frame {
 pub enum FrameError {
     /// No bytes at all, so not even a tag.
     Empty,
-    /// A tag that is none of this frame's four.
+    /// A tag that is none of this frame's five.
     UnknownTag(u8),
     /// The info did not parse.
     Info(serde_json::Error),
-    /// The error did not parse.
+    /// The error or the message did not parse.
     Error(serde_json::Error),
 }
 

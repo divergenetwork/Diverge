@@ -95,6 +95,7 @@ impl Downloaded for execute::Item {
             execute::Item::NotFound => Err(Answer::NotFound),
             execute::Item::Unauthorized => Err(Answer::Unauthorized),
             execute::Item::UnauthorizedWithError(error) => Err(Answer::UnauthorizedWithError(error)),
+            execute::Item::UnauthorizedWithMessage(message) => Err(Answer::UnauthorizedWithMessage(message)),
             execute::Item::Error(error) => Err(Answer::Error(error)),
         }
     }

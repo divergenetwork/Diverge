@@ -15,7 +15,8 @@ use crate::shared::error::Error;
 /// saying which — `0` for [`Deleted`](Self::Deleted), `1` for
 /// [`NotFound`](Self::NotFound), `2` for
 /// [`Unauthorized`](Self::Unauthorized), `5` for
-/// [`UnauthorizedWithError`](Self::UnauthorizedWithError), `3` for
+/// [`UnauthorizedWithError`](Self::UnauthorizedWithError), `6` for
+/// [`UnauthorizedWithMessage`](Self::UnauthorizedWithMessage), `3` for
 /// [`Error`](Self::Error) — and only the error carries anything after it.
 ///
 /// # Answers, and one failure
@@ -27,10 +28,12 @@ use crate::shared::error::Error;
 ///
 /// # Unauthorized
 ///
-/// [`Unauthorized`](Self::Unauthorized) and
+/// [`Unauthorized`](Self::Unauthorized),
+/// [`UnauthorizedWithMessage`](Self::UnauthorizedWithMessage) and
 /// [`UnauthorizedWithError`](Self::UnauthorizedWithError) are answers
 /// every endpoint has: the authorizer of whoever the request is served
-/// for refused it, or gave no answer, and nothing was done. Either
+/// for refused it, saying more or not,
+/// or gave no answer, and nothing was done. Each
 /// comes alone, with nothing before it, then the finish. Nothing is
 /// retried. See [`authorizer`](crate::civilization::authorizer).
 ///
@@ -54,6 +57,9 @@ pub enum Frame {
     /// The authorizer gave no answer, so the request was not let
     /// through; nothing changed. The error says why. Tag `5`.
     UnauthorizedWithError(Error),
+    /// The authorizer refused the request, and says more; nothing
+    /// changed. Its message, as it wrote it. Tag `6`.
+    UnauthorizedWithMessage(String),
     /// The account named is an administrator: the civilization's
     /// configuration names its identity, and an administrator is not
     /// deleted while it does. Nothing changed. Tag `4`.
@@ -77,6 +83,9 @@ const UNAUTHORIZED: u8 = 2;
 
 /// Tag for [`Frame::UnauthorizedWithError`].
 const UNAUTHORIZED_WITH_ERROR: u8 = 5;
+
+/// Tag for [`Frame::UnauthorizedWithMessage`].
+const UNAUTHORIZED_WITH_MESSAGE: u8 = 6;
 
 /// Tag for [`Frame::Administrator`].
 const ADMINISTRATOR: u8 = 4;
@@ -113,6 +122,10 @@ impl Encode for Frame {
                 out.extend_from_slice(&[UNAUTHORIZED_WITH_ERROR]);
                 error.encode(out)
             }
+            Frame::UnauthorizedWithMessage(message) => {
+                out.extend_from_slice(&[UNAUTHORIZED_WITH_MESSAGE]);
+                serde_json::to_writer(out, message)
+            }
             Frame::Error(error) => {
                 out.extend_from_slice(&[ERROR]);
                 error.encode(out)
@@ -134,6 +147,7 @@ impl Decode<'_> for Frame {
             UNAUTHORIZED => Ok(Frame::Unauthorized),
             ADMINISTRATOR => Ok(Frame::Administrator),
             UNAUTHORIZED_WITH_ERROR => Error::decode(rest).map(Frame::UnauthorizedWithError).map_err(FrameError::Error),
+            UNAUTHORIZED_WITH_MESSAGE => serde_json::from_slice(rest).map(Frame::UnauthorizedWithMessage).map_err(FrameError::Error),
             ERROR => Error::decode(rest).map(Frame::Error).map_err(FrameError::Error),
             tag => Err(FrameError::UnknownTag(tag)),
         }
@@ -145,9 +159,9 @@ impl Decode<'_> for Frame {
 pub enum FrameError {
     /// No bytes at all, so not even a tag.
     Empty,
-    /// A tag that is none of this frame's six.
+    /// A tag that is none of this frame's seven.
     UnknownTag(u8),
-    /// The error did not parse.
+    /// The error or the message did not parse.
     Error(serde_json::Error),
 }
 

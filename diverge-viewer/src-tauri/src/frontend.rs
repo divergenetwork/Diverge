@@ -223,6 +223,7 @@ async fn send(app: &AppHandle, target: &Target, relay: &Option<Relay>, head: Hea
                 Ok(Frame::NotFound) => Said::NotFound,
                 Ok(Frame::Unauthorized) => Said::Unauthorized,
                 Ok(Frame::UnauthorizedWithError(error)) => Said::Error(format!("the account's authorizer gave no answer: {}", error.0)),
+                Ok(Frame::UnauthorizedWithMessage(message)) => Said::Error(format!("not authorized: {message}")),
                 Ok(Frame::NoFrontend) => Said::NoFrontend,
                 Ok(Frame::Error(error)) => Said::Error(error.0.to_string()),
                 Err(error) => Said::Error(error.to_string()),

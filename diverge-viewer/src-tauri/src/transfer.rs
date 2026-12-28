@@ -189,6 +189,7 @@ async fn chunks(handle: &Handle, files: &Target, relay: &Option<Relay>, path: Ve
                 Ok(execute::Item::NotFound) => Got::End(Outcome::NotFound),
                 Ok(execute::Item::Unauthorized) => Got::End(Outcome::Unauthorized),
                 Ok(execute::Item::UnauthorizedWithError(error)) => failed(&unanswered(&error)),
+                Ok(execute::Item::UnauthorizedWithMessage(message)) => failed(&format!("not authorized: {message}")),
                 Ok(execute::Item::Error(error)) => failed(&error_words(&error)),
                 Err(error) => failed(&error),
             }))
@@ -201,6 +202,7 @@ async fn chunks(handle: &Handle, files: &Target, relay: &Option<Relay>, path: Ve
                 Ok(execute::Item::NotFound) => Got::End(Outcome::NotFound),
                 Ok(execute::Item::Unauthorized) => Got::End(Outcome::Unauthorized),
                 Ok(execute::Item::UnauthorizedWithError(error)) => failed(&unanswered(&error)),
+                Ok(execute::Item::UnauthorizedWithMessage(message)) => failed(&format!("not authorized: {message}")),
                 Ok(execute::Item::Error(error)) => failed(&error_words(&error)),
                 Err(error) => failed(&error),
             }))
@@ -395,6 +397,7 @@ async fn upload(handle: &Handle, files: &Target, relay: &Option<Relay>, path: Ve
                 Ok(response::Frame::NotFound) => Outcome::NotFound,
                 Ok(response::Frame::Unauthorized) => Outcome::Unauthorized,
                 Ok(response::Frame::UnauthorizedWithError(error)) => failed(&unanswered(&error)),
+                Ok(response::Frame::UnauthorizedWithMessage(message)) => failed(&format!("not authorized: {message}")),
                 Ok(response::Frame::Error(error)) => failed(&error_words(&error)),
                 Err(error) => failed(&error),
             }
@@ -410,6 +413,7 @@ async fn upload(handle: &Handle, files: &Target, relay: &Option<Relay>, path: Ve
                 Ok(response::Frame::NotFound) => Outcome::NotFound,
                 Ok(response::Frame::Unauthorized) => Outcome::Unauthorized,
                 Ok(response::Frame::UnauthorizedWithError(error)) => failed(&unanswered(&error)),
+                Ok(response::Frame::UnauthorizedWithMessage(message)) => failed(&format!("not authorized: {message}")),
                 Ok(response::Frame::Error(error)) => failed(&error_words(&error)),
                 Err(error) => failed(&error),
             }

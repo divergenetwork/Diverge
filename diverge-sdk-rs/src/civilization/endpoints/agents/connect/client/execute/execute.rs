@@ -32,6 +32,7 @@ pub async fn execute(handle: &Handle, request: &request::Frame) -> Result<Execut
         response::Frame::NotFound => return Err(ExecuteError::NotFound),
         response::Frame::Unauthorized => return Err(ExecuteError::Unauthorized),
         response::Frame::UnauthorizedWithError(error) => return Err(ExecuteError::UnauthorizedWithError(error)),
+        response::Frame::UnauthorizedWithMessage(message) => return Err(ExecuteError::UnauthorizedWithMessage(message)),
         response::Frame::Error(error) => return Err(ExecuteError::Civilization(error)),
     };
     Ok(ExecuteHandle::new(handle.clone(), scope.scope, scope.response_receiver))
@@ -66,6 +67,8 @@ pub enum ExecuteError {
     Unauthorized,
     /// The authorizer gave no answer, and this is why.
     UnauthorizedWithError(Error),
+    /// The authorizer refused the request, and this is its message.
+    UnauthorizedWithMessage(String),
     /// The civilization failed, and said so.
     Civilization(Error),
 }
@@ -83,6 +86,7 @@ impl fmt::Display for ExecuteError {
             ExecuteError::NotFound => f.write_str("no agent is the one named"),
             ExecuteError::Unauthorized => f.write_str("the request was not authorized"),
             ExecuteError::UnauthorizedWithError(_) => f.write_str("the authorizer gave no answer"),
+            ExecuteError::UnauthorizedWithMessage(message) => write!(f, "the request was not authorized: {message}"),
             ExecuteError::Civilization(_) => f.write_str("the civilization could not connect to the agent"),
         }
     }
@@ -104,6 +108,7 @@ impl std::error::Error for ExecuteError {
             | ExecuteError::NotFound
             | ExecuteError::Unauthorized
             | ExecuteError::UnauthorizedWithError(_)
+            | ExecuteError::UnauthorizedWithMessage(_)
             | ExecuteError::Civilization(_) => None,
         }
     }

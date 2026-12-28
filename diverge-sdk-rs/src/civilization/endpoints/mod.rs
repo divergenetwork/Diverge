@@ -274,7 +274,8 @@
 //! tool's. Every one is put to the caller's
 //! [authorizer](crate::civilization::authorizer) first: the account's own,
 //! or that of the container's template. Every response has an
-//! `Unauthorized` answer for a request the authorizer refused, and an
+//! `Unauthorized` answer for a request the authorizer refused, an
+//! `UnauthorizedWithMessage` for one it refused with a message, and an
 //! `UnauthorizedWithError` for one it gave no answer to.
 //!
 //! # The wire is the provider's

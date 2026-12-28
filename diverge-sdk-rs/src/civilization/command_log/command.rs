@@ -23,4 +23,8 @@ pub struct Command {
     /// one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub authorizer_error: Option<Error>,
+    /// What the authorizer said with its refusal (rule 4). Absent when
+    /// it said nothing more, or did not refuse.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub authorizer_message: Option<String>,
 }

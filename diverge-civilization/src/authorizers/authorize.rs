@@ -6,6 +6,7 @@ use diverge_sdk::civilization::authorizer::Authorizer;
 use diverge_sdk::civilization::creator::Creator;
 use diverge_sdk::civilization::lifecycle::Cause;
 use diverge_sdk::shared::containers::authorizer::request::Request;
+use diverge_sdk::shared::containers::authorizer::response::Answer;
 use diverge_sdk::shared::error::Error;
 use sqlx::PgConnection;
 
@@ -20,8 +21,8 @@ use crate::store::{self, ToolId, accounts, agents, agents_templates, tools};
 pub enum Decision {
     /// The request is served.
     Authorized,
-    /// The authorizer said no.
-    Unauthorized,
+    /// The authorizer said no, and what it said with it, if anything.
+    Unauthorized(Option<String>),
     /// The authorizer gave no answer, and why.
     Failed(Error),
     /// The caller left before the authorizer answered.
@@ -58,7 +59,8 @@ struct Caller {
 ///    caller on record no more is `Unauthorized`.
 /// 2. **Admin authorizes, and none refuses**, and nothing is asked.
 /// 3. **A tool is asked**: started where it is down, held up while it is
-///    asked, and told who asks, the path and the whole body. Whatever
+///    asked, and told who asks, the path and the whole body. What it says
+///    with a refusal goes with it; what it says with a yes is dropped. Whatever
 ///    keeps it from answering is `Failed`, with why.
 /// 4. **Nothing is held meanwhile.** The connection to the database is
 ///    given back before the tool is started or asked.
@@ -75,14 +77,14 @@ pub async fn authorize(path: &str, payload: &[u8], who: &Who, gone: impl Future<
         };
         match read.await {
             Ok(Some(caller)) => caller,
-            Ok(None) => return Asked { authorizer: None, decision: Decision::Unauthorized },
+            Ok(None) => return Asked { authorizer: None, decision: Decision::Unauthorized(None) },
             Err(error) => return Asked { authorizer: None, decision: Decision::Failed(reply::failure(&error)) },
         }
     };
     // Rule 2.
     let settled = match &caller.authorizer {
         Authorizer::Admin(_) => Some(Decision::Authorized),
-        Authorizer::None(_) => Some(Decision::Unauthorized),
+        Authorizer::None(_) => Some(Decision::Unauthorized(None)),
         Authorizer::Instance(_) | Authorizer::Template(_) => None,
     };
     if let Some(decision) = settled {
@@ -93,8 +95,8 @@ pub async fn authorize(path: &str, payload: &[u8], who: &Who, gone: impl Future<
     let decision = tokio::select! {
         biased;
         answer = ask(caller.tool, caller.creator, path, body, civilization) => match answer {
-            Ok(true) => Decision::Authorized,
-            Ok(false) => Decision::Unauthorized,
+            Ok(Answer { authorized: true, .. }) => Decision::Authorized,
+            Ok(Answer { authorized: false, message }) => Decision::Unauthorized(message),
             Err(why) => Decision::Failed(reply::failure(&why)),
         },
         () = gone => Decision::Left,
@@ -103,7 +105,7 @@ pub async fn authorize(path: &str, payload: &[u8], who: &Who, gone: impl Future<
 }
 
 /// Rule 3 of [`authorize`].
-async fn ask(tool: Option<ToolId>, caller: Creator, path: &str, body: &[u8], civilization: &Arc<Civilization>) -> Result<bool, String> {
+async fn ask(tool: Option<ToolId>, caller: Creator, path: &str, body: &[u8], civilization: &Arc<Civilization>) -> Result<Answer, String> {
     let request = Request {
         caller,
         path: path.to_string(),
@@ -114,7 +116,7 @@ async fn ask(tool: Option<ToolId>, caller: Creator, path: &str, body: &[u8], civ
     opened.touch();
     let answer = opened.authorize(request).await.map_err(|error| format!("the authorizer gave no answer: {error}"))?;
     opened.touch();
-    Ok(answer.authorized)
+    Ok(answer)
 }
 
 /// Rule 1 of [`authorize`].

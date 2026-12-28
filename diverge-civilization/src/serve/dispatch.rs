@@ -27,7 +27,8 @@ use crate::judge::Who;
 /// 2. **Then it is logged**, with what came of asking, in its caller's
 ///    command log: see [`commands::record`](crate::commands::record).
 /// 3. **Not authorized, it is answered in its own words**:
-///    `Unauthorized`, or `UnauthorizedWithError` where no answer came.
+///    `Unauthorized`, `UnauthorizedWithMessage` where the authorizer said
+///    more, or `UnauthorizedWithError` where no answer came.
 /// 4. **A caller that leaves is waited for no longer.** Its cancel, or
 ///    its connection gone, ends the wait: the request is logged as one
 ///    its authorizer gave no answer to, not served, and finished with
@@ -70,7 +71,8 @@ pub async fn dispatch(scope: ScopeHandle, payload: &[u8], arrival: Option<Arriva
         // Rules 3 and 6.
         let refusal = match asked.decision {
             Decision::Authorized => None,
-            Decision::Unauthorized => Some(request.unauthorized()),
+            Decision::Unauthorized(None) => Some(request.unauthorized()),
+            Decision::Unauthorized(Some(message)) => Some(request.unauthorized_with_message(message)),
             Decision::Failed(error) => Some(request.unauthorized_with_error(error)),
             // Rule 4: nobody is there to be answered.
             Decision::Left => Some(None),

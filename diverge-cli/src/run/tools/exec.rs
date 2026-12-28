@@ -55,6 +55,6 @@ fn said(frame: &response::Frame) -> Said {
         response::Frame::Stderr(bytes) => Said::Stderr(bytes.clone()),
         response::Frame::Exited(code) => Said::Exited(*code),
         response::Frame::Signaled(signal) => Said::Signaled(*signal),
-        response::Frame::NotFound | response::Frame::Unauthorized | response::Frame::UnauthorizedWithError(_) | response::Frame::Error(_) => Said::Refused,
+        response::Frame::NotFound | response::Frame::Unauthorized | response::Frame::UnauthorizedWithError(_) | response::Frame::UnauthorizedWithMessage(_) | response::Frame::Error(_) => Said::Refused,
     }
 }

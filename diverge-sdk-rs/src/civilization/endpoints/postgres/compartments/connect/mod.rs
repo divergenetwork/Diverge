@@ -40,7 +40,8 @@
 //!
 //! In order:
 //!
-//! 1. `Unauthorized`, or `UnauthorizedWithError`, where the caller's
+//! 1. `Unauthorized`, `UnauthorizedWithMessage` or
+//!    `UnauthorizedWithError`, where the caller's
 //!    authorizer did not authorize it.
 //! 2. A compartment on record is reached as it is — one whose agent, tool
 //!    or template is gone among them, for as long as it is on record.

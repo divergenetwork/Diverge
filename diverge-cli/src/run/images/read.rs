@@ -167,6 +167,7 @@ pub async fn run(arguments: Arguments, target: &Target<'_>, emitter: &mut Emitte
         Err(execute::ExecuteError::NotFound) => return emit(emitter, Line::Answer(response::Frame::NotFound)).await,
         Err(execute::ExecuteError::Unauthorized) => return emit(emitter, Line::Answer(response::Frame::Unauthorized)).await,
         Err(execute::ExecuteError::UnauthorizedWithError(error)) => return emit(emitter, Line::Answer(response::Frame::UnauthorizedWithError(error))).await,
+        Err(execute::ExecuteError::UnauthorizedWithMessage(message)) => return emit(emitter, Line::Answer(response::Frame::UnauthorizedWithMessage(message))).await,
         Err(execute::ExecuteError::Civilization(error)) => {
             return emit(emitter, Line::Answer(response::Frame::Error(error))).await;
         }

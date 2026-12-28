@@ -19,9 +19,11 @@
 //!    request's path and its whole body, credentials included (see
 //!    [`authorizer`](crate::shared::containers::authorizer)). The answer is
 //!    `true` or `false`, and nothing narrower: an authorized request does
-//!    all of what it says.
+//!    all of what it says. A `false` may carry a message for whoever asks,
+//!    of what it may do instead, say.
 //! 3. **What comes of it.** `true`: the request is served. `false`: it is
-//!    answered `Unauthorized`. No answer — the tool would not start, its
+//!    answered `Unauthorized`, or `UnauthorizedWithMessage` where the
+//!    answer carries one, passed on as it was written. No answer — the tool would not start, its
 //!    program answered with something else, or not at all — is
 //!    `UnauthorizedWithError`, with why. Either refusal leaves everything
 //!    as it was.
