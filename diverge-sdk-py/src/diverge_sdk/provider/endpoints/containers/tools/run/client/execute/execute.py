@@ -149,8 +149,7 @@ async def execute(
         scope = await handle.send_request(payload)
     except Exception as cause:
         raise ExecuteError("send") from cause
-    # Served from here on: the provider's asks precede its id, and the
-    # registration among them is answered by this end.
+    # Served from here on: the provider's asks precede its id.
     writes = Writes()
     task = asyncio.get_running_loop().create_task(
         serve(

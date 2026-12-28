@@ -18,6 +18,7 @@ __all__ = [
     "ATTACHED",
     "NOT_FOUND",
     "TEMPLATE_NOT_FOUND",
+    "IN_TEMPLATE",
     "UNAUTHORIZED", "UNAUTHORIZED_WITH_ERROR", "UNAUTHORIZED_WITH_MESSAGE",
     "ERROR",
     "encode",
@@ -27,6 +28,7 @@ __all__ = [
 ATTACHED = 0
 NOT_FOUND = 1
 TEMPLATE_NOT_FOUND = 2
+IN_TEMPLATE = 7
 UNAUTHORIZED = 3
 UNAUTHORIZED_WITH_ERROR = 5
 UNAUTHORIZED_WITH_MESSAGE = 6
@@ -54,15 +56,17 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Literal["attached", "not_found", "template_not_found", "unauthorized"] | UnauthorizedWithError | UnauthorizedWithMessage | ErrorVariant
+Frame = Literal["attached", "not_found", "template_not_found", "in_template", "unauthorized"] | UnauthorizedWithError | UnauthorizedWithMessage | ErrorVariant
 """An attach's answer: the agent has the tool, no agent is the one
-named, no template is, or a failure.
+named, no template is, the agent's own template lists the tool, or a
+failure.
 
 It is one question and one reply, so there is exactly one of these per
 scope, before the finish that ends it. A payload leads with one byte
 saying which: `0` for `Attached`, `1` for
 `NotFound`, `2` for
-`TemplateNotFound`, `3` for
+`TemplateNotFound`, `7` for
+`InTemplate`, `3` for
 `Unauthorized`, `5` for
 `UnauthorizedWithError`, `6` for
 `UnauthorizedWithMessage`, `4` for
@@ -70,10 +74,10 @@ saying which: `0` for `Attached`, `1` for
 
 # Answers, and one failure
 
-`NotFound` and
-`TemplateNotFound` are ANSWERS: the
-civilization looked, and the agent or the template is none it has, and
-nothing is retried.
+`NotFound`, `TemplateNotFound` and `InTemplate` are ANSWERS: the
+civilization looked, and the agent or the template is none it has, or
+the agent has the tool by its own template, for as long as the agent
+is, and nothing is retried.
 An `Error` is the absence of an answer: the civilization
 could not make the change, for whatever reason it knows.
 
@@ -106,7 +110,7 @@ def encode(frame: Frame) -> bytes:
         return tagged(UNAUTHORIZED_WITH_MESSAGE, json(frame.unauthorized_with_message))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
-    return tagged({"attached": ATTACHED, "not_found": NOT_FOUND, "template_not_found": TEMPLATE_NOT_FOUND, "unauthorized": UNAUTHORIZED}[frame])
+    return tagged({"attached": ATTACHED, "not_found": NOT_FOUND, "template_not_found": TEMPLATE_NOT_FOUND, "in_template": IN_TEMPLATE, "unauthorized": UNAUTHORIZED}[frame])
 
 
 def decode(data: bytes) -> Frame:
@@ -119,6 +123,8 @@ def decode(data: bytes) -> Frame:
         return "not_found"
     if tag == TEMPLATE_NOT_FOUND:
         return "template_not_found"
+    if tag == IN_TEMPLATE:
+        return "in_template"
     if tag == UNAUTHORIZED:
         return "unauthorized"
     if tag == UNAUTHORIZED_WITH_ERROR:

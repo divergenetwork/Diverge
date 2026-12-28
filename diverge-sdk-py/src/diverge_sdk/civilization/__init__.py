@@ -9,8 +9,8 @@ the one error shape in `shared.error`, and
 the frame-level cores of each half - and defines its own
 `endpoints` on top, as the `provider` defines
 its own: agents, the tools they have, the templates both are
-made from - an agent's a `template`, a tool's the template an
-agent's program declares - what an agent's create names, a
+made from - an agent's a `template`, a tool's another, of
+`endpoints.tools.templates` - what an agent's create names, a
 `create`, and what an edit carries, a
 `patch` - the providers
 it dials and the credentials of

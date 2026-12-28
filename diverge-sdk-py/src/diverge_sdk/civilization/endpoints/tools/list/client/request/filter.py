@@ -50,14 +50,11 @@ class Filter(Model):
     scopes: list[Scope] = Field(default_factory=list[Scope], exclude_if=is_empty)
     """Of an image whose `scope` is any one of these: see `Scope`. Absent
     when empty, and then any scope."""
-    declared: bool | None = Field(default=None, exclude_if=is_none)
-    """Whether some agent's last registration declared it, `True`, or
-    none did, `False`; absent, either."""
-    listed: bool | None = Field(default=None, exclude_if=is_none)
-    """Whether some agent's record lists it, `True`, or none does,
-    `False`; absent, either."""
+    attached: bool | None = Field(default=None, exclude_if=is_none)
+    """Whether some agent has it, by its template or attached, `True`, or
+    none does, `False`; absent, either."""
     agents: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
-    """Had by every one of these agents, by name, either way. Absent when
+    """Had by every one of these agents, by name. Absent when
     empty, and then by any agents, or none."""
     in_use: bool | None = Field(default=None, exclude_if=is_none)
     """Whether its container runs now (the tool has a `run` on its list

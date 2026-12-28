@@ -39,7 +39,7 @@ class ErrorVariant(Strict):
 
 Frame = Literal["deleted", "not_found", "in_use", "unauthorized"] | UnauthorizedWithError | UnauthorizedWithMessage | ErrorVariant
 """A delete's answer: the template is deleted, no template has the id,
-a tool was made from it, or a failure.
+a tool is made from it or an agent template lists it, or a failure.
 
 A delete is one question and one reply, so there is exactly one of these
 per scope, before the finish that ends it. A payload leads with one byte
@@ -54,10 +54,12 @@ saying which - `0` for `Deleted`, `1` for
 
 `NotFound` and `InUse` are
 ANSWERS: the civilization looked, and either no template of the caller's
-has the id, or one does and a tool is made from
-it, and in either case nothing was deleted and nothing is retried
-- the caller has the wrong id, or asks again once every
-tool of the template is deleted. An `Error` is the absence of an answer: the
+has the id, or one does and a tool is made from it or an agent template
+lists it, and in either case nothing was deleted and nothing is retried
+- the caller has the wrong id, or asks again once every tool made from
+the template, and every agent template that lists it, is deleted. The
+tools of a template and the agent templates that list it are found by
+either family's list. An `Error` is the absence of an answer: the
 civilization could not delete the template, for whatever reason it
 knows, and the template is as it was.
 

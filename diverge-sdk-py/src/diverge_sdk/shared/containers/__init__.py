@@ -21,8 +21,7 @@ shell on a pseudo-terminal; its `frontend` and its `api`; its `usage`; and
 
 The CONTAINER asks the caller, through the provider: `postgres` carries each
 database connection it opens, `civilization` a frame of the program's
-civilization connection; and once, before the id, its `registration` (the
-`dependencies` it declared).  `info`, `icon` and
+civilization connection.  `info`, `icon` and
 `oci` are what an image says of itself and its bytes, asked on the image's
 own scope; `structured_decisions` is the other thing an agent may be asked,
 beside chat.
@@ -40,7 +39,6 @@ if TYPE_CHECKING:
         api as api,
         authorizer as authorizer,
         civilization as civilization,
-        dependencies as dependencies,
         enqueue as enqueue,
         exec as exec,
         filetree as filetree,
@@ -50,7 +48,6 @@ if TYPE_CHECKING:
         oci as oci,
         postgres as postgres,
         read as read,
-        registration as registration,
         request as request,
         response as response,
         structured_decisions as structured_decisions,
@@ -66,8 +63,8 @@ if not TYPE_CHECKING:
     __getattr__, __dir__ = submodules(
         __name__,
         (
-            'api', 'authorizer', 'civilization', 'dependencies', 'enqueue', 'exec', 'filetree', 'frontend', 
-            'icon', 'info', 'oci', 'postgres', 'read', 'registration', 'request', 'response',
+            'api', 'authorizer', 'civilization', 'enqueue', 'exec', 'filetree', 'frontend', 
+            'icon', 'info', 'oci', 'postgres', 'read', 'request', 'response',
             'structured_decisions', 'terminal', 'transfer', 'upload', 'usage', 'write_bytes', 'write_path',
         ),
     )

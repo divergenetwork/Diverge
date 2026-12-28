@@ -8,10 +8,8 @@ civilization holds it - its template and its owner, when it was made, who
 made it - its `creator` - its tags, the
 template itself, a
 `Shown`, the
-agents that have it, each an
-`Attached`, and its `Run`, if any."""
+agents that have it, and its `Run`, if any."""
 
-from .attached import *  # noqa: F403
 from .frame import *  # noqa: F403
 from .listed import *  # noqa: F403
 from .run import *  # noqa: F403

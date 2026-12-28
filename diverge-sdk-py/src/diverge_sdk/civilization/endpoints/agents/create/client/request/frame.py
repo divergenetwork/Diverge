@@ -20,9 +20,8 @@ class Frame(Inner, RequestHead):
     the arguments) is the `template`, named by its id; what is this agent's own
     is here: the name the agent is held under from then on. The `Inner` is
     flattened in, so its members are this object's own. No account: an agent
-    container holds none. The tools its program declares are deployed by the
-    civilization when its container starts, and the tools its record lists are
-    given it by an `attach`: nothing of either is named here. What a caller may
+    container holds none. Its template lists the tools it always has, and an
+    `attach` gives it more: no tool is named here. What a caller may
     not choose (the container's name, its ports, its entrypoint, its
     environment) is not here at all rather than here and ignored.
 

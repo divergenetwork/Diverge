@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from diverge_sdk.shared.containers.dependencies.template import Template
+from diverge_sdk.civilization.endpoints.tools.templates.template import Template
 from diverge_sdk.civilization._request import RequestHead
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
@@ -15,10 +15,8 @@ class Frame(Template, RequestHead):
 
     The template and nothing else: there is no name to choose, since the
     template's id is its hash. The civilization answers the id whether the
-    template is new or was made before (by a create, or by an agent's
-    program declaring it at its registration), so a caller that creates
-    the same template twice holds one."""
-
+    template is new or was made before, so a caller that creates the same
+    template twice holds one."""
 
 
 TAG = 25

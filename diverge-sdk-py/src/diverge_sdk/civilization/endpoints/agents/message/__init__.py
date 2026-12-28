@@ -21,8 +21,8 @@ once if it can - and each waits for a run of the other kind to end
 The rules:
 
 1. **A message deploys the agent** if its container is down, and
-   with it every tool the agent is served: the tools its program
-   declares and the tools its record lists, of either scope, lazy
+   with it every tool the agent is served: the tools its template
+   lists and the tools attached to it, of either scope, lazy
    or eager. All are started together
    and all are waited for.
 2. **A tool that cannot be deployed fails the message.** The
@@ -32,7 +32,7 @@ The rules:
    back any tool it is served that has gone down since; one that
    cannot be brought back fails the message, and nothing is
    delivered. No loop begins with a tool the agent is served down.
-4. **The agent holds its tools** from its registration, while a
+4. **The agent holds its tools** from its start, while a
    message is on its way into it, and while it is active: a tool
    it is served is not undeployed for want of use meanwhile.
 5. **Active is the loop.** The agent is active while a loop runs

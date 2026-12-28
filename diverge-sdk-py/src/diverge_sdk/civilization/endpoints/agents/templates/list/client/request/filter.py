@@ -34,6 +34,10 @@ class Filter(Model):
     """Whether some agent of the caller's was made from it (what a
     `delete` answers `in_use` for), `True`, or none, `False`; absent,
     either."""
+    tool_templates: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
+    """Listing any one of these tool templates among its `tools`, by id:
+    what a tool template's `delete` answers `in_use` for. Absent when
+    empty, and then whatever tools it lists, or none."""
     all_tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Every one of these among the template's tags, as `tag` put them.
     Absent when empty, and then any tags."""

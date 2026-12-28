@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, TypeAlias
 
 from mcp_types import CallToolRequestParams, PaginatedRequestParams, ReadResourceRequestParams
 from pydantic import BaseModel
 
-from diverge_sdk.shared.containers.dependencies.template import Template
 from diverge_sdk.shared.containers.oci.prove.request import request as prove
 from diverge_sdk.shared.containers.postgres.request.connect import Connect
 from diverge_sdk.shared.containers.request.image import Image
@@ -19,7 +18,6 @@ __all__ = [
     "OciBlob",
     "OciHas",
     "OciProve",
-    "Registration",
     "Write",
     "Postgres",
     "Civilization",
@@ -59,17 +57,6 @@ class OciProve:
     manifest's digest when its digest names an index, and the nonce."""
 
     request: prove.Request
-
-
-@dataclass(frozen=True, slots=True)
-class Registration:
-    """The container's registration: the dependencies it declared, to
-    deploy, with the run's id."""
-
-    id: str
-    """The run's id, told before the id response."""
-    dependencies: list[Template] = field(default_factory=list[Template])
-    """The tool templates declared, in the order declared."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,7 +120,6 @@ Ask: TypeAlias = (
     | OciBlob
     | OciHas
     | OciProve
-    | Registration
     | Write
     | Postgres
     | Civilization
@@ -149,8 +135,7 @@ serving loop hands to a task.
 The two families' `server.channel_request.Frame`s carry the same asks
 with the same payloads, each family less what its container never asks
 (the agents family has the five MCP exchanges outward, which a tool
-container never makes, and the registration, which a tool container never
-has; both have the civilization connection); this is the one form
+container never makes; both have the civilization connection); this is the one form
 both convert into (`of`), so the answer to each is written once. Which
 family it came from does not matter to the answer: the caller's stores,
 servers and dialer are the same behind either."""
@@ -174,8 +159,6 @@ def of(frame: BaseModel) -> Ask:
         return OciHas(value)
     if name == "oci_prove":
         return OciProve(value)
-    if name == "registration":
-        return Registration(value.id, list(value.dependencies))
     if name == "write":
         return Write(value.write_id)
     if name == "postgres":

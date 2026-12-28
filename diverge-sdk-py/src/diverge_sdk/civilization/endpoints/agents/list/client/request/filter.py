@@ -50,9 +50,9 @@ class Filter(Model):
     absent, either."""
     tool_templates: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Having a tool of any one of these tool templates, by id: an agent
-    whose LAST registration declared one of them, as its `dependencies`
-    say, or whose record lists one, as its `tools` say. Absent when empty, and then whatever tools it has,
-    or none."""
+    whose template lists one of them, or whose record does, as its
+    `tools` say. Absent when empty, and then whatever tools it has, or
+    none."""
     all_tags: list[str] = Field(default_factory=list[str], exclude_if=is_empty)
     """Every one of these among the agent's tags, as `tag` put them.
     Absent when empty, and then any tags."""

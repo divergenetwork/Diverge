@@ -19,7 +19,6 @@ answerer per kind, assembled in an `Answerers`:
 | trait | answers |
 |-------|---------|
 | `OciStore` | whether the caller holds an image, under what name, its manifests and blobs, and the proof that it holds it |
-| `Registrar` | the container's registration: the dependencies it declared, each a tool container, run |
 | `PostgresDialer` | the container's database connections |
 | `Civilization` | the frames of the container's civilization connection, answered by the civilization's session for it |
 | `McpServer` | the container's tool calls outward |
@@ -36,4 +35,3 @@ from .civilization import *  # noqa: F403
 from .mcp_server import *  # noqa: F403
 from .oci_store import *  # noqa: F403
 from .postgres_dialer import *  # noqa: F403
-from .registrar import *  # noqa: F403

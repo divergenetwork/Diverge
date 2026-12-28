@@ -10,9 +10,10 @@ from pydantic import Field
 from diverge_sdk._model import Model, is_empty, is_none
 from diverge_sdk.civilization.authorizer.authorizer import Authorizer
 from diverge_sdk.civilization.expose.expose import Expose
-from diverge_sdk.shared.containers.dependencies.template import Template
 from diverge_sdk.shared.containers.request.image import Image
 from diverge_sdk.shared.error import JsonValue
+
+from .template import Template
 
 __all__ = ["Shown"]
 
@@ -28,8 +29,7 @@ class Shown(Model):
     what is left is not the bytes the id is the hash of. Whoever may see
     the tool or the template the answer is of may see them. Every other member is the
     template's, as it was made. This is an answer's shape alone: what a
-    create is given and a program declares is a `Template`, whose
-    arguments are required."""
+    create is given is a `Template`, whose arguments are required."""
 
     image: Image
     """The image: a digest and its references. See `Image`."""

@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import TypeAdapter
 
-from diverge_sdk._model import Strict
+from diverge_sdk._model import Model, Strict
 from diverge_sdk.shared import error as shared_error
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
 from diverge_sdk.wire.encode import json, tagged
@@ -16,12 +16,15 @@ __all__ = [
     "FRAME",
     "Created",
     "Exists",
+    "ToolTemplateNotFound",
+    "ToolTemplateNotFoundVariant",
     "UnauthorizedWithError", "UnauthorizedWithMessage", "ErrorVariant",
     "CREATED",
     "EXISTS",
     "UNAUTHORIZED", "UNAUTHORIZED_WITH_ERROR", "UNAUTHORIZED_WITH_MESSAGE",
     "ERROR",
     "AUTHORIZER_NOT_FOUND",
+    "TOOL_TEMPLATE_NOT_FOUND",
     "encode",
     "decode",
 ]
@@ -33,6 +36,7 @@ UNAUTHORIZED_WITH_ERROR = 4
 UNAUTHORIZED_WITH_MESSAGE = 6
 ERROR = 3
 AUTHORIZER_NOT_FOUND = 5
+TOOL_TEMPLATE_NOT_FOUND = 7
 
 
 class Created(Strict):
@@ -46,6 +50,22 @@ class Exists(Strict):
     nothing was made. Tag `1`."""
 
     exists: str
+
+
+class ToolTemplateNotFound(Model):
+    """What follows the `tool_template_not_found` tag, as JSON:
+    `{"templates":[...]}`."""
+
+    templates: list[str]
+    """Those the civilization does not have, by id, in the order listed:
+    at least one."""
+
+
+class ToolTemplateNotFoundVariant(Strict):
+    """The template's `tools` name tool templates the civilization does
+    not have; nothing was made. Tag `7`."""
+
+    tool_template_not_found: ToolTemplateNotFound
 
 
 class UnauthorizedWithError(Strict):
@@ -69,7 +89,7 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Created | Exists | Literal["unauthorized", "authorizer_not_found"] | UnauthorizedWithError | UnauthorizedWithMessage | ErrorVariant
+Frame = Created | Exists | Literal["unauthorized", "authorizer_not_found"] | ToolTemplateNotFoundVariant | UnauthorizedWithError | UnauthorizedWithMessage | ErrorVariant
 """A create's answer: the template is made, under this id; a template
 of the same hash was made before, and this is its id; or a
 failure.
@@ -80,9 +100,9 @@ saying which - `0` for `Created`, `1` for
 `Exists`, `2` for `Unauthorized`,
 `4` for `UnauthorizedWithError`, `6` for
 `UnauthorizedWithMessage`, `5` for
-`AuthorizerNotFound`, `3` for
-`Error` - and the rest is that variant's own JSON: the id
-as a JSON string for the first two, the error for the third.
+`AuthorizerNotFound`, `7` for
+`ToolTemplateNotFound`, `3` for
+`Error` - and the rest is that variant's own JSON.
 
 # Exists is not a failure
 
@@ -93,9 +113,9 @@ answered is the one the caller has, and nothing is retried. An
 could not be made, for whatever reason the civilization knows, and
 nothing is held.
 
-`AuthorizerNotFound` is an answer too, of
-the template and not of the caller: see
-`authorizer`.
+`AuthorizerNotFound` and `ToolTemplateNotFound` are answers too, of
+the template and not of the caller: see `authorizer`, and the
+template's `tools`.
 
 # Unauthorized
 
@@ -130,6 +150,8 @@ def encode(frame: Frame) -> bytes:
         return tagged(UNAUTHORIZED_WITH_MESSAGE, json(frame.unauthorized_with_message))
     if isinstance(frame, ErrorVariant):
         return tagged(ERROR, shared_error.encode(frame.error))
+    if isinstance(frame, ToolTemplateNotFoundVariant):
+        return tagged(TOOL_TEMPLATE_NOT_FOUND, json(frame.tool_template_not_found))
     return tagged(AUTHORIZER_NOT_FOUND if frame == "authorizer_not_found" else UNAUTHORIZED)
 
 
@@ -143,6 +165,8 @@ def decode(data: bytes) -> Frame:
         return Exists(exists=parse(str, rest))
     if tag == AUTHORIZER_NOT_FOUND:
         return "authorizer_not_found"
+    if tag == TOOL_TEMPLATE_NOT_FOUND:
+        return ToolTemplateNotFoundVariant(tool_template_not_found=parse(ToolTemplateNotFound, rest))
     if tag == UNAUTHORIZED:
         return "unauthorized"
     if tag == UNAUTHORIZED_WITH_ERROR:

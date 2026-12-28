@@ -142,15 +142,13 @@ variant's own bytes.
 | `15` | unused |
 | `16` | `OciProve` |
 
-Eight. Six are the provider's own asks (whether the caller holds an image, its
-manifest and blobs, a write's content, the container's registration, and the
-proof that the caller holds the image, the last two numbered after the rest
-because they came last) and the rest are the CONTAINER's, relayed: its database
+Seven. Five are the provider's own asks (whether the caller holds an image, its
+manifest and blobs, a write's content, and the proof that the caller holds the
+image, numbered last because it came last) and the rest are the CONTAINER's, relayed: its database
 connections and its civilization connection. The unused tags once carried what a
-mount asked of the caller, and are never given to another request. No tool call
+mount asked of the caller and a tool container's registration, and are never given to another request. No tool call
 outward: a tool container makes none, and only an agent container asks the
-caller's MCP servers; and no dependencies in the registration,
-which a tool container never declares."""
+caller's MCP servers."""
 
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 
@@ -164,8 +162,8 @@ _OCI_PROVE = 16
 
 
 def encode(frame: Frame) -> bytes:
-    """One byte of tag, then the ask's own bytes: JSON for the OCI asks
-    and the registration, four big-endian bytes for a write's or a
+    """One byte of tag, then the ask's own bytes: JSON for the OCI asks,
+    four big-endian bytes for a write's or a
     civilization connection's id, the same four then the scope's one byte
     for a database connection."""
     if isinstance(frame, OciManifest):

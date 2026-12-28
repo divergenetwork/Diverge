@@ -54,12 +54,12 @@ class ChunksError(Exception):
 
 def _read(payload: bytes) -> Item[Event] | Refusal[shared_error.Error] | Literal["misrouted"]:
     frame = response.decode(payload)
-    if isinstance(frame, (response.Chunk, str)):
-        return Item(frame)
     if isinstance(frame, response.ErrorVariant):
         return Refusal(frame.error)
-    # `Begun` comes once, and it came before this stream existed.
-    return "misrouted"
+    if frame == "begun":
+        # It comes once, and it came before this stream existed.
+        return "misrouted"
+    return Item(frame)
 
 
 def _fail(kind: StreamFailure, refusal: shared_error.Error | None) -> Exception:

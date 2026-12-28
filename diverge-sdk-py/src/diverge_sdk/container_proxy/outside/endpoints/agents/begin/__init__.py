@@ -10,9 +10,7 @@ record of that template the container is, and the image the container
 runs, which the server supplies, and nothing else: what it opens is
 the place channels go, and a container that holds its arguments. The
 proxy answers `Begun` on channel `0`
-once the container's server has taken them - carrying what the server
-declared in return, the dependencies for the provider to have
-deployed, see `Registered` - and then
+once the container's server has taken them, and then
 the agent's conversation there - every chunk, for as long as the
 connection lives; the finish is the proxy ending.
 
