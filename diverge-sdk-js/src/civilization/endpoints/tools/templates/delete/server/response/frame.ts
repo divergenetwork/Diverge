@@ -6,13 +6,14 @@ import { Error } from "../../../../../../../shared/error.js";
 
 /**
  * A delete's answer: the template is gone, no template is the one
- * named, a tool is made from it, unauthorized, or a failure.
+ * named, a tool is made from it or an agent template lists it, unauthorized, or a failure.
  *
  * `NotFound` and `InUse` are ANSWERS: the civilization looked, and either
  * no template of the caller's has the id, or one does and a tool is
- * made from it, and in either case nothing was deleted and nothing is
- * retried — the caller has the wrong id, or asks again once every
- * tool of the template is deleted. An `Error` is the absence of an answer:
+ * made from it or an agent template lists it, and in either case nothing
+ * was deleted and nothing is retried — the caller has the wrong id, or
+ * asks again once every tool made from the template, and every agent
+ * template that lists it, is deleted. An `Error` is the absence of an answer:
  * the civilization could not delete the template, for whatever reason it
  * knows, and the template is as it was.
  */
@@ -21,7 +22,7 @@ export const Frame = z.union([
   z.literal("deleted"),
   /** No template is the one named; nothing changed. Tag `1`. */
   z.literal("not_found"),
-  /** A tool is made from the template, and it was left as it is; nothing was deleted. Tag `2`. */
+  /** A tool is made from the template, or an agent template lists it, and it was left as it is; nothing was deleted. Tag `2`. */
   z.literal("in_use"),
   /** The authorizer refused the request; nothing changed. Tag `3`. */
   z.literal("unauthorized"),

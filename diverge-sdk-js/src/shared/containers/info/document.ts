@@ -71,12 +71,11 @@ export type Agent = z.infer<typeof Agent>;
  * has, its two doors, the `mode` its tools are kept by and the
  * `scope` a tool of it is shared by, both required. A tool is made
  * from the image by a tool template of it — see
- * `shared.containers.dependencies` — and an agent comes to have one
- * two ways, which the image does not choose between: declared, the
- * agent's program naming the template at its registration, a
- * dependency; or listed, the caller naming the template on the
- * agent's record. One template may be had both ways at once, and is
- * one tool. The image's `mode` and its `scope` are read either way:
+ * `civilization.endpoints.tools` — and an agent comes to have one in one
+ * of two ways, which the image does not choose between: by its template,
+ * which lists the tool template, for as long as the agent is; or
+ * attached, by a caller who may detach it. The image's `mode` and its
+ * `scope` are read either way:
  * how the tool is kept running, and how far it is shared.
  */
 export const Tool = z.strictObject({

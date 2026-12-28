@@ -32,8 +32,7 @@
 // its own HTTP server, on the loopback at the port `port()` names, and
 // the proxy dials it, forwarding what the provider's server asks:
 // `/register` on either kind of container — `register` is its body,
-// the arguments, the template id and the image, and its answer, the
-// dependencies the program declares —
+// the arguments, the template id and the image —
 // and, for an agent container, the loop's `/run` and `/enqueue` that
 // `agent` states; for a tool container, the MCP server at `/mcp` that
 // `tool` states. Each surface is stated there, once, and nothing here

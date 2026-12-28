@@ -8,8 +8,7 @@
 // short line of plain text, what an image is described by. `relay` is
 // the member every civilization request may carry; `canonical` the one form
 // a value is hashed in;
-// `containers` the image and the dependencies a
-// record embeds; `mcp` the attestation this SDK puts in an MCP
+// `containers` the image a record embeds; `mcp` the attestation this SDK puts in an MCP
 // `_meta`;
 // `platform` the string an image's platform is named by; `base64` and
 // `nullable` how bytes and a clearable member ride JSON. `Identity` is

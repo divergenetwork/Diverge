@@ -1,12 +1,10 @@
-// What the container's program declared when it registered.
+// The name a tool container's MCP server gives itself.
 
 import { z } from "zod";
 
 /**
  * What `begun` carries of the program: the name its MCP server gives
- * itself, the container's for its life. A tool container declares no
- * dependencies — a list its program answers its registration with is
- * ignored by the proxy, and none rides here.
+ * itself, the container's for its life.
  *
  * # The name
  *

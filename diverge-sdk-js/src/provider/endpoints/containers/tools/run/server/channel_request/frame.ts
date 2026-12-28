@@ -28,8 +28,8 @@ import * as write_bytes from "../../../../../../../shared/containers/write_bytes
  * | `16` | `oci_prove`: the proof that the caller holds the image |
  *
  * Seven. Five are the provider's own asks and the rest are the
- * CONTAINER's, relayed. No tool call outward, and no registration: a
- * tool container makes none and declares nothing.
+ * CONTAINER's, relayed. No tool call outward: a tool container makes
+ * none.
  */
 export type Frame =
   | { readonly oci_manifest: manifest.Request }

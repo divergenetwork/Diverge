@@ -3,12 +3,10 @@
 import type { Connect } from "../../../../shared/containers/postgres/request/connect.js";
 import type { Image } from "../../../../shared/containers/request/image.js";
 import type * as prove from "../../../../shared/containers/oci/prove/request/request.js";
-import type { Template } from "../../../../shared/containers/dependencies/template.js";
 import type * as call_tool from "../../../../shared/mcp/call_tool/request/request.js";
 import type * as list_resources from "../../../../shared/mcp/list_resources/request/request.js";
 import type * as list_tools from "../../../../shared/mcp/list_tools/request/request.js";
 import type * as read_resource from "../../../../shared/mcp/read_resource/request/request.js";
-import type * as registration from "../../../../shared/containers/registration/request/request.js";
 
 /**
  * A server-opened channel request on a run scope, read into the one
@@ -17,8 +15,7 @@ import type * as registration from "../../../../shared/containers/registration/r
  * The two families' `server.channel_request.Frame`s carry the same
  * asks with the same payloads, each family less what its container
  * never asks — the agents family has the five MCP exchanges outward,
- * which a tool container never makes, and the registration, which a tool
- * container never has; both have the civilization connection. This is the one form both convert into (`of`),
+ * which a tool container never makes; both have the civilization connection. This is the one form both convert into (`of`),
  * so the answer to each is written once. Which family it came from
  * does not matter to the answer: the caller's stores, servers and
  * dialer are the same behind either.
@@ -32,8 +29,6 @@ export type Ask =
   | { readonly kind: "oci_has"; readonly image: Image }
   /** The proof that the caller holds the scope's image: the platform manifest's digest when its digest names an index, and the nonce. */
   | { readonly kind: "oci_prove"; readonly request: prove.Request }
-  /** The container's registration: the run's id, told before the id response; the tool templates declared, in the order declared, an agent container's alone. */
-  | { readonly kind: "registration"; readonly id: string; readonly dependencies: readonly Template[] }
   /** The content of a write this caller started, by its id. */
   | { readonly kind: "write"; readonly write_id: number }
   /** A database connection the container opened: the id the provider minted, and the scope the container's driver dialled. */
@@ -60,7 +55,6 @@ type Asked =
   | { readonly oci_manifest: { readonly digest: string } }
   | { readonly oci_blob: { readonly digest: string } }
   | { readonly oci_has: Image }
-  | { readonly registration: registration.Request }
   | { readonly write: { readonly write_id: number } }
   | { readonly postgres: Connect }
   | { readonly mcp_list_tools: list_tools.Request }
@@ -77,13 +71,6 @@ export function of(frame: Asked): Ask {
   if ("oci_blob" in frame) return { kind: "oci_blob", digest: frame.oci_blob.digest };
   if ("oci_has" in frame) return { kind: "oci_has", image: frame.oci_has };
   if ("oci_prove" in frame) return { kind: "oci_prove", request: frame.oci_prove };
-  if ("registration" in frame) {
-    return {
-      kind: "registration",
-      id: frame.registration.id,
-      dependencies: frame.registration.dependencies ?? [],
-    };
-  }
   if ("write" in frame) return { kind: "write", write_id: frame.write.write_id };
   if ("postgres" in frame) return { kind: "postgres", connect: frame.postgres };
   if ("civilization" in frame) return { kind: "civilization", connection_id: frame.civilization.connection_id };

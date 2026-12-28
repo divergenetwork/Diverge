@@ -37,11 +37,9 @@ export const Filter = z.object({
   modes: skipEmpty(z.array(Mode)),
   /** Of an image whose `scope` is any one of these: see `Scope`. Absent when empty, and then any scope. */
   scopes: skipEmpty(z.array(Scope)),
-  /** Whether some agent's last registration declared it, `true`, or none did, `false`; absent, either. */
-  declared: z.boolean().optional(),
-  /** Whether some agent's record lists it, `true`, or none does, `false`; absent, either. */
-  listed: z.boolean().optional(),
-  /** Had by every one of these agents, by name, either way. Absent when empty, and then by any agents, or none. */
+  /** Whether some agent has it, by its template or attached, `true`, or none does, `false`; absent, either. */
+  attached: z.boolean().optional(),
+  /** Had by every one of these agents, by name. Absent when empty, and then by any agents, or none. */
   agents: skipEmpty(z.array(z.string())),
   /** Whether its container runs now — the tool has a `run` on its list item — `true`, or not, `false`; absent, either. */
   in_use: z.boolean().optional(),

@@ -20,8 +20,8 @@ import { Expose } from "../../../expose/expose.js";
  * template the answer is of may see them. Every other member is the
  * template's, as it was made.
  *
- * This is an answer's shape alone. What a create is given and a
- * program declares is a `Template`, whose arguments are required.
+ * This is an answer's shape alone. What a create is given is a
+ * `Template`, whose arguments are required.
  */
 export const Shown = z.object({
   /** The image: a digest and its references. See `Image`. */

@@ -7,10 +7,13 @@ import { Inner } from "../../../../../../civilization/create/inner.js";
 
 /**
  * Ask the civilization to make an agent: from a template by its id, under
- * a name if one is given — `create.Inner`, flattened, and the name. The tools its program declares are
- * deployed by the civilization when its container starts, and the tools its
- * record lists are given it by an `attach`: nothing of either is named
- * here. Nothing runs: the container is work made from the record on
+ * a name if one is given — `create.Inner`, flattened, and the name. Its
+ * template lists the tools it always has, and an `attach` gives it more:
+ * no tool is named here. The agent has every tool its template lists from
+ * the create, which finds or makes each: where one may not be made,
+ * nothing is, the agent neither, and the answer is the error, naming its
+ * tool template. Nothing runs, but for an eager agent and an eager tool:
+ * the container is work made from the record on
  * its first message. A name is unique among the
  * caller's agents, else `in_use`; a nameless agent is reached by
  * template and index.

@@ -122,8 +122,7 @@ export async function execute(handle: Handle, frame: request.Frame, answerers: A
   } catch (cause) {
     throw new ExecuteError("send", { cause });
   }
-  // Served from here on: the provider's asks precede its id, and the
-  // registration among them is answered by this end.
+  // Served from here on: the provider's asks precede its id.
   const writes = new Writes();
   void serve(scope.requestReceiver, handle, scope.scope, frame.image, writes, answerers, decodeAsk, ENCODERS);
   const bytes = await scope.responseReceiver.next();

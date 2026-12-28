@@ -5,7 +5,6 @@ import { DecodeError, jsonOf, splitTag } from "../../../../../../../wire/decode.
 import { json, tagged } from "../../../../../../../wire/encode.js";
 import { AgenticLoopChunk } from "../../../../../../../provider/endpoints/containers/agents/run/server/response/chunk.js";
 import { Error } from "../../../../../../../shared/error.js";
-import { Registered } from "./registered.js";
 
 /**
  * A begin's answer: that the connection has begun, then the agent's
@@ -13,12 +12,12 @@ import { Registered } from "./registered.js";
  * bracketed by the proxy's own word that it began and that it ended —
  * or a failure. A payload leads with one byte saying which — `0`
  * `begun`, `1` `error`, `2` `chunk`, `3` `active`, `4` `inactive` —
- * and the rest is that variant's own JSON, or nothing: the two bare
- * words carry nothing after the byte.
+ * and the rest is that variant's own JSON, or nothing: a begun and the
+ * two bare words carry nothing after the byte.
  *
  * | the scope | means |
  * |-----------|-------|
- * | a begun, then quiet, and stays open | the container holds its arguments, what its program declared is known, and no loop has run |
+ * | a begun, then quiet, and stays open | the container holds its arguments, and no loop has run |
  * | a begun, an active, then chunks, and stays open | a loop is running, and the agent is speaking |
  * | …an active, chunks, an inactive, and stays open | that loop ran and ended; the agent is quiet until the next message |
  * | an error, then a finish | it has not begun — this connection had already begun, or the arguments were refused |
@@ -40,8 +39,8 @@ import { Registered } from "./registered.js";
  * `inactive` and the next `active` the agent says nothing; quiet
  * between an `active` and its `inactive` is an agent still working.
  *
- * - `begun`: the connection has begun, the container holds its
- *   arguments for its life, and this is what its program declared.
+ * - `begun`: the connection has begun, and the container holds its
+ *   arguments for its life.
  *   Arrives once; a channel on this scope is opened only after it.
  * - `error`: a second begin on a connection that had one, or
  *   arguments the container refused, in the container's server's own
@@ -57,8 +56,8 @@ import { Registered } from "./registered.js";
  *   the proxy, never relayed.
  */
 export const Frame = z.union([
-  /** Tag `0`. */
-  z.strictObject({ begun: Registered }),
+  /** Tag `0`, and nothing after it. */
+  z.literal("begun"),
   /** Tag `1`. */
   z.strictObject({ error: Error }),
   /** Tag `2`. */
@@ -81,14 +80,14 @@ export const INACTIVE = 4;
 
 /** A tag, and that variant's own JSON — or the tag alone. */
 export function encode(frame: Frame): Uint8Array {
+  if (frame === "begun") {
+    return tagged(BEGUN);
+  }
   if (frame === "active") {
     return tagged(ACTIVE);
   }
   if (frame === "inactive") {
     return tagged(INACTIVE);
-  }
-  if ("begun" in frame) {
-    return tagged(BEGUN, json(Registered, frame.begun));
   }
   if ("error" in frame) {
     return tagged(ERROR, json(Error, frame.error));
@@ -108,7 +107,7 @@ export function decode(bytes: Uint8Array): Frame {
   };
   switch (tag) {
     case BEGUN:
-      return { begun: body(() => Registered.parse(jsonOf(rest))) };
+      return "begun";
     case ERROR:
       return { error: body(() => Error.parse(jsonOf(rest))) };
     case CHUNK:
