@@ -30,11 +30,13 @@ pub enum Refused {
 ///    templates an agent's program declares together with the one that
 ///    names it, each under its id. A tool one agent owns is there too.
 ///    Else [`NotFound`](Refused::NotFound).
-/// 3. **It is a template a tool may be made of**, as an attach holds one:
-///    see [`holds`](deploy::holds).
-/// 4. **Its image's scope is the one named**: `instance` where an agent
-///    is named, `template` where none is.
-/// 5. **Its image's document says `authorizer`.**
+/// 3. **Its image is a tool's, of the scope named**: `instance` where an
+///    agent is named, `template` where none is.
+/// 4. **Its image's document says `authorizer`.**
+///
+/// Nothing else is asked of it here. Whether a tool that is not there may
+/// be made is asked as it is made, and whether one can be started, as it
+/// is started.
 pub async fn fit(civilization: &Arc<Civilization>, authorizer: &Authorizer, beside: &[(String, Template)]) -> Result<Result<(), Refused>, store::Error> {
     // Rule 1.
     let (id, owner) = match authorizer {
@@ -69,17 +71,16 @@ pub async fn fit(civilization: &Arc<Civilization>, authorizer: &Authorizer, besi
         Ok(document) => document,
         Err(why) => return refused(why),
     };
-    let document = match deploy::holds(&template, document) {
+    let document = match deploy::of_tool(document) {
         Ok(document) => document,
         Err(why) => return refused(why),
     };
-    // Rule 4.
     match (document.scope, owner) {
         (Scope::Instance, Some(_)) | (Scope::Template, None) => {}
         (Scope::Instance, None) => return refused("the image's tool is one for each agent, so the agent that owns it is to be named".to_string()),
         (Scope::Template, Some(_)) => return refused("the image's tool is no agent's in particular, so no agent is to be named".to_string()),
     }
-    // Rule 5.
+    // Rule 4.
     if !document.authorizer {
         return refused("the image's document does not say `authorizer`".to_string());
     }

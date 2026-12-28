@@ -48,9 +48,8 @@ pub(super) struct Wanted {
 /// [`expose`](diverge_sdk::civilization::expose):
 ///
 /// 1. **Whose.** A tool's are its template's entries, in order, for
-///    as long as an agent has the tool, declared or listed, or an account or a
-///    template names it its authorizer. A tool with neither exposes
-///    nothing, though it is on record.
+///    as long as it is on record, whether anything has it or not. Which
+///    are to be open is [`wanted`]'s to say.
 /// 2. **The path.** The one the entry names; else the first
 ///    thirty-two characters of the hash of the door and of what names
 ///    the tool once and for all: its template and its owner — the
@@ -59,10 +58,8 @@ pub(super) struct Wanted {
 pub(super) async fn entries(conn: &mut PgConnection) -> Result<Vec<Entry>, store::Error> {
     let mut all = Vec::new();
     let records = agents::all(conn).await?;
-    let mut had: HashSet<ToolKey> = tools::holds::all(conn).await?.into_iter().map(|hold| hold.tool).collect();
-    had.extend(tools::named::all(conn).await?);
     for tool in tools::all(conn).await? {
-        if tool.declared.expose.is_empty() || !had.contains(&tool.id) {
+        if tool.declared.expose.is_empty() {
             continue;
         }
         let owner = match tool.owner_agent {
@@ -160,14 +157,19 @@ pub(super) fn resolve(entry: &Entry, exposing: &[Identity], picks: &mut HashMap<
 }
 
 /// Every exposure the records want, each on its provider by
-/// [`resolve`]: the records read now, the providers as they are
+/// [`resolve`]: the entries of every tool that an agent has, declared or
+/// listed, or that an account or a template names its authorizer; the records read now, the providers as they are
 /// connected now, and the picks kept. A pick of an entry that is no
 /// more is forgotten.
 pub(super) async fn wanted(civilization: &Civilization) -> Result<Vec<Wanted>, store::Error> {
     let exposing = exposing(civilization).await;
     let entries = {
         let mut conn = civilization.store.acquire().await?;
-        entries(&mut conn).await?
+        let mut had: HashSet<ToolKey> = tools::holds::all(&mut conn).await?.into_iter().map(|hold| hold.tool).collect();
+        had.extend(tools::named::all(&mut conn).await?);
+        let mut entries = entries(&mut conn).await?;
+        entries.retain(|entry| had.contains(&entry.tool));
+        entries
     };
     let mut state = civilization.exposures.state.lock().await;
     state.picks.retain(|pick, _| entries.iter().any(|entry| entry.tool == pick.tool && entry.door == pick.door && entry.path == pick.path));

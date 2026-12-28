@@ -6,7 +6,6 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use diverge_sdk::civilization::creator::Creator;
-use diverge_sdk::civilization::expose;
 use diverge_sdk::civilization::lifecycle::Cause;
 use diverge_sdk::civilization::endpoints::tools::templates::Template;
 use diverge_sdk::shared::containers::info;
@@ -109,7 +108,7 @@ pub async fn deploy(answerer: &Answerer, templates: Vec<Template>) -> Result<(),
             Ok(Err(reason)) => return Err(error(&template_id, &reason)),
             Err(failure) => return Err(error(&template_id, &failure.to_string())),
         };
-        let document = match holds(&template, document) {
+        let document = match super::of_tool(document) {
             Ok(document) => document,
             Err(reason) => return Err(error(&template_id, &reason)),
         };
@@ -196,51 +195,6 @@ pub async fn deploy(answerer: &Answerer, templates: Vec<Template>) -> Result<(),
     Ok(())
 }
 
-/// Whether a declaration is one the civilization deploys, by its image's
-/// document: the image's own, a tool's, where it is. The
-/// rules, in order:
-///
-/// 1. **The image is a tool's.** An agent's image is no dependency.
-///    Any tool's image is one, whether a tool template of it was
-///    made by hand already or not: the declaration and the template
-///    made by hand are the one template.
-/// 2. **What the image needs and what the declaration adds is a
-///    limit**: neither sum is past what one can say.
-/// 3. **A tool that is one for each agent names no path.** Where the
-///    image's scope is `instance`, no exposure of the template names a
-///    `path`: rule 3 of [`expose`](diverge_sdk::civilization::expose). It
-///    may name a provider.
-/// 4. **What is exposed is there.** Every exposure of the template is
-///    of a door the image's document states, its `frontend` or its
-///    `api`: rule 10 of [`expose`](diverge_sdk::civilization::expose).
-///
-/// The reason it is not, in a sentence.
-pub fn holds(template: &Template, document: info::Document) -> Result<info::Tool, String> {
-    // Rule 1.
-    let document = match document {
-        info::Document::Tool(document) => document,
-        info::Document::Agent(_) => return Err("the image's document is an agent's, and a tool is made from a tool's image".to_string()),
-    };
-    // Rule 2.
-    document.memory.checked_add(template.extra_memory).ok_or("the image's memory and the template's extra_memory are together more than a limit can be")?;
-    document.disk.checked_add(template.extra_disk).ok_or("the image's disk and the template's extra_disk are together more than a limit can be")?;
-    // Rule 3.
-    if document.scope == info::Scope::Instance && template.expose.iter().any(|entry| entry.path.is_some()) {
-        return Err("the image's tool is one for each agent, so its template can name no path for what it exposes".to_string());
-    }
-    // Rule 4.
-    for entry in &template.expose {
-        let (there, called) = match entry.door {
-            expose::Door::Frontend => (document.frontend, "frontend"),
-            expose::Door::Api => (document.api, "API"),
-        };
-        if !there {
-            return Err(format!("the template exposes the tool's {called}, and the image has none"));
-        }
-    }
-    Ok(document)
-}
-
 /// Every lazy tool of the agent's own deployed at once, all in the one
 /// task; one still up is left as it is. The first that could not be
 /// deployed, in the order declared, is the error — its template's id
@@ -272,9 +226,10 @@ async fn start_all(civilization: Arc<Civilization>, own: Vec<Tool>) -> Result<()
 ///    answers for what its image declares.
 /// 2. The first that does not hold refuses the whole registration,
 ///    and nothing is written.
-/// 3. No exposure of a declared tool's is at the place of another
-///    exposure of the civilization's: [`conflicts`](crate::exposures::conflicts),
-///    which refuses the whole registration too.
+/// 3. A declared tool that is not there is made only if it may be: see
+///    [`made`](super::made). One that may not be refuses the whole
+///    registration too. A tool this registration leaves is on record
+///    still, and keeps its paths from those it makes.
 /// 4. Each template's authorizer is named, as a template's made by hand
 ///    is: see [`name`](authorizers::name). It may be a tool the agent owns.
 async fn record(
@@ -328,20 +283,12 @@ async fn record(
             Err(why) => return Err(refused(&unnameable(why))),
         }
     }
-    for (template_id, _, document) in declared {
-        // How far the tool is shared is its image's to say.
-        let scope = document.scope;
-        let (tool, _) = tools::find_or_create(
-            &mut tx,
-            &tools::Had {
-                template: template_id,
-                scope,
-                agent: Some(agent),
-                creator,
-            },
-        )
-        .await
-        .map_err(|error| error.to_string())?;
+    // Rule 3.
+    for (template_id, template, document) in declared {
+        let tool = match super::made(&mut tx, template_id, template, document, Some(agent), creator).await.map_err(|error| error.to_string())? {
+            Ok((tool, _)) => tool,
+            Err(why) => return Err(format!("the dependency {}: {why}", short(template_id))),
+        };
         tools::holds::declare(&mut tx, tool.id, agent)
             .await
             .map_err(|error| error.to_string())?;
@@ -352,12 +299,6 @@ async fn record(
     let left = tools::holds::undeclare_except(&mut tx, agent, &ids)
         .await
         .map_err(|error| error.to_string())?;
-    // Rule 3: judged with the holds as this registration leaves
-    // them, so a tool it left holds no place against one it declared.
-    let keys: Vec<ToolKey> = ids.clone();
-    if let Some(why) = crate::exposures::conflicts(&mut tx, &keys).await.map_err(|error| error.to_string())? {
-        return Err(why);
-    }
     tx.commit().await.map_err(|error| error.to_string())?;
     Ok((tools, left, named))
 }

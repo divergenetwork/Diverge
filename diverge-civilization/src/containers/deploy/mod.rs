@@ -26,9 +26,11 @@
 //! through this module and not through the file it lives in.
 
 mod deploy;
+mod made;
 mod served;
 mod tool;
 
 pub use deploy::*;
+pub use made::*;
 pub use served::*;
 pub use tool::*;

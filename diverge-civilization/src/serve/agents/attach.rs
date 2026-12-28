@@ -37,11 +37,11 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 ///    start left.
 /// 3. `TemplateNotFound` for a template that is not on record. A tool
 ///    the agent's record lists already is `Attached`, nothing done.
-/// 4. **Held to what a declaration is held to**: see
-///    [`holds`](deploy::holds).
+/// 4. **Its image is a tool's**, by its document.
 /// 5. **The tool found, or made, and listed**, under the template's
 ///    lock: whose it is, is its image's scope's to say — this agent's,
-///    or nobody's in particular.
+///    or nobody's in particular. One that is not there is made only if
+///    it may be: see [`made`](deploy::made).
 /// 6. **Exposed.** What the tool exposes is opened as its template
 ///    says, and one that is not open is the error.
 /// 7. **Deployed before it is served**, on an agent whose container is
@@ -128,7 +128,7 @@ async fn list(civilization: &Arc<Civilization>, creator: &Creator, agent: &Agent
         Ok(document) => document,
         Err(why) => return Ok(Err(Frame::Error(reply::failure(&why)))),
     };
-    let document = match deploy::holds(&record.template, document) {
+    let document = match deploy::of_tool(document) {
         Ok(document) => document,
         Err(why) => return Ok(Err(Frame::Error(reply::failure(&why)))),
     };
@@ -139,20 +139,11 @@ async fn list(civilization: &Arc<Civilization>, creator: &Creator, agent: &Agent
     if tools_templates::by_id(&mut tx, template, false).await?.is_none() {
         return Ok(Err(Frame::TemplateNotFound));
     }
-    let (tool, made) = tools::find_or_create(
-        &mut tx,
-        &tools::Had {
-            template,
-            scope: document.scope,
-            agent: Some(agent.id),
-            creator,
-        },
-    )
-    .await?;
+    let (tool, made) = match deploy::made(&mut tx, template, &record.template, &document, Some(agent.id), creator).await? {
+        Ok(made) => made,
+        Err(why) => return Ok(Err(Frame::Error(reply::failure(&why)))),
+    };
     tools::holds::list(&mut tx, tool.id, agent.id).await?;
-    if let Some(why) = crate::exposures::conflicts(&mut tx, &[tool.id]).await? {
-        return Ok(Err(Frame::Error(reply::failure(&why))));
-    }
     tx.commit().await?;
     Ok(Ok((tool.id, Served::of(&tool), made)))
 }
