@@ -47,14 +47,12 @@ async fn admitted(frame: request::Frame, who: Who, civilization: &Civilization) 
             holder,
             compartment: entry.compartment,
             kind: entry.kind,
-            made: true,
         }),
         // Rule 2.
         Some(Admitted::Unmade(compartment, kind)) => Ok(Client {
             holder,
             compartment,
             kind,
-            made: false,
         }),
         None => Err(Frame::NotFound),
     })

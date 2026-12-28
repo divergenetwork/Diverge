@@ -6,7 +6,7 @@ use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use super::{Admitted, admit};
 use crate::civilization::Civilization;
-use crate::database::{self, Making, Refusal};
+use crate::database::{self, Refusal};
 use crate::serve::reply;
 use crate::store;
 
@@ -38,7 +38,7 @@ async fn serve(frame: request::Frame, civilization: &Civilization) -> Result<Fra
         }
     };
     // Rule 2.
-    Ok(match database::provisioned(civilization, &compartment, kind, Making { tool: None, of: true }, 0).await {
+    Ok(match database::provisioned(civilization, &compartment, kind, None, 0).await {
         Ok(_) => Frame::Created,
         Err(Refusal::Absent(_)) => Frame::NotFound,
         Err(Refusal::Failed(why)) => Frame::Error(reply::failure(&why)),
