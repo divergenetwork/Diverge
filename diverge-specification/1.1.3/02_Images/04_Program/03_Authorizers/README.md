@@ -1,5 +1,5 @@
 ---
-summary: 'Every tool template names exactly one authorizer: the string admin, or a tool, by its template or by its template and the one agent that owns it; the caller puts every request a program makes of the civilization to the authorizer of the template the container was made from, serves the request where the authorizer authorizes it, and refuses it otherwise; a named tool is held as an attached one is.'
+summary: 'Every tool template names exactly one authorizer: the string admin, the string none, or a tool, by its template or by its template and the one agent that owns it; the caller puts every request a program makes of the civilization to the authorizer of the template the container was made from, serves the request where the authorizer authorizes it, and refuses it otherwise; a named tool is held as an attached one is.'
 files:
   authorizer_mod: diverge-sdk-rs/src/civilization/authorizer/mod.rs
   authorizer: diverge-sdk-rs/src/civilization/authorizer/authorizer.rs
@@ -17,12 +17,13 @@ gains by being named.
 
 ## The forms
 
-An authorizer is exactly one of the following three JSON values, and
+An authorizer is exactly one of the following four JSON values, and
 never another.
 
 | Form | The authorizer is |
 |------|-------------------|
 | the string `"admin"` | no tool: every request is authorized |
+| the string `"none"` | no tool: no request is authorized |
 | `{"template":<id>}` | the one tool of the tool template of that id, where the `scope` of the template's image is `template` |
 | `{"template":<id>,"agent":{"template":<id>,"index":<number>}}` | the tool of the tool template of the first id that the one agent owns, where the `scope` of the template's image is `instance` |
 
@@ -40,8 +41,10 @@ never another.
 
 ## How a request is judged
 
-1. **`"admin"`.** Where the authorizer is the string `"admin"`, the
-   request is authorized, and no program is asked.
+1. **`"admin"` and `"none"`.** Where the authorizer is the string `"admin"`, the
+   request is authorized, and no program is asked. Where the
+   authorizer is the string `"none"`, the caller answers the request
+   with `unauthorized`, serves no part of it, and asks no program.
 2. **A tool.** Where the authorizer is a tool, the caller starts the
    tool's container where none runs, and puts exactly one question to
    the tool's program, as [Authorizer](../../07_Tool/05_Authorizer/)
