@@ -34,14 +34,15 @@ class Frame(Strict):
        another. A block is a tool call with its response; a structured
        decision with its answers; a text, a reasoning or a refusal, as many
        entries as it came in; all the parts, one after another, of what one
-       sender said; or any other entry alone. What is drawn elsewhere or
-       not at all does not end a text or what a sender said: `active`,
-       `inactive`, and a response or answers to what the log holds.
+       sender said; or any other entry alone. A response or answers are of
+       what they answer only with no `inactive` and no `undeployed` between
+       the two, and are otherwise an entry alone. What is drawn elsewhere
+       or not at all does not end a text or what a sender said: `active`,
+       `inactive`, and a response or answers to what they are a block with.
     5. **Nor is one that may still go on.** While the agent has not ceased
        since, a block stays that is a call or a decision with no answer, or
        a text or what a sender said with nothing after it. Once it has, an
        `inactive` or an `undeployed` after the block, it goes as any other.
-       What answers it later, if anything does, is an entry alone.
     6. **A run goes whole, or its start stays.** Of the entries up to
        there, an `active` stays where its `inactive` does not go, and a
        `deployed` where its `undeployed` does not. At most one of each

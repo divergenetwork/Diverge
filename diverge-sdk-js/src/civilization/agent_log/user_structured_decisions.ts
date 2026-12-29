@@ -13,7 +13,8 @@ import { UserStructuredDecisionsChunk } from "../../provider/endpoints/container
  * answers: by the `key` the response carries. For one agent's log:
  * a decision takes one more than the highest id before it, deleted
  * since or not, `0` where there is none, and is open under its key — the later, where two
- * open decisions have one key; a response whose `key` is an open
+ * open decisions have one key — until the agent ceases to work, which an
+ * `inactive` or an `undeployed` in the log says; a response whose `key` is an open
  * decision's takes that decision's id, and the decision is open no
  * more; any other response — no `key`, or a key no open decision has —
  * takes one more than the highest before it: an answer no decision
