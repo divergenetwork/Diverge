@@ -74,8 +74,10 @@ async fn admitted(frame: request::Frame, who: Who, civilization: &Civilization) 
 ///    in flight.
 /// 3. **The scope ends** when everything the database said has been
 ///    sent after the connection ended; at the client's `Close`; or at
-///    the client gone. Ending drops the connection, which closes the
-///    session at the database.
+///    the client gone. The connection is a task of its own, told that
+///    both its ways are closed and never cut short: it may be making the
+///    compartment, under its lock, and it is on the list of the open. It
+///    is waited for, so that a scope finished is a connection ended.
 /// 4. **A channel that is neither** is finished and does nothing.
 async fn serve(scope: &ScopeHandle, client: Client, civilization: &Arc<Civilization>) {
     // One piece deep each way: the database is read only as fast as
@@ -84,15 +86,16 @@ async fn serve(scope: &ScopeHandle, client: Client, civilization: &Arc<Civilizat
     let (to_client, mut from_database) = mpsc::channel::<Bytes>(1);
     // A client's connection holds no container up: nothing reads this.
     let (touched, _) = watch::channel(Instant::now());
-    let run = connect::run(Arc::clone(civilization), Asker::Client(client), from_client, to_client, touched);
+    // Rule 3.
+    let run = tokio::spawn(connect::run(Arc::clone(civilization), Asker::Client(client), from_client, to_client, touched));
     // Rule 1: what the database says, out.
-    let out = async {
+    let out = async move {
         while let Some(bytes) = from_database.recv().await {
             reply::reply(scope, &Frame::Bytes(bytes)).await;
         }
     };
     // Rule 1: what the client says, in.
-    let inward = async {
+    let inward = async move {
         // Rule 3: the client gone.
         while let Some(bytes) = scope.recv_channel_request().await {
             let Ok(ClientFrame::ChannelRequest { channel, payload, .. }) = ClientFrame::decode(&bytes) else {
@@ -112,15 +115,10 @@ async fn serve(scope: &ScopeHandle, client: Client, civilization: &Arc<Civilizat
             }
         }
     };
-    tokio::pin!(run, out, inward);
-    let mut running = true;
-    loop {
-        tokio::select! {
-            // The connection is over: what it said is still sent.
-            () = &mut run, if running => running = false,
-            // Rule 3.
-            () = &mut out => return,
-            () = &mut inward => return,
-        }
+    // Whichever ends first, both ways are closed with it.
+    tokio::select! {
+        () = out => {}
+        () = inward => {}
     }
+    let _ = run.await;
 }
