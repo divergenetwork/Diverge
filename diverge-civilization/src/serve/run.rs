@@ -28,10 +28,12 @@ const KEY_SETS: std::time::Duration = std::time::Duration::from_secs(15 * 60);
 /// loopback `POST /stop` on the port, which is the same stop (see
 /// [`stop`](super::stop)).
 ///
-/// In order: the root is locked — one civilization per root, the lock file
-/// stamped with this process's id, and a root another civilization holds
-/// refused at once, before anything is made or started, naming the
-/// holder's id where it left one; a lock file a dead civilization left is
+/// In order: the root is locked — one civilization per root, and a root
+/// another civilization holds refused at once, before anything is made or
+/// started, naming the holder's id where it left one; the lock file is
+/// emptied, and stamped with this process's id only once the port is
+/// listened on, so that a start that reads the id knows the civilization
+/// is up; a lock file a dead civilization left is
 /// taken like any other, since the kernel let its lock go with it —
 /// the database the configuration names is
 /// started, or named, the root's identities opened before it where the
@@ -57,7 +59,8 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
         let holder = file_lock::holder(&lock).await.map_err(Error::Lock)?;
         return Err(Error::Locked { root, holder });
     };
-    held.write(std::process::id().to_string().into_bytes()).await.map_err(Error::Lock)?;
+    // What a civilization that is gone left is not this one's word.
+    held.write(Vec::new()).await.map_err(Error::Lock)?;
     let key_sets = KeySets::new(KEY_SETS).map_err(Error::KeySets)?;
     let files = match config.filesystem_identities {
         true => Some(Identities::open(&root).await.map_err(Error::Identities)?),
@@ -141,7 +144,7 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
         postgres.stop().await;
         return Err(Error::Store(error));
     }
-    let listening = pin!(listen(config.port, civilization.stop.subscribe(), Arc::clone(&civilization)));
+    let listening = pin!(listen(config.port, &held, civilization.stop.subscribe(), Arc::clone(&civilization)));
     let signal = pin!(shutdown());
     let outcome = match future::select(listening, signal).await {
         Either::Left((outcome, _)) => outcome,
@@ -158,7 +161,7 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
     // every run whose log is cut short.
     civilization.logs.flush().await;
     postgres.stop().await;
-    drop(held);
+    // `held` is let go as this returns, after everything declared below it.
     outcome
 }
 
