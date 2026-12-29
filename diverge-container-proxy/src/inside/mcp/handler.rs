@@ -8,7 +8,7 @@ use diverge_sdk::shared::mcp;
 use rmcp::model::{
     CallToolRequestParams, CallToolResponse, Implementation,
     ListResourcesResult, ListToolsResult, PaginatedRequestParams,
-    ReadResourceRequestParams, ReadResourceResponse, ServerCapabilities,
+    ReadResourceRequestParams, ReadResourceResponse, RequestParamsMeta, ServerCapabilities,
     ServerConfig, SubscriptionFilter,
 };
 use rmcp::service::{NotificationContext, RequestContext, SubscriptionContext};
@@ -23,8 +23,9 @@ use crate::proxy::{Begun, Proxy};
 /// A compliant MCP server whose answers all live somewhere else.
 ///
 /// Each method puts the program's own `_meta`, which rmcp took off
-/// the wire into the context, back into the params and sets nothing
-/// else there, sends its exchange as one of the proxy's own asks on
+/// the wire into the context, back into the params, a `progressToken`
+/// there replaced as rule 6 of [`Peers`](super::peers::Peers) says and
+/// nothing else set, sends its exchange as one of the proxy's own asks on
 /// the begin scope, and decodes the one frame that answers it. The
 /// errors an MCP server on the far side sent travel through as
 /// themselves — their JSON-RPC codes are content — and the failures
@@ -154,6 +155,9 @@ impl ServerHandler for Handler {
         }
         carry(&mut request, &context.meta);
         let token = self.proxy.peers.call(context.meta.get_progress_token(), context.peer.clone()).await;
+        if let Some(token) = &token {
+            request.set_progress_token(token.clone());
+        }
         let result = match self
             .exchange(Own::McpCallTool(
                 mcp::call_tool::request::Request(request),
@@ -177,6 +181,9 @@ impl ServerHandler for Handler {
         self.begun().await?;
         carry(&mut request, &context.meta);
         let token = self.proxy.peers.call(context.meta.get_progress_token(), context.peer.clone()).await;
+        if let Some(token) = &token {
+            request.set_progress_token(token.clone());
+        }
         let read = self
             .exchange(Own::McpReadResource(
                 mcp::read_resource::request::Request(request),

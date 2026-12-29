@@ -56,7 +56,10 @@ notifications that [The notifications](#the-notifications) states.
   they were attached.
 - **Relayed as sent.** The proxy relays the parameters of each
   exchange as the program sent them, the program's own `_meta`
-  included, and sets nothing in them.
+  included, and sets nothing in them except the `progressToken` of a
+  `tools/call` and of a `resources/read`, which it replaces with one of
+  its own. The program is notified of progress under the token that
+  the program sent.
 - **Pages.** The cursor of a `tools/list` and of a `resources/list`
   is relayed as the program sent it, and the cursor of the answer is
   the caller's.
