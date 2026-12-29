@@ -128,7 +128,10 @@ finish ends the scope. No frame bearing the scope follows the finish.
   and in its member `decisions`, an object with one member for each
   question the program answered, named by the question's `id`. The
   answers to several decisions of one run may come in any order. A
-  chunk with no `key` answers no decision. The server relays
+  chunk with no `key` answers no decision. The answers to a decision
+  precede the byte `9` that ends the loop which took it, and a chunk of
+  type `tool_response` precedes the byte `9` that ends the loop of the
+  `assistant_tool_call` it answers. The server relays
   both as the proxy sent them and reads neither. A message's user
   parts mark it landing, and a
   `notification` chunk whose `is_fatal` is `true` marks a loop that
