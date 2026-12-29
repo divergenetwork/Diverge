@@ -189,19 +189,18 @@ impl Live {
         }
     }
 
-    /// Tell every client connection as the account to close: how many
-    /// there were. It does not wait for them to end — each ends its own
+    /// How many client connections are open as the account.
+    pub async fn clients(&self, account: AccountId) -> usize {
+        self.closers.lock().await.get(&account).map_or(0, HashMap::len)
+    }
+
+    /// Tell every client connection as the account to close. It does not wait for them to end — each ends its own
     /// session, its scopes and its count — so a connection may close
-    /// itself.
-    pub async fn disconnect(&self, account: AccountId) -> usize {
-        let closers = self.closers.lock().await;
-        let Some(keyed) = closers.get(&account) else {
-            return 0;
-        };
-        for closer in keyed.values() {
+    /// itself; one told sends nothing more.
+    pub async fn disconnect(&self, account: AccountId) {
+        for closer in self.closers.lock().await.get(&account).into_iter().flat_map(HashMap::values) {
             closer.send_replace(true);
         }
-        keyed.len()
     }
 
     /// Count a connection as the account in. The connection counts

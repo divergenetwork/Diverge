@@ -4,6 +4,7 @@
 //! A create and an edit name an authorizer, held to what one is by
 //! [`authorizers`](crate::authorizers).
 
+mod closing;
 pub mod create;
 pub mod delete;
 pub mod disconnect;

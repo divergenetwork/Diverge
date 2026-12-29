@@ -13,16 +13,17 @@ use crate::judge::Who;
 use crate::serve::inner;
 use crate::serve::reply;
 use crate::store::tools::named::Namer;
-use crate::store::{self, accounts};
+use crate::store::{self, AccountId, accounts};
+
+use super::closing;
 
 /// Answer the edit and finish the scope.
 pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civilization: &Arc<Civilization>) {
-    let answer = match serve(frame, who, civilization).await {
+    let (answer, closing) = match serve(frame, &who, civilization).await {
         Ok(answer) => answer,
-        Err(error) => Frame::Error(reply::failure(&error)),
+        Err(error) => (Frame::Error(reply::failure(&error)), None),
     };
-    reply::reply(&scope, &answer).await;
-    scope.send_response_finish().await;
+    closing::answer(&scope, &answer, closing, &who, civilization).await;
 }
 
 /// `NotFound`; the `patch` error for a patch that could not be applied
@@ -34,19 +35,20 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 /// the account is held, so an account edited meanwhile is read again and
 /// patched as it then stands. The identity is not editable — an account is its
 /// identity — and every connection a client holds as the account is
-/// closed by an edit, so it connects again as the account now stands.
+/// closed by an edit, so it connects again as the account now stands:
+/// see [`closing::answer`], which the account is handed back for.
 /// An administrator is edited as any account is: the authorizer it is
 /// given is asked nothing while it is one, and is its own once it is an
 /// administrator no more.
-async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>) -> Result<Frame, store::Error> {
+async fn serve(frame: request::Frame, who: &Who, civilization: &Arc<Civilization>) -> Result<(Frame, Option<AccountId>), store::Error> {
     let mut fitting: Option<Authorizer> = None;
     loop {
         let mut tx = civilization.store.begin().await?;
         let Some(creator) = who.creator(&mut tx).await? else {
-            return Ok(Frame::Unauthorized);
+            return Ok((Frame::Unauthorized, None));
         };
         let Some(account) = accounts::by_identity(&mut tx, &frame.account, true).await? else {
-            return Ok(Frame::NotFound);
+            return Ok((Frame::NotFound, None));
         };
         let current = Editable {
             description: account.description.clone(),
@@ -54,27 +56,26 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
         };
         let result = match inner::patched(&current, &frame.patch) {
             Ok(result) => result,
-            Err(what) => return Ok(Frame::Error(reply::patch(&what))),
+            Err(what) => return Ok((Frame::Error(reply::patch(&what)), None)),
         };
         // One named already is held, and is what it was.
         if result.authorizer != current.authorizer && fitting.as_ref() != Some(&result.authorizer) {
             drop(tx);
             if let Err(refused) = authorizers::fit(civilization, &result.authorizer).await? {
-                return Ok(refusal(refused));
+                return Ok((refusal(refused), None));
             }
             fitting = Some(result.authorizer);
             continue;
         }
         let named = match authorizers::name(&mut tx, Namer::Account(account.id), &result.authorizer, &creator).await? {
             Ok(named) => named,
-            Err(refused) => return Ok(refusal(refused)),
+            Err(refused) => return Ok((refusal(refused), None)),
         };
         accounts::update(&mut tx, account.id, &accounts::Columns { description: result.description, authorizer: result.authorizer }).await?;
         tx.commit().await?;
-        civilization.live.disconnect(account.id).await;
         authorizers::settle(civilization, &named).await;
         civilization.live.changed(Kind::Accounts);
-        return Ok(Frame::Edited);
+        return Ok((Frame::Edited, Some(account.id)));
     }
 }
 
