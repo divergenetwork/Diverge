@@ -236,7 +236,7 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
         let (id, handle, stream) = match opened {
             Ok(opened) => opened,
             Err(error) => {
-                last = format!("{error:?}");
+                last = format!("{error}");
                 continue;
             }
         };

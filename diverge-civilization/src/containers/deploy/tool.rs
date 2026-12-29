@@ -129,7 +129,7 @@ async fn start(civilization: &Arc<Civilization>, tool: &Tool, cause: Cause, star
         let (id, handle, stream) = match started {
             Ok(opened) => opened,
             Err(error) => {
-                last = format!("{error:?}");
+                last = format!("{error}");
                 continue;
             }
         };

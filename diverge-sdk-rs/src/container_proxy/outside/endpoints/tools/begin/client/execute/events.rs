@@ -97,7 +97,7 @@ impl fmt::Display for EventsError {
             EventsError::Frame(error) => write!(f, "frame did not decode: {error}"),
             EventsError::Misrouted => f.write_str("a frame that cannot follow begun arrived on the main stream"),
             EventsError::Response(error) => write!(f, "{error}"),
-            EventsError::Refused(_) => f.write_str("the proxy ended the begin scope with an error"),
+            EventsError::Refused(error) => write!(f, "the proxy ended the begin scope: {error}"),
         }
     }
 }

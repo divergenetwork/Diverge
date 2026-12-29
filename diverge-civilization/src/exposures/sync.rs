@@ -166,12 +166,12 @@ fn kept(want: &Wanted, slot: &Slot, held: &Held) -> bool {
 /// not open.
 async fn open(civilization: &Arc<Civilization>, want: &Wanted, slot: Slot) -> Result<String, Closed> {
     let handle = civilization.live.provider(&slot.provider).await.map_err(|down| Closed::now(format!("the provider {} is not connected: {down}", slot.provider)))?;
-    let base = url::execute(&handle).await.map_err(|error| Closed::now(format!("the provider's URL could not be asked: {error:?}")))?;
+    let base = url::execute(&handle).await.map_err(|error| Closed::now(format!("the provider's URL could not be asked: {error}")))?;
     let exposing = run::execute(&handle, &request::Frame { path: slot.path.clone() }).await.map_err(|error| match error {
         ExecuteError::AlreadyExposed => Closed { why: "the provider already exposes that path for this civilization".to_string(), again: true },
         ExecuteError::Unsupported => Closed::now("the provider does not expose".to_string()),
         ExecuteError::Provider(error) => Closed::now(format!("the provider refused the path: {}", error.0)),
-        other => Closed::now(format!("the exposure could not be opened: {other:?}")),
+        other => Closed::now(format!("the exposure could not be opened: {other}")),
     })?;
     let url = format!("{base}/{}", slot.path);
     let (stop, stopped) = watch::channel(false);

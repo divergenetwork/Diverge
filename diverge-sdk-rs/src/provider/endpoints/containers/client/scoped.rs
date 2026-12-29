@@ -383,7 +383,7 @@ impl<R: fmt::Display> fmt::Display for WaitError<R> {
             WaitError::Misrouted => f.write_str("a frame arrived that does not belong on the main stream"),
             WaitError::Response(error) => write!(f, "main stream frame did not parse: {error}"),
             WaitError::Undecodable(message) => write!(f, "main stream frame did not parse: {message}"),
-            WaitError::Provider(_) => f.write_str("the provider ended the scope with an error"),
+            WaitError::Provider(error) => write!(f, "the provider ended the scope: {error}"),
             WaitError::LetGo => f.write_str("the scope's stream was let go of before its finish"),
         }
     }

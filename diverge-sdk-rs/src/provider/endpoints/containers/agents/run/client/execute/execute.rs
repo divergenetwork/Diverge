@@ -215,7 +215,7 @@ impl fmt::Display for ExecuteError {
             ExecuteError::Response(error) => write!(f, "agents run answer did not parse: {error}"),
             ExecuteError::Unsupported => f.write_str("the provider runs no containers"),
             ExecuteError::ProofFailed => f.write_str("the caller did not prove it holds the image"),
-            ExecuteError::Provider(_) => f.write_str("the provider could not run the container"),
+            ExecuteError::Provider(error) => write!(f, "the provider could not run the container: {error}"),
             ExecuteError::TooLarge => write!(f, "what the program registered with is over {} bytes", crate::MAX_VALUE_SIZE),
         }
     }
