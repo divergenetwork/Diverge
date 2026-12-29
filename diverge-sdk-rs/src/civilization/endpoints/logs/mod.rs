@@ -11,7 +11,8 @@
 //! [`list`] reads a log, narrowed, and perhaps watches it: whose it is,
 //! is its [`Subject`], and each item it sends is an [`Entry`].
 //! [`accounts`] deletes accounts' logs, [`agents`] agents' and [`tools`]
-//! tools', each from the oldest entry on.
+//! tools', each from the oldest entry on. [`size`] is how much disk logs
+//! take up, some of them or all.
 //!
 //! A log is kept until a request deletes it, or its owner is deleted.
 //! What a request deletes is always the oldest of it, so a log is whole
@@ -28,4 +29,5 @@ pub use subject::*;
 pub mod accounts;
 pub mod agents;
 pub mod list;
+pub mod size;
 pub mod tools;
