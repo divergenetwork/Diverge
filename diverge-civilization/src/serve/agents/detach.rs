@@ -119,10 +119,10 @@ async fn serve(frame: request::Frame, civilization: &Arc<Civilization>) -> Resul
             }
         }
     }
-    for tool in keys {
-        eager::held(civilization, tool, Cause::Attachment).await;
+    for tool in &keys {
+        eager::held(civilization, *tool, Cause::Attachment).await;
     }
-    crate::exposures::sync(civilization).await;
+    crate::exposures::sync(civilization, Some(&keys)).await;
     civilization.live.changed(Kind::Agents);
     civilization.live.changed(Kind::Tools);
     Ok(Frame::Detached)

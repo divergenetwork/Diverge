@@ -55,7 +55,7 @@ pub async fn gone(civilization: &Arc<Civilization>, removed: Vec<ToolKey>) {
         eager::retire(civilization, *key).await;
         tool_log::forget(civilization, *key).await;
     }
-    crate::exposures::sync(civilization).await;
+    crate::exposures::sync(civilization, Some(&removed)).await;
     civilization.live.changed(Kind::Tools);
     civilization.live.changed(Kind::PostgresCompartments);
 }

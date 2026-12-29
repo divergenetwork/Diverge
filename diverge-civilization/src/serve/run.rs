@@ -140,7 +140,7 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
     }
     // What every tool exposes, asked for before any tool is started:
     // a tool is started only with every exposure of its open.
-    crate::exposures::sync(&civilization).await;
+    crate::exposures::sync(&civilization, None).await;
     if let Err(error) = containers::eager::boot(&civilization).await {
         postgres.stop().await;
         return Err(Error::Store(error));

@@ -118,8 +118,8 @@ async fn serve(frame: request::Frame, civilization: &Arc<Civilization>) -> Resul
     containers::gone(civilization, removed).await;
     // The agent's own compartment, where no tool's went with it.
     let _ = database::drop_pending(&civilization.store, &civilization.database).await;
-    for key in left {
-        containers::eager::held(civilization, key, diverge_sdk::civilization::lifecycle::Cause::Attachment).await;
+    for key in &left {
+        containers::eager::held(civilization, *key, diverge_sdk::civilization::lifecycle::Cause::Attachment).await;
     }
     containers::tool_log::forget_agent(civilization, agent.key()).await;
     civilization.live.end_log(&civilization.logs, agent.id).await;
@@ -134,6 +134,6 @@ async fn serve(frame: request::Frame, civilization: &Arc<Civilization>) -> Resul
     civilization.live.changed(Kind::PostgresCompartments);
     // A tool the agent alone had is had no more, and what it exposed
     // is wanted no more.
-    crate::exposures::sync(civilization).await;
+    crate::exposures::sync(civilization, Some(&left)).await;
     Ok(Frame::Deleted)
 }

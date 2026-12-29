@@ -94,7 +94,7 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
         Err(answer) => return Ok(answer),
     };
     // Rule 6.
-    crate::exposures::sync(civilization).await;
+    crate::exposures::sync(civilization, Some(&[tool])).await;
     if let Err(why) = civilization.exposures.green(tool).await {
         undo(civilization, &agent, template, tool, made).await;
         return Ok(Frame::Error(reply::failure(&why)));
@@ -184,6 +184,6 @@ async fn undo(civilization: &Arc<Civilization>, agent: &Agent, template: &str, t
         containers::gone(civilization, vec![tool]).await;
     } else {
         eager::held(civilization, tool, Cause::Attachment).await;
-        crate::exposures::sync(civilization).await;
+        crate::exposures::sync(civilization, Some(&[tool])).await;
     }
 }

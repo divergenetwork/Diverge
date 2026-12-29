@@ -20,7 +20,7 @@ pub async fn settle(civilization: &Arc<Civilization>, changed: &[ToolId]) {
     if changed.is_empty() {
         return;
     }
-    crate::exposures::sync(civilization).await;
+    crate::exposures::sync(civilization, Some(changed)).await;
     for tool in changed {
         eager::held(civilization, *tool, Cause::Authorizer).await;
     }
