@@ -135,6 +135,10 @@ pub struct Live {
     /// its having applied it: one at a time, so the last to apply
     /// applied the records as they are.
     pub reconciling: Mutex<()>,
+    /// Held by whoever reads what holds an eager tool, from its reading
+    /// the records to the tool being kept or kept no more by them: one at
+    /// a time, so the last to act acted on the records as they are.
+    pub keeping: Mutex<()>,
     /// Every remote civilization the civilization keeps connections to, by its
     /// record's ID: one for every record with an address. See
     /// [`Remote`].

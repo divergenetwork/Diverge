@@ -28,7 +28,12 @@ use crate::store::{self, tools};
 /// 3. **A store that cannot be read says nothing.** The tool is left
 ///    as it was, rather than an eager tool let go for want of an
 ///    answer.
+/// 4. **One at a time.** From the reading to the acting nothing else reads,
+///    so of two changes at once the later to read is the later to act, and
+///    the tool ends as the records say.
 pub async fn held(civilization: &Arc<Civilization>, key: ToolKey, cause: Cause) {
+    // Rule 4.
+    let _one = civilization.live.keeping.lock().await;
     let attached = match civilization.store.acquire().await {
         Ok(mut conn) => attached(&mut conn, key).await,
         Err(error) => Err(error),

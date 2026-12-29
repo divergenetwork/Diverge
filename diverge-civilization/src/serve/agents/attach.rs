@@ -144,6 +144,10 @@ async fn list(civilization: &Arc<Civilization>, creator: &Creator, agent: &Agent
     if tools_templates::by_id(&mut tx, template, false).await?.is_none() {
         return Ok(Err(Frame::TemplateNotFound));
     }
+    // Its row held to the end, so that no delete of it comes between.
+    if agents::by_id(&mut tx, agent.id, true).await?.is_none() {
+        return Ok(Err(Frame::NotFound));
+    }
     let (tool, made) = match deploy::made(&mut tx, template, &record.template, &document, Some(agent.id), creator).await? {
         Ok(made) => made,
         Err(why) => return Ok(Err(Frame::Error(reply::failure(&why)))),
