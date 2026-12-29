@@ -10,7 +10,8 @@ refers to the other.
 
 `list` reads a log, narrowed, and perhaps watches it: whose it is, is
 its `Subject`, and each item it sends is an `Entry`. `accounts`
-deletes accounts' logs, and `tools` tools', each from the oldest entry on.
+deletes accounts' logs, `agents` agents' and `tools` tools', each from the
+oldest entry on.
 
 A log is kept until a request deletes it, or its owner is deleted.
 What a request deletes is always the oldest of it, so a log is whole
@@ -28,9 +29,10 @@ from .subject import *  # noqa: F403
 if TYPE_CHECKING:
     from . import (
         accounts as accounts,
+        agents as agents,
         list as list,
         tools as tools,
     )
 
 if not TYPE_CHECKING:
-    __getattr__, __dir__ = submodules(__name__, ("accounts", "list", "tools"))
+    __getattr__, __dir__ = submodules(__name__, ("accounts", "agents", "list", "tools"))

@@ -222,8 +222,9 @@ telling one request from another.
 | `194` | unused |
 | `195` | `logs.accounts.delete` |
 | `196` | `logs.tools.delete` |
+| `197` | `logs.agents.delete` |
 
-One hundred and ninety-six, so far, the value `110` standing empty
+One hundred and ninety-seven, so far, the value `110` standing empty
 where an image's document was once its own request, `91` where a
 tool template's tools were once deleted by a request of their
 own, `103` to `108` where a vault's keys were once kept, `123`
