@@ -293,6 +293,7 @@
 //! means nothing on the provider's wire, nor the other way round.
 
 mod client_request;
+mod hop;
 mod refusal;
 
 pub use client_request::*;
