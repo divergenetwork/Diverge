@@ -1,6 +1,6 @@
 ---
 name: diverge-logs
-description: Observing a running Diverge civilization. Covers `diverge run logs list` (the one log read for an agent, a tool or an account's command log; index and time ranges, `types` to include or exclude, `last`, `count`, `watch`; what every log entry type means), `diverge run logs accounts delete`, `diverge run logs agents delete` and `diverge run logs tools delete` (deleting accounts', agents' and tools' logs, oldest entries first), `diverge run events list` (the graph of who sent to whom, parties and counts), `--watch` on list commands and the added / changed / removed / listed frames, `diverge run info`, and `--jq` recipes for common questions. Load it when asked what an agent said or did, whether an agent or tool is deployed or active, why a container stopped, who messaged whom, which tool calls were made, which requests an account made or was refused, to follow a log or a list live, to delete old entries of an account's, an agent's or a tool's log, to wait for an agent's reply, or to check that a civilization is up and which version it is.
+description: Observing a running Diverge civilization. Covers `diverge run logs list` (the one log read for an agent, a tool or an account's command log; index and time ranges, `types` to include or exclude, `last`, `count`, `watch`; what every log entry type means), `diverge run logs accounts delete`, `diverge run logs agents delete` and `diverge run logs tools delete` (deleting accounts', agents' and tools' logs, oldest entries first), `diverge run logs size` (how much disk logs take up), `diverge run events list` (the graph of who sent to whom, parties and counts), `--watch` on list commands and the added / changed / removed / listed frames, `diverge run info`, and `--jq` recipes for common questions. Load it when asked what an agent said or did, whether an agent or tool is deployed or active, why a container stopped, who messaged whom, which tool calls were made, which requests an account made or was refused, to follow a log or a list live, to delete old entries of an account's, an agent's or a tool's log, to see how much disk logs take up, to wait for an agent's reply, or to check that a civilization is up and which version it is.
 ---
 
 # Diverge logs, events, watching
@@ -230,7 +230,29 @@ Answers: `{"deleted":{"count":1234,"skipped":3}}` (all the logs together; `skipp
 `{"not_found":{"accounts":[…]}}` (or `agents`, or `tools`), the ones that do not exist, with nothing deleted from any;
 `"unauthorized"`; `{"error":…}`.
 
-## 3. `diverge run events list`
+## 3. `diverge run logs size`
+
+How much disk logs take up in the civilization's database, in bytes.
+
+```bash
+diverge run logs size                                                   # every log
+# {"bytes":108494848}
+diverge run logs size '{"of":[{"type":"agent","name":"echo"}]}'         # one agent's
+diverge run logs size '{"of":[{"type":"agent","name":"echo"},{"type":"tool","template":"<tool template id>","owner":"template"},{"type":"account","issuer":"…","subject":"ronald.alice"}]}'   # those three together
+```
+
+- `of` is a list of subjects, each as `logs list` names one. Kinds may be mixed, and one named twice counts once.
+- **The two forms measure different things.** Without `of`, it is all the disk the logs' table takes, its indexes and
+  its free space included. With `of`, it is the entries of those logs alone, compressed as they are stored, so the
+  sizes of every log added up come to less than the whole.
+- **A delete may not lower the whole.** The database keeps the space for later entries and fills it again. The size of
+  the logs deleted from does go down at once.
+- A log of a million entries takes a few seconds to measure. The whole is immediate.
+
+Answers: `{"bytes":…}`; `{"not_found":{"of":[…]}}`, those that do not exist, with no size given for the others;
+`"unauthorized"`; `{"error":…}`.
+
+## 4. `diverge run events list`
 
 ```bash
 diverge run events list
@@ -260,7 +282,7 @@ diverge run events list --watch                              # then {"changed":{
 For "when" and "what", go to the logs: the agent's log has the `user_*` entries with `sender` and time, a
 tool's log has each `call` with its `caller`.
 
-## 4. `--watch` on lists
+## 5. `--watch` on lists
 
 Without `--watch`, a list prints each record as `{"added":{…}}`, then `"listed"`, and the command ends.
 With `--watch` the command stays open after `"listed"` and prints every change until it is ended:
@@ -299,7 +321,7 @@ diverge run --timeout 120 agents list --watch '{"names":["echo"]}' \
   --jq '(.added?, .changed?) | select(. != null) | {active, deployed, logs_index}'
 ```
 
-## 5. `diverge run info`
+## 6. `diverge run info`
 
 ```bash
 diverge run info                              # {"info":{"version":"1.1.2"}}
@@ -314,7 +336,7 @@ for it is wrong (`diverge cli civilizations <INDEX> address get`); if the connec
 (`diverge-access`). A provider whose `status.type` is `different_version` in `providers list` is not at
 this version (`diverge-civilizations`).
 
-## 6. `--jq` recipes
+## 7. `--jq` recipes
 
 ```bash
 # Is this agent deployed / active right now?
