@@ -3,7 +3,7 @@
 use chrono::{DateTime, SubsecRound as _, Utc};
 use sqlx::{AssertSqlSafe, PgConnection};
 
-use super::{Book, Error, signed};
+use super::{Book, Error, Reach, signed};
 
 /// How far a delete goes: every limit holds.
 #[derive(Debug, Clone, Copy)]
@@ -39,10 +39,12 @@ pub struct Deleted {
 /// 2. **An error is of the time it was last counted**, wherever a time
 ///    decides. Only the latest entry is ever counted again, so whatever
 ///    follows an error was kept after that time too.
-/// 3. **It stops before the first ask not finished by then**: a `call` or
-///    a `read` whose finisher is not among what goes, there being none
-///    yet, or it being past where the delete stops. So it stops at the
-///    latest place that no ask and its finisher are on either side of.
+/// 3. **It stops before the first entry that reaches further**: one that
+///    may not be parted from an entry that is not among what goes, there
+///    being none yet, or it being past where the delete stops. So it
+///    stops at the latest place that no two such entries are on either
+///    side of. What reaches how far is the book's [`Reach`]: a tool's
+///    ask its finisher, all of an agent's block the block's last.
 /// 4. **Everything before that goes, but for the start of a stretch whose
 ///    end does not**: an `active` with no `inactive` after it among what
 ///    goes, a `deployed` with no `undeployed`. A stretch has one end, and
@@ -50,8 +52,8 @@ pub struct Deleted {
 ///    with its end in a later delete.
 /// 5. **Decided and done at one moment**, in one statement for each log.
 ///    What is appended meanwhile is not read, and stays; it could only
-///    have let more go, since it finishes an ask or ends a stretch, and
-///    never undoes either. So nobody who appends waits for a delete, and
+///    have let more go, since it finishes what waited for it or ends a
+///    stretch, and never undoes either. So nobody who appends waits for a delete, and
 ///    no delete fails for what is appended.
 /// 6. **But for an error counted again meanwhile**, which is no new
 ///    entry: its time is looked at once more as it is deleted, and past a
@@ -60,7 +62,9 @@ pub struct Deleted {
 ///    kept anew: see [`put`](super::put).
 /// 7. **The number is kept.** The last number that went is put on the
 ///    owner's row, and is never lowered: see
-///    [`last_number`](super::last_number).
+///    [`last_number`](super::last_number). So are, on an agent's, the
+///    last end of a stretch that went, and the highest id of a
+///    structured decision: see [`Kept`](super::Kept).
 /// 8. **One delete at a time in a log**, by request or by its owner's
 ///    end: see [`lock`]. All the logs are locked before the first is
 ///    read.
@@ -74,8 +78,9 @@ pub struct Deleted {
 /// all that was kept before it is written for certain, and what fails
 /// after was kept after it, and stays.
 ///
-/// A log with no asks and no stretches, as a command log is, has nothing
-/// of rules 3 and 4, and skips nothing.
+/// A log in which nothing reaches further than itself and nothing is a
+/// stretch, as a command log is, has nothing of rules 3 and 4, and skips
+/// nothing.
 pub async fn delete<B: Book>(conn: &mut PgConnection, books: &[B], limits: Limits) -> Result<Deleted, Error> {
     let mut books = books.to_vec();
     books.sort_unstable_by_key(|book| book.owner());
@@ -85,10 +90,9 @@ pub async fn delete<B: Book>(conn: &mut PgConnection, books: &[B], limits: Limit
     let mut deleted = Deleted::default();
     let mut taken = Vec::new();
     for book in books {
-        // Rules 1 to 6. In `reached`, an entry is reached as far as its
-        // finisher, or as itself where it needs none; where the furthest
-        // reached so far is the entry itself, all before it is finished.
-        let (gone, last, held): (i64, Option<i32>, i64) = sqlx::query_as(
+        // Rules 1 to 6. In `reached`, where the furthest reached so far
+        // is the entry itself, all before it is whole.
+        let (gone, last, held, ended, decision): (i64, Option<i32>, i64, Option<i32>, Option<i64>) = sqlx::query_as(AssertSqlSafe(format!(
             "WITH span AS MATERIALIZED (
                  SELECT index, type, answers FROM diverge.logs
                   WHERE owner = $1 AND owner_type = $2::TEXT::diverge.log_owner_type
@@ -99,11 +103,10 @@ pub async fn delete<B: Book>(conn: &mut PgConnection, books: &[B], limits: Limit
                           ORDER BY past.index LIMIT 1)::BIGINT,
                         2147483648)
              ),
+             {}
              reached AS (
-                 SELECT span.index,
-                        MAX(CASE WHEN span.type IN ('call', 'read') THEN COALESCE(finisher.index::BIGINT, 2147483648) ELSE span.index END)
-                            OVER (ORDER BY span.index) AS furthest
-                   FROM span LEFT JOIN span AS finisher ON finisher.answers = span.index
+                 SELECT span.index, MAX(GREATEST(span.index, reach.last)) OVER (ORDER BY span.index) AS furthest
+                   FROM span LEFT JOIN reach ON reach.index = span.index
              ),
              cut AS MATERIALIZED (SELECT MAX(index) AS last FROM reached WHERE furthest = index),
              ends AS MATERIALIZED (
@@ -119,10 +122,14 @@ pub async fn delete<B: Book>(conn: &mut PgConnection, books: &[B], limits: Limit
                     AND NOT (type = 'deployed' AND index > (SELECT undeployed FROM ends))
                     AND ($4::TIMESTAMPTZ IS NULL OR latest IS NULL OR latest <= $4)
                     AND (latest IS NULL OR latest < $5)
-                 RETURNING index
+                 RETURNING index, type, joins
              )
-             SELECT (SELECT COUNT(*) FROM gone), (SELECT MAX(index) FROM gone), (SELECT COUNT(*) FROM span)",
-        )
+             SELECT COUNT(*), MAX(index), (SELECT COUNT(*) FROM span),
+                    MAX(index) FILTER (WHERE type IN ('inactive', 'undeployed')),
+                    MAX(CASE WHEN type IN ('user_structured_decisions', 'structured_decisions_response') THEN joins::BIGINT END)
+               FROM gone",
+            B::REACH.sql(),
+        )))
         .bind(book.owner())
         .bind(B::OWNER_TYPE)
         .bind(limits.logs_index_to.map(signed))
@@ -134,16 +141,28 @@ pub async fn delete<B: Book>(conn: &mut PgConnection, books: &[B], limits: Limit
         deleted.count += u64::try_from(gone).unwrap_or(0);
         deleted.skipped += u64::try_from(held - gone).unwrap_or(0);
         if let Some(last) = last {
-            taken.push((book, last));
+            taken.push((book, last, ended, decision));
         }
     }
     // Rules 7 and 9.
-    for (book, last) in taken {
+    for (book, last, ended, decision) in taken {
         sqlx::query(AssertSqlSafe(format!("UPDATE {} SET logs_index = GREATEST(logs_index, $2) WHERE id = $1", B::RECORDS)))
             .bind(book.owner())
             .bind(last)
             .execute(&mut *conn)
             .await?;
+        if B::REACH == Reach::Blocks {
+            // The greater of a number and null is the number.
+            sqlx::query(AssertSqlSafe(format!(
+                "UPDATE {} SET logs_ended = GREATEST(logs_ended, $2), logs_decision = GREATEST(logs_decision, $3) WHERE id = $1",
+                B::RECORDS
+            )))
+            .bind(book.owner())
+            .bind(ended)
+            .bind(decision)
+            .execute(&mut *conn)
+            .await?;
+        }
     }
     Ok(deleted)
 }

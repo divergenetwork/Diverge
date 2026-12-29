@@ -194,8 +194,8 @@ async fn failed(civilization: &Civilization, run: &AgentRun, words: String) -> E
 
 /// Where the numbering of the agent's structured decisions stands,
 /// read back from its log the first time a run needs it: the highest
-/// id any decision or response there has, and every decision no
-/// response has taken, by its key. What waits to be written there is
+/// id any decision or response there has or, deleted, had, and every
+/// decision there no response has taken, by its key. What waits to be written there is
 /// written first. A log that cannot be read whole is the run's failure:
 /// numbering from less would give an id the log already holds again.
 async fn numbering<'a>(civilization: &Civilization, run: &AgentRun, decisions: &'a mut Option<Decisions>) -> Result<&'a mut Decisions, logs::Error> {
@@ -218,6 +218,11 @@ async fn numbering<'a>(civilization: &Civilization, run: &AgentRun, decisions: &
                 break;
             }
             next = page.next;
+        }
+        // After the log: what a delete took of it before it was read is
+        // told here.
+        if let Some(id) = logs::kept(&civilization.store, run.id).await?.decision {
+            read.seen(id);
         }
         *decisions = Some(read);
     }

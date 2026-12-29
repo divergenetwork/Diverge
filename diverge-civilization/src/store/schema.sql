@@ -305,9 +305,17 @@ CREATE TABLE IF NOT EXISTS diverge.agents (
     creator               JSONB NOT NULL,
     -- The last number of its log that was deleted: rule 2 of the logs.
     logs_index            INTEGER NOT NULL DEFAULT 0,
+    -- The number of the last `inactive` or `undeployed` of its log that
+    -- was deleted: how a watch that had not read it knows it is gone.
+    logs_ended            INTEGER NOT NULL DEFAULT 0,
+    -- The highest id of a structured decision, or of answers to one,
+    -- deleted from its log, where any was: no id is given twice.
+    logs_decision         BIGINT,
     UNIQUE (template, index)
 );
 ALTER TABLE diverge.agents ADD COLUMN IF NOT EXISTS logs_index INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE diverge.agents ADD COLUMN IF NOT EXISTS logs_ended INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE diverge.agents ADD COLUMN IF NOT EXISTS logs_decision BIGINT;
 
 -- The providers the civilization works with: one record per provider
 -- identity, with the direction its connection is made in — the
@@ -621,10 +629,13 @@ CREATE TABLE IF NOT EXISTS diverge.requests (
 --    several times as much, and past 255 MiB is refused.
 -- 4. **No U+0000 in `item`**, which no operator of the database reads:
 --    each one an item carries is kept as U+FFFD.
--- 5. **`answers` and `latest` are read from `item`**, for a log to be
---    told about without its items, which may be 64 MiB each. `answers`
---    is the `index` of the call or the read that a tool's entry
---    finishes, whose result, error or interruption it is. `latest` is
+-- 5. **`answers`, `joins` and `latest` are read from `item`**, for a log
+--    to be told about without its items, which may be 64 MiB each.
+--    `answers` is the `index` of the call or the read that a tool's
+--    entry finishes, whose result, error or interruption it is. `joins`
+--    is what an agent's entry is one with others by: a tool call's and
+--    its response's id, hashed; a structured decision's and its answers'
+--    id, in digits; a user part's sender, hashed. `latest` is
 --    when an error was last counted, written with its `count`. Each is
 --    null in every other entry.
 -- 6. **No foreign key.** `owner` names a row of one of three tables. A
@@ -668,6 +679,7 @@ CREATE TABLE IF NOT EXISTS diverge.logs (
     type       diverge.log_type NOT NULL,
     item       JSON NOT NULL,
     answers    INTEGER,
+    joins      TEXT,
     latest     TIMESTAMPTZ,
     PRIMARY KEY (owner, owner_type, index)
 );

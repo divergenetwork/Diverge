@@ -227,8 +227,8 @@ impl Message {
 /// need to give the next one its id.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Decisions {
-    /// The highest id any decision or response in the log has, or
-    /// `None` where none has one.
+    /// The highest id any decision or response in the log has or,
+    /// deleted, had, or `None` where none ever was.
     pub highest: Option<u64>,
     /// Every decision no response has taken, its id by its key.
     pub open: HashMap<String, u64>,
@@ -276,8 +276,8 @@ impl Decisions {
         }
     }
 
-    /// `id` the highest, where it is higher.
-    fn seen(&mut self, id: u64) {
+    /// `id` the highest, where it is higher: one that is taken.
+    pub fn seen(&mut self, id: u64) {
         self.highest = Some(self.highest.map_or(id, |highest| highest.max(id)));
     }
 }

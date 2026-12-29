@@ -17,6 +17,8 @@ pub struct Prepared {
     error: bool,
     /// The number of the entry it finishes, where it finishes one.
     answers: Option<u64>,
+    /// What it is one with other entries by, where it may be.
+    joins: Option<String>,
 }
 
 /// `item`, kept at `created`, as the database is to have it: see
@@ -26,7 +28,13 @@ pub fn prepared<B: Book>(created: DateTime<Utc>, item: <B::Entry as Entry>::Item
     let entry = B::Entry::wrap(0, created, item);
     let kind = B::Entry::kind(entry.item());
     let text = stored(entry.item()).map_err(Error::Json)?.to_string();
-    Ok(Prepared { kind, text, error: B::Entry::error_of(entry.item()).is_some(), answers: B::Entry::answers(entry.item()) })
+    Ok(Prepared {
+        kind,
+        text,
+        error: B::Entry::error_of(entry.item()).is_some(),
+        answers: B::Entry::answers(entry.item()),
+        joins: B::Entry::joins(entry.item()),
+    })
 }
 
 /// Keep `item` in `book`'s log now, one past the last number it has
@@ -81,8 +89,8 @@ pub async fn put<B: Book>(conn: &mut PgConnection, book: B, last: u64, created: 
     let on_record: bool = sqlx::query_scalar(AssertSqlSafe(format!(
         "WITH record AS MATERIALIZED (SELECT id FROM {} WHERE id = $3 FOR KEY SHARE),
               entry AS (
-                  INSERT INTO diverge.logs (index, created, owner, owner_type, type, item, answers, latest)
-                  SELECT $1, $2, id, $4::TEXT::diverge.log_owner_type, $5::TEXT::diverge.log_type, $6::TEXT::JSON, $7, $8 FROM record
+                  INSERT INTO diverge.logs (index, created, owner, owner_type, type, item, answers, latest, joins)
+                  SELECT $1, $2, id, $4::TEXT::diverge.log_owner_type, $5::TEXT::diverge.log_type, $6::TEXT::JSON, $7, $8, $9 FROM record
                   ON CONFLICT (owner, owner_type, index) DO NOTHING
               )
          SELECT EXISTS (SELECT 1 FROM record)",
@@ -96,6 +104,7 @@ pub async fn put<B: Book>(conn: &mut PgConnection, book: B, last: u64, created: 
     .bind(item.text.as_str())
     .bind(item.answers.map(signed))
     .bind(item.error.then_some(created))
+    .bind(item.joins.as_deref())
     .fetch_one(&mut *conn)
     .await?;
     Ok(on_record.then_some(index))

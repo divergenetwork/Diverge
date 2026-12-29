@@ -1,0 +1,116 @@
+//! Which entries of a log a delete may not part.
+
+/// How far each entry of a log reaches: the number of the last entry it
+/// may not be parted from, as the logs of one kind say it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reach {
+    /// Every entry stands alone: an account's log.
+    None,
+    /// An ask reaches its finisher, and one with none reaches past the
+    /// log's end: a tool's log, in which every ask is finished in the
+    /// end. An ask is a `call` or a `read`.
+    Asks,
+    /// Every entry of a block reaches the block's last: an agent's log.
+    /// A block is what the viewer draws as one thing. The rules:
+    ///
+    /// 1. **A tool call** is every fragment of it and its responses,
+    ///    wherever they are, by the call's id. A call of an id that has
+    ///    had its response is another call: a program may number its
+    ///    calls anew at each turn.
+    /// 2. **A structured decision** is it and its answers, wherever they
+    ///    are, by the log's id.
+    /// 3. **A text** is a run of `assistant_text_content`, with nothing
+    ///    else drawn between; so are a reasoning and a refusal, each of
+    ///    its own kind.
+    /// 4. **What a sender said** is a run of user parts of one sender,
+    ///    with nothing else drawn between: parts of no sender are all of
+    ///    one.
+    /// 5. **What draws nothing where it is ends no run**: `active`,
+    ///    `inactive`, and a response or answers to an ask the log still
+    ///    holds, which are drawn where the ask is. Anything else ends it.
+    /// 6. **Any other entry is a block alone**, a response or answers to
+    ///    an ask the log does not hold among them.
+    /// 7. **A block that may yet grow reaches past the log's end.** It is
+    ///    one with no `inactive` and no `undeployed` after its last
+    ///    entry, and is an ask of rule 1 or 2 with no answer; or a run
+    ///    of rule 3 or 4 with nothing drawn after it. Once the agent has
+    ///    ceased, it is taken to be whole.
+    Blocks,
+}
+
+impl Reach {
+    /// The SQL of it: common table expressions, each ending with a
+    /// comma, the last of them `reach (index, last)`, which holds every
+    /// entry that may reach further than itself. `last` is a `BIGINT`,
+    /// `2147483648` past any log's end. The log's `owner` is the
+    /// statement's `$1` and its `owner_type` the statement's `$2`;
+    /// `span` holds the entries within the limits.
+    pub fn sql(self) -> &'static str {
+        match self {
+            Reach::None => "reach AS (SELECT NULL::INTEGER AS index, NULL::BIGINT AS last WHERE FALSE),",
+            Reach::Asks => {
+                "reach AS (
+                     SELECT span.index, COALESCE(finisher.index::BIGINT, 2147483648) AS last
+                       FROM span LEFT JOIN span AS finisher ON finisher.answers = span.index
+                      WHERE span.type IN ('call', 'read')
+                 ),"
+            }
+            // The whole log is looked at, since a block that is not whole
+            // within the limits may go on past them.
+            Reach::Blocks => {
+                "whole AS MATERIALIZED (
+                     SELECT index, type, joins FROM diverge.logs WHERE owner = $1 AND owner_type = $2::TEXT::diverge.log_owner_type
+                 ),
+                 ceased AS MATERIALIZED (SELECT COALESCE(MAX(index), 0) AS last FROM whole WHERE type IN ('inactive', 'undeployed')),
+                 -- Rules 1 and 2: each ask's and answer's thread, which an
+                 -- ask of an id already answered begins anew.
+                 said AS (
+                     SELECT index, joins,
+                            type IN ('assistant_tool_call', 'tool_response') AS call,
+                            type IN ('assistant_tool_call', 'user_structured_decisions') AS ask,
+                            LAG(type) OVER (PARTITION BY type IN ('assistant_tool_call', 'tool_response'), joins ORDER BY index) AS before
+                       FROM whole WHERE type IN ('assistant_tool_call', 'tool_response', 'user_structured_decisions', 'structured_decisions_response')
+                 ),
+                 turned AS (
+                     SELECT index, joins, call, ask,
+                            COUNT(*) FILTER (WHERE ask AND before IN ('tool_response', 'structured_decisions_response')) OVER (PARTITION BY call, joins ORDER BY index) AS turn
+                       FROM said
+                 ),
+                 threads AS MATERIALIZED (
+                     SELECT index, ask,
+                            MAX(index) OVER thread AS last,
+                            BOOL_OR(ask) OVER thread AS asked,
+                            BOOL_OR(NOT ask) OVER thread AS answered
+                       FROM turned WINDOW thread AS (PARTITION BY call, joins, turn)
+                 ),
+                 -- Rules 3 to 5: what is drawn where it is, and which run
+                 -- it may be of.
+                 drawn AS (
+                     SELECT whole.index,
+                            CASE WHEN whole.type IN ('assistant_text_content', 'assistant_reasoning', 'assistant_refusal') THEN whole.type::TEXT
+                                 WHEN whole.type IN ('user_text_content', 'user_image_content', 'user_audio_content', 'user_resource', 'user_resource_link') THEN 'user:' || COALESCE(whole.joins, '')
+                            END AS run
+                       FROM whole LEFT JOIN threads ON threads.index = whole.index
+                      WHERE whole.type NOT IN ('active', 'inactive') AND NOT COALESCE(threads.asked AND NOT threads.ask, FALSE)
+                 ),
+                 begun AS (
+                     SELECT index, run, run IS NULL OR run IS DISTINCT FROM LAG(run) OVER (ORDER BY index) AS begins FROM drawn
+                 ),
+                 numbered AS (
+                     SELECT index, run, COUNT(*) FILTER (WHERE begins) OVER (ORDER BY index) AS number FROM begun
+                 ),
+                 runs AS (
+                     SELECT index, run, MAX(index) OVER (PARTITION BY number) AS last, MAX(index) OVER () AS latest FROM numbered
+                 ),
+                 -- Rules 6 and 7.
+                 reach AS (
+                     SELECT index, CASE WHEN asked AND NOT answered AND last > (SELECT last FROM ceased) THEN 2147483648 ELSE last::BIGINT END AS last
+                       FROM threads WHERE asked
+                     UNION ALL
+                     SELECT index, CASE WHEN last = latest AND last > (SELECT last FROM ceased) THEN 2147483648 ELSE last::BIGINT END AS last
+                       FROM runs WHERE run IS NOT NULL
+                 ),"
+            }
+        }
+    }
+}
