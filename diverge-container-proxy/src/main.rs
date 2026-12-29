@@ -70,7 +70,7 @@ use std::sync::Arc;
 use diverge_sdk::container_proxy::inside::{INSIDE_PORT, Scope};
 use diverge_sdk::container_proxy::outside::OUTSIDE_PORT;
 use futures_util::future;
-use rmcp::transport::streamable_http_server::StreamableHttpService;
+use rmcp::transport::streamable_http_server::{StreamableHttpServerConfig, StreamableHttpService};
 use rmcp::transport::streamable_http_server::session::local::LocalSessionManager;
 use tokio::net::TcpListener;
 
@@ -105,13 +105,17 @@ async fn run() {
     let mut sessions = LocalSessionManager::default();
     sessions.session_config.keep_alive = None;
     sessions.session_config.init_timeout = None;
+    // Nor is a request of the program's refused for its size here:
+    // rmcp's bound is 4 MiB, and the protocol's is stated where the
+    // request goes out.
+    let requests = StreamableHttpServerConfig::default().with_max_request_body_bytes(usize::MAX);
     let mcp = StreamableHttpService::new(
         {
             let proxy = Arc::clone(&proxy);
             move || Ok(inside::mcp::Handler::new(Arc::clone(&proxy)))
         },
         Arc::new(sessions),
-        Default::default(),
+        requests,
     );
 
     // The server's side: the one connection, at the root.

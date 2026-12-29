@@ -5,6 +5,7 @@ use diverge_sdk::shared::mcp::prefix::fold;
 use rmcp::model::{ClientConfig, ClientResult, ServerNotification, ServerRequest};
 use rmcp::service::{NotificationContext, RequestContext, ServiceExt as _};
 use rmcp::model::ProtocolVersion;
+use diverge_sdk::container_proxy::inside::transport;
 use rmcp::transport::StreamableHttpClientTransport;
 use rmcp::{ClientLifecycleMode, serve_client_with_lifecycle};
 use rmcp::{ErrorData, RoleClient, Service};
@@ -35,7 +36,7 @@ use crate::program::Failed;
 pub async fn name() -> Result<String, Failed> {
     let modern = serve_client_with_lifecycle(
         Asker,
-        StreamableHttpClientTransport::from_uri(url()),
+        StreamableHttpClientTransport::from_config(transport(url())),
         ClientLifecycleMode::Discover { preferred_versions: vec![ProtocolVersion::V_2026_07_28] },
     )
     .await
@@ -49,7 +50,7 @@ pub async fn name() -> Result<String, Failed> {
         Some(name) => Some(name),
         None => {
             let client = Asker
-                .serve(StreamableHttpClientTransport::from_uri(url()))
+                .serve(StreamableHttpClientTransport::from_config(transport(url())))
                 .await
                 .map_err(|error| refusal(format!("the server did not answer `initialize`: {error}")))?;
             let name = client
