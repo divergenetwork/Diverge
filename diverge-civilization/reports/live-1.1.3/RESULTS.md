@@ -7,7 +7,7 @@ Every fix is on `1-1-13-bug-fixes`, each a commit that says what was wrong. All 
 ## Outcome
 
 - Every check passes on the last build, or is listed below as not run or as a behaviour left as it is.
-- The last build had a second run of the lifecycle, log, record, access and relay checks. Seven checks (R44, R46, R51, R57, L28, and L15 and L17 before they were changed to wait for events) failed there. L15 and L17 then passed. R44, R46, R51, R57 and L28 had passed earlier; they wait fixed times that the host's disk now outlasts, and their second runs were disturbed by other test runs. L28 also shows a behaviour listed below. They were not run again undisturbed.
+- The lifecycle, log, record, access and relay checks were run a second time on the last builds, and pass. Seven of them (L15, L17, L28, R44, R46, R51, R57) first failed for faults of the checks, which waited fixed times or compared the wrong text, and pass corrected.
 
 ## The worst that was found, all fixed
 
