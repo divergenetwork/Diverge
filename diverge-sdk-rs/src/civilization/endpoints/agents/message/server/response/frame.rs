@@ -65,6 +65,8 @@ use crate::shared::error::Error;
 ///      it was is the last item's `type`.
 /// 4. **Then the finish.** A cancel finishes the scope sooner, and so
 ///    does the agent's deletion; the items sent precede the finish.
+///    An item deleted from the log before it was sent is not sent, and
+///    where the first `inactive` is one, the finish comes without it.
 /// 5. **A request that reaches no echo has one answer**, with nothing
 ///    before it, then the finish: any of the unwatched answers save
 ///    [`Delivered`](Self::Delivered) — the request was refused, or

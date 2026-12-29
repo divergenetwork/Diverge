@@ -14,7 +14,8 @@ use crate::provider::endpoints::containers::agents::run::server::response::UserS
 /// carries. The rules, for one agent's log:
 ///
 /// 1. A decision takes one more than the highest id any decision or
-///    response before it in the log has, and `0` where none has one,
+///    response before it in the log has, or had until it was deleted,
+///    and `0` where none has one,
 ///    and is open under its key — the later, where two open decisions
 ///    have one key.
 /// 2. A response whose `key` is an open decision's takes that
