@@ -14,11 +14,12 @@ pub enum Reach {
     /// A block is what the viewer draws as one thing. The rules:
     ///
     /// 1. **A tool call** is every fragment of it and its responses,
-    ///    wherever they are, by the call's id. A call of an id that has
-    ///    had its response is another call: a program may number its
+    ///    by the call's id, in one stretch of the agent's work: with no
+    ///    `inactive` and no `undeployed` between. A call of an id that
+    ///    has had its response is another call: a program may number its
     ///    calls anew at each turn.
-    /// 2. **A structured decision** is it and its answers, wherever they
-    ///    are, by the log's id.
+    /// 2. **A structured decision** is it and its answers, by the log's
+    ///    id, in one stretch as well.
     /// 3. **A text** is a run of `assistant_text_content`, with nothing
     ///    else drawn between; so are a reasoning and a refusal, each of
     ///    its own kind.
@@ -26,10 +27,10 @@ pub enum Reach {
     ///    with nothing else drawn between: parts of no sender are all of
     ///    one.
     /// 5. **What draws nothing where it is ends no run**: `active`,
-    ///    `inactive`, and a response or answers to an ask the log still
-    ///    holds, which are drawn where the ask is. Anything else ends it.
+    ///    `inactive`, and a response or answers to an ask of their
+    ///    stretch, which are drawn where the ask is. Anything else ends it.
     /// 6. **Any other entry is a block alone**, a response or answers to
-    ///    an ask the log does not hold among them.
+    ///    no ask of their stretch among them.
     /// 7. **A block that may yet grow reaches past the log's end.** It is
     ///    one with no `inactive` and no `undeployed` after its last
     ///    entry, and is an ask of rule 1 or 2 with no answer; or a run
@@ -59,25 +60,43 @@ impl Reach {
                       GROUP BY COALESCE(answers, index)
                  ),"
             }
-            // The whole log is looked at, since a block that is not whole
-            // within the limits may go on past them.
+            // Looked at past the limits: to the end of the stretch they
+            // fall in, where every ask of it is settled, and on to the
+            // next entry that is drawn, which says whether a run goes on
+            // past them. How far one does makes no difference.
             Reach::Blocks => {
-                "whole AS MATERIALIZED (
-                     SELECT index, type, joins FROM diverge.logs WHERE owner = $1 AND owner_type = $2::TEXT::diverge.log_owner_type
+                "settled AS MATERIALIZED (
+                     -- As the index `logs_ends` is said, which this is read by.
+                     SELECT index FROM diverge.logs
+                      WHERE owner = $1 AND owner_type = 'agent'
+                        AND index >= (SELECT COALESCE(MAX(index), 0) FROM span) AND type IN ('inactive', 'undeployed')
+                      ORDER BY index LIMIT 1
+                 ),
+                 looked AS MATERIALIZED (
+                     SELECT index FROM diverge.logs
+                      WHERE owner = $1 AND owner_type = $2::TEXT::diverge.log_owner_type
+                        AND index > (SELECT index FROM settled) AND type NOT IN ('active', 'inactive')
+                      ORDER BY index LIMIT 1
+                 ),
+                 whole AS MATERIALIZED (
+                     SELECT index, type, joins, COUNT(*) FILTER (WHERE type IN ('inactive', 'undeployed')) OVER (ORDER BY index) AS stretch
+                       FROM diverge.logs
+                      WHERE owner = $1 AND owner_type = $2::TEXT::diverge.log_owner_type
+                        AND index <= COALESCE((SELECT index FROM looked), 2147483647)
                  ),
                  ceased AS MATERIALIZED (SELECT COALESCE(MAX(index), 0) AS last FROM whole WHERE type IN ('inactive', 'undeployed')),
                  -- Rules 1 and 2: each ask's and answer's thread, which an
                  -- ask of an id already answered begins anew.
                  said AS (
-                     SELECT index, joins,
+                     SELECT index, stretch, joins,
                             type IN ('assistant_tool_call', 'tool_response') AS call,
                             type IN ('assistant_tool_call', 'user_structured_decisions') AS ask,
-                            LAG(type) OVER (PARTITION BY type IN ('assistant_tool_call', 'tool_response'), joins ORDER BY index) AS before
+                            LAG(type) OVER (PARTITION BY stretch, type IN ('assistant_tool_call', 'tool_response'), joins ORDER BY index) AS before
                        FROM whole WHERE type IN ('assistant_tool_call', 'tool_response', 'user_structured_decisions', 'structured_decisions_response')
                  ),
                  turned AS (
-                     SELECT index, joins, call, ask,
-                            COUNT(*) FILTER (WHERE ask AND before IN ('tool_response', 'structured_decisions_response')) OVER (PARTITION BY call, joins ORDER BY index) AS turn
+                     SELECT index, stretch, joins, call, ask,
+                            COUNT(*) FILTER (WHERE ask AND before IN ('tool_response', 'structured_decisions_response')) OVER (PARTITION BY stretch, call, joins ORDER BY index) AS turn
                        FROM said
                  ),
                  threads AS MATERIALIZED (
@@ -85,7 +104,7 @@ impl Reach {
                             MAX(index) OVER thread AS last,
                             BOOL_OR(ask) OVER thread AS asked,
                             BOOL_OR(NOT ask) OVER thread AS answered
-                       FROM turned WINDOW thread AS (PARTITION BY call, joins, turn)
+                       FROM turned WINDOW thread AS (PARTITION BY stretch, call, joins, turn)
                  ),
                  -- Rules 3 to 5: what is drawn where it is, and which run
                  -- it may be of.

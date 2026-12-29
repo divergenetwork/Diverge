@@ -641,7 +641,9 @@ CREATE TABLE IF NOT EXISTS diverge.requests (
 -- 6. **No foreign key.** `owner` names a row of one of three tables. A
 --    log goes once its owner has, nothing is kept for an owner that is
 --    gone, and what a crash leaves is deleted at the next start.
--- 7. **One index**, the primary key: each more is work at every append.
+-- 7. **One index of every entry**, the primary key: each more is work at
+--    every append. One more holds only where an agent's stretches of work
+--    end, which a delete looks for however long the log is.
 --
 -- The types read as their names in a query, and take four bytes. Every
 -- item type of the wire's three logs is one of `log_type`. One the wire
@@ -683,6 +685,7 @@ CREATE TABLE IF NOT EXISTS diverge.logs (
     latest     TIMESTAMPTZ,
     PRIMARY KEY (owner, owner_type, index)
 );
+CREATE INDEX IF NOT EXISTS logs_ends ON diverge.logs (owner, index) WHERE owner_type = 'agent' AND type IN ('inactive', 'undeployed');
 
 -- A database a 1.1.2 civilization made, brought forward: once, and for
 -- good. A 1.1.2 civilization mounted providers' volumes, and files served
