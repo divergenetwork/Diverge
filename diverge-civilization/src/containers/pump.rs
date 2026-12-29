@@ -93,35 +93,31 @@ async fn read(civilization: &Arc<Civilization>, run: &Arc<AgentRun>, mut stream:
                     continue;
                 }
                 match chunk {
-                    // A structured decision, or its answers: numbered,
-                    // under the one lock, so the ids follow the order
-                    // the items are written in. The answers are given
+                    // A structured decision, or its answers: numbered
+                    // under the lock of the log, as it is written, so
+                    // that both are of one stretch of work. The answers are given
                     // their `choice` and `score` here, as they are
                     // written: the agent's program states neither.
                     AgenticLoopChunk::UserStructuredDecisions(chunk) => {
                         let (sender, echo) = echoed(run, &chunk.decision.key).await;
-                        let mut decisions = run.decisions.lock().await;
-                        let id = match numbering(civilization, run, &mut decisions).await {
-                            Ok(numbering) => numbering.decision(&chunk.decision.key),
-                            Err(error) => {
-                                ended = failed(civilization, run, error.to_string()).await;
-                                break;
-                            }
+                        let make = move |decisions: &mut Decisions, stretch| {
+                            let id = decisions.decision(stretch, &chunk.decision.key);
+                            Item::UserStructuredDecisions(log::UserStructuredDecisions { id, sender, chunk })
                         };
-                        let item = Item::UserStructuredDecisions(log::UserStructuredDecisions { id, sender, chunk });
-                        kept(civilization, run, item, echo).await;
+                        if let Err(error) = numbered(civilization, run, make, echo).await {
+                            ended = failed(civilization, run, error.to_string()).await;
+                            break;
+                        }
                     }
                     AgenticLoopChunk::StructuredDecisionsResponse(chunk) => {
-                        let mut decisions = run.decisions.lock().await;
-                        let id = match numbering(civilization, run, &mut decisions).await {
-                            Ok(numbering) => numbering.response(chunk.key.as_deref()),
-                            Err(error) => {
-                                ended = failed(civilization, run, error.to_string()).await;
-                                break;
-                            }
+                        let make = move |decisions: &mut Decisions, stretch| {
+                            let id = decisions.response(stretch, chunk.key.as_deref());
+                            Item::StructuredDecisionsResponse(log::StructuredDecisionsResponse::new(id, chunk))
                         };
-                        let item = Item::StructuredDecisionsResponse(log::StructuredDecisionsResponse::new(id, chunk));
-                        kept(civilization, run, item, None).await;
+                        if let Err(error) = numbered(civilization, run, make, None).await {
+                            ended = failed(civilization, run, error.to_string()).await;
+                            break;
+                        }
                     }
                     mut chunk => {
                         let (sender, echo) = match user_key(&chunk) {
@@ -192,41 +188,32 @@ async fn failed(civilization: &Civilization, run: &AgentRun, words: String) -> E
     Ended::Failed(words)
 }
 
-/// Where the numbering of the agent's structured decisions stands,
-/// read back from its log the first time a run needs it: the highest
-/// id any decision or response there has or, deleted, had, and every
-/// decision there no response has taken, by its key. What waits to be written there is
-/// written first. A log that cannot be read whole is the run's failure:
-/// numbering from less would give an id the log already holds again.
-async fn numbering<'a>(civilization: &Civilization, run: &AgentRun, decisions: &'a mut Option<Decisions>) -> Result<&'a mut Decisions, logs::Error> {
-    if decisions.is_none() {
-        run.log.flush(&civilization.logs).await?;
-        let mut read = Decisions::default();
-        // The items that carry an id, and no other.
-        let filter = logs::Filter::only(&[log::ItemType::UserStructuredDecisions.name(), log::ItemType::StructuredDecisionsResponse.name()]);
-        let mut next = 1;
-        loop {
-            let page = logs::page(&civilization.store, run.id, None, next, u64::MAX, &filter).await?;
-            for entry in page.items {
-                match entry.item {
-                    Item::UserStructuredDecisions(item) => read.kept_decision(item.id, &item.chunk.decision.key),
-                    Item::StructuredDecisionsResponse(item) => read.kept_response(item.id, item.key.as_deref()),
-                    _ => {}
-                }
-            }
-            if !page.more {
-                break;
-            }
-            next = page.next;
+/// A structured decision, or answers to one, kept as `make` makes it of
+/// where the numbering stands and of the stretch of the run's work it is
+/// kept in: see [`Decisions`]. The first of a run has the highest id read
+/// from the log, once what waits to be written there is. A log that
+/// cannot be read is the run's failure: numbering from less would give an
+/// id the log already holds again.
+async fn numbered(
+    civilization: &Civilization,
+    run: &AgentRun,
+    make: impl FnOnce(&mut Decisions, Option<u64>) -> Item + Send + 'static,
+    echo: Option<oneshot::Sender<u64>>,
+) -> Result<(), logs::Error> {
+    let mut held = run.decisions.lock().await;
+    let mut decisions = match held.take() {
+        Some(decisions) => decisions,
+        None => {
+            run.log.flush(&civilization.logs).await?;
+            Decisions::new(logs::highest_decision(&civilization.store, run.id).await?)
         }
-        // After the log: what a delete took of it before it was read is
-        // told here.
-        if let Some(id) = logs::kept(&civilization.store, run.id).await?.decision {
-            read.seen(id);
-        }
-        *decisions = Some(read);
-    }
-    Ok(decisions.get_or_insert_default())
+    };
+    let make = move |stretch| {
+        let item = make(&mut decisions, stretch);
+        (item, decisions)
+    };
+    *held = lifecycle::note_within(&civilization.logs, &run.log, run.epoch, make, echo).await;
+    Ok(())
 }
 
 /// Who sent the message enqueued under `key`, and — for the first item

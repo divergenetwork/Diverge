@@ -64,7 +64,8 @@ pub struct Deleted {
 ///    owner's row, and is never lowered: see
 ///    [`last_number`](super::last_number). So are, on an agent's, the
 ///    last end of a stretch that went, and the highest id of a
-///    structured decision: see [`Kept`](super::Kept).
+///    structured decision: see [`last_ended`](super::last_ended) and
+///    [`highest_decision`](super::highest_decision).
 /// 8. **One delete at a time in a log**, by request or by its owner's
 ///    end: see [`lock`]. All the logs are locked before the first is
 ///    read.

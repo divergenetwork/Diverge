@@ -102,6 +102,9 @@ pub enum Lifecycle {
         /// Whether the log holds it working: after an `active`, before
         /// the `inactive` that answers it.
         active: bool,
+        /// How many times it has ceased: how many `inactive`s the log
+        /// holds of the run.
+        ceased: u64,
         /// How many asks the run has been put: what the next is known by.
         asked: u64,
         /// The asks kept and not yet answered, by when they were asked;
@@ -275,7 +278,7 @@ pub async fn deployed<B: RunBook>(logs: &Logs, log: &Arc<RunLog<B>>, epoch: u64,
         let mut entries = Vec::new();
         close::<B>(&mut held.state, None, &mut entries);
         entries.push(B::deployed(items::Deployed { provider: Provider { identity: provider.clone() }, cause }).into());
-        held.state = Lifecycle::Deployed { epoch, provider, active: false, asked: 0, open: BTreeMap::new(), interrupted: BTreeSet::new() };
+        held.state = Lifecycle::Deployed { epoch, provider, active: false, ceased: 0, asked: 0, open: BTreeMap::new(), interrupted: BTreeSet::new() };
         log.keep_all(&logs, &mut held, entries).await;
     })
     .await;
@@ -287,7 +290,7 @@ pub async fn active<B: RunBook>(logs: &Logs, log: &Arc<RunLog<B>>, epoch: u64, w
     let (logs, log) = (logs.clone(), Arc::clone(log));
     whole(async move {
         let mut held = log.hold().await;
-        let Lifecycle::Deployed { epoch: deployed, active, .. } = &mut held.state else {
+        let Lifecycle::Deployed { epoch: deployed, active, ceased, .. } = &mut held.state else {
             return false;
         };
         if *deployed != epoch {
@@ -298,6 +301,9 @@ pub async fn active<B: RunBook>(logs: &Logs, log: &Arc<RunLog<B>>, epoch: u64, w
             return false;
         }
         *active = working;
+        if !working {
+            *ceased += 1;
+        }
         let item = if working { B::active() } else { B::inactive() };
         log.keep(&logs, &mut held, [item.into()]).await;
         true
@@ -343,7 +349,7 @@ pub async fn end<B: RunBook>(logs: &Logs, log: &Arc<RunLog<B>>, epoch: u64, know
     let (logs, log) = (logs.clone(), Arc::clone(log));
     whole(async move {
         let mut held = log.hold().await;
-        let Lifecycle::Deployed { epoch: deployed, active, open, interrupted: marked, .. } = &mut held.state else {
+        let Lifecycle::Deployed { epoch: deployed, active, ceased, open, interrupted: marked, .. } = &mut held.state else {
             return false;
         };
         if *deployed != epoch || !open.contains_key(&known) {
@@ -365,13 +371,14 @@ pub async fn end<B: RunBook>(logs: &Logs, log: &Arc<RunLog<B>>, epoch: u64, know
         if let Some(Open { place, .. }) = answered {
             entries.push(New { make: Make::Answer(place, make), told: None });
         }
-        let ceased = open.is_empty() && *active;
-        if ceased {
+        let ends = open.is_empty() && *active;
+        if ends {
             *active = false;
+            *ceased += 1;
             entries.push(B::inactive().into());
         }
         log.keep_all(&logs, &mut held, entries).await;
-        ceased
+        ends
     })
     .await
     .unwrap_or(false)
@@ -406,4 +413,31 @@ pub async fn note<B: RunBook>(logs: &Logs, log: &Arc<RunLog<B>>, item: <B::Entry
         log.keep(&logs, &mut held, [New { make: Make::Item(item), told }]).await;
     })
     .await;
+}
+
+/// As [`note`], an item made of the stretch of work it is kept in, under
+/// the lock it is kept under, so that no stretch ends between the two.
+/// `make` is given which of the run of `epoch`'s stretches that is — the
+/// same number for as long as the log keeps no `inactive` — or `None`
+/// where that run is not deployed; what it answers beside the item is
+/// answered here, and `None` where it was not called.
+pub async fn note_within<B: RunBook, T: Send + 'static>(
+    logs: &Logs,
+    log: &Arc<RunLog<B>>,
+    epoch: u64,
+    make: impl FnOnce(Option<u64>) -> (<B::Entry as Entry>::Item, T) + Send + 'static,
+    told: Option<oneshot::Sender<u64>>,
+) -> Option<T> {
+    let (logs, log) = (logs.clone(), Arc::clone(log));
+    whole(async move {
+        let mut held = log.hold().await;
+        let stretch = match &held.state {
+            Lifecycle::Deployed { epoch: deployed, ceased, .. } if *deployed == epoch => Some(*ceased),
+            _ => None,
+        };
+        let (item, answer) = make(stretch);
+        log.keep(&logs, &mut held, [New { make: Make::Item(item), told }]).await;
+        answer
+    })
+    .await
 }

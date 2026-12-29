@@ -47,7 +47,7 @@ use crate::store::AgentId;
 ///    the log what a slow client was not sent yet: what is gone is
 ///    passed over, and where an `inactive` or an `undeployed` went with
 ///    it, the run the message landed in is over: see
-///    [`Kept`](crate::logs::Kept).
+///    [`last_ended`](crate::logs::last_ended).
 /// 6. **An error counted again is sent again**, whole, under the same
 ///    `logs_index`, as a logs read that watches sends it — see
 ///    [`Again`](crate::logs::Again) — and is never the last.
@@ -149,5 +149,5 @@ pub async fn watch(sink: &Sink<'_>, civilization: &Civilization, id: AgentId, ad
 /// that ended early is asked again, and one that missed its end would
 /// wait for good.
 async fn passed(civilization: &Civilization, id: AgentId, from: u64) -> bool {
-    logs::kept(&civilization.store, id).await.map_or(true, |kept| kept.ended >= from)
+    logs::last_ended(&civilization.store, id).await.map_or(true, |ended| ended >= from)
 }

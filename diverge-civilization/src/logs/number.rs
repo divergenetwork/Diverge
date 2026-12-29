@@ -26,24 +26,31 @@ pub fn last_number<B: Book>() -> String {
     )
 }
 
-/// What a delete kept of `agent`'s log on its row, beside the last
-/// number that went. All `None` and `0` where nothing was deleted, or
-/// the agent is on record no more.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Kept {
-    /// The number of the last `inactive` or `undeployed` that went; `0`
-    /// where none did.
-    pub ended: u64,
-    /// The highest id of a structured decision, or of answers to one,
-    /// that went.
-    pub decision: Option<u64>,
+/// The number of the last `inactive` or `undeployed` a delete took from
+/// `agent`'s log; `0` where none was taken, or the agent is on record no
+/// more. Read after the log, it tells of every delete the log was read
+/// without the entries of: each commits the entries gone and this
+/// together.
+pub async fn last_ended(store: &Store, agent: AgentId) -> Result<u64, Error> {
+    let mut conn = store.logs().await?;
+    let ended: Option<i32> = sqlx::query_scalar("SELECT logs_ended FROM diverge.agents WHERE id = $1").bind(agent.0).fetch_optional(&mut *conn).await?;
+    Ok(ended.map_or(0, unsigned))
 }
 
-/// [`Kept`], as of now. Read after the log, it tells of every delete
-/// the log was read without the entries of: each commits the entries
-/// gone and this together.
-pub async fn kept(store: &Store, agent: AgentId) -> Result<Kept, Error> {
+/// The highest id of a structured decision, or of answers to one, that
+/// `agent`'s log holds or, deleted, held; `None` where there never was
+/// one. Read of both at one moment, as [`last_number`] is.
+pub async fn highest_decision(store: &Store, agent: AgentId) -> Result<Option<u64>, Error> {
     let mut conn = store.logs().await?;
-    let row: Option<(i32, Option<i64>)> = sqlx::query_as("SELECT logs_ended, logs_decision FROM diverge.agents WHERE id = $1").bind(agent.0).fetch_optional(&mut *conn).await?;
-    Ok(row.map_or_else(Kept::default, |(ended, decision)| Kept { ended: unsigned(ended), decision: decision.and_then(|id| u64::try_from(id).ok()) }))
+    let highest: Option<i64> = sqlx::query_scalar(
+        "SELECT GREATEST(
+             (SELECT MAX(joins::BIGINT) FROM diverge.logs
+               WHERE owner = $1 AND owner_type = 'agent' AND type IN ('user_structured_decisions', 'structured_decisions_response')),
+             (SELECT logs_decision FROM diverge.agents WHERE id = $1)
+         )",
+    )
+    .bind(agent.0)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(highest.and_then(|id| u64::try_from(id).ok()))
 }
