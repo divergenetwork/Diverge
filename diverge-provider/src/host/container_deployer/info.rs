@@ -31,7 +31,8 @@ const DIR: &str = "/.diverge";
 ///    [`ImageInfo::Unavailable`].
 /// 3. A container is made of it and never started: named
 ///    `diverge-info-<uuid>`, labelled as the provider's so a sweep
-///    finds one left behind, pulling nothing, with `true` as its
+///    finds one left behind, while the provider is
+///    [open](super::Shared::open), pulling nothing, with `true` as its
 ///    command, which is never run, and storage of [`LEAST`], stated so
 ///    that it has no other container's.
 /// 4. `podman cp` copies the file into a directory of its own under the
@@ -77,6 +78,10 @@ async fn read_from(deployer: &ContainerDeployer, id: &str, file: &str) -> Result
 /// Rules 3 to 6 within the directory `dir`, which the caller made and
 /// removes.
 async fn copy_out(deployer: &ContainerDeployer, id: &str, name: &str, dir: &Path, file: &str) -> Result<ImageInfo, Error> {
+    let open = deployer.shared.open.read().await;
+    if !*open {
+        return Err(Error::Stopping);
+    }
     let size = format!("size={LEAST}");
     podman::podman(["create", "--quiet", "--name", name, "--label", &deployer.label, "--storage-opt", &size, "--pull", "never", id, "true"])
         .await
