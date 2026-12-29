@@ -52,7 +52,8 @@ const KEY_SETS: std::time::Duration = std::time::Duration::from_secs(15 * 60);
 /// the route exists only then too, so a stop asked during a slow
 /// start is refused by the kernel, not by the civilization. A store that
 /// cannot be opened stops the database it just started before the
-/// error is returned.
+/// error is returned. The database that was started ending by itself is
+/// a stop too, and an error.
 pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
     let lock = root.join(diverge_sdk::civilization::LOCK_FILE);
     let Some(held) = file_lock::try_exclusive(&lock).await.map_err(Error::Lock)? else {
@@ -66,7 +67,7 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
         true => Some(Identities::open(&root).await.map_err(Error::Identities)?),
         false => None,
     };
-    let (postgres, url) = postgres::start(&config.postgres, &root).await.map_err(Error::Postgres)?;
+    let (mut postgres, url) = postgres::start(&config.postgres, &root).await.map_err(Error::Postgres)?;
     let store = match store::open(&url, postgres.is_local()).await {
         Ok(store) => store,
         Err(error) => {
@@ -145,12 +146,25 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
         return Err(Error::Store(error));
     }
     let listening = pin!(listen(config.port, &held, civilization.stop.subscribe(), Arc::clone(&civilization)));
-    let signal = pin!(shutdown());
-    let outcome = match future::select(listening, signal).await {
-        Either::Left((outcome, _)) => outcome,
-        Either::Right(((), listening)) => {
-            civilization.stop.send_replace(true);
-            listening.await
+    let outcome = {
+        let signal = pin!(shutdown());
+        let lost = pin!(postgres.ended());
+        match future::select(listening, future::select(signal, lost)).await {
+            Either::Left((outcome, _)) => outcome,
+            Either::Right((Either::Left(_), listening)) => {
+                civilization.stop.send_replace(true);
+                listening.await
+            }
+            // Nothing can be asked of the civilization, or kept, without
+            // its database, and no other will come: it stops, and says
+            // why. The next start starts one, and closes the runs that
+            // could not be.
+            Either::Right((Either::Right(_), listening)) => {
+                civilization.store.close();
+                civilization.stop.send_replace(true);
+                let _ = listening.await;
+                Err(Error::Postgres(postgres::Error::Lost))
+            }
         }
     };
     containers::stop_all(&civilization).await;
