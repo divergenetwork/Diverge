@@ -80,8 +80,10 @@ pub async fn download<Q: Download>(
     // Where each file is in `written`, and the one that is open.
     let mut places: HashMap<Vec<String>, usize> = HashMap::new();
     let mut open: Option<(usize, tokio::fs::File, PathBuf)> = None;
+    let mut answered = false;
     while let Some(item) = items.next().await {
-        let item = item.map_err(exchange::stream)?;
+        let item = item.map_err(|error| exchange::broken(error, answered))?;
+        answered = true;
         let (path, body) = match item.chunk() {
             Ok(chunk) => chunk,
             Err(answer) => {

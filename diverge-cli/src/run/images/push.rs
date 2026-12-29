@@ -66,8 +66,10 @@ pub async fn run(arguments: Arguments, target: &Target<'_>, emitter: &mut Emitte
     }
     let handle = target.dial().await?;
     let mut answers = execute(&handle, &request, Arc::new(Nothing)).await.map_err(shape::exchange::open)?;
+    let mut answered = false;
     while let Some(item) = answers.next().await {
-        let answer = item.map_err(shape::exchange::stream)?;
+        let answer = item.map_err(|error| shape::exchange::broken(error, answered))?;
+        answered = true;
         emitter.emit(&answer).await?;
     }
     Ok(())
