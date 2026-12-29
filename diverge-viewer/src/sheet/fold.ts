@@ -77,10 +77,13 @@ type Open = { role: string; blocks: HTMLElement };
  *      JSON once they parse, and its response beneath them. A call of
  *      an id that has had its response is another call, with a card of
  *      its own: a program may number its calls anew at each turn.
+ *      So is one begun before the agent ceased to work: `inactive`
+ *      and `undeployed` end every call, answered or not.
  * 3. A tool response goes into its call's card, matched by id, its
  *    content drawn block by block, the card marked failed when it is
  *    an error; the open message stays open. A response whose call the
- *    log has not shown is a message of its own, labelled "tool".
+ *    log has not shown, or that comes after the call ended (rule 2), is
+ *    a message of its own, labelled "tool".
  * 4. A user part joins the open message only when that message is a
  *    user message from the same sender; its label is the sender
  *    (`sender`), never "user". Within it, text and media follow rule
@@ -197,14 +200,16 @@ export class Fold {
         if (this.section === null) this.close();
         break;
       case "undeployed":
-        // Rules 5 and 8.
+        // Rules 2, 5 and 8.
+        this.calls.clear();
         this.active(false);
         if (item.reason !== undefined) this.inSection("errors", item.created).add(errorCard("stopped", { reason: item.reason, interrupted: item.interrupted }), item.created);
         else if (this.section === null) this.close();
         break;
       case "active":
       case "inactive":
-        // Rule 5.
+        // Rules 2 and 5.
+        if (item.type === "inactive") this.calls.clear();
         this.active(item.type === "active");
         break;
       case "error": {
