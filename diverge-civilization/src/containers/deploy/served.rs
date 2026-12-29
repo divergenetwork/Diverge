@@ -17,8 +17,10 @@ use crate::civilization::Civilization;
 /// 1. **Every kind.** A tool of the agent's template and one attached to
 ///    it — lazy or eager, of either scope. None is left for
 ///    its first use.
-/// 2. **Only what is down.** A tool whose run is live is left as it
-///    is, and nothing of it is touched.
+/// 2. **Only what is down.** A tool whose run is live is claimed, which
+///    starts its idle countdown again, and is otherwise left as it is.
+///    One whose countdown ended first is going down, and counts as
+///    down: it is waited out, and deployed again.
 /// 3. **All at once, all waited for.** Every one that is down is
 ///    deployed at the same time, each by the start its kind has — a
 ///    start in a task of its own, one at a time per tool — and every
@@ -65,7 +67,11 @@ pub async fn served(civilization: &Arc<Civilization>, served: &Mutex<Served>, ca
     }
     let mut starting = Vec::new();
     for (key, name) in down {
-        if civilization.live.tool_run(key).await.is_none() {
+        let up = match civilization.live.tool_run(key).await {
+            Some(run) => run.claim().await,
+            None => false,
+        };
+        if !up {
             starting.push((key, name));
         }
     }

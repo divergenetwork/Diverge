@@ -28,7 +28,8 @@ use diverge_sdk::shared::containers::info::Scope;
 ///
 /// 1. One start at a time per tool: a second, meanwhile, waits and
 ///    finds the run the first made. A run live under the row is the
-///    answer, and nothing is started.
+///    answer, claimed, and nothing is started; one whose end is said
+///    already is waited out first.
 /// 2. The container is the template's image, limits and arguments,
 ///    and it is started alone: the agent whose own it is need not be
 ///    up.
@@ -57,7 +58,10 @@ pub async fn tool(civilization: &Arc<Civilization>, tool: &Tool, cause: Cause) -
 async fn start(civilization: &Arc<Civilization>, tool: &Tool, cause: Cause, starting: &Starting) -> Result<Arc<ToolRun>, StartError> {
     let key = tool.id;
     if let Some(run) = civilization.live.tool_run(key).await {
-        return Ok(run);
+        if run.claim().await {
+            return Ok(run);
+        }
+        run.gone().await;
     }
     // Rule 5: read once the start is entered, so that a delete is
     // either found here or said to the start.

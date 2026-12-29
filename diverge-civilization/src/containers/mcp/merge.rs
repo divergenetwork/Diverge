@@ -76,7 +76,11 @@ pub async fn running(context: &Context, key: ToolKey) -> Result<Arc<ToolRun>, St
     if context.served.lock().await.entry(key).is_none() {
         return Err("no tool is served under that prefix".to_string());
     }
-    if let Some(run) = context.civilization.live.tool_run(key).await {
+    // Claimed, as rule 1 of `use_tool` claims it: a run its idle clock
+    // has ended is not one to ask.
+    if let Some(run) = context.civilization.live.tool_run(key).await
+        && run.claim().await
+    {
         context.served.lock().await.name(key, &run.name);
         return Ok(run);
     }
@@ -315,7 +319,8 @@ async fn routed_call(civilization: &Arc<Civilization>, stamp: &CallerStamp, call
 /// had none — as it comes, as [`tool_log`] states; a read the run went
 /// down under is answered there by the run's `undeployed`. Each ask
 /// runs in a task of its own, as a call's does, and is counted as the
-/// agent's in that tool as a call is. A tool container's
+/// agent's in that tool as a call is. Where no tool answers it, the
+/// error is the last asked one's, as it is. A tool container's
 /// own read keeps nothing.
 pub async fn read_resource(context: &Context, params: ReadResourceRequestParams) -> Result<ReadResourceResult, ErrorData> {
     let Some(stamp) = context.stamp.caller().cloned() else {
@@ -335,19 +340,20 @@ pub async fn read_resource(context: &Context, params: ReadResourceRequestParams)
         let asked = params.clone();
         let read = tokio::spawn(async move {
             let _asking = asking;
-            asked_read(civilization, stamp, run, asked).await
+            let read = asked_read(civilization, stamp, Arc::clone(&run), asked).await;
+            match read {
+                Ok(result) => Ok(result),
+                Err(error) => Err(error.to_error_data(run.ending.lock().await.and_then(End::reason))),
+            }
         })
         .await
-            .unwrap_or_else(|error| Err(AskError::Other(error.to_string())));
+            .unwrap_or_else(|error| Err(ErrorData::internal_error(error.to_string(), None)));
         match read {
             Ok(result) => return Ok(result),
-            Err(error) => last = Some(error.to_string()),
+            Err(error) => last = Some(error),
         }
     }
-    Err(ErrorData::invalid_params(
-        last.unwrap_or_else(|| format!("no served tool holds {}", params.uri)),
-        None,
-    ))
+    Err(last.unwrap_or_else(|| ErrorData::invalid_params(format!("no served tool holds {}", params.uri), None)))
 }
 
 /// One read of one tool, kept, asked and answered on `run`'s log.

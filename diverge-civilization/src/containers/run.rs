@@ -588,7 +588,7 @@ impl Ended {
 }
 
 /// Why an ask into a tool got no answer of the tool's.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum AskError {
     /// The run's scope, or the connection under it, ended before the
     /// tool answered: the ask was interrupted, and the run's
@@ -598,6 +598,9 @@ pub enum AskError {
     /// [`MAX_VALUE_SIZE`](diverge_sdk::MAX_VALUE_SIZE): said by its
     /// proxy, or found here.
     TooLarge,
+    /// The tool's server answered with this MCP error, which is the
+    /// caller's as it is.
+    Refused(rmcp::model::ErrorData),
     /// Anything else, in the civilization's words.
     Other(String),
 }
@@ -608,13 +611,14 @@ const ANSWER: &str = "the tool's answer";
 impl AskError {
     /// A unary exchange's failure, told apart: the channel closing or
     /// finishing with no answer is the run going down under it.
-    fn of<A: diverge_sdk::provider::endpoints::containers::client::Answered>(error: UnaryError<A>) -> AskError
+    fn of<A: diverge_sdk::provider::endpoints::containers::client::Answered<Refusal = rmcp::model::ErrorData>>(error: UnaryError<A>) -> AskError
     where
         UnaryError<A>: std::fmt::Display,
     {
         match error {
             UnaryError::Closed | UnaryError::Unanswered => AskError::Interrupted,
             UnaryError::TooLarge => AskError::TooLarge,
+            UnaryError::Refused(error) => AskError::Refused(error),
             error => AskError::Other(error.to_string()),
         }
     }
@@ -631,6 +635,7 @@ impl AskError {
                 rmcp::model::ErrorData::internal_error("the tool's run ended before it answered", Some(data))
             }
             AskError::TooLarge => diverge_sdk::shared::mcp::too_large(ANSWER),
+            AskError::Refused(error) => error.clone(),
             AskError::Other(error) => rmcp::model::ErrorData::internal_error(error.clone(), None),
         }
     }
@@ -641,6 +646,7 @@ impl std::fmt::Display for AskError {
         match self {
             AskError::Interrupted => f.write_str("the tool's run ended before it answered"),
             AskError::TooLarge => f.write_str(&diverge_sdk::shared::mcp::too_large(ANSWER).message),
+            AskError::Refused(error) => f.write_str(&error.message),
             AskError::Other(error) => f.write_str(error),
         }
     }
