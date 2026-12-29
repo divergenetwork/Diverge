@@ -9,6 +9,7 @@ use clap::Subcommand;
 use crate::run::{Emitter, Error, Target};
 
 pub mod accounts;
+pub mod agents;
 pub mod list;
 pub mod tools;
 
@@ -18,6 +19,9 @@ pub enum Logs {
     /// The requests over accounts' logs.
     #[command(subcommand)]
     Accounts(accounts::Accounts),
+    /// The requests over agents' logs.
+    #[command(subcommand)]
+    Agents(agents::Agents),
     /// Reading a log, narrowed, and perhaps watching it: an agent's, a
     /// tool's or an account's, the subject named.
     List(list::Arguments),
@@ -30,6 +34,7 @@ pub enum Logs {
 pub async fn run(command: Logs, target: &Target<'_>, emitter: &mut Emitter) -> Result<(), Error> {
     match command {
         Logs::Accounts(command) => accounts::run(command, target, emitter).await,
+        Logs::Agents(command) => agents::run(command, target, emitter).await,
         Logs::List(arguments) => list::run(arguments, target, emitter).await,
         Logs::Tools(command) => tools::run(command, target, emitter).await,
     }
