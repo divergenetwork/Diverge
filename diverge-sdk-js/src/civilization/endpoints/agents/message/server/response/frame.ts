@@ -31,6 +31,8 @@ import { Error } from "../../../../../../shared/error.js";
  *    where one comes, else the first `inactive`.
  * 4. Then the finish; a cancel, or the agent's deletion, finishes
  *    sooner.
+ *    An item deleted from the log before it was sent is not sent, and
+ *    where the first `inactive` is one, the finish comes without it.
  * 5. A request that reaches no echo has one answer, alone: any of
  *    the unwatched ones save `delivered`, or `dropped`.
  *

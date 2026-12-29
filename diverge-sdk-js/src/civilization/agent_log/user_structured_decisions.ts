@@ -11,8 +11,8 @@ import { UserStructuredDecisionsChunk } from "../../provider/endpoints/container
  * The id is the log's, a whole number, and is how a
  * `StructuredDecisionsResponse` is read against the decision it
  * answers: by the `key` the response carries. For one agent's log:
- * a decision takes one more than the highest id before it, `0` where
- * there is none, and is open under its key — the later, where two
+ * a decision takes one more than the highest id before it, deleted
+ * since or not, `0` where there is none, and is open under its key — the later, where two
  * open decisions have one key; a response whose `key` is an open
  * decision's takes that decision's id, and the decision is open no
  * more; any other response — no `key`, or a key no open decision has —
