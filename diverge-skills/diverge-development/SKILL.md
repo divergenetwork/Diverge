@@ -76,10 +76,12 @@ Rules:
 - **`/enqueue` is tagged, like `/run`**: `{"type":"chat","messages":[…]}` or one
   `{"type":"structured_decisions","key":…,"content":[…],"questions":[…]}`. Chat only ever arrives at a chat
   or autonomous run, decisions only at a run a decision started. Answer every decision with a
-  `structured_decisions_response` that carries the decision's `key`; answer several at once if the program
+  `structured_decisions_response` that carries the decision's `key`, before the run ends; answer several at once if the program
   can. A program that answers one decision at a time holds the next decision's `/enqueue` (answers it late)
   until it is free: nothing else is sent meanwhile. Ending the run while holding one is fine: the proxy
   drops the call when the run's stream ends and starts the next run on it.
+- **A result belongs to the run of its call.** Send every `tool_response` before the run's stream ends. One sent in
+  a later run is logged, but answers no call; nor does a late `structured_decisions_response` answer a decision.
 - **A program does not choose its tools.** An agent has the tools its template lists and the tools attached to it,
   and whoever makes the template decides. An agent image that needs a tool says so in its `DIVERGE.md`: the tool's
   image, what `arguments` and `authorizer` its tool template takes, and that its id goes in the agent template's

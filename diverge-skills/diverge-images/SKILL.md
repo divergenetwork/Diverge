@@ -609,7 +609,8 @@ What each member means:
   other kind waits for the run to end. A program that declares structured decisions echoes each decision
   it takes as one `user_structured_decisions` chunk, and answers it in one `structured_decisions_response`
   chunk whose `key` is the decision's key: that key is the only thing tying an answer to its decision, and
-  an answer without it is logged as answering nothing. It may answer several decisions at once, in any
+  an answer without it, or sent in a later run than the decision's, is logged as answering nothing. A
+  `tool_response` likewise answers only a call of its own run. It may answer several decisions at once, in any
   order; one that answers one at a time simply holds the `/enqueue` of the next decision (answers it late)
   until it is free, and the proxy sends nothing else meanwhile. If the run ends first, the proxy drops
   that held call itself and starts the next run on the decision; an answer sent after the run ended is

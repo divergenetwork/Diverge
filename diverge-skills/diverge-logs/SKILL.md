@@ -136,8 +136,9 @@ Reading rules:
   next `inactive`. Entries with `parent_tool_call_id` belong to a sub-agent spawned by that tool call.
 - **Matching a decision to its answers**: both carry a numeric `id` the civilization assigns as it writes. A
   decision takes the next id (one more than the highest before it, deleted since or not, `0` first). A response whose `key` is
-  that of a decision not yet answered takes that decision's id. Any other response (no `key`, or a key no
-  unanswered decision has) takes the next id. An agent may answer several decisions at once and in any
+  that of a decision not yet answered takes that decision's id, as long as no `inactive` or `undeployed` came
+  between the two: once the agent has ceased, its open decisions are never answered. Any other response (no
+  `key`, or a key no open decision has) takes the next id. An agent may answer several decisions at once and in any
   order, so `decision a, decision b, response b, response a, response` (the last with no key) reads
   `0, 1, 1, 0, 2`: a response answers the decision with the same `id`, and a response whose id no
   decision has was unprompted. `"include":["structured_decisions_response"]` in the `logs list` request narrows
@@ -208,14 +209,14 @@ diverge run logs tools delete '{"tools":[{"template":"<tool template id>","owner
 **What an agent's log keeps.** What reads as one thing is never cut. It is deleted up to the first of these that does
 not end within the limit:
 
-- a tool call, with every piece of it and its `tool_response`;
-- a structured decision and its answers;
+- a tool call, with every piece of it and its `tool_response`, if that came before the next `inactive`;
+- a structured decision and its answers, in the same way;
 - a run of `assistant_text_content`, of `assistant_reasoning` or of `assistant_refusal`;
 - all the `user_*` parts one sender sent, one after another, whether of one message or several.
 
 These overlap, so it may stop well before the limit. While the agent is still at work, it also stops before a call or
 a decision with no answer yet, and before a text or a message that is the last thing in the log. Once the agent has
-gone `inactive`, those go like anything else. If an answer does come after its call was deleted, it stands alone.
+gone `inactive`, those go like anything else. An answer that comes only after that `inactive` is an entry of its own.
 
 **In both:**
 

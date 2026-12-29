@@ -102,7 +102,8 @@ connection):
   present, the `id` of the tool call whose sub-agent produced the entry.
 - Every chunk carries `_meta`, where `_meta["diverge.network"]` is the civilization's attestation of the
   speaking agent: `{"kind":"agent","image":{…},"template":…,"index":…,"name":…}`.
-- A `tool_response` pairs with the `assistant_tool_call` of the same `id`.
+- A `tool_response` pairs with the latest `assistant_tool_call` of the same `id` before it, with no `inactive` or
+  `undeployed` between them. Any other `tool_response` answers no call the log has.
 - Text entries are whole strings as the agent's program streamed them; a program may stream one reply as
   several entries.
 
