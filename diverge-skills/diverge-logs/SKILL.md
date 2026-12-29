@@ -1,6 +1,6 @@
 ---
 name: diverge-logs
-description: Observing a running Diverge civilization. Covers `diverge run logs list` (the one log read for an agent, a tool or an account's command log; index and time ranges, `types` to include or exclude, `last`, `count`, `watch`; what every log entry type means), `diverge run logs accounts delete` and `diverge run logs tools delete` (deleting accounts' and tools' logs, oldest entries first), `diverge run events list` (the graph of who sent to whom, parties and counts), `--watch` on list commands and the added / changed / removed / listed frames, `diverge run info`, and `--jq` recipes for common questions. Load it when asked what an agent said or did, whether an agent or tool is deployed or active, why a container stopped, who messaged whom, which tool calls were made, which requests an account made or was refused, to follow a log or a list live, to delete old entries of an account's or a tool's log, to wait for an agent's reply, or to check that a civilization is up and which version it is.
+description: Observing a running Diverge civilization. Covers `diverge run logs list` (the one log read for an agent, a tool or an account's command log; index and time ranges, `types` to include or exclude, `last`, `count`, `watch`; what every log entry type means), `diverge run logs accounts delete`, `diverge run logs agents delete` and `diverge run logs tools delete` (deleting accounts', agents' and tools' logs, oldest entries first), `diverge run events list` (the graph of who sent to whom, parties and counts), `--watch` on list commands and the added / changed / removed / listed frames, `diverge run info`, and `--jq` recipes for common questions. Load it when asked what an agent said or did, whether an agent or tool is deployed or active, why a container stopped, who messaged whom, which tool calls were made, which requests an account made or was refused, to follow a log or a list live, to delete old entries of an account's, an agent's or a tool's log, to wait for an agent's reply, or to check that a civilization is up and which version it is.
 ---
 
 # Diverge logs, events, watching
@@ -65,13 +65,13 @@ subject that does not exist is an error, not `not_found`).
 
 The `{"template","index"}` form names an agent once and for all; a name is reusable after a delete. A tool
 has no name and no index: its template and its owner are all that names it. Logs are removed with their
-subject; an account's and a tool's can also be deleted by request (section 2). A tool no agent has any more keeps its log until the tool is deleted.
+subject, and can also be deleted by request (section 2). A tool no agent has any more keeps its log until the tool is deleted.
 
 ### Filters
 
 | Member | Meaning |
 |---|---|
-| `logs_index_from`, `logs_index_to` | Inclusive span of entry indexes. Indexes count up from 1 per log and never repeat, even after entries are deleted, so a log may begin above 1, and a tool's may skip from the start of a run to a later entry (section 2). |
+| `logs_index_from`, `logs_index_to` | Inclusive span of entry indexes. Indexes count up from 1 per log and never repeat, even after entries are deleted, so a log may begin above 1, and an agent's or a tool's may skip from the start of a run to a later entry (section 2). |
 | `created_from`, `created_to` | Inclusive span of time, RFC 3339 UTC (`2026-11-10T06:00:00Z`). |
 | `include` | Only entries of these types, by name (table below): `"include":["<type>",…]`. An empty list sends nothing. A name the log read does not have has no effect. |
 | `exclude` | Every entry but these types: `"exclude":["<type>",…]`. An empty list sends everything. Never with `include`: a request holding both is refused. Neither given, every type. |
@@ -135,7 +135,7 @@ Reading rules:
 - A reply may come as several `assistant_text_content` entries; join the texts between an `active` and the
   next `inactive`. Entries with `parent_tool_call_id` belong to a sub-agent spawned by that tool call.
 - **Matching a decision to its answers**: both carry a numeric `id` the civilization assigns as it writes. A
-  decision takes the next id (one more than the highest before it, `0` first). A response whose `key` is
+  decision takes the next id (one more than the highest before it, deleted since or not, `0` first). A response whose `key` is
   that of a decision not yet answered takes that decision's id. Any other response (no `key`, or a key no
   unanswered decision has) takes the next id. An agent may answer several decisions at once and in any
   order, so `decision a, decision b, response b, response a, response` (the last with no key) reads
@@ -165,10 +165,10 @@ then, with `authorized` `false`). One entry per request; what the request
 came to is not kept. `request.justification` is why the requester said it ran the command. It is never redacted, so put
 no secret in one. Requests the civilization could not parse are not kept.
 
-## 2. `diverge run logs accounts delete` and `diverge run logs tools delete`
+## 2. `diverge run logs accounts|agents|tools delete`
 
-Deletes accounts' command logs, or tools' logs, always from the oldest entry on. The accounts and the tools
-themselves stay.
+Deletes accounts' command logs, agents' logs or tools' logs, always from the oldest entry on. The accounts, the
+agents and the tools themselves stay.
 
 ```bash
 # Everything up to a time, of two accounts
@@ -177,6 +177,8 @@ diverge run logs accounts delete '{"accounts":[{"issuer":"…","subject":"ronald
 diverge run logs accounts delete '{"accounts":[{"issuer":"…","subject":"ronald.alice"}],"logs_index_to":500}'
 # The whole log
 diverge run logs accounts delete '{"accounts":[{"issuer":"…","subject":"ronald.alice"}]}'
+# An agent's, everything up to a time
+diverge run logs agents delete '{"agents":[{"name":"echo"}],"created_to":"2026-11-01T00:00:00Z"}'
 # A tool's, everything up to a time
 diverge run logs tools delete '{"tools":[{"template":"<tool template id>","owner":"template"}],"created_to":"2026-11-01T00:00:00Z"}'
 ```
@@ -184,6 +186,7 @@ diverge run logs tools delete '{"tools":[{"template":"<tool template id>","owner
 | Member | Meaning |
 |---|---|
 | `accounts` | For `accounts delete`. Required, at least one. By identity only: to delete by tag, list the accounts first (`accounts list` with `all_tags`) and name them. |
+| `agents` | For `agents delete`. Required, at least one, each by its `name`, or by its `template` and `index`. To delete by tag, list the agents first (`agents list` with `all_tags`) and name them. |
 | `tools` | For `tools delete`. Required, at least one, each by its `template` and `owner`. To delete by tag, list the tools first (`tools list` with `all_tags`) and name them. |
 | `logs_index_to` | The last entry to delete, inclusive, in each log on its own. |
 | `created_to` | The latest time to delete, inclusive. An error that was repeated is judged by its `latest`, not its `created`. |
@@ -191,25 +194,40 @@ diverge run logs tools delete '{"tools":[{"template":"<tool template id>","owner
 - **With neither limit, the whole log goes.** With both, the earlier one decides.
 - **There is no "from".** A log is always deleted from its oldest entry on. Any other member is refused.
 - **Deletion is final**, and it is all of the logs named or none. Confirm with the user first.
-- The delete's own entry stays, in the log of the account (or tool) that asked, even where that log is wiped.
+- The delete's own entry stays, in the log of the account (or agent, or tool) that asked, even where that log is wiped.
 - Indexes go on from where they were: after a wipe of a log that reached 500, the next entry is 501.
+- **An agent's or a tool's log keeps what is not finished**, as below. Either may be running and working meanwhile;
+  that never fails a delete.
 
-**A tool's log keeps what is not finished.** The tool may be running and called meanwhile; that never fails a delete.
+**What a tool's log keeps.** It is deleted:
 
-- It is deleted up to the first `call` or `read` whose result, error or interruption is missing or past the limit.
+- Up to the first `call` or `read` whose result, error or interruption is missing or past the limit.
   A call and what finished it go together or stay together, so with overlapping calls it may stop well before the
   limit.
+
+**What an agent's log keeps.** What reads as one thing is never cut. It is deleted up to the first of these that does
+not end within the limit:
+
+- a tool call, with every piece of it and its `tool_response`;
+- a structured decision and its answers;
+- a run of `assistant_text_content`, of `assistant_reasoning` or of `assistant_refusal`;
+- all the `user_*` parts one sender sent, one after another, whether of one message or several.
+
+These overlap, so it may stop well before the limit. While the agent is still at work, it also stops before a call or
+a decision with no answer yet, and before a text or a message that is the last thing in the log. Once the agent has
+gone `inactive`, those go like anything else. If an answer does come after its call was deleted, it stands alone.
+
+**In both:**
+
 - Before that point everything goes, except the `deployed` and the `active` of a run that has not ended by then: at
   most one of each. They are the only entries ever left with a gap after them, and a later delete that reaches
   their `undeployed` and `inactive` takes them.
-- What was within the limits and stayed is counted as `skipped`. To clear more, delete again once the calls have
-  finished, or the tool has stopped. Wiping the log of a tool that is up and idle answers `skipped: 1`, its `deployed`.
+- What was within the limits and stayed is counted as `skipped`. To clear more, delete again once the work is done,
+  or the agent or tool has stopped. Wiping the log of one that is up and idle answers `skipped: 1`, its `deployed`.
 
 Answers: `{"deleted":{"count":1234,"skipped":3}}` (all the logs together; `skipped` is always `0` for accounts);
-`{"not_found":{"accounts":[…]}}` or `{"not_found":{"tools":[…]}}`, the ones that do not exist, with nothing deleted from any;
+`{"not_found":{"accounts":[…]}}` (or `agents`, or `tools`), the ones that do not exist, with nothing deleted from any;
 `"unauthorized"`; `{"error":…}`.
-
-An agent's log cannot be deleted by request. It goes with its agent.
 
 ## 3. `diverge run events list`
 

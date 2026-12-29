@@ -448,6 +448,8 @@ diverge run agents message '{"agent":{"name":"echo"},"type":"chat","watch":true,
   ever echoing it. It will not show up later: a request belongs to the one run it was delivered into.
   Treat it as not handled and send it again.
 - Stopping the command (or `--timeout`) ends the watch only. The request still goes to the agent.
+- If the entries are deleted (`logs agents delete`) before they were printed, they are not printed; where the
+  `inactive` was one of them, the command ends without it.
 
 Read the reply:
 
@@ -480,7 +482,8 @@ undeployed          container is down: {"interrupted":false} and no "reason" whe
 - Each user part carries `sender` (who sent the message) and `key` (which message it belongs to). One the
   agent's program emitted for no message enqueued on that run carries neither.
 
-`diverge-logs` covers the log read in full (spans, `types`, `last`, `count`, `watch`).
+`diverge-logs` covers the log read in full (spans, `types`, `last`, `count`, `watch`), and deleting its oldest entries
+with `logs agents delete`, also while the agent runs.
 
 ## MCP as an agent: `agents connect`
 
