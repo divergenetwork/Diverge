@@ -503,7 +503,10 @@ impl ToolHandle {
     }
 
     /// One HTTP request through `door` to the program — its frontend
-    /// or its API; as [`Opened::door`](super::Opened::door).
+    /// or its API; as [`Opened::door`](super::Opened::door). The run
+    /// ending under it ends the answer: with nothing said where nothing
+    /// was answered, and as an error after a head, since an answer that
+    /// ends well after one is whole.
     pub async fn door<S>(&self, door: super::Door, head: diverge_sdk::shared::containers::frontend::request::Head, body: S) -> Result<(super::DoorFrames, u32), String>
     where
         S: Stream<Item = Result<Bytes, std::convert::Infallible>> + Send + 'static,
@@ -513,8 +516,18 @@ impl ToolHandle {
             super::Door::Api => self.0.api(head, body).await,
         }
         .map_err(|error| error.to_string())?;
-        let stream = stream.take_while(|frame| std::future::ready(!matches!(frame, Err(diverge_sdk::provider::endpoints::containers::client::ChannelStreamError::Closed))));
-        Ok((Box::pin(stream.map(|frame| frame.map_err(|error| error.to_string()))), write_id))
+        let stream = stream.scan(false, |begun, frame| {
+            std::future::ready(match frame {
+                Err(diverge_sdk::provider::endpoints::containers::client::ChannelStreamError::Closed) if !*begun => None,
+                Err(diverge_sdk::provider::endpoints::containers::client::ChannelStreamError::Closed) => Some(Err("the container stopped before its answer ended".to_string())),
+                Err(error) => Some(Err(error.to_string())),
+                Ok(frame) => {
+                    *begun = true;
+                    Some(Ok(frame))
+                }
+            })
+        });
+        Ok((Box::pin(stream), write_id))
     }
 
     /// Take back the body of a request through a door, asked for or
