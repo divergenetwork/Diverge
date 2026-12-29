@@ -72,6 +72,7 @@ use diverge_sdk::container_proxy::outside::OUTSIDE_PORT;
 use futures_util::future;
 use rmcp::transport::streamable_http_server::{StreamableHttpServerConfig, StreamableHttpService};
 use rmcp::transport::streamable_http_server::session::local::LocalSessionManager;
+use axum::serve::ListenerExt as _;
 use tokio::net::TcpListener;
 
 fn main() {
@@ -150,9 +151,14 @@ async fn run() {
         tokio::spawn(inside::postgres::accept(listener, scope, Arc::clone(&proxy)));
     }
 
+    // What is written is sent at once, by either listener: a frame held
+    // back for an acknowledgement would wait on every exchange.
+    let at_once = |socket: &mut tokio::net::TcpStream| {
+        let _ = socket.set_nodelay(true);
+    };
     future::try_join(
-        axum::serve(outside_listener, outside).into_future(),
-        axum::serve(inside_listener, inside).into_future(),
+        axum::serve(outside_listener.tap_io(at_once), outside).into_future(),
+        axum::serve(inside_listener.tap_io(at_once), inside).into_future(),
     )
     .await
     .expect("the server stopped unexpectedly");
