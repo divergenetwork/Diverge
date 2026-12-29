@@ -157,7 +157,7 @@ impl<A: Answered> fmt::Display for ChannelStreamError<A> {
             ChannelStreamError::Response(error) => {
                 write!(f, "channel frame did not parse: {error}")
             }
-            ChannelStreamError::Refused(_) => f.write_str("the provider refused to go on"),
+            ChannelStreamError::Refused(refusal) => write!(f, "the provider refused to go on: {refusal}"),
             ChannelStreamError::TooLarge => write!(f, "what there was to answer with is over {} bytes", crate::MAX_VALUE_SIZE),
         }
     }

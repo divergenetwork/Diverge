@@ -84,7 +84,7 @@ impl<A: Answered> fmt::Display for UnaryError<A> {
                 f.write_str("a frame arrived that does not belong on a channel")
             }
             UnaryError::Response(error) => write!(f, "channel answer did not parse: {error}"),
-            UnaryError::Refused(_) => f.write_str("the provider refused"),
+            UnaryError::Refused(refusal) => write!(f, "{refusal}"),
             UnaryError::TooLarge => write!(f, "what there was to answer with is over {} bytes", crate::MAX_VALUE_SIZE),
         }
     }
