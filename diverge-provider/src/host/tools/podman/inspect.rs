@@ -92,6 +92,21 @@ fn once(rows: Vec<ListedRow>) -> Vec<Listed> {
     images
 }
 
+/// The image with `id` removed from the store, under however many names
+/// it is held. Podman refuses an image by its id while it has more than
+/// one name, and an image pulled again from the provider's own registry
+/// has one more, so its names are taken from it first. An image that a
+/// container uses is not removed, and is left with none. Whether it was
+/// removed.
+pub async fn remove_image(id: &str) -> Result<bool, Error> {
+    let rows = listed(command(["image", "ls", "--no-trunc", "--format", "json"])).await?;
+    let names = |row: &ListedRow| row.names.as_ref().map_or(0, Vec::len);
+    if rows.iter().filter(|row| row.id == id).map(names).max().is_some_and(|names| names > 1) {
+        podman(["untag", id]).await?;
+    }
+    Ok(podman(["rmi", id]).await?.status.success())
+}
+
 /// The image in the store with `digest` among the manifest digests
 /// podman recorded for it, under any name or none: its id, or `None`
 /// where the store has no such image. `podman image ls --filter

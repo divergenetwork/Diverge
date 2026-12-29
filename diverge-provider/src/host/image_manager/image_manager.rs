@@ -167,8 +167,7 @@ impl image_manager::ImageManager for ImageManager {
         }
         if let Some((id, own)) = copy {
             if !own && !store.owned_by_anyone(&parsed).await? {
-                let removed = podman::podman(["rmi", &id]).await.is_ok_and(|finished| finished.status.success());
-                if removed {
+                if podman::remove_image(&id).await.is_ok_and(|removed| removed) {
                     deployer.forget_image(&id).await;
                 }
             }
