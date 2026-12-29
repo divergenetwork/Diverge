@@ -49,12 +49,12 @@ pub async fn agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cause
         match start_agent(&civilization, &agent, cause).await {
             Ok(run) => Ok(run),
             Err(error) => {
-                let log = civilization.live.log(&civilization.store, agent.id).await;
+                let log = civilization.live.log(&civilization.logs, &civilization.store, agent.id).await;
                 let item = crate::logs::agent_error(diverge_sdk::shared::error::Error(serde_json::json!({
                     "kind": "start",
                     "error": error.to_string(),
                 })));
-                let _ = lifecycle::note(civilization.store.clone(), agent.id, log, item).await;
+                lifecycle::note(&civilization.logs, &log, item, None).await;
                 civilization.live.changed(Kind::Agents);
                 Err(error)
             }
@@ -231,7 +231,7 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
             epoch: civilization.live.epoch().await,
             index: Mutex::new(0),
             decisions: Mutex::new(None),
-            log: civilization.live.log(&civilization.store, agent.id).await,
+            log: civilization.live.log(&civilization.logs, &civilization.store, agent.id).await,
             ending: Mutex::new(None),
             ended: watch::channel(false).0,
         });
@@ -240,7 +240,7 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
             stop::undo_agent(civilization, run, false).await;
             return Err(StartError::Tool { name, reason });
         }
-        lifecycle::deployed(civilization.store.clone(), run.id, Arc::clone(&run.log), run.epoch, identity.clone(), cause).await;
+        lifecycle::deployed(&civilization.logs, &run.log, run.epoch, identity.clone(), cause).await;
         // From here a failure is the run's undoing: its container and
         // its `deployed`.
         let recorded: Result<(), crate::store::Error> = async {

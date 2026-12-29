@@ -300,19 +300,25 @@ To see exactly what an agent has, list as the agent: `diverge run agents connect
 
 ## Tool logs
 
-The civilization keeps a log per tool of every call and read it routed into it. Read it with the root `logs`
+The civilization keeps a log per tool of every call and read it routed into it. Read it with the `logs list`
 command (`diverge-logs` has every filter):
 
 ```bash
-diverge run logs '{"of":{"type":"tool","template":"<id>","owner":"template"}}'
-diverge run logs '{"of":{"type":"tool","template":"<id>","owner":{"agent":{"name":"echo"}}},"include":["call_error"]}'
-diverge run logs '{"of":{"type":"tool","template":"<id>","owner":"template"},"watch":true}'
+diverge run logs list '{"of":{"type":"tool","template":"<id>","owner":"template"}}'
+diverge run logs list '{"of":{"type":"tool","template":"<id>","owner":{"agent":{"name":"echo"}}},"include":["call_error"]}'
+diverge run logs list '{"of":{"type":"tool","template":"<id>","owner":"template"},"watch":true}'
 ```
 
 Item types: the lifecycle `deployed`, `active`, `inactive`, `undeployed` (as for an agent; a tool is
 `active` while a call or read is in flight); `call` then `call_result`, `call_error` or `call_interrupted`;
 `read` then `read_result`, `read_error` or `read_interrupted`; `notification`; `error`; `command`. Each call
-records the caller the civilization attested. A tool's log is readable whether or not it runs.
+records the caller the civilization attested. A tool's log is readable whether or not it runs. Its oldest entries
+can be deleted with `logs tools delete`, also while it runs (`diverge-logs`).
+
+**A call's arguments and a tool's answer are at most 64 MiB each**, as JSON. An answer over it never reaches the
+caller, which gets an MCP error that says so, and the log keeps it as `call_error` or `read_error`. Arguments over it never
+reach the tool, and are not logged. A list of tools or of resources over it is an MCP error too. A tool with more to give
+should write a file, or serve it from its `api`, whose bodies have no such limit.
 
 ## What a tool may ask
 

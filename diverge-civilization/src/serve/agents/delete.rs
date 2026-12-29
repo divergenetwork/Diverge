@@ -122,7 +122,7 @@ async fn serve(frame: request::Frame, civilization: &Arc<Civilization>) -> Resul
         containers::eager::held(civilization, key, diverge_sdk::civilization::lifecycle::Cause::Attachment).await;
     }
     containers::tool_log::forget_agent(civilization, agent.key()).await;
-    civilization.live.end_log(agent.id).await;
+    civilization.live.end_log(&civilization.logs, agent.id).await;
     // The agent is gone whether or not its log can be removed now: the
     // next start removes one that is nobody's.
     let _ = logs::remove(&civilization.store, agent.id).await;

@@ -61,7 +61,7 @@ A listed agent:
 | `active`, `last_active` | working now; when that last changed (absent if it never ran a loop) |
 | `deployed`, `last_deployed` | container up now; when that last changed |
 | `provider` | where it is or was last deployed: `{"identity":{"issuer","subject"}}` |
-| `logs_index` | index of its latest log item as of its last change of state; `0` for an empty log |
+| `logs_index` | index of its latest log item as of its last change of state; `0` for an agent whose log never held one |
 | `tools` | the tools attached to it: an object keyed by tool template id, each value `{}`; absent when empty. Changed only by `agents attach` and `agents detach`. The tools its template lists are not here: they are the template's `tools` |
 | `tags` | sorted; absent when empty |
 

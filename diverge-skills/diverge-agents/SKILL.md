@@ -37,7 +37,7 @@ diverge run agents create request-schema
 5. Give this one agent further tools if wanted: `agents attach` (below, and `diverge-tools`).
 6. `agents message` → the container starts (an eager agent's is already up), the agent works, and a lazy
    agent's container is stopped when idle.
-7. Read what it said with `diverge run logs` (`diverge-logs`).
+7. Read what it said with `diverge run logs list` (`diverge-logs`).
 
 ## Naming an agent: two references
 
@@ -199,7 +199,7 @@ diverge run agents list --watch '{"templates":["<id>"]}'       # stays open: add
 
 A list prints `{"added":{…}}` per agent, oldest first, then `"listed"`, and ends there unless `--watch`.
 Each item is the agent itself, as `get`'s `{"found":{…}}` is. It carries `name`, `template`, `index`, `creator`, `created`, `active`, `last_active`, `deployed`,
-`last_deployed`, `provider`, `logs_index` (length of its log), `tools` (the tools **attached** to it: an
+`last_deployed`, `provider`, `logs_index` (the index of its latest log entry), `tools` (the tools **attached** to it: an
 object keyed by tool template id, each value `{}`; absent when empty) and `tags`. The tools its template lists are not
 in `tools`: read them with `agents templates get`. All of them, however it has them, are in `diverge run tools list '{"arguments":false,"agents":["<name>"]}'`.
 
@@ -346,6 +346,11 @@ Rules:
 - **Errors**: no such agent is an `{"error":…}` here (not `"not_found"`); so is an image that refuses a block
   kind it cannot take (the whole message is refused), and a run that could not start (arguments the image refuses,
   a tool of its that did not deploy, no capable provider). The same failure is kept in the agent's log.
+- **A message is at most 64 MiB**, everything in it included, images and files as the base64 they are sent in. A
+  larger one is an `{"error":…}` and is not sent. For anything large, `agents upload` the file and name its path in the
+  message.
+- **One piece of an agent's output is at most 64 MiB** too. A larger one is lost: the agent's log has an `error` that
+  says so in its place, and the agent goes on.
 - A first message that fails with "connection ended before the channel answered" usually means its
   tools were still deploying. Send it again.
 
@@ -419,7 +424,7 @@ Rules:
 
 `"watch":true` ties what you sent to what the agent did with it. The command then prints the part of the
 agent's log that belongs to your request, one line per entry, in the same `{"item":{"agent":{…}}}` shape
-`diverge run logs` prints, and exits by itself:
+`diverge run logs list` prints, and exits by itself:
 
 ```bash
 diverge run agents message '{"agent":{"name":"echo"},"type":"chat","watch":true,
@@ -443,12 +448,14 @@ diverge run agents message '{"agent":{"name":"echo"},"type":"chat","watch":true,
   ever echoing it. It will not show up later: a request belongs to the one run it was delivered into.
   Treat it as not handled and send it again.
 - Stopping the command (or `--timeout`) ends the watch only. The request still goes to the agent.
+- If the entries are deleted (`logs agents delete`) before they were printed, they are not printed; where the
+  `inactive` was one of them, the command ends without it.
 
 Read the reply:
 
 ```bash
-diverge run logs '{"of":{"type":"agent","name":"echo"}}'
-diverge run logs '{"of":{"type":"agent","name":"echo"},"watch":true,"include":["assistant_text_content"]}'
+diverge run logs list '{"of":{"type":"agent","name":"echo"}}'
+diverge run logs list '{"of":{"type":"agent","name":"echo"},"watch":true,"include":["assistant_text_content"]}'
 ```
 
 ## The lifecycle, as the log shows it
@@ -475,7 +482,8 @@ undeployed          container is down: {"interrupted":false} and no "reason" whe
 - Each user part carries `sender` (who sent the message) and `key` (which message it belongs to). One the
   agent's program emitted for no message enqueued on that run carries neither.
 
-`diverge-logs` covers the log read in full (spans, `types`, `last`, `count`, `watch`).
+`diverge-logs` covers the log read in full (spans, `types`, `last`, `count`, `watch`), and deleting its oldest entries
+with `logs agents delete`, also while the agent runs.
 
 ## MCP as an agent: `agents connect`
 

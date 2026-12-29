@@ -50,6 +50,6 @@ pub async fn connect(url: &str) -> Result<WebSocketStream<MaybeTlsStream<TcpStre
     let host = request.uri().host().ok_or(tungstenite::Error::Url(tungstenite::error::UrlError::NoHostName))?;
     let socket = TcpStream::connect(format!("{host}:{port}")).await.map_err(tungstenite::Error::Io)?;
     keepalive(&socket);
-    let (socket, _) = tokio_tungstenite::client_async(request, MaybeTlsStream::Plain(socket)).await?;
+    let (socket, _) = tokio_tungstenite::client_async_with_config(request, MaybeTlsStream::Plain(socket), Some(diverge_sdk::wire::connection::config())).await?;
     Ok(socket)
 }

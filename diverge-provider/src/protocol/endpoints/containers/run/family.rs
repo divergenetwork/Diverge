@@ -14,6 +14,7 @@ use serde_json::Value;
 use super::begin::Begun;
 use super::own::Own;
 use super::run::Run;
+use super::setup::Failed;
 use diverge_sdk::wire::client::handle::Handle;
 use diverge_sdk::container_proxy::outside::client::Ask;
 use diverge_sdk::wire::decode::Decode;
@@ -52,6 +53,8 @@ pub(crate) trait Family: Send + Sync + 'static {
     fn filetree(frame: filetree::response::Frame) -> Option<Vec<u8>>;
     /// A filetree channel's error.
     fn filetree_error(error: &Error) -> Option<Vec<u8>>;
+    /// A filetree over the limit.
+    fn filetree_too_large() -> Option<Vec<u8>>;
     /// One piece of a read.
     fn read_body(bytes: &[u8]) -> Option<Vec<u8>>;
     /// A read channel's error.
@@ -80,7 +83,7 @@ pub(crate) trait Runs: Family {
     /// its `image`, the image of the run request, each verbatim. What
     /// comes back is the scope and what rides it; an error is the
     /// run's, in the proxy's words where it refused.
-    fn begin(proxy: &Handle, arguments: Value, template: String, which: Which, image: Image) -> impl Future<Output = Result<Begun, Error>> + Send;
+    fn begin(proxy: &Handle, arguments: Value, template: String, which: Which, image: Image) -> impl Future<Output = Result<Begun, Failed>> + Send;
 
     /// The proxy's ask on the begin scope, as this family's frame to
     /// the caller — or [`None`] for one that is not carried as it
@@ -100,6 +103,9 @@ pub(crate) trait Runs: Family {
     /// The run failed because the caller did not prove that it holds
     /// the image it supplied, on channel `0`.
     fn proof_failed() -> Option<Vec<u8>>;
+    /// The run failed because what the program registered with is over
+    /// the limit, on channel `0`.
+    fn too_large() -> Option<Vec<u8>>;
 }
 
 /// What a caller opened, classified.

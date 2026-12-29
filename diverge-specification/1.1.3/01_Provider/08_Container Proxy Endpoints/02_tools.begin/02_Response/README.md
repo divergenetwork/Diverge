@@ -10,17 +10,18 @@ files:
 [1][error JSON …]           not begun: the connection had begun, the arguments were refused, or the server gave no name
 [2]                         active: an exchange is in flight where none was
 [3]                         inactive: the last exchange in flight was answered
+[4]                         too large: the name or the error is not sent
 ```
 
 - **The sequence.** Exactly one response whose first byte is `0`,
   followed by zero or more periods of activity, followed by the
-  response finish when the server ends; or exactly one response
-  whose first byte is `1`, followed by the response finish. A period
+  response finish when the server ends; or exactly one response whose
+  first byte is `1` or `4`, followed by the response finish. A period
   of activity is exactly one response whose payload is the byte `2`
-  and nothing else, followed by exactly one response whose payload
-  is the byte `3` and nothing else. The server sends no response
-  whose first byte is `1` after `Begun`, no response whose first byte is
-  `2` or `3` before `Begun`, no byte `2` while a period is open, no
+  and nothing else, followed by exactly one response whose payload is
+  the byte `3` and nothing else. The server sends no response whose
+  first byte is `1` or `4` after `Begun`, no response whose first byte
+  is `2` or `3` before `Begun`, no byte `2` while a period is open, no
   byte `3` while none is, and none after the finish.
 - **Active and inactive.** An exchange is one
   [mcp-list-tools](../03_Client%20Channels/03_MCP%20list%20tools/),
@@ -78,6 +79,10 @@ files:
   that could not be read is the object
   `{"kind":"program","error":<reason>}`, in which `<reason>` is a
   string that states why. The finish follows the error.
+- **Too large.** The payload is the byte `4` and nothing else. It
+  stands in the place of a `Begun`, or of an error, whose JSON is more
+  than 67108864 bytes. No part of the name or of the error is sent.
+  The connection has not begun, and the finish follows it.
 - **A finish with nothing.** A response finish that no response
   precedes states that the server could not read the request.
 

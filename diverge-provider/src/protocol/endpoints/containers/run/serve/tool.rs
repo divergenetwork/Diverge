@@ -36,7 +36,8 @@ pub(crate) enum Exchange {
 /// Serve one, to the end: the proxy's answer on the caller's channel
 /// — the result, or the MCP error, as the container's server gave it
 /// — then the finish; or the finish alone where the proxy could not
-/// serve it. Notifications are relayed until the proxy ends them or
+/// serve it; an answer over the limit, as the proxy says it is.
+/// Notifications are relayed until the proxy ends them or
 /// the caller cancels the channel, or its scope is over, which lets the
 /// proxy's stream go — sending the proxy that stream's cancel — and
 /// finishes the channel. A close is relayed as the
@@ -56,6 +57,7 @@ pub(crate) async fn serve(run: Arc<Run>, channel: u32, exchange: Exchange) {
             let answer = match begin.list_tools(request).await {
                 Ok(result) => encoded(&mcp::list_tools::response::Frame::Result(result)),
                 Err(UnaryError::Refused(error)) => encoded(&mcp::list_tools::response::Frame::Error(error)),
+                Err(UnaryError::TooLarge) => encoded(&mcp::list_tools::response::Frame::TooLarge),
                 Err(_) => None,
             };
             run.respond(channel, answer).await;
@@ -64,6 +66,7 @@ pub(crate) async fn serve(run: Arc<Run>, channel: u32, exchange: Exchange) {
             let answer = match begin.list_resources(request).await {
                 Ok(result) => encoded(&mcp::list_resources::response::Frame::Result(result)),
                 Err(UnaryError::Refused(error)) => encoded(&mcp::list_resources::response::Frame::Error(error)),
+                Err(UnaryError::TooLarge) => encoded(&mcp::list_resources::response::Frame::TooLarge),
                 Err(_) => None,
             };
             run.respond(channel, answer).await;
@@ -72,6 +75,7 @@ pub(crate) async fn serve(run: Arc<Run>, channel: u32, exchange: Exchange) {
             let answer = match begin.call_tool(request).await {
                 Ok(result) => encoded(&mcp::call_tool::response::Frame::Result(result)),
                 Err(UnaryError::Refused(error)) => encoded(&mcp::call_tool::response::Frame::Error(error)),
+                Err(UnaryError::TooLarge) => encoded(&mcp::call_tool::response::Frame::TooLarge),
                 Err(_) => None,
             };
             run.respond(channel, answer).await;
@@ -80,6 +84,7 @@ pub(crate) async fn serve(run: Arc<Run>, channel: u32, exchange: Exchange) {
             let answer = match begin.read_resource(request).await {
                 Ok(result) => encoded(&mcp::read_resource::response::Frame::Result(result)),
                 Err(UnaryError::Refused(error)) => encoded(&mcp::read_resource::response::Frame::Error(error)),
+                Err(UnaryError::TooLarge) => encoded(&mcp::read_resource::response::Frame::TooLarge),
                 Err(_) => None,
             };
             run.respond(channel, answer).await;
@@ -88,6 +93,7 @@ pub(crate) async fn serve(run: Arc<Run>, channel: u32, exchange: Exchange) {
             let answer = match begin.close_session(&request.session).await {
                 Ok(()) => encoded(&mcp::close_session::response::Frame::Closed),
                 Err(UnaryError::Refused(error)) => encoded(&mcp::close_session::response::Frame::Error(error)),
+                Err(UnaryError::TooLarge) => encoded(&mcp::close_session::response::Frame::TooLarge),
                 Err(_) => None,
             };
             run.respond(channel, answer).await;
@@ -96,6 +102,7 @@ pub(crate) async fn serve(run: Arc<Run>, channel: u32, exchange: Exchange) {
             let answer = match begin.authorize(request).await {
                 Ok(answer) => authorizer::response::Frame::Answer(answer),
                 Err(UnaryError::Refused(error)) => authorizer::response::Frame::Error(error),
+                Err(UnaryError::TooLarge) => authorizer::response::Frame::TooLarge,
                 Err(error) => authorizer::response::Frame::Error(render::proxy(error)),
             };
             run.respond(channel, encoded(&answer)).await;
@@ -109,8 +116,11 @@ pub(crate) async fn serve(run: Arc<Run>, channel: u32, exchange: Exchange) {
                     };
                     match item {
                         Some(Ok(notification)) => {
-                            run.respond(channel, encoded(&mcp::notifications::response::Frame::Notification(notification)))
-                                .await;
+                            let frame = match notification {
+                                Some(notification) => mcp::notifications::response::Frame::Notification(notification),
+                                None => mcp::notifications::response::Frame::TooLarge,
+                            };
+                            run.respond(channel, encoded(&frame)).await;
                         }
                         Some(Err(ChannelStreamError::Refused(error))) => {
                             run.respond(channel, encoded(&mcp::notifications::response::Frame::Error(error)))

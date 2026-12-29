@@ -56,7 +56,7 @@ It is **required** in three places: `accounts create`, `agents templates create`
 
 ### What an authorizer decides
 
-- **Yes or no, to the whole request.** The tool is told who asks, the request's path (`agents/message`, `logs`) and
+- **Yes or no, to the whole request.** The tool is told who asks, the request's path (`agents/message`, `logs/list`) and
   its whole body. An authorized request does all of what it says: a `list` shows everything its own filter matches,
   `images read` looks everywhere, `requests create` reaches everyone it addresses. Nothing is left out of an answer
   because of who asked. An authorizer that finds a list's filter too wide refuses the request.
@@ -96,6 +96,12 @@ requester then makes of it:
 | anything with a `relay` in its body | it is served elsewhere, as this civilization's account there |
 
 An authorizer reads the body, so it can allow such a request for some bodies only.
+
+**`logs/accounts/delete` removes the record of what accounts did.** Whoever may ask it can erase their own command
+log or anyone's, though the delete itself is always left in the log of the account that asked. Its `accounts` names
+exactly whose logs would go; `logs_index_to` and `created_to` say how far, and with neither, all of each goes.
+`logs/tools/delete` does the same to the record of who called which tools, its `tools` naming them, and
+`logs/agents/delete` to agents' whole conversations, its `agents` naming them.
 
 **An agent is given tools by three requests, not one.** An authorizer that limits which tools agents get must look at
 all of them:
@@ -345,7 +351,7 @@ diverge run identities list
 | The command fails before any answer: the civilization "closed the connection with no answer" / rejected | **Not admitted.** The identity is no account of this civilization, or the token could not be had (not signed in on this root). Fix: `accounts create` (as an administrator), check the identity of the CLI account you dialled as (`diverge cli civilizations <INDEX> accounts get`), `diverge identities list`. |
 | `"unauthorized"` | **Admitted, and refused.** The requester's authorizer said no, or is `"none"`. Nothing was done. Do not retry: the answer is a decision. |
 | `{"unauthorized_with_message":"…"}` | **Admitted, and refused, with a word on it.** The authorizer said no and says more, often what you may do instead. Nothing was done. Do not repeat the same request: read the message, and make the request it allows, or add the `justification` it asks for. |
-| `{"unauthorized_with_error":…}` | **Admitted, and nobody answered.** The authorizer could not be started, failed, or answered with something that is no answer. The error says which. Nothing was done. |
+| `{"unauthorized_with_error":…}` | **Admitted, and nobody answered.** The authorizer could not be started, failed, or answered with something that is no answer, an answer over 64 MiB included. The error says which. Nothing was done. |
 | `"authorizer_not_found"` | The request was allowed. The `authorizer` in its body names no tool. |
 | `"not_found"`, `"in_use"`, `{"error":…}` | The request was allowed and came to something else. Not an access problem. |
 
@@ -358,7 +364,7 @@ Work through this list:
 2. **Read the command log.** Every request is kept with the authorizer asked and what came of it:
 
    ```bash
-   diverge run logs '{"of":{"type":"account","issuer":"https://identity.diverge.network","subject":"ronald.alice"}}' \
+   diverge run logs list '{"of":{"type":"account","issuer":"https://identity.diverge.network","subject":"ronald.alice"}}' \
      --jq '.item.account | select(.authorized == false) | {logs_index, created, path, request, authorizer, authorizer_error, authorizer_message}'
    ```
 
@@ -370,7 +376,7 @@ Work through this list:
    one. Where the message asks for a reason, or for a better one, send the request again with the true reason in
    `justification`. Never make one up.
 4. **For `unauthorized_with_error`**, look at the authorizer as at any tool that will not start: its log
-   (`diverge run logs '{"of":{"type":"tool",…}}'`), and its `exposures`, since a tool with a closed exposure is not
+   (`diverge run logs list '{"of":{"type":"tool",…}}'`), and its `exposures`, since a tool with a closed exposure is not
    started (`diverge-tools`).
 5. **Relayed?** With `relay`, the refusal can come from this civilization, whose authorizer is asked about the whole
    request, `relay` included, or from the remote, which asks the authorizer of the account the record names.

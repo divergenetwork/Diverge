@@ -26,7 +26,7 @@ _CANCELS: dict[int, str] = {
     95: "diverge_sdk.civilization.endpoints.tools.download",
     96: "diverge_sdk.civilization.endpoints.tools.upload",
     109: "diverge_sdk.civilization.endpoints.events.list",
-    114: "diverge_sdk.civilization.endpoints.logs",
+    114: "diverge_sdk.civilization.endpoints.logs.list",
     115: "diverge_sdk.civilization.endpoints.agents.exec",
     117: "diverge_sdk.civilization.endpoints.tools.exec",
     118: "diverge_sdk.civilization.endpoints.agents.terminal",

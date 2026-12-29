@@ -13,7 +13,8 @@ use diverge_sdk::shared::error::Error;
 use tokio::task::JoinSet;
 
 use super::Family;
-use crate::encode::encoded;
+use crate::encode::{encoded, fitting};
+use crate::program::Failed;
 use crate::proxy::{Begun, Proxy};
 use crate::{agent, inside, program};
 
@@ -41,7 +42,7 @@ use crate::{agent, inside, program};
 /// which aborts this task, aborts every one of them with it.
 pub async fn agents(proxy: Arc<Proxy>, scope: ScopeHandle, frame: request::Frame) {
     if !proxy.claim_begin().await {
-        refuse(&scope, begun()).await;
+        refuse(&scope, Failed::Error(begun())).await;
         return;
     }
     if let Err(error) = program::register(&proxy.upstream, frame.arguments, frame.template, frame.which, frame.image, Kind::Agent).await {
@@ -94,9 +95,14 @@ pub async fn agents(proxy: Arc<Proxy>, scope: ScopeHandle, frame: request::Frame
     while tasks.join_next().await.is_some() {}
 }
 
-/// The `Error`, then the finish: the connection has not begun.
-async fn refuse(scope: &ScopeHandle, error: Error) {
-    if let Some(payload) = encoded(&response::Frame::Error(error)) {
+/// The `Error`, or `TooLarge` for one over the limit, then the finish:
+/// the connection has not begun.
+async fn refuse(scope: &ScopeHandle, failed: Failed) {
+    let frame = match failed {
+        Failed::Error(error) => response::Frame::Error(error),
+        Failed::TooLarge => response::Frame::TooLarge,
+    };
+    if let Some(payload) = fitting(&frame, &response::Frame::TooLarge) {
         scope.send_response(&payload).await;
     }
     scope.send_response_finish().await;

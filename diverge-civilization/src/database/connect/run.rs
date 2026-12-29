@@ -207,7 +207,7 @@ async fn reach(civilization: &Civilization, asker: &Asker, seen: u64) -> Result<
 /// container's that is an agent's, and no other holder's.
 async fn note(civilization: &Civilization, holder: &Holder, why: &str) {
     if let Holder::Container(Key::Agent(id)) = *holder {
-        let _ = containers::append_for(
+        containers::append_for(
             civilization,
             id,
             crate::logs::agent_error(diverge_sdk::shared::error::Error(serde_json::json!({

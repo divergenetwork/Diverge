@@ -77,6 +77,7 @@ pub(crate) async fn run<R, D>(
         Err(failed) => {
             match failed {
                 setup::Failed::ProofFailed => send(&scope, R::proof_failed()).await,
+                setup::Failed::TooLarge => send(&scope, R::too_large()).await,
                 setup::Failed::Error(error) => send(&scope, R::error(&error)).await,
             }
             scope.send_response_finish().await;

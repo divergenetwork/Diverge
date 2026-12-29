@@ -48,6 +48,10 @@ async def execute(
         frame = response.decode(payload)
     except Exception as cause:
         raise ExecuteError("response") from cause
+    if frame == "too_large":
+        scope.response_receiver.close()
+        scope.request_receiver.close()
+        raise ExecuteError("too_large")
     if isinstance(frame, response.ErrorVariant):
         scope.response_receiver.close()
         scope.request_receiver.close()

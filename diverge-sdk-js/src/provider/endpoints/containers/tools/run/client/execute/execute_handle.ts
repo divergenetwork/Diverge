@@ -33,7 +33,7 @@ import { Transfer } from "./transfer.js";
 import { WritePath } from "./write_path.js";
 
 /** The servers' notifications, for as long as the channel lives. */
-export type McpNotificationsStream = ChannelStream<Notification, ErrorData>;
+export type McpNotificationsStream = ChannelStream<Notification | null, ErrorData>;
 
 /** A channel request of this family as its bytes; one that will not encode is the `request` `OpenError`. */
 function opening(frame: channel_request.Frame): Uint8Array {

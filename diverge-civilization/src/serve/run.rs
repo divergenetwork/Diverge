@@ -153,6 +153,10 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
     containers::stop_all(&civilization).await;
     providers::stop_all(&civilization).await;
     crate::civilizations::stop_all(&civilization).await;
+    // What the database would not take before, tried once more. What it
+    // still will not is let go, as at a crash: the next start closes
+    // every run whose log is cut short.
+    civilization.logs.flush().await;
     postgres.stop().await;
     drop(held);
     outcome

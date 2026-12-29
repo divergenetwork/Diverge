@@ -2,14 +2,14 @@
 
 import { z } from "zod";
 import { Creator } from "../../../../civilization/creator/creator.js";
-import { jsonOf } from "../../../../wire/decode.js";
+import { valueOf } from "../../../../wire/decode.js";
 import { json } from "../../../../wire/encode.js";
 
 /** The question, JSON on every hop, the program's included: `{"caller":…,"path":…,"request":…}`. */
 export const Request = z.object({
   /** Who put it: an account, an agent or a tool, in the form a `Creator` has. */
   caller: Creator,
-  /** The request's path, as the civilization names it: `agents/message`, `agents/templates/create`, `logs`. */
+  /** The request's path, as the civilization names it: `agents/message`, `agents/templates/create`, `logs/list`. */
   path: z.string(),
   /** The request's body, whole, `relay` and every credential in it included. */
   request: z.json(),
@@ -23,5 +23,5 @@ export function encode(request: Request): Uint8Array {
 
 /** The request out of its JSON. */
 export function decode(bytes: Uint8Array): Request {
-  return Request.parse(jsonOf(bytes));
+  return Request.parse(valueOf(bytes));
 }

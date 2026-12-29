@@ -1,7 +1,7 @@
 // What a client's channel request frame carries for a tool container
 // run.
 
-import { DecodeError, jsonOf, splitTag } from "../../../../../../../wire/decode.js";
+import { DecodeError, valueOf, splitTag } from "../../../../../../../wire/decode.js";
 import { json, tagged } from "../../../../../../../wire/encode.js";
 import { channelCancel, channelOf, scope, withChannels, type Cancels } from "../../../../../../../wire/cancel.js";
 import * as authorizer from "../../../../../../../shared/containers/authorizer/request/request.js";
@@ -238,19 +238,19 @@ export function decode(bytes: Uint8Array): Frame {
     case TERMINAL_OPEN:
       return { terminal_open: body(() => open.decode(rest)) };
     case TERMINAL_ATTACH:
-      return { terminal_attach: body(() => session.Id.parse(jsonOf(rest))) };
+      return { terminal_attach: body(() => session.Id.parse(valueOf(rest))) };
     case TERMINAL_STDIN:
       return { terminal_stdin: body(() => session.decodeStdin(rest)) };
     case TERMINAL_RESIZE:
-      return { terminal_resize: body(() => session.Resize.parse(jsonOf(rest))) };
+      return { terminal_resize: body(() => session.Resize.parse(valueOf(rest))) };
     case TERMINAL_CLOSE:
-      return { terminal_close: body(() => session.Id.parse(jsonOf(rest))) };
+      return { terminal_close: body(() => session.Id.parse(valueOf(rest))) };
     case FRONTEND:
-      return { frontend: body(() => FrontendRequest.parse(jsonOf(rest))) };
+      return { frontend: body(() => FrontendRequest.parse(valueOf(rest))) };
     case MCP_CLOSE_SESSION:
       return { mcp_close_session: body(() => sessioned.decode(rest, sessioned.closeSession)) };
     case API:
-      return { api: body(() => FrontendRequest.parse(jsonOf(rest))) };
+      return { api: body(() => FrontendRequest.parse(valueOf(rest))) };
     case FILETREE_CANCEL:
       return { filetree_cancel: cancelled(bytes) };
     case READ_CANCEL:

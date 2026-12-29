@@ -5,7 +5,7 @@ from __future__ import annotations
 from diverge_sdk._model import Model
 from diverge_sdk.civilization.creator.creator import Creator
 from diverge_sdk.shared.error import JsonValue
-from diverge_sdk.wire.decode import parse
+from diverge_sdk.wire.decode import value_of
 from diverge_sdk.wire.encode import json
 
 __all__ = ["Request", "encode", "decode"]
@@ -20,7 +20,7 @@ class Request(Model):
     has."""
     path: str
     """The request's path, as the civilization names it: `agents/message`,
-    `agents/templates/create`, `logs`."""
+    `agents/templates/create`, `logs/list`."""
     request: JsonValue
     """The request's body, whole, `relay` and every credential in it
     included."""
@@ -34,4 +34,4 @@ def encode(request: Request) -> bytes:
 
 def decode(data: bytes) -> Request:
     """The request out of its JSON."""
-    return parse(Request, data)
+    return value_of(Request, data)

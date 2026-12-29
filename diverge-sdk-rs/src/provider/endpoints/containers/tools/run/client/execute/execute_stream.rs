@@ -80,7 +80,8 @@ fn decode(payload: &[u8]) -> Result<Decoded<Event>, response::FrameError> {
         response::Frame::Error(error) => Decoded::Error(error),
         response::Frame::Id(_)
         | response::Frame::Unsupported
-        | response::Frame::ProofFailed => Decoded::Skip,
+        | response::Frame::ProofFailed
+        | response::Frame::TooLarge => Decoded::Skip,
     })
 }
 

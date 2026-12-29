@@ -64,7 +64,7 @@ impl Agent {
     }
 
     /// The agent as a list reports it, given whether a loop runs in it
-    /// now, whether its container is up, and how long its log is.
+    /// now, whether its container is up, and its log's last number.
     pub fn report(&self, active: bool, deployed: bool, logs_index: u64) -> response::Agent {
         response::Agent {
             name: self.name.clone(),

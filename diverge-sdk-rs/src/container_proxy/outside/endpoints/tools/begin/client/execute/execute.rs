@@ -50,6 +50,7 @@ pub async fn execute(
     let registered = match response::Frame::decode(payload).map_err(ExecuteError::Response)? {
         response::Frame::Begun(registered) => registered,
         response::Frame::Error(error) => return Err(ExecuteError::Refused(error)),
+        response::Frame::TooLarge => return Err(ExecuteError::TooLarge),
         // No exchange is in flight before `Begun`; either word first
         // is a proxy out of order, which is a frame this end cannot
         // place.

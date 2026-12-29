@@ -78,7 +78,7 @@ pub async fn connect(url: &str) -> Result<WebSocketStream<MaybeTlsStream<TcpStre
     } else {
         MaybeTlsStream::Plain(socket)
     };
-    let (socket, _) = tokio_tungstenite::client_async(request, stream).await?;
+    let (socket, _) = tokio_tungstenite::client_async_with_config(request, stream, Some(diverge_sdk::wire::connection::config())).await?;
     Ok(socket)
 }
 

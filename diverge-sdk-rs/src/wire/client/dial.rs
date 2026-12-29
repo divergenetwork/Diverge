@@ -5,11 +5,11 @@ use std::future::Future;
 use std::net::{IpAddr, Ipv4Addr};
 
 use tokio::net::TcpStream;
-use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, connect_async};
+use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, connect_async_with_config};
 
 use super::handle::Handle;
 use crate::wire::cancel::Protocol;
-use crate::wire::connection::Connection;
+use crate::wire::connection::{Connection, config};
 use crate::wire::handshake::{Authenticator, Handshook, Peer, connect};
 
 /// The civilization at `address` dialled, the [`handshake`](crate::wire::handshake)
@@ -27,7 +27,7 @@ use crate::wire::handshake::{Authenticator, Handshook, Peer, connect};
 /// that did not complete, on either end's word, is
 /// [`DialError::Handshake`].
 pub async fn dial(address: &str, authenticator: &dyn Authenticator, protocol: Protocol) -> Result<(Handle, impl Future<Output = ()> + Send + 'static, Peer), DialError> {
-    let (socket, _) = connect_async(url(address)).await.map_err(|error| DialError::Dial(error.to_string()))?;
+    let (socket, _) = connect_async_with_config(url(address), Some(config()), false).await.map_err(|error| DialError::Dial(error.to_string()))?;
     let at = peer_ip(&socket);
     let Handshook { connection, peer } =
         connect(Connection::Outgoing(socket), authenticator, at).await.map_err(|error| DialError::Handshake(error.to_string()))?;

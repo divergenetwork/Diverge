@@ -3,7 +3,7 @@
 use std::fmt;
 
 use super::Registered;
-use crate::wire::decode::Decode;
+use crate::wire::decode::{Decode, over};
 use crate::wire::encode::{Encode, Writer};
 use crate::shared::error::Error;
 
@@ -76,6 +76,12 @@ pub enum Frame {
     /// Sent by the proxy, never relayed from the program; never
     /// without an [`Active`](Self::Active) before it.
     Inactive,
+    /// What the program registered with, its name or its error, is over
+    /// [`MAX_VALUE_SIZE`](crate::MAX_VALUE_SIZE), and is not sent. The last
+    /// frame before the finish. Tag `4`.
+    ///
+    /// One sent over the limit all the same is read as this.
+    TooLarge,
 }
 
 /// Tag for [`Frame::Begun`].
@@ -92,6 +98,9 @@ pub const ACTIVE: u8 = 2;
 /// byte that is the whole frame.
 pub const INACTIVE: u8 = 3;
 
+/// Tag for [`Frame::TooLarge`].
+const TOO_LARGE: u8 = 4;
+
 /// A tag, and that variant's own JSON — or the tag alone.
 impl Encode for Frame {
     /// The ordinary JSON failure; `Active` cannot fail.
@@ -104,6 +113,10 @@ impl Encode for Frame {
         out: &mut Writer<'_>,
     ) -> Result<(), serde_json::Error> {
         match self {
+            Frame::TooLarge => {
+                out.extend_from_slice(&[TOO_LARGE]);
+                Ok(())
+            }
             Frame::Begun(registered) => {
                 out.extend_from_slice(&[BEGUN]);
                 serde_json::to_writer(out, registered)
@@ -131,8 +144,12 @@ impl Decode<'_> for Frame {
     // Spelled out for the same reason as `encode` above.
     fn decode(bytes: &[u8]) -> Result<Self, FrameError> {
         let (tag, rest) = bytes.split_first().ok_or(FrameError::Empty)?;
+        if over(rest) {
+            return Ok(Frame::TooLarge);
+        }
         match *tag {
-            BEGUN => serde_json::from_slice(rest).map(Frame::Begun).map_err(FrameError::Begun),
+            TOO_LARGE => Ok(Frame::TooLarge),
+            BEGUN => crate::wire::decode::json(rest).map(Frame::Begun).map_err(FrameError::Begun),
             ERROR => {
                 Error::decode(rest).map(Frame::Error).map_err(FrameError::Error)
             }

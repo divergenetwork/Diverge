@@ -127,7 +127,8 @@ pub async fn declares(civilization: &Arc<Civilization>, image: &Image, door: Doo
 /// 2. `Body` and `End` are served as they arrive, beside the answer:
 ///    each piece is handed to the request's body, one ahead, and its
 ///    channel finished once taken; `End` ends the body. A channel that
-///    does not decode is finished and does nothing.
+///    does not decode is finished and does nothing, but for a piece over
+///    [`CHUNK_SIZE`](diverge_sdk::CHUNK_SIZE), which is the error.
 /// 3. The scope ends at the answer's end, at the client's `Cancel`, or
 ///    at the client gone; a stream that breaks is the error, after what
 ///    was sent. Its end drops the request.
@@ -221,6 +222,8 @@ where
                             pieces = None;
                             scope.send_channel_response_finish(channel).await;
                         }
+                        // Rule 2: a piece missing is no body.
+                        Err(error @ channel_request::FrameError::TooLarge(_)) => return Err(error.to_string()),
                         Err(_) => scope.send_channel_response_finish(channel).await,
                     }
                 }

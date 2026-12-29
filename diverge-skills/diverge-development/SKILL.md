@@ -76,10 +76,12 @@ Rules:
 - **`/enqueue` is tagged, like `/run`**: `{"type":"chat","messages":[…]}` or one
   `{"type":"structured_decisions","key":…,"content":[…],"questions":[…]}`. Chat only ever arrives at a chat
   or autonomous run, decisions only at a run a decision started. Answer every decision with a
-  `structured_decisions_response` that carries the decision's `key`; answer several at once if the program
+  `structured_decisions_response` that carries the decision's `key`, before the run ends; answer several at once if the program
   can. A program that answers one decision at a time holds the next decision's `/enqueue` (answers it late)
   until it is free: nothing else is sent meanwhile. Ending the run while holding one is fine: the proxy
   drops the call when the run's stream ends and starts the next run on it.
+- **A result belongs to the run of its call.** Send every `tool_response` before the run's stream ends. One sent in
+  a later run is logged, but answers no call; nor does a late `structured_decisions_response` answer a decision.
 - **A program does not choose its tools.** An agent has the tools its template lists and the tools attached to it,
   and whoever makes the template decides. An agent image that needs a tool says so in its `DIVERGE.md`: the tool's
   image, what `arguments` and `authorizer` its tool template takes, and that its id goes in the agent template's
@@ -96,6 +98,13 @@ Rules:
 - **An MCP session must not end for being idle.** MCP server libraries often end a session after some
   minutes of silence or one that is slow to begin. The proxy keeps one session for the container's life, so
   turn both timeouts off.
+- **Nothing whole that the program answers may be over 64 MiB**, as JSON. What is over it is not passed on, and the
+  caller is told only that it was too large. A tool's MCP answer becomes an MCP error; one chunk of a run is dropped, and
+  the run goes on; one notification is dropped; a refusal loses its words; an authorizer's answer is no answer; a name or
+  a refusal at the start fails the start. `frontend` and `api` bodies are streams, and may be any length: give
+  anything large that way, or as a file.
+- **Nor may anything it asks.** An MCP call over 64 MiB is answered with an error. A request to the civilization over
+  it ends that connection: the SDKs refuse to send one, and say so, so use an SDK.
 - **An agent echoes what it takes.** The first chunks of a run are the messages' user parts, each under the
   `key` it was handed. See `/.diverge/DIVERGE.md` in `diverge-images` for a run's bodies and chunks.
 
@@ -144,7 +153,7 @@ A tool whose `DIVERGE.md` says `"authorizer": true` can be named by accounts and
 - **`caller`** is who asks, set by the civilization: `{"type":"client","identity":{"issuer":…,"subject":…}}`,
   `{"type":"agent","template":…,"index":…,"name":…}` (`name` absent where it has none), or
   `{"type":"tool","template":…,"owner":…}`. One tool may decide for many callers: tell them apart by this.
-- **`path`** is the request, as the command log names it: `agents/message`, `tools/templates/create`, `logs`, `info`.
+- **`path`** is the request, as the command log names it: `agents/message`, `tools/templates/create`, `logs/list`, `info`.
 - **`request`** is the whole body, `relay` and every credential included. Never log it or store it.
 - **`request.justification`** is why the caller is running the command, in its own words: a string, absent (or `null`)
   where it gave none. It is a claim, not a fact. Whoever asks can write anything there, so let it inform a decision
@@ -370,7 +379,7 @@ diverge run agents connect call-tool --name my-tool_hello --arguments '{}' '{"ag
 T="\"tool\":{\"template\":\"$TPL\",\"owner\":{\"agent\":{\"name\":\"tester\"}}}"
 
 # what happened, the start error among it
-diverge run logs "{\"of\":{\"type\":\"tool\",\"template\":\"$TPL\",\"owner\":{\"agent\":{\"name\":\"tester\"}}}}"
+diverge run logs list "{\"of\":{\"type\":\"tool\",\"template\":\"$TPL\",\"owner\":{\"agent\":{\"name\":\"tester\"}}}}"
 ```
 
 - **Each `agents connect` command is one exchange.** It starts the tool if it is down and keeps nothing
@@ -398,7 +407,7 @@ diverge run agents create "{\"template\":\"$TPL\",\"name\":\"my-agent-test\"}"  
 diverge run agents message --timeout 300 '{"agent":{"name":"my-agent-test"},"type":"chat","watch":true,
   "content":[{"type":"text","text":"hello"}]}'
 
-diverge run logs '{"of":{"type":"agent","name":"my-agent-test"}}'
+diverge run logs list '{"of":{"type":"agent","name":"my-agent-test"}}'
 ```
 
 - The first line is your message echoed, then every entry of the run. `"dropped"` means the program

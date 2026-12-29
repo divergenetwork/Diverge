@@ -32,7 +32,7 @@ impl Client {
     /// A program may dial more than once; each connection is its own,
     /// with scopes of its own.
     pub async fn civilization(&self) -> Result<Handle, Error> {
-        let (socket, _) = tokio_tungstenite::connect_async(civilization_url())
+        let (socket, _) = tokio_tungstenite::connect_async_with_config(civilization_url(), Some(crate::wire::connection::config()), false)
             .await
             .map_err(Error::CivilizationDial)?;
         let (handle, router) = Handle::open(Connection::Outgoing(socket), crate::civilization::endpoints::cancels);

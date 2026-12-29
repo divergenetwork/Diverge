@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import TypeAdapter
 
 from diverge_sdk._model import Strict
-from diverge_sdk.civilization.endpoints.logs.server.response.entry import Entry
+from diverge_sdk.civilization.endpoints.logs.entry import Entry
 from diverge_sdk.shared import error as shared_error
 from diverge_sdk.shared.containers.info.structured_decisions import Lacking
 from diverge_sdk.wire.decode import DecodeError, parse, split_tag
@@ -134,6 +134,8 @@ rules:
      it was is the last item's `type`.
 4. **Then the finish.** A cancel finishes the scope sooner, and so
    does the agent's deletion; the items sent precede the finish.
+   An item deleted from the log before it was sent is not sent, and
+   where the first `inactive` is one, the finish comes without it.
 5. **A request that reaches no echo has one answer**, with nothing
    before it, then the finish: any of the unwatched answers save
    `Delivered` - the request was refused, or

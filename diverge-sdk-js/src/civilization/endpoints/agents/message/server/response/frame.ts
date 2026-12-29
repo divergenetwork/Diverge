@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { DecodeError, jsonOf, splitTag } from "../../../../../../wire/decode.js";
-import { Entry } from "../../../../logs/server/response/entry.js";
+import { Entry } from "../../../../logs/entry.js";
 import { Lacking } from "../../../../../../shared/containers/info/structured_decisions.js";
 import { Error } from "../../../../../../shared/error.js";
 
@@ -31,6 +31,8 @@ import { Error } from "../../../../../../shared/error.js";
  *    where one comes, else the first `inactive`.
  * 4. Then the finish; a cancel, or the agent's deletion, finishes
  *    sooner.
+ *    An item deleted from the log before it was sent is not sent, and
+ *    where the first `inactive` is one, the finish comes without it.
  * 5. A request that reaches no echo has one answer, alone: any of
  *    the unwatched ones save `delivered`, or `dropped`.
  *

@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use crate::wire::decode::Decode;
+use crate::wire::decode::{Decode, over};
 use crate::wire::encode::{Encode, Writer};
 use crate::provider::endpoints::containers::agents::run::server::response::AgenticLoopChunk;
 use crate::shared::error::Error;
@@ -102,6 +102,14 @@ pub enum Frame {
     /// starts the next loop. Sent by the proxy, never relayed from
     /// the program.
     Inactive,
+    /// What the program produced is over
+    /// [`MAX_VALUE_SIZE`](crate::MAX_VALUE_SIZE), and is not sent. In the
+    /// place of the first frame, it is the error the registration was
+    /// refused with, and the last frame before the finish. After it, it is
+    /// one chunk, and the conversation goes on. Tag `5`.
+    ///
+    /// One sent over the limit all the same is read as this.
+    TooLarge,
 }
 
 /// Tag for [`Frame::Begun`].
@@ -122,6 +130,9 @@ pub const ACTIVE: u8 = 3;
 /// byte that is the whole frame.
 pub const INACTIVE: u8 = 4;
 
+/// Tag for [`Frame::TooLarge`].
+pub const TOO_LARGE: u8 = 5;
+
 /// A tag, and that variant's own JSON — or the tag alone.
 impl Encode for Frame {
     /// The ordinary JSON failure.
@@ -134,6 +145,10 @@ impl Encode for Frame {
         out: &mut Writer<'_>,
     ) -> Result<(), serde_json::Error> {
         match self {
+            Frame::TooLarge => {
+                out.extend_from_slice(&[TOO_LARGE]);
+                Ok(())
+            }
             Frame::Begun => {
                 out.extend_from_slice(&[BEGUN]);
                 Ok(())
@@ -165,12 +180,16 @@ impl Decode<'_> for Frame {
     // Spelled out for the same reason as `encode` above.
     fn decode(bytes: &[u8]) -> Result<Self, FrameError> {
         let (tag, rest) = bytes.split_first().ok_or(FrameError::Empty)?;
+        if over(rest) {
+            return Ok(Frame::TooLarge);
+        }
         match *tag {
+            TOO_LARGE => Ok(Frame::TooLarge),
             BEGUN => Ok(Frame::Begun),
             ERROR => {
                 Error::decode(rest).map(Frame::Error).map_err(FrameError::Error)
             }
-            CHUNK => serde_json::from_slice(rest)
+            CHUNK => crate::wire::decode::json(rest)
                 .map(Frame::Chunk)
                 .map_err(FrameError::Chunk),
             ACTIVE => Ok(Frame::Active),

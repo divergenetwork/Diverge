@@ -1,16 +1,16 @@
 # Every log entry type
 
-Every line of `diverge run logs` that carries an entry is
+Every line of `diverge run logs list` that carries an entry is
 
 ```json
 {"item":{"<subject kind>":{"logs_index":177,"created":"2026-11-10T06:33:05.628392800Z","type":"<type>", …}}}
 ```
 
 `<subject kind>` is the request's `of.type` (`agent`, `tool`, `account`, `admin`). `logs_index` counts up from 1 within that one log and never
-repeats. `created` is when the civilization kept the entry. The entry's own members lie flat beside those two.
+repeats, whatever was deleted. `created` is when the civilization kept the entry. The entry's own members lie flat beside those two.
 The request's `types` filter (`{"include":[…]}` or `{"exclude":[…]}`) takes any name below; a name the log being read does not have has no effect.
 
-For exact shapes: `diverge run logs response-schema --jq '."$defs" | keys'`.
+For exact shapes: `diverge run logs list response-schema --jq '."$defs" | keys'`.
 
 ## The run's life (agent logs and tool logs alike)
 
@@ -95,14 +95,15 @@ connection):
 | `assistant_refusal` | The model declining. | `text` |
 | `tool_response` | A tool call's result. | `id` (the call's `id`), `content`, `structuredContent`, `isError` |
 | `notification` | Something about the run itself. | `message`, `is_fatal` |
-| `error` | The run that would not start, or the message the agent refused, in the words the civilization received. The same error again with nothing between is counted on this entry rather than kept as a new one. | `error`: an arbitrary JSON value; `count`: how many times in a row, `1` for once; `latest`: when the last of them happened (`created` is the first) |
+| `error` | The run that would not start, or the message the agent refused, in the words the civilization received; or one piece of the agent's output that was over 64 MiB, which is not kept. The same error again with nothing between is counted on this entry rather than kept as a new one. | `error`: an arbitrary JSON value; `count`: how many times in a row, `1` for once; `latest`: when the last of them happened (`created` is the first) |
 | `command` | A request the agent's own container put to the civilization. Makes the agent neither active nor inactive. | `path`, `request`, `authorizer`, `authorized`, `authorizer_error`, `authorizer_message`, as in the [command log](#command-log-account-admin) |
 
 - The six assistant types and `tool_response` may carry `parent_tool_call_id`: absent, the main thread;
   present, the `id` of the tool call whose sub-agent produced the entry.
 - Every chunk carries `_meta`, where `_meta["diverge.network"]` is the civilization's attestation of the
   speaking agent: `{"kind":"agent","image":{…},"template":…,"index":…,"name":…}`.
-- A `tool_response` pairs with the `assistant_tool_call` of the same `id`.
+- A `tool_response` pairs with the latest `assistant_tool_call` of the same `id` before it, with no `inactive` or
+  `undeployed` between them. Any other `tool_response` answers no call the log has.
 - Text entries are whole strings as the agent's program streamed them; a program may stream one reply as
   several entries.
 
@@ -115,11 +116,11 @@ The civilization's own record of every exchange it routed into the tool; never t
 | `deployed`, `active`, `inactive`, `undeployed` | The run's life, as above. | as above |
 | `call` | A `tools/call` routed into the tool. Kept before the tool is asked. | `caller`, `name` (the tool's own name for it, not the prefixed one the agent saw), `arguments` |
 | `call_result` | The tool's answer, whole (an answer the tool marked an error included). | `call` (the call's `logs_index`), `result` (`content`, `structuredContent`, `isError`) |
-| `call_error` | The tool did not answer: it could not be started, or the exchange failed. | `call`, `error` |
+| `call_error` | The tool did not answer: it could not be started, the exchange failed, or its answer was over 64 MiB, none of which is kept. | `call`, `error` |
 | `call_interrupted` | The call was still open when the run went down; the caller got an error. | `call` |
 | `read` | A `resources/read` routed into the tool. | `caller`, `uri` |
 | `read_result` | The tool's answer. | `read` (the read's `logs_index`), `result` (`contents`) |
-| `read_error` | The tool did not answer, or answered with an error. An agent's read is asked of each served tool in turn; each one asked keeps its own `read`, and each that did not hold the resource its own `read_error`. | `read`, `error` |
+| `read_error` | The tool did not answer, answered with an error, or answered with more than 64 MiB. An agent's read is asked of each served tool in turn; each one asked keeps its own `read`, and each that did not hold the resource its own `read_error`. | `read`, `error` |
 | `read_interrupted` | The read was still open when the run went down. | `read` |
 | `notification` | One notification the tool sent, as MCP JSON. | `to` (the caller whose session it was sent on), `notification` (`method`, `params`) |
 | `error` | An error of the civilization's own, met keeping the tool. Never an ask's answer. Counted as an agent's `error` is. | `error`, `count`, `latest` |
@@ -135,7 +136,7 @@ The civilization's own record of every exchange it routed into the tool; never t
 
 | `type` | Members |
 |---|---|
-| `command` | `path`: the request as the civilization names it (`agents/message`, `accounts/create`, `logs`); `request`: the body as sent, `relay` and `justification` (why the command was run, as the requester said) and all, with what may hold a credential replaced by `"[redacted]"` (the `arguments` of an `agents/templates/create` or `tools/templates/create`, every value of an `exec`'s `env`, every header's value of a tool's `frontend` or `api` request, a login's password); `authorizer`: the one asked, `"admin"` for an administrator; `authorized`: whether the request was served; `authorizer_error`: why the authorizer gave no answer, absent when it gave one; `authorizer_message`: what the authorizer said with a refusal, absent when it said nothing more |
+| `command` | `path`: the request as the civilization names it (`agents/message`, `accounts/create`, `logs/list`); `request`: the body as sent, `relay` and `justification` (why the command was run, as the requester said) and all, with what may hold a credential replaced by `"[redacted]"` (the `arguments` of an `agents/templates/create` or `tools/templates/create`, every value of an `exec`'s `env`, every header's value of a tool's `frontend` or `api` request, a login's password); `authorizer`: the one asked, `"admin"` for an administrator; `authorized`: whether the request was served; `authorizer_error`: why the authorizer gave no answer, absent when it gave one; `authorizer_message`: what the authorizer said with a refusal, absent when it said nothing more |
 
 - One entry per request. Channels opened inside a request (a cancel, a disconnect, an `agents connect`'s
   MCP exchanges) are not commands.

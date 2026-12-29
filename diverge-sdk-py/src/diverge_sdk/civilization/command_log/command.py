@@ -17,7 +17,7 @@ class Command(Model):
 
     path: str
     """The request's path, as the civilization names it: `agents/message`,
-    `agents/templates/create`, `logs`."""
+    `agents/templates/create`, `logs/list`."""
     request: JsonValue
     """The request's body, a template's arguments replaced (rule 2)."""
     authorizer: Authorizer

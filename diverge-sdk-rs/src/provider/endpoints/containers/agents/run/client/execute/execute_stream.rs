@@ -80,6 +80,7 @@ fn decode(payload: &[u8]) -> Result<Decoded<Event>, response::FrameError> {
         response::Frame::Chunk(chunk) => Decoded::Item(Event::Chunk(chunk)),
         response::Frame::Active => Decoded::Item(Event::Active),
         response::Frame::Inactive => Decoded::Item(Event::Inactive),
+        response::Frame::TooLarge => Decoded::Item(Event::TooLarge),
         response::Frame::Error(error) => Decoded::Error(error),
         response::Frame::Id(_)
         | response::Frame::Unsupported

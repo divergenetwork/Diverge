@@ -42,7 +42,7 @@ mod encoders;
 pub(crate) mod answer;
 pub(crate) mod serve;
 
-pub use answered::Answered;
+pub use answered::{Answered, Refused};
 pub use ask::*;
 pub use encoders::*;
 pub use open_error::*;

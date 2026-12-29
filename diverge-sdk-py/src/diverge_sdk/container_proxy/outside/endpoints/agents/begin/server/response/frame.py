@@ -10,10 +10,10 @@ from pydantic import TypeAdapter
 from diverge_sdk._model import Strict
 from diverge_sdk.provider.endpoints.containers.agents.run.server.response import AgenticLoopChunk
 from diverge_sdk.shared import error as shared_error
-from diverge_sdk.wire.decode import DecodeError, parse, split_tag
+from diverge_sdk.wire.decode import DecodeError, over, split_tag, value_of
 from diverge_sdk.wire.encode import json, tagged
 
-__all__ = ["Frame", "FRAME", "ErrorVariant", "Chunk", "BEGUN", "CHUNK", "ACTIVE", "INACTIVE", "encode", "decode"]
+__all__ = ["Frame", "FRAME", "ErrorVariant", "Chunk", "BEGUN", "CHUNK", "ACTIVE", "INACTIVE", "TOO_LARGE", "encode", "decode"]
 
 
 class ErrorVariant(Strict):
@@ -40,7 +40,7 @@ class Chunk(Strict):
     chunk: AgenticLoopChunk
 
 
-Frame = Literal["begun", "active", "inactive"] | ErrorVariant | Chunk
+Frame = Literal["begun", "active", "inactive", "too_large"] | ErrorVariant | Chunk
 """A begin's answer: that the connection has begun, then the agent's
 conversation for as long as the connection lives, each loop of it
 bracketed by the proxy's own word that it began and that it ended; or a
@@ -88,7 +88,14 @@ an agent still working.
 The asks the container makes, and the family's other exchanges, are
 channels, not this stream. It carries no readiness signal beyond
 `"begun"`: the proxy is here, the arguments are held, and channels may be
-opened."""
+opened.
+
+`"too_large"` (tag `5`, nothing after it): in the place of `"begun"`, the
+error there was to answer with is over `MAX_VALUE_SIZE`, and it has not
+begun: the finish follows. After `"begun"`, one chunk is, and is not sent:
+the conversation goes on. One sent over the limit all the same is read as
+this.
+"""
 
 FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 
@@ -105,10 +112,15 @@ the whole frame."""
 INACTIVE = 4
 """Tag for `"inactive"`. Public, so the proxy writes the one byte that is
 the whole frame."""
+TOO_LARGE = 5
+"""Tag for `"too_large"`. Public, so the proxy writes the one byte that is
+the whole frame."""
 
 
 def encode(frame: Frame) -> bytes:
     """A tag, and that variant's own JSON, or the tag alone."""
+    if frame == "too_large":
+        return tagged(TOO_LARGE)
     if frame == "begun":
         return tagged(BEGUN)
     if frame == "active":
@@ -121,20 +133,24 @@ def encode(frame: Frame) -> bytes:
 
 
 def decode(data: bytes) -> Frame:
-    """A frame out of its payload: a tag none of the five is
+    """A frame out of its payload: a tag none of the six is
     `unexpected_tag`, what a proxy newer than its server produces, which
     is the case the tag exists to make survivable."""
     tag, rest = split_tag(data)
+    if over(rest):
+        return "too_large"
     if tag == BEGUN:
         return "begun"
     if tag == _ERROR:
         return ErrorVariant(error=shared_error.decode(rest))
     if tag == CHUNK:
-        return Chunk(chunk=parse(_CHUNK, rest))
+        return Chunk(chunk=value_of(_CHUNK, rest))
     if tag == ACTIVE:
         return "active"
     if tag == INACTIVE:
         return "inactive"
+    if tag == TOO_LARGE:
+        return "too_large"
     raise DecodeError("unexpected_tag", tag)
 
 

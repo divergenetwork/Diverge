@@ -64,9 +64,9 @@ pub struct Agent {
     /// agent never deployed. See [`Provider`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider: Option<Provider>,
-    /// The `logs_index` of its latest log item: how long its log is,
-    /// and where a read that wants only what comes next starts.
-    /// `0` for an empty log.
+    /// The `logs_index` of its latest log item, deleted since or not:
+    /// a read that wants only what comes next starts one past it.
+    /// `0` for an agent whose log never held one.
     pub logs_index: u64,
     /// The tools attached to it, each keyed by the id of its tool
     /// template, its value `{}`: what an

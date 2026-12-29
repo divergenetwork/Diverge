@@ -138,7 +138,7 @@ pub enum ClientRequest<'a> {
     /// Tag `111`. Say what the civilization is: its version.
     Info(info::client::request::Frame),
     /// Tag `114`. Read an agent's or a tool's log, and perhaps watch it.
-    Logs(logs::client::request::Frame),
+    LogsList(logs::list::client::request::Frame),
     /// Tag `115`. Run one command in an agent's container, its output streamed.
     AgentsExec(agents::exec::client::request::Frame),
     /// Tag `117`. Run one command in a tool's container, its output streamed.
@@ -228,6 +228,14 @@ pub enum ClientRequest<'a> {
     ToolsMemoryUsage(tools::memory_usage::client::request::Frame),
     /// Tag `182`. How much of its own disk a tool's container is using.
     ToolsDiskUsage(tools::disk_usage::client::request::Frame),
+    /// Tag `195`. Delete the oldest entries of accounts' logs, or all.
+    LogsAccountsDelete(logs::accounts::delete::client::request::Frame),
+    /// Tag `196`. Delete the oldest entries of tools' logs, or all.
+    LogsToolsDelete(logs::tools::delete::client::request::Frame),
+    /// Tag `197`. Delete the oldest entries of agents' logs, or all.
+    LogsAgentsDelete(logs::agents::delete::client::request::Frame),
+    /// Tag `198`. How much disk logs take up: some, or all.
+    LogsSize(logs::size::client::request::Frame),
     /// Tag `174`. One HTTP request to a tool's API.
     ToolsApi(tools::api::client::request::Frame),
     /// No tag of its own. It is not a request a client sends — it is
@@ -300,7 +308,7 @@ impl Encode for ClientRequest<'_> {
             ClientRequest::ToolsTransfer(frame) => frame.encode(out),
             ClientRequest::EventsList(frame) => frame.encode(out),
             ClientRequest::Info(frame) => frame.encode(out),
-            ClientRequest::Logs(frame) => frame.encode(out),
+            ClientRequest::LogsList(frame) => frame.encode(out),
             ClientRequest::AgentsExec(frame) => frame.encode(out),
             ClientRequest::ToolsExec(frame) => frame.encode(out),
             ClientRequest::AgentsTerminal(frame) => frame.encode(out),
@@ -345,6 +353,10 @@ impl Encode for ClientRequest<'_> {
             ClientRequest::AgentsDiskUsage(frame) => frame.encode(out),
             ClientRequest::ToolsMemoryUsage(frame) => frame.encode(out),
             ClientRequest::ToolsDiskUsage(frame) => frame.encode(out),
+            ClientRequest::LogsAccountsDelete(frame) => frame.encode(out),
+            ClientRequest::LogsToolsDelete(frame) => frame.encode(out),
+            ClientRequest::LogsAgentsDelete(frame) => frame.encode(out),
+            ClientRequest::LogsSize(frame) => frame.encode(out),
             ClientRequest::ToolsApi(frame) => frame.encode(out),
             ClientRequest::Invalid(bytes) => {
                 out.extend_from_slice(bytes);
@@ -529,8 +541,8 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
             111 => info::client::request::Frame::decode(bytes)
                 .map(ClientRequest::Info)
                 .ok(),
-            114 => logs::client::request::Frame::decode(bytes)
-                .map(ClientRequest::Logs)
+            114 => logs::list::client::request::Frame::decode(bytes)
+                .map(ClientRequest::LogsList)
                 .ok(),
             115 => agents::exec::client::request::Frame::decode(bytes)
                 .map(ClientRequest::AgentsExec)
@@ -661,6 +673,18 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
             182 => tools::disk_usage::client::request::Frame::decode(bytes)
                 .map(ClientRequest::ToolsDiskUsage)
                 .ok(),
+            195 => logs::accounts::delete::client::request::Frame::decode(bytes)
+                .map(ClientRequest::LogsAccountsDelete)
+                .ok(),
+            196 => logs::tools::delete::client::request::Frame::decode(bytes)
+                .map(ClientRequest::LogsToolsDelete)
+                .ok(),
+            197 => logs::agents::delete::client::request::Frame::decode(bytes)
+                .map(ClientRequest::LogsAgentsDelete)
+                .ok(),
+            198 => logs::size::client::request::Frame::decode(bytes)
+                .map(ClientRequest::LogsSize)
+                .ok(),
             174 => tools::api::client::request::Frame::decode(bytes)
                 .map(ClientRequest::ToolsApi)
                 .ok(),
@@ -725,7 +749,7 @@ impl fmt::Display for ClientRequest<'_> {
             ClientRequest::ToolsTransfer(_) => f.write_str("tools transfer"),
             ClientRequest::EventsList(_) => f.write_str("events list"),
             ClientRequest::Info(_) => f.write_str("info"),
-            ClientRequest::Logs(_) => f.write_str("logs"),
+            ClientRequest::LogsList(_) => f.write_str("logs list"),
             ClientRequest::AgentsExec(_) => f.write_str("agents exec"),
             ClientRequest::ToolsExec(_) => f.write_str("tools exec"),
             ClientRequest::AgentsTerminal(_) => f.write_str("agents terminal"),
@@ -770,6 +794,10 @@ impl fmt::Display for ClientRequest<'_> {
             ClientRequest::AgentsDiskUsage(_) => f.write_str("agents disk usage"),
             ClientRequest::ToolsMemoryUsage(_) => f.write_str("tools memory usage"),
             ClientRequest::ToolsDiskUsage(_) => f.write_str("tools disk usage"),
+            ClientRequest::LogsAccountsDelete(_) => f.write_str("logs accounts delete"),
+            ClientRequest::LogsToolsDelete(_) => f.write_str("logs tools delete"),
+            ClientRequest::LogsAgentsDelete(_) => f.write_str("logs agents delete"),
+            ClientRequest::LogsSize(_) => f.write_str("logs size"),
             ClientRequest::ToolsApi(_) => f.write_str("tools api"),
             ClientRequest::Invalid(_) => f.write_str("an invalid request"),
         }
@@ -835,7 +863,7 @@ pub fn tag(path: &str) -> Option<u8> {
         "tools/transfer" => Some(97),
         "events/list" => Some(109),
         "info" => Some(111),
-        "logs" => Some(114),
+        "logs/list" => Some(114),
         "agents/exec" => Some(115),
         "tools/exec" => Some(117),
         "agents/terminal" => Some(118),
@@ -942,7 +970,7 @@ impl ClientRequest<'_> {
             ClientRequest::ToolsTransfer(_) => "tools/transfer",
             ClientRequest::EventsList(_) => "events/list",
             ClientRequest::Info(_) => "info",
-            ClientRequest::Logs(_) => "logs",
+            ClientRequest::LogsList(_) => "logs/list",
             ClientRequest::AgentsExec(_) => "agents/exec",
             ClientRequest::ToolsExec(_) => "tools/exec",
             ClientRequest::AgentsTerminal(_) => "agents/terminal",
@@ -987,6 +1015,10 @@ impl ClientRequest<'_> {
             ClientRequest::AgentsDiskUsage(_) => "agents/disk_usage",
             ClientRequest::ToolsMemoryUsage(_) => "tools/memory_usage",
             ClientRequest::ToolsDiskUsage(_) => "tools/disk_usage",
+            ClientRequest::LogsAccountsDelete(_) => "logs/accounts/delete",
+            ClientRequest::LogsToolsDelete(_) => "logs/tools/delete",
+            ClientRequest::LogsAgentsDelete(_) => "logs/agents/delete",
+            ClientRequest::LogsSize(_) => "logs/size",
             ClientRequest::ToolsApi(_) => "tools/api",
             ClientRequest::Invalid(_) => "",
         }
@@ -1029,7 +1061,7 @@ pub fn cancels(payload: &[u8]) -> crate::wire::cancel::Cancels {
         95 => tools::download::client::channel_request::CANCELS,
         96 => tools::upload::client::channel_request::CANCELS,
         109 => events::list::client::channel_request::CANCELS,
-        114 => logs::client::channel_request::CANCELS,
+        114 => logs::list::client::channel_request::CANCELS,
         115 => agents::exec::client::channel_request::CANCELS,
         117 => tools::exec::client::channel_request::CANCELS,
         118 => agents::terminal::client::channel_request::CANCELS,

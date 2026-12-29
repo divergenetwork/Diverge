@@ -52,7 +52,7 @@ import * as tools_upload from "./tools/upload/client/request/index.js";
 import * as tools_transfer from "./tools/transfer/client/request/index.js";
 import * as events_list from "./events/list/client/request/index.js";
 import * as info from "./info/client/request/index.js";
-import * as logs from "./logs/client/request/index.js";
+import * as logs_list from "./logs/list/client/request/index.js";
 import * as agents_exec from "./agents/exec/client/request/index.js";
 import * as tools_exec from "./tools/exec/client/request/index.js";
 import * as agents_terminal from "./agents/terminal/client/request/index.js";
@@ -99,6 +99,10 @@ import * as agents_memory_usage from "./agents/memory_usage/client/request/index
 import * as agents_disk_usage from "./agents/disk_usage/client/request/index.js";
 import * as tools_memory_usage from "./tools/memory_usage/client/request/index.js";
 import * as tools_disk_usage from "./tools/disk_usage/client/request/index.js";
+import * as logs_accounts_delete from "./logs/accounts/delete/client/request/index.js";
+import * as logs_tools_delete from "./logs/tools/delete/client/request/index.js";
+import * as logs_agents_delete from "./logs/agents/delete/client/request/index.js";
+import * as logs_size from "./logs/size/client/request/index.js";
 import * as tools_api from "./tools/api/client/request/index.js";
 
 /**
@@ -223,7 +227,7 @@ export type ClientRequest =
   /** Tag `111`. Say what the civilization is: its version. */
   | { readonly kind: "info"; readonly frame: info.Frame }
   /** Tag `114`. Read an agent's or a tool's log, and perhaps watch it. */
-  | { readonly kind: "logs"; readonly frame: logs.Frame }
+  | { readonly kind: "logs_list"; readonly frame: logs_list.Frame }
   /** Tag `115`. Run one command in an agent's container, its output streamed. */
   | { readonly kind: "agents_exec"; readonly frame: agents_exec.Frame }
   /** Tag `117`. Run one command in a tool's container, its output streamed. */
@@ -311,6 +315,14 @@ export type ClientRequest =
   | { readonly kind: "tools_memory_usage"; readonly frame: tools_memory_usage.Frame }
   /** Tag `182`. How much of its own disk a tool's container is using. */
   | { readonly kind: "tools_disk_usage"; readonly frame: tools_disk_usage.Frame }
+  /** Tag `195`. Delete the oldest entries of accounts' logs, or all. */
+  | { readonly kind: "logs_accounts_delete"; readonly frame: logs_accounts_delete.Frame }
+  /** Tag `196`. Delete the oldest entries of tools' logs, or all. */
+  | { readonly kind: "logs_tools_delete"; readonly frame: logs_tools_delete.Frame }
+  /** Tag `197`. Delete the oldest entries of agents' logs, or all. */
+  | { readonly kind: "logs_agents_delete"; readonly frame: logs_agents_delete.Frame }
+  /** Tag `198`. How much disk logs take up: some, or all. */
+  | { readonly kind: "logs_size"; readonly frame: logs_size.Frame }
   /** Tag `174`. One HTTP request to a tool's API. */
   | { readonly kind: "tools_api"; readonly frame: tools_api.Frame }
   /** No tag of its own: what a payload becomes when no other variant can be made of it, carried verbatim. */
@@ -379,7 +391,7 @@ const TABLE: readonly Row[] = [
   { tag: 97, kind: "tools_transfer", path: "tools/transfer", request: tools_transfer },
   { tag: 109, kind: "events_list", path: "events/list", request: events_list },
   { tag: 111, kind: "info", path: "info", request: info },
-  { tag: 114, kind: "logs", path: "logs", request: logs },
+  { tag: 114, kind: "logs_list", path: "logs/list", request: logs_list },
   { tag: 115, kind: "agents_exec", path: "agents/exec", request: agents_exec },
   { tag: 117, kind: "tools_exec", path: "tools/exec", request: tools_exec },
   { tag: 118, kind: "agents_terminal", path: "agents/terminal", request: agents_terminal },
@@ -423,6 +435,10 @@ const TABLE: readonly Row[] = [
   { tag: 178, kind: "agents_disk_usage", path: "agents/disk_usage", request: agents_disk_usage },
   { tag: 181, kind: "tools_memory_usage", path: "tools/memory_usage", request: tools_memory_usage },
   { tag: 182, kind: "tools_disk_usage", path: "tools/disk_usage", request: tools_disk_usage },
+  { tag: 195, kind: "logs_accounts_delete", path: "logs/accounts/delete", request: logs_accounts_delete },
+  { tag: 196, kind: "logs_tools_delete", path: "logs/tools/delete", request: logs_tools_delete },
+  { tag: 197, kind: "logs_agents_delete", path: "logs/agents/delete", request: logs_agents_delete },
+  { tag: 198, kind: "logs_size", path: "logs/size", request: logs_size },
   { tag: 174, kind: "tools_api", path: "tools/api", request: tools_api },
 ];
 

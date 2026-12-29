@@ -64,7 +64,7 @@ Kind = Literal[
     "tools_transfer",
     "events_list",
     "info",
-    "logs",
+    "logs_list",
     "agents_exec",
     "tools_exec",
     "agents_terminal",
@@ -109,6 +109,10 @@ Kind = Literal[
     "agents_disk_usage",
     "tools_memory_usage",
     "tools_disk_usage",
+    "logs_accounts_delete",
+    "logs_tools_delete",
+    "logs_agents_delete",
+    "logs_size",
     "tools_api",
     "invalid",
 ]
@@ -167,7 +171,7 @@ Kind = Literal[
 - `tools_transfer`: Tag `97`. Transfer out of a running tool's container.
 - `events_list`: Tag `109`. List the events, narrowed, and keep the list.
 - `info`: Tag `111`. Say what the civilization is: its version.
-- `logs`: Tag `114`. Read an agent's or a tool's log, and perhaps watch it.
+- `logs_list`: Tag `114`. Read an agent's or a tool's log, and perhaps watch it.
 - `agents_exec`: Tag `115`. Run one command in an agent's container, its output streamed.
 - `tools_exec`: Tag `117`. Run one command in a tool's container, its output streamed.
 - `agents_terminal`: Tag `118`. An interactive shell in an agent's container, on a terminal.
@@ -211,6 +215,10 @@ Kind = Literal[
 - `agents_disk_usage`: Tag `178`. How much of its own disk an agent's container is using.
 - `tools_memory_usage`: Tag `181`. How much memory a tool's container is using.
 - `tools_disk_usage`: Tag `182`. How much of its own disk a tool's container is using.
+- `logs_accounts_delete`: Tag `195`. Delete the oldest entries of accounts' logs, or all.
+- `logs_tools_delete`: Tag `196`. Delete the oldest entries of tools' logs, or all.
+- `logs_agents_delete`: Tag `197`. Delete the oldest entries of agents' logs, or all.
+- `logs_size`: Tag `198`. How much disk logs take up: some, or all.
 - `tools_api`: Tag `174`. One HTTP request to a tool's API.
 - `invalid`: no tag of its own. It is not a request a client sends; it
   is what a request BECOMES when the civilization cannot make one of the
@@ -284,7 +292,7 @@ _TABLE: tuple[_Row, ...] = (
     _Row(97, "tools_transfer", "tools/transfer", "tools transfer", "diverge_sdk.civilization.endpoints.tools.transfer"),
     _Row(109, "events_list", "events/list", "events list", "diverge_sdk.civilization.endpoints.events.list"),
     _Row(111, "info", "info", "info", "diverge_sdk.civilization.endpoints.info"),
-    _Row(114, "logs", "logs", "logs", "diverge_sdk.civilization.endpoints.logs"),
+    _Row(114, "logs_list", "logs/list", "logs list", "diverge_sdk.civilization.endpoints.logs.list"),
     _Row(115, "agents_exec", "agents/exec", "agents exec", "diverge_sdk.civilization.endpoints.agents.exec"),
     _Row(117, "tools_exec", "tools/exec", "tools exec", "diverge_sdk.civilization.endpoints.tools.exec"),
     _Row(118, "agents_terminal", "agents/terminal", "agents terminal", "diverge_sdk.civilization.endpoints.agents.terminal"),
@@ -328,6 +336,10 @@ _TABLE: tuple[_Row, ...] = (
     _Row(178, "agents_disk_usage", "agents/disk_usage", "agents disk usage", "diverge_sdk.civilization.endpoints.agents.disk_usage"),
     _Row(181, "tools_memory_usage", "tools/memory_usage", "tools memory usage", "diverge_sdk.civilization.endpoints.tools.memory_usage"),
     _Row(182, "tools_disk_usage", "tools/disk_usage", "tools disk usage", "diverge_sdk.civilization.endpoints.tools.disk_usage"),
+    _Row(195, "logs_accounts_delete", "logs/accounts/delete", "logs accounts delete", "diverge_sdk.civilization.endpoints.logs.accounts.delete"),
+    _Row(196, "logs_tools_delete", "logs/tools/delete", "logs tools delete", "diverge_sdk.civilization.endpoints.logs.tools.delete"),
+    _Row(197, "logs_agents_delete", "logs/agents/delete", "logs agents delete", "diverge_sdk.civilization.endpoints.logs.agents.delete"),
+    _Row(198, "logs_size", "logs/size", "logs size", "diverge_sdk.civilization.endpoints.logs.size"),
     _Row(174, "tools_api", "tools/api", "tools api", "diverge_sdk.civilization.endpoints.tools.api"),
 )
 """The table, as a type: one row per request, in the Rust's variant

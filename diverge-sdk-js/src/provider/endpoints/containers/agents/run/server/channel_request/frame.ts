@@ -1,7 +1,7 @@
 // What a server's channel request frame carries for an agent container
 // run.
 
-import { DecodeError, jsonOf, splitTag } from "../../../../../../../wire/decode.js";
+import { DecodeError, valueOf, splitTag } from "../../../../../../../wire/decode.js";
 import { tagged } from "../../../../../../../wire/encode.js";
 import * as civilization from "../../../../../../../shared/containers/civilization/request/civilization.js";
 import * as oci_blob from "../../../../../../../shared/containers/oci/blob/request/request.js";
@@ -95,9 +95,9 @@ export function decode(bytes: Uint8Array): Frame {
   const [tag, rest] = splitTag(bytes);
   switch (tag) {
     case OCI_MANIFEST:
-      return { oci_manifest: oci_manifest.Request.parse(jsonOf(rest)) };
+      return { oci_manifest: oci_manifest.Request.parse(valueOf(rest)) };
     case OCI_BLOB:
-      return { oci_blob: oci_blob.Request.parse(jsonOf(rest)) };
+      return { oci_blob: oci_blob.Request.parse(valueOf(rest)) };
     case OCI_HAS:
       return { oci_has: oci_has.decode(rest) };
     case WRITE:
@@ -115,7 +115,7 @@ export function decode(bytes: Uint8Array): Frame {
     case MCP_NOTIFICATIONS:
       return { mcp_notifications: notifications.decode(rest) };
     case OCI_PROVE:
-      return { oci_prove: oci_prove.Request.parse(jsonOf(rest)) };
+      return { oci_prove: oci_prove.Request.parse(valueOf(rest)) };
     case CIVILIZATION:
       return { civilization: civilization.decode(rest) };
     default:

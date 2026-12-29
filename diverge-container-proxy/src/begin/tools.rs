@@ -6,14 +6,15 @@ use std::sync::Arc;
 use diverge_sdk::container_proxy::outside::endpoints::tools::begin::client::{channel_request, request};
 use diverge_sdk::container_proxy::outside::endpoints::tools::begin::server::response;
 use diverge_sdk::wire::decode::Decode as _;
+use diverge_sdk::wire::encode::json_fits;
 use diverge_sdk::wire::frame::client::ClientFrame;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 use diverge_sdk::civilization::endpoints::postgres::compartments::Kind;
-use diverge_sdk::shared::error::Error;
 use tokio::task::JoinSet;
 
 use super::Family;
-use crate::encode::encoded;
+use crate::encode::{encoded, fitting};
+use crate::program::Failed;
 use crate::proxy::{Begun, Proxy};
 use crate::{inside, program, tool};
 
@@ -45,7 +46,7 @@ use crate::{inside, program, tool};
 /// which aborts this task, aborts every one of them with it.
 pub async fn tools(proxy: Arc<Proxy>, scope: ScopeHandle, frame: request::Frame) {
     if !proxy.claim_begin().await {
-        refuse(&scope, super::agents::begun()).await;
+        refuse(&scope, Failed::Error(super::agents::begun())).await;
         return;
     }
     if let Err(error) = program::register(&proxy.upstream, frame.arguments, frame.template, frame.which, frame.image, Kind::Tool).await {
@@ -61,6 +62,11 @@ pub async fn tools(proxy: Arc<Proxy>, scope: ScopeHandle, frame: request::Frame)
             return;
         }
     };
+    if !json_fits(&name) {
+        proxy.release_begin().await;
+        refuse(&scope, Failed::TooLarge).await;
+        return;
+    }
     let scope = Arc::new(scope);
     let begun = response::Registered {
         name,
@@ -126,9 +132,14 @@ pub async fn tools(proxy: Arc<Proxy>, scope: ScopeHandle, frame: request::Frame)
     while tasks.join_next().await.is_some() {}
 }
 
-/// The `Error`, then the finish: the connection has not begun.
-async fn refuse(scope: &ScopeHandle, error: Error) {
-    if let Some(payload) = encoded(&response::Frame::Error(error)) {
+/// The `Error`, or `TooLarge` for one over the limit, then the finish:
+/// the connection has not begun.
+async fn refuse(scope: &ScopeHandle, failed: Failed) {
+    let frame = match failed {
+        Failed::Error(error) => response::Frame::Error(error),
+        Failed::TooLarge => response::Frame::TooLarge,
+    };
+    if let Some(payload) = fitting(&frame, &response::Frame::TooLarge) {
         scope.send_response(&payload).await;
     }
     scope.send_response_finish().await;

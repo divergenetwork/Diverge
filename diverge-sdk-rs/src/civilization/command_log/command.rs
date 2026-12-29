@@ -11,7 +11,7 @@ use crate::shared::error::Error;
 #[derive(schemars::JsonSchema)]
 pub struct Command {
     /// The request's path, as the civilization names it: `agents/message`,
-    /// `agents/templates/create`, `logs`.
+    /// `agents/templates/create`, `logs/list`.
     pub path: String,
     /// The request's body, a template's arguments replaced (rule 2).
     pub request: serde_json::Value,

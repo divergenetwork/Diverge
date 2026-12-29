@@ -75,6 +75,11 @@ how it ends.
   shorter than the header of a frame, that states a type the Frames
   layer does not define, or that is a frame of type `0`, ends the
   connection. The proxy sends nothing more on it.
+- **The size of a frame.** A frame the program sends that is more than
+  67108865 bytes after its header, one byte of tag and one value of
+  67108864 bytes, ends the connection. The proxy does not carry it. A
+  frame that carries a piece of content carries at most 65536 bytes of
+  it; the civilization ends the exchange of a longer one.
 - **Nothing is lost at the start.** A frame the program sends the
   moment it has connected is kept by the proxy until the civilization's
   side of the connection is open, and is then carried before any

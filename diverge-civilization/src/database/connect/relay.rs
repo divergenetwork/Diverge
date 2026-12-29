@@ -7,7 +7,7 @@ use postgres_protocol::message::frontend;
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::sync::watch;
 
-use super::Server;
+use super::{Server, oversized, refused};
 
 /// How much of the database's writing is read at once: at most one
 /// frame, [`CHUNK_SIZE`](diverge_sdk::CHUNK_SIZE). A read takes what
@@ -21,17 +21,25 @@ const READ_CHUNK: usize = diverge_sdk::CHUNK_SIZE;
 /// that the container's socket ending is a `Terminate` when the
 /// stream was at a boundary and the socket closed otherwise; what the
 /// database says to the container as it comes, its end the container
-/// socket closed. Every piece either way is a use of the container.
+/// socket closed. Every piece either way is a use of the container. A
+/// piece the container writes that is [`oversized`] goes nowhere: it is
+/// told so, and both sockets are closed.
 pub async fn relay(server: Server, mut from_container: tokio::sync::mpsc::Receiver<Bytes>, to_container: tokio::sync::mpsc::Sender<Bytes>, touched: watch::Sender<Instant>) {
     let (mut reading, mut writing) = tokio::io::split(server);
     let touching = touched.clone();
+    let refusing = to_container.clone();
+    // Whether what was written was refused.
     let outbound = async move {
         let mut remaining = 0usize;
         let mut header = Vec::with_capacity(5);
         while let Some(bytes) = from_container.recv().await {
             touching.send_replace(Instant::now());
+            if oversized(&bytes) {
+                let _ = refusing.send(refused()).await;
+                return true;
+            }
             if writing.write_all(&bytes).await.is_err() {
-                return;
+                return false;
             }
             boundaries(&bytes, &mut remaining, &mut header);
         }
@@ -41,6 +49,7 @@ pub async fn relay(server: Server, mut from_container: tokio::sync::mpsc::Receiv
             let _ = writing.write_all(&terminate).await;
         }
         let _ = writing.shutdown().await;
+        false
     };
     let inbound = async move {
         let mut buffer = vec![0u8; READ_CHUNK];
@@ -56,7 +65,15 @@ pub async fn relay(server: Server, mut from_container: tokio::sync::mpsc::Receiv
             }
         }
     };
-    tokio::join!(outbound, inbound);
+    tokio::pin!(outbound, inbound);
+    tokio::select! {
+        refused = &mut outbound => if !refused {
+            inbound.await;
+        },
+        () = &mut inbound => {
+            outbound.await;
+        }
+    }
 }
 
 /// Walk `bytes` through the container's message boundaries:

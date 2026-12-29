@@ -182,8 +182,11 @@ CREATE TABLE IF NOT EXISTS diverge.accounts (
     -- Whether it is an administrator, whose authorizer is asked nothing:
     -- settled at every start, from the configuration.
     admin       BOOLEAN NOT NULL DEFAULT false,
+    -- The last number of its log that was deleted: rule 2 of the logs.
+    logs_index  INTEGER NOT NULL DEFAULT 0,
     UNIQUE (issuer, subject)
 );
+ALTER TABLE diverge.accounts ADD COLUMN IF NOT EXISTS logs_index INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE diverge.accounts ADD COLUMN IF NOT EXISTS admin BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE diverge.accounts ALTER COLUMN creator DROP NOT NULL;
 
@@ -300,8 +303,19 @@ CREATE TABLE IF NOT EXISTS diverge.agents (
     tags                  TEXT[] NOT NULL DEFAULT '{}',
     created               TIMESTAMPTZ NOT NULL DEFAULT now(),
     creator               JSONB NOT NULL,
+    -- The last number of its log that was deleted: rule 2 of the logs.
+    logs_index            INTEGER NOT NULL DEFAULT 0,
+    -- The number of the last `inactive` or `undeployed` of its log that
+    -- was deleted: how a watch that had not read it knows it is gone.
+    logs_ended            INTEGER NOT NULL DEFAULT 0,
+    -- The highest id of a structured decision, or of answers to one,
+    -- deleted from its log, where any was: no id is given twice.
+    logs_decision         BIGINT,
     UNIQUE (template, index)
 );
+ALTER TABLE diverge.agents ADD COLUMN IF NOT EXISTS logs_index INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE diverge.agents ADD COLUMN IF NOT EXISTS logs_ended INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE diverge.agents ADD COLUMN IF NOT EXISTS logs_decision BIGINT;
 
 -- The providers the civilization works with: one record per provider
 -- identity, with the direction its connection is made in — the
@@ -363,11 +377,14 @@ CREATE TABLE IF NOT EXISTS diverge.tools (
     last_active    TIMESTAMPTZ,
     created        TIMESTAMPTZ NOT NULL DEFAULT now(),
     creator        JSONB NOT NULL,
+    -- The last number of its log that was deleted: rule 2 of the logs.
+    logs_index     INTEGER NOT NULL DEFAULT 0,
     CONSTRAINT tools_scope CHECK (
         (scope = 'instance' AND owner_agent IS NOT NULL)
         OR (scope = 'template' AND owner_agent IS NULL)
     )
 );
+ALTER TABLE diverge.tools ADD COLUMN IF NOT EXISTS logs_index INTEGER NOT NULL DEFAULT 0;
 -- A table an earlier shape of this schema made, brought forward: it
 -- kept, for a remote tool, the agent the tool was for on the civilization
 -- that runs it. The rules:
@@ -596,18 +613,37 @@ CREATE TABLE IF NOT EXISTS diverge.requests (
 --
 -- 1. **Whose** log an entry is in is `owner`, the row's id, in the table
 --    `owner_type` says: `agents`, `tools` or `accounts`.
--- 2. **`index`** is the entry's `logs_index`: from 1 in each log, with
---    none left out. Appends to one log are made one at a time, under
---    its live lock, each numbered one past the latest.
+-- 2. **`index`** is the entry's `logs_index`: from 1 in each log, and
+--    never given again. What a request deletes of a log is always the
+--    oldest of it, and the last number so deleted is kept on the owner's
+--    own row, as its `logs_index`, in the same transaction; so a log's
+--    last number is the greater of its latest entry's and that one.
+--    Appends to one log are made one at a time, under its live lock,
+--    each numbered one past it. An append made again, since it seemed
+--    to fail, is given the same number, so it is kept once.
 -- 3. **`type` and `item`** are the entry's item: its type, and its other
 --    members as JSON. `item` never carries `type` itself, nor the
 --    entry's `logs_index` and `created`, which are columns.
--- 4. **No U+0000 in `item`**, which JSONB refuses: each one an item
---    carries is kept as U+FFFD.
--- 5. **No foreign key.** `owner` names a row of one of three tables. A
---    log is deleted once its owner is and the owner's last entries are
---    kept, and what a crash leaves is deleted at the next start.
--- 6. **One index**, the primary key: each more is work at every append.
+--    It is JSON and not JSONB: the text as it was written, which takes
+--    no more room than it had. A JSONB of the same value may take
+--    several times as much, and past 255 MiB is refused.
+-- 4. **No U+0000 in `item`**, which no operator of the database reads:
+--    each one an item carries is kept as U+FFFD.
+-- 5. **`answers`, `joins` and `latest` are read from `item`**, for a log
+--    to be told about without its items, which may be 64 MiB each.
+--    `answers` is the `index` of the call or the read that a tool's
+--    entry finishes, whose result, error or interruption it is. `joins`
+--    is what an agent's entry is one with others by: a tool call's and
+--    its response's id, hashed; a structured decision's and its answers'
+--    id, in digits; a user part's sender, hashed. `latest` is
+--    when an error was last counted, written with its `count`. Each is
+--    null in every other entry.
+-- 6. **No foreign key.** `owner` names a row of one of three tables. A
+--    log goes once its owner has, nothing is kept for an owner that is
+--    gone, and what a crash leaves is deleted at the next start.
+-- 7. **One index of every entry**, the primary key: each more is work at
+--    every append. One more holds only where an agent's stretches of work
+--    end, which a delete looks for however long the log is.
 --
 -- The types read as their names in a query, and take four bytes. Every
 -- item type of the wire's three logs is one of `log_type`. One the wire
@@ -643,9 +679,13 @@ CREATE TABLE IF NOT EXISTS diverge.logs (
     owner      BIGINT NOT NULL,
     owner_type diverge.log_owner_type NOT NULL,
     type       diverge.log_type NOT NULL,
-    item       JSONB NOT NULL,
+    item       JSON NOT NULL,
+    answers    INTEGER,
+    joins      TEXT,
+    latest     TIMESTAMPTZ,
     PRIMARY KEY (owner, owner_type, index)
 );
+CREATE INDEX IF NOT EXISTS logs_ends ON diverge.logs (owner, index) WHERE owner_type = 'agent' AND type IN ('inactive', 'undeployed');
 
 -- A database a 1.1.2 civilization made, brought forward: once, and for
 -- good. A 1.1.2 civilization mounted providers' volumes, and files served

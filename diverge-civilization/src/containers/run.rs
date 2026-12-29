@@ -109,7 +109,7 @@ pub struct AgentRun {
     pub index: Mutex<u64>,
     /// The ids the log gives structured decisions and their responses,
     /// as far as this run has read them: `None` until the first is
-    /// written, when they are read back from the log. See
+    /// written, when the highest is read from the log. See
     /// [`Decisions`].
     pub decisions: Mutex<Option<Decisions>>,
     /// The tasks that are the run's: the pump and the idle clock.
@@ -119,7 +119,7 @@ pub struct AgentRun {
     pub epoch: u64,
     /// Its log, live, taken when it started: every lifecycle item of
     /// the run is kept through this one.
-    pub log: Arc<RunLog>,
+    pub log: Arc<RunLog<AgentId>>,
     /// How the run is ending, once whoever ends it first has said: what
     /// its `undeployed` carries. See [`End`].
     pub ending: Mutex<Option<End>>,
@@ -225,16 +225,41 @@ impl Message {
 /// its log: what the rules of
 /// [`UserStructuredDecisions`](diverge_sdk::civilization::agent_log::UserStructuredDecisions)
 /// need to give the next one its id.
+///
+/// Its `stretch` is which stretch of the run's work an item is kept in,
+/// as [`note_within`](super::lifecycle::note_within) says it, or `None`
+/// where the run is deployed no more. A decision is open only in its own:
+/// asked in one and answered in another, it is not answered, and one
+/// asked in none is open to nothing.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Decisions {
-    /// The highest id any decision or response in the log has, or
-    /// `None` where none has one.
-    pub highest: Option<u64>,
-    /// Every decision no response has taken, its id by its key.
-    pub open: HashMap<String, u64>,
+    /// The highest id any decision or response in the log has or,
+    /// deleted, had, or `None` where none ever was.
+    highest: Option<u64>,
+    /// The stretch the open decisions were asked in.
+    stretch: Option<u64>,
+    /// Every decision of the stretch no response has taken, its id by
+    /// its key.
+    open: HashMap<String, u64>,
 }
 
 impl Decisions {
+    /// The numbering of a run that has asked nothing yet, in a log whose
+    /// highest id is or was `highest`. None is open: what an earlier run
+    /// was asked was asked in a stretch that is over.
+    pub fn new(highest: Option<u64>) -> Self {
+        Decisions { highest, ..Decisions::default() }
+    }
+
+    /// The open decisions are `stretch`'s from here: those of any other
+    /// are open no more.
+    fn within(&mut self, stretch: Option<u64>) {
+        if stretch.is_none() || self.stretch != stretch {
+            self.open.clear();
+            self.stretch = stretch;
+        }
+    }
+
     /// One more than the highest id, `0` where there is none: taken,
     /// and now the highest.
     fn fresh(&mut self) -> u64 {
@@ -245,7 +270,8 @@ impl Decisions {
 
     /// Rule 1: the id of a decision under `key`, open under it — over
     /// an earlier one there, which no response takes after.
-    pub fn decision(&mut self, key: &str) -> u64 {
+    pub fn decision(&mut self, stretch: Option<u64>, key: &str) -> u64 {
+        self.within(stretch);
         let id = self.fresh();
         self.open.insert(key.to_string(), id);
         id
@@ -253,32 +279,12 @@ impl Decisions {
 
     /// Rules 2 and 3: the id of a response that carries `key` — the
     /// open decision's under it, taken, or a fresh one.
-    pub fn response(&mut self, key: Option<&str>) -> u64 {
+    pub fn response(&mut self, stretch: Option<u64>, key: Option<&str>) -> u64 {
+        self.within(stretch);
         match key.and_then(|key| self.open.remove(key)) {
             Some(id) => id,
             None => self.fresh(),
         }
-    }
-
-    /// A decision the log already holds, of the id `id` under `key`,
-    /// read back as [`decision`](Self::decision) kept it.
-    pub fn kept_decision(&mut self, id: u64, key: &str) {
-        self.seen(id);
-        self.open.insert(key.to_string(), id);
-    }
-
-    /// A response the log already holds, of the id `id`, carrying
-    /// `key`, read back as [`response`](Self::response) kept it.
-    pub fn kept_response(&mut self, id: u64, key: Option<&str>) {
-        self.seen(id);
-        if let Some(key) = key {
-            self.open.remove(key);
-        }
-    }
-
-    /// `id` the highest, where it is higher.
-    fn seen(&mut self, id: u64) {
-        self.highest = Some(self.highest.map_or(id, |highest| highest.max(id)));
     }
 }
 
@@ -588,9 +594,16 @@ pub enum AskError {
     /// tool answered: the ask was interrupted, and the run's
     /// `undeployed` says why.
     Interrupted,
+    /// What the tool answered with is over
+    /// [`MAX_VALUE_SIZE`](diverge_sdk::MAX_VALUE_SIZE): said by its
+    /// proxy, or found here.
+    TooLarge,
     /// Anything else, in the civilization's words.
     Other(String),
 }
+
+/// What an [`AskError::TooLarge`] is of.
+const ANSWER: &str = "the tool's answer";
 
 impl AskError {
     /// A unary exchange's failure, told apart: the channel closing or
@@ -601,6 +614,7 @@ impl AskError {
     {
         match error {
             UnaryError::Closed | UnaryError::Unanswered => AskError::Interrupted,
+            UnaryError::TooLarge => AskError::TooLarge,
             error => AskError::Other(error.to_string()),
         }
     }
@@ -616,6 +630,7 @@ impl AskError {
                 }
                 rmcp::model::ErrorData::internal_error("the tool's run ended before it answered", Some(data))
             }
+            AskError::TooLarge => diverge_sdk::shared::mcp::too_large(ANSWER),
             AskError::Other(error) => rmcp::model::ErrorData::internal_error(error.clone(), None),
         }
     }
@@ -625,6 +640,7 @@ impl std::fmt::Display for AskError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             AskError::Interrupted => f.write_str("the tool's run ended before it answered"),
+            AskError::TooLarge => f.write_str(&diverge_sdk::shared::mcp::too_large(ANSWER).message),
             AskError::Other(error) => f.write_str(error),
         }
     }
@@ -702,7 +718,7 @@ pub struct ToolRun {
     pub epoch: u64,
     /// Its log, live, taken when it started: every lifecycle item of
     /// the run is kept through this one.
-    pub log: Arc<RunLog>,
+    pub log: Arc<RunLog<ToolKey>>,
     /// How the run is ending, once whoever ends it first has said: what
     /// its `undeployed` carries. See [`End`].
     pub ending: Mutex<Option<End>>,

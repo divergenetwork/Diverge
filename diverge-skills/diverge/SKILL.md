@@ -83,7 +83,7 @@ diverge [--config <dir>] run [--civilization <name>] [--account <name>] [--jq <f
 ```
 
 - A **family** is a group of requests: `agents`, `tools`, `images`… Some nest: `agents templates
-  create`, `postgres compartments list`, `agents connect call-tool`. `info` and `logs` are requests with no family.
+  create`, `postgres compartments list`, `agents connect call-tool`. `info` is a request with no family.
 - **BODY** is one JSON object, as one shell argument. Absent, it is `{}`. Single-quote it in the shell.
 - `--civilization` and `--account` pick a civilization and an account by the names the CLI has them under; absent, the
   CLI's defaults. They, `--jq` and `--timeout` may be written anywhere after `run`.
@@ -166,7 +166,7 @@ the working directory is not a root: it is where an image's source keeps its `DI
    without answering`, which means the identity is not an account or an admin of that civilization at all.
 9. **`"not_found"` is an answer about one civilization and one account.** Before concluding a thing is gone, check
    the reference (rule 7), `--civilization`, and `--account`.
-10. **Deletes are final.** A deleted agent, tool or account is gone, with its data. Confirm
+10. **Deletes are final.** A deleted agent, tool or account is gone, with its data, and so are deleted log entries. Confirm
     with the user before a delete they did not ask for. Deleting an agent also
     deletes the tools it owns, each with the data in its own `instance` database, and any tool template only that agent
     uses whose authorizer is one of those tools. Taking a tool from an agent
@@ -176,8 +176,12 @@ the working directory is not a root: it is where an image's source keeps its `DI
     unless you need the arguments. Two commands print a token on purpose (`diverge identities token` and
     `diverge identity.diverge.network accounts token`, see `diverge-config`): pass what they print straight
     into the command that needs it, and never echo it or write it to a file or a log.
-12. **Lists end; watches do not.** A command with `--watch`, or a `logs` body with `"watch": true`, runs until
+12. **Lists end; watches do not.** A command with `--watch`, or a `logs list` body with `"watch": true`, runs until
     you end it. Give it `--timeout` or run it in the background.
+13. **Nothing whole may be over 64 MiB** (67108864 bytes, as JSON): not a request's body, a message, a tool's
+    arguments, a tool's answer, or one piece of an agent's output. A request over it is an `{"error":…}` that says so,
+    before your authorizer is asked, and is not kept in your log. Files, and the bytes of `exec`, `terminal`, `frontend`,
+    `api` and Postgres, are streams and have no such limit: move anything large as a file.
 
 ## Which skill to load
 
@@ -193,7 +197,7 @@ owns none: it is a path through the others' commands, for one kind of work.
 | The civilization's Postgres and the compartments of it each container reaches | `diverge-storage` | `diverge run postgres …` (including `postgres compartments …`) |
 | Accounts, admins, authorizers, tags; why something is `unauthorized`; asking accounts and tools a question and answering the ones asked of you | `diverge-access` | `diverge run accounts …`, `diverge run requests create\|list\|respond` |
 | Provider records on the civilization; remote civilization records and how one civilization reaches another; `relay` | `diverge-civilizations` | `diverge run providers …`, `diverge run civilizations …` |
-| Reading what happened: logs of an agent, tool or account; the event graph; watching lists; the civilization's version; shaping output with `--jq` | `diverge-logs` | `diverge run logs`, `diverge run events list`, `diverge run info` |
+| Reading what happened: logs of an agent, tool or account; deleting accounts', agents' and tools' logs; how much disk logs take up; the event graph; watching lists; the civilization's version; shaping output with `--jq` | `diverge-logs` | `diverge run logs list`, `diverge run logs accounts\|agents\|tools delete`, `diverge run logs size`, `diverge run events list`, `diverge run info` |
 | Making an agent or a tool of your own and releasing it: what its program must answer, its `DIVERGE.md` and Containerfile, building its image and testing it with the CLI, the token for the registry's API, the registry repository and its trusted publisher, the GitHub release workflow, the version of Diverge an image is built for | [`diverge-development`](../diverge-development/SKILL.md) | None of its own. It uses `diverge run images read`, `diverge run tools …`, `diverge run agents …`, `diverge identity.diverge.network accounts token`, and the HTTP API of `registry.diverge.network` |
 
 Choosing when a task seems to fit two:
@@ -202,7 +206,7 @@ Choosing when a task seems to fit two:
   authorizer is `diverge-development`.
 - *Which credential an image needs*, and the argument that carries it, is `diverge-images`; the template that
   states it is `diverge-agents` / `diverge-tools`; *who may see it* is `diverge-access`.
-- A tool's log is read with `diverge run logs` (`diverge-logs`); the tool itself is `diverge-tools`.
+- A tool's log is read with `diverge run logs list` (`diverge-logs`); the tool itself is `diverge-tools`.
 - "Is it running / reachable / which version" is `diverge-logs` (`diverge run info`); "start it" is
   `diverge-config`.
 - Reading any image's document, and keeping an image in a provider's Store, is `diverge-images`. Writing an image
