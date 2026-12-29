@@ -19,7 +19,7 @@ use crate::containers::eager::State;
 use crate::containers::lifecycle::{RunBook, RunLog};
 use crate::logs::Logs;
 use crate::containers::message::Waiting;
-use crate::containers::{AgentRun, Called, Guard, Holds, Key, ToolKey, ToolRun};
+use crate::containers::{AgentRun, Called, Guard, Holds, Key, Start, ToolKey, ToolRun};
 use crate::judge::AgentState;
 use crate::pool::{Down, Picked};
 use crate::database::{Holder, Scope};
@@ -70,7 +70,7 @@ pub struct Live {
     /// now, taken for the length of a start: two starts of one are
     /// served one after the other, so a run is deployed once. An entry
     /// leaves once nobody holds its lock: see [`started`](Self::started).
-    starting: Mutex<HashMap<Key, Arc<Mutex<()>>>>,
+    starting: Mutex<HashMap<Key, Arc<Start>>>,
     /// The name of every agent a run says now, its own or a tool's it
     /// owns, by agent: see [`Called`].
     called: Mutex<HashMap<AgentId, Weak<Called>>>,
@@ -135,6 +135,10 @@ pub struct Live {
     /// its having applied it: one at a time, so the last to apply
     /// applied the records as they are.
     pub reconciling: Mutex<()>,
+    /// Held by whoever reads what holds an eager tool, from its reading
+    /// the records to the tool being kept or kept no more by them: one at
+    /// a time, so the last to act acted on the records as they are.
+    pub keeping: Mutex<()>,
     /// Every remote civilization the civilization keeps connections to, by its
     /// record's ID: one for every record with an address. See
     /// [`Remote`].
@@ -189,19 +193,18 @@ impl Live {
         }
     }
 
-    /// Tell every client connection as the account to close: how many
-    /// there were. It does not wait for them to end — each ends its own
+    /// How many client connections are open as the account.
+    pub async fn clients(&self, account: AccountId) -> usize {
+        self.closers.lock().await.get(&account).map_or(0, HashMap::len)
+    }
+
+    /// Tell every client connection as the account to close. It does not wait for them to end — each ends its own
     /// session, its scopes and its count — so a connection may close
-    /// itself.
-    pub async fn disconnect(&self, account: AccountId) -> usize {
-        let closers = self.closers.lock().await;
-        let Some(keyed) = closers.get(&account) else {
-            return 0;
-        };
-        for closer in keyed.values() {
+    /// itself; one told sends nothing more.
+    pub async fn disconnect(&self, account: AccountId) {
+        for closer in self.closers.lock().await.get(&account).into_iter().flat_map(HashMap::values) {
             closer.send_replace(true);
         }
-        keyed.len()
     }
 
     /// Count a connection as the account in. The connection counts
@@ -462,8 +465,17 @@ impl Live {
 
     /// The lock a start of `key` is made under: see `starting`. The
     /// caller lets it go, then calls [`started`](Self::started).
-    pub async fn starting(&self, key: Key) -> Arc<Mutex<()>> {
+    pub async fn starting(&self, key: Key) -> Arc<Start> {
         Arc::clone(self.starting.lock().await.entry(key).or_default())
+    }
+
+    /// `key`'s row is gone, its delete committed: a start of it made
+    /// now is given up, however long its container would take to come
+    /// up. See [`Starting::unless_deleted`](crate::containers::Starting::unless_deleted).
+    pub async fn deleted(&self, key: Key) {
+        if let Some(start) = self.starting.lock().await.get(&key) {
+            start.deleted.send_replace(true);
+        }
     }
 
     /// A start of `key` let its lock go: the entry forgotten when nobody

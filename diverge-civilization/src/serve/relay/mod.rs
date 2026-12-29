@@ -1,8 +1,8 @@
 //! A request served on another civilization: this civilization as a conduit.
 //!
 //! Every request of the wire may carry `relay`, an array of remote
-//! civilizations' record IDs. [`peel`] finds it in the request's bytes
-//! before any handler and takes its first ID off, leaving the rest as
+//! civilizations' record IDs. The first ID is taken off the request as it
+//! was decoded, before any handler, leaving the rest as
 //! the request's `relay`; [`serve`], once the caller's authorizer has authorized
 //! the whole of it, `relay` included, takes
 //! or opens the record's connection, as our account it names, and hands
@@ -24,10 +24,8 @@
 
 mod conduit;
 mod order;
-mod peel;
 mod serve;
 
 pub use conduit::*;
 pub use order::*;
-pub use peel::*;
 pub use serve::*;

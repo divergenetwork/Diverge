@@ -9,7 +9,7 @@ use diverge_sdk::civilization::lifecycle::Cause;
 use diverge_sdk::shared::containers::enqueue;
 use diverge_sdk::shared::containers::structured_decisions::{Decision, Question};
 use diverge_sdk::shared::error::Error;
-use diverge_sdk::wire::encode::json_size;
+use diverge_sdk::wire::encode::{json_fits, json_size};
 use futures_util::FutureExt as _;
 use futures_util::StreamExt as _;
 use futures_util::future::BoxFuture;
@@ -206,7 +206,9 @@ async fn watched(civilization: Arc<Civilization>, id: AgentId) {
 ///    counter for chat and decisions alike — which is the order the
 ///    container's proxy hands them over in, whatever order they reach
 ///    it in: see
-///    [`enqueue::request::Request`].
+///    [`enqueue::request::Request`]. A request that is over the limit
+///    by itself is answered so and takes no index: an index the
+///    container never hears of holds every later one back.
 /// 7. **Send them all, and look again.** Every request goes out at
 ///    once, each an enqueue of its own, and the turn's requests, with
 ///    its hold, are handed to a task of their own — [`answered`] —
@@ -296,12 +298,19 @@ async fn pump(civilization: Arc<Civilization>, id: AgentId) {
         let mut unanswered: HashMap<u64, Sent> = HashMap::new();
         let asking: FuturesUnordered<BoxFuture<'static, (u64, Fate)>> = FuturesUnordered::new();
         for (item, sent) in requests {
-            let index = run.next_index().await;
+            // Rule 6: measured with the longest index there is.
+            let mut request = enqueue::request::Request { index: u64::MAX, item };
+            if !json_fits(&request) {
+                settle(&run, sent, &Fate::Error(Error::too_large("civilization", "the message, as the agent would be sent it,"))).await;
+                continue;
+            }
+            request.index = run.next_index().await;
+            let index = request.index;
             unanswered.insert(index, sent);
             let run = Arc::clone(&run);
             asking.push(
                 async move {
-                    let fate = match run.handle.enqueue(enqueue::request::Request { index, item }).await {
+                    let fate = match run.handle.enqueue(request).await {
                         Ok(enqueue::response::Frame::Delivered) => Fate::Delivered,
                         Ok(enqueue::response::Frame::Error(error)) => Fate::Error(error),
                         Ok(enqueue::response::Frame::TooLarge) => Fate::Error(Error::too_large("agent", "the agent refused the messages, and its error")),

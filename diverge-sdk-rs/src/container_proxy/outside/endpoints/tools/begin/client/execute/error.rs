@@ -47,7 +47,7 @@ impl fmt::Display for ExecuteError {
             ExecuteError::Unanswered => f.write_str("the proxy could not serve the begin"),
             ExecuteError::Misrouted => f.write_str("a frame that cannot open a begin answered it"),
             ExecuteError::Response(error) => write!(f, "{error}"),
-            ExecuteError::Refused(_) => f.write_str("the proxy refused the begin"),
+            ExecuteError::Refused(error) => write!(f, "the proxy refused the begin: {error}"),
             ExecuteError::TooLarge => write!(f, "what the program registered with is over {} bytes", crate::MAX_VALUE_SIZE),
         }
     }

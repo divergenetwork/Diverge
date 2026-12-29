@@ -21,7 +21,8 @@ const READ_CHUNK: usize = diverge_sdk::CHUNK_SIZE;
 /// that the container's socket ending is a `Terminate` when the
 /// stream was at a boundary and the socket closed otherwise; what the
 /// database says to the container as it comes, its end the container
-/// socket closed. Every piece either way is a use of the container. A
+/// socket closed. The container reading no more ends that way at once.
+/// Every piece either way is a use of the container. A
 /// piece the container writes that is [`oversized`] goes nowhere: it is
 /// told so, and both sockets are closed.
 pub async fn relay(server: Server, mut from_container: tokio::sync::mpsc::Receiver<Bytes>, to_container: tokio::sync::mpsc::Sender<Bytes>, touched: watch::Sender<Instant>) {
@@ -54,7 +55,13 @@ pub async fn relay(server: Server, mut from_container: tokio::sync::mpsc::Receiv
     let inbound = async move {
         let mut buffer = vec![0u8; READ_CHUNK];
         loop {
-            match reading.read(&mut buffer).await {
+            let read = tokio::select! {
+                read = reading.read(&mut buffer) => read,
+                // Nobody is left to read it, however long the database
+                // would yet take to say it.
+                () = to_container.closed() => return,
+            };
+            match read {
                 Ok(0) | Err(_) => return,
                 Ok(read) => {
                     touched.send_replace(Instant::now());

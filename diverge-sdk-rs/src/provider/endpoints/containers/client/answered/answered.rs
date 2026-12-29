@@ -23,7 +23,7 @@ pub trait Answered: fmt::Debug + Send + 'static {
     /// crate's [`Error`](crate::shared::error::Error), an MCP
     /// [`ErrorData`](rmcp::model::ErrorData), or nothing at all for a
     /// channel that has no such frame.
-    type Refusal: fmt::Debug + Send + 'static;
+    type Refusal: fmt::Debug + fmt::Display + Send + 'static;
 
     /// Read one payload.
     fn decode(payload: Bytes) -> Result<Result<Self::Item, Refused<Self::Refusal>>, Self::Error>;

@@ -86,6 +86,9 @@ impl From<Error> for Failed {
 ///    its router's task kept to abort once the container is stopped.
 /// 4. The family's `begin` is opened on it — carrying the arguments,
 ///    the template, which record of it the container is and the image of the request — and its `Begun` awaited.
+///    A program may take as long as it needs to register, so this ends
+///    with the scope as well: a run the caller cancelled, or whose
+///    connection ended, meanwhile is over, and its container stopped.
 /// 5. The id is minted and the container entered in the directory
 ///    under it — with its proxy connection and its begin scope — so
 ///    that a request naming the id is answered as soon as the caller
@@ -141,11 +144,19 @@ where
         }
     };
 
-    let begun = match R::begin(&proxy, arguments, request.template.clone(), request.which.clone(), request.image.clone()).await {
+    let begin = R::begin(&proxy, arguments, request.template.clone(), request.which.clone(), request.image.clone());
+    let begun = tokio::select! {
+        begun = begin => begun,
+        _ = scope.over() => Err(render::over().into()),
+    };
+    let begun = match begun {
         Ok(begun) => begun,
         Err(error) => {
+            // A program that ended without registering is said so, and
+            // not by the connection that went with it.
+            let exited = container.exited().await;
             stop.now().await;
-            return Err(error);
+            return Err(exited.map_or(error, |status| render::exited(status).into()));
         }
     };
 

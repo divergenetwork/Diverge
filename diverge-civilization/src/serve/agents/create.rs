@@ -136,7 +136,8 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
     civilization.live.changed(Kind::Agents);
     // Rule 6.
     if !made.is_empty() {
-        crate::exposures::sync(civilization).await;
+        let keys: Vec<_> = made.iter().map(|tool| tool.id).collect();
+        crate::exposures::sync(civilization, Some(&keys)).await;
         for tool in made.iter().filter(|tool| tool.is_eager()) {
             eager::held(civilization, tool.id, Cause::Attachment).await;
         }

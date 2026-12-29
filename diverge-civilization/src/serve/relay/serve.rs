@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use diverge_sdk::civilization::endpoints::ClientRequest;
 use diverge_sdk::civilization::endpoints::civilizations::CivilizationId;
+use diverge_sdk::wire::encode::{Encode as _, Writer};
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use super::{Place, conduit};
@@ -13,9 +14,9 @@ use crate::pool::Picked;
 use crate::serve::reply;
 use crate::store;
 
-/// Serve `request` — decoded only for its name and its refusals — on
+/// Serve `request` on
 /// the remote civilization of the record of the ID `first`, the relay's first
-/// ID, carrying `bytes`, the request with that ID taken off its `relay`
+/// ID, which was taken off its `relay`
 /// — served there as our account the record names, which judges the
 /// rest. The request's own `Error`
 /// for no record of the ID — a record deleted and added again reaching
@@ -38,9 +39,13 @@ use crate::store;
 /// and handed on in its turn, on the connection its line rides — see
 /// [`Relays`](super::Relays). `None` hands it on as soon as it is
 /// authorized.
-pub async fn serve(scope: ScopeHandle, request: &ClientRequest<'_>, bytes: Vec<u8>, first: CivilizationId, place: Option<Place>, civilization: &Arc<Civilization>) {
+pub async fn serve(scope: ScopeHandle, request: &ClientRequest<'_>, first: CivilizationId, place: Option<Place>, civilization: &Arc<Civilization>) {
     let scope = Arc::new(scope);
     let mut place = place;
+    let mut bytes = Vec::new();
+    if let Err(error) = request.encode(&mut Writer::new(&mut bytes)) {
+        return answer(&scope, request.error(reply::failure(&error))).await;
+    }
     let outcome = connect(first, civilization, place.as_mut()).await;
     let picked = match outcome {
         Ok(picked) => picked,

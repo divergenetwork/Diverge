@@ -7,6 +7,38 @@ CREATE SCHEMA IF NOT EXISTS diverge;
 -- civilization's has any business in this schema.
 REVOKE ALL ON SCHEMA diverge FROM PUBLIC;
 
+-- A database that calls a civilization a daemon, brought forward: the
+-- names alone, before anything below asks for one of them. The rules:
+--
+-- 1. **Asked by one name.** `daemons` is a table this schema never makes:
+--    where it is not there, nothing below is run.
+-- 2. **The table is `civilizations`**, with every row.
+-- 3. **Every column that says `daemon` says `civilization`**, in every
+--    table; the keys and the checks that read it follow it by themselves.
+-- 4. **In one statement.** The block is one transaction of its own: a
+--    start cut short leaves the database as it was, and the next start
+--    does all of it.
+DO $named$
+DECLARE
+    held RECORD;
+BEGIN
+    -- Rule 1.
+    IF to_regclass('diverge.daemons') IS NULL THEN
+        RETURN;
+    END IF;
+    -- Rule 2.
+    ALTER TABLE diverge.daemons RENAME TO civilizations;
+    -- Rule 3.
+    FOR held IN
+        SELECT table_name, column_name FROM information_schema.columns
+         WHERE table_schema = 'diverge' AND column_name LIKE '%daemon%'
+    LOOP
+        EXECUTE format('ALTER TABLE diverge.%I RENAME COLUMN %I TO %I',
+            held.table_name, held.column_name, replace(held.column_name, 'daemon', 'civilization'));
+    END LOOP;
+END
+$named$;
+
 -- A database a 1.0.3 civilization made, brought forward: once, and for good.
 -- A 1.0.3 civilization kept tools in three families of records — standalone
 -- tools, attached to agents and to agent templates by request;

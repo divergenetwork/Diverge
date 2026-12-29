@@ -22,3 +22,20 @@ pub(crate) fn content_stopped() -> Error {
         "error": "the caller's content stopped",
     }))
 }
+
+/// The scope ended while its container was being brought up. Nobody
+/// is left to be sent it.
+pub(crate) fn over() -> Error {
+    Error(serde_json::json!({
+        "kind": "over",
+        "error": "the run was over before its container was up",
+    }))
+}
+
+/// The container's program ended, with `status`, before it registered.
+pub(crate) fn exited(status: i64) -> Error {
+    Error(serde_json::json!({
+        "kind": "exited",
+        "error": format!("the container's program exited with status {status} before it registered"),
+    }))
+}

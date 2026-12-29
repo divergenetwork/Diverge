@@ -82,10 +82,18 @@ pub async fn status_error(response: reqwest::Response) -> Failed {
 }
 
 /// A call that never reached the program's server, as the wire's
-/// error.
+/// error: what failed, and under it each cause, down to the first — that
+/// the connection was refused, above all, by a program that does not
+/// listen.
 pub fn refused(error: &reqwest::Error) -> Error {
+    let mut why = error.to_string();
+    let mut cause = std::error::Error::source(error);
+    while let Some(under) = cause {
+        why.push_str(&format!(": {under}"));
+        cause = under.source();
+    }
     Error(serde_json::json!({
         "kind": "program",
-        "error": error.to_string(),
+        "error": why,
     }))
 }

@@ -1,19 +1,16 @@
 //! The loop, run: `POST /run`, its chunks relayed, and the proxy's
 //! word before that a loop began.
 
-use std::pin::pin;
 use std::sync::Arc;
 
 use diverge_sdk::container_proxy::inside::agent::run::request::Request;
 use diverge_sdk::container_proxy::outside::endpoints::agents::begin::server::response::{ACTIVE, CHUNK, TOO_LARGE};
-use diverge_sdk::wire::decode::over;
 use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 use diverge_sdk::shared::error::Error;
-use eventsource_stream::Eventsource as _;
-use futures_util::StreamExt as _;
 use reqwest::header::CONTENT_TYPE;
 use tokio::sync::oneshot;
 
+use super::{Event, Events};
 use crate::program::{Failed, refused, status_error};
 use crate::proxy::Proxy;
 
@@ -66,27 +63,30 @@ pub fn start(proxy: Arc<Proxy>, request: Request) -> oneshot::Receiver<Result<re
 /// read as it. Nothing is said about HOW the loop ended: a loop that
 /// failed already said so in a fatal notification chunk. `after` is
 /// the last loop's word still on its way, which goes first.
-pub fn relay(response: reqwest::Response, scope: Arc<ScopeHandle>, after: Option<tokio::task::JoinHandle<()>>) -> oneshot::Receiver<()> {
+pub fn relay(mut response: reqwest::Response, scope: Arc<ScopeHandle>, after: Option<tokio::task::JoinHandle<()>>) -> oneshot::Receiver<()> {
     let (sender, receiver) = oneshot::channel();
     tokio::spawn(async move {
         if let Some(after) = after {
             let _ = after.await;
         }
         scope.send_response(&[ACTIVE]).await;
-        let mut events = pin!(response.bytes_stream().eventsource());
-        while let Some(Ok(event)) = events.next().await {
-            // The chunk's tag, then its JSON as the agent's server
-            // wrote it.
-            let chunk = event.data.as_bytes();
-            // One over the limit is not sent, and is said not to be.
-            if over(chunk) {
-                scope.send_response(&[TOO_LARGE]).await;
-                continue;
+        let mut events = Events::default();
+        while let Ok(Some(piece)) = response.chunk().await {
+            for event in events.read(&piece) {
+                match event {
+                    // The chunk's tag, then its JSON as the agent's
+                    // server wrote it.
+                    Event::Data(chunk) => {
+                        let mut bytes = Vec::with_capacity(1 + chunk.len());
+                        bytes.push(CHUNK);
+                        bytes.extend_from_slice(&chunk);
+                        scope.send_response(&bytes).await;
+                    }
+                    // One over the limit is not sent, and is said not
+                    // to be.
+                    Event::TooLarge => scope.send_response(&[TOO_LARGE]).await,
+                };
             }
-            let mut bytes = Vec::with_capacity(1 + chunk.len());
-            bytes.push(CHUNK);
-            bytes.extend_from_slice(chunk);
-            scope.send_response(&bytes).await;
         }
         let _ = sender.send(());
     });

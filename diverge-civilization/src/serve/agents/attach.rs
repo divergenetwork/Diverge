@@ -94,7 +94,7 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
         Err(answer) => return Ok(answer),
     };
     // Rule 6.
-    crate::exposures::sync(civilization).await;
+    crate::exposures::sync(civilization, Some(&[tool])).await;
     if let Err(why) = civilization.exposures.green(tool).await {
         undo(civilization, &agent, template, tool, made).await;
         return Ok(Frame::Error(reply::failure(&why)));
@@ -144,6 +144,10 @@ async fn list(civilization: &Arc<Civilization>, creator: &Creator, agent: &Agent
     if tools_templates::by_id(&mut tx, template, false).await?.is_none() {
         return Ok(Err(Frame::TemplateNotFound));
     }
+    // Its row held to the end, so that no delete of it comes between.
+    if agents::by_id(&mut tx, agent.id, true).await?.is_none() {
+        return Ok(Err(Frame::NotFound));
+    }
     let (tool, made) = match deploy::made(&mut tx, template, &record.template, &document, Some(agent.id), creator).await? {
         Ok(made) => made,
         Err(why) => return Ok(Err(Frame::Error(reply::failure(&why)))),
@@ -180,6 +184,6 @@ async fn undo(civilization: &Arc<Civilization>, agent: &Agent, template: &str, t
         containers::gone(civilization, vec![tool]).await;
     } else {
         eager::held(civilization, tool, Cause::Attachment).await;
-        crate::exposures::sync(civilization).await;
+        crate::exposures::sync(civilization, Some(&[tool])).await;
     }
 }

@@ -98,7 +98,7 @@ impl fmt::Display for ChunksError {
             ChunksError::Frame(error) => write!(f, "frame did not decode: {error}"),
             ChunksError::Misrouted => f.write_str("a frame that cannot follow begun arrived on the main stream"),
             ChunksError::Response(error) => write!(f, "{error}"),
-            ChunksError::Refused(_) => f.write_str("the proxy ended the begin scope with an error"),
+            ChunksError::Refused(error) => write!(f, "the proxy ended the begin scope: {error}"),
         }
     }
 }
