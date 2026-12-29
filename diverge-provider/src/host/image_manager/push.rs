@@ -8,6 +8,7 @@ use std::sync::Arc;
 use futures_util::{Stream, stream};
 use tokio::sync::mpsc::{self, Sender};
 
+use super::manifest::Descriptor;
 use super::fetch::{Fetch, Planned, Repository, check, fill, plans};
 use super::{Attempt, Error, Meta, Store, now};
 use crate::host::container_deployer::name_ok;
@@ -152,7 +153,7 @@ impl Job {
 
     /// Step 4, from the registry `repository` names.
     async fn from_registry(&self, digest: &Digest, attempt: Attempt, repository: &Repository<'_>, source: Source) -> Result<Pushing, Error> {
-        let planned = match plans(&self.store, attempt, repository, digest, &self.platforms).await {
+        let planned = match plans(&self.store, attempt, repository, digest, &self.platforms, |_, _| async {}).await {
             Ok(planned) => planned,
             Err(fetched) => return registry_end(fetched),
         };
@@ -169,7 +170,16 @@ impl Job {
 
     /// Step 5, from the caller.
     async fn from_client(&self, digest: &Digest, attempt: Attempt, sender: &Sender<Result<Pushing, Error>>) -> Result<Pushing, Error> {
-        let planned = match plans(&self.store, attempt, &self.source, digest, &self.platforms).await {
+        let told = |blob: &Descriptor, bytes: u64| {
+            let blob = Blob {
+                digest: blob.digest.to_string(),
+                bytes,
+            };
+            async move {
+                let _ = sender.send(Ok(Pushing::Blob(blob))).await;
+            }
+        };
+        let planned = match plans(&self.store, attempt, &self.source, digest, &self.platforms, told).await {
             Ok(planned) => planned,
             Err(fetched) => return client_end(fetched),
         };
@@ -177,17 +187,7 @@ impl Job {
             return Ok(Pushing::InsufficientCapacity);
         }
         for part in &planned.parts {
-            let told = fill(&self.store, attempt, &self.source, part, |blob, bytes| {
-                let blob = Blob {
-                    digest: blob.digest.to_string(),
-                    bytes,
-                };
-                async move {
-                    let _ = sender.send(Ok(Pushing::Blob(blob))).await;
-                }
-            })
-            .await;
-            if let Err(fetched) = told {
+            if let Err(fetched) = fill(&self.store, attempt, &self.source, part, told).await {
                 return client_end(fetched);
             }
         }
