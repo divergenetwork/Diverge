@@ -20,7 +20,8 @@
 //! each of several agents'; [`page`] is the items of a span a [`Filter`] lets through, a
 //! page at a time; [`last`] is where the last so many of them begin;
 //! [`delete`] is the oldest of several logs gone, by request, and
-//! [`remove`] is the owner deleted. A log outlives every run and is
+//! [`remove`] is the owner deleted. [`size`] is the disk every log takes
+//! up, and [`size_of`] that of some. A log outlives every run and is
 //! removed with its owner.
 //!
 //! An append or a count is one statement and whole: a civilization that
@@ -43,6 +44,7 @@ mod number;
 mod reach;
 mod read;
 mod remove;
+mod size;
 mod stored;
 
 pub use again::*;
@@ -56,6 +58,7 @@ pub use number::*;
 pub use reach::*;
 pub use read::*;
 pub use remove::*;
+pub use size::*;
 pub use stored::*;
 
 /// A `logs_index` as the database holds one. One past what it can hold

@@ -214,6 +214,7 @@ pub async fn dispatch(scope: ScopeHandle, payload: &[u8], mut arrival: Option<Ar
         ClientRequest::LogsAccountsDelete(frame) => logs::accounts::delete::handle(scope, frame, before, civilization).await,
         ClientRequest::LogsToolsDelete(frame) => logs::tools::delete::handle(scope, frame, before, civilization).await,
         ClientRequest::LogsAgentsDelete(frame) => logs::agents::delete::handle(scope, frame, before, civilization).await,
+        ClientRequest::LogsSize(frame) => logs::size::handle(scope, frame, civilization).await,
         ClientRequest::Invalid(_) => scope.send_response_finish().await,
     }
 }
