@@ -10,7 +10,7 @@ use crate::host::container_deployer::ContainerDeployer;
 use crate::host::image_registry::Digest;
 use crate::host::registry_client::RegistryClient;
 use crate::host::tools::podman;
-use crate::protocol::image_manager;
+use crate::protocol::image_manager::{self, Gone};
 use crate::protocol::image_source::ImageSource;
 use crate::protocol::oci_store;
 use crate::protocol::progress::{Merging, Publishing, Pushing};
@@ -96,9 +96,9 @@ impl image_manager::ImageManager for ImageManager {
 
     /// The publish, on a task of its own; with no Store, the one
     /// error.
-    async fn publish(&self, client_identity: &Identity, digest: &str, reference: &Reference, tags: &[String], credential: Option<&Credential>) -> Self::Publish {
+    async fn publish(&self, client_identity: &Identity, digest: &str, reference: &Reference, tags: &[String], credential: Option<&Credential>, gone: Gone) -> Self::Publish {
         match &self.store {
-            Some(store) => publish(Arc::clone(store), Arc::clone(&self.registries), client_identity, digest, reference, tags, credential),
+            Some(store) => publish(Arc::clone(store), Arc::clone(&self.registries), client_identity, digest, reference, tags, credential, gone),
             None => Box::pin(stream::once(future::ready(Err::<Publishing, Error>(Error::Absent)))),
         }
     }

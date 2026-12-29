@@ -158,7 +158,7 @@ async fn taken(deployer: &ContainerDeployer, store: &Store, attempt: Attempt, ca
     };
     let id = through(deployer, origin, label, digest).await?;
     store.cache(digest).await.map_err(Error::Store)?;
-    store.make_room(0).await.map_err(Error::Store)?;
+    store.trim().await.map_err(Error::Store)?;
     Ok(id)
 }
 

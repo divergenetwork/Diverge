@@ -2,6 +2,7 @@
 //! registry the provider uses, or from the caller.
 
 use diverge_sdk::shared::Identity;
+use std::ops::ControlFlow;
 use std::pin::Pin;
 use std::sync::Arc;
 
@@ -23,6 +24,10 @@ use diverge_sdk::shared::containers::response::Source;
 /// The push as the manager hands it back: every blob taken from the
 /// caller as it lands, then how it ended.
 pub type Push = Pin<Box<dyn Stream<Item = Result<Pushing, Error>> + Send>>;
+
+/// What bringing an image in came to: it is whole in the Store, planned
+/// so and from there; or the push's end.
+type Brought = ControlFlow<Pushing, (Planned, Source)>;
 
 /// What one push needs, owned, since it runs on a task of its own.
 struct Job {
@@ -75,6 +80,9 @@ struct Job {
 /// 7. The attempt leaves and the Store is pruned, whatever the end: a
 ///    push that ended without an ownership loses every blob it brought
 ///    in that nothing else reaches.
+/// 8. **The caller gone, or its cancel, stops it** where it is: nothing
+///    more is pulled, and it ends by rule 6 owning nothing. Once the
+///    record is being written the push is done, and says so.
 pub fn push(
     store: Arc<Store>,
     registries: Arc<RegistryClient>,
@@ -119,14 +127,24 @@ impl Job {
             }
         }
         let attempt = self.store.enter().await;
-        let outcome = self.attempt(&digest, attempt, sender).await;
+        let brought = tokio::select! {
+            brought = self.bring(&digest, attempt, sender) => brought,
+            // Rule 8.
+            () = self.source.over() => Err(Error::Stopped),
+        };
+        let outcome = match brought {
+            Ok(ControlFlow::Continue((planned, source))) => self.own(&digest, &planned, source).await,
+            Ok(ControlFlow::Break(end)) => Ok(end),
+            Err(error) => Err(error),
+        };
         self.store.leave(attempt).await;
         let _ = self.store.prune().await;
         outcome
     }
 
-    /// Steps 4 and 5, under `attempt`.
-    async fn attempt(&self, digest: &Digest, attempt: Attempt, sender: &Sender<Result<Pushing, Error>>) -> Result<Pushing, Error> {
+    /// Steps 4 and 5, under `attempt`: the image whole in the Store, to
+    /// be owned, or the push's end short of that.
+    async fn bring(&self, digest: &Digest, attempt: Attempt, sender: &Sender<Result<Pushing, Error>>) -> Result<Brought, Error> {
         for reference in &self.image.references {
             if !self.registries.lists(&reference.registry) || !name_ok(&reference.name) {
                 continue;
@@ -152,24 +170,24 @@ impl Job {
     }
 
     /// Step 4, from the registry `repository` names.
-    async fn from_registry(&self, digest: &Digest, attempt: Attempt, repository: &Repository<'_>, source: Source) -> Result<Pushing, Error> {
+    async fn from_registry(&self, digest: &Digest, attempt: Attempt, repository: &Repository<'_>, source: Source) -> Result<Brought, Error> {
         let planned = match plans(&self.store, attempt, repository, digest, &self.platforms, |_, _| async {}).await {
             Ok(planned) => planned,
-            Err(fetched) => return registry_end(fetched),
+            Err(fetched) => return registry_end(fetched).map(ControlFlow::Break),
         };
-        if !self.store.make_room(planned.missing(&self.store).await).await? {
-            return Ok(Pushing::InsufficientCapacity);
+        if !self.store.make_room(attempt, &planned.wanted()).await? {
+            return Ok(ControlFlow::Break(Pushing::InsufficientCapacity));
         }
         for part in &planned.parts {
             if let Err(fetched) = fill(&self.store, attempt, repository, part, |_, _| async {}).await {
-                return registry_end(fetched);
+                return registry_end(fetched).map(ControlFlow::Break);
             }
         }
-        self.own(digest, &planned, source).await
+        Ok(ControlFlow::Continue((planned, source)))
     }
 
     /// Step 5, from the caller.
-    async fn from_client(&self, digest: &Digest, attempt: Attempt, sender: &Sender<Result<Pushing, Error>>) -> Result<Pushing, Error> {
+    async fn from_client(&self, digest: &Digest, attempt: Attempt, sender: &Sender<Result<Pushing, Error>>) -> Result<Brought, Error> {
         let told = |blob: &Descriptor, bytes: u64| {
             let blob = Blob {
                 digest: blob.digest.to_string(),
@@ -181,24 +199,24 @@ impl Job {
         };
         let planned = match plans(&self.store, attempt, &self.source, digest, &self.platforms, told).await {
             Ok(planned) => planned,
-            Err(fetched) => return client_end(fetched),
+            Err(fetched) => return client_end(fetched).map(ControlFlow::Break),
         };
-        if !self.store.make_room(planned.missing(&self.store).await).await? {
-            return Ok(Pushing::InsufficientCapacity);
+        if !self.store.make_room(attempt, &planned.wanted()).await? {
+            return Ok(ControlFlow::Break(Pushing::InsufficientCapacity));
         }
         for part in &planned.parts {
             if let Err(fetched) = fill(&self.store, attempt, &self.source, part, told).await {
-                return client_end(fetched);
+                return client_end(fetched).map(ControlFlow::Break);
             }
         }
         // One proof per platform's image: the caller holds each it
         // gives, or none of them is owned.
         for part in &planned.parts {
             if !check(&self.store, &self.source, part).await? {
-                return Ok(Pushing::ProofFailed);
+                return Ok(ControlFlow::Break(Pushing::ProofFailed));
             }
         }
-        self.own(digest, &planned, Source::Client).await
+        Ok(ControlFlow::Continue((planned, Source::Client)))
     }
 
     /// The ownership recorded, or widened: the platforms named are

@@ -24,6 +24,13 @@ use diverge_sdk::shared::containers::response::Source;
 /// Where the proxy is bound inside every container.
 const PROXY_INSIDE: &str = "/.diverge/diverge-container-proxy";
 
+/// The least storage a container is given, in bytes, whatever it asks
+/// for. Podman cannot lay a container out in much less: the filesystem
+/// wants room at hand for every directory it makes. A layer it fails
+/// to make is worse than a container that does not start, since the
+/// quota set for it stays and is the next container's that states none.
+pub(super) const LEAST: u64 = 1024 * 1024;
+
 /// The whole of a deploy: the caps taken; then
 /// the image found, pulled and counted; then
 /// the container run, the proxy started and answering. The caps come
@@ -176,17 +183,21 @@ pub(super) async fn pull(deployer: &ContainerDeployer, reference: &str, own: boo
 
 /// `podman run`, detached, named, labelled as this provider's, from
 /// the store alone; the request's memory as the ceiling with no swap
-/// past it, its disk as the storage size; port `14979` published to a
+/// past it, its disk as the storage size, [`LEAST`] where it is less; port `14979` published to a
 /// loopback port podman picks; the proxy bound read-only; the
 /// request's environment, entry by entry, and nothing else; the image, by its id.
+///
+/// Neither limit is ever given as `0`, which podman takes for none at
+/// all: a container of no memory is given one byte, which nothing starts
+/// in, and one of no disk [`LEAST`].
 async fn run(
     deployer: &ContainerDeployer,
     deployment: &Deployment,
     image: &str,
     name: &str,
 ) -> Result<(), Error> {
-    let memory = deployment.memory.to_string();
-    let disk = format!("size={}", deployment.disk);
+    let memory = deployment.memory.max(1).to_string();
+    let disk = format!("size={}", deployment.disk.max(LEAST));
     let publish = format!("127.0.0.1::{OUTSIDE_PORT}");
     let proxy = format!("{}:{PROXY_INSIDE}:ro", deployer.proxy_path.as_deref().ok_or(Error::NoPodman)?);
     let mut args: Vec<String> = [

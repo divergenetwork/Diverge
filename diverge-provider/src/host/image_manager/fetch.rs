@@ -2,6 +2,7 @@
 //! registry the provider uses — blob by blob, only what the Store
 //! lacks.
 
+use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -68,22 +69,6 @@ pub struct Plan {
     pub blobs: Vec<Descriptor>,
 }
 
-impl Plan {
-    /// The bytes of the blobs the Store does not hold, each distinct
-    /// blob once, as their descriptors declare them: what a push's
-    /// capacity is checked against before any of them moves.
-    pub async fn missing(&self, store: &Store) -> u64 {
-        let mut seen = std::collections::HashSet::new();
-        let mut total = 0;
-        for blob in &self.blobs {
-            if seen.insert(blob.digest.to_string()) && store.blob_size(&blob.digest).await.is_none() {
-                total += blob.size;
-            }
-        }
-        total
-    }
-}
-
 /// The manifests of the image `digest` names, in the Store, pinned for
 /// the attempt, and its plan.
 ///
@@ -134,17 +119,12 @@ pub struct Planned {
 }
 
 impl Planned {
-    /// The bytes of the blobs the Store does not hold across every
-    /// part, each distinct blob once.
-    pub async fn missing(&self, store: &Store) -> u64 {
-        let mut seen = std::collections::HashSet::new();
-        let mut total = 0;
-        for blob in self.parts.iter().flat_map(|part| &part.blobs) {
-            if seen.insert(blob.digest.to_string()) && store.blob_size(&blob.digest).await.is_none() {
-                total += blob.size;
-            }
-        }
-        total
+    /// The blobs across every part, each distinct one once, with the
+    /// size its descriptor declares: what a push asks room for before
+    /// any of them moves — see [`Store::make_room`], which counts those
+    /// the Store does not hold.
+    pub fn wanted(&self) -> HashMap<String, u64> {
+        self.parts.iter().flat_map(|part| &part.blobs).map(|blob| (blob.digest.to_string(), blob.size)).collect()
     }
 }
 
