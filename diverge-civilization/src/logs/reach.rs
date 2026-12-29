@@ -45,14 +45,18 @@ impl Reach {
     /// `2147483648` past any log's end. The log's `owner` is the
     /// statement's `$1` and its `owner_type` the statement's `$2`;
     /// `span` holds the entries within the limits.
+    ///
+    /// No two entries are joined: they are sorted and grouped. A log
+    /// just written has no statistics, and a join of it with itself may
+    /// then be planned as every entry against every other.
     pub fn sql(self) -> &'static str {
         match self {
             Reach::None => "reach AS (SELECT NULL::INTEGER AS index, NULL::BIGINT AS last WHERE FALSE),",
             Reach::Asks => {
                 "reach AS (
-                     SELECT span.index, COALESCE(finisher.index::BIGINT, 2147483648) AS last
-                       FROM span LEFT JOIN span AS finisher ON finisher.answers = span.index
-                      WHERE span.type IN ('call', 'read')
+                     SELECT COALESCE(answers, index) AS index, COALESCE(MAX(index) FILTER (WHERE answers IS NOT NULL), 2147483648)::BIGINT AS last
+                       FROM span WHERE type IN ('call', 'read') OR answers IS NOT NULL
+                      GROUP BY COALESCE(answers, index)
                  ),"
             }
             // The whole log is looked at, since a block that is not whole
@@ -86,12 +90,14 @@ impl Reach {
                  -- Rules 3 to 5: what is drawn where it is, and which run
                  -- it may be of.
                  drawn AS (
-                     SELECT whole.index,
-                            CASE WHEN whole.type IN ('assistant_text_content', 'assistant_reasoning', 'assistant_refusal') THEN whole.type::TEXT
-                                 WHEN whole.type IN ('user_text_content', 'user_image_content', 'user_audio_content', 'user_resource', 'user_resource_link') THEN 'user:' || COALESCE(whole.joins, '')
+                     SELECT index,
+                            CASE WHEN type IN ('assistant_text_content', 'assistant_reasoning', 'assistant_refusal') THEN type::TEXT
+                                 WHEN type IN ('user_text_content', 'user_image_content', 'user_audio_content', 'user_resource', 'user_resource_link') THEN 'user:' || COALESCE(joins, '')
                             END AS run
-                       FROM whole LEFT JOIN threads ON threads.index = whole.index
-                      WHERE whole.type NOT IN ('active', 'inactive') AND NOT COALESCE(threads.asked AND NOT threads.ask, FALSE)
+                       FROM whole
+                      WHERE type NOT IN ('active', 'inactive', 'assistant_tool_call', 'tool_response', 'user_structured_decisions', 'structured_decisions_response')
+                     UNION ALL
+                     SELECT index, NULL AS run FROM threads WHERE ask OR NOT asked
                  ),
                  begun AS (
                      SELECT index, run, run IS NULL OR run IS DISTINCT FROM LAG(run) OVER (ORDER BY index) AS begins FROM drawn

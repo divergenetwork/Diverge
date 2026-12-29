@@ -105,8 +105,11 @@ pub async fn delete<B: Book>(conn: &mut PgConnection, books: &[B], limits: Limit
              ),
              {}
              reached AS (
-                 SELECT span.index, MAX(GREATEST(span.index, reach.last)) OVER (ORDER BY span.index) AS furthest
-                   FROM span LEFT JOIN reach ON reach.index = span.index
+                 SELECT index, MAX(MAX(last)) OVER (ORDER BY index) AS furthest
+                   FROM (SELECT index, index::BIGINT AS last FROM span
+                         UNION ALL
+                         SELECT index, last FROM reach WHERE index <= (SELECT MAX(index) FROM span)) AS each
+                  GROUP BY index
              ),
              cut AS MATERIALIZED (SELECT MAX(index) AS last FROM reached WHERE furthest = index),
              ends AS MATERIALIZED (
