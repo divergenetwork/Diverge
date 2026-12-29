@@ -6,13 +6,15 @@ use chrono::Utc;
 use diverge_sdk::civilization::lifecycle::Reason;
 
 use super::lifecycle::{self, End};
-use super::{AgentRun, ToolRun, eager, tool_log};
+use super::{AgentRun, Key, ToolRun, eager, tool_log};
 use crate::civilization::{Civilization, Kind};
 use crate::store::{AgentId, agents};
 
-/// Stop the agent's run, if one is up, as asked: the container is told
+/// The agent's row is gone. Its start, if one is made now, is given up;
+/// and its run, if one is up, stopped as asked: the container is told
 /// to stop, and the pump hears the end.
 pub async fn stop_agent(civilization: &Civilization, id: AgentId) {
+    civilization.live.deleted(Key::Agent(id)).await;
     if let Some(run) = civilization.live.agent_run(id).await {
         run.end_as(End::Expected).await;
         let _ = run.handle.cancel().await;

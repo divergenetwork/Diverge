@@ -38,8 +38,8 @@ use diverge_sdk::shared::containers::info::Scope;
 ///    [`idle_tool`](crate::containers::idle::idle_tool) — whatever its
 ///    mode and scope.
 /// 5. A per-agent tool whose agent is gone cannot be named and is not
-///    started, and a tool deleted while it starts is stopped as it comes
-///    up. A failure once the run is made undoes it as
+///    started, and a start whose tool is deleted is given up, however
+///    far it came: see [`Starting`]. A failure once the run is made undoes it as
 ///    [`undo_tool`](crate::containers::undo_tool) states.
 ///
 /// The start runs in a task of its own, waited for: a caller
@@ -48,16 +48,24 @@ pub async fn tool(civilization: &Arc<Civilization>, tool: &Tool, cause: Cause) -
     let (civilization, tool) = (Arc::clone(civilization), tool.clone());
     let started = tokio::spawn(async move {
         // Rule 1.
-        let _starting = Starting::hold(&civilization, Key::Tool(tool.id)).await;
-        start(&civilization, &tool, cause).await
+        let starting = Starting::hold(&civilization, Key::Tool(tool.id)).await;
+        start(&civilization, &tool, cause, &starting).await
     });
     started.await.unwrap_or_else(|error| Err(StartError::Unfinished(error.to_string())))
 }
 
-async fn start(civilization: &Arc<Civilization>, tool: &Tool, cause: Cause) -> Result<Arc<ToolRun>, StartError> {
+async fn start(civilization: &Arc<Civilization>, tool: &Tool, cause: Cause, starting: &Starting) -> Result<Arc<ToolRun>, StartError> {
     let key = tool.id;
     if let Some(run) = civilization.live.tool_run(key).await {
         return Ok(run);
+    }
+    // Rule 5: read once the start is entered, so that a delete is
+    // either found here or said to the start.
+    {
+        let mut conn = civilization.store.acquire().await?;
+        if crate::store::tools::by_id(&mut conn, key, false).await?.is_none() {
+            return Err(StartError::Gone);
+        }
     }
     // A tool is started only with every exposure of its open.
     civilization.exposures.green(key).await.map_err(StartError::Exposure)?;
@@ -108,10 +116,12 @@ async fn start(civilization: &Arc<Civilization>, tool: &Tool, cause: Cause) -> R
             inflight: Arc::new(Inflight::new()),
             scopes: Arc::new(Inflight::new()),
         });
-        let started = tools_run::execute(&picked, &tools_request::Frame(container.clone()), answerer.set()).await;
+        let started = starting.unless_deleted(tools_run::execute(&picked, &tools_request::Frame(container.clone()), answerer.set())).await;
         drop(picked);
-        // The run is answered: its pull is over either way.
+        // The run is answered, or given up: its pull is over either way.
         answerer.pulls.release().await;
+        // Rule 5.
+        let started = started.ok_or(StartError::Gone)?;
         let (id, handle, stream) = match started {
             Ok(opened) => opened,
             Err(error) => {

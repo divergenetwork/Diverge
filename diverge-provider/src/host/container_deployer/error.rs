@@ -56,6 +56,9 @@ pub enum Error {
     ImageCache,
     /// `podman run` refused.
     Run(tools::Error),
+    /// The container's program ended, with this status, before the
+    /// proxy beside it answered.
+    Exited(i64),
     /// The proxy inside the container ended before it answered.
     Proxy,
     /// Podman could not be asked something.
@@ -116,6 +119,7 @@ impl fmt::Display for Error {
             Error::Pull(error) => write!(f, "the image could not be pulled: {error}"),
             Error::ImageCache => write!(f, "the image cache is full"),
             Error::Run(error) => write!(f, "the container could not be started: {error}"),
+            Error::Exited(status) => write!(f, "the container's program exited with status {status} before it registered"),
             Error::Proxy => write!(f, "the proxy ended before it listened"),
             Error::Podman(error) => write!(f, "podman could not be asked: {error}"),
             Error::Tunnel => write!(f, "the tunnel into the podman machine is not open"),
@@ -165,6 +169,7 @@ impl std::error::Error for Error {
             Error::Pull(error) => Some(error),
             Error::ImageCache => None,
             Error::Run(error) => Some(error),
+            Error::Exited(_) => None,
             Error::Proxy => None,
             Error::Podman(error) => Some(error),
             Error::Tunnel => None,
@@ -205,6 +210,7 @@ impl From<Error> for error::Error {
             Error::Pull(_) => "pull",
             Error::ImageCache => "image_cache",
             Error::Run(_) => "run",
+            Error::Exited(_) => "exited",
             Error::Proxy => "proxy",
             Error::Podman(_) => "podman",
             Error::Tunnel => "tunnel",

@@ -157,6 +157,15 @@ pub async fn manifest_exists(reference: &str) -> Result<bool, Error> {
     Ok(finished.status.success())
 }
 
+/// The status `container`'s program exited with: `None` while it
+/// runs, and where podman does not say, as for a container it does
+/// not have.
+pub async fn exited(container: &str) -> Option<i64> {
+    let answer = capture("podman", command(["container", "inspect", "--format", "{{.State.Running}} {{.State.ExitCode}}", container])).await.ok()?;
+    let (running, status) = answer.trim().split_once(' ')?;
+    if running == "true" { None } else { status.parse().ok() }
+}
+
 /// How much memory `container` is using, in BYTES, as `podman stats`
 /// samples it once: what its cgroup is charged with, less the file
 /// cache the kernel would give up when asked. An answer that is no

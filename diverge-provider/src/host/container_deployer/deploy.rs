@@ -130,6 +130,9 @@ async fn after_image(
     match after_run(&name).await {
         Ok((address, proxy)) => Ok((name, address, proxy)),
         Err(error) => {
+            // Its program ending is what fails either step, where it
+            // ended: said as that, before the container is removed.
+            let error = podman::exited(&name).await.map_or(error, Error::Exited);
             podman::lift_caps(&[&name]).await;
             let _ = podman::podman(["rm", "--force", "--time", "0", &name]).await;
             Err(error)

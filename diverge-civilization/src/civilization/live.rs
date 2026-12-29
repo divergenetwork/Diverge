@@ -19,7 +19,7 @@ use crate::containers::eager::State;
 use crate::containers::lifecycle::{RunBook, RunLog};
 use crate::logs::Logs;
 use crate::containers::message::Waiting;
-use crate::containers::{AgentRun, Called, Guard, Holds, Key, ToolKey, ToolRun};
+use crate::containers::{AgentRun, Called, Guard, Holds, Key, Start, ToolKey, ToolRun};
 use crate::judge::AgentState;
 use crate::pool::{Down, Picked};
 use crate::database::{Holder, Scope};
@@ -70,7 +70,7 @@ pub struct Live {
     /// now, taken for the length of a start: two starts of one are
     /// served one after the other, so a run is deployed once. An entry
     /// leaves once nobody holds its lock: see [`started`](Self::started).
-    starting: Mutex<HashMap<Key, Arc<Mutex<()>>>>,
+    starting: Mutex<HashMap<Key, Arc<Start>>>,
     /// The name of every agent a run says now, its own or a tool's it
     /// owns, by agent: see [`Called`].
     called: Mutex<HashMap<AgentId, Weak<Called>>>,
@@ -462,8 +462,17 @@ impl Live {
 
     /// The lock a start of `key` is made under: see `starting`. The
     /// caller lets it go, then calls [`started`](Self::started).
-    pub async fn starting(&self, key: Key) -> Arc<Mutex<()>> {
+    pub async fn starting(&self, key: Key) -> Arc<Start> {
         Arc::clone(self.starting.lock().await.entry(key).or_default())
+    }
+
+    /// `key`'s row is gone, its delete committed: a start of it made
+    /// now is given up, however long its container would take to come
+    /// up. See [`Starting::unless_deleted`](crate::containers::Starting::unless_deleted).
+    pub async fn deleted(&self, key: Key) {
+        if let Some(start) = self.starting.lock().await.get(&key) {
+            start.deleted.send_replace(true);
+        }
     }
 
     /// A start of `key` let its lock go: the entry forgotten when nobody

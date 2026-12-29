@@ -36,7 +36,7 @@ use crate::store::{agents, agents_templates};
 pub async fn agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cause) -> Result<Arc<AgentRun>, StartError> {
     let (civilization, agent) = (Arc::clone(civilization), agent.clone());
     let started = tokio::spawn(async move {
-        let _starting = Starting::hold(&civilization, Key::Agent(agent.id)).await;
+        let starting = Starting::hold(&civilization, Key::Agent(agent.id)).await;
         if let Some(run) = civilization.live.agent_run(agent.id).await {
             if run.claim().await {
                 return Ok(run);
@@ -46,7 +46,7 @@ pub async fn agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cause
             // put to a run that stays.
             run.gone().await;
         }
-        match start_agent(&civilization, &agent, cause).await {
+        match start_agent(&civilization, &agent, cause, &starting).await {
             Ok(run) => Ok(run),
             Err(error) => {
                 let log = civilization.live.log(&civilization.logs, &civilization.store, agent.id).await;
@@ -70,22 +70,52 @@ pub async fn agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cause
 /// tool's holds with it where the start left no run and they hold
 /// nothing. A drop
 /// cannot wait on the live map's lock, so that is a task of its own.
+///
+/// # A start ends with its record
+///
+/// A program may take as long as it needs to register, so a start may
+/// never end by itself; its agent or tool deleted, it is given up. The
+/// entry is there before the record is read, and a delete is
+/// [said](crate::civilization::Live::deleted) after it committed: a
+/// start that did not read the delete hears it.
 pub struct Starting {
     /// The civilization whose map the entry is in.
     civilization: Arc<Civilization>,
     /// Whose start it is.
     key: Key,
-    /// The lock, held; taken at the drop, so the entry is unshared
-    /// before it is looked at.
-    held: Option<tokio::sync::OwnedMutexGuard<()>>,
+    /// The lock, held, and the entry it is of; taken at the drop, so the
+    /// entry is unshared before it is looked at.
+    held: Option<(tokio::sync::OwnedMutexGuard<()>, Arc<Start>)>,
+    /// Whether the record went while the start is made.
+    deleted: watch::Receiver<bool>,
+}
+
+/// What the starts of one agent or tool share: see [`Starting`].
+#[derive(Default)]
+pub struct Start {
+    /// Held by the one start made at a time.
+    pub lock: Arc<Mutex<()>>,
+    /// Set once the record is gone.
+    pub deleted: watch::Sender<bool>,
 }
 
 impl Starting {
     /// The start lock of `key`, waited for and held.
     pub(crate) async fn hold(civilization: &Arc<Civilization>, key: Key) -> Starting {
-        let lock = civilization.live.starting(key).await;
-        let held = lock.lock_owned().await;
-        Starting { civilization: Arc::clone(civilization), key, held: Some(held) }
+        let start = civilization.live.starting(key).await;
+        let deleted = start.deleted.subscribe();
+        let held = Arc::clone(&start.lock).lock_owned().await;
+        Starting { civilization: Arc::clone(civilization), key, held: Some((held, start)), deleted }
+    }
+
+    /// What `work` comes to, or `None`, and `work` dropped, once the
+    /// record is gone.
+    pub(crate) async fn unless_deleted<F: Future>(&self, work: F) -> Option<F::Output> {
+        let mut deleted = self.deleted.clone();
+        tokio::select! {
+            done = work => Some(done),
+            Ok(_) = deleted.wait_for(|deleted| *deleted) => None,
+        }
     }
 }
 
@@ -128,7 +158,9 @@ impl Drop for Starting {
 ///    message's own hold, so the tools are held from the setup
 ///    to the loop with no moment between. A start for anything else
 ///    lets the tools go as it ends, and their idle countdowns begin.
-async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cause) -> Result<Arc<AgentRun>, StartError> {
+/// 5. **The agent deleted ends it**, at whichever container it waits
+///    on, its own or a tool's: see [`Starting`].
+async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cause, starting: &Starting) -> Result<Arc<AgentRun>, StartError> {
     let (template, had, called) = {
         let mut conn = civilization.store.acquire().await?;
         let (_, called) = called(civilization, &mut conn, agent.id).await?.ok_or(StartError::NoAgent)?;
@@ -195,10 +227,12 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
             inflight: Arc::clone(&inflight),
             scopes: Arc::clone(&scopes),
         });
-        let opened = agents_run::execute(&picked, &agents_request::Frame(container.clone()), answerer.set()).await;
+        let opened = starting.unless_deleted(agents_run::execute(&picked, &agents_request::Frame(container.clone()), answerer.set())).await;
         drop(picked);
-        // The run is answered: its pull is over either way.
+        // The run is answered, or given up: its pull is over either way.
         answerer.pulls.release().await;
+        // Setup rule 5.
+        let opened = opened.ok_or(StartError::NoAgent)?;
         let (id, handle, stream) = match opened {
             Ok(opened) => opened,
             Err(error) => {
@@ -235,10 +269,15 @@ async fn start_agent(civilization: &Arc<Civilization>, agent: &Agent, cause: Cau
             ending: Mutex::new(None),
             ended: watch::channel(false).0,
         });
-        // Setup rules 2 and 3.
-        if let Err((name, reason)) = deploy::served(civilization, &run.served, Cause::AgentDeployed).await {
+        // Setup rules 2, 3 and 5.
+        let failed = match starting.unless_deleted(deploy::served(civilization, &run.served, Cause::AgentDeployed)).await {
+            Some(Ok(())) => None,
+            Some(Err((name, reason))) => Some(StartError::Tool { name, reason }),
+            None => Some(StartError::NoAgent),
+        };
+        if let Some(error) = failed {
             stop::undo_agent(civilization, run, false).await;
-            return Err(StartError::Tool { name, reason });
+            return Err(error);
         }
         lifecycle::deployed(&civilization.logs, &run.log, run.epoch, identity.clone(), cause).await;
         // From here a failure is the run's undoing: its container and
