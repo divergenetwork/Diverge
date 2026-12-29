@@ -13,7 +13,7 @@ use futures_util::{FutureExt as _, StreamExt as _};
 use tokio::sync::oneshot;
 
 use super::lifecycle::{self, End};
-use super::{AgentRun, Decisions, Ended, stop};
+use super::{AgentRun, Decisions, Ended, activity, stop};
 use crate::civilization::Civilization;
 use crate::logs;
 use crate::store::AgentId;
@@ -21,8 +21,10 @@ use crate::store::AgentId;
 /// Read the run's stream to its end: every chunk kept, the agent
 /// attested under its `_meta` — a user part as its sender's, by the
 /// key the message was enqueued under — the loop's begin and end kept
-/// as whether a loop runs (what that makes of the agent's activity,
-/// and of its hold on its tools, is
+/// as whether a loop runs, and what that makes of the agent's activity
+/// kept in the log before anything after it is read, so that no loop's
+/// items land past its `inactive` or before it is there (the rest of
+/// the agent's activity, and its hold on its tools, is
 /// [`activity`](super::activity)'s) — nothing is started here: every
 /// tool the agent is served was deployed before the message that
 /// began the loop was delivered, and this task only reads — the
@@ -79,7 +81,6 @@ pub async fn pump(civilization: Arc<Civilization>, run: Arc<AgentRun>, stream: E
 
 /// Rule 1 of [`pump`]: the stream read to its end, and how it ended.
 async fn read(civilization: &Arc<Civilization>, run: &Arc<AgentRun>, mut stream: ExecuteStream) -> Ended {
-    let (civilization, run) = (civilization.as_ref(), run.as_ref());
     let mut ended = Ended::Finished;
     while let Some(event) = stream.next().await {
         match event {
@@ -98,33 +99,33 @@ async fn read(civilization: &Arc<Civilization>, run: &Arc<AgentRun>, mut stream:
                     // their `choice` and `score` here, as they are
                     // written: the agent's program states neither.
                     AgenticLoopChunk::UserStructuredDecisions(chunk) => {
-                        let (sender, echo) = echoed(&run, &chunk.decision.key).await;
+                        let (sender, echo) = echoed(run, &chunk.decision.key).await;
                         let mut decisions = run.decisions.lock().await;
-                        let id = match numbering(&civilization, &run, &mut decisions).await {
+                        let id = match numbering(civilization, run, &mut decisions).await {
                             Ok(numbering) => numbering.decision(&chunk.decision.key),
                             Err(error) => {
-                                ended = failed(&civilization, &run, error.to_string()).await;
+                                ended = failed(civilization, run, error.to_string()).await;
                                 break;
                             }
                         };
                         let item = Item::UserStructuredDecisions(log::UserStructuredDecisions { id, sender, chunk });
-                        kept(&civilization, &run, item, echo).await;
+                        kept(civilization, run, item, echo).await;
                     }
                     AgenticLoopChunk::StructuredDecisionsResponse(chunk) => {
                         let mut decisions = run.decisions.lock().await;
-                        let id = match numbering(&civilization, &run, &mut decisions).await {
+                        let id = match numbering(civilization, run, &mut decisions).await {
                             Ok(numbering) => numbering.response(chunk.key.as_deref()),
                             Err(error) => {
-                                ended = failed(&civilization, &run, error.to_string()).await;
+                                ended = failed(civilization, run, error.to_string()).await;
                                 break;
                             }
                         };
                         let item = Item::StructuredDecisionsResponse(log::StructuredDecisionsResponse::new(id, chunk));
-                        kept(&civilization, &run, item, None).await;
+                        kept(civilization, run, item, None).await;
                     }
                     mut chunk => {
                         let (sender, echo) = match user_key(&chunk) {
-                            Some(key) => echoed(&run, key).await,
+                            Some(key) => echoed(run, key).await,
                             None => (None, None),
                         };
                         let item = match sender {
@@ -136,7 +137,7 @@ async fn read(civilization: &Arc<Civilization>, run: &Arc<AgentRun>, mut stream:
                                 Item::Chunk(chunk)
                             }
                         };
-                        kept(&civilization, &run, item, echo).await;
+                        kept(civilization, run, item, echo).await;
                     }
                 }
             }
@@ -144,10 +145,12 @@ async fn read(civilization: &Arc<Civilization>, run: &Arc<AgentRun>, mut stream:
             Ok(Event::Active) => {
                 run.loop_active.send_replace(true);
                 run.touch();
+                activity::kept(civilization, run).await;
             }
             Ok(Event::Inactive) => {
                 run.loop_active.send_replace(false);
                 run.touch();
+                activity::kept(civilization, run).await;
                 // Counted before the sweep, which takes the messages'
                 // lock: rule 5 of `Message`.
                 run.inactives.send_modify(|read| *read += 1);
@@ -158,7 +161,7 @@ async fn read(civilization: &Arc<Civilization>, run: &Arc<AgentRun>, mut stream:
                 break;
             }
             Err(error) => {
-                ended = failed(&civilization, &run, error.to_string()).await;
+                ended = failed(civilization, run, error.to_string()).await;
                 break;
             }
         }

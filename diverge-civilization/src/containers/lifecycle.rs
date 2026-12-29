@@ -22,7 +22,9 @@
 //! 2. **Active and inactive only while deployed, only on a change.**
 //!    [`active`] keeps `active` or `inactive` only while the log stands
 //!    deployed under the caller's epoch, and only when it changes what
-//!    the log holds. A run that is not the one deployed writes nothing:
+//!    the log holds. Whether the run works is looked at under the lock,
+//!    so whichever of two that tell the log is later, it holds what is
+//!    so by then. A run that is not the one deployed writes nothing:
 //!    no `active` before `deployed`, and none from an old run.
 //! 3. **Asks open and close the work.** [`begin`] keeps an ask only
 //!    while the log stands deployed under the caller's epoch, after
@@ -279,15 +281,20 @@ pub async fn deployed<B: RunBook>(logs: &Logs, log: &Arc<RunLog<B>>, epoch: u64,
     .await;
 }
 
-/// Rule 2: the run of `epoch` working, or not. Whether the log moved.
-pub async fn active<B: RunBook>(logs: &Logs, log: &Arc<RunLog<B>>, epoch: u64, working: bool) -> bool {
+/// Rule 2: the run of `epoch` working, or not, as `working` says once
+/// the lock is held. Whether the log moved.
+pub async fn active<B: RunBook>(logs: &Logs, log: &Arc<RunLog<B>>, epoch: u64, working: impl FnOnce() -> bool + Send + 'static) -> bool {
     let (logs, log) = (logs.clone(), Arc::clone(log));
     whole(async move {
         let mut held = log.hold().await;
         let Lifecycle::Deployed { epoch: deployed, active, .. } = &mut held.state else {
             return false;
         };
-        if *deployed != epoch || *active == working {
+        if *deployed != epoch {
+            return false;
+        }
+        let working = working();
+        if *active == working {
             return false;
         }
         *active = working;
