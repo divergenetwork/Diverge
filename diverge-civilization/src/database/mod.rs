@@ -16,11 +16,10 @@
 //! lands, and may make schemas of its own and the extensions Postgres
 //! trusts; no other role connects to it, and every connection is that
 //! role's: a program chooses none, and the user its driver names is
-//! read by nothing. A
-//! container reaches three, and its connection names which by the
-//! proxy's listener its driver dials, which the provider's channel
-//! request carries: `instance`, the container's own;
-//! `template`, every container's made from its template; `image`,
+//! read by nothing. A container reaches three, and its connection
+//! names which by the proxy's listener its driver dials, which the
+//! provider's channel request carries: `instance`, the container's
+//! own; `template`, every container's made from its template; `image`,
 //! every container's of its image. Which those are for each kind of
 //! container is [`Reached`]'s to state; a tool whose
 //! image's scope is `template` has no `instance`. A compartment is

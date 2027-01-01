@@ -34,8 +34,9 @@ connection.
 - **The protocol.** The connection speaks the Postgres wire protocol.
   It is not HTTP, and no one of the three ports is the port of the
   [paths](../).
-- **The URL.** The URL of the compartment of a scope is exactly `postgres://admin@127.0.0.1:<port>?sslmode=disable`, in
-  which `<port>` is the port of the scope: exactly
+- **The URL.** The URL of the compartment of a scope is exactly
+  `postgres://admin@127.0.0.1:<port>?sslmode=disable`, in which
+  `<port>` is the port of the scope: exactly
   `postgres://admin@127.0.0.1:81?sslmode=disable`, exactly
   `postgres://admin@127.0.0.1:82?sslmode=disable` or exactly
   `postgres://admin@127.0.0.1:83?sslmode=disable`.
@@ -157,8 +158,9 @@ and the caller computes the same name.
 A compartment has exactly one role, its owner. Every session of a
 compartment is a session of the owner.
 
-- **The owner.** The owner owns the compartment's database, every
-  schema in it and every object in it.
+- **The owner.** The owner owns the compartment's database and the
+  schema `public` of that database. The owner may create other schemas
+  in the database.
 - **No role is chosen.** No program, no port and no byte the driver
   sends chooses a role.
 - **No other role.** The owner creates no role. No role of another
