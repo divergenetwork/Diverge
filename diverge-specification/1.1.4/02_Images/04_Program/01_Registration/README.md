@@ -47,8 +47,7 @@ of exactly five members.
   the `owner`, the `kind` and the `digest` of the `image` are what the
   name of each of the container's compartments is computed from, as
   [The compartment's name](../../05_Proxy/03_Postgres/#the-compartments-name)
-  states. The program computes the name of every role of its
-  compartments from them.
+  states.
 - **Held for the life of the container.** The five members do not
   change for the life of the container. The proxy hands them to the
   program once and never again.

@@ -1,5 +1,5 @@
 ---
-summary: 'On the ports 81, 82 and 83 of 127.0.0.1 the proxy is a Postgres server to the program of either type, one port for each of the three scopes of the container, instance, template and image: the port the driver dials chooses the scope, and the scope chooses the compartment, one Postgres database and the role that owns it, both named d followed by 25 base-36 digits that the program computes from its registration; the user the driver names chooses the role, admin the owner of the compartment and any other user that the rules admit a role of the compartment’s own, named the compartment’s name, _ and the user, which its first connection makes with no right but the right to connect; every connection is one session with no password, and the bytes are carried unread in both directions.'
+summary: 'On the ports 81, 82 and 83 of 127.0.0.1 the proxy is a Postgres server to the program of either type, one port for each of the three scopes of the container, instance, template and image: the port the driver dials chooses the scope, and the scope chooses the compartment, one Postgres database and the one role that owns it, both named d followed by 25 base-36 digits that the program computes from its registration; every connection is one session of the owner, with no password, whatever user and whatever database the driver names, and the bytes are carried unread in both directions.'
 files:
   postgres: diverge-sdk-rs/src/container_proxy/inside/postgres.rs
   compartment: diverge-sdk-rs/src/civilization/endpoints/postgres/compartments/compartment.rs
@@ -11,9 +11,9 @@ scope reaches exactly one compartment that the caller keeps for the
 container: one Postgres database and the one role that owns it. The
 program's own Postgres driver dials the ports, as it would dial any
 Postgres server, and each connection is one session with the
-compartment of the scope of the port it dialed, as the role of the
-user it names. This section states the addresses, the three scopes,
-the name of a compartment, the roles, and what the proxy does with a
+compartment of the scope of the port it dialed, as the owner of the
+compartment. This section states the addresses, the three scopes, the
+name of a compartment, the owner, and what the proxy does with a
 connection.
 
 ## The addresses
@@ -34,22 +34,18 @@ connection.
 - **The protocol.** The connection speaks the Postgres wire protocol.
   It is not HTTP, and no one of the three ports is the port of the
   [paths](../).
-- **The URL.** The URL of the compartment of a scope, as its owner, is
-  exactly `postgres://admin@127.0.0.1:<port>?sslmode=disable`, in
+- **The URL.** The URL of the compartment of a scope is exactly `postgres://admin@127.0.0.1:<port>?sslmode=disable`, in
   which `<port>` is the port of the scope: exactly
   `postgres://admin@127.0.0.1:81?sslmode=disable`, exactly
   `postgres://admin@127.0.0.1:82?sslmode=disable` or exactly
-  `postgres://admin@127.0.0.1:83?sslmode=disable`. The URL of the
-  compartment as a role of the compartment's own names that role as
-  its user in place of `admin`: the URL of the compartment of the
-  scope `template` as the role `reader` is exactly
-  `postgres://reader@127.0.0.1:82?sslmode=disable`.
+  `postgres://admin@127.0.0.1:83?sslmode=disable`.
 - **No path.** The URL has no path. A database name that the driver
   sends in its startup message is read by no party. The port alone
   chooses the scope.
 - **The user.** The user that the driver names in its startup message
-  chooses the role of the session, as [The roles](#the-roles) states.
-  The user is not a credential.
+  is read by no party, and it chooses nothing. A driver that names any
+  user and a driver that names no user each reach a session of the
+  [owner](#the-owner).
 - **No password.** The program presents no password.
 - **No TLS.** The program's driver does not negotiate TLS with the
   listeners.
@@ -156,80 +152,20 @@ and the caller computes the same name.
 - **`current_database()`.** In every session of a compartment, the
   value of `current_database()` is the compartment's name.
 
-## The roles
+## The owner
 
-The user that the driver names in its startup message chooses the
-role the session has in its compartment. The user `admin` chooses the
-owner of the compartment. Every other user that the rules below admit
-chooses a role of the compartment's own.
+A compartment has exactly one role, its owner. Every session of a
+compartment is a session of the owner.
 
-- **The owner.** The user `admin` chooses the owner of the
-  compartment. The owner owns the compartment's database, every schema
-  in it and every object in it.
-- **A role of the compartment's own.** Every user other than `admin`
-  that the rules admit chooses a role of the compartment's own. The
-  user `diverge` is such a user, and the caller gives it no meaning of
-  its own.
-- **The rules.** A user is at least 1 byte and at most 36 bytes long.
-  It holds only the bytes `a` to `z`, `0` to `9` and `_`.
-- **Who reads the user.** The caller reads the user from the driver's
-  startup message. The proxy reads no byte of it.
-- **A user that the rules refuse.** A startup message that names no
-  user, or that names a user the rules do not admit, is refused by the
-  caller: the driver receives exactly one ErrorResponse whose SQLSTATE
-  is `28000`, and the connection closes after it.
-- **Made by its first connection.** A role of the compartment's own
-  that does not exist is made by the first connection whose user
-  chooses it. Any number of connections whose user chooses one role
-  that does not exist may be opened at once: each of them reaches the
-  compartment, and the role is made exactly once.
-- **The right to connect, and nothing else.** A role of the
-  compartment's own holds, when it is made, the right to connect to
-  the compartment's database and no other right. It reads no object
-  and makes no object until the owner grants it the right to do so.
-- **Granted by the owner.** The owner grants rights to a role of the
-  compartment's own and revokes them with the statements `GRANT` and
-  `REVOKE` and with row-level security, as Postgres defines them.
+- **The owner.** The owner owns the compartment's database, every
+  schema in it and every object in it.
+- **No role is chosen.** No program, no port and no byte the driver
+  sends chooses a role.
+- **No other role.** The owner creates no role. No role of another
+  compartment connects to the compartment's database.
 - **The name in Postgres.** The name of the owner in Postgres is the
-  compartment's name. The name of a role of the compartment's own in
-  Postgres is the compartment's name, followed by the byte `_`,
-  followed by the user. No role's name in Postgres is `admin`,
-  `instance`, `template` or `image`.
-- **A name the program computes.** The program computes the name of a
-  role from its registration, the scope and the user, by
-  [The compartment's name](#the-compartments-name). The name is at
-  most 63 bytes long and holds only the bytes `a` to `z`, `0` to `9`
-  and `_`, and it begins with a letter, so the program's SQL writes it
-  unquoted. In the compartment of the example of
-  [The compartment's name](#the-compartments-name), the owner grants
-  the role of the user `reader` a right as follows:
-
-  ```sql
-  GRANT SELECT ON ALL TABLES IN SCHEMA reports TO d0tjx1vd5p0uidlngol4vnfvdh_reader;
-  ```
-
-- **The name inside a session.** Inside a session of the compartment,
-  the program's SQL may compute the same name as
-  `current_database() || '_' || 'reader'`, as in the following block,
-  which the owner runs and which grants what the statement above
-  grants:
-
-  ```sql
-  DO $$
-  BEGIN
-    EXECUTE format('GRANT SELECT ON ALL TABLES IN SCHEMA reports TO %I',
-                   current_database() || '_reader');
-  END
-  $$;
-  ```
-
-- **A role exists before a grant to it.** The owner grants a right
-  only to a role that exists. A program that grants a right to a role
-  no connection has yet chosen opens one connection whose user chooses
-  that role before it grants.
-- **The life of a role.** The roles of a compartment are removed with
-  the compartment. Until the compartment is removed, every role made
-  in it remains.
+  compartment's name. In every session of a compartment, the value of
+  `current_user` is the compartment's name.
 
 ## The connection
 
@@ -239,8 +175,8 @@ chooses a role of the compartment's own.
 - **Carried, and not read.** The proxy carries every byte of the
   connection in both directions, in order, and reads none of them.
 - **What the session may do.** What a session may do in its database
-  is decided by the caller and by the rights of the session's role,
-  and not by the proxy.
+  is decided by the caller and by the rights of the owner, and not by
+  the proxy.
 - **Not resumed, and not retried.** A session that ended is not
   resumed, and the proxy opens none again. The program's driver
   observes a server that closed the connection. A program that keeps
@@ -252,8 +188,7 @@ chooses a role of the compartment's own.
   the caller does not open is closed by the proxy. The driver
   observes a server that closed the connection.
 
-The listeners, the owner's user, the rules of a role's user, the name
-of a role and the three scopes are defined by `diverge-sdk-rs/src/container_proxy/inside/postgres.rs`:
+The listeners, the URL and the three scopes are defined by `diverge-sdk-rs/src/container_proxy/inside/postgres.rs`:
 
 ```rust
 {{ postgres }}

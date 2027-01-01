@@ -32,9 +32,8 @@ files:
 - **The scope is read here alone.** The client takes the scope of
   the connection from this byte. The client does not read the
   database that the driver's startup message names.
-- **No user.** The request names no user. The client reads the user
-  of the connection from the driver's startup message, which arrives
-  on the client's half of the connection.
+- **No user.** The request names no user. The client does not read the
+  user that the driver's startup message names.
 
 The channel request is defined by `diverge-sdk-rs/src/provider/endpoints/containers/tools/run/server/channel_request/frame.rs`:
 
