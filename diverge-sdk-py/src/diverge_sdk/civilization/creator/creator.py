@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Any, Literal, Self
+from typing import Annotated, Literal
 
-from pydantic import Field, ModelWrapValidatorHandler, TypeAdapter, model_validator
+from pydantic import Field, TypeAdapter
 
 from diverge_sdk._model import Model, is_none
 from diverge_sdk.civilization.key.owner import Owner
 from diverge_sdk.shared.identity import Identity
-
-from .tool import read
 
 __all__ = ["Creator", "CREATOR", "ClientVariant", "AgentVariant", "ToolVariant"]
 
@@ -39,19 +37,13 @@ class AgentVariant(Model):
 
 class ToolVariant(Model):
     """A tool of the client's, one it made: `type` `tool` beside the
-    members of `Tool`, read from every shape `Tool` is read from and
-    written as the one."""
+    members of `Tool`."""
 
     type: Literal["tool"] = "tool"
     template: str
     """See `Tool.template`."""
     owner: Owner
     """See `Tool.owner`."""
-
-    @model_validator(mode="wrap")
-    @classmethod
-    def _read(cls, data: Any, handler: ModelWrapValidatorHandler[Self]) -> Self:
-        return read(data, handler)
 
 
 Creator = Annotated[ClientVariant | AgentVariant | ToolVariant, Field(discriminator="type")]

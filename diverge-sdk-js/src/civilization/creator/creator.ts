@@ -15,7 +15,7 @@ export const Creator = z.union([
   z.object({ type: z.literal("client"), ...Client.shape }),
   /** An agent of the client's. See `Agent`. */
   z.object({ type: z.literal("agent"), ...Agent.shape }),
-  /** A tool of the client's, one it made. See `Tool`: every shape it is read from, written as the one. */
-  z.intersection(z.object({ type: z.literal("tool") }), Tool),
+  /** A tool of the client's, one it made. See `Tool`. */
+  z.object({ type: z.literal("tool"), ...Tool.shape }),
 ]);
 export type Creator = z.infer<typeof Creator>;
