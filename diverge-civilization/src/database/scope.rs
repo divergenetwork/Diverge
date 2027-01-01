@@ -63,15 +63,6 @@ pub fn role_of(compartment: &Compartment) -> String {
     compartment.name()
 }
 
-/// The role of the compartment's own named `role`: the compartment's
-/// role, `_`, and the name, which the caller has checked by
-/// [`role_error`](diverge_sdk::container_proxy::inside::role_error).
-/// Every role of a compartment begins with its role and `_`, which no
-/// other compartment's name does, and which is how a drop finds them.
-pub fn member_of(owner: &str, role: &str) -> String {
-    format!("{owner}_{role}")
-}
-
 /// The key the compartment's provisioning and its drop are serialized
 /// under: the first eight bytes of the SHA-256 of the role, as a
 /// signed integer.

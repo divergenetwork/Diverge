@@ -26,10 +26,8 @@ and what the old database holds stays there.
 
 Nothing of this. A container's driver dials its own proxy, on the
 port of one of its three
-scopes, as the
-compartment's owner
-or as a role of the
-compartment's own, by the user its startup message names; which
+scopes, and is the
+compartment's owner, whatever user its startup message names; which
 Postgres is behind that is the civilization's to decide, and the mode
 changes nothing the container is told.
 

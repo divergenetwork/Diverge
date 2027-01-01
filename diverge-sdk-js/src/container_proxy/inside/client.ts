@@ -19,7 +19,7 @@ import { mcpUrl } from "./mcp.js";
 import { McpPeer } from "./mcp_peer.js";
 import * as rmcp from "../../shared/mcp/rmcp.js";
 import { written } from "../../wire/encode.js";
-import { postgresAddress, postgresUrl, postgresUrlAs, type Address, type Scope } from "./postgres.js";
+import { postgresAddress, postgresUrl, type Address, type Scope } from "./postgres.js";
 
 /**
  * The proxy beside the container, as one client.
@@ -123,14 +123,9 @@ export class Client {
     return postgresAddress(scope);
   }
 
-  /** The whole URL of one of the container's scopes as its owner, for a driver that takes one. See `postgresUrl`. */
+  /** The whole URL of one of the container's scopes, for a driver that takes one. See `postgresUrl`. */
   postgresUrl(scope: Scope): string {
     return postgresUrl(scope);
-  }
-
-  /** The whole URL of one of the container's scopes as a role. See `postgresUrlAs`. */
-  postgresUrlAs(scope: Scope, role: string): string {
-    return postgresUrlAs(scope, role);
   }
 
   /**

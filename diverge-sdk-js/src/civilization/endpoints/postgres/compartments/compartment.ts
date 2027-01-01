@@ -79,11 +79,8 @@ const BASE36_WIDTH = 25;
  * base 36, `0`–`9` then `a`–`z`, to twenty-five digits, zeros leading.
  * Twenty-six bytes of `[a-z0-9]`: stable, safe to write as a bare
  * identifier — the `d` makes it begin with a letter, which an unquoted
- * name must and a base-36 number may not — and short enough that `_`
- * and a role's name of up to `ROLE_MAX_LEN` bytes still fit Postgres's
- * sixty-three.
- * The civilization names the compartment by it, and a container computes it
- * from what it was registered with, see `roleName`. The Rust's
+ * name must and a base-36 number may not. The civilization names the
+ * compartment by it. The Rust's
  * `Compartment::name`; a promise, since the SHA-256 is Web Crypto's.
  */
 export async function name(compartment: Compartment): Promise<string> {

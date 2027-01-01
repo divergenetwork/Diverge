@@ -14,7 +14,9 @@
 //! digits of the hash of what the compartment is — see [`role_of`]. The role
 //! owns the database and its `public`, where an unqualified name
 //! lands, and may make schemas of its own and the extensions Postgres
-//! trusts; no other role connects to it. A
+//! trusts; no other role connects to it, and every connection is that
+//! role's: a program chooses none, and the user its driver names is
+//! read by nothing. A
 //! container reaches three, and its connection names which by the
 //! proxy's listener its driver dials, which the provider's channel
 //! request carries: `instance`, the container's own;
@@ -48,18 +50,6 @@
 //! The role's password is the civilization's, minted in memory for the
 //! civilization's life and never written anywhere, one per role whichever
 //! container reaches it; nothing is ever handed to the container.
-//!
-//! A ROLE of a compartment is a login of the compartment's own: a
-//! container's connection names one by its startup message's user —
-//! [`POSTGRES_USER`](diverge_sdk::container_proxy::inside::POSTGRES_USER)
-//! is the owner, any other name
-//! [`role_error`](diverge_sdk::container_proxy::inside::role_error)
-//! passes is one — and it is the compartment's role, `_`, and the
-//! name, see [`member_of`]. It is made by its first connection, once
-//! among however many arrive at once, by [`member_provisioned`], with
-//! the right to connect and nothing else: what it may do is the
-//! owner's to grant, and the owner is a member of it, so whatever it
-//! makes is the owner's to change. It is dropped with its compartment.
 //!
 //! A CONNECTION a container opens arrives on its run scope as a pair
 //! of channels, raw pgwire, the first naming the database. The civilization

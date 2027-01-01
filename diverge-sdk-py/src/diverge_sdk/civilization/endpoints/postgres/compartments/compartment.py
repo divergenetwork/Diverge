@@ -142,11 +142,8 @@ def _name(compartment: BaseModel) -> str:
     36, `0`-`9` then `a`-`z`, to twenty-five digits, zeros leading.
     Twenty-six bytes of `[a-z0-9]`: stable, safe to write as a bare
     identifier (the `d` makes it begin with a letter, which an unquoted
-    name must and a base-36 number may not) and short enough that `_`
-    and a role's name of up to `ROLE_MAX_LEN` bytes still fit Postgres's
-    sixty-three. The civilization
-    names the compartment by it, and a container computes it from what it
-    was registered with, see `container_proxy.inside.role_name`."""
+    name must and a base-36 number may not). The civilization names the
+    compartment by it."""
     value = int.from_bytes(hashlib.sha256(canonical.bytes(compartment)).digest()[:16], "big")
     digits: list[str] = []
     for _ in range(_BASE36_WIDTH):

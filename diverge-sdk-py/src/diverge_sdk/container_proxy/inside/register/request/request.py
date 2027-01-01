@@ -42,7 +42,7 @@ class RequestIndex(Model):
     kind: Kind
     """What kind of container it is: `agent` or `tool`, which the proxy
     knows from the begin it was given. With the members before it, it is everything the container's compartments are named
-    from, see `container_proxy.inside.role_name`."""
+    from, see `compartments.Compartment`'s `name()`."""
 
     @property
     def which(self) -> Index:

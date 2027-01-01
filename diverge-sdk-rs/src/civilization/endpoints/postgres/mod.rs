@@ -26,10 +26,8 @@
 //!
 //! Nothing of this. A container's driver dials its own proxy, on the
 //! port of one of its three
-//! [scopes](crate::container_proxy::inside::Scope), as the
-//! compartment's [owner](crate::container_proxy::inside::POSTGRES_USER)
-//! or as a [role](crate::container_proxy::inside::role_error) of the
-//! compartment's own, by the user its startup message names; which
+//! [scopes](crate::container_proxy::inside::Scope), and is the
+//! compartment's owner, whatever user its startup message names; which
 //! Postgres is behind that is the civilization's to decide, and the mode
 //! changes nothing the container is told.
 //!

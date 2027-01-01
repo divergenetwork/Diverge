@@ -63,14 +63,8 @@ impl Compartment {
     /// base 36, `0`–`9` then `a`–`z`, to twenty-five digits, zeros
     /// leading. Twenty-six bytes of `[a-z0-9]`: stable, safe to write
     /// as a bare identifier — the `d` makes it begin with a letter,
-    /// which an unquoted name must and a base-36 number may not — and
-    /// short enough that `_` and a
-    /// role's name of up to
-    /// [`ROLE_MAX_LEN`](crate::container_proxy::inside::ROLE_MAX_LEN)
-    /// bytes still fit Postgres's sixty-three. The civilization names the
-    /// compartment by it, and a container computes it from what it was
-    /// registered with, see
-    /// [`role_name`](crate::container_proxy::inside::role_name).
+    /// which an unquoted name must and a base-36 number may not. The
+    /// civilization names the compartment by it.
     pub fn name(&self) -> String {
         let bytes = canonical::bytes(self).unwrap_or_default();
         let digest = Sha256::digest(&bytes);

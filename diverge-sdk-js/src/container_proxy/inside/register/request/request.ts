@@ -53,7 +53,7 @@ export const Request = z.intersection(
      * What kind of container it is: `agent` or `tool`, which the
      * proxy knows from the begin it was given. With the members
      * before it, it is everything the container's compartments are
-     * named from, see `roleName`.
+     * named from, see `compartments.name`.
      */
     kind: Kind,
   }),

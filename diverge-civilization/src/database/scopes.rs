@@ -1,7 +1,6 @@
 //! A compartment as it is live: the password in memory, the role and
 //! its database made once per civilization life, and made again when a
-//! connection finds them not as made; its roles, made the same way;
-//! and its drop.
+//! connection finds them not as made; and its drop.
 
 use std::future::Future;
 use std::sync::Arc;
@@ -14,21 +13,19 @@ use tokio::sync::Mutex;
 
 use diverge_sdk::civilization::endpoints::postgres::compartments::Kind as Of;
 
-use super::{Target, kind_of, lock_key, member_of, provision, reached, role_of, tool_template};
+use super::{Target, kind_of, lock_key, provision, reached, role_of, tool_template};
 use crate::containers::Key;
 use crate::civilization::{Civilization, Kind};
 use crate::store::{self, Store, agents, postgres_compartments, tools};
 
-/// One role, live — a compartment's own, or one of the compartment's
-/// roles: its name, the password the civilization minted for this civilization's
+/// A compartment's role, live: its name, the password the civilization minted for this civilization's
 /// life, and how many times it has been made since the start, `0`
 /// being never. One per role, whichever connection asks: a role two
 /// containers reach has one password, or each would take the other's
 /// away.
 #[derive(Debug)]
 pub struct Scope {
-    /// The role. A compartment's owner's is also the name of its
-    /// database, which every role of the compartment connects to.
+    /// The role, whose name is also its database's.
     pub role: String,
     /// The password, hex of thirty-two random bytes; in memory only.
     pub password: String,
@@ -83,15 +80,6 @@ pub enum Refusal {
     /// The compartment could not be made: a record gone, a role that
     /// cannot provision, the store.
     Failed(String),
-}
-
-impl Refusal {
-    /// Why, in a sentence, whichever it is.
-    pub fn why(self) -> String {
-        match self {
-            Refusal::Absent(why) | Refusal::Failed(why) => why,
-        }
-    }
 }
 
 /// The compartment the container's connection reaches, made if it was
@@ -171,44 +159,6 @@ pub async fn provisioned(civilization: &Civilization, compartment: &Compartment,
     Ok((scope, generation))
 }
 
-/// One of the compartment's roles, live, made if it was not since the
-/// making the caller saw: `name`, which the caller has checked by
-/// [`role_error`](diverge_sdk::container_proxy::inside::role_error),
-/// of the compartment whose role is `owner`, made already. The rules:
-///
-/// 1. **Made once among every connection that asks**, and again once
-///    when a connection finds its password refused: see
-///    [`Scope::made`].
-/// 2. **Never made while its compartment is dropped.** The making holds
-///    the compartment's lock shared, which a compartment's making and
-///    drop hold alone, and is refused when the compartment is off
-///    record or still to be dropped.
-/// 3. **Made in one transaction**, under its own lock: see
-///    [`provision::member`].
-pub async fn member_provisioned(civilization: &Civilization, owner: &Scope, name: &str, seen: u64) -> Result<(Arc<Scope>, u64), Refusal> {
-    let failed = |error: store::Error| Refusal::Failed(error.to_string());
-    let scope = civilization.live.scope(member_of(&owner.role, name)).await;
-    let generation = scope
-        .made(seen, || async {
-            let mut conn = civilization.store.acquire().await.map_err(failed)?;
-            let mut tx = sqlx::Connection::begin(&mut *conn).await.map_err(|error| failed(error.into()))?;
-            // Rule 2.
-            provision::lock_shared_for_transaction(&mut tx, &owner.role).await.map_err(failed)?;
-            if postgres_compartments::by_role(&mut tx, &owner.role, false).await.map_err(failed)?.is_none()
-                || postgres_compartments::is_dropping(&mut tx, &owner.role).await.map_err(failed)?
-            {
-                return Err(Refusal::Failed("the compartment is being removed".to_string()));
-            }
-            // Rule 3.
-            provision::lock_for_transaction(&mut tx, &scope.role).await.map_err(failed)?;
-            provision::member(&mut tx, &owner.role, &scope.role, &scope.password).await.map_err(failed)?;
-            tx.commit().await.map_err(|error| failed(error.into()))?;
-            Ok(())
-        })
-        .await?;
-    Ok((scope, generation))
-}
-
 /// The making of [`provisioned`], on one connection, the rules checked
 /// in its transaction and the compartment's lock taken there, after
 /// the template's, the order a removal takes them in; the
@@ -256,14 +206,14 @@ async fn make(conn: &mut PgConnection, compartment: &Compartment, kind: Of, cont
         postgres_compartments::register(&mut tx, compartment, kind).await.map_err(failed)?;
         provision::role(&mut tx, &scope.role, &scope.password).await.map_err(failed)?;
         tx.commit().await.map_err(|error| failed(error.into()))?;
-        provision::database(conn, &scope.role, target).await.map_err(failed)?;
+        provision::database(conn, &scope.role).await.map_err(failed)?;
         return Ok(());
     }
 }
 
 /// Remove the compartment, in the caller's transaction: its record
 /// gone, its role put among those still to be dropped, its password
-/// and its roles' forgotten. The drop of its database and its role is
+/// forgotten. The drop of its database and its role is
 /// [`drop_pending`]'s, once the caller has committed: `DROP DATABASE`
 /// runs in no transaction. It takes the compartment's lock for the
 /// transaction, so a making under way finishes before the record goes.
@@ -277,7 +227,7 @@ pub async fn remove(civilization: &Civilization, conn: &mut PgConnection, compar
         .execute(&mut *conn)
         .await?;
     postgres_compartments::delete(conn, &role).await?;
-    civilization.live.forget_scopes_of(&role).await;
+    civilization.live.forget_scope(&role).await;
     Ok(())
 }
 

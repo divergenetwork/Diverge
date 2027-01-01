@@ -25,7 +25,7 @@ from . import civilization as _civilization
 from .error import Error
 from .mcp import mcp_url
 from .mcp_peer import McpPeer
-from .postgres import Scope, postgres_address, postgres_url, postgres_url_as
+from .postgres import Scope, postgres_address, postgres_url
 
 __all__ = ["Client"]
 
@@ -138,14 +138,9 @@ class Client:
         return postgres_address(scope)
 
     def postgres_url(self, scope: Scope) -> str:
-        """The whole URL of one of the container's scopes as its owner, for
-        a driver that takes one. See `postgres_url`."""
+        """The whole URL of one of the container's scopes, for a
+        driver that takes one. See `postgres_url`."""
         return postgres_url(scope)
-
-    def postgres_url_as(self, scope: Scope, role: str) -> str:
-        """The whole URL of one of the container's scopes as a role. See
-        `postgres_url_as`."""
-        return postgres_url_as(scope, role)
 
     async def autonomous(self) -> None:
         """Ask the proxy for a run of the program's own: `POST /autonomous`,

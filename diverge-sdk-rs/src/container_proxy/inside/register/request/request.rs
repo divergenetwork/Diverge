@@ -53,6 +53,6 @@ pub struct Request {
     /// given. With
     /// the members before it, it is everything the container's
     /// compartments are named from, see
-    /// [`role_name`](crate::container_proxy::inside::role_name).
+    /// [`Compartment::name`](crate::civilization::endpoints::postgres::compartments::Compartment::name).
     pub kind: Kind,
 }

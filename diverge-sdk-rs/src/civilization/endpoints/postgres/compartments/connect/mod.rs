@@ -19,8 +19,9 @@
 //! 1. **The client begins with a startup packet**, as a driver does.
 //!    An `SSLRequest` or a `GSSENCRequest` before it is answered `N`:
 //!    the scope is the secured channel already.
-//! 2. **The database the startup packet names is not read.** The
-//!    request named the compartment. Its other parameters are passed
+//! 2. **Neither the user nor the database the startup packet names is
+//!    read.** The request named the compartment, and the connection is
+//!    the one role's that owns it. Its other parameters are passed
 //!    on to the database.
 //! 3. **The civilization answers `AuthenticationOk` itself**, with no
 //!    password asked: the caller's authorizer is what admitted the
