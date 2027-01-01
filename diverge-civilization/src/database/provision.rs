@@ -7,8 +7,7 @@
 //! quoted literal.
 //!
 //! Every statement states what is to be, whatever was there: a role of
-//! the name, found in any state, is put in the civilization's. There is no
-//! other path for a role an earlier civilization made.
+//! the name, found in any state, is put in the civilization's.
 //!
 //! The making and the drop of one compartment are serialized by a
 //! session advisory lock on its role, [`lock`] and [`unlock`], since a

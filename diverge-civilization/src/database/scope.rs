@@ -56,9 +56,7 @@ impl Reached {
 
 /// The role, and the database, of the compartment: its
 /// [name](Compartment::name), which a container computes from what it
-/// was registered with as the civilization does here. A name of 1.0.2's,
-/// forty hexadecimal characters, is never one of these, nor begins
-/// one.
+/// was registered with as the civilization does here.
 pub fn role_of(compartment: &Compartment) -> String {
     compartment.name()
 }
