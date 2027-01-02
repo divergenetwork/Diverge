@@ -17,6 +17,11 @@ const TOO_MANY: &str = "53300";
 /// error, which no locale translates.
 const NOT_THE_SERVERS: [&str; 2] = ["CheckMyDatabase", "InitializeSessionUserId"];
 
+/// How the message of such a refusal begins: what it is told by where
+/// the error has no routine, since a proxy before the server may send
+/// on the code and the message alone.
+const NOT_THE_SERVERS_SAY: [&str; 2] = ["too many connections for database ", "too many connections for role "];
+
 /// Whose connection it is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Party {
@@ -27,11 +32,16 @@ pub enum Party {
 }
 
 /// Whether the server refused a connection for having no place left,
-/// by its error's SQLSTATE and routine. A database's own limit, or a
+/// by its error's SQLSTATE and routine, or its message where it has no
+/// routine. A database's own limit, or a
 /// role's, is refused with the same SQLSTATE and is not that: no
 /// place freed elsewhere would let the connection in.
-pub fn is_full(code: Option<&str>, routine: Option<&str>) -> bool {
-    code == Some(TOO_MANY) && !routine.is_some_and(|routine| NOT_THE_SERVERS.contains(&routine))
+pub fn is_full(code: Option<&str>, routine: Option<&str>, message: &str) -> bool {
+    code == Some(TOO_MANY)
+        && !match routine {
+            Some(routine) => NOT_THE_SERVERS.contains(&routine),
+            None => NOT_THE_SERVERS_SAY.iter().any(|begins| message.starts_with(begins)),
+        }
 }
 
 /// The line: who may try to open a connection to the server, and when.

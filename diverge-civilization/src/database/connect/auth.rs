@@ -54,7 +54,7 @@ impl Failure {
 
     /// Whether the server has no place left for the connection.
     pub fn full(&self) -> bool {
-        is_full(self.code.as_deref(), self.routine.as_deref())
+        is_full(self.code.as_deref(), self.routine.as_deref(), &self.why)
     }
 
     /// Whether the server refused the role's password: what a role

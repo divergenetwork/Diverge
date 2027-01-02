@@ -226,7 +226,7 @@ pub fn refused_as_full(error: &sqlx::Error) -> bool {
         return false;
     };
     let routine = error.try_downcast_ref::<PgDatabaseError>().and_then(PgDatabaseError::routine);
-    is_full(error.code().as_deref(), routine)
+    is_full(error.code().as_deref(), routine, error.message())
 }
 
 /// Whether the error may pass by itself: nothing listening yet, a
