@@ -198,7 +198,7 @@ templates it lists exist. A tool that is already there is not checked again.
 **A tool is kept until it is deleted.** One an account or a template names as its authorizer is held as if an agent had
 it (`diverge-access`). So a tool of an agent's template
 is there from the agent's create, before the agent has ever run: it can be listed, tagged and named as an authorizer,
-its public URLs are open, and an eager one runs. When no agent has it any more it stays on record with its data, its log
+its public URLs answer, and an eager one runs. When no agent has it any more it stays on record with its data, its log
 and its tags. Unless it is so named, it is not kept running, `eager` or not, and it exposes nothing; a command into its container
 (`exec`, `frontend`, …) still deploys it. When its agent has it again, it is that same tool.
 
@@ -421,40 +421,46 @@ sent, whose value is JSON saying who it is:
 
 ### expose: a public URL for a tool's frontend or API
 
-A tool can be reached from outside Diverge, by anyone with the URL, through a provider that has `expose`
-turned on (`diverge-config`). You say what to expose with an `expose` list on the **tool template**; the
-civilization does the rest.
+A tool can be reached from outside Diverge, by anyone with the URL. The civilization itself serves it, on its
+own port, whichever provider the tool runs on. You say what to expose with an `expose` list on the **tool
+template**, and there is nothing to turn on.
 
 ```json
 "expose": [
   {"door": "frontend"},
-  {"door": "api", "provider": {"issuer": "…", "subject": "ronald.provider"}, "path": "bot"}
+  {"door": "api", "path": "bot"}
 ]
 ```
 
 | member | meaning |
 |---|---|
 | `door` | `"frontend"` or `"api"`. The image's `DIVERGE.md` must declare that door, or no agent can have the tool. |
-| `provider` | optional: the provider that serves the URL. Absent, the civilization picks once: one at random among the connected providers that do. It keeps that pick while the provider stays connected; if the provider goes, or the civilization restarts, it picks again and the URL changes. Name the provider when the URL must not move. It says who serves the URL, not where the tool runs; a provider named here cannot be deleted (`providers delete` answers `"in_use"`) until the template is. |
-| `path` | optional, and only where the image's `scope` is `template`: the last part of the URL (letters, digits, `-`, `.`, `_`, `~`; one segment). Absent, the civilization derives a fixed 32-character one from the tool (its template and its owner), the same after every restart. |
+| `path` | optional, and only where the image's `scope` is `template`: the last part of the URL (letters, digits, `-`, `.`, `_`, `~`; one segment). Absent, the civilization derives a fixed 32-character one from the tool (its template and its owner) and the door, the same after every restart. |
 
 - `expose` is part of the template, so part of its id, and cannot be changed: another list is another
   template.
-- The URL is `<the provider's URL for this civilization>/<path>`, and everything beneath it. `tools get` and
-  `tools list` show it: each tool has `exposures`, one per entry, with `door`, `provider`, `path`, and either
-  `url` or `closed` (a sentence saying why it is not open).
-- **The exposure does not depend on the tool running.** A request to the URL starts the tool if it is down,
+- The URL is `<the civilization's url>/<path>`, and everything beneath it. `tools get` and `tools list` show it:
+  each tool has `exposures`, one per entry, with `door`, `path` and `url`.
+- **The first part is the setting `diverge civilization url`** (`diverge-config`). Unset, it is
+  `http://localhost:<port>`, and the URL works only on the civilization's own host. A civilization the
+  internet cannot reach has no tool the internet can reach: a host behind a home router needs the router, or a
+  tunnel, to pass the port on.
+- **The URL does not depend on the tool running.** A request to it starts the tool if it is down,
   exactly as a `frontend` or `api` request through the civilization does, and holds it up while the request lasts.
-- **The program sees the caller `{"kind":"public","scope":"<uuid>"}`** in the `diverge.network` header. No
+  WebSockets work too.
+- **The program sees the caller `{"kind":"public","scope":"<uuid>"}`** in the `diverge.network` header; one the
+  outside caller sent is removed. No
   authorizer is asked about the public: anyone with the URL gets through, and the program must decide what the
   public may do. Refuse it by default and allow only what you mean to publish.
-- **An exposure lasts as long as an agent has its tool**, its template's or attached, or something names the tool as its
-  authorizer. If it
-  closes (the connection it is on ends, or the provider closes it), the civilization opens it again as soon
-  as it can, and `get` shows `closed` meanwhile.
-- **No two exposures may be at the same place.** Two entries conflict when they have the same `path` and
-  either name the same provider or at least one names none. This holds across every tool there is, whether
-  anything has it or not. A tool that would conflict is not made: the `agents create` or `agents attach` fails,
+- **Every exposed tool of a civilization shares one web address**, so a browser lets their pages read each
+  other's storage and cookies. Do not expose a page you do not trust beside one that matters.
+- **It is served as long as an agent has the tool**, its template's or attached, or something names the tool as its
+  authorizer. Otherwise it answers `404`.
+- **What a caller gets when there is no answer:** `404` where no such path is served, and `502` where the tool
+  could not be started or gave no response. Neither says why: read the tool's log. A path beneath the URL that
+  holds `..`, or an encoded `/`, `.` or `\` (`%2F`, `%2E`, `%5C`, in the query too), is a `404`.
+- **No two exposures may have the same path.** This holds across every tool there is, whether
+  anything has it or not. A tool that would take another's is not made: the `agents create` or `agents attach` fails,
   or the authorizer is not accepted. A tool keeps its path until it is deleted, so
   detaching it does not free the path; `tools delete` does.
 - **Expose only a door the image has.** `diverge run images read` shows whether its `DIVERGE.md` says
@@ -462,21 +468,9 @@ civilization does the rest.
   the tool: `agents attach` fails, and so does the `agents create` of a template that lists it.
 - **Name a `path` only where the image says `scope: "template"`.** With `scope: "instance"` each agent has a
   tool of its own, and one path cannot be all of theirs. The template is still created, but no agent can have
-  the tool: `agents attach` fails, and so does the `agents create` of a template that lists it. Leave `path` out, and each agent's tool gets a URL of its own; `provider` may be named.
-- **A tool that is not exposed counts as failed.**
-  - Adding a tool with `agents attach` fails unless every exposure opens (a provider that
-    exposes must be connected at that moment).
-  - An `agents create` does not wait for its template's tools to be exposed, and is not refused if one is not.
-  - A tool's container is not started while any of its exposures is closed, and an agent's start fails if
-    any tool it has has a closed exposure.
-  - A tool already running when its exposure closes keeps running, and running agents keep using it. Only
-    new starts fail until the exposure is open again.
-  - After the civilization restarts, tools that expose, and the agents that use them, cannot start until a
-    provider that exposes has connected.
+  the tool: `agents attach` fails, and so does the `agents create` of a template that lists it. Leave `path` out, and each agent's tool gets a URL of its own.
 - A tool finds its own URL with a `tools get` of itself, when its template's authorizer allows that: its program is
   told its template id and its owner when it registers.
-- Requests through an exposure go: caller, provider, civilization, the tool's provider, tool. The civilization must be
-  connected to the exposing provider for the URL to work.
 
 ## Tool images at the registry
 

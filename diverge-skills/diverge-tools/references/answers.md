@@ -12,7 +12,7 @@ tables. Bare answers are JSON strings; answers with a payload are one-member obj
 
 | leaf | body | answers |
 |---|---|---|
-| `create` | `image`, `extra_memory`, `extra_disk`, `arguments`, `authorizer`, optional `expose` (`[{door, provider?, path?}]`) | `{"created":"<id>"}`, `{"exists":"<id>"}` (made before), `"authorizer_not_found"` |
+| `create` | `image`, `extra_memory`, `extra_disk`, `arguments`, `authorizer`, optional `expose` (`[{door, path?}]`) | `{"created":"<id>"}`, `{"exists":"<id>"}` (made before), `"authorizer_not_found"` |
 | `get` | `{"id","arguments":<bool>}` (required) | `{"found":{id, created, creator, tags, template}}`, `"not_found"` |
 | `list` (`--watch`) | `arguments` (required bool), `ids`, `creators`, `in_use`, `all_tags`, `any_tags`, `created_from`, `created_to`, `count` | `{"added":…}`…, `"listed"`; with `--watch` also `{"changed":…}`, `{"removed":…}` |
 | `delete` | `{"id"}` | `"deleted"`, `"not_found"`, `"in_use"` (a tool is made from it, or an agent template lists it) |
@@ -60,7 +60,7 @@ source lacks stay. A tool is a destination only while it runs (`"no_destination"
 
 | leaf | body | answers |
 |---|---|---|
-| `agents attach` | `{"agent":<agent>,"template":"<tool template id>"}` | `"attached"`, `"in_template"` (the agent's template lists it; nothing was done), `"not_found"` (no such agent), `"template_not_found"`, `"unauthorized"`, `{"error":…}` (the tool could not be made, exposed or deployed; nothing was kept) |
+| `agents attach` | `{"agent":<agent>,"template":"<tool template id>"}` | `"attached"`, `"in_template"` (the agent's template lists it; nothing was done), `"not_found"` (no such agent), `"template_not_found"`, `"unauthorized"`, `{"error":…}` (the tool could not be made or deployed; nothing was kept) |
 | `agents detach` | `{"agent":<agent>,"templates":["<tool template id>",…]}` | `"detached"`, `"not_found"` (no such agent), `{"active":{"templates":[…]}}` (this agent has a call or a read unanswered in these), `{"in_template":{"templates":[…]}}` (the agent's template lists these), `"unauthorized"`, `{"error":…}` |
 
 A detach takes every tool named or none: every answer but `"detached"` means nothing was taken. Both answer

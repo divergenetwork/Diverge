@@ -21,8 +21,8 @@ are described from the source only. Provider records with an outgoing provider a
 ## 1. Provider records (`diverge run providers …`)
 
 One record per provider identity. The record says which end dials and whether the civilization works with the
-provider (`enabled`). A provider runs this civilization's containers, keeps its images, and
-exposes its tools. Another civilization is never reached through a provider.
+provider (`enabled`). A provider runs this civilization's containers and keeps its
+images. Another civilization is never reached through a provider.
 
 ### Add
 
@@ -93,8 +93,7 @@ A provider item: `identity`, `direction` (+ `address` or `ips`), `enabled`, `des
   runs containers: `platforms`, the platforms it runs, such as `["linux/amd64"]`, and `memory_usage` and
   `disk_usage`, each `true` when it says how much of that a running container is using), `images` (an object:
   `store`, `true` when it keeps a Store; and `registries`, the registries it pulls
-  from), and `expose`
-  (`true` when the provider serves frontends and APIs to the public). A member
+  from). A member
   absent is the capability absent. The civilization asks a provider nothing its capabilities exclude.
 - `capacity` is the provider's latest answer, polled every ten seconds (fixed; not configurable):
   `images_disk`, `container_memory`, `container_disk`, in bytes. `container_disk` is the room
@@ -121,7 +120,7 @@ diverge run providers enable  '{"identity":{"issuer":"…","subject":"ronald.pro
 diverge run providers tag     '{"identity":{"issuer":"…","subject":"ronald.provider"},"tags":["gpu"]}'   # -> "tagged"
 diverge run providers untag   '{"identity":{"issuer":"…","subject":"ronald.provider"},"tags":["gpu"]}'   # -> "untagged"
 diverge run providers delete  '{"identity":{"issuer":"…","subject":"ronald.provider"}}'
-# -> "deleted" | "not_found" | "enabled" | "in_use" | "unauthorized" | {"error":…}
+# -> "deleted" | "not_found" | "enabled" | "unauthorized" | {"error":…}
 ```
 
 What `edit` takes: `identity` (names the record), `ips`, `description`. Nothing else: a body naming any
@@ -145,8 +144,7 @@ Pitfalls, all of which stop running work:
 - **`disable` closes every connection to the provider and takes down every run on it**
   (`reason: "provider_disabled"`), stops the dials and refuses a dial in. `enable` dials or admits it
   again; containers start again on their next use.
-- **`delete` stops nothing and so refuses to**: it answers `enabled` unless the record is disabled first,
-  and `in_use` while a tool template's `expose` names the provider: delete the template first.
+- **`delete` stops nothing and so refuses to**: it answers `enabled` unless the record is disabled first.
 - `enabled` is changed only by `enable` / `disable`, and tags only by `tag` / `untag`, never by `edit`.
 
 ## 2. Remote civilization records (`diverge run civilizations …`)

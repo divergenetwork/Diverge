@@ -1,6 +1,6 @@
 ---
 name: diverge-config
-description: Configuring and operating a Diverge installation. Load it to choose the config root (`--config`, `DIVERGE_CONFIG`, `~/.diverge`); to read or change any setting of the civilization (`diverge civilization port|idle_seconds|admins|identity|filesystem_identities|postgres|connections …`), the provider (`diverge provider port|identity|incoming|outgoing|podman|containers|images|expose …`), the viewer (`diverge viewer port|redial|civilizations|default …`) or the CLI itself (`diverge cli civilizations …`, `diverge cli default …`); to move or wipe the provider's podman data or the image Store; to sign an identity in, list or remove one (`diverge identities login`; the accounts at Diverge's own issuer, `diverge identity.diverge.network …`; `diverge run identities …` in the civilization's database); to start or stop the civilization, the provider or the viewer; or to work out what must be restarted after a change and why a connection or handshake is refused.
+description: Configuring and operating a Diverge installation. Load it to choose the config root (`--config`, `DIVERGE_CONFIG`, `~/.diverge`); to read or change any setting of the civilization (`diverge civilization port|url|idle_seconds|admins|identity|filesystem_identities|postgres|connections …`), the provider (`diverge provider port|identity|incoming|outgoing|podman|containers|images|logging …`), the viewer (`diverge viewer redial|civilizations|default …`) or the CLI itself (`diverge cli civilizations …`, `diverge cli default …`); to move or wipe the provider's podman data or the image Store; to sign an identity in, list or remove one (`diverge identities login`; the accounts at Diverge's own issuer, `diverge identity.diverge.network …`; `diverge run identities …` in the civilization's database); to start or stop the civilization, the provider or the viewer; or to work out what must be restarted after a change and why a connection or handshake is refused.
 ---
 
 # Diverge: settings, identities, start and stop
@@ -45,7 +45,6 @@ Every Diverge program on a host is told which **config root** to use. All of the
 |---|---|---|
 | 14979 | provider (all interfaces) | `diverge provider port` |
 | 14980 | civilization (all interfaces) | `diverge civilization port` — and the address each CLI civilization entry and each viewer civilization entry dial |
-| 14981 | viewer (this host only) | `diverge viewer port` |
 
 ## How settings work
 
@@ -75,6 +74,8 @@ Each setting is a command of its own under its program: `diverge civilization �
 ```bash
 diverge civilization port get                 # 14980
 diverge civilization port set 15000
+diverge civilization url get                  # http://localhost:14980
+diverge civilization url set https://tools.example.com
 diverge civilization idle_seconds get         # 10
 diverge civilization idle_seconds set 300
 diverge civilization filesystem_identities get    # true
@@ -100,6 +101,14 @@ diverge civilization postgres set remote --url postgres://diverge@db.example.com
   none, so a fresh civilization has its administrators and they make the other accounts. One taken out of the list
   stays an account, with the authorizer it names, which is `"none"` for one the civilization made itself: after
   the next start it may do nothing, unless its authorizer was edited. `admins add` refuses one already listed.
+- `url` is the address the public reaches the civilization's port at. It is used for one thing: the URL of every
+  tool that exposes a door begins with it (`expose` in `diverge-tools`). Unset, it is this host's own,
+  `http://localhost:<port>`, which only suits use from this host. It is `http` or `https`, a host and an optional
+  port, with nothing after them. It opens nothing and is not checked: making the port reachable there is yours.
+- **The civilization's port is also a public web port.** Clients, providers and other civilizations connect at
+  exactly `/`; any other path is a tool's that exposes one, or a `404`. It speaks plain HTTP, so for the public
+  put a proxy that does TLS in front of it, passing every path and WebSocket upgrades on, and set `url` to its
+  `https` address. One civilization takes the whole host name: its tools are the paths beneath it.
 - `idle_seconds`: a container unused this long is stopped; the next use starts it again.
 - `postgres set` writes the whole choice and carries nothing over: `set local` without `--max-connections`
   writes 8192, and `set remote` without `--password` writes no password, whatever was set before. `--url` is
@@ -279,37 +288,6 @@ diverge provider images capacity_used                       # {"capacity":…,"u
   `used`.
 - Enabling images makes the provider need podman at its next start.
 
-### expose
-
-```bash
-diverge provider expose enabled
-diverge provider expose enable                              # the URL http://localhost, on port 80
-diverge provider expose disable
-diverge provider expose url get                             # "http://localhost", or null while disabled
-diverge provider expose url set https://tools.example.com
-diverge provider expose port get                            # 80, or null while disabled
-diverge provider expose port set 15080
-```
-
-- Enabled, the provider serves a tool's frontend or API to the public, for the identities connected to it.
-  Disabled, it serves none.
-- An exposed tool is reached at `<url>/<a part per identity>/<path>`. The provider makes the middle part, one
-  for each connected identity; whoever exposes chooses the `path`. Everything beneath that address goes to
-  the same tool.
-- `url` is the address that reaches `port` from outside: `http` or `https`, with a host, with no user, query
-  or fragment, and with no trailing slash (one that ends in `/` is refused). The provider serves plain HTTP on `port`, so TLS is yours to put in front of it, and
-  `url` is then the `https` address of what you put there.
-- `port` is not the provider's own port; that is refused.
-- The default URL only suits use from the provider's own host: set `url`, and usually `port`, before exposing
-  to the public. Port 80 may need elevated rights on some systems.
-- `enable` on an already enabled provider changes nothing.
-- Enabling it exposes nothing by itself: it only lets the provider serve what is exposed through it. A tool
-  is exposed by an `expose` list on its tool template: see
-  `diverge-tools`.
-- The provider removes any `diverge.network` header the outside caller sent and hands each request to the
-  civilization that exposed the tool. That civilization marks the caller `public` and sends the request to the tool,
-  which does its own authentication.
-
 ### logging
 
 ```bash
@@ -366,11 +344,9 @@ diverge cli civilizations 0 identity set --issuer https://identity.diverge.netwo
 ## The viewer's settings
 
 The viewer keeps a list of civilizations it may dial, each with accounts to dial it as, exactly as the CLI does, plus
-two settings of its own. Every write is refused while the viewer runs on the root: stop it first.
+one setting of its own. Every write is refused while the viewer runs on the root: stop it first.
 
 ```bash
-diverge viewer port get                  # 14981: the loopback port the viewer hears its stop on
-diverge viewer port set 14983
 diverge viewer redial get                # 5, or never
 diverge viewer redial set never
 
@@ -669,15 +645,14 @@ Redirect the command's output to a file of your own in your working directory, a
 
 `stop`:
 
-- Asks the program to stop over its own port from this host, and returns once the whole teardown is done. A
-  civilization stop ends every container run and its Postgres; a **provider stop removes every container it ran**.
-- `civilization stop` dials **the CLI's default civilization** (`diverge cli default get`, then that civilization's `address`),
-  not the civilization's own `port` setting. That address must be on this host (`127.0.0.1`, `localhost`, `::1`),
-  else `… is not this host`. So each root's default CLI civilization must point at that root's own civilization, and its
-  address must be updated when `diverge civilization port` changes. `provider stop` uses the provider's own `port`.
-- `nothing is listening on port …: the program is not running, or is still starting` means it is still
-  starting (or the CLI's default civilization names the wrong port). Wait and retry, or fix the address.
-- A stop is honoured only from the same host; there is no remote stop.
+- Asks the program running on the CLI's root to stop, and returns once the whole teardown is done. A
+  civilization stop ends every container run, every request to a tool's public URL, and its Postgres; a
+  **provider stop removes every container it ran**.
+- It needs no setting to be right: it finds the program by the root, whatever its port and whatever
+  civilization the CLI's default is.
+- `the program is still starting, and hears no stop yet` means just that. Wait and ask again.
+- A stop is heard only from the same host, and only from the user the program runs as, or one with more
+  rights, such as root. There is no remote stop.
 
 The viewer is a desktop app, started and stopped the same way:
 
@@ -687,7 +662,7 @@ The viewer is a desktop app, started and stopped the same way:
 - One viewer runs per root. A second start is refused, as a civilization's is. To look at another civilization, stop the
   viewer and start it with `--civilization`.
 - A start fails, with what the viewer said, when the civilization has no account to dial as, a name is not one the
-  viewer has, or its port is taken.
+  viewer has.
 - `viewer stop` closes the window. A person closing the window ends it too, and `viewer stop` then says
   `viewer is not running`.
 - It needs a display: on a host with none, do not start it.
@@ -740,7 +715,7 @@ No server notices a changed setting while it runs, and its settings cannot be ch
 | Change | Takes effect |
 |---|---|
 | Any civilization setting | `diverge civilization stop`, change it, `diverge civilization start`. Agents and tools keep their records; running containers are ended and start again on next use. |
-| `diverge civilization port` | As above, **and** update every address that names it: each CLI civilization entry and each viewer civilization entry. Change the CLI's address after the stop, since the stop dials the old one. Other civilizations and providers that dial this one by address need their records edited. |
+| `diverge civilization port` | As above, **and** update every address that names it: each CLI civilization entry and each viewer civilization entry. So does a proxy in front of it, and its `url` if that names the port. Other civilizations and providers that dial this one by address need their records edited. |
 | `diverge civilization postgres` | As above. A different database is a different set of records. |
 | Any provider setting | `diverge provider stop`, change it, `diverge provider start`. Stopping the provider removes every container it ran; connected civilizations show it `disconnected`, redial every 5 seconds, and start containers again on next use. |
 | A CLI setting | The next CLI command. Nothing to restart. |
@@ -802,8 +777,7 @@ start it. (Images: skill `diverge-images`.)
 | Message | Cause | Fix |
 |---|---|---|
 | `the civilization is running on this root … stop it first` (or `the provider …`, `the viewer …`) | A setting was written while the program runs | Stop it, change the setting, start it |
-| `` `containers` is disabled … enable it first `` (or `images`, `expose`) | A setting of a part that is switched off | `diverge provider <part> enable` |
-| `` the URL ends with `/` … `` / `the URL is not an http or https URL with a host …` / `the port is the provider's own port …` | An `expose` value the provider would not start with | Give a URL of that form, or another port |
+| `` `containers` is disabled … enable it first `` (or `images`) | A setting of a part that is switched off | `diverge provider <part> enable` |
 | `no account was named, and the civilization … has no default` | The CLI's civilization has no default account (this stops even `request-schema`) | `diverge cli civilizations <INDEX> accounts add …` and `default set`, or pass `--account` |
 | `no civilization is named …` / `the civilization … has no account named …` | `--civilization` / `--account` name nothing the CLI has | `diverge cli civilizations get`, then `diverge cli civilizations <INDEX> accounts get` |
 | `the civilization could not be dialled: …` | Civilization down, or wrong address in the CLI's civilization entry | `diverge civilization start`, or `diverge cli civilizations <INDEX> address set …` |

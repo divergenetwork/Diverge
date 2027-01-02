@@ -38,7 +38,7 @@ with `"extra_memory":134217728` its container's memory limit is the sum of the i
 | `extra_memory`, `extra_disk` | bytes, required: what the container gets beyond the `memory` and `disk` its image's document says it needs. The limit is the sum. `0` is what the image needs and no more. |
 | `arguments` | handed to the tool's program verbatim; the tool image's `DIVERGE.md` gives the schema. A credential the tool needs is a member of them. |
 | `authorizer` | required: what decides which requests the tool's program may put to the civilization: `"admin"` for everything, `"none"` for nothing, or a tool (`diverge-access`). |
-| `expose` | optional: `[{"door":"frontend"\|"api","provider"?:{…},"path"?:"…"}]`, public URLs for the tool's frontend or API (see `expose` in the main file). Open while an agent has the tool, or something names it as its authorizer; the tool's list item shows them under `exposures`. Allowed for any mode and scope, but only a door the image has, and `path` only where the image's `scope` is `template`. |
+| `expose` | optional: `[{"door":"frontend"\|"api","path"?:"…"}]`, public URLs for the tool's frontend or API (see `expose` in the main file). Served while an agent has the tool, or something names it as its authorizer; the tool's list item shows them under `exposures`. Allowed for any mode and scope, but only a door the image has, and `path` only where the image's `scope` is `template`. |
 
 There is no `type`, no name and no description, and there is no `mode` and no `scope`: the tool image's own
 `DIVERGE.md` states those two (`"mode"`: `"lazy"`, or `"eager"`, held up as well while any agent has the
@@ -48,8 +48,7 @@ Read them with `diverge run images read --info`. The **id** is the lowercase hex
 canonical JSON: compact, keys sorted at every depth, absent members omitted, image references dropped,
 the authorizer and every exposure included.
 
-**No member says where a tool runs.** The civilization chooses a provider at each start. An `expose` entry's `provider`
-says only who serves that URL.
+**No member says where a tool runs.** The civilization chooses a provider at each start.
 
 ## Mode, scope, owner
 
@@ -101,7 +100,7 @@ it is refused.
 | `active`, `last_active` | a call or read in flight; when that last changed |
 | `deployed`, `last_deployed` | container up; when that last changed |
 | `run` | `{"provider":{…},"id":"<container id>"}` while its container is up; absent otherwise |
-| `exposures` | one per `expose` entry of its template: `door`, `provider`, `path`, and `url` or `closed`; absent when none |
+| `exposures` | one per `expose` entry of its template: `door`, `path` and `url`; absent when none |
 
 There is no `name` and no `index`.
 

@@ -43,7 +43,7 @@ Template list filter: `ids`, `creators`, `in_use` (bool: some agent was made fro
 | `agents get` | `{"agent":<ref>}` | `{"found":<agent>}`, `"not_found"` |
 | `agents list` (`--watch`) | filter + `count` | `{"added":<agent>}`…, `"listed"`, then with `--watch` `{"added"}`, `{"changed"}`, `{"removed"}` |
 | `agents rename` | `{"agent":<ref>,"name":"<name>"}`; `null` or absent leaves it with no name | `"renamed"`, `"not_found"`, `"in_use"` |
-| `agents attach` | `{"agent":<ref>,"template":"<tool template id>"}` | `"attached"`, `"in_template"` (the agent's template lists it; nothing was done), `"not_found"` (the agent), `"template_not_found"`; `{"error":…}` when the tool cannot be made, exposed or deployed |
+| `agents attach` | `{"agent":<ref>,"template":"<tool template id>"}` | `"attached"`, `"in_template"` (the agent's template lists it; nothing was done), `"not_found"` (the agent), `"template_not_found"`; `{"error":…}` when the tool cannot be made or deployed |
 | `agents detach` | `{"agent":<ref>,"templates":["<tool template id>",…]}`, at least one | `"detached"`, `"not_found"`, `{"active":{"templates":[…]}}` (a call or a read is unanswered in these; nothing was taken), `{"in_template":{"templates":[…]}}` (the agent's template lists these; nothing was taken) |
 | `agents delete` | `{"agent":<ref>}` | `"deleted"`, `"not_found"`, `"active"`, `{"in_use":{"accounts":[…],"agent_templates":[…],"tool_templates":[…]}}` (these name a tool the agent owns as their authorizer, and a tool template only this agent uses is deleted with it instead of being listed; each list is absent when empty) |
 | `agents tag` | `{"agent":<ref>,"tags":[…]}` | `"tagged"`, `"not_found"` |

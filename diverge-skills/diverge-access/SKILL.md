@@ -140,7 +140,7 @@ would have to contain the other. Attach such a tool to the agent once it exists.
 ### A named tool is held
 
 While an account or a template names a tool, the tool is held as if an agent had it: an `eager` one is kept running,
-what it exposes stays open, and it cannot be deleted.
+what it exposes is served, and it cannot be deleted.
 
 - `tools delete` answers `in_use`, naming the `accounts`, `agent_templates` and `tool_templates` that name it beside the
   `agents` that have it.
@@ -376,8 +376,7 @@ Work through this list:
    one. Where the message asks for a reason, or for a better one, send the request again with the true reason in
    `justification`. Never make one up.
 4. **For `unauthorized_with_error`**, look at the authorizer as at any tool that will not start: its log
-   (`diverge run logs list '{"of":{"type":"tool",…}}'`), and its `exposures`, since a tool with a closed exposure is not
-   started (`diverge-tools`).
+   (`diverge run logs list '{"of":{"type":"tool",…}}'`).
 5. **Relayed?** With `relay`, the refusal can come from this civilization, whose authorizer is asked about the whole
    request, `relay` included, or from the remote, which asks the authorizer of the account the record names.
 

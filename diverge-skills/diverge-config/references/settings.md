@@ -15,7 +15,8 @@ Read once, when the civilization starts. Commands: `diverge civilization <settin
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `port` | `14980` | TCP port the civilization accepts clients, providers and other civilizations on: a WebSocket upgrade at any path, on every interface. One above a provider's, so the two do not contend on one host. |
+| `port` | `14980` | TCP port the civilization accepts clients, providers and other civilizations on, as a WebSocket at exactly `/`, and serves the public URLs of its tools on, at every other path; on every interface, in plain HTTP. One above a provider's, so the two do not contend on one host. |
+| `url` | `http://localhost:<port>` | The address the public reaches the port at: `http` or `https`, a host and an optional port, and nothing after them. The URL of every exposed tool is `<url>/<path>`. It is only written, never tested. |
 | `identity` | none | `{issuer, subject}`: who the civilization is. The one identity whose token it presents on every connection, those it accepts and those it makes. It must be signed in, under the civilization's root or in its database. **With none, the civilization completes no handshake.** It is not a list of trusted issuers: whom the civilization admits is its administrators, its accounts and its providers' records. |
 | `filesystem_identities` | `true` | Whether the civilization uses the identities signed in under its root (`diverge identities login`) besides those in its database (`diverge run identities login`). Those in its database are always used, and first. `false`: the ones under the root are neither used nor listed. |
 | `admins` | none | List of `{issuer, subject}`: the accounts that may do everything, whatever authorizer they name, each made an account at the start if it is none. A fresh civilization has these accounts alone, and they make the others. One taken out of the list stays an account, with the authorizer it names: `"none"`, by which it may do nothing, for one the civilization made itself. |
@@ -73,14 +74,6 @@ one or with one whose version it cannot read.
 | `images path` | inside the config root | Where the Store is kept. Changing it moves the Store. |
 | `images capacity` | `34359738368` (32 GiB) | The most the Store may hold, every piece counted once. A push that would pass it is refused as insufficient capacity. Nothing a client owns is ever evicted. |
 
-### expose (off by default)
-
-| Setting | Default | Meaning |
-|---|---|---|
-| `expose` | disabled | Whether the provider serves a tool's frontend or API to the public, for the identities connected to it. Disabled, it serves none, and exposing through it is answered unsupported. |
-| `expose url` | `http://localhost` | The address that reaches `expose port` from outside: `http` or `https`, with a host, with no user, query or fragment, and with no trailing slash. An exposed tool is reached at `<url>/<a part per identity>/<path>`. The default only suits use from the provider's own host. |
-| `expose port` | `80` | The port exposures are served on, in plain HTTP. TLS is the operator's to put in front. Not the provider's own port. Port 80 may need elevated rights on some systems. |
-
 ---
 
 ## The CLI
@@ -103,11 +96,10 @@ an account only by its identity.
 
 ## The viewer
 
-Read once, when the viewer starts. Commands: `diverge viewer port|redial|civilizations|default …`.
+Read once, when the viewer starts. Commands: `diverge viewer redial|civilizations|default …`.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `port` | `14981` | The port the viewer hears its stop on, on this host only: how `diverge viewer stop` reaches it. One above a civilization's. |
 | `redial` | `5` | `never`, or a whole number of seconds (at least `1`) the viewer waits before dialling again after a connection ends or a dial fails. |
 | `civilizations` | one, named `local` | The civilizations the viewer may dial, each with a name (`diverge viewer start --civilization <name>`). The viewer's own list, apart from the CLI's. |
 | `default` | `local` | Which civilization a start dials when it names none. |
