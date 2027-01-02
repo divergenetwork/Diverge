@@ -70,8 +70,14 @@ def beneath(head: Head, prefix: str) -> bool:
 
     1. It is `prefix` itself, or begins with `prefix` followed by `/` or
        `?`.
-    2. No segment of it before the query is `.` or `..`.
-    3. It holds no `\\`, and no `%2e`, `%2f` or `%5c`, in either case."""
+    2. Before the query it climbs nowhere, however it is spelled: no
+       segment of it is `.` or `..`, where `%2e` is read as `.`, and
+       `%2f` and `%5c` as the end of a segment, in either case.
+    3. Before the query it holds no `\\`, and nowhere a `#` or a
+       control character.
+    4. Anything else is the program's to read, and reaches it as it is
+       written: a `%2f`, `%5c` or `%2e` that climbs nowhere among the
+       rest, and the whole of the query."""
     path = head.path
     # Rule 1.
     if not path.startswith(prefix):
@@ -79,13 +85,13 @@ def beneath(head: Head, prefix: str) -> bool:
     after = path[len(prefix) :]
     if not (after == "" or after.startswith("/") or after.startswith("?")):
         return False
-    # Rule 3. ASCII lowercasing alone, as the Rust's.
-    lower = path.translate(_LOWER)
-    if "\\" in lower or "%2e" in lower or "%2f" in lower or "%5c" in lower:
-        return False
-    # Rule 2.
+    # Rule 3.
     before = path.split("?", 1)[0]
-    return not any(segment in (".", "..") for segment in before.split("/"))
+    if "\\" in before or any(character < " " or character in "#\x7f" for character in path):
+        return False
+    # Rule 2. ASCII lowercasing alone, as the Rust's.
+    read = before.translate(_LOWER).replace("%2e", ".").replace("%2f", "/").replace("%5c", "/")
+    return not any(segment in (".", "..") for segment in read.split("/"))
 
 
 def reachable(head: Head) -> bool:

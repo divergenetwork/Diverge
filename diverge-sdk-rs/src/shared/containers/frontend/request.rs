@@ -52,8 +52,18 @@ impl Head {
     ///
     /// 1. It is `prefix` itself, or begins with `prefix` followed
     ///    by `/` or `?`.
-    /// 2. No segment of it before the query is `.` or `..`.
-    /// 3. It holds no `\`, and no `%2e`, `%2f` or `%5c`, in either case.
+    /// 2. Before the query it climbs nowhere, however it is spelled: no
+    ///    segment of it is `.` or `..`, where `%2e` is read as `.`, and
+    ///    `%2f` and `%5c` as the end of a segment, in either case. What
+    ///    takes the path further may read them so, and a path that
+    ///    climbed would reach what is not beneath `prefix`.
+    /// 3. Before the query it holds no `\`, and nowhere a `#` or a
+    ///    control character: no request line carries any of them, and
+    ///    what takes the path further would change it, drop it, or end
+    ///    the path at it.
+    /// 4. Anything else is the program's to read, and reaches it as it is
+    ///    written: a `%2f`, `%5c` or `%2e` that climbs nowhere among the
+    ///    rest, and the whole of the query.
     pub fn beneath(&self, prefix: &str) -> bool {
         let path = self.path.as_str();
         // Rule 1.
@@ -64,13 +74,13 @@ impl Head {
             return false;
         }
         // Rule 3.
-        let lower = path.to_ascii_lowercase();
-        if lower.contains('\\') || lower.contains("%2e") || lower.contains("%2f") || lower.contains("%5c") {
+        let before = path.split('?').next().unwrap_or(path);
+        if before.contains('\\') || path.contains(|character: char| character == '#' || character.is_ascii_control()) {
             return false;
         }
         // Rule 2.
-        let before = path.split('?').next().unwrap_or(path);
-        !before.split('/').any(|segment| segment == "." || segment == "..")
+        let read = before.to_ascii_lowercase().replace("%2e", ".").replace("%2f", "/").replace("%5c", "/");
+        !read.split('/').any(|segment| segment == "." || segment == "..")
     }
 }
 

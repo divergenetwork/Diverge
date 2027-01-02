@@ -27,9 +27,14 @@ export type Request = z.infer<typeof Request>;
  *
  * 1. It is `prefix` itself, or begins with `prefix` followed by `/` or
  *    `?`.
- * 2. No segment of it before the query is `.` or `..`.
- * 3. It holds no backslash, and no `%2e`, `%2f` or `%5c`, in either
- *    case.
+ * 2. Before the query it climbs nowhere, however it is spelled: no
+ *    segment of it is `.` or `..`, where `%2e` is read as `.`, and
+ *    `%2f` and `%5c` as the end of a segment, in either case.
+ * 3. Before the query it holds no backslash, and nowhere a `#` or a
+ *    control character.
+ * 4. Anything else is the program's to read, and reaches it as it is
+ *    written: a `%2f`, `%5c` or `%2e` that climbs nowhere among the
+ *    rest, and the whole of the query.
  */
 export function beneath(head: Head, prefix: string): boolean {
   const path = head.path;
@@ -41,14 +46,14 @@ export function beneath(head: Head, prefix: string): boolean {
   if (!(after === "" || after.startsWith("/") || after.startsWith("?"))) {
     return false;
   }
-  // Rule 3. ASCII lowercasing alone, as the Rust's.
-  const lower = path.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
-  if (lower.includes(String.fromCharCode(92)) || lower.includes("%2e") || lower.includes("%2f") || lower.includes("%5c")) {
+  // Rule 3.
+  const before = path.split("?")[0] ?? path;
+  if (before.includes("\\") || /[#\x00-\x1f\x7f]/.test(path)) {
     return false;
   }
   // Rule 2.
-  const before = path.split("?")[0] ?? path;
-  return !before.split("/").some((segment) => segment === "." || segment === "..");
+  const read = before.replace(/%2[eE]/g, ".").replace(/%2[fF]|%5[cC]/g, "/");
+  return !read.split("/").some((segment) => segment === "." || segment === "..");
 }
 
 /** Whether the path is one a frontend request may reach: one `beneath` `PREFIX`. */
