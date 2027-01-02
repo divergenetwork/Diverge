@@ -39,9 +39,12 @@ following holds.
 
 1. The path is exactly `/frontend`, or begins with `/frontend`
    followed by the character `/` or by the character `?`.
-2. No segment of the path before its query is `.` or `..`.
-3. The path holds no character `\`, and none of the sequences `%2e`,
-   `%2f` and `%5c`, in either case of their letters.
+2. No segment of the path before its query is `.` or `..`. For this
+   rule alone, and in either case of their letters, the sequence `%2e`
+   is read as `.`, and the sequences `%2f` and `%5c` are read as `/`.
+3. The path before its query holds no character `\`, and neither the
+   path nor its query holds a character `#` or a control character,
+   which is a character of `U+0000` to `U+001F` or `U+007F`.
 
 - **Any other path is refused by the proxy.** A request whose path
   is not beneath `/frontend` is answered by the proxy with an error,
@@ -52,6 +55,8 @@ following holds.
 - **The prefix is kept.** The program receives the path as the
   caller sent it, with the prefix `/frontend` and with the query. The
   program serves its pages at those paths.
+- **Nothing is decoded.** A percent-encoded character of the path or
+  of the query, `%2f` among them, reaches the program encoded.
 
 ## The request
 

@@ -457,8 +457,10 @@ template**, and there is nothing to turn on.
 - **It is served as long as an agent has the tool**, its template's or attached, or something names the tool as its
   authorizer. Otherwise it answers `404`.
 - **What a caller gets when there is no answer:** `404` where no such path is served, and `502` where the tool
-  could not be started or gave no response. Neither says why: read the tool's log. A path beneath the URL that
-  holds `..`, or an encoded `/`, `.` or `\` (`%2F`, `%2E`, `%5C`, in the query too), is a `404`.
+  could not be started or gave no response. Neither says why: read the tool's log. A path beneath the URL with
+  a `.` or `..` segment, written plainly or encoded (`%2E%2E`, `..%2F`), is a `404`.
+- **Anything else encoded reaches the program as it was sent**, a `%2F` in the path or the query included: the
+  program decodes it.
 - **No two exposures may have the same path.** This holds across every tool there is, whether
   anything has it or not. A tool that would take another's is not made: the `agents create` or `agents attach` fails,
   or the authorizer is not accepted. A tool keeps its path until it is deleted, so

@@ -18,11 +18,17 @@ files:
   name may occur more than once. Absent, the request carries no
   header.
 - **The path rule.** `path` is the string `/api`, or a string that
-  begins with `/api/` or with `/api?`. No segment of the
-  part of `path` before the first `?` is `.` or `..`, a segment being
-  the text between two consecutive `/` characters or after the last.
-  `path` contains no `\` character and none of the sequences `%2e`,
-  `%2f` and `%5c`, compared without regard to case.
+  begins with `/api/` or with `/api?`. The part of `path`
+  before the first `?` contains no `\` character, and `path` contains
+  no `#` character and no control character, which is a character of
+  `U+0000` to `U+001F` or `U+007F`. No segment of the part before the first `?` is `.` or
+  `..`. For this rule alone, and without regard to case, the sequence
+  `%2e` is read as `.`, the sequences `%2f` and `%5c` are read as `/`,
+  and a segment is the text between two consecutive `/` characters or
+  after the last.
+- **The path is not rewritten.** A path that satisfies the path rule
+  reaches the program as the request carries it. A sequence `%2e`,
+  `%2f` or `%5c` in it is not decoded.
 - **Malformed.** A payload that does not decode as stated is answered
   by a response finish that no response precedes.
 
