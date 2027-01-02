@@ -152,7 +152,8 @@ pub async fn run(
     }
     let opened = civilization.live.open_connection(holder, compartment).await;
     touched.send_replace(Instant::now());
-    relay::relay(server, place, early, from_container, to_container, touched).await;
+    relay::relay(server, early, from_container, to_container, touched).await;
+    drop(place);
     civilization.live.close_connection(opened).await;
     if let Some(backend) = backend {
         civilization.live.forget_backend(backend).await;

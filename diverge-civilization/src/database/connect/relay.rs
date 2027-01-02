@@ -8,7 +8,6 @@ use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::sync::watch;
 
 use super::{Server, oversized, refused};
-use crate::database::Place;
 
 /// How much of the database's writing is read at once: at most one
 /// frame, [`CHUNK_SIZE`](diverge_sdk::CHUNK_SIZE). A read takes what
@@ -26,10 +25,12 @@ const READ_CHUNK: usize = diverge_sdk::CHUNK_SIZE;
 /// Every piece either way is a use of the container. A
 /// piece the container writes that is [`oversized`] goes nowhere: it is
 /// told so, and both sockets are closed. `early` is what the container
-/// wrote before, relayed first. The `place` is let go as the
-/// database ends the connection, however long the container then
-/// keeps its own end of it, and otherwise with the relay.
-pub async fn relay(server: Server, place: Place, early: Option<Bytes>, mut from_container: tokio::sync::mpsc::Receiver<Bytes>, to_container: tokio::sync::mpsc::Sender<Bytes>, touched: watch::Sender<Instant>) {
+/// wrote before, relayed first. The database ending the connection is
+/// the whole of it ended at once, with everything it said before sent
+/// on: what the container would yet write has nowhere to go, and a
+/// container waiting for an answer is told that none will come by its
+/// socket closing.
+pub async fn relay(server: Server, early: Option<Bytes>, mut from_container: tokio::sync::mpsc::Receiver<Bytes>, to_container: tokio::sync::mpsc::Sender<Bytes>, touched: watch::Sender<Instant>) {
     let (mut reading, mut writing) = tokio::io::split(server);
     let touching = touched.clone();
     let refusing = to_container.clone();
@@ -91,9 +92,9 @@ pub async fn relay(server: Server, place: Place, early: Option<Bytes>, mut from_
             inbound.await;
         },
         ended = &mut inbound => {
-            let place = (!ended).then_some(place);
-            outbound.await;
-            drop(place);
+            if !ended {
+                outbound.await;
+            }
         }
     }
 }
