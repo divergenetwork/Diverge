@@ -64,6 +64,10 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
 
 /// [`run`], with what `options` says otherwise.
 pub async fn run_with(config: Config, root: PathBuf, options: Options) -> Result<(), Error> {
+    // Whoever asks for the stop is heard until after the lock is let go,
+    // so that while the lock is held one who asks again is answered: what
+    // is declared before the lock is dropped after it.
+    let mut hearers = JoinSet::new();
     let lock = root.join(diverge_sdk::provider::LOCK_FILE);
     let Some(held) = file_lock::try_exclusive(&lock).await.map_err(Error::Lock)? else {
         let holder = file_lock::holder(&lock).await.map_err(Error::Lock)?;
@@ -80,13 +84,12 @@ pub async fn run_with(config: Config, root: PathBuf, options: Options) -> Result
     let authenticator = Arc::new(ProviderAuthenticator::new(own, config.incoming.clone()).admitting_issuers(options.issuers));
     let (stopping, _) = watch::channel(false);
     let provider = Arc::new(Provider::start(config, dir, stopping, authenticator).await?);
-    // Heard to the end of this, so that one who asks again while the
-    // provider stops is answered.
-    let mut hearers = JoinSet::new();
+    // The stop alone, and not the provider, which would otherwise last as
+    // long as it is heard.
     hearers.spawn(hearing.serve({
-        let provider = Arc::clone(&provider);
+        let stop = provider.stop.clone();
         move || {
-            provider.stop.send_replace(true);
+            stop.send_replace(true);
         }
     }));
     let mut dials = JoinSet::new();
@@ -112,9 +115,8 @@ pub async fn run_with(config: Config, root: PathBuf, options: Options) -> Result
         deployer.sweep().await;
         deployer.stop_machine().await;
     }
-    // The provider is dropped here, and it is not while this has it.
-    hearers.shutdown().await;
-    // `held` is let go as this returns, after everything declared below it.
+    // `held` is let go as this returns, after everything declared below it
+    // and before `hearers`.
     outcome
 }
 

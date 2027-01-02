@@ -27,8 +27,9 @@
 //!    Anything else is let go of with no answer, and stops nothing.
 //! 6. **The answer is that the stop was heard**, not that it is done: that
 //!    is the lock let go, the last thing a program does.
-//! 7. **Asked again, it is answered again**, for as long as the program
-//!    listens: a stop is a level and not an event.
+//! 7. **Asked again, it is answered again**: a stop is a level and not an
+//!    event. A program listens until after it has let its lock go, so one
+//!    whose lock is held, and whose id can be read, answers.
 //!
 //! Its own files are flattened into it, so everything is named through
 //! this module and not through the file it lives in.
