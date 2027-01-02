@@ -18,8 +18,7 @@
 //!
 //! One viewer runs on a root, as one civilization and one provider do: the
 //! app holds the root's `viewer.lock` for its life, with its process
-//! id inside, and hears `POST /stop` on a loopback port of its own
-//! ([`stop`]) — which is how `diverge viewer start` knows it is up,
+//! id inside, and hears its [`stop`](diverge_sdk::stop) beside it — which is how `diverge viewer start` knows it is up,
 //! how `diverge viewer stop` ends it, and why a setting is not
 //! written while it runs.
 
@@ -35,7 +34,6 @@ mod clipboard;
 mod compartment;
 mod config;
 mod frontend;
-mod stop;
 mod theme;
 mod transfer;
 
@@ -49,10 +47,10 @@ fn main() {
             // its lock, taken before anything else and kept for the
             // app's life, so a second viewer on the root is refused
             // here; the settings in it, and the civilization and the account
-            // this start is; the root's identities; and the loopback
-            // port the stop is heard on. Any of them failing stops the
+            // this start is; the root's identities; and what the
+            // stop is heard on. Any of them failing stops the
             // start, saying why.
-            let (selected, redial, identities, held, listener) = tauri::async_runtime::block_on(async {
+            let (selected, redial, identities, held, hearing) = tauri::async_runtime::block_on(async {
                 let arguments = config::arguments(std::env::args_os().skip(1))?;
                 let root = config::root(arguments.config).await?;
                 let lock = root.join(config::LOCK_FILE);
@@ -63,17 +61,21 @@ fn main() {
                 let config = config::load(&root).await?;
                 let selected = config::select(&config, arguments.civilization.as_deref(), arguments.account.as_deref())?;
                 let identities = Identities::open(&root).await?;
-                let listener = tokio::net::TcpListener::bind(("127.0.0.1", config.port))
-                    .await
-                    .map_err(|error| format!("the viewer's port, {}, could not be listened on: {error}", config.port))?;
+                let hearing = diverge_sdk::stop::listen(&lock).await?;
                 // The id last, once everything that can refuse the
                 // start has not: a start that reads it knows the app
                 // is up.
                 held.write(std::process::id().to_string().into_bytes()).await?;
-                Ok::<_, Box<dyn std::error::Error>>((selected, config.redial, identities, held, listener))
+                Ok::<_, Box<dyn std::error::Error>>((selected, config.redial, identities, held, hearing))
             })?;
             app.manage(held);
-            stop::serve(app.handle().clone(), listener);
+            // The app told to exit: the exit closes the window, ends the
+            // connection to the civilization, and lets the root's lock go,
+            // last, with the process, which is what the asker waits for.
+            tauri::async_runtime::spawn(hearing.serve({
+                let app = app.handle().clone();
+                move || app.exit(0)
+            }));
             // The civilization's connection, held for the page: the SDK's
             // runner, presenting the account's identity and its key,
             // holding the civilization to the key its own token names — and

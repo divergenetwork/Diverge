@@ -2,9 +2,9 @@
 
 use std::path::Path;
 
-use diverge_sdk::file_lock;
+use diverge_sdk::{file_lock, stop};
 
-use super::{Error, POLL, Program, http, port, say};
+use super::{Error, POLL, Program, say};
 
 /// `program` on `root` stopped, and the command ended once the root's
 /// lock is free.
@@ -13,14 +13,11 @@ use super::{Error, POLL, Program, http, port, say};
 ///   — and a lock nobody holds means no program is running on the
 ///   root: `<word> is not running` is printed and the command ends
 ///   well, since what was asked for is so.
-/// - Else the program's port is found — see [`port`] — and
-///   `POST /stop` is put to it over a loopback socket — see
-///   [`http::stop`]. The server answers `204` and closes the
-///   connection as it drains: the close is the accept, and nothing
-///   more is asked of the socket. A program that is held by its lock
-///   but not yet listening — still starting — refuses the connection,
-///   and that is [`Error::NotListening`], reported rather than waited
-///   for.
+/// - Else the program is asked to stop — see
+///   [`stop::ask`](diverge_sdk::stop::ask) — and its answer is the
+///   accept. A program that holds its lock but is still starting hears
+///   nothing yet: that is reported rather than waited for. One that let
+///   its lock go meanwhile, stopped by another, is stopped.
 /// - Then, every 200 ms, the lock is probed until it is free. The
 ///   program lets its lock go last, after the whole of its teardown
 ///   — for the civilization, every run stopped, every dial ended and the
@@ -36,13 +33,15 @@ pub async fn stop(root: &Path, program: Program) -> Result<(), Error> {
         drop(probe);
         return say(&format!("{} is not running", program.word())).await;
     }
-    let port = port(root, program).await?;
-    http::stop(port).await?;
+    let mut asked = stop::ask(&lock).await;
     loop {
         let probe = file_lock::try_exclusive(&lock).await.map_err(Error::Lock)?;
         if probe.is_some() {
             drop(probe);
             return say(&format!("stopped {}", program.word())).await;
+        }
+        if let Err(error) = std::mem::replace(&mut asked, Ok(())) {
+            return Err(Error::Stop(error));
         }
         tokio::time::sleep(POLL).await;
     }

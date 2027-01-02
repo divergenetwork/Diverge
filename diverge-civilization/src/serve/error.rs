@@ -5,6 +5,7 @@ use std::io;
 use std::path::PathBuf;
 
 use diverge_sdk::file_lock;
+use diverge_sdk::stop;
 
 use crate::config;
 
@@ -24,6 +25,8 @@ pub enum Error {
     Config(config::Error),
     /// The root's lock file could not be taken, written or read.
     Lock(file_lock::Error),
+    /// The stop could not be listened for.
+    Stop(stop::Error),
     /// Another civilization holds the root: the root, and the process id
     /// the holder left in the lock file, where it left one.
     Locked {
@@ -58,6 +61,7 @@ impl fmt::Display for Error {
             Error::Runtime(error) => write!(f, "the runtime could not be built: {error}"),
             Error::Config(error) => write!(f, "the configuration could not be used: {error}"),
             Error::Lock(error) => write!(f, "the root could not be locked: {error}"),
+            Error::Stop(error) => write!(f, "{error}"),
             Error::Locked { root, holder } => match holder {
                 Some(holder) => write!(f, "another civilization holds {}: process {holder}", root.display()),
                 None => write!(f, "another civilization holds {}", root.display()),
@@ -86,6 +90,7 @@ impl std::error::Error for Error {
             Error::Runtime(error) | Error::Bind(error) | Error::Serve(error) => Some(error),
             Error::Config(error) => Some(error),
             Error::Lock(error) => Some(error),
+            Error::Stop(error) => Some(error),
             Error::Locked { .. } => None,
             Error::Postgres(error) => Some(error),
             Error::Identities(error) => Some(error),

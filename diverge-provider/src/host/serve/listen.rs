@@ -13,7 +13,7 @@ use diverge_sdk::wire::connection::Connection;
 use tokio::net::TcpListener;
 use tokio::sync::watch;
 
-use super::{Error, Provider, stop_route};
+use super::{Error, Provider};
 use crate::protocol::keepalive;
 
 /// `port` bound, on every interface.
@@ -22,11 +22,9 @@ pub async fn bind(port: u16) -> Result<TcpListener, Error> {
 }
 
 /// Listen on `listener`, the provider's port, until `stop` says so: every
-/// request at every path but `/stop` is a WebSocket upgrade, and each
-/// upgrade is one connection served by [`Provider::accept`]; a
-/// `POST /stop` is the provider's own [`stop`](super::stop), the one
-/// request that is not the protocol. A request that is neither is
-/// answered as axum answers one. When `stop` turns `true` the
+/// request at every path is a WebSocket upgrade, and each
+/// upgrade is one connection served by [`Provider::accept`]. A request
+/// that is none is answered as axum answers one. When `stop` turns `true` the
 /// listener stops accepting, closes what is idle and waits for the
 /// requests in flight; what was upgraded is every connection's own to
 /// close, on the same stop. Every socket accepted has transport
@@ -35,7 +33,6 @@ pub async fn bind(port: u16) -> Result<TcpListener, Error> {
 pub async fn listen(provider: Arc<Provider>, listener: TcpListener, mut stop: watch::Receiver<bool>) -> Result<(), Error> {
     let listener = listener.tap_io(|socket| keepalive::keepalive(socket));
     let router = Router::new()
-        .route("/stop", axum::routing::post(stop_route::stop))
         .fallback(accept)
         .with_state(provider);
     axum::serve(listener, router.into_make_service_with_connect_info::<SocketAddr>())

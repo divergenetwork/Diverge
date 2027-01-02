@@ -3,10 +3,10 @@
 use clap::Subcommand;
 use diverge_sdk::wire::proxy::Redial;
 
-use super::{Chosen, Civilizations, Port};
+use super::{Chosen, Civilizations};
 
 /// The viewer on this host: started, stopped, or one of its settings
-/// — the port its stop is heard on, its redial, its civilizations, what
+/// — its redial, its civilizations, what
 /// each of them is, and which of them is the default — read or
 /// written by itself. Its civilizations are kept as the CLI's own are. A
 /// setting is not written while the viewer runs on the root.
@@ -27,12 +27,8 @@ pub enum Viewer {
         #[arg(long, value_name = "NAME")]
         account: Option<String>,
     },
-    /// Stop the viewer running on the root, asked over its own port
-    /// on this host; the command ends once the viewer has exited.
+    /// Stop the viewer running on the root; the command ends once the viewer has exited.
     Stop,
-    /// Read or write the loopback port the viewer hears its stop on.
-    #[command(subcommand)]
-    Port(Port),
     /// Read or write whether, and how long after, the viewer dials
     /// its civilization again when the connection ends.
     #[command(subcommand)]

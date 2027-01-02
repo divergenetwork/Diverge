@@ -12,11 +12,13 @@ readme = "README.md"
 keywords = ["llm", "ai", "swarm", "provider"]
 publish = true
 
-# Two features. Every half of every protocol is here for every
+# Features. Every half of every protocol is here for every
 # dependent, so nothing a reader names is behind a flag and no two
 # builds of this crate disagree about what exists. `identities` adds
 # the host's OpenID Connect identities, one file each, signed in and
-# kept fresh: nothing inside a container holds an identity. `tauri-proxy` adds the
+# kept fresh: nothing inside a container holds an identity. `stop` adds how a
+# program on a host is told to stop, and the sockets and pipes it is told
+# over: nothing inside a container is stopped so. `tauri-proxy` adds the
 # Tauri commands a desktop app registers for its page's proxy handle,
 # and nothing of any protocol: Tauri does not build where most
 # dependents do (the musl images inside containers have no windowing
@@ -26,7 +28,7 @@ publish = true
 # `tauri-proxy`: Tauri needs a windowing system's libraries to build,
 # and a documentation build that fails publishes no page at all.
 [package.metadata.docs.rs]
-features = ["identities"]
+features = ["identities", "stop"]
 
 [features]
 default = ["tls"]
@@ -37,6 +39,7 @@ default = ["tls"]
 # certificate store from an image that may carry none.
 tls = ["reqwest/rustls"]
 identities = ["dep:percent-encoding", "dep:dashmap"]
+stop = ["dep:interprocess"]
 tauri-proxy = ["dep:tauri", "identities"]
 
 [dependencies]
@@ -92,6 +95,8 @@ tokio = { version = "1.54.1", default-features = false, features = ["fs", "io-ut
 # this crate dials — the provider's server into the proxy inside a
 # container, see `provider::server::proxy`.
 tokio-tungstenite = { version = "0.30.0", default-features = false, features = ["stream", "connect"] }
+# `stop` only: a socket on Unix and a named pipe on Windows, as one.
+interprocess = { version = "2.4.11", features = ["tokio"], optional = true }
 # `tauri-proxy` only: the commands, the managed state and the
 # channels a page's proxy handle is answered on.
 tauri = { version = "2.12.6", default-features = false, optional = true }

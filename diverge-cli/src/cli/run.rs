@@ -95,7 +95,6 @@ pub async fn run(arguments: Arguments) -> Result<(), Error> {
             Ok(lifecycle::start(&root, Program::Viewer, &arguments).await?)
         }
         Some(Command::Viewer(Viewer::Stop)) => Ok(lifecycle::stop(&root, Program::Viewer).await?),
-        Some(Command::Viewer(Viewer::Port(action))) => super::viewer::port(&root, action).await,
         Some(Command::Viewer(Viewer::Redial(action))) => super::viewer::redial(&root, action).await,
         Some(Command::Viewer(Viewer::Civilizations(action))) => {
             super::own::civilizations::<config::Viewer>(&root, action).await

@@ -6,10 +6,6 @@ use serde::{Deserialize, Serialize};
 
 use super::{Civilization, LOCAL};
 
-/// The loopback port a viewer hears its stop on unless its settings
-/// name another: one above the port a civilization listens on.
-pub const VIEWER_PORT: u16 = diverge_sdk::civilization::DEFAULT_PORT + 1;
-
 /// The file under the root a running viewer holds locked for its
 /// life, with its process id inside.
 pub const VIEWER_LOCK_FILE: &str = "viewer.lock";
@@ -25,8 +21,6 @@ pub const VIEWER_LOCK_FILE: &str = "viewer.lock";
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct Viewer {
-    /// The port, on the loopback only, the app hears its stop on.
-    pub port: u16,
     /// Whether, and how long after, the app dials the civilization again:
     /// `never`, or a whole number of seconds.
     #[serde(skip_serializing_if = "Redial::is_default")]
@@ -39,8 +33,7 @@ pub struct Viewer {
     pub civilizations: IndexMap<String, Civilization>,
 }
 
-/// The built-in default: the stop heard on [`VIEWER_PORT`], a redial
-/// of five seconds, and one civilization, [`LOCAL`] — the civilization on this
+/// The built-in default: a redial of five seconds, and one civilization, [`LOCAL`] — the civilization on this
 /// host at a civilization's own default port, the CLI's default civilization too
 /// — with no account.
 impl Default for Viewer {
@@ -52,7 +45,6 @@ impl Default for Viewer {
             accounts: IndexMap::new(),
         };
         Viewer {
-            port: VIEWER_PORT,
             redial: Redial::default(),
             default: LOCAL.to_string(),
             civilizations: IndexMap::from([(LOCAL.to_string(), local)]),

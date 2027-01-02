@@ -48,8 +48,8 @@
 //! `provider messages enabled|enable|disable` with its two numbers,
 //! and `provider expose enabled|enable|disable` with its URL and its
 //! port, `url get|set` and `port get|set`;
-//! see [`cli::provider`]. The viewer's `port` and `redial` are read and
-//! written a setting at a time too; see [`cli::viewer`]. Its civilizations
+//! see [`cli::provider`]. The viewer's `redial` is read and
+//! written by itself too; see [`cli::viewer`]. Its civilizations
 //! are kept as the CLI's own are — `viewer civilizations …`, `viewer default
 //! get|set` — and it is started and stopped as the civilization and the
 //! provider are, `viewer start [--civilization <name>] [--account <name>]`
@@ -61,8 +61,8 @@
 //! `civilization start|stop` and `provider start|stop` start the program on
 //! the root — its own
 //! binary beside this one, spawned detached and waited for until it
-//! holds the root's lock — and stop it, by one `POST /stop` on its
-//! own port from this host, waited for until the lock is free; see
+//! holds the root's lock — and stop it, asked as the SDK's `stop`
+//! states, waited for until the lock is free; see
 //! [`lifecycle`].
 
 #[cfg(feature = "host")]

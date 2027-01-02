@@ -6,10 +6,10 @@
 //! what a request is. So this module owns the socket and the
 //! dispatch. [`run`] starts the database the configuration names,
 //! opens the store on it, builds the one [`Civilization`](crate::civilization::Civilization),
-//! listens, waits for Ctrl-C or SIGTERM — or for [`stop`], a loopback
-//! `POST /stop` on the same port, the one plain HTTP request the
-//! civilization answers — drains, and stops the database it started.
-//! [`listen`] accepts a WebSocket upgrade at any other
+//! listens, waits for Ctrl-C or SIGTERM — or for the
+//! [`stop`](diverge_sdk::stop) another program on the host asks for —
+//! drains, and stops the database it started.
+//! [`listen`] accepts a WebSocket upgrade at any
 //! path on the configured port, on every interface; [`connection`] is
 //! one accepted socket for its life: the
 //! [`handshake`](diverge_sdk::wire::handshake) that must come first,
@@ -56,7 +56,6 @@ pub mod logs;
 mod pair;
 pub mod reply;
 mod run;
-mod stop_route;
 
 pub use connection::*;
 pub use dispatch::*;
@@ -65,7 +64,6 @@ pub use listen::*;
 pub use pair::*;
 pub use reply::*;
 pub use run::*;
-pub use stop_route::*;
 
 pub mod accounts;
 pub mod agents;

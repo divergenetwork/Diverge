@@ -8,8 +8,7 @@
 //! - `<root>/viewer.yaml` is read if present; absent means the
 //!   built-in default, [`Config::default`]. No other name or
 //!   extension is looked for — see [`load`].
-//! - [`Config`] is the document: the `port` a stop is heard on, the
-//!   `redial`, the `civilizations` by name — each a [`Civilization`]: its
+//! - [`Config`] is the document: the `redial`, the `civilizations` by name — each a [`Civilization`]: its
 //!   `address`, its own `identity` where the app is to hold it to
 //!   one, its `accounts` by name, each an [`Account`], and its
 //!   `default` account — and the `default` civilization. They are the
@@ -20,7 +19,6 @@
 //!   it names, else the defaults.
 //!
 //! ```yaml
-//! port: 14981
 //! redial: 5     # seconds, or `never`; absent, 5
 //! default: local
 //! civilizations:

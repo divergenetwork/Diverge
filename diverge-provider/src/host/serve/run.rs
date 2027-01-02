@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use diverge_sdk::file_lock;
 use diverge_sdk::identities::{KeySets, Own};
+use diverge_sdk::stop;
 use futures_util::future::{self, Either};
 use tokio::sync::watch;
 use tokio::task::JoinSet;
@@ -35,12 +36,12 @@ const KEY_SETS: std::time::Duration = std::time::Duration::from_secs(15 * 60);
 
 /// Run the provider on `config`, the file at `root`,
 /// under `<root>/provider/`, until Ctrl-C or, on Unix, SIGTERM — or
-/// until a loopback `POST /stop` on the port, which is the same stop
-/// (see [`stop`](super::stop)). First
+/// until another program on the host asks for the stop, which is the same
+/// one (see [`stop`](diverge_sdk::stop)). First
 /// the root is locked — one provider per root, and a root another
 /// provider holds refused at once, before anything on disk is swept or
-/// started, naming the holder's id where it left one; the lock file is
-/// emptied, and stamped with this process's id only once every port is
+/// started, naming the holder's id where it left one; the stop is listened for;
+/// the lock file is emptied, and stamped with this process's id only once every port is
 /// bound, so that a start that reads the id knows the provider is up; a lock file a dead provider left is
 /// taken like any other, since the kernel let its lock go with it.
 /// The provider's own identities are opened from the root's
@@ -49,7 +50,7 @@ const KEY_SETS: std::time::Duration = std::time::Duration::from_secs(15 * 60);
 /// [`Provider::start`]; one task per
 /// peer of `outgoing` dials; the port is listened on — and, on a
 /// provider with an `expose` section, the exposing port beside it — until
-/// the signal or the route sends the stop, and then, in order: the
+/// the signal, or whoever asks, sends the stop, and then, in order: the
 /// listener drains, and the exposing port's with it; every session, accepted or dialled, is dropped on
 /// the same stop, so every socket closes; every dial task is ended;
 /// every container of this provider is swept away; on
@@ -57,9 +58,9 @@ const KEY_SETS: std::time::Duration = std::time::Duration::from_secs(15 * 60);
 /// is stopped, so a provider that is not running leaves none running;
 /// the provider is dropped — the registry's server and the machine's
 /// tunnel with it; and the lock is let go, last. The signal is armed
-/// only once the port is listened on, and the route exists only then
-/// too, so a stop asked during a slow start is refused by the kernel,
-/// not by the provider. A port that could not be bound is the error,
+/// only once the port is listened on, and the process id, which whoever
+/// asks needs, is written only then too, so a provider that is still
+/// starting is asked nothing. A port that could not be bound is the error,
 /// after the same sweep and the same stop of the machine.
 pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
     run_with(config, root, Options::default()).await
@@ -74,14 +75,24 @@ pub async fn run_with(config: Config, root: PathBuf, options: Options) -> Result
     };
     // What a provider that is gone left is not this one's word.
     held.write(Vec::new()).await.map_err(Error::Lock)?;
+    let hearing = stop::listen(&lock).await.map_err(Error::Stop)?;
     let dir = root.join("provider");
     let port = config.port;
     let peers = config.outgoing.clone();
     let key_sets = KeySets::new(KEY_SETS).map_err(Error::KeySets)?;
     let own = Own::new(&root, config.identity.clone(), key_sets).await.map_err(Error::Identities)?;
     let authenticator = Arc::new(ProviderAuthenticator::new(own, config.incoming.clone()).admitting_issuers(options.issuers));
-    let (stop, _) = watch::channel(false);
-    let provider = Arc::new(Provider::start_with(config, dir, stop, authenticator, options.base).await?);
+    let (stopping, _) = watch::channel(false);
+    let provider = Arc::new(Provider::start_with(config, dir, stopping, authenticator, options.base).await?);
+    // Heard to the end of this, so that one who asks again while the
+    // provider stops is answered.
+    let mut hearers = JoinSet::new();
+    hearers.spawn(hearing.serve({
+        let provider = Arc::clone(&provider);
+        move || {
+            provider.stop.send_replace(true);
+        }
+    }));
     let mut dials = JoinSet::new();
     for peer in peers {
         dials.spawn(dial(Arc::clone(&provider), peer));
@@ -110,6 +121,8 @@ pub async fn run_with(config: Config, root: PathBuf, options: Options) -> Result
         deployer.sweep().await;
         deployer.stop_machine().await;
     }
+    // The provider is dropped here, and it is not while this has it.
+    hearers.shutdown().await;
     // `held` is let go as this returns, after everything declared below it.
     outcome
 }

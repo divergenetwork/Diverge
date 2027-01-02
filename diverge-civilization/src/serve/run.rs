@@ -9,8 +9,10 @@ use crate::judge::CivilizationAuthenticator;
 use diverge_sdk::file_lock;
 use diverge_sdk::identities::{Identities, KeySets};
 use diverge_sdk::shared::Identity;
+use diverge_sdk::stop;
 use futures_util::future::{self, Either};
 use tokio::sync::watch;
+use tokio::task::JoinSet;
 
 use super::{Error, listen};
 use crate::containers;
@@ -24,13 +26,14 @@ use crate::store;
 /// `max-age`.
 const KEY_SETS: std::time::Duration = std::time::Duration::from_secs(15 * 60);
 
-/// Run the civilization on `config`, the file at `root`, until Ctrl-C or, on Unix, SIGTERM — or until a
-/// loopback `POST /stop` on the port, which is the same stop (see
-/// [`stop`](super::stop)).
+/// Run the civilization on `config`, the file at `root`, until Ctrl-C or, on Unix, SIGTERM — or until
+/// another program on the host asks for the stop, which is the same one (see
+/// [`stop`](diverge_sdk::stop)).
 ///
 /// In order: the root is locked — one civilization per root, and a root
 /// another civilization holds refused at once, before anything is made or
-/// started, naming the holder's id where it left one; the lock file is
+/// started, naming the holder's id where it left one; the stop is listened
+/// for; the lock file is
 /// emptied, and stamped with this process's id only once the port is
 /// listened on, so that a start that reads the id knows the civilization
 /// is up; a lock file a dead civilization left is
@@ -42,15 +45,15 @@ const KEY_SETS: std::time::Duration = std::time::Duration::from_secs(15 * 60);
 /// without stopping left is made whole — the logs with no owner, the
 /// runs the others still hold deployed: see
 /// [`integrity`](crate::integrity) — before anything is live; the
-/// civilization is built, its stop made here so the signal and the route
-/// send on the one sender; the port is listened on until the
-/// signal or the route sends the stop, every provider the
+/// civilization is built, its stop made here so the signal and whoever asks
+/// send on the one sender; the port is listened on until
+/// either sends the stop, every provider the
 /// civilization's enabled, outgoing records name dialled meanwhile; the listener drains; every container run
 /// is stopped; the dials are ended, and their connections with them;
 /// the database that was started is stopped; and the lock is let go,
 /// last. The signal is armed only once the port is listened on, and
-/// the route exists only then too, so a stop asked during a slow
-/// start is refused by the kernel, not by the civilization. A store that
+/// the process id, which whoever asks needs, is written only then too, so
+/// a civilization that is still starting is asked nothing. A store that
 /// cannot be opened stops the database it just started before the
 /// error is returned. The database that was started ending by itself is
 /// a stop too, and an error.
@@ -62,6 +65,7 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
     };
     // What a civilization that is gone left is not this one's word.
     held.write(Vec::new()).await.map_err(Error::Lock)?;
+    let hearing = stop::listen(&lock).await.map_err(Error::Stop)?;
     let key_sets = KeySets::new(KEY_SETS).map_err(Error::KeySets)?;
     let files = match config.filesystem_identities {
         true => Some(Identities::open(&root).await.map_err(Error::Identities)?),
@@ -99,7 +103,7 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
     // next delete or start tries it again: a compartment that will not
     // drop does not keep the civilization from starting.
     let _ = database::drop_pending(&store, &database).await;
-    let (stop, _) = watch::channel(false);
+    let (stopping, _) = watch::channel(false);
     let book = match providers::ProviderBook::load(&store).await {
         Ok(book) => Arc::new(book),
         Err(error) => {
@@ -121,8 +125,17 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
         std::time::Duration::from_secs(config.idle_seconds),
         config.connections,
         database,
-        stop,
+        stopping,
     ));
+    // Heard to the end of this, so that one who asks again while the
+    // civilization stops is answered.
+    let mut hearers = JoinSet::new();
+    hearers.spawn(hearing.serve({
+        let civilization = Arc::clone(&civilization);
+        move || {
+            civilization.stop.send_replace(true);
+        }
+    }));
     providers::start_all(&civilization).await;
     if let Err(error) = crate::civilizations::start_all(&civilization).await {
         postgres.stop().await;

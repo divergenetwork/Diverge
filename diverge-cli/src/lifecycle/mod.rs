@@ -1,8 +1,7 @@
 //! The `civilization`, `provider` and `viewer` commands: the program on
 //! this host started, or stopped. The viewer is started and stopped
 //! as the other two are, with the civilization and the account its start
-//! names handed on to it, and its stop put to the loopback port its
-//! own settings name.
+//! names handed on to it.
 //!
 //! `diverge civilization start|stop`, `diverge provider start|stop`: the
 //! [`Program`] is the civilization's or the provider's own binary beside
@@ -17,20 +16,15 @@
 //!   announce nothing of their own. A root already held is refused
 //!   with the holder's id; a program that exits first is reported
 //!   with its log.
-//! - [`stop`] puts `POST /stop` to the program's own port over a
-//!   loopback socket — hand written over a TCP stream, see
-//!   [`http::post`], the one file here not flattened, since its
-//!   `stop` is not [`stop`] — and ends
+//! - [`stop`] asks the program to stop, beside its lock file — see the
+//!   SDK's [`stop`](diverge_sdk::stop) — and ends
 //!   once the root's lock is free, polling it every 200 ms: the
-//!   server's close is the accept and the lock let go is the
-//!   completion, the whole of the program's teardown. The civilization's
-//!   port is the default civilization's in `cli.yaml`, which must be on
-//!   this host; the provider's is `provider.yaml`'s, read as the
-//!   provider reads it — see [`port`]. `civilization.yaml` is never
-//!   consulted.
+//!   program's answer is the accept and the lock let go is the
+//!   completion, the whole of the program's teardown. No program's
+//!   settings are consulted.
 //!
-//! Neither command takes an account or an identity: the route is
-//! honoured by the program for any loopback peer, and the lock file
+//! Neither command takes an account or an identity: whoever may write to
+//! what the program listens on is heard, and the lock file
 //! is the operating system's. [`Error`] is why either could not be.
 //!
 //! Its own files are flattened into it, so everything is named
@@ -43,17 +37,13 @@ use crate::arguments::Lifecycle;
 
 mod beside;
 mod error;
-mod port;
 mod program;
 mod say;
 mod start;
 mod stop;
 
-pub mod http;
-
 pub use beside::*;
 pub use error::*;
-pub use port::*;
 pub use program::*;
 pub use say::*;
 pub use start::*;

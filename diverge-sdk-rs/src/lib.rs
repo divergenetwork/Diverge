@@ -13,9 +13,10 @@
 //! | [`process`] | how a Diverge program spawns another: with no console window, on the one host that would open one; nothing of it crosses a wire |
 //! | `identities` | with the `identities` feature: the host's OpenID Connect identities, `<root>/identities/<issuer>/<subject>.json`, each signed in by the device code and kept fresh by its refresh token |
 //! | [`identity_diverge_network`] | the host's accounts at `identity.diverge.network`, `<root>/identity.diverge.network/<issuer>.<id>.json`, each a user of the issuer of its own sign-in — GitHub, Google — signed in there by the device code, and what each asks of `identity.diverge.network` as itself |
+//! | `stop` | with the `stop` feature: how a program on a host is told to stop by another, over a socket beside its lock file or a named pipe; nothing of it crosses a wire |
 //! | `tauri_proxy` | with the `tauri-proxy` feature: the commands a Tauri app registers so its page speaks to a civilization through the TypeScript SDK's proxy handle |
 //!
-//! # Nothing is optional, but two things
+//! # Nothing is optional, but what a container has no use for
 //!
 //! Every half of every protocol compiles for every dependent — a
 //! caller carries the civilization's frames it never serves, a program
@@ -28,6 +29,10 @@
 //! identities a host's programs present the tokens of, one file each.
 //! It is behind a flag because nothing inside a container holds an
 //! identity.
+//!
+//! The `stop` feature adds `stop`, and the sockets and the named pipes it
+//! is made of. It is behind a flag because only the programs a host runs
+//! are stopped so.
 //!
 //! The `tls` feature, on by default, is HTTPS for the clients that
 //! dial out of a host — an issuer, its key set, the identity service —
@@ -79,6 +84,8 @@ pub mod postgres_supervisor;
 pub mod process;
 pub mod provider;
 pub mod shared;
+#[cfg(feature = "stop")]
+pub mod stop;
 #[cfg(feature = "tauri-proxy")]
 pub mod tauri_proxy;
 pub mod wire;

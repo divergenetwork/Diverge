@@ -21,9 +21,8 @@
 //! one directory of running containers and one registry of accepting
 //! civilizations — built once by
 //! [`Provider::start`]; [`run`] builds it, listens and dials, waits
-//! for Ctrl-C or SIGTERM — or for [`stop`], a loopback `POST /stop`
-//! on the same port, the one plain HTTP request the provider
-//! answers — and stops: the listener drained, every session dropped,
+//! for Ctrl-C or SIGTERM — or for the [`stop`](diverge_sdk::stop)
+//! another program on the host asks for — and stops: the listener drained, every session dropped,
 //! the dials ended, every container of this provider
 //! swept away, and the registry and the tunnel gone with the
 //! provider. [`Error`]
@@ -39,11 +38,9 @@ mod error;
 mod listen;
 mod provider;
 mod run;
-mod stop_route;
 
 pub use dial::*;
 pub use error::*;
 pub use listen::*;
 pub use provider::*;
 pub use run::*;
-pub use stop_route::*;

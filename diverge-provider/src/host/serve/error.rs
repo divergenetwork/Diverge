@@ -6,6 +6,7 @@ use std::path::PathBuf;
 
 use diverge_sdk::file_lock;
 use diverge_sdk::identities;
+use diverge_sdk::stop;
 
 use crate::config;
 
@@ -26,6 +27,8 @@ pub enum Error {
     Config(config::Error),
     /// The root's lock file could not be taken, written or read.
     Lock(file_lock::Error),
+    /// The stop could not be listened for.
+    Stop(stop::Error),
     /// The root's identities could not be opened.
     Identities(identities::Error),
     /// The key-set cache could not be made.
@@ -72,6 +75,7 @@ impl fmt::Display for Error {
             Error::Runtime(error) => write!(f, "the runtime could not be built: {error}"),
             Error::Config(error) => write!(f, "the configuration could not be used: {error}"),
             Error::Lock(error) => write!(f, "the root could not be locked: {error}"),
+            Error::Stop(error) => write!(f, "{error}"),
             Error::Identities(error) => write!(f, "the identities could not be opened: {error}"),
             Error::KeySets(error) => write!(f, "the key-set cache could not be made: {error}"),
             Error::Locked { root, holder } => match holder {
@@ -105,6 +109,7 @@ impl std::error::Error for Error {
             Error::Runtime(error) => Some(error),
             Error::Config(error) => Some(error),
             Error::Lock(error) => Some(error),
+            Error::Stop(error) => Some(error),
             Error::Identities(error) => Some(error),
             Error::KeySets(error) => Some(error),
             Error::Locked { .. } => None,

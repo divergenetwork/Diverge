@@ -32,6 +32,7 @@ default = ["host"]
 # library: see `src/run/mod.rs`.
 host = [
     "diverge-sdk/identities",
+    "diverge-sdk/stop",
     "dep:diverge-civilization",
     "dep:diverge-provider",
     "dep:webbrowser",

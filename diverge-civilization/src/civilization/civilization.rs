@@ -41,8 +41,8 @@ pub struct Civilization {
     /// The database the civilization serves, as the civilization reaches it: see
     /// [`database`](crate::database).
     pub database: Target,
-    /// The civilization's stop: sent `true` by a loopback `POST /stop` (see
-    /// [`stop`](crate::serve::stop)), or by the signal, and read by
+    /// The civilization's stop: sent `true` where another program on
+    /// the host asks for it (see [`stop`](diverge_sdk::stop)), or by the signal, and read by
     /// the listener, which drains on it. Made by [`run`](crate::serve::run)
     /// and held here so a handler can reach it.
     pub stop: watch::Sender<bool>,

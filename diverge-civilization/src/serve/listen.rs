@@ -14,14 +14,13 @@ use diverge_sdk::wire::connection::Connection;
 use tokio::net::TcpListener;
 use tokio::sync::watch;
 
-use super::{Error, connection, stop_route};
+use super::{Error, connection};
 use crate::civilization::Civilization;
 use crate::providers::keepalive;
 
 /// Listen on `port`, on every interface, until `stop` says so; every
-/// WebSocket upgrade at any path but `/stop` is one [`connection`]
-/// served with `civilization`, and a `POST /stop` is the civilization's own
-/// [`stop`](super::stop), the one request that is not the wire. When
+/// WebSocket upgrade at any path is one [`connection`]
+/// served with `civilization`. When
 /// `stop` turns `true` the listener stops accepting, closes what is
 /// idle and waits for the requests in flight; the WebSocket sessions
 /// live in detached tasks and end with the process. A port that could
@@ -36,7 +35,6 @@ pub async fn listen(port: u16, held: &Held, mut stop: watch::Receiver<bool>, civ
     let listener = TcpListener::bind(("0.0.0.0", port)).await.map_err(Error::Bind)?.tap_io(|socket| keepalive::keepalive(socket));
     held.write(std::process::id().to_string().into_bytes()).await.map_err(Error::Lock)?;
     let router = Router::new()
-        .route("/stop", axum::routing::post(stop_route::stop))
         .fallback(accept)
         .with_state(civilization);
     axum::serve(listener, router.into_make_service_with_connect_info::<SocketAddr>())

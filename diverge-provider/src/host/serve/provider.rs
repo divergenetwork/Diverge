@@ -75,8 +75,8 @@ pub struct Provider {
     capacity: Arc<CapacityReporter>,
     /// The provider's log: see [`Log`].
     pub(super) log: Arc<Log>,
-    /// The provider's stop: sent `true` by a loopback `POST /stop`
-    /// (see [`stop`](super::stop)), or by the signal, and read by the
+    /// The provider's stop: sent `true` where another program on the
+    /// host asks for it (see [`stop`](diverge_sdk::stop)), or by the signal, and read by the
     /// listener, which drains on it, and by every connection, which
     /// closes on it. Made by [`run`](super::run) and held here so a
     /// handler can reach it.
