@@ -10,7 +10,7 @@ use postgres_protocol::message::frontend;
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 
 use super::Server;
-use crate::database::Scope;
+use crate::database::{Scope, is_full};
 
 /// The mechanism the civilization speaks.
 const SCRAM_SHA_256: &str = "SCRAM-SHA-256";
@@ -35,6 +35,8 @@ pub struct Failure {
     /// The server's SQLSTATE: `28P01` is a password the server did not
     /// take.
     pub code: Option<String>,
+    /// Where in the server it was refused.
+    pub routine: Option<String>,
     /// Why.
     pub why: String,
 }
@@ -45,8 +47,14 @@ impl Failure {
         Failure {
             response: None,
             code: None,
+            routine: None,
             why: why.into(),
         }
+    }
+
+    /// Whether the server has no place left for the connection.
+    pub fn full(&self) -> bool {
+        is_full(self.code.as_deref(), self.routine.as_deref())
     }
 
     /// Whether the server refused the role's password: what a role
@@ -144,10 +152,12 @@ pub async fn handshake(
                 let mut fields = body.fields();
                 let mut why = None;
                 let mut code = None;
+                let mut routine = None;
                 while let Ok(Some(field)) = fields.next() {
                     match field.type_() {
                         b'M' => why = Some(String::from_utf8_lossy(field.value_bytes()).into_owned()),
                         b'C' => code = Some(String::from_utf8_lossy(field.value_bytes()).into_owned()),
+                        b'R' => routine = Some(String::from_utf8_lossy(field.value_bytes()).into_owned()),
                         _ => {}
                     }
                 }
@@ -155,6 +165,7 @@ pub async fn handshake(
                 return Err(Failure {
                     response: Some(raw),
                     code,
+                    routine,
                     why,
                 });
             }

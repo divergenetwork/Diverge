@@ -21,7 +21,7 @@ use postgres_protocol::password::scram_sha_256;
 use sqlx::postgres::PgConnectOptions;
 use sqlx::{Connection as _, PgConnection, Row as _};
 
-use super::{Target, lock_key};
+use super::{Line, Party, Place, Target, lock_key};
 use crate::store::{self, postgres_compartments};
 
 /// The oldest Postgres the civilization provisions on: 16, whose
@@ -174,10 +174,18 @@ pub async fn database(conn: &mut PgConnection, role: &str) -> Result<(), store::
 /// A connection of the civilization's role into another database of the
 /// server: the target's, with the database named `database`. The
 /// civilization's role reaches a compartment's database as a member of its
-/// owner.
-async fn inside(target: &Target, database: &str) -> Result<PgConnection, store::Error> {
+/// owner. It is opened in the line, as the civilization's own, and its place
+/// kept as long as it.
+async fn inside(target: &Target, line: &Line, database: &str) -> Result<(PgConnection, Place), store::Error> {
     let options = PgConnectOptions::from_str(&target.url)?.database(database);
-    Ok(PgConnection::connect_with(&options).await?)
+    let mut turn = line.turn(Party::Own).await;
+    loop {
+        match PgConnection::connect_with(&options).await {
+            Ok(conn) => return Ok((conn, turn.opened())),
+            Err(error) if store::refused_as_full(&error) => turn = turn.refused().await,
+            Err(error) => return Err(error.into()),
+        }
+    }
 }
 
 /// Drop the compartment: its database, with every session of it ended
@@ -196,7 +204,7 @@ async fn inside(target: &Target, database: &str) -> Result<PgConnection, store::
 /// 3. **What it holds in the civilization's database, and on the server, is
 ///    dropped.**
 /// 4. **The role is dropped.**
-pub async fn drop(conn: &mut PgConnection, role: &str, target: &Target) -> Result<(), store::Error> {
+pub async fn drop(conn: &mut PgConnection, role: &str, target: &Target, line: &Line) -> Result<(), store::Error> {
     sqlx::query(sqlx::AssertSqlSafe(format!("DROP DATABASE IF EXISTS {role} WITH (FORCE)")))
         .execute(&mut *conn)
         .await?;
@@ -224,11 +232,12 @@ pub async fn drop(conn: &mut PgConnection, role: &str, target: &Target) -> Resul
     .await?;
     for database in databases {
         let database: String = database.try_get("datname")?;
-        let mut inside = inside(target, &database).await?;
+        let (mut inside, place) = inside(target, line, &database).await?;
         let dropped = sqlx::query(sqlx::AssertSqlSafe(format!("DROP OWNED BY {role}")))
             .execute(&mut inside)
             .await;
         let _ = inside.close().await;
+        std::mem::drop(place);
         dropped?;
     }
     // Rules 3 and 4.

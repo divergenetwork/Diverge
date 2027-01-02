@@ -69,7 +69,10 @@
 //! session was given, and dropped for any other. Either end ending
 //! ends the other.
 //!
-//! [`Target`] is what the civilization knows of its server; [`reached`]
+//! [`Line`] is who may open a connection to the server, and when: the
+//! civilization's own connections and these wait in the one line for a
+//! place on it, and a container's driver is refused none for the
+//! server being full. [`Target`] is what the civilization knows of its server; [`reached`]
 //! and [`role_of`] name a container's compartments;
 //! [`provision`] is the statements; [`Scope`] is a role's password in
 //! memory and the role made once per civilization life; [`connect`] is one
@@ -82,6 +85,7 @@
 //! through this module and not through the file it lives in.
 
 mod holder;
+mod line;
 mod scope;
 mod scopes;
 mod target;
@@ -90,6 +94,7 @@ pub mod connect;
 pub mod provision;
 
 pub use holder::*;
+pub use line::*;
 pub use scope::*;
 pub use scopes::*;
 pub use target::*;

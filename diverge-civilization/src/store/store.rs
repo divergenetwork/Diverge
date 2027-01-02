@@ -1,10 +1,10 @@
 //! The two pools, opened once, and the transactions begun on them.
 
-use sqlx::pool::PoolConnection;
-use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions};
-use sqlx::{Connection as _, PgConnection, Postgres, Transaction};
+use sqlx::postgres::PgConnectOptions;
+use sqlx::{Connection as _, PgConnection};
 
-use super::{Error, schema};
+use super::{Error, Pool, Pooled, Transaction, schema};
+use crate::database::Line;
 
 /// The database the civilization's own records are in, when the civilization
 /// runs its own cluster. A remote URL names its database itself.
@@ -28,12 +28,17 @@ const LOG_CONNECTIONS: u32 = 8;
 ///    outlives the civilization's death; the death of the database's own
 ///    host may take the last moments of them, always the latest and
 ///    never one from between.
+/// 3. **Both open their connections in the one [`Line`]** every
+///    connection to the server waits in, which keeps as many places
+///    as the two pools may fill.
 #[derive(Debug, Clone)]
 pub struct Store {
     /// The records' pool.
-    pool: PgPool,
+    pool: Pool,
     /// The logs' pool.
-    logs: PgPool,
+    logs: Pool,
+    /// Rule 3's.
+    line: Line,
 }
 
 /// Open the store at `url`, and apply the schema.
@@ -52,18 +57,13 @@ pub async fn open(url: &str, local: bool) -> Result<Store, Error> {
     } else {
         options
     };
-    let logs = PgPoolOptions::new()
-        .max_connections(LOG_CONNECTIONS)
+    let line = Line::new(CONNECTIONS + LOG_CONNECTIONS);
+    let store = Store {
+        pool: Pool::new(options.clone(), CONNECTIONS, None, line.clone()),
         // Rule 2 of `Store`.
-        .after_connect(|conn, _| {
-            Box::pin(async move {
-                sqlx::query("SET synchronous_commit = off").execute(&mut *conn).await?;
-                Ok(())
-            })
-        })
-        .connect_lazy_with(options.clone());
-    let pool = PgPoolOptions::new().max_connections(CONNECTIONS).connect_with(options).await?;
-    let store = Store { pool, logs };
+        logs: Pool::new(options, LOG_CONNECTIONS, Some("SET synchronous_commit = off"), line.clone()),
+        line,
+    };
     let mut tx = store.begin().await?;
     schema::apply(&mut tx).await?;
     tx.commit().await?;
@@ -93,7 +93,7 @@ impl Store {
     /// Begin a transaction. Every request that writes runs inside
     /// one, and commits it only on the answer that says it was done;
     /// dropped, it is the rollback.
-    pub async fn begin(&self) -> Result<Transaction<'static, Postgres>, Error> {
+    pub async fn begin(&self) -> Result<Transaction, Error> {
         Ok(self.pool.begin().await?)
     }
 
@@ -101,18 +101,23 @@ impl Store {
     /// connection is refused at once, where it would wait for a database
     /// that is no more. Nothing waits for the connections in use.
     pub fn close(&self) {
-        drop(self.pool.close());
-        drop(self.logs.close());
+        self.pool.close();
+        self.logs.close();
     }
 
     /// One connection, for a read that needs no transaction.
-    pub async fn acquire(&self) -> Result<PoolConnection<Postgres>, Error> {
+    pub async fn acquire(&self) -> Result<Pooled, Error> {
         Ok(self.pool.acquire().await?)
     }
 
     /// One of the logs' connections: what [`logs`](crate::logs) reads
     /// and appends on.
-    pub async fn logs(&self) -> Result<PoolConnection<Postgres>, Error> {
+    pub async fn logs(&self) -> Result<Pooled, Error> {
         Ok(self.logs.acquire().await?)
+    }
+
+    /// The line every connection to the server is opened in.
+    pub fn line(&self) -> &Line {
+        &self.line
     }
 }

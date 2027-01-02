@@ -40,11 +40,13 @@
 
 mod error;
 mod id;
+mod pool;
 mod schema;
 mod store;
 
 pub use error::*;
 pub use id::*;
+pub use pool::*;
 pub use schema::*;
 pub use store::*;
 

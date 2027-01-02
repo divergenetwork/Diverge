@@ -13,7 +13,7 @@ use tokio::sync::Mutex;
 
 use diverge_sdk::civilization::endpoints::postgres::compartments::Kind as Of;
 
-use super::{Target, kind_of, lock_key, provision, reached, role_of, tool_template};
+use super::{Line, Target, kind_of, lock_key, provision, reached, role_of, tool_template};
 use crate::containers::Key;
 use crate::civilization::{Civilization, Kind};
 use crate::store::{self, Store, agents, postgres_compartments, tools};
@@ -144,7 +144,7 @@ pub async fn provisioned(civilization: &Civilization, compartment: &Compartment,
     let generation = scope
         .made(seen, || async {
             let mut conn = civilization.store.acquire().await.map_err(failed)?;
-            let made = make(&mut conn, compartment, kind, container, &scope, &civilization.database).await;
+            let made = make(&mut conn, compartment, kind, container, &scope, &civilization.database, civilization.store.line()).await;
             // Released whichever way the making went. A connection that
             // could not release it is closed, which releases it, rather
             // than given back to the pool holding it.
@@ -167,7 +167,7 @@ pub async fn provisioned(civilization: &Civilization, compartment: &Compartment,
 /// first, under the lock, and the making begun again, so that what is
 /// made is never what a drop pending since before it then takes. The
 /// lock is the caller's to release.
-async fn make(conn: &mut PgConnection, compartment: &Compartment, kind: Of, container: Option<Key>, scope: &Scope, target: &Target) -> Result<(), Refusal> {
+async fn make(conn: &mut PgConnection, compartment: &Compartment, kind: Of, container: Option<Key>, scope: &Scope, target: &Target, line: &Line) -> Result<(), Refusal> {
     let failed = |error: store::Error| Refusal::Failed(error.to_string());
     loop {
         let mut tx = sqlx::Connection::begin(&mut *conn).await.map_err(|error| failed(error.into()))?;
@@ -198,7 +198,7 @@ async fn make(conn: &mut PgConnection, compartment: &Compartment, kind: Of, cont
         }
         if postgres_compartments::is_dropping(&mut tx, &scope.role).await.map_err(failed)? {
             tx.rollback().await.map_err(|error| failed(error.into()))?;
-            let dropped = finish_drop(conn, &scope.role, target).await;
+            let dropped = finish_drop(conn, &scope.role, target, line).await;
             provision::unlock(conn, &scope.role).await.map_err(failed)?;
             dropped.map_err(failed)?;
             continue;
@@ -243,7 +243,7 @@ pub async fn drop_pending(store: &Store, target: &Target) -> Result<(), store::E
     for role in postgres_compartments::dropping(&mut conn).await? {
         let locked = provision::lock(&mut conn, &role).await;
         let dropped = match locked {
-            Ok(()) => finish_drop(&mut conn, &role, target).await,
+            Ok(()) => finish_drop(&mut conn, &role, target, store.line()).await,
             Err(error) => Err(error),
         };
         // A connection that could not release the lock is closed,
@@ -262,10 +262,10 @@ pub async fn drop_pending(store: &Store, target: &Target) -> Result<(), store::E
 
 /// One compartment's drop, under its lock: nothing where another drop
 /// took it out already.
-async fn finish_drop(conn: &mut PgConnection, role: &str, target: &Target) -> Result<(), store::Error> {
+async fn finish_drop(conn: &mut PgConnection, role: &str, target: &Target, line: &Line) -> Result<(), store::Error> {
     if !postgres_compartments::is_dropping(conn, role).await? {
         return Ok(());
     }
-    provision::drop(conn, role, target).await?;
+    provision::drop(conn, role, target, line).await?;
     postgres_compartments::dropped(conn, role).await
 }

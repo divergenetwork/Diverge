@@ -8,6 +8,7 @@ use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::sync::watch;
 
 use super::{Server, oversized, refused};
+use crate::database::Place;
 
 /// How much of the database's writing is read at once: at most one
 /// frame, [`CHUNK_SIZE`](diverge_sdk::CHUNK_SIZE). A read takes what
@@ -24,8 +25,11 @@ const READ_CHUNK: usize = diverge_sdk::CHUNK_SIZE;
 /// socket closed. The container reading no more ends that way at once.
 /// Every piece either way is a use of the container. A
 /// piece the container writes that is [`oversized`] goes nowhere: it is
-/// told so, and both sockets are closed.
-pub async fn relay(server: Server, mut from_container: tokio::sync::mpsc::Receiver<Bytes>, to_container: tokio::sync::mpsc::Sender<Bytes>, touched: watch::Sender<Instant>) {
+/// told so, and both sockets are closed. `early` is what the container
+/// wrote before, relayed first. The `place` is let go as the
+/// database ends the connection, however long the container then
+/// keeps its own end of it, and otherwise with the relay.
+pub async fn relay(server: Server, place: Place, early: Option<Bytes>, mut from_container: tokio::sync::mpsc::Receiver<Bytes>, to_container: tokio::sync::mpsc::Sender<Bytes>, touched: watch::Sender<Instant>) {
     let (mut reading, mut writing) = tokio::io::split(server);
     let touching = touched.clone();
     let refusing = to_container.clone();
@@ -33,7 +37,15 @@ pub async fn relay(server: Server, mut from_container: tokio::sync::mpsc::Receiv
     let outbound = async move {
         let mut remaining = 0usize;
         let mut header = Vec::with_capacity(5);
-        while let Some(bytes) = from_container.recv().await {
+        let mut early = early;
+        loop {
+            let next = match early.take() {
+                Some(bytes) => Some(bytes),
+                None => from_container.recv().await,
+            };
+            let Some(bytes) = next else {
+                break;
+            };
             touching.send_replace(Instant::now());
             if oversized(&bytes) {
                 let _ = refusing.send(refused()).await;
@@ -52,6 +64,7 @@ pub async fn relay(server: Server, mut from_container: tokio::sync::mpsc::Receiv
         let _ = writing.shutdown().await;
         false
     };
+    // Whether the database ended it.
     let inbound = async move {
         let mut buffer = vec![0u8; READ_CHUNK];
         loop {
@@ -59,14 +72,14 @@ pub async fn relay(server: Server, mut from_container: tokio::sync::mpsc::Receiv
                 read = reading.read(&mut buffer) => read,
                 // Nobody is left to read it, however long the database
                 // would yet take to say it.
-                () = to_container.closed() => return,
+                () = to_container.closed() => return false,
             };
             match read {
-                Ok(0) | Err(_) => return,
+                Ok(0) | Err(_) => return true,
                 Ok(read) => {
                     touched.send_replace(Instant::now());
                     if to_container.send(Bytes::copy_from_slice(&buffer[..read])).await.is_err() {
-                        return;
+                        return false;
                     }
                 }
             }
@@ -77,8 +90,10 @@ pub async fn relay(server: Server, mut from_container: tokio::sync::mpsc::Receiv
         refused = &mut outbound => if !refused {
             inbound.await;
         },
-        () = &mut inbound => {
+        ended = &mut inbound => {
+            let place = (!ended).then_some(place);
             outbound.await;
+            drop(place);
         }
     }
 }

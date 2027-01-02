@@ -79,6 +79,9 @@ sha2 = "0.11.1"
 # database at build time — over tokio with rustls; `chrono` and `json`
 # for the columns of those types.
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls-aws-lc-rs", "postgres", "chrono", "json"] }
+# The trait of a transaction's begin, commit and rollback, which `sqlx`
+# does not export: the pool of the civilization's connections begins its own.
+sqlx-core = { version = "0.9.1", default-features = false }
 # The outgoing socket: `connect` is how the civilization dials a provider.
 socket2 = "0.6.5"
 # `rustls-tls-webpki-roots` for one thing: the stream of a provider
