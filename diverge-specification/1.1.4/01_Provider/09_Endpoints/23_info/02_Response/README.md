@@ -12,7 +12,7 @@ finish follows the response, and no frame follows the finish.
 ```
 
 ```json
-{"version":"1.1.4","capabilities":{"containers":{"platforms":["linux/amd64"],"memory_usage":true,"disk_usage":true},"images":{"store":true,"registries":["docker.io"]},"expose":true}}
+{"version":"1.1.4","capabilities":{"containers":{"platforms":["linux/amd64"],"memory_usage":true,"disk_usage":true},"images":{"store":true,"registries":["docker.io"]}}}
 ```
 
 - **The payload.** The payload of the response is one JSON object,

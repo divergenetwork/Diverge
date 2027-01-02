@@ -90,9 +90,7 @@ connection is sealed, as [Sealing](../05_Sealing/) states.
   connection of one caller, and the provider serves every scope on each
   under that identity. A container that a request on one connection runs
   is found by a request that names it on another connection of the
-  identity. An exposure that a request on one connection opens is an
-  exposure of the identity, and its path is taken on every connection of
-  the identity, as [expose.run](../09_Endpoints/32_expose.run/) states.
+  identity.
   A change that a request on one connection makes to the Store of the
   identity is sent on every
   [images.list](../09_Endpoints/15_images.list/) scope that another

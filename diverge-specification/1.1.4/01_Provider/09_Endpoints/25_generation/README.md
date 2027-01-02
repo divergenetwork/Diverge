@@ -182,7 +182,7 @@ not take it.
   exceeds.
 - **Before what is kept.** A client states its generation on a
   connection before it sends, on that connection, a request whose
-  scope keeps anything at the server: a run, an exposure, a listing.
+  scope keeps anything at the server: a run or a listing.
   An [info](../23_info/) request keeps nothing at the server, and a
   client sends it before the statement or after it. Nothing binds a
   client to state a generation: the server serves a connection that
@@ -193,7 +193,7 @@ not take it.
 **Remark.** A server serves one identity over any number of
 connections at once, and a connection whose end the server has not
 observed keeps every scope that was opened on it: the containers it
-ran, the paths it exposed and the listings it held. A client that
+ran and the listings it held. A client that
 lost every connection in that way, and that states a greater
 generation on its next connection, has every connection that it left
 in a lesser generation ended by the server, and every such scope with

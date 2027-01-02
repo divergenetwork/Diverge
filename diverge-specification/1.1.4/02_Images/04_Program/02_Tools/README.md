@@ -66,12 +66,10 @@ A tool template is one JSON object.
 - **The `path` of an exposure.** An exposure names a `path` only where
   the `scope` that the document of the template's image states is
   `template`. No tool is made from a template whose image's `scope` is
-  `instance` and of which an exposure names a `path`. An exposure of
-  such a template may name a `provider`.
+  `instance` and of which an exposure names a `path`.
 - **No provider.** A tool template names no provider for the
   container. The container runs where the caller chooses at each
-  start. The `provider` of an exposure is the provider that serves the
-  URL, and states nothing of where the container runs.
+  start.
 - **What the template does not state.** How the container is kept
   running, how far it is shared, and the memory and the disk it
   needs, are stated by the document of the image the template names,
@@ -157,8 +155,7 @@ tool. The caller makes no tool that does not keep the following rules.
 3. **The exposures are admitted.** Every exposure keeps the rules of
    [an exposure](#the-tool-template).
 4. **No path is another tool's.** No exposure of the tool has the path
-   of an exposure of another tool that exists, where both name the same
-   provider or where either names none.
+   of an exposure of another tool that exists.
 
 - **A tool that is not made.** The making of an agent, the attachment
   or the naming that would have made the tool is refused, whole.
@@ -174,7 +171,7 @@ tool. The caller makes no tool that does not keep the following rules.
   continues to exist. The caller keeps its compartment of the scope
   `instance` and the database of that compartment. The caller does not
   keep the tool's container running, whatever the `mode` its image
-  states, and opens no exposure of the tool, except where the tool is
+  states, and serves no exposure of the tool, except where the tool is
   [named](../03_Authorizers/#a-named-tool) as an authorizer.
 - **Had again, it is the same tool.** An agent that comes to have a tool
   that exists has that tool. The tool's program finds in the compartment

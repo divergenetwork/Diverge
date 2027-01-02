@@ -120,7 +120,7 @@ or an account of the caller, names it as an authorizer.
 - **Held.** A named tool is held as a tool that an agent has is held:
   a container of an `eager` image is kept running, as
   [Mode and Scope](../../07_Tool/04_Mode%20and%20Scope/#eager)
-  states, and every exposure of the tool is open.
+  states, and every exposure of the tool is served.
 - **Not deleted.** The caller refuses a request that deletes a named
   tool. The caller refuses a request that deletes the agent that owns
   a named tool, except where the next section states otherwise.

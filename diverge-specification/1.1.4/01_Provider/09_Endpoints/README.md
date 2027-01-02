@@ -1,5 +1,5 @@
 ---
-summary: 'A request’s payload begins with one tag byte designating the endpoint; thirteen endpoints are defined, the tag values 2 to 13, 15, 16 and 25 to 29 designate none, and a request the server cannot read is answered by a bare response finish.'
+summary: 'A request’s payload begins with one tag byte designating the endpoint; eleven endpoints are defined, the tag values 2 to 13, 15, 16 and 25 to 31 designate none, and a request the server cannot read is answered by a bare response finish.'
 files:
   source: diverge-sdk-rs/src/shared/containers/response/source.rs
 ---
@@ -41,10 +41,10 @@ endpoint's request content, in the form the endpoint defines.
 | `27` | unused |
 | `28` | unused |
 | `29` | unused |
-| `30` | [expose.url](31_expose.url/) |
-| `31` | [expose.run](32_expose.run/) |
+| `30` | unused |
+| `31` | unused |
 
-The table defines exactly thirteen endpoints. The tag values are
+The table defines exactly eleven endpoints. The tag values are
 normative as tabulated. Each endpoint has its own
 section. Every section of this layer states requirements of the
 server only: a sentence describing what the client sends states the
@@ -55,9 +55,9 @@ input the server serves, and imposes no requirement on the client.
   or content that does not conform to the endpoint's form — is
   answered by a response finish with no response preceding it. The
   scope opens and closes; the client observes an unanswered request.
-- **The unused values.** The nineteen tag values `2` to `13`, `15`,
-  `16` and `25` to `29` designate no endpoint. A request whose payload
-  begins with one of the nineteen is a request whose tag the server
+- **The unused values.** The twenty-one tag values `2` to `13`, `15`,
+  `16` and `25` to `31` designate no endpoint. A request whose payload
+  begins with one of the twenty-one is a request whose tag the server
   does not define.
 - **A value is an endpoint's for good.** The tag value of an endpoint
   never changes. The addition of an endpoint changes the tag value of
@@ -105,9 +105,7 @@ Exactly one endpoint is held at most once per connection:
 - **Per connection.** A scope open on one connection has no bearing
   on a request read on another connection.
 - **No other endpoint.** No other endpoint is held at most once per
-  connection. One connection holds any number of
-  [expose.run](32_expose.run/) scopes open at once, each with its
-  own path.
+  connection.
 
 ## Image sources
 

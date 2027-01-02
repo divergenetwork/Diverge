@@ -1,5 +1,5 @@
 ---
-summary: 'The parts of the Endpoints layer a server holds out, stated in the capabilities object of its info response: running containers, the Store, the registries it pulls from, and the exposure of paths; and, for every capability, the endpoints it governs and exactly what the server sends for a request past a capability it does not hold out.'
+summary: 'The parts of the Endpoints layer a server holds out, stated in the capabilities object of its info response: running containers, the Store, and the registries it pulls from; and, for every capability, the endpoints it governs and exactly what the server sends for a request past a capability it does not hold out.'
 files:
   capabilities: diverge-sdk-rs/src/provider/endpoints/info/server/response/capabilities.rs
   containers_capabilities: diverge-sdk-rs/src/provider/endpoints/info/server/response/containers_capabilities.rs
@@ -9,7 +9,7 @@ files:
 A server serves every endpoint of the [Endpoints](../09_Endpoints/)
 layer: it reads every request and answers it as that layer provides.
 Some of what a request may ask, a server may not do: run
-containers, keep the Store, pull from a registry, expose. Each such part is a
+containers, keep the Store, pull from a registry. Each such part is a
 **capability**. The server states the capabilities it holds out in
 the `capabilities` object of its [info](../09_Endpoints/23_info/) response,
 and this layer defines that object and binds the server by it: for
@@ -55,7 +55,6 @@ define.
 |--------|------|--------|---------|
 | `containers` | object, [the containers object](#containers) | no object: the server runs no container | [containers.agents.run](../09_Endpoints/01_containers.agents.run/) and [containers.tools.run](../09_Endpoints/02_containers.tools.run/) |
 | `images` | object, [the images object](#images) | the object of no member: no Store and no registry | the six image endpoints, and the `Store` and `Registry` sources of a run |
-| `expose` | boolean, [`expose`](#expose) | `false`: nothing is exposed | [expose.url](../09_Endpoints/31_expose.url/) and [expose.run](../09_Endpoints/32_expose.run/) |
 
 The object is defined by
 `diverge-sdk-rs/src/provider/endpoints/info/server/response/capabilities.rs`:
@@ -269,26 +268,3 @@ every registry the server pulls from is in the array.
   client's Store or from the client, and a push's image from the
   client, as [Image sources](../09_Endpoints/#image-sources) states, and
   from no registry.
-
-## `expose`
-
-The server accepts HTTP requests at URLs of its own and forwards each
-to what a connected identity exposed there, as the pages of
-[expose.url](../09_Endpoints/31_expose.url/) and
-[expose.run](../09_Endpoints/32_expose.run/) define.
-
-- **The value.** The value of `expose` is a boolean. A server holds
-  out `expose` when it sends `true`. A server that sends no such
-  member sends `false`, and does not hold it out. The capabilities
-  object does not carry the URL at which an exposure is reached:
-  [expose.url](../09_Endpoints/31_expose.url/) answers it.
-- **Held out.** The server serves
-  [expose.url](../09_Endpoints/31_expose.url/) and
-  [expose.run](../09_Endpoints/32_expose.run/) as their pages state.
-- **Not held out.** The server exposes nothing. The server answers:
-  - an [expose.url](../09_Endpoints/31_expose.url/) request with
-    exactly one response, the byte `1` and nothing else, and the
-    response finish; it answers no base URL;
-  - an [expose.run](../09_Endpoints/32_expose.run/) request with
-    exactly one response, the byte `2` and nothing else, and the
-    response finish; it exposes no path and forwards no request.
