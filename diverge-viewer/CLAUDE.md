@@ -136,9 +136,10 @@ Diverge Viewer: the one Tauri desktop app, empty up-front. It was `diverge-world
 - **A start picks the civilization** (`config/arguments.rs`, `config/select.rs`): `--civilization <name>` and
   `--account <name>`, else the defaults, and the window's title is `Diverge Viewer — <civilization name>`.
 - **One viewer per root, started and stopped by the CLI**: the app holds `<root>/viewer.lock` for its life, its
-  process id written in it once the start cannot fail any more, and hears its stop over the SDK's `stop`
-  (a socket beside the lock, or a named pipe), which exits the app. `diverge viewer start|stop` use both as the civilization's and the
-  provider's do, and a setting is refused while the lock is held.
+  process id written in it once the start cannot fail any more. `diverge viewer start` waits for that id, and
+  `diverge viewer stop` kills the process it names: the app listens for no stop, and whatever must outlast it is
+  written as it changes, never at its end. The id an earlier viewer left is cleared as soon as the lock is taken, so
+  a stop never kills another process. A setting is refused while the lock is held.
 - **The link dials again by itself**: as `redial` says — every 5 seconds when absent, as the civilization redials a
   provider, a whole number of seconds, or `never` — after a failed dial and after a connection that ended, dialling at
   start. `wire_reset` dials at once. The rules are the SDK's (`diverge-sdk-rs/src/wire/proxy/link.rs`).

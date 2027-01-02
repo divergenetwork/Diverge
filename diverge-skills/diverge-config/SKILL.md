@@ -645,7 +645,7 @@ Redirect the command's output to a file of your own in your working directory, a
 
 `stop`:
 
-- Asks the program running on the CLI's root to stop, and returns once the whole teardown is done. A
+- Asks the civilization or the provider running on the CLI's root to stop, and returns once the whole teardown is done. A
   civilization stop ends every container run, every request to a tool's public URL, and its Postgres; a
   **provider stop removes every container it ran**.
 - It needs no setting to be right: it finds the program by the root, whatever its port and whatever
@@ -663,7 +663,9 @@ The viewer is a desktop app, started and stopped the same way:
   viewer and start it with `--civilization`.
 - A start fails, with what the viewer said, when the civilization has no account to dial as, a name is not one the
   viewer has.
-- `viewer stop` closes the window. A person closing the window ends it too, and `viewer stop` then says
+- `viewer stop` ends the viewer at once, a frozen one too. A download or an upload in progress is cut off, and a
+  change to the board's layout made in the last moments before it may not be kept. A person closing the window
+  ends the viewer too, and `viewer stop` then says
   `viewer is not running`.
 - It needs a display: on a host with none, do not start it.
 
