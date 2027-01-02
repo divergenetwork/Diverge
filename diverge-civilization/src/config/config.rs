@@ -4,7 +4,7 @@ use diverge_sdk::civilization::DEFAULT_PORT;
 use diverge_sdk::shared::Identity;
 use serde::{Deserialize, Serialize};
 
-use super::{Connections, Postgres};
+use super::{Connections, Postgres, Url};
 
 /// The whole of `civilization.yaml`: what the civilization is told.
 ///
@@ -13,11 +13,17 @@ use super::{Connections, Postgres};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct Config {
-    /// The TCP port the civilization accepts the protocol on: a WebSocket
-    /// upgrade at any path, on every interface. Absent means
+    /// The TCP port the civilization listens on, on every interface: the
+    /// protocol, a WebSocket upgrade at `/`, and what its tools expose, in
+    /// plain HTTP beneath every other path. Absent means
     /// [`DEFAULT_PORT`], one above the port a provider listens on, so
     /// that a civilization and a provider on one host do not contend for it.
     pub port: u16,
+    /// The address the public reaches the civilization at, which the URLs
+    /// of what its tools expose begin with: see [`Url`]. Absent means this
+    /// host's own, by the port: see [`Config::address`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub url: Option<Url>,
     /// Who the civilization is: the one identity whose token it presents on
     /// every connection it accepts — to a client, a provider and
     /// another civilization alike, whatever issuer theirs is from — and to
@@ -62,13 +68,14 @@ pub struct Config {
 }
 
 /// What a civilization runs on before it has written a line of
-/// configuration: the port one above the provider's, no identity, the
+/// configuration: the port one above the provider's, no address but this host's own, no identity, the
 /// root's identities used, no administrator, a Postgres of its own, ten seconds of idleness, and
 /// the connections' defaults.
 impl Default for Config {
     fn default() -> Self {
         Config {
             port: DEFAULT_PORT,
+            url: None,
             identity: None,
             filesystem_identities: true,
             admins: Vec::new(),
@@ -76,5 +83,13 @@ impl Default for Config {
             idle_seconds: 10,
             connections: Connections::default(),
         }
+    }
+}
+
+impl Config {
+    /// The address the public reaches the civilization at: the one it is
+    /// given, else this host's own, by its port.
+    pub fn address(&self) -> Url {
+        self.url.clone().unwrap_or_else(|| Url::local(self.port))
     }
 }

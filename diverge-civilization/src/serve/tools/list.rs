@@ -10,6 +10,7 @@ use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use super::{Loaded, run_of};
 use crate::civilization::{Civilization, Kind};
+use crate::exposures;
 use crate::judge::filter;
 use crate::serve::stream::{self, Source};
 use crate::serve::reply;
@@ -58,7 +59,7 @@ impl Source for Tools<'_> {
 
     fn read(&self) -> impl Future<Output = Result<Vec<((String, key::Owner), Listed)>, store::Error>> + Send {
         async move {
-            let (all, rows, had) = {
+            let (all, rows, had, exposed) = {
                 let mut conn = self.civilization.store.acquire().await?;
                 let all = tools::all(&mut conn).await?;
                 let rows: HashMap<_, _> = agents::all(&mut conn).await?.into_iter().map(|agent| (agent.id, agent)).collect();
@@ -68,7 +69,8 @@ impl Source for Tools<'_> {
                         had.entry(hold.tool).or_default().push(agent.key());
                     }
                 }
-                (all, rows, had)
+                let exposed = tools::exposures::all(&mut conn).await?;
+                (all, rows, had, exposed)
             };
             let runs: HashMap<_, _> = self
                 .civilization
@@ -79,7 +81,6 @@ impl Source for Tools<'_> {
                 .map(|run| (run.id, run_of(&run)))
                 .collect();
             let busy = self.civilization.live.busy_tools().await;
-            let exposures = self.civilization.exposures.all_shown().await;
             let mut listed = Vec::new();
             for tool in &all {
                 let Some(owner) = tool.owner(tool.owner_agent.and_then(|id| rows.get(&id))) else {
@@ -97,7 +98,7 @@ impl Source for Tools<'_> {
                 }
                 let key = (tool.template.clone(), loaded.owner.clone());
                 let mut reported = loaded.report(tool, self.arguments);
-                reported.exposures = exposures.get(&tool.id).cloned().unwrap_or_default();
+                reported.exposures = exposed.get(&tool.id).map(|paths| exposures::shown(self.civilization, paths)).unwrap_or_default();
                 listed.push((key, reported));
             }
             Ok(listed)

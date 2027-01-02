@@ -7,7 +7,7 @@ use futures_util::future;
 use tokio::sync::Mutex;
 
 use crate::containers::mcp::Served;
-use crate::containers::{StartError, tools};
+use crate::containers::tools;
 use crate::civilization::Civilization;
 
 /// Every tool in `served` that is down, deployed by `cause`: what an
@@ -39,11 +39,7 @@ use crate::civilization::Civilization;
 ///    served while this runs — it is in setup, or a message is on its
 ///    way — as [`Holding`](crate::containers::Holding) states; that,
 ///    and not this, is what keeps what is deployed here up.
-/// 7. **Every one is exposed.** A tool the agent is served with an
-///    exposure that is not open has failed, running or not: it is the
-///    error, and nothing is deployed. The tool's own run is left as
-///    it is.
-/// 8. **Every one that is up is named.** Once they were waited for,
+/// 7. **Every one that is up is named.** Once they were waited for,
 ///    each served tool with no prefix yet whose run is live is named
 ///    by it, in the order the agent is served them: rule 2 of
 ///    [`Served`].
@@ -59,12 +55,6 @@ pub async fn served(civilization: &Arc<Civilization>, served: &Mutex<Served>, ca
             down.push((key, set.prefix(key).unwrap_or_else(|| short(&entry.template))));
         }
     }
-    // Rule 7: before anything is deployed.
-    for (key, name) in &down {
-        if let Err(why) = civilization.exposures.green(*key).await {
-            return Err((name.clone(), StartError::Exposure(why).to_string()));
-        }
-    }
     let mut starting = Vec::new();
     for (key, name) in down {
         let up = match civilization.live.tool_run(key).await {
@@ -77,7 +67,7 @@ pub async fn served(civilization: &Arc<Civilization>, served: &Mutex<Served>, ca
     }
     // Rule 3.
     let started = future::join_all(starting.into_iter().map(|(key, name)| async move { (name, tools::use_tool(civilization, key, cause).await) })).await;
-    // Rule 8, and what the notifications relay keeps in step with: a
+    // Rule 7, and what the notifications relay keeps in step with: a
     // served tool's run started.
     {
         let keys = served.lock().await.keys();

@@ -71,8 +71,6 @@ async fn start(civilization: &Arc<Civilization>, tool: &Tool, cause: Cause, star
             return Err(StartError::Gone);
         }
     }
-    // A tool is started only with every exposure of its open.
-    civilization.exposures.green(key).await.map_err(StartError::Exposure)?;
     let owner = match (tool.scope, tool.owner_agent) {
         (Scope::Template, _) => None,
         (Scope::Instance, None) => return Err(StartError::Gone),

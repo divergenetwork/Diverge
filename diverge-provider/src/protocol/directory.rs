@@ -74,7 +74,7 @@ impl Directory {
     /// Whether `identity` is running the container under `id`. `false`
     /// for an id under which nothing is running, indistinguishably:
     /// whether an id exists is not told to a caller that may not reach
-    /// it. What a transfer into it asks, and an exposure of it.
+    /// it. What a transfer into it asks.
     pub async fn runs(&self, id: &str, identity: &Identity) -> bool {
         self.entries
             .lock()

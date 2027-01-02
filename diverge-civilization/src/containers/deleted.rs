@@ -42,8 +42,7 @@ pub async fn remove(civilization: &Civilization, conn: &mut PgConnection, tool: 
 /// being the tools it took: the compartments taken off record are
 /// dropped; each tool is retired — its keeping ended where it was an
 /// eager tool kept, and its run, if one is up, stopped, since its row
-/// is gone — and its log forgotten; and what the tools exposed is
-/// wanted no more. With none removed, nothing is done.
+/// is gone — and its log forgotten. With none removed, nothing is done.
 pub async fn gone(civilization: &Arc<Civilization>, removed: Vec<ToolKey>) {
     if removed.is_empty() {
         return;
@@ -55,7 +54,6 @@ pub async fn gone(civilization: &Arc<Civilization>, removed: Vec<ToolKey>) {
         eager::retire(civilization, *key).await;
         tool_log::forget(civilization, *key).await;
     }
-    crate::exposures::sync(civilization, Some(&removed)).await;
     civilization.live.changed(Kind::Tools);
     civilization.live.changed(Kind::PostgresCompartments);
 }

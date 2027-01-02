@@ -10,7 +10,7 @@ use crate::lifecycle::{self, Program};
 /// see [`run`](crate::run); for `identities`, the root's identities
 /// signed in, listed or removed — see [`identities`](super::identities);
 /// for `civilization` and `provider`, the program started on the root or
-/// stopped — see [`lifecycle`]; for `civilization port`,
+/// stopped — see [`lifecycle`]; for `civilization port`, `civilization url`,
 /// `civilization idle_seconds`, `civilization filesystem_identities`,
 /// `civilization admins`, `civilization identity`,
 /// `civilization postgres` and `civilization connections`, the one setting read
@@ -39,6 +39,7 @@ pub async fn run(arguments: Arguments) -> Result<(), Error> {
             Ok(lifecycle::run(&root, Program::Civilization, action).await?)
         }
         Some(Command::Civilization(Civilization::Port(action))) => super::setting::port(&root, action).await,
+        Some(Command::Civilization(Civilization::Url(action))) => super::setting::url(&root, action).await,
         Some(Command::Civilization(Civilization::IdleSeconds(action))) => {
             super::setting::idle_seconds(&root, action).await
         }
@@ -76,9 +77,6 @@ pub async fn run(arguments: Arguments) -> Result<(), Error> {
         }
         Some(Command::Provider(Server::Images(action))) => {
             super::provider::images(&root, action).await
-        }
-        Some(Command::Provider(Server::Expose(action))) => {
-            super::provider::expose(&root, action).await
         }
         Some(Command::Provider(Server::Logging(action))) => {
             super::provider::logging(&root, action).await

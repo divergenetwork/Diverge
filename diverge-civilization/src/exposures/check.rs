@@ -1,93 +1,34 @@
 //! A list of exposures, held to what a list may be.
 
-use diverge_sdk::civilization::expose::Expose;
-use diverge_sdk::provider::endpoints::expose::path;
-use sqlx::PgConnection;
+use diverge_sdk::civilization::expose::{Expose, path};
 
-use super::wanted::entries;
-use crate::containers::ToolKey;
-use crate::store;
-
-/// The key of the lock a transaction takes before it judges
-/// [`conflicts`]: one for every exposure of the civilization's, held until
-/// the transaction ends.
-const LOCK: i64 = 0x6578_706f_7365;
-
-/// Why `entries` is not a list of exposures a template or a tool may
+/// Why `entries` is not a list of exposures a template may
 /// name, in a sentence, or `None` where it is. The rules:
 ///
 /// 1. **A path named is a path.** One
 ///    [`path::valid`] states: not empty, of letters, digits, `-`,
 ///    `.`, `_` and `~`, and neither `.` nor `..`.
-/// 2. **A provider named is on record**, its row held shared in the
-///    caller's transaction: a delete of it
-///    waits, and then finds the record naming it.
-/// 3. **No two alike**: rule 7 of
+/// 2. **No two alike**: rule 7 of
 ///    [`expose`](diverge_sdk::civilization::expose). Two entries are alike
-///    where they are at the same path — both name it, or both name
-///    none through the same door — and their providers may be the
-///    same: both name the same one, or either names none.
-pub async fn check(conn: &mut PgConnection, entries: &[Expose]) -> Result<Option<String>, store::Error> {
+///    where they are at the same path: both name it, or both name
+///    none through the same door.
+pub fn check(entries: &[Expose]) -> Option<String> {
     for (index, entry) in entries.iter().enumerate() {
         // Rule 1.
         if let Some(named) = &entry.path
             && !path::valid(named)
         {
-            return Ok(Some(format!("`{named}` is not a path an exposure may have")));
+            return Some(format!("`{named}` is not a path an exposure may have"));
         }
         // Rule 2.
-        if let Some(provider) = &entry.provider
-            && !store::providers::share(conn, provider).await?
-        {
-            return Ok(Some(format!("no provider is known as {provider}")));
-        }
-        // Rule 3.
-        let alike = entries[..index].iter().any(|earlier| {
-            (earlier.provider == entry.provider || earlier.provider.is_none() || entry.provider.is_none())
-                && match (&earlier.path, &entry.path) {
-                    (Some(one), Some(other)) => one == other,
-                    (None, None) => earlier.door == entry.door,
-                    _ => false,
-                }
+        let alike = entries[..index].iter().any(|earlier| match (&earlier.path, &entry.path) {
+            (Some(one), Some(other)) => one == other,
+            (None, None) => earlier.door == entry.door,
+            _ => false,
         });
         if alike {
-            return Ok(Some("two of the exposures are alike: the same path, or the same door with no path, on the same provider or on any".to_string()));
+            return Some("two of the exposures are alike: the same path, or the same door with no path".to_string());
         }
     }
-    Ok(None)
-}
-
-/// Why the tool `made`, which `conn`'s transaction made, may not stand
-/// beside the tools there are, in a sentence, or `None` where it may:
-/// rule 8 of [`expose`](diverge_sdk::civilization::expose). The rules:
-///
-/// 1. **One at a time.** A lock of the transaction's is taken first,
-///    and held until it ends: of two tools made that would conflict, the
-///    second waits for the first, and then reads what it wrote.
-/// 2. **Among every tool on record.** Every entry of every tool there
-///    is, as [`entries`] reads them on `conn`, whether anything has the
-///    tool or not: a path is its tool's from the tool's making until its
-///    delete.
-/// 3. **Alike.** Two entries are at the same place where their paths
-///    are the same and their providers may be: both name the same
-///    one, or either names none — an entry naming none is opened on
-///    any. A path left unnamed is a hash of the tool and the door,
-///    and is no other tool's.
-pub async fn conflicts(conn: &mut PgConnection, made: ToolKey) -> Result<Option<String>, store::Error> {
-    // Rule 1.
-    sqlx::query("SELECT pg_advisory_xact_lock($1)").bind(LOCK).execute(&mut *conn).await?;
-    // Rule 2.
-    let all = entries(conn).await?;
-    for (index, one) in all.iter().enumerate() {
-        for other in &all[index + 1..] {
-            if one.tool != made && other.tool != made {
-                continue;
-            }
-            // Rule 3.
-            if one.path == other.path && (one.named.is_none() || other.named.is_none() || one.named == other.named) {
-                return Ok(Some(format!("the path `{}` is another tool's, on the same provider or on any: a tool has its paths until it is deleted", one.path)));
-            }
-        }
-    }
-    Ok(None)
+    None
 }

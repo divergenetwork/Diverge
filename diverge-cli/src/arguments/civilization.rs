@@ -7,7 +7,7 @@ use clap::Subcommand;
 use super::Lifecycle;
 
 /// The civilization on this host: started, stopped, or one setting of it
-/// — its port, its idle seconds,
+/// — its port, its public address, its idle seconds,
 /// its administrators, its identity, its Postgres, its connections
 /// — read or written
 /// by itself. The settings are not worked on whole: there is no
@@ -17,9 +17,14 @@ pub enum Civilization {
     /// Start or stop the civilization: see [`lifecycle`](crate::lifecycle).
     #[command(flatten)]
     Lifecycle(Lifecycle),
-    /// Read or write the TCP port the civilization accepts the protocol on.
+    /// Read or write the TCP port the civilization accepts the protocol on,
+    /// and serves what its tools expose on.
     #[command(subcommand)]
     Port(Port),
+    /// Read or write the address the public reaches the civilization at,
+    /// which the URLs of what its tools expose begin with.
+    #[command(subcommand)]
+    Url(Url),
     /// Read or write how many seconds a container lies unused before
     /// the civilization ends its run.
     #[command(name = "idle_seconds", subcommand)]
@@ -234,6 +239,25 @@ pub enum FilesystemIdentities {
         /// Whether the civilization uses them.
         #[arg(value_name = "BOOL", action = clap::ArgAction::Set)]
         value: bool,
+    },
+}
+
+/// What is done to the civilization's `url`: see
+/// [`setting`](crate::cli::setting).
+#[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
+pub enum Url {
+    /// Print the address, as the civilization reads it: this host's own,
+    /// `http://localhost` and the civilization's port, where none was set.
+    Get,
+    /// Write the address. Refused while the civilization is running on the
+    /// root: stop the civilization first.
+    Set {
+        /// The address that reaches the civilization's port from outside:
+        /// `http` or `https`, a host and an optional port, and nothing after
+        /// them. The civilization serves plain HTTP; what stands in front of
+        /// the port, and whether that speaks TLS, is the operator's.
+        #[arg(value_name = "URL")]
+        value: diverge_civilization::config::Url,
     },
 }
 

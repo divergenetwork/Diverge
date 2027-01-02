@@ -6,7 +6,7 @@ use std::time::Duration;
 use tokio::sync::watch;
 
 use super::Live;
-use crate::config::Connections;
+use crate::config::{Connections, Url};
 use crate::database::Target;
 use crate::judge::CivilizationAuthenticator;
 use crate::logs::Logs;
@@ -29,9 +29,10 @@ pub struct Civilization {
     pub providers: Arc<ProviderBook>,
     /// What is nobody's record.
     pub live: Live,
-    /// What is exposed at a public URL now: see
+    /// The address the public reaches the civilization at, which every URL
+    /// of what its tools expose begins with: see
     /// [`exposures`](crate::exposures).
-    pub exposures: crate::exposures::Exposures,
+    pub url: Url,
     /// How long a container may go unused before its run is ended:
     /// `idle_seconds` of the configuration.
     pub idle: Duration,
@@ -53,14 +54,14 @@ impl Civilization {
     /// working with the providers whose records `providers` holds,
     /// ending a run unused for `idle`, keeping its pools of connections to `connections`, serving the database
     /// `database`, stopped through `stop`, with nothing live yet.
-    pub fn new(store: Store, authenticator: Arc<CivilizationAuthenticator>, providers: Arc<ProviderBook>, idle: Duration, connections: Connections, database: Target, stop: watch::Sender<bool>) -> Self {
+    pub fn new(store: Store, authenticator: Arc<CivilizationAuthenticator>, providers: Arc<ProviderBook>, idle: Duration, connections: Connections, database: Target, stop: watch::Sender<bool>, url: Url) -> Self {
         Civilization {
             logs: Logs::new(store.clone()),
             store,
             authenticator,
             providers,
             live: Live::new(),
-            exposures: crate::exposures::Exposures::default(),
+            url,
             idle,
             connections,
             database,

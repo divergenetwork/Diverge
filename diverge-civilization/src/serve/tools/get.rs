@@ -6,6 +6,7 @@ use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 
 use super::{load, resolve};
 use crate::civilization::Civilization;
+use crate::exposures;
 use crate::serve::reply;
 use crate::store;
 
@@ -30,6 +31,6 @@ async fn serve(frame: request::Frame, civilization: &Civilization) -> Result<Fra
         return Ok(Frame::NotFound);
     };
     let mut reported = loaded.report(&tool, frame.arguments);
-    reported.exposures = civilization.exposures.shown(tool.id).await;
+    reported.exposures = exposures::shown(civilization, &store::tools::exposures::of_tool(&mut conn, tool.id).await?);
     Ok(Frame::Found(reported))
 }

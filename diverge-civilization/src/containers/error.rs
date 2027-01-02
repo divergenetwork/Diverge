@@ -26,9 +26,6 @@ pub enum StartError {
     /// and what its template adds is more than a limit can say. Why,
     /// in a sentence.
     Document(String),
-    /// An exposure of the tool's is not open, and a tool is started
-    /// only with every one of its open: which, and why, in a sentence.
-    Exposure(String),
     /// The provider did not run it, in its own words or the wire's.
     Run(String),
     /// A tool the agent is served could not be deployed: the name the
@@ -57,7 +54,6 @@ impl fmt::Display for StartError {
             StartError::Gone => f.write_str("the tool is not on record any more"),
             StartError::Provider(error) => write!(f, "{error}"),
             StartError::Document(what) => write!(f, "{what}"),
-            StartError::Exposure(why) => write!(f, "the tool is not exposed: {why}"),
             StartError::Run(error) => write!(f, "the provider did not run the container: {error}"),
             StartError::Tool { name, reason } => write!(f, "the tool `{name}` the agent is served could not be deployed: {reason}"),
             StartError::Logs(error) => write!(f, "the log: {error}"),

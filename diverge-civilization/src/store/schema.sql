@@ -219,6 +219,19 @@ CREATE UNIQUE INDEX IF NOT EXISTS tools_per_template
 CREATE INDEX IF NOT EXISTS tools_template ON diverge.tools (template);
 CREATE INDEX IF NOT EXISTS tools_owner_agent ON diverge.tools (owner_agent);
 
+-- The paths of what the tools expose: each one tool's, and no other's,
+-- from the tool's making, which writes them, until its delete, whether
+-- anything has the tool or not. `place` is the order the tool's template
+-- lists them in.
+CREATE TABLE IF NOT EXISTS diverge.exposures (
+    path  TEXT PRIMARY KEY,
+    tool  BIGINT NOT NULL REFERENCES diverge.tools(id) ON DELETE CASCADE,
+    -- `frontend` or `api`.
+    door  TEXT NOT NULL,
+    place BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS exposures_tool ON diverge.exposures (tool);
+
 -- An agent that has a tool: by its template, which lists the tool's —
 -- see `agents_templates_tools` — or attached to it. Those of its template
 -- are written with the agent, and removed only with it; one attached is

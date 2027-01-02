@@ -10,8 +10,7 @@
 //!   extension is looked for — see [`load`].
 //! - [`Config`] is the document: its own `identity`, the `incoming`
 //!   identities, and its sections [`outgoing`], [`podman`],
-//!   [`containers`], [`images`] and
-//!   [`expose`]. A
+//!   [`containers`] and [`images`]. A
 //!   section that is absent is its defaults; a key the document does
 //!   not have is refused, so a misspelled setting is refused rather
 //!   than ignored.
@@ -51,9 +50,6 @@
 //! images:
 //!   path: /mnt/images
 //!   capacity: 274877906944
-//! expose:
-//!   url: https://provider.example.com
-//!   port: 14981
 //! ```
 //!
 //! Every handshake, whichever end dialled, presents the token of the
@@ -75,7 +71,6 @@ mod load;
 mod root;
 pub mod outgoing;
 pub mod containers;
-pub mod expose;
 pub mod images;
 pub mod podman;
 

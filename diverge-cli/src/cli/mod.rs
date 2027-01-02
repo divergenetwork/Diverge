@@ -2,7 +2,7 @@
 //! done.
 //!
 //! [`run`] is the whole of it — [`own`] the CLI's own civilizations,
-//! [`viewer`] the viewer's `civilization`, [`setting`] the civilization's `port`, `idle_seconds`,
+//! [`viewer`] the viewer's `civilization`, [`setting`] the civilization's `port`, `url`, `idle_seconds`,
 //! `filesystem_identities`, `admins`,
 //! `identity`, `postgres` and `connections`, [`provider`] the provider's `port`,
 //! `identity`, `incoming`, `outgoing` and `podman registries`,

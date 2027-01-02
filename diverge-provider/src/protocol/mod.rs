@@ -97,14 +97,10 @@
 //! by id, shared across connections — because a transfer names a
 //! container its runner may have started on another socket, and has
 //! to find the connection to its proxy.
-//! [`exposures`] is
-//! another: every path exposed through the provider, by its
-//! identity's base URL, which an `expose::run` on any connection
-//! enters and the provider's own listener finds — the listener
-//! being the provider's, since this crate serves no HTTP. [`changes`] is the
-//! third: the word that a caller's image
+//! [`changes`] is
+//! another: the word that a caller's image
 //! changed, which the listings open on any connection hear.
-//! [`generations`] is the fourth: every connection being served, by
+//! [`generations`] is the third: every connection being served, by
 //! its identity, and the generation each stated — an identity is
 //! served over any number of connections at once, and a
 //! [`generation`](diverge_sdk::provider::endpoints::generation)
@@ -158,7 +154,6 @@ pub mod container_deployer;
 pub mod deployment;
 pub mod directory;
 pub mod endpoints;
-pub mod exposures;
 pub mod generations;
 pub mod handle;
 pub mod image_info;

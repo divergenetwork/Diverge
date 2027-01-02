@@ -60,7 +60,7 @@ pub enum Error {
     /// absent from the document: the feature is off.
     Disabled {
         /// The section, as the document names it: `containers`,
-        /// `images`, `messages`, `expose`.
+        /// `images`.
         section: &'static str,
         /// The program whose document it is, as the CLI names it.
         program: Program,
@@ -102,9 +102,6 @@ pub enum Error {
     /// A command was given a civilization's index it does not take, or was
     /// not given one it needs.
     Usage(&'static str),
-    /// A value given for a setting is not one the setting takes, and
-    /// nothing was written: what is wrong with it.
-    Value(&'static str),
     /// A path could not be made absolute.
     Path(std::io::Error),
     /// A list of a document has nothing at the index a delete named.
@@ -173,7 +170,6 @@ impl fmt::Display for Error {
                 "the {what} `{name}`, at index {index}, is the default {what}, and nothing was written: make another the default first, with `{instead}`"
             ),
             Error::Usage(how) => write!(f, "{how}"),
-            Error::Value(why) => write!(f, "{why}, and nothing was written"),
             Error::Path(error) => write!(f, "the path could not be made absolute: {error}"),
             Error::NoItem { list, index, count: 0 } => {
                 write!(f, "`{list}` has nothing at index {index}: it is empty")
@@ -212,7 +208,7 @@ impl std::error::Error for Error {
             Error::Update(error) => Some(error),
             Error::Relocate(error) | Error::Leftover(error) | Error::Wipe(error) => Some(error),
             Error::Path(error) => Some(error),
-            Error::Stop { .. } | Error::NoItem { .. } | Error::Listed { .. } | Error::Disabled { .. } | Error::Capacity { .. } | Error::Measure(_) | Error::Default { .. } | Error::Usage(_) | Error::Value(_) => None,
+            Error::Stop { .. } | Error::NoItem { .. } | Error::Listed { .. } | Error::Disabled { .. } | Error::Capacity { .. } | Error::Measure(_) | Error::Default { .. } | Error::Usage(_) => None,
         }
     }
 }

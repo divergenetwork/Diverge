@@ -14,7 +14,7 @@ use tokio::task::JoinSet;
 use crate::config::Config;
 use crate::host::authenticator::ProviderAuthenticator;
 
-use super::{Base, Error, Provider, bind, dial, listen};
+use super::{Error, Provider, bind, dial, listen};
 
 /// What a provider built on this crate does otherwise than the
 /// provider's own configuration says: nothing, by default.
@@ -25,9 +25,6 @@ pub struct Options {
     /// see
     /// [`admitting_issuers`](ProviderAuthenticator::admitting_issuers).
     pub issuers: Vec<String>,
-    /// The base URL of an identity, where it is not the provider's
-    /// own: see [`Base`].
-    pub base: Option<Base>,
 }
 
 /// How long an issuer's key set is held where its answer names no
@@ -41,17 +38,16 @@ const KEY_SETS: std::time::Duration = std::time::Duration::from_secs(15 * 60);
 /// the root is locked — one provider per root, and a root another
 /// provider holds refused at once, before anything on disk is swept or
 /// started, naming the holder's id where it left one; the stop is listened for;
-/// the lock file is emptied, and stamped with this process's id only once every port is
+/// the lock file is emptied, and stamped with this process's id only once the port is
 /// bound, so that a start that reads the id knows the provider is up; a lock file a dead provider left is
 /// taken like any other, since the kernel let its lock go with it.
 /// The provider's own identities are opened from the root's
 /// identities, and an issuer's keys are cached for every handshake.
 /// The stop is made, and the pieces are built around it by
 /// [`Provider::start`]; one task per
-/// peer of `outgoing` dials; the port is listened on — and, on a
-/// provider with an `expose` section, the exposing port beside it — until
+/// peer of `outgoing` dials; the port is listened on until
 /// the signal, or whoever asks, sends the stop, and then, in order: the
-/// listener drains, and the exposing port's with it; every session, accepted or dialled, is dropped on
+/// listener drains; every session, accepted or dialled, is dropped on
 /// the same stop, so every socket closes; every dial task is ended;
 /// every container of this provider is swept away; on
 /// macOS and Windows the podman machine, which is the provider's own,
@@ -83,7 +79,7 @@ pub async fn run_with(config: Config, root: PathBuf, options: Options) -> Result
     let own = Own::new(&root, config.identity.clone(), key_sets).await.map_err(Error::Identities)?;
     let authenticator = Arc::new(ProviderAuthenticator::new(own, config.incoming.clone()).admitting_issuers(options.issuers));
     let (stopping, _) = watch::channel(false);
-    let provider = Arc::new(Provider::start_with(config, dir, stopping, authenticator, options.base).await?);
+    let provider = Arc::new(Provider::start(config, dir, stopping, authenticator).await?);
     // Heard to the end of this, so that one who asks again while the
     // provider stops is answered.
     let mut hearers = JoinSet::new();
@@ -97,16 +93,11 @@ pub async fn run_with(config: Config, root: PathBuf, options: Options) -> Result
     for peer in peers {
         dials.spawn(dial(Arc::clone(&provider), peer));
     }
-    // The provider's port and, on a provider that exposes, the
-    // exposing port: both bound, and the lock file stamped, before
-    // either is served; then one future, over when both are, and failed
-    // as soon as either is.
+    // The port bound, and the lock file stamped, before it is served.
     let listening = pin!(async {
-        let (own, exposing) = future::try_join(bind(port), provider.bind_exposing()).await?;
+        let listener = bind(port).await?;
         held.write(std::process::id().to_string().into_bytes()).await.map_err(Error::Lock)?;
-        future::try_join(listen(Arc::clone(&provider), own, provider.stop.subscribe()), provider.expose(exposing, provider.stop.subscribe()))
-            .await
-            .map(|((), ())| ())
+        listen(Arc::clone(&provider), listener, provider.stop.subscribe()).await
     });
     let signal = pin!(shutdown());
     let outcome = match future::select(listening, signal).await {

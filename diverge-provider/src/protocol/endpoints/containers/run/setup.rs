@@ -160,7 +160,7 @@ where
         }
     };
 
-    // The id is in the directory BEFORE it is answered: a request that names it — a transfer, an exposure — finds
+    // The id is in the directory BEFORE it is answered: a request that names it — a transfer — finds
     // the container however soon after the id it arrives.
     let id = Directory::mint();
     directory.insert(id.clone(), Arc::clone(client_identity), proxy.clone()).await;

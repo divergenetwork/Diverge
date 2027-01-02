@@ -36,7 +36,7 @@ futures-util = { version = "0.3.34", default-features = false, features = ["std"
 # gave it, which is the order the runtime is told them.
 indexmap = { version = "2.14.2", features = ["serde"] }
 # An image's digest, of a blob as it arrives and of an index a merge
-# makes, and the fingerprint an exposure's base URL holds.
+# makes.
 sha2 = "0.11.1"
 # Each of those as lowercase hexadecimal, and a registry token.
 hex = "0.4.3"
@@ -60,13 +60,6 @@ tokio = { version = "1.54.1", features = ["process", "io-util", "fs", "sync", "r
 # plain registry and what an upgrade rides, `ws` for the upgrade, and
 # none of axum's defaults — no forms, no JSON extractors, no tracing.
 axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio", "ws"] }
-# The exposing port switches a caller's connection to another protocol
-# when the exposure answers `101`: `hyper` for the connection after
-# the switch, which axum hands over only as a WebSocket, and
-# `hyper-util` for that connection as tokio reads and writes one. The
-# latest of each, and none of their defaults.
-hyper = { version = "1.13.0", default-features = false }
-hyper-util = { version = "0.1.21", default-features = false, features = ["tokio"] }
 # The dial to every peer the configuration names: the SDK names this
 # crate's socket type for an outgoing connection, so the version is
 # the SDK's exactly; `connect` alone, since a peer is `host:port` and

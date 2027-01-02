@@ -11,7 +11,6 @@ use diverge_sdk::provider::endpoints::info::server::response::Capabilities;
 use super::capacity_reporter::CapacityReporter;
 use super::container_deployer::ContainerDeployer;
 use super::directory::Directory;
-use super::exposures::Exposures;
 use super::generations::{Generations, Member};
 use super::singles::Singles;
 use super::changes::Changes;
@@ -53,11 +52,7 @@ use diverge_sdk::shared::error::Error;
 /// containers; the [`Directory`], one per provider,
 /// through which a transfer on this connection finds a run
 /// on any other of the same caller's; the [`Changes`], through which a listing on this
-/// connection hears of a change made on any other; and the [`Exposures`], one per
-/// provider that exposes and `None` on one that does not, which an
-/// `expose::run` on this connection enters, an `expose::url` reads the
-/// caller's base URL from, and the provider's own listener finds every
-/// exposure in; and the [`Generations`], one per provider, with the
+/// connection hears of a change made on any other; and the [`Generations`], one per provider, with the
 /// [`Member`] that is this connection's place in them — joined by
 /// whoever calls this, before, and left by it after.
 ///
@@ -100,7 +95,6 @@ pub async fn handle<D, M, O, C>(
     capacity: Arc<C>,
     directory: Arc<Directory>,
     image_changes: Arc<Changes>,
-    exposures: Option<Arc<Exposures>>,
     generations: Arc<Generations>,
     member: Member,
     capabilities: Arc<Capabilities>,
@@ -264,20 +258,6 @@ where
                 let member = member.clone();
                 scopes.spawn(async move {
                     endpoints::generation::handle(scope, stated, member).await;
-                });
-            }
-            ClientRequest::ExposeUrl(_) => {
-                let identity = Arc::clone(&client_identity);
-                let exposures = exposures.clone();
-                scopes.spawn(async move {
-                    endpoints::expose::url::handle(scope, &identity, exposures).await;
-                });
-            }
-            ClientRequest::ExposeRun(frame) => {
-                let identity = Arc::clone(&client_identity);
-                let exposures = exposures.clone();
-                scopes.spawn(async move {
-                    endpoints::expose::run::handle(scope, frame, &identity, exposures).await;
                 });
             }
             ClientRequest::Invalid(_) => scope.send_response_finish().await,

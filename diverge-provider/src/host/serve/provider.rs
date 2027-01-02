@@ -6,14 +6,12 @@ use std::pin::pin;
 use std::sync::Arc;
 
 use futures_util::future::{self, Either};
-use tokio::net::TcpListener;
 use tokio::sync::watch;
 
 use diverge_sdk::shared::Identity;
 use diverge_sdk::wire::connection::Connection;
 use diverge_sdk::wire::handshake::{self, Handshook};
 use crate::protocol::directory::Directory;
-use crate::protocol::exposures::Exposures;
 use crate::protocol::generations::{Ended, Generations, Member};
 use crate::protocol::changes::Changes;
 use crate::protocol::handle::handle;
@@ -27,7 +25,6 @@ use crate::config::images::Images;
 use super::Error;
 use crate::host::capacity_reporter::CapacityReporter;
 use crate::host::container_deployer::ContainerDeployer;
-use crate::host::expose;
 use crate::host::image_manager::{ImageManager, Store};
 use crate::host::image_registry::ImageRegistry;
 use crate::host::registry_client::RegistryClient;
@@ -58,13 +55,6 @@ pub struct Provider {
     /// Every connection being served, by its identity, and the
     /// generation each stated: one record for the provider.
     generations: Arc<Generations>,
-    /// Every path exposed through the provider, one map for the
-    /// provider: `None` on a provider with no `expose` section,
-    /// which exposes nothing.
-    exposures: Option<Arc<Exposures>>,
-    /// Where exposures are served, on a provider that exposes: see
-    /// [`Exposing`].
-    pub(super) exposing: Option<Exposing>,
     /// Every change to any caller's images, for the listings open.
     image_changes: Arc<Changes>,
     /// What this provider holds out, answered by `info` and enforced
@@ -98,40 +88,18 @@ impl Provider {
     /// store and the deployer; the registry client, ONE
     /// for the provider, which a push and a pull both fetch with;
     /// the image manager — the OCI store too — given the store, the blob store, the deployer and
-    /// the registry client; the directory; and, where the
-    /// configuration has an `expose` section, the exposures, their
-    /// base URLs beneath the section's `url`. The store is handed to
+    /// the registry client; and the directory. The store is handed to
     /// the registry, the deployer, the reporter and the manager, and
     /// the blob store to the registry, the deployer and the manager.
     /// `stop` is the caller's, made before anything here, so
-    /// the signal and the stop route send on the one sender.
+    /// the signal and whoever asks for the stop send on the one sender.
     /// `authenticator` is the provider's side of every handshake, made
     /// already.
     pub async fn start(config: Config, dir: PathBuf, stop: watch::Sender<bool>, authenticator: Arc<ProviderAuthenticator>) -> Result<Self, Error> {
-        Provider::start_with(config, dir, stop, authenticator, None).await
-    }
-
-    /// [`start`](Self::start), with the base URL of an identity said
-    /// by `base` where it is given: see [`Base`]. `None` is the
-    /// provider's own, [`expose::base`].
-    pub async fn start_with(config: Config, dir: PathBuf, stop: watch::Sender<bool>, authenticator: Arc<ProviderAuthenticator>, base: Option<Base>) -> Result<Self, Error> {
         ready(&config, &dir).await?;
         let log = Arc::new(Log::start(&dir, config.logging).await);
         log.say("the provider started".to_string());
         let capabilities = Arc::new(capabilities(&config));
-        // The `expose` section, as `ready` took it: its URL, that
-        // URL's own path, and its port.
-        let exposing = config.expose.as_ref().and_then(|section| {
-            let (url, prefix) = expose::address(&section.url).ok()?;
-            Some(Exposing { url, prefix, port: section.port })
-        });
-        let exposures = exposing.as_ref().map(|exposing| {
-            let url = exposing.url.clone();
-            match base {
-                Some(base) => Arc::new(Exposures::new(move |identity| base(&url, identity))),
-                None => Arc::new(Exposures::new(move |identity| expose::base(&url, identity))),
-            }
-        });
         let podman_in_use = config.podman_in_use();
         let registries = registries(&config).to_vec();
         let store = config.images.as_ref().map(|images| Arc::new(Store::new(images)));
@@ -173,8 +141,6 @@ impl Provider {
             images,
             directory: Arc::new(Directory::new()),
             generations: Arc::new(Generations::default()),
-            exposures,
-            exposing,
             image_changes: Arc::new(Changes::new()),
             capabilities,
             capacity,
@@ -264,7 +230,6 @@ impl Provider {
             Arc::clone(&self.capacity),
             Arc::clone(&self.directory),
             Arc::clone(&self.image_changes),
-            self.exposures.clone(),
             Arc::clone(&self.generations),
             member.clone(),
             Arc::clone(&self.capabilities),
@@ -283,60 +248,11 @@ impl Provider {
     }
 }
 
-impl Provider {
-    /// The exposing port bound, on a provider that exposes; `None` on
-    /// one that does not.
-    pub(super) async fn bind_exposing(&self) -> Result<Option<TcpListener>, Error> {
-        match (&self.exposures, &self.exposing) {
-            (Some(_), Some(exposing)) => expose::bind(exposing.port).await.map(Some),
-            _ => Ok(None),
-        }
-    }
-
-    /// The exposing port, `listener`, served until `stop` says so, on a
-    /// provider that exposes; done at once, with nothing listened on, on
-    /// one that does not. See [`expose::listen`].
-    pub(super) async fn expose(&self, listener: Option<TcpListener>, stop: watch::Receiver<bool>) -> Result<(), Error> {
-        match (&self.exposures, &self.exposing, listener) {
-            (Some(exposures), Some(exposing), Some(listener)) => expose::listen(Arc::clone(exposures), exposing.url.clone(), exposing.prefix.clone(), listener, stop).await,
-            _ => Ok(()),
-        }
-    }
-}
-
-/// The base URL of an identity beneath the `expose` section's `url`,
-/// for whoever builds on this crate and gives every identity a place
-/// of its own choosing. The rules it is held to, which are those the
-/// exposing listener reads a request by — see
-/// [`route`](expose::route):
-///
-/// 1. It is the `url` it is given, a `/`, one segment, a `/`, and one
-///    segment more, neither empty, and no trailing `/`.
-/// 2. It is the same for the identity always, and another for every
-///    other identity the provider admits.
-pub type Base = Arc<dyn Fn(&str, &Identity) -> String + Send + Sync>;
-
-/// Where a provider that exposes serves its exposures: the `expose`
-/// section, as [`expose::address`] reads it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Exposing {
-    /// The section's `url`, with no trailing `/`: what every base URL
-    /// begins with.
-    pub url: String,
-    /// That URL's own path, with no trailing `/`; empty where it has
-    /// none.
-    pub prefix: String,
-    /// The section's `port`.
-    pub port: u16,
-}
-
 /// The provider's disk, as its block names it: `dir` with `run/`
 /// inside it, podman's `storage_path` — on a provider
 /// that uses podman, and on no other — and the Store's directory made
 /// if absent; a Store whose
-/// capacity is `0` refused; an `expose` section whose `url` is not
-/// one [`expose::address`] reads, or whose `port` is the provider's
-/// own, refused. What the file said is the SDK's to read; what it names
+/// capacity is `0` refused. What the file said is the SDK's to read; what it names
 /// here is the provider's to check.
 async fn ready(config: &Config, dir: &Path) -> Result<(), Error> {
     let mut made = vec![dir.join("run")];
@@ -353,14 +269,6 @@ async fn ready(config: &Config, dir: &Path) -> Result<(), Error> {
         tokio::fs::create_dir_all(&images.path)
             .await
             .map_err(|source| Error::Directory(images.path.clone(), source))?;
-    }
-    if let Some(section) = &config.expose {
-        if let Err(refused) = expose::address(&section.url) {
-            return Err(Error::ExposeUrl(section.url.clone(), refused));
-        }
-        if section.port == config.port {
-            return Err(Error::ExposePort(section.port));
-        }
     }
     Ok(())
 }

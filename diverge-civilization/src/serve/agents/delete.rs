@@ -132,8 +132,5 @@ async fn serve(frame: request::Frame, civilization: &Arc<Civilization>) -> Resul
         civilization.live.changed(Kind::ToolsTemplates);
     }
     civilization.live.changed(Kind::PostgresCompartments);
-    // A tool the agent alone had is had no more, and what it exposed
-    // is wanted no more.
-    crate::exposures::sync(civilization, Some(&left)).await;
     Ok(Frame::Deleted)
 }

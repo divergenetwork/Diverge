@@ -34,10 +34,11 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 ///
 /// What the template exposes is checked before it is made: a list of
 /// exposures as [`check`](crate::exposures::check) holds one — a path
-/// that is one, a provider on record, no two alike. From its create
-/// until its delete the template holds every provider its exposures
-/// name: see [`in_use`](store::providers::in_use).
+/// that is one, and no two alike.
 async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>) -> Result<Frame, store::Error> {
+    if let Some(why) = crate::exposures::check(&frame.template.expose) {
+        return Ok(Frame::Error(reply::failure(&why)));
+    }
     if let Err(refused) = authorizers::fit(civilization, &frame.template.authorizer).await? {
         return Ok(refusal(refused));
     }
@@ -55,9 +56,6 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
         Authorizer::Template(named) => locked.push(named.template.clone()),
     }
     tools::lock_all(&mut tx, &locked).await?;
-    if let Some(why) = crate::exposures::check(&mut tx, &frame.template.expose).await? {
-        return Ok(Frame::Error(reply::failure(&why)));
-    }
     let new = tools_templates::New {
         id: id.clone(),
         template: frame.template,

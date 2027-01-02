@@ -45,11 +45,20 @@ rustls = { version = "0.23.46", default-features = false, features = ["aws_lc_rs
 rustls-pki-types = "1.16.0"
 webpki-roots = "1.0.12"
 # A remote URL answered without its password, and read for where to
-# dial; its user and database decoded.
+# dial; its user and database decoded. And the public's address of the
+# civilization, held to what one may be.
 url = "2.5.8"
 percent-encoding = "2.3.2"
-# The socket: a WebSocket upgrade accepted at any path on the port.
+# The port: the protocol, a WebSocket upgrade accepted at `/`, and plain
+# HTTP beneath every other path, where what the tools expose is.
 axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio", "ws"] }
+# A caller's connection switches to another protocol when the tool
+# answers `101`: `hyper` for the connection after
+# the switch, which axum hands over only as a WebSocket, and
+# `hyper-util` for that connection as tokio reads and writes one. The
+# latest of each, and none of their defaults.
+hyper = { version = "1.13.0", default-features = false }
+hyper-util = { version = "0.1.21", default-features = false, features = ["tokio"] }
 # The one frame the civilization reads off a socket itself: the credential,
 # to tell a client from a provider before either half is built.
 bytes = { version = "1.12.2", default-features = false }

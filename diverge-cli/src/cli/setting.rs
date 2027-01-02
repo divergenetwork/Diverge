@@ -33,7 +33,7 @@ use diverge_sdk::file_lock;
 use diverge_sdk::shared;
 
 use super::Error;
-use crate::arguments::{Admins, Connections, Count, FilesystemIdentities, Identity, IdleSeconds, PerSecond, Port, Postgres, PostgresKind};
+use crate::arguments::{Admins, Connections, Count, FilesystemIdentities, Identity, IdleSeconds, PerSecond, Port, Postgres, PostgresKind, Url};
 use crate::document::{self, Which};
 use crate::lifecycle::{self, Program};
 
@@ -44,6 +44,22 @@ pub async fn port(root: &Path, action: Port) -> Result<(), Error> {
         Port::Set { value } => {
             civilization(root, |config| {
                 config.port = value;
+                Ok(())
+            })
+            .await
+        }
+    }
+}
+
+/// `diverge civilization url get|set`: the address the public reaches the
+/// civilization at. A `get` prints it bare, and where none was set this
+/// host's own. See [`set`].
+pub async fn url(root: &Path, action: Url) -> Result<(), Error> {
+    match action {
+        Url::Get => write(format!("{}\n", read::<Config>(root, Which::Civilization).await?.address()).into_bytes()).await,
+        Url::Set { value } => {
+            civilization(root, |config| {
+                config.url = Some(value);
                 Ok(())
             })
             .await

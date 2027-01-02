@@ -25,9 +25,10 @@
 //! `request-schema` beneath the request prints, and whose every answer
 //! `response-schema` states; see [`run`]. No program's document in
 //! the root is worked on whole: each is read and written one setting
-//! at a time, as its program's own type; see [`document`]. Seven settings of the civilization's
+//! at a time, as its program's own type; see [`document`]. Eight settings of the civilization's
 //! are each read and written by themselves, with no JSON given —
-//! `civilization port get|set`, `civilization idle_seconds get|set`,
+//! `civilization port get|set`, `civilization url get|set`,
+//! `civilization idle_seconds get|set`,
 //! `civilization filesystem_identities get|set`,
 //! `civilization admins get|add|delete`, `civilization identity get|set`,
 //! `civilization postgres get|set`, and `civilization connections`, each of
@@ -44,10 +45,7 @@
 //! `provider containers enabled|enable|disable` with its two
 //! settings, and
 //! `provider images enabled|enable|disable` with `path get|set|delete`,
-//! `capacity get|set` and `capacity_used`, and
-//! `provider messages enabled|enable|disable` with its two numbers,
-//! and `provider expose enabled|enable|disable` with its URL and its
-//! port, `url get|set` and `port get|set`;
+//! `capacity get|set` and `capacity_used`;
 //! see [`cli::provider`]. The viewer's `redial` is read and
 //! written by itself too; see [`cli::viewer`]. Its civilizations
 //! are kept as the CLI's own are — `viewer civilizations …`, `viewer default

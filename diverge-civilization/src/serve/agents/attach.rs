@@ -44,15 +44,13 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 ///    lock: whose it is, is its image's scope's to say — this agent's,
 ///    or nobody's in particular. One that is not there is made only if
 ///    it may be: see [`made`](deploy::made).
-/// 6. **Exposed.** What the tool exposes is opened as its template
-///    says, and one that is not open is the error.
-/// 7. **Deployed before it is served**, on an agent whose container is
+/// 6. **Deployed before it is served**, on an agent whose container is
 ///    up: the agent holds the tool as it holds every tool it is
 ///    served, the tool's run is found or started and waited for — and
 ///    then the agent is served it, named by its server, which tells the
 ///    agent its tool list changed. On an agent whose container is down
 ///    nothing is deployed: its next start deploys what it lists.
-/// 8. **All of it, or none.** An attach that fails after the tool was
+/// 7. **All of it, or none.** An attach that fails after the tool was
 ///    listed is undone: listed no more, and the tool removed where this
 ///    attach made it and nothing else has come to have it.
 async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>) -> Result<Frame, store::Error> {
@@ -93,16 +91,10 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
         Ok(listed) => listed,
         Err(answer) => return Ok(answer),
     };
-    // Rule 6.
-    crate::exposures::sync(civilization, Some(&[tool])).await;
-    if let Err(why) = civilization.exposures.green(tool).await {
-        undo(civilization, &agent, template, tool, made).await;
-        return Ok(Frame::Error(reply::failure(&why)));
-    }
     if kind == Served::Eager {
         eager::held(civilization, tool, Cause::Attachment).await;
     }
-    // Rule 7.
+    // Rule 6.
     if let Some(run) = &run {
         containers::hold(civilization, run, tool).await;
         let deployed = containers::use_tool(civilization, tool, Cause::Attachment).await;
@@ -113,7 +105,7 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
         match served {
             Ok(served) => containers::listed(run, tool, template, kind, &served).await,
             Err(why) => {
-                // Rule 8.
+                // Rule 7.
                 containers::unhold(civilization, run, tool).await;
                 undo(civilization, &agent, template, tool, made).await;
                 return Ok(Frame::Error(reply::failure(&why)));
@@ -157,7 +149,7 @@ async fn list(civilization: &Arc<Civilization>, creator: &Creator, agent: &Agent
     Ok(Ok((tool.id, Served::of(&tool), made)))
 }
 
-/// Rule 8 of [`serve`]: the tool listed no more, and removed where the
+/// Rule 7 of [`serve`]: the tool listed no more, and removed where the
 /// attach `made` it and nothing else has it or names it. A store that cannot be
 /// written leaves the listing, which the agent's next start deploys or
 /// fails on.
@@ -184,6 +176,6 @@ async fn undo(civilization: &Arc<Civilization>, agent: &Agent, template: &str, t
         containers::gone(civilization, vec![tool]).await;
     } else {
         eager::held(civilization, tool, Cause::Attachment).await;
-        crate::exposures::sync(civilization, Some(&[tool])).await;
+        civilization.live.changed(Kind::Tools);
     }
 }

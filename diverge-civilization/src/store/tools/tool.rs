@@ -94,8 +94,7 @@ impl Tool {
             deployed: run.is_some(),
             last_deployed: self.last_deployed,
             run,
-            // Written in by whoever reports the tool, from the
-            // civilization's exposures.
+            // Written in by whoever reports the tool, from its paths.
             exposures: Vec::new(),
         }
     }

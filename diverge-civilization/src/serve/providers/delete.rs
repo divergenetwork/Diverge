@@ -22,10 +22,8 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, civilization: &Ar
 }
 
 /// `NotFound`; `Enabled` while the record is enabled, since a delete
-/// stops no work; `InUse` while a live tool template names the provider
-/// in what it exposes; else the record gone, the book read again, and the
-/// lists told. The row is held for the transaction, so no template naming
-/// it lands between the check and the delete.
+/// stops no work; else the record gone, the book read again, and the
+/// lists told.
 async fn serve(frame: request::Frame, civilization: &Arc<Civilization>) -> Result<Frame, store::Error> {
     let mut tx = civilization.store.begin().await?;
     let Some(record) = store::providers::by_identity(&mut tx, &frame.identity, true).await? else {
@@ -33,9 +31,6 @@ async fn serve(frame: request::Frame, civilization: &Arc<Civilization>) -> Resul
     };
     if record.enabled {
         return Ok(Frame::Enabled);
-    }
-    if store::providers::in_use(&mut tx, &record.identity).await? {
-        return Ok(Frame::InUse);
     }
     store::providers::delete(&mut tx, &record.identity).await?;
     tx.commit().await?;

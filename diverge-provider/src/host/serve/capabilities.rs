@@ -26,10 +26,6 @@ use crate::host::image_manager::manifest::host;
 ///   it by podman. So a provider without podman has neither a Store
 ///   nor a registry, and every `images::read` is answered
 ///   `Unsupported`.
-/// - `expose`: the `expose` section is there, which is the
-///   configuration's word on whether the host serves exposures at
-///   all; absent, `false`, and every expose url and expose run
-///   answered `Unsupported`.
 pub fn capabilities(config: &Config) -> Capabilities {
     Capabilities {
         containers: config.containers.as_ref().map(|containers| ContainersCapabilities {
@@ -41,7 +37,6 @@ pub fn capabilities(config: &Config) -> Capabilities {
             store: config.images.is_some(),
             registries: registries(config).to_vec(),
         },
-        expose: config.expose.is_some(),
     }
 }
 

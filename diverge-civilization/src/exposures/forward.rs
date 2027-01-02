@@ -1,6 +1,7 @@
-//! One request, carried to its exposure's connector and its response
-//! carried back, for as long as the exposure lasts.
+//! One request, carried to its tool's program and its response
+//! carried back.
 
+use std::convert::Infallible;
 use std::io;
 use std::pin::pin;
 use std::sync::Arc;
@@ -10,23 +11,18 @@ use axum::http::{HeaderName, HeaderValue, StatusCode};
 use axum::response::Response;
 use bytes::Bytes;
 use diverge_sdk::CHUNK_SIZE;
-use diverge_sdk::provider::endpoints::expose::run::server::channel_request as announce;
-use diverge_sdk::shared::containers::frontend::input::Input;
 use diverge_sdk::shared::containers::frontend::output::{self, Owned};
 use diverge_sdk::shared::containers::frontend::request::Head;
-use diverge_sdk::wire::decode::Decode as _;
-use diverge_sdk::wire::server::answer::{Answer, answer};
-use diverge_sdk::wire::server::channel::Channel;
-use diverge_sdk::wire::server::scope_handle::ScopeHandle;
 use futures_util::StreamExt as _;
 use hyper::upgrade::{OnUpgrade, Upgraded};
 use hyper_util::rt::TokioIo;
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _, ReadHalf, WriteHalf};
-use tokio::sync::{mpsc, oneshot, watch};
+use tokio::sync::{mpsc, oneshot};
 
-use super::listen::status;
-use crate::protocol::endpoints::containers::run::encoded::encoded;
-use crate::protocol::exposures::{Connector, Exposure};
+use super::serve::status;
+use crate::civilization::Civilization;
+use crate::containers::{Door, DoorFrames, ToolKey};
+use crate::serve::files;
 
 /// The caller's side of one request, past its head: the body it
 /// sends, the connection it would switch protocols on, and where its
@@ -51,130 +47,99 @@ type Writing = WriteHalf<TokioIo<Upgraded>>;
 /// most one frame, [`CHUNK_SIZE`].
 const READ: usize = CHUNK_SIZE;
 
-/// Carry one request to `exposure`'s connector, and its response back,
-/// until the response is whole, the caller is gone, or the exposure
-/// ends.
+/// Carry one request through `door` to the program of `tool`, and its
+/// response back, until the response is whole, the caller is gone, or the
+/// civilization stops.
 ///
 /// The rules:
 ///
-/// 1. **The exposure's end ends it.** Every wait here is raced against
-///    the exposure's end. At the end the request is dropped where it
-///    stands: what was open on the scope is let go of, and the
-///    caller is answered as the protocol states of a request not
-///    served — `502`, with an empty body, where no head was sent; the
-///    connection closed, a switched one included, where one was.
-/// 2. **A pair of channels.** The request is a pair of channels on
-///    the exposure's scope: one this end opens, carrying the id and
-///    the head, which the connector answers with the response; one
-///    the connector opens quoting the id, which this end answers with
-///    the body and finishes.
-/// 3. **No cancel to the connector.** A request that ends before the
-///    connector finished its answer — the caller gone, the response
-///    broken — has the connector's half finished, with no `End` where
-///    the body was not whole, and the answer still coming taken and
-///    discarded, to its finish or the exposure's end.
-pub(super) async fn forward(exposure: Arc<Exposure>, head: Head, caller: Caller) {
-    let mut ended = exposure.ended();
-    connector_(&exposure.connector, head, caller, &mut ended).await;
-}
-
-/// Rules 2 and 3: the request as a pair of channels on the connector's
-/// scope.
-async fn connector_(connector: &Connector, head: Head, caller: Caller, ended: &mut watch::Receiver<bool>) {
-    let (request_id, waiting) = connector.open().await;
-    let Some(payload) = encoded(&announce::Frame { request_id, head }) else {
-        connector.forget(request_id).await;
+/// 1. **The tool is up first.** It is started if it is
+///    down, as a frontend request or an API request of a client's starts
+///    it. One that could not be is `502`, with an empty body.
+/// 2. **The civilization's stop ends it** where it stands: the caller is
+///    answered `502`, with an empty body, where no head was sent, and its
+///    connection is closed, a switched one included, where one was.
+/// 3. **The tool is held for the whole of it**: the
+///    [`Opened`](crate::containers::Opened) is a
+///    use of the container, which keeps it up, and is let go at the
+///    end.
+/// 4. **A body cut short is not taken for a whole one.** A request that
+///    ends before its response was whole is dropped at the tool, by its
+///    answer let go of, before its body is: the body is taken back if
+///    nothing asked for it, and only then ends.
+pub(super) async fn forward(civilization: Arc<Civilization>, tool: ToolKey, door: Door, head: Head, caller: Caller) {
+    let mut stop = civilization.stop.subscribe();
+    // Rule 1. The response is dropped unsent, which is the `502`.
+    let Ok(opened) = files::open_tool(&civilization, tool, door.cause()).await else {
         return;
     };
-    let theirs = tokio::select! {
-        theirs = connector.scope.send_channel_request(&payload) => theirs,
-        // Rule 1.
-        () = over(ended) => {
-            connector.forget(request_id).await;
-            return;
-        }
+    opened.touch();
+    let (pieces, taken) = mpsc::channel::<Bytes>(1);
+    let stream = futures_util::stream::unfold(taken, |mut taken| async move { taken.recv().await.map(|piece| (Ok::<Bytes, Infallible>(piece), taken)) });
+    let Ok((mut frames, write_id)) = opened.door(door, head, stream).await else {
+        return;
     };
-    let mut feed = Feed {
-        scope: Arc::clone(&connector.scope),
-        waiting: Some(waiting),
-        half: None,
-    };
-    let mut answers = Answers(theirs);
-    let finished = relay(&mut feed, &mut answers, caller, ended).await;
-    // The connector's half: finished where it opened, and where it
-    // did not, the id forgotten — under the lock a delivery takes, so
-    // that a half delivered before the forgetting is in the receiver
-    // by now, and is finished too.
-    let Feed { scope, waiting, half } = feed;
-    let half = match half {
-        Some(half) => Some(half),
-        None => {
-            connector.forget(request_id).await;
-            waiting.and_then(|mut waiting| waiting.try_recv().ok())
-        }
-    };
-    if let Some(half) = half {
-        scope.send_channel_response_finish(half).await;
+    let mut pieces = Some(pieces);
+    tokio::select! {
+        () = relay(&mut pieces, &mut frames, caller) => {}
+        // Rule 2.
+        _ = stop.wait_for(|stop| *stop) => {}
     }
-    // Rule 3.
-    if !finished {
-        tokio::select! {
-            () = answers.0.discard() => {}
-            () = over(ended) => {}
-        }
-    }
+    // Rule 4.
+    drop(frames);
+    opened.forget(write_id).await;
+    drop(pieces);
 }
 
-/// Feed the caller's body to the connector and relay the connector's answer
+/// Feed the caller's body to the tool and relay the tool's answer
 /// to the caller, each as a future of its own so that neither waits on
-/// the other, until the answer is over, the caller is gone or the
-/// exposure ends. `true` when the connector's answer was read to its
-/// finish.
-async fn relay(feed: &mut Feed, answers: &mut Answers, caller: Caller, ended: &mut watch::Receiver<bool>) -> bool {
+/// the other, until the answer is over or the caller is gone.
+async fn relay(pieces: &mut Option<mpsc::Sender<Bytes>>, frames: &mut DoorFrames, caller: Caller) {
     let Caller { body, upgrade, respond } = caller;
     let (switch, switched) = oneshot::channel();
-    let feeding = feeding(feed, body, upgrade.is_some().then_some(switched));
-    let answering = answering(answers, respond, upgrade, switch);
-    let mut feeding = pin!(feeding);
-    let mut answering = pin!(answering);
+    let mut feeding = pin!(feeding(pieces, body, upgrade.is_some().then_some(switched)));
+    let mut answering = pin!(answering(frames, respond, upgrade, switch));
     let mut fed = false;
     loop {
         tokio::select! {
-            finished = &mut answering => return finished,
+            () = &mut answering => return,
             gone = &mut feeding, if !fed => {
                 if gone {
-                    return false;
+                    return;
                 }
                 fed = true;
             }
-            // Rule 1 of `forward`.
-            () = over(ended) => return false,
         }
     }
 }
 
-/// The caller's body, to the connector. `true` when the caller is gone:
+/// The caller's body, to the tool. `true` when the caller is gone:
 /// its body broke, or its switched connection did.
 ///
 /// In order:
 ///
-/// 1. Every piece of the request's body, each as `Body` frames of at
+/// 1. Every piece of the request's body, in pieces of at
 ///    most [`CHUNK_SIZE`].
 /// 2. For a request that asked to switch protocols, the answer's head
 ///    is waited for: on a switch, every piece the caller then sends on
 ///    the connection, until it closes its side.
-/// 3. `End`.
+/// 3. The body's end, which is `pieces` let go of. Where the caller is gone
+///    it is not, so that a body cut short does not end.
 ///
-/// A connector that takes no more ends the feeding where it stands, with
-/// no `End`: the answer's own end is what follows.
-async fn feeding(feed: &mut Feed, mut body: BodyDataStream, switched: Option<oneshot::Receiver<Option<Reading>>>) -> bool {
+/// A tool that takes no more ends the feeding where it stands: the
+/// answer's own end is what follows.
+async fn feeding(pieces: &mut Option<mpsc::Sender<Bytes>>, mut body: BodyDataStream, switched: Option<oneshot::Receiver<Option<Reading>>>) -> bool {
+    let Some(sender) = pieces.as_ref() else {
+        return false;
+    };
     // Step 1.
     while let Some(piece) = body.next().await {
-        let Ok(piece) = piece else {
+        let Ok(mut piece) = piece else {
             return true;
         };
-        for chunk in piece.chunks(CHUNK_SIZE) {
-            if !feed.body(chunk).await {
+        while !piece.is_empty() {
+            let chunk = piece.split_to(piece.len().min(CHUNK_SIZE));
+            if sender.send(chunk).await.is_err() {
                 return false;
             }
         }
@@ -188,7 +153,7 @@ async fn feeding(feed: &mut Feed, mut body: BodyDataStream, switched: Option<one
             match reading.read(&mut buffer).await {
                 Ok(0) => break,
                 Ok(read) => {
-                    if !feed.body(&buffer[..read]).await {
+                    if sender.send(Bytes::copy_from_slice(&buffer[..read])).await.is_err() {
                         return false;
                     }
                 }
@@ -197,12 +162,12 @@ async fn feeding(feed: &mut Feed, mut body: BodyDataStream, switched: Option<one
         }
     }
     // Step 3.
-    feed.end().await;
+    *pieces = None;
     false
 }
 
-/// The connector's answer, to the caller. `true` when the answer was read
-/// to its finish; `false` when it stopped before that — the caller
+/// The tool's answer, to the caller, until it is over: read to its finish,
+/// or stopped before that — the caller
 /// gone, or the answer not one a response is made of.
 ///
 /// The rules:
@@ -215,30 +180,30 @@ async fn feeding(feed: &mut Feed, mut body: BodyDataStream, switched: Option<one
 /// 2. The finish after a head is the response whole: its body ended,
 ///    or the switched connection's write side closed.
 /// 3. An answer with no head — a finish first, an `Error` first, a
-///    `Body` first, a frame that does not decode first, a head whose
+///    `Body` first, a stream that breaks first, a head whose
 ///    status is none — is no response: `502`, with an empty body. An
 ///    `Error`'s content goes nowhere.
-/// 4. An `Error`, a second `Head`, a frame that does not decode, or a
+/// 4. An `Error`, a second `Head`, or a
 ///    stream that breaks, after the head, is the response broken off:
 ///    the caller's connection is closed, and no status follows.
 /// 5. The caller gone — its response no longer wanted — ends it.
-async fn answering(answers: &mut Answers, respond: oneshot::Sender<Response>, mut upgrade: Option<OnUpgrade>, switch: oneshot::Sender<Option<Reading>>) -> bool {
+async fn answering(frames: &mut DoorFrames, respond: oneshot::Sender<Response>, mut upgrade: Option<OnUpgrade>, switch: oneshot::Sender<Option<Reading>>) {
     let mut respond = Some(respond);
     let mut switch = Some(switch);
     let mut out = Out::Unanswered;
     loop {
         let item = match (&mut out, &mut respond) {
             (Out::Body(pieces), _) => tokio::select! {
-                item = answers.next() => item,
+                item = frames.next() => item,
                 // Rule 5.
-                () = pieces.closed() => return false,
+                () = pieces.closed() => return,
             },
             (Out::Unanswered, Some(respond)) => tokio::select! {
-                item = answers.next() => item,
+                item = frames.next() => item,
                 // Rule 5.
-                () = respond.closed() => return false,
+                () = respond.closed() => return,
             },
-            _ => answers.next().await,
+            _ => frames.next().await,
         };
         match item {
             // Rule 1.
@@ -246,20 +211,20 @@ async fn answering(answers: &mut Answers, respond: oneshot::Sender<Response>, mu
                 let Some(respond) = respond.take() else {
                     // Rule 4.
                     out.broken().await;
-                    return false;
+                    return;
                 };
                 let switching = if head.status == StatusCode::SWITCHING_PROTOCOLS.as_u16() { upgrade.take() } else { None };
                 match switching {
                     Some(upgrade) => {
                         let Some(response) = response(&head, Body::empty()) else {
                             let _ = respond.send(status(StatusCode::BAD_GATEWAY));
-                            return false;
+                            return;
                         };
                         if respond.send(response).is_err() {
-                            return false;
+                            return;
                         }
                         let Ok(upgraded) = upgrade.await else {
-                            return false;
+                            return;
                         };
                         let (reading, writing) = tokio::io::split(TokioIo::new(upgraded));
                         if let Some(switch) = switch.take() {
@@ -271,10 +236,10 @@ async fn answering(answers: &mut Answers, respond: oneshot::Sender<Response>, mu
                         let (pieces, taken) = mpsc::channel(1);
                         let Some(response) = response(&head, Body::from_stream(body(taken))) else {
                             let _ = respond.send(status(StatusCode::BAD_GATEWAY));
-                            return false;
+                            return;
                         };
                         if respond.send(response).is_err() {
-                            return false;
+                            return;
                         }
                         if let Some(switch) = switch.take() {
                             let _ = switch.send(None);
@@ -289,26 +254,26 @@ async fn answering(answers: &mut Answers, respond: oneshot::Sender<Response>, mu
                     if let Some(respond) = respond.take() {
                         let _ = respond.send(status(StatusCode::BAD_GATEWAY));
                     }
-                    return false;
+                    return;
                 }
                 Out::Body(pieces) => {
                     if pieces.send(Piece::Body(bytes)).await.is_err() {
-                        return false;
+                        return;
                     }
                 }
                 Out::Switched(writing) => {
                     if writing.write_all(&bytes).await.is_err() {
-                        return false;
+                        return;
                     }
                 }
             },
             // Rules 3 and 4.
-            Some(Ok(Owned::Error(_))) | Some(Err(())) => {
+            Some(Ok(Owned::Error(_))) | Some(Err(_)) => {
                 if let Some(respond) = respond.take() {
                     let _ = respond.send(status(StatusCode::BAD_GATEWAY));
                 }
                 out.broken().await;
-                return false;
+                return;
             }
             None => {
                 match out {
@@ -326,7 +291,7 @@ async fn answering(answers: &mut Answers, respond: oneshot::Sender<Response>, mu
                         let _ = writing.shutdown().await;
                     }
                 }
-                return true;
+                return;
             }
         }
     }
@@ -368,7 +333,7 @@ enum Piece {
 /// 1. Every `Body` is a piece of it, as it came.
 /// 2. `Whole` ends it.
 /// 3. `Broken`, and the sender gone with neither said — the request
-///    dropped at its exposure's end — end it with an error, which
+///    dropped at the civilization's stop — end it with an error, which
 ///    closes the caller's connection: a body cut short is never one a
 ///    caller takes for whole.
 fn body(taken: mpsc::Receiver<Piece>) -> impl futures_util::Stream<Item = Result<Bytes, io::Error>> {
@@ -396,83 +361,4 @@ fn response(head: &output::Head, body: Body) -> Option<Response> {
         }
     }
     Some(response)
-}
-
-/// Where a request's body goes: onto the connector's half, once the
-/// connector has opened it.
-struct Feed {
-    /// The exposure's scope.
-    scope: Arc<ScopeHandle>,
-    /// The half's channel number, still to come.
-    waiting: Option<oneshot::Receiver<u32>>,
-    /// The half's channel number, come.
-    half: Option<u32>,
-}
-
-impl Feed {
-    /// One piece of the body. `false` when the connector takes no
-    /// more.
-    async fn body(&mut self, bytes: &[u8]) -> bool {
-        self.send(&Input::Body(bytes)).await
-    }
-
-    /// The body's end.
-    async fn end(&mut self) {
-        self.send(&Input::End).await;
-    }
-
-    /// One frame on the connector's half, waiting for the half first:
-    /// a connector that opens none is one this waits on until the
-    /// request ends. `false` when the half will never open.
-    async fn send(&mut self, frame: &Input<'_>) -> bool {
-        if self.half.is_none() {
-            // Awaited where it stands, never moved out: a wait dropped
-            // part way leaves the receiver here, for the end to read.
-            let Some(receiver) = self.waiting.as_mut() else {
-                return false;
-            };
-            match receiver.await {
-                Ok(channel) => self.half = Some(channel),
-                Err(_) => {
-                    self.waiting = None;
-                    return false;
-                }
-            }
-            self.waiting = None;
-        }
-        let (Some(half), Some(payload)) = (self.half, encoded(frame)) else {
-            return false;
-        };
-        self.scope.send_channel_response(half, &payload).await;
-        true
-    }
-}
-
-/// Where a request's answer comes from: the channel this end opened
-/// on the connector's scope.
-struct Answers(Channel);
-
-impl Answers {
-    /// The next frame of the answer: `None` at its finish, an error
-    /// for a stream that broke or a frame that is none.
-    async fn next(&mut self) -> Option<Result<Owned, ()>> {
-        loop {
-            let Some(bytes) = self.0.response_receiver.recv().await else {
-                // The scope over, or the connection: no finish.
-                return Some(Err(()));
-            };
-            match answer(&bytes) {
-                Some(Answer::Frame(payload)) => {
-                    return Some(output::Frame::decode(&payload).map(|frame| frame.owned(&payload)).map_err(|_| ()));
-                }
-                Some(Answer::Finish) => return None,
-                None => {}
-            }
-        }
-    }
-}
-
-/// Resolves once the exposure has ended. A sender gone is the end too.
-async fn over(ended: &mut watch::Receiver<bool>) {
-    let _ = ended.wait_for(|ended| *ended).await;
 }

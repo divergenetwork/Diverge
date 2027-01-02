@@ -80,18 +80,6 @@ pub async fn by_identity(conn: &mut PgConnection, identity: &Identity, lock: boo
     row.as_ref().map(record).transpose()
 }
 
-/// Whether `identity` has a record, its row held shared for the
-/// transaction: an exposure checked so is never stranded, since a
-/// delete waits for the row and then finds the template naming it.
-pub async fn share(conn: &mut PgConnection, identity: &Identity) -> Result<bool, Error> {
-    let row = sqlx::query("SELECT 1 FROM diverge.providers WHERE issuer = $1 AND subject = $2 FOR SHARE")
-        .bind(&identity.issuer)
-        .bind(&identity.subject)
-        .fetch_optional(&mut *conn)
-        .await?;
-    Ok(row.is_some())
-}
-
 /// Every record, oldest first: the order the civilization tries providers in
 /// where nothing else puts one before another.
 pub async fn all(conn: &mut PgConnection) -> Result<Vec<Record>, Error> {
@@ -146,16 +134,4 @@ pub async fn delete(conn: &mut PgConnection, identity: &Identity) -> Result<(), 
         .execute(&mut *conn)
         .await?;
     Ok(())
-}
-
-/// Whether something names `identity`'s provider — a live tool
-/// template, in what it exposes: what refuses its delete. A deleted
-/// template names nothing.
-pub async fn in_use(conn: &mut PgConnection, identity: &Identity) -> Result<bool, Error> {
-    let exposures = serde_json::json!([{ "provider": identity }]);
-    let row = sqlx::query("SELECT EXISTS (SELECT 1 FROM diverge.tools_templates WHERE NOT deleted AND template->'expose' @> $1) AS used")
-        .bind(Json(&exposures))
-        .fetch_one(&mut *conn)
-        .await?;
-    Ok(row.try_get("used")?)
 }

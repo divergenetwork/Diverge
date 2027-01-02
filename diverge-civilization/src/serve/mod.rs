@@ -9,8 +9,9 @@
 //! listens, waits for Ctrl-C or SIGTERM — or for the
 //! [`stop`](diverge_sdk::stop) another program on the host asks for —
 //! drains, and stops the database it started.
-//! [`listen`] accepts a WebSocket upgrade at any
-//! path on the configured port, on every interface; [`connection`] is
+//! [`listen`] accepts a WebSocket upgrade at `/`
+//! on the configured port, on every interface, and answers what is asked
+//! beneath any other path as an [exposure](crate::exposures); [`connection`] is
 //! one accepted socket for its life: the
 //! [`handshake`](diverge_sdk::wire::handshake) that must come first,
 //! the identity it establishes

@@ -114,6 +114,5 @@ impl Provider {
             let _ = services.await;
         }
         civilization.live.provider_down(identity).await;
-        crate::exposures::sync_soon(civilization);
     }
 }

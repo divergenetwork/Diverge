@@ -57,10 +57,10 @@ pub async fn handle(scope: ScopeHandle, frame: request::Frame, who: Who, civiliz
 ///    and nothing is made, the agent neither. The lock of every tool
 ///    template is taken before anything is written, and the template's
 ///    row after them, so neither is deleted under this.
-/// 6. Committed, what those tools expose is opened, and each eager one is
-///    kept from now. One that is not opened, or does not start, is not
+/// 6. Committed, each eager one is
+///    kept from now. One that does not start is not
 ///    this create's to refuse: it fails the agent's start. A civilization
-///    that stops here does both as it starts.
+///    that stops here does it as it starts.
 ///
 /// Every error of a tool names its template by id.
 async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>) -> Result<Frame, store::Error> {
@@ -136,8 +136,6 @@ async fn serve(frame: request::Frame, who: Who, civilization: &Arc<Civilization>
     civilization.live.changed(Kind::Agents);
     // Rule 6.
     if !made.is_empty() {
-        let keys: Vec<_> = made.iter().map(|tool| tool.id).collect();
-        crate::exposures::sync(civilization, Some(&keys)).await;
         for tool in made.iter().filter(|tool| tool.is_eager()) {
             eager::held(civilization, tool.id, Cause::Attachment).await;
         }

@@ -21,7 +21,7 @@ use crate::store::{self, AgentId};
 ///    was when it was made, and a template never changes.
 /// 3. **One that is not is made only if it may be**: its template keeps
 ///    [`holds`], and no other tool has a path of its: see
-///    [`conflicts`](crate::exposures::conflicts). A refusal leaves the
+///    [`claim`](crate::exposures::claim), which gives it them. A refusal leaves the
 ///    transaction to be dropped.
 pub async fn made(
     conn: &mut PgConnection,
@@ -44,7 +44,7 @@ pub async fn made(
         return Ok(Err(why));
     }
     let tool = tools::create(conn, &tools::New { template: template_id, scope: document.scope, owner_agent: owner, creator }).await?;
-    if let Some(why) = crate::exposures::conflicts(conn, tool.id).await? {
+    if let Some(why) = crate::exposures::claim(conn, tool.id, template_id, owner, &template.expose).await? {
         return Ok(Err(why));
     }
     Ok(Ok((tool, true)))
@@ -66,8 +66,7 @@ pub fn of_tool(document: info::Document) -> Result<info::Tool, String> {
 ///    limit**: neither sum is past what one can say.
 /// 2. **A tool that is one for each agent names no path.** Where the
 ///    image's scope is `instance`, no exposure of the template names a
-///    `path`: rule 3 of [`expose`](diverge_sdk::civilization::expose). It
-///    may name a provider.
+///    `path`: rule 3 of [`expose`](diverge_sdk::civilization::expose).
 /// 3. **What is exposed is there.** Every exposure of the template is
 ///    of a door the image's document states, its `frontend` or its
 ///    `api`: rule 10 of [`expose`](diverge_sdk::civilization::expose).

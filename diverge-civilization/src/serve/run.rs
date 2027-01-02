@@ -48,7 +48,7 @@ const KEY_SETS: std::time::Duration = std::time::Duration::from_secs(15 * 60);
 /// civilization is built, its stop made here so the signal and whoever asks
 /// send on the one sender; the port is listened on until
 /// either sends the stop, every provider the
-/// civilization's enabled, outgoing records name dialled meanwhile; the listener drains; every container run
+/// civilization's enabled, outgoing records name dialled meanwhile; the port is let go of; every container run
 /// is stopped; the dials are ended, and their connections with them;
 /// the database that was started is stopped; and the lock is let go,
 /// last. The signal is armed only once the port is listened on, and
@@ -126,6 +126,7 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
         config.connections,
         database,
         stopping,
+        config.address(),
     ));
     // Heard to the end of this, so that one who asks again while the
     // civilization stops is answered.
@@ -151,9 +152,6 @@ pub async fn run(config: Config, root: PathBuf) -> Result<(), Error> {
         postgres.stop().await;
         return Err(Error::Store(error));
     }
-    // What every tool exposes, asked for before any tool is started:
-    // a tool is started only with every exposure of its open.
-    crate::exposures::sync(&civilization, None).await;
     if let Err(error) = containers::eager::boot(&civilization).await {
         postgres.stop().await;
         return Err(Error::Store(error));

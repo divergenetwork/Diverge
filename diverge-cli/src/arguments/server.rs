@@ -7,8 +7,7 @@ use super::{Identity, Lifecycle, Port};
 /// The provider on this host: started, stopped, or one setting of it
 /// — its port,
 /// its identity, whom it accepts, whom it dials, podman's settings,
-/// whether it runs containers, its image Store,
-/// where it serves what is exposed — read or
+/// whether it runs containers, its image Store — read or
 /// written by itself. The settings are
 /// not worked on whole: there is no `provider config`.
 #[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
@@ -41,10 +40,6 @@ pub enum Server {
     /// one setting of it.
     #[command(subcommand)]
     Images(Images),
-    /// Turn the serving of exposures on or off, or read or write the
-    /// URL or the port they are served at.
-    #[command(subcommand)]
-    Expose(Expose),
     /// Turn the provider's log on or off, or print whether it is on.
     #[command(subcommand)]
     Logging(Logging),
@@ -66,70 +61,6 @@ pub enum Logging {
     /// where it is. Refused while the provider is running on the
     /// root: stop it first.
     Disable,
-}
-
-/// What is done to the provider's `expose` section: see
-/// [`provider`](crate::cli::provider). The section there is the
-/// provider serving, to the public, the frontend or the API an
-/// identity connected to it exposes: plain HTTP on `port`, reached
-/// from outside at `url`. The section absent is it serving none.
-#[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
-pub enum Expose {
-    /// Print whether the provider serves exposures: `true` or
-    /// `false`.
-    Enabled,
-    /// Have the provider serve exposures: the section made, with its
-    /// defaults, the URL `http://localhost` and the port `80`.
-    /// Nothing changes where it is there already. Refused while the
-    /// provider is running on the root: stop it first.
-    Enable,
-    /// Have the provider serve no exposures: the section removed,
-    /// and its URL and port with it. Refused while the provider is
-    /// running on the root: stop it first.
-    Disable,
-    /// Read or write the URL that reaches the port from outside,
-    /// `expose.url`.
-    #[command(subcommand)]
-    Url(ExposeUrl),
-    /// Read or write the port exposures are served on,
-    /// `expose.port`.
-    #[command(subcommand)]
-    Port(ExposePort),
-}
-
-/// What is done to the provider's `expose.url`: see
-/// [`provider`](crate::cli::provider).
-#[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
-pub enum ExposeUrl {
-    /// Print the URL, or `null` where the section is absent.
-    Get,
-    /// Write the URL. Refused where the section is absent — enable
-    /// it first — where the URL is not one the provider takes, and
-    /// while the provider is running on the root.
-    Set {
-        /// The URL that reaches the port from outside: `http` or
-        /// `https`, with a host, with no user, query or fragment, and
-        /// with no trailing slash. The provider serves plain HTTP; what stands in front of
-        /// the port, and whether that speaks TLS, is the operator's.
-        #[arg(value_name = "URL")]
-        value: String,
-    },
-}
-
-/// What is done to the provider's `expose.port`: see
-/// [`provider`](crate::cli::provider).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Subcommand)]
-pub enum ExposePort {
-    /// Print the port, or `null` where the section is absent.
-    Get,
-    /// Write the port. Refused where the section is absent — enable
-    /// it first — where it is the provider's own port, and while the
-    /// provider is running on the root.
-    Set {
-        /// The TCP port. Not the provider's own.
-        #[arg(value_name = "PORT")]
-        value: u16,
-    },
 }
 
 /// What is done to the provider's `images` section: see

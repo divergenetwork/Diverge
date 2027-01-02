@@ -5,7 +5,7 @@
 //! the records are in, and [`Live`], the state that is nobody's record
 //! — which accounts have a client connected now, counted so that two
 //! connections as one account are two, which providers and civilizations
-//! are connected, what runs, which exposures are open. A connection
+//! are connected, what runs. A connection
 //! admitted counts itself in, and counts itself out when it ends.
 //!
 //! Its own files are flattened into it, so everything is named

@@ -28,11 +28,6 @@ use crate::pool::{Pool, Standing};
 /// 3. **The lists are told** when the provider comes to be connected
 ///    and when it is so no more, and, while it is not, whenever why
 ///    it is not changes.
-/// 4. **The exposures are synced** at both ends of rule 2: what the
-///    records want exposed on the provider is opened when it is here,
-///    and what was exposed on it is asked for elsewhere when it is
-///    gone. A connection lost while others remain needs none: an
-///    exposure whose own connection ended asks for its sync itself.
 pub async fn serve(civilization: Arc<Civilization>, identity: Identity, pool: Arc<Pool<Link>>) {
     let mut standing = pool.standing();
     loop {
@@ -58,7 +53,6 @@ pub async fn serve(civilization: Arc<Civilization>, identity: Identity, pool: Ar
         };
         // Rule 2: up.
         let cell = civilization.live.provider_up(&identity);
-        crate::exposures::sync_soon(&civilization);
         let capabilities = &link.info.capabilities;
         let kept = async {
             tokio::join!(
@@ -76,7 +70,6 @@ pub async fn serve(civilization: Arc<Civilization>, identity: Identity, pool: Ar
         }
         // Rule 2: down.
         civilization.live.provider_down(&identity).await;
-        crate::exposures::sync_soon(&civilization);
     }
 }
 

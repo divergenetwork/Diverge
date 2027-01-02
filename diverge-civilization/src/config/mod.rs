@@ -9,7 +9,8 @@
 //! - `<root>/civilization.yaml` is read if present; absent means the
 //!   built-in defaults, [`Config::default`]. No other name or
 //!   extension is looked for — see [`load`].
-//! - [`Config`] is the document; [`Postgres`] its `postgres`, which
+//! - [`Config`] is the document; [`Url`] its `url`, the address the public
+//!   reaches the civilization at; [`Postgres`] its `postgres`, which
 //!   says which database the civilization runs on and, for its own, what
 //!   the cluster is given — handed to `diverge-postgres` as arguments
 //!   when the civilization starts it, which reads no document;
@@ -21,6 +22,7 @@
 //!
 //! ```yaml
 //! port: 14980
+//! url: https://tools.example.com
 //! identity:
 //!   issuer: https://auth.example.com
 //!   subject: civilization-1
@@ -52,6 +54,7 @@ mod error;
 mod load;
 mod postgres;
 mod root;
+mod url;
 
 pub use config::*;
 pub use connections::*;
@@ -59,3 +62,4 @@ pub use error::*;
 pub use load::*;
 pub use postgres::*;
 pub use root::*;
+pub use url::*;

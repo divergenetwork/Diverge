@@ -7,7 +7,6 @@ use serde::{Deserialize, Serialize};
 
 use super::outgoing::Outgoing;
 use super::containers::Containers;
-use super::expose::Expose;
 use super::images::Images;
 use super::podman::Podman;
 
@@ -15,8 +14,8 @@ use super::podman::Podman;
 ///
 /// An absent file is this type's [`Default`], and the provider runs
 /// on it: the proxy's own port, no identity of its own, no peer
-/// admitted, no peer dialled, no containers, no Store,
-/// no exposing — and so no podman. Every section may be absent, meaning
+/// admitted, no peer dialled, no containers, no Store
+/// — and so no podman. Every section may be absent, meaning
 /// what its doc says. An unknown key is an error, so a misspelled
 /// setting is refused rather than ignored.
 ///
@@ -72,12 +71,6 @@ pub struct Config {
     /// a caller but one a registry the provider uses serves.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub images: Option<Images>,
-    /// Where the provider serves exposures: the URL that reaches it,
-    /// and the port it listens on for them. Absent means it exposes
-    /// nothing: an `expose::url` and an `expose::run` are each
-    /// answered unsupported, and no second port is listened on.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub expose: Option<Expose>,
     /// Whether the provider keeps its log: who connected, whether its
     /// handshake was taken, what it asked for and when it went, under
     /// `logs/` in the provider's own directory — see
@@ -90,7 +83,7 @@ pub struct Config {
 /// What a provider runs on before it has written a line of
 /// configuration: the proxy's port, no identity, nobody admitted,
 /// nobody dialled, the [`Podman`] defaults — which nothing reads —
-/// no containers, no Store, no exposing; and its log
+/// no containers, no Store; and its log
 /// kept.
 impl Default for Config {
     fn default() -> Self {
@@ -102,7 +95,6 @@ impl Default for Config {
             podman: Podman::default(),
             containers: None,
             images: None,
-            expose: None,
             logging: logging(),
         }
     }
@@ -115,8 +107,7 @@ impl Config {
     /// - a `containers` section: podman runs the containers;
     /// - an `images` section: podman reads a file out of an image for
     ///   an `images::read`;
-    /// - neither: no podman. Nothing the provider then does — its
-    ///   exposures — runs
+    /// - neither: no podman. Nothing the provider then does runs
     ///   it, the `podman` section is not read, and the host needs no
     ///   podman installed.
     pub fn podman_in_use(&self) -> bool {
