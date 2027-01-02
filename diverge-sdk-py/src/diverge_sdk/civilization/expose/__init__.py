@@ -3,27 +3,24 @@
 A tool template names what of a tool made from it is to be
 reached at a public
 URL, as a list of `Expose`: one door of the tool's program, and
-optionally the provider that serves the URL and the last part of
-the URL. The civilization keeps each one open on a provider that offers
-`expose`, and answers every
-request the provider forwards by sending it to the tool's door, as
+optionally the last part of the URL. The civilization itself serves
+each one, on the port it serves this protocol on, by sending every
+request to it to the tool's door, as
 it sends a frontend request or an API request of its own clients.
-What each came to is an `Exposure`, which a get and a list of the
+What each is reached at is an `Exposure`, which a get and a list of the
 tool answer. The rules:
 
-1. **An exposure is open for as long as something has its tool**: an
-   agent, by its template or attached, or an account or a template that
-   names it its authorizer; the tool's container running or not. The civilization
-   holds it open for all of that time, and asks for it again whenever it
-   is not and may be: at its own start, when a provider connects or
-   goes, and when the exposure ends by itself.
-2. **The provider** is the one the entry names, and no other. Of
-   an entry that names none it is picked once: one at random among
-   the providers that are connected and offer `expose`. The pick is
-   kept for as long as that provider is connected, and on no
-   record: when the provider goes another is picked, and a civilization
-   started again picks anew, so the URL of such an entry changes.
-   Where no provider will do, the exposure is not open.
+1. **An exposure is answered for as long as something has its tool**: an
+   agent, by its template or attached, or an account or a template that names it
+   its authorizer; the tool's container running or not. It is never
+   opened and never closed: nothing about it keeps a tool from being
+   attached or started.
+2. **The URL** is the address the public reaches the civilization
+   at, a `/`, and the exposure's path. The address is the
+   civilization's own setting, and is its host's word for how its port is
+   reached: nothing tests it. A request to that URL, or to any URL
+   beneath it, is a request to the exposure. The protocol is spoken at
+   exactly `/`, which is no exposure's.
 3. **The path** is the one the entry names; else thirty-two
    lowercase hexadecimal characters, the beginning of a hash of
    the door and of what names the tool once and for all - its
@@ -40,34 +37,30 @@ tool answer. The rules:
 5. **The caller is the public.** Every such request reaches the tool's
    program with the caller
    `Public`, and no
-   other. What the public may do is the program's to decide: no
-   authorizer is asked about it.
-6. **An exposure that is not open is shown closed**, its reason in
-   its `Exposure`: a provider that does not offer `expose`, or
-   none connected, or one that refuses the path. What follows of
-   it is rule 9.
+   other: every header named `diverge.network`,
+   in any letter case, is removed from it first. What the public may do
+   is the program's to decide: no authorizer is asked about it.
+6. **The request is carried whole.** What follows the exposure's path,
+   the query included, is the path the tool's program is asked for,
+   beneath its door, and is `/` where nothing follows. Both bodies are
+   carried as they come. A request that asks to switch protocols is
+   carried past the switch, both ways, so a WebSocket is too.
 7. **No two alike in one list.** Two entries of one list are alike
-   where they are at the same path - both name it, or both name
-   none through the same door - and their providers may be the
-   same: both name the same one, or either names none. A list with
+   where they are at the same path: both name it, or both name
+   none through the same door. A list with
    two alike is the error of whatever names it.
-8. **No two at one place, in all the civilization.** Rule 7's test holds
-   across every exposure of every tool there is, whether anything has the
-   tool or not. A tool that would be at a place another has is not made,
+8. **No two at one path, in all the civilization.** A path is one
+   tool's, whether anything has the
+   tool or not. A tool that would be at a path another has is not made,
    and what would have made it is refused, whole: an attach, an agent's
-   create, or the naming of an authorizer. A tool has its places
+   create, or the naming of an authorizer. A tool has its paths
    from its making until its delete, so deleting it is what frees them.
-9. **A tool that is not exposed has failed.** A tool is open in
-   all of it where every exposure of its is open.
-   - An attach of a tool with an exposure that does not open
-     is refused: the agent is not given it.
-   - A tool's container is started only so. One that is not is not
-     started, by a request, by an agent, or by its being eager.
-   - An agent is deployed only where every tool it is served is
-     so, running or not.
-   - A tool that is running when an exposure of its closes is not
-     stopped, and the agents that use it go on: it is the next
-     start, and the next deployment, that fail.
+9. **A request not served.** A path that is no exposure's, or one
+   whose tool nothing has, is answered `404`, and a tool that could not
+   be started, or that gave no response, `502`: each a status with an
+   empty body, and nothing of why. A response that breaks off after its
+   head closes the connection, so that it is never taken for a whole
+   one. A civilization that stops ends every request it is serving.
 10. **Only a door the image has.** An entry's door is one the
    document of the template's image states: its `frontend`, or its
    `api`. A tool whose template exposes a door its image does not
@@ -75,6 +68,7 @@ tool answer. The rules:
    rule 8. Its template is made all the same, as
    the doors are the image's to state."""
 
+from . import path as path
 from .door import *  # noqa: F403
 from .expose import *  # noqa: F403
 from .exposure import *  # noqa: F403

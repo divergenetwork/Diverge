@@ -17,10 +17,9 @@
 // | `22` | `info` |
 // | `23` | `capacity` |
 // | `24` | `generation` |
-// | `25`–`29` | unused |
-// | `30`–`31` | `expose`: url, run |
+// | `25`–`31` | unused |
 //
-// Thirteen, grouped by endpoint and ordered within it. Nothing derives
+// Eleven, grouped by endpoint and ordered within it. Nothing derives
 // meaning from adjacency, and the grouping is for whoever reads the
 // table. The rules of a value:
 //
@@ -50,15 +49,11 @@
 //    another at once is never refused.
 // 5. Per connection. One connection's is independent of every other
 //    connection's.
-//
-// An `expose.run` is no such scope: one connection holds any number of
-// them open at once, each exposing a path of its own.
 
 export * from "./client_request.js";
 
 export * as capacity from "./capacity/index.js";
 export * as containers from "./containers/index.js";
-export * as expose from "./expose/index.js";
 export * as generation from "./generation/index.js";
 export * as images from "./images/index.js";
 export * as info from "./info/index.js";

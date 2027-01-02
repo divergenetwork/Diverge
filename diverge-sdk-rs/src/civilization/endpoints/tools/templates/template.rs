@@ -86,7 +86,7 @@ pub struct Template {
     /// [`expose`](crate::civilization::expose). Of an image of any mode and
     /// scope, though one whose scope is `instance` has no `path` named,
     /// and only of a door the image's document states.
-    /// Open for as long as the tool is there to expose. Absent
+    /// Answered for as long as something has the tool. Absent
     /// when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub expose: Vec<Expose>,

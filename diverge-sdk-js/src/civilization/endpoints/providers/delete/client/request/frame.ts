@@ -5,7 +5,7 @@ import { json, tagged } from "../../../../../../wire/encode.js";
 import { Identity } from "../../../../../../shared/identity.js";
 import { Relay } from "../../../../../../shared/relay.js";
 
-/** Ask the civilization to forget a disabled provider that no tool template's `expose` names. */
+/** Ask the civilization to forget a disabled provider. */
 export const Frame = z.object({
   /** The justification for running this command: why it is being run, in the caller's words. Mostly for the caller's authorizer to read: see `civilization.authorizer`. Absent, none given. */
   justification: z.string().optional(),

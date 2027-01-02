@@ -9,8 +9,8 @@
  *    segment of a URL's path, written as it is with nothing escaped.
  * 3. It is neither `.` nor `..`.
  *
- * A `run` whose path is not valid is answered `{"kind":"invalid"}`,
- * and nothing is exposed.
+ * A list of entries that names one that is not is the error of whatever
+ * names the list, and nothing is made.
  */
 export function valid(path: string): boolean {
   // Rules 1 and 2.

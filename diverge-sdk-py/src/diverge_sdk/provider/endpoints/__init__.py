@@ -11,7 +11,6 @@ channel `0`.
 | `info` | ask what a provider is: its version, and what it does |
 | `capacity` | ask how much the caller may still use |
 | `generation` | state which of the caller's connections are its own now, and have the provider end those of a generation before |
-| `expose` | ask for the base URL the caller's exposures are beneath; expose one path beneath it |
 
 # The tags
 
@@ -51,14 +50,14 @@ request from another.
 | `27` | unused |
 | `28` | unused |
 | `29` | unused |
-| `30` | `expose.url` |
-| `31` | `expose.run` |
+| `30` | unused |
+| `31` | unused |
 
-Thirteen, grouped by endpoint and ordered within it: the two container
-scopes, the six of `images`, then `info`, `capacity` and `generation`,
-and last the two of `expose`. `2` through `13`, `15` and `16` stand unused, and
-so do the five values before the last two, `25` through `29`: a provider
-carries nothing between civilizations, and a civilization dials another itself.
+Eleven, grouped by endpoint and ordered within it: the two container
+scopes, the six of `images`, then `info`, `capacity` and `generation`.
+`2` through `13`, `15` and `16` stand unused, and
+so do `25` through `31`: a provider carries nothing between civilizations,
+and a civilization dials another itself, and serves its tools to the public itself.
 `generation` took the lowest unused value, `24`, by rule 3 below.
 
 Nothing derives meaning from adjacency, which `info` is the proof of:
@@ -96,9 +95,6 @@ One scope is held at most once per connection: the whole-connection view
    is never refused.
 5. **Per connection.** It is independent of every other
    connection.
-
-An `expose.run` is no such scope: one connection holds any number of
-them open at once, each exposing a path of its own.
 """
 
 from typing import TYPE_CHECKING
@@ -111,7 +107,6 @@ if TYPE_CHECKING:
     from . import (
         capacity as capacity,
         containers as containers,
-        expose as expose,
         generation as generation,
         images as images,
         info as info,
@@ -119,5 +114,5 @@ if TYPE_CHECKING:
 
 if not TYPE_CHECKING:
     __getattr__, __dir__ = submodules(
-        __name__, ("capacity", "containers", "expose", "generation", "images", "info")
+        __name__, ("capacity", "containers", "generation", "images", "info")
     )

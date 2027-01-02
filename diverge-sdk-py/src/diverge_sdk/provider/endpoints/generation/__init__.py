@@ -5,7 +5,7 @@ each by itself: nothing about a second connection of an identity ends
 the first. So a client that lost every connection it had (without the
 provider hearing of it, which is how a connection is lost when a machine
 sleeps or a cable is pulled) and connects again is served beside what it
-left behind: the containers it ran, the paths it exposed, the listings
+left behind: the containers it ran, the listings
 it held, all still held by connections nobody is at the other end of. A
 generation is how the client says so. One question, one answer: the
 client states a `Generation`, the provider answers whether it is
@@ -53,7 +53,7 @@ clock's reading at the moment it had none will do, and so nothing has to
 be stored. A client answered `stale` knows the number to exceed.
 
 A client states it before it opens anything that is kept on the provider
-(a run, an exposure, a listing) so that nothing of its is opened beside
+(a run, a listing) so that nothing of its is opened beside
 what a lesser generation left. Nothing holds it to: rule 1 is what a
 connection that never states is under. An `info`, which keeps nothing,
 is asked before it or after, as the client likes.

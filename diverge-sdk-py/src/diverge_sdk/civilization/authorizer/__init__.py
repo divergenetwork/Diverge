@@ -77,7 +77,7 @@ the account's connections.
 
 For as long as an account or a template names a tool, the tool is held
 as it is by an agent attached to it: an eager one is kept running,
-what it exposes stays open, and it cannot be deleted, nor can the
+what it exposes is answered, and it cannot be deleted, nor can the
 agent that owns it. See `Named`.
 
 One thing lets such an agent be deleted: each that names a tool the

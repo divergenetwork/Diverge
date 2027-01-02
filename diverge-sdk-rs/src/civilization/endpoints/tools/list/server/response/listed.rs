@@ -79,9 +79,9 @@ pub struct Listed {
     /// does not run.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run: Option<Run>,
-    /// What of it is reached at a public URL, as each of its
-    /// template's exposures came to. See [`Exposure`]. Absent when
-    /// empty.
+    /// What of it is reached at a public URL, for as long as something
+    /// has it: each of its template's exposures. See [`Exposure`]. Absent
+    /// when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub exposures: Vec<Exposure>,
 }

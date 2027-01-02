@@ -11,11 +11,11 @@
 // one. All of them are the one provider, which is connected while there is at
 // least one. `add`, `edit`, `delete`, `enable`, `disable`, `tag` and `untag`
 // change the records, each change taking effect at once; a delete forgets only
-// a disabled provider no tool template's `expose` names. An edit closes a
+// a disabled provider. An edit closes a
 // connection only when the record's `ips` no longer admit its source address,
 // and takes down the runs on that connection alone. A provider carries nothing
-// between civilizations: it runs this civilization's containers, keeps its
-// images, and exposes its tools. Another civilization is not reached through
+// between civilizations: it runs this civilization's containers and keeps its
+// images. Another civilization is not reached through
 // one: see `civilization.endpoints.civilizations`. A list or a get reports the
 // civilization's `Status` with each and its latest capacity.
 

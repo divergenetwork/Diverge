@@ -73,7 +73,7 @@ pub enum Frame {
     UnauthorizedWithMessage(String),
     /// A failure. Tag `4`.
     ///
-    /// The tool could not be made, exposed or deployed: the agent was not
+    /// The tool could not be made or deployed: the agent was not
     /// given it, and never saw it. See
     /// [`shared::error::Error`](crate::shared::error::Error)
     /// for why it says so little.

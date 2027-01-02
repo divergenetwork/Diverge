@@ -26,10 +26,10 @@ whether it is enabled. The rules:
    stops the dials, refuses a dial in, closes every connection, and
    takes down every run on the provider, each run's log keeping the
    reason.
-4. **A delete stops nothing.** `delete` forgets only a disabled provider that no
-   tool template's `expose` names. 5. **A provider carries nothing between
-   civilizations.** A provider runs this civilization's containers, keeps its
-   images, and exposes its tools. Another civilization is not reached through
+4. **A delete stops nothing.** `delete` forgets only a disabled provider.
+5. **A provider carries nothing between
+   civilizations.** A provider runs this civilization's containers and keeps its
+   images. Another civilization is not reached through
    one: see `civilization.endpoints.civilizations`.
 
 `get` answers one provider by its identity, and `list` lists them,

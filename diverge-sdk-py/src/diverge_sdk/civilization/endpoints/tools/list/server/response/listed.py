@@ -75,8 +75,8 @@ class Listed(Model):
     """Its run, while it is deployed: see `Run`. Absent while it does not
     run."""
     exposures: list[Exposure] = Field(default_factory=list[Exposure], exclude_if=is_empty)
-    """What of it is reached at a public URL, as each of its template's
-    exposures came to. See `Exposure`. Absent when empty."""
+    """What of it is reached at a public URL, for as long as something
+    has it: each of its template's exposures. See `Exposure`. Absent when empty."""
 
 
 def key(listed: Listed) -> tuple[str, civilization_key.Owner]:

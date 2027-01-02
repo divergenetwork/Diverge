@@ -11,7 +11,6 @@
 //! | [`info`] | ask what a provider is: its version, and what it does |
 //! | [`capacity`] | ask how much the caller may still use: room in the Store, memory and disk a run could reserve |
 //! | [`generation`] | state which of the caller's connections are its own now, and have the provider end those of a generation before |
-//! | [`expose`] | ask for the base URL the caller's exposures are beneath; expose one path beneath it, served by a container's door or by the caller |
 //!
 //! # The tags
 //!
@@ -52,10 +51,10 @@
 //! | `27` | unused |
 //! | `28` | unused |
 //! | `29` | unused |
-//! | `30` | [`expose::url`] |
-//! | `31` | [`expose::run`] |
+//! | `30` | unused |
+//! | `31` | unused |
 //!
-//! Thirteen, grouped by endpoint and ordered within it. The two
+//! Eleven, grouped by endpoint and ordered within it. The two
 //! container scopes lead: the agents' run and the tools' run.
 //! Then the six of [`images`]: the caller's Store — list, push,
 //! merge, publish, destroy; and the read scope of one
@@ -64,14 +63,14 @@
 //! its manifests, its blobs, its proof and its DIVERGE.md.
 //! Then [`info`], which asks what a provider is, and [`capacity`],
 //! which asks what is left of it, and [`generation`], which says
-//! which of the caller's connections are its own now. Last, the two
-//! of [`expose`]: the base URL the caller's exposures are beneath,
-//! and the exposure of one path beneath it. The five values before
-//! them, `25` through `29`, stand unused: a provider once relayed
+//! which of the caller's connections are its own now.
+//! `25` through `31` stand unused: a provider once relayed
 //! connections and messages between the civilizations connected to it,
 //! and listed those that announced themselves, at `24` through
-//! `29`, and a civilization now dials another itself. [`generation`],
-//! defined after they were freed, took the lowest of them by rule
+//! `29`, and a civilization now dials another itself; and it once served
+//! a civilization's tools to the public, at `30` and `31`, which a
+//! civilization now does itself. [`generation`],
+//! defined after `24` was freed, took the lowest of them by rule
 //! 3 below.
 //!
 //! Nothing derives meaning from adjacency, which [`info`] is the
@@ -92,7 +91,7 @@
 //! Before these rules a removed scope took its value with it and
 //! the scopes after it moved down, which is how the images
 //! came to sit at `14` through `21`, and [`capacity`] at `23` beside
-//! [`info`]. The two of [`expose`] are at `30` and `31`. `2` through
+//! [`info`]. `2` through
 //! `13` stand unused where a container's files and a provider's volumes
 //! were once served, `15` where one image of the Store was once
 //! examined, and `16` where an image was once built.
@@ -132,9 +131,6 @@
 //!    it sends the finish, so a client that reads the finish and opens
 //!    another at once is never refused.
 //! 5. **Per connection.** It is independent of every other connection.
-//!
-//! An [`expose::run`] is no such scope: one connection holds any
-//! number of them open at once, each exposing a path of its own.
 
 mod client_request;
 
@@ -142,7 +138,6 @@ pub use client_request::*;
 
 pub mod capacity;
 pub mod containers;
-pub mod expose;
 pub mod generation;
 pub mod images;
 pub mod info;

@@ -9,7 +9,7 @@ import { ImagesCapabilities } from "./images_capabilities.js";
  * Which of the specification's optional parts this provider serves. Every
  * provider serves every endpoint's wire, but not every provider does everything
  * a request may ask: one runs no containers, one has no Store, one pulls from
- * no registry, one exposes nothing. Each such part is one member here, and a
+ * no registry. Each such part is one member here, and a
  * request past it is not a failure but a refusal the endpoint has a variant of
  * its own for. Flat, and tolerant: a member absent is the capability absent; a
  * member a reader does not know is ignored.
@@ -32,7 +32,5 @@ export const Capabilities = z.looseObject({
    * from, each a host; absent, none.
    */
   images: ImagesCapabilities.optional(),
-  /** The provider serves, to the public, what the identities connected to it expose. Absent, `false`: it exposes nothing, and expose::url and expose::run each answer `Unsupported`. */
-  expose: z.boolean().optional(),
 });
 export type Capabilities = z.infer<typeof Capabilities>;

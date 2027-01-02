@@ -35,7 +35,7 @@
 //!    after, in the order they were.
 //! 4. **A tool is kept until it is deleted**, whether anything has it
 //!    or not. One nothing has is listed as any is, is not kept running,
-//!    whatever its image's `mode`, and exposes nothing; a request into
+//!    whatever its image's `mode`, and is exposed at nothing; a request into
 //!    its container deploys it as it does any that is down. A
 //!    [`delete`] is refused while an agent has it. A template is not
 //!    deleted while a tool is made from it or an agent template lists

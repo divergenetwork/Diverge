@@ -15,7 +15,7 @@ use crate::wire::encode::{Encode, Writer};
 ///
 /// ```json
 /// {"version":"1.1.3","capabilities":{"containers":{"platforms":["linux/amd64"],"memory_usage":true,"disk_usage":true},
-/// "images":{"store":true,"registries":["docker.io"]},"expose":true}}
+/// "images":{"store":true,"registries":["docker.io"]}}}
 /// ```
 ///
 /// # The version is fixed, and the specification defines it

@@ -28,10 +28,9 @@
 //!    dial in, closes every connection, and takes down every run on
 //!    the provider, each run's log keeping the reason.
 //! 4. **A delete stops nothing.** [`delete`] forgets only a disabled
-//!    provider that no tool template's `expose` names.
+//!    provider.
 //! 5. **A provider carries nothing between civilizations.** A provider runs
-//!    this civilization's containers, keeps its images, and
-//!    exposes its tools. Another civilization is not reached through one:
+//!    this civilization's containers and keeps its images. Another civilization is not reached through one:
 //!    see [`civilizations`](crate::civilization::endpoints::civilizations).
 //!
 //! [`get`] answers one provider by its identity, and [`list`] lists

@@ -16,8 +16,6 @@ import * as images_read from "./images/read/client/request/index.js";
 import * as info from "./info/client/request/index.js";
 import * as capacity from "./capacity/client/request/index.js";
 import * as generation from "./generation/client/request/index.js";
-import * as expose_url from "./expose/url/client/request/index.js";
-import * as expose_run from "./expose/run/client/request/index.js";
 
 import { CANCELS as containers_agents_run_cancels } from "./containers/agents/run/client/channel_request/frame.js";
 import { CANCELS as containers_tools_run_cancels } from "./containers/tools/run/client/channel_request/frame.js";
@@ -25,7 +23,6 @@ import { CANCELS as images_list_cancels } from "./images/list/client/channel_req
 import { CANCELS as images_push_cancels } from "./images/push/client/channel_request/frame.js";
 import { CANCELS as images_publish_cancels } from "./images/publish/client/channel_request/frame.js";
 import { CANCELS as images_read_cancels } from "./images/read/client/channel_request/frame.js";
-import { CANCELS as expose_run_cancels } from "./expose/run/client/channel_request/frame.js";
 
 /**
  * The payload of a request frame, decoded: one variant per scope, in
@@ -68,10 +65,6 @@ export type ClientRequest =
   | { readonly kind: "capacity"; readonly frame: capacity.Frame }
   /** Tag `24`. State which of the caller's connections are its own now. */
   | { readonly kind: "generation"; readonly frame: generation.Frame }
-  /** Tag `30`. Ask for the base URL the caller's exposures are beneath. */
-  | { readonly kind: "expose_url"; readonly frame: expose_url.Frame }
-  /** Tag `31`. Expose one path beneath it. */
-  | { readonly kind: "expose_run"; readonly frame: expose_run.Frame }
   /**
    * Something this version cannot read, kept as it arrived. No tag of
    * its own: it is what a request BECOMES when a server cannot make
@@ -96,8 +89,7 @@ interface Row {
 }
 
 /**
- * The table, in tag order. `2` through `13`, `15`, `16` and `25`
- * through `29` are unused: see the table in `provider.endpoints`.
+ * The table, in tag order. `2` through `13`, `15` and `16` are unused: see the table in `provider.endpoints`.
  */
 const TABLE: readonly Row[] = [
   { tag: 0, kind: "containers_agents_run", format: "json", request: containers_agents_run },
@@ -111,8 +103,6 @@ const TABLE: readonly Row[] = [
   { tag: 22, kind: "info", format: null, request: info },
   { tag: 23, kind: "capacity", format: null, request: capacity },
   { tag: 24, kind: "generation", format: "json", request: generation },
-  { tag: 30, kind: "expose_url", format: null, request: expose_url },
-  { tag: 31, kind: "expose_run", format: "json", request: expose_run },
 ];
 
 const BY_TAG = new Map(TABLE.map((row) => [row.tag, row]));
@@ -199,8 +189,6 @@ export function cancels(payload: Uint8Array): Cancels {
       return images_publish_cancels;
     case 21:
       return images_read_cancels;
-    case 31:
-      return expose_run_cancels;
     default:
       return NONE;
   }

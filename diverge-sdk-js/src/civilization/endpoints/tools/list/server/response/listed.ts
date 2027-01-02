@@ -49,7 +49,7 @@ export const Listed = z.object({
   last_deployed: UtcDateTime.optional(),
   /** Its run, while it is deployed: see `Run`. Absent while it does not run. */
   run: Run.optional(),
-  /** What of it is reached at a public URL, as each of its template's exposures came to. See `Exposure`. Absent when empty. */
+  /** What of it is reached at a public URL, for as long as something has it: each of its template's exposures. See `Exposure`. Absent when empty. */
   exposures: skipEmpty(z.array(Exposure)),
 });
 export type Listed = z.infer<typeof Listed>;

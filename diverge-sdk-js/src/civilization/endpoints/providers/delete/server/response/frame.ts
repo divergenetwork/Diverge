@@ -12,8 +12,6 @@ export const Frame = z.union([
   z.literal("not_found"),
   /** The provider is enabled: disable it first; nothing changed. Tag `2`. */
   z.literal("enabled"),
-  /** A tool template's `expose` names the provider; nothing changed. Tag `3`. */
-  z.literal("in_use"),
   /** The authorizer refused the request; nothing changed. Tag `4`. */
   z.literal("unauthorized"),
   /** The authorizer gave no answer, so the request was not let through; nothing changed. The error says why. Tag `6`. */
@@ -35,8 +33,6 @@ export function decode(bytes: Uint8Array): Frame {
       return "not_found";
     case 2:
       return "enabled";
-    case 3:
-      return "in_use";
     case 4:
       return "unauthorized";
     case 5:

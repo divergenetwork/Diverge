@@ -19,8 +19,8 @@ use super::{ContainersCapabilities, ImagesCapabilities};
 /// # Flat, and tolerant
 ///
 /// One object, every member at the top: `containers`, whose object names the
-/// platforms run and says which of a container's usage is measured; `images`, whose object says whether there is a
-/// Store and which registries are pulled from; and `expose`, a boolean. A member absent is the capability
+/// platforms run and says which of a container's usage is measured; and `images`, whose object says whether there is a
+/// Store and which registries are pulled from. A member absent is the capability
 /// absent — `false`, the empty list, no object — so a provider states only what it does. A member a
 /// reader does not know is ignored: see [`Frame`](super::Frame).
 ///
@@ -47,14 +47,4 @@ pub struct Capabilities {
     /// keeps no Store and pulls from no registry.
     #[serde(default)]
     pub images: ImagesCapabilities,
-    /// The provider exposes: it accepts HTTP requests at URLs of its
-    /// own and forwards each to what a connected identity exposed
-    /// there, and it answers
-    /// [`expose::url`](crate::provider::endpoints::expose::url) and
-    /// [`expose::run`](crate::provider::endpoints::expose::run).
-    /// `false`, it exposes nothing, and each of the two answers
-    /// `Unsupported`, the first and only response of its scope.
-    /// Absent, `false`.
-    #[serde(default)]
-    pub expose: bool,
 }

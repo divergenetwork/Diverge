@@ -8,12 +8,12 @@ use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 
 /// A providers delete's answer: deleted, no record of the identity,
-/// still enabled, in use, unauthorized, or a failure.
+/// still enabled, unauthorized, or a failure.
 ///
 /// One question and one reply, so there is exactly one of these per
 /// scope, before the finish that ends it. A payload leads with one byte
-/// saying which, in the order of the variants, and the error carries its
-/// JSON after it.
+/// saying which, and the error carries its
+/// JSON after it. Tag `3` is unused.
 ///
 /// # Unauthorized
 ///
@@ -35,9 +35,6 @@ pub enum Frame {
     NotFound,
     /// The provider is enabled: disable it first; nothing changed. Tag `2`.
     Enabled,
-    /// A tool template's `expose` names the provider; nothing changed.
-    /// Tag `3`.
-    InUse,
     /// The authorizer refused the request; nothing changed. Tag `4`.
     Unauthorized,
     /// The authorizer gave no answer, so the request was not let
@@ -59,8 +56,6 @@ const DELETED: u8 = 0;
 const NOT_FOUND: u8 = 1;
 /// Tag for [`Frame::Enabled`].
 const ENABLED: u8 = 2;
-/// Tag for [`Frame::InUse`].
-const IN_USE: u8 = 3;
 /// Tag for [`Frame::Unauthorized`].
 const UNAUTHORIZED: u8 = 4;
 
@@ -91,10 +86,6 @@ impl Encode for Frame {
             }
             Frame::Enabled => {
                 out.extend_from_slice(&[ENABLED]);
-                Ok(())
-            }
-            Frame::InUse => {
-                out.extend_from_slice(&[IN_USE]);
                 Ok(())
             }
             Frame::Unauthorized => {
@@ -128,7 +119,6 @@ impl Decode<'_> for Frame {
             DELETED => Ok(Frame::Deleted),
             NOT_FOUND => Ok(Frame::NotFound),
             ENABLED => Ok(Frame::Enabled),
-            IN_USE => Ok(Frame::InUse),
             UNAUTHORIZED => Ok(Frame::Unauthorized),
             UNAUTHORIZED_WITH_ERROR => Error::decode(rest).map(Frame::UnauthorizedWithError).map_err(FrameError::Error),
             UNAUTHORIZED_WITH_MESSAGE => serde_json::from_slice(rest).map(Frame::UnauthorizedWithMessage).map_err(FrameError::Error),

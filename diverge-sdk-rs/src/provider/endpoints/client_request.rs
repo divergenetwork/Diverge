@@ -3,7 +3,7 @@
 use std::convert::Infallible;
 use std::fmt;
 
-use super::{capacity, containers, expose, generation, images, info};
+use super::{capacity, containers, generation, images, info};
 use crate::wire::decode::Decode;
 use crate::wire::encode::{Encode, Writer};
 
@@ -54,11 +54,6 @@ pub enum ClientRequest<'a> {
     /// Tag `24`. State which of the caller's connections are its own
     /// now.
     Generation(generation::client::request::Frame),
-    /// Tag `30`. Ask for the base URL the caller's exposures are
-    /// beneath.
-    ExposeUrl(expose::url::client::request::Frame),
-    /// Tag `31`. Expose one path beneath it.
-    ExposeRun(expose::run::client::request::Frame),
     /// Something this version cannot read, kept as it arrived.
     ///
     /// No tag of its own. It is not a request a client sends — it is
@@ -69,7 +64,7 @@ pub enum ClientRequest<'a> {
     /// # It is answered, not dropped
     ///
     /// A server finishes the scope over it, with nothing in front:
-    /// thirteen endpoints have thirteen error vocabularies, and an
+    /// eleven requests have eleven error vocabularies, and an
     /// invalid request names none of them — where a finish with nothing before
     /// it is already what the wire means by a request that could not
     /// be served, and every executor reads it as its own "unanswered".
@@ -82,15 +77,15 @@ pub enum ClientRequest<'a> {
     /// A server that wants one has the bytes and can ask the specific
     /// request to decode them, which answers precisely: an unknown
     /// tag, a body that would not parse, or nothing at all. Storing a
-    /// reason here would mean this type choosing which of thirteen
-    /// error vocabularies to speak, and choosing wrong for twelve of
+    /// reason here would mean this type choosing which of eleven
+    /// error vocabularies to speak, and choosing wrong for ten of
     /// them.
     Invalid(&'a [u8]),
 }
 
 impl Encode for ClientRequest<'_> {
-    /// Two ways to fail, because thirteen requests use two encodings
-    /// between them — and four of the thirteen use neither: they have
+    /// Two ways to fail, because eleven requests use two encodings
+    /// between them — and three of the eleven use neither: they have
     /// nothing to encode.
     type Error = ClientRequestEncodeError;
 
@@ -132,10 +127,6 @@ impl Encode for ClientRequest<'_> {
             }
             ClientRequest::Capacity(frame) => frame.encode(out).map_err(|error| match error {}),
             ClientRequest::Generation(frame) => frame.encode(out).map_err(ClientRequestEncodeError::Json),
-            ClientRequest::ExposeUrl(frame) => frame.encode(out).map_err(|error| match error {}),
-            ClientRequest::ExposeRun(frame) => {
-                frame.encode(out).map_err(ClientRequestEncodeError::Json)
-            }
             ClientRequest::Invalid(bytes) => {
                 out.extend_from_slice(bytes);
                 Ok(())
@@ -193,14 +184,6 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
             24 => generation::client::request::Frame::decode(bytes)
                 .map(ClientRequest::Generation)
                 .ok(),
-            // `25` through `29` are unused: see the table in
-            // [`endpoints`](super).
-            30 => expose::url::client::request::Frame::decode(bytes)
-                .map(ClientRequest::ExposeUrl)
-                .ok(),
-            31 => expose::run::client::request::Frame::decode(bytes)
-                .map(ClientRequest::ExposeRun)
-                .ok(),
             _ => None,
         };
         Ok(request.unwrap_or(ClientRequest::Invalid(bytes)))
@@ -210,9 +193,9 @@ impl<'a> Decode<'a> for ClientRequest<'a> {
 /// A request that could not be written.
 ///
 /// Named for the encoding rather than for the request, because
-/// nine requests share two of them and a variant per request
-/// would be nine names that mean the same failure —
-/// nine, because the other four use neither.
+/// eight requests share two of them and a variant per request
+/// would be eight names that mean the same failure —
+/// eight, because the other three use neither.
 #[derive(Debug)]
 pub enum ClientRequestEncodeError {
     /// A JSON request did not serialize.
@@ -268,7 +251,6 @@ pub fn cancels(payload: &[u8]) -> crate::wire::cancel::Cancels {
         17 => images::push::client::channel_request::CANCELS,
         19 => images::publish::client::channel_request::CANCELS,
         21 => images::read::client::channel_request::CANCELS,
-        31 => expose::run::client::channel_request::CANCELS,
         _ => crate::wire::cancel::Cancels::NONE,
     }
 }

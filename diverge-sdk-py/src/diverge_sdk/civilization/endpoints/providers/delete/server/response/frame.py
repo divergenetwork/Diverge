@@ -36,14 +36,13 @@ class ErrorVariant(Strict):
     error: shared_error.Error
 
 
-Frame = Literal["deleted"] | Literal["not_found"] | Literal["enabled"] | Literal["in_use"] | Literal["unauthorized"] | UnauthorizedWithError | UnauthorizedWithMessage | ErrorVariant
+Frame = Literal["deleted"] | Literal["not_found"] | Literal["enabled"] | Literal["unauthorized"] | UnauthorizedWithError | UnauthorizedWithMessage | ErrorVariant
 """A providers delete's answer: deleted, no record of the identity,
-still enabled, in use, unauthorized, or a failure.
+still enabled, unauthorized, or a failure.
 
 One question and one reply, so there is exactly one of these per
 scope, before the finish that ends it. A payload leads with one byte
-saying which, in the order of the variants, and the error carries its
-JSON after it.
+saying which, and the error carries its JSON after it. Tag `3` is unused.
 
 # Unauthorized
 
@@ -61,7 +60,6 @@ FRAME: TypeAdapter[Frame] = TypeAdapter(Frame)
 DELETED = 0
 NOT_FOUND = 1
 ENABLED = 2
-IN_USE = 3
 UNAUTHORIZED = 4
 UNAUTHORIZED_WITH_ERROR = 6
 UNAUTHORIZED_WITH_MESSAGE = 7
@@ -82,8 +80,6 @@ def encode(frame: Frame) -> bytes:
         return tagged(NOT_FOUND)
     if frame == "enabled":
         return tagged(ENABLED)
-    if frame == "in_use":
-        return tagged(IN_USE)
     return tagged(UNAUTHORIZED)
 
 
@@ -97,8 +93,6 @@ def decode(data: bytes) -> Frame:
         return "not_found"
     if tag == ENABLED:
         return "enabled"
-    if tag == IN_USE:
-        return "in_use"
     if tag == UNAUTHORIZED:
         return "unauthorized"
     if tag == UNAUTHORIZED_WITH_ERROR:
