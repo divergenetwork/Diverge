@@ -47,7 +47,7 @@ const KEY_SETS: std::time::Duration = std::time::Duration::from_secs(15 * 60);
 /// [`Provider::start`]; one task per
 /// peer of `outgoing` dials; the port is listened on until
 /// the signal, or whoever asks, sends the stop, and then, in order: the
-/// listener drains; every session, accepted or dialled, is dropped on
+/// listener lets go of its port; every session, accepted or dialled, is dropped on
 /// the same stop, so every socket closes; every dial task is ended;
 /// every container of this provider is swept away; on
 /// macOS and Windows the podman machine, which is the provider's own,
