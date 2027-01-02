@@ -86,6 +86,11 @@ container.
   [Tools](../../04_Program/02_Tools/#the-life-of-a-tool).
   The compartment of the scope `template` of a tool template
   is deleted with the template, and by nothing else.
+- **A full server.** A Postgres server that has no place left for a
+  connection is not a refusal. The caller answers the driver's startup
+  message once the server has a place for the connection, and the
+  driver receives nothing before that. The caller states no limit to
+  the wait.
 - **One connection, one compartment.** A connection reaches exactly
   one of the three compartments. The program may hold any number of
   connections to each.

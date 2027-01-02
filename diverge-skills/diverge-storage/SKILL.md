@@ -59,6 +59,9 @@ Which compartment each scope reaches:
 
 - One connection reaches exactly one compartment. A program may hold any number of connections to
   each, so a pool per scope is the ordinary case. No single query reaches two compartments.
+- When the server has no connections left, a new one is not refused: it waits in line until one closes, and the
+  program sees only a slow connect. A program that holds all of its connections while it opens one more can wait
+  on itself, so keep a pool small and close what is not in use.
 - A connection to port `81` from a tool whose owner is `"template"`, which runs for no one agent, is
   refused with Postgres's own error for a database that does not exist (SQLSTATE `3D000`). A wrong
   name in the URL changes nothing: the port alone decides.

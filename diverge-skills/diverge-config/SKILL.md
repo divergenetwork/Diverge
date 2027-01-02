@@ -113,6 +113,10 @@ diverge civilization postgres set remote --url postgres://diverge@db.example.com
   the civilization check that the server is the one the URL names, and only then does it send a compartment's
   password as it is; under any other `sslmode` it sends a hash. A server that takes no hashed password, as Neon
   does not, works with `verify-full` alone: under another, no compartment can be made there.
+- **A Postgres with no connections left refuses nobody.** The civilization and the containers wait in one line
+  for a place, the civilization first. It keeps 16 places for itself out of what the server allows (its
+  `max_connections`, which the civilization reads from it), and containers share the rest. With many containers
+  on a small limit, raise the server's.
 - Another civilization reaches this one by dialling its `port`, as one of its accounts or administrators. Which
   civilizations this one reaches is not a setting: each is a record (`diverge run civilizations add`, skill
   `diverge-civilizations`).
