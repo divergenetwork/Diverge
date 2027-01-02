@@ -16,16 +16,16 @@
 //!   announce nothing of their own. A root already held is refused
 //!   with the holder's id; a program that exits first is reported
 //!   with its log.
-//! - [`stop`] asks the program to stop, beside its lock file — see the
-//!   SDK's [`stop`](diverge_sdk::stop) — and ends
-//!   once the root's lock is free, polling it every 200 ms: the
-//!   program's answer is the accept and the lock let go is the
-//!   completion, the whole of the program's teardown. No program's
-//!   settings are consulted.
+//! - [`stop`] asks the civilization or the provider to stop, beside its
+//!   lock file — see the SDK's [`stop`](diverge_sdk::stop) — and kills
+//!   the viewer, which has nothing to take down: see [`kill`]. It ends
+//!   once the root's lock is free, polling it every 200 ms: the lock let
+//!   go is the completion, the whole of the program's teardown. No
+//!   program's settings are consulted.
 //!
 //! Neither command takes an account or an identity: whoever may write to
-//! what the program listens on is heard, and the lock file
-//! is the operating system's. [`Error`] is why either could not be.
+//! what the program listens on is heard, whoever may end the viewer's
+//! process ends it, and the lock file is the operating system's. [`Error`] is why either could not be.
 //!
 //! Its own files are flattened into it, so everything is named
 //! through this module and not through the file it lives in.
@@ -37,6 +37,7 @@ use crate::arguments::Lifecycle;
 
 mod beside;
 mod error;
+mod kill;
 mod program;
 mod say;
 mod start;
@@ -44,6 +45,7 @@ mod stop;
 
 pub use beside::*;
 pub use error::*;
+pub use kill::*;
 pub use program::*;
 pub use say::*;
 pub use start::*;

@@ -42,6 +42,8 @@ host = [
     "dep:flate2",
     "dep:tar",
     "dep:zip",
+    "dep:libc",
+    "dep:windows-sys",
 ]
 
 [dependencies]
@@ -99,3 +101,11 @@ zip = { version = "9.7.0", default-features = false, features = ["deflate"], opt
 rmcp = { version = "3.16.0", default-features = false, features = ["schemars"] }
 # The JSON Schema of a request's body, as `request-schema` prints it.
 schemars = "1.2.3"
+
+# `viewer stop`: the viewer's process killed, by the system call each
+# system has for it.
+[target.'cfg(unix)'.dependencies]
+libc = { version = "0.2", optional = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_Threading"], optional = true }

@@ -1210,6 +1210,7 @@ dependencies = [
  "jaq-core",
  "jaq-json",
  "jaq-std",
+ "libc",
  "reqwest",
  "rmcp",
  "schemars 1.2.3",
@@ -1220,6 +1221,7 @@ dependencies = [
  "tar",
  "tokio",
  "webbrowser",
+ "windows-sys 0.61.2",
  "zip",
 ]
 

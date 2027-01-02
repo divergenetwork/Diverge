@@ -10,7 +10,7 @@ publish = false
 # frames for the page, through the SDK's own `tauri_proxy` runner,
 # which dials the civilization again as `viewer.yaml`'s `redial` says; the
 # identity it presents is one of the root's `identities`.
-diverge-sdk = { path = "../../diverge-sdk-rs", features = ["tauri-proxy", "identities", "stop"] }
+diverge-sdk = { path = "../../diverge-sdk-rs", features = ["tauri-proxy", "identities"] }
 # `viewer.yaml`, read with the app's own type (`src/config/`): which
 # civilization, as whom, and how it is dialled again. YAML, with the path to
 # what was wrong in a file that does not parse.

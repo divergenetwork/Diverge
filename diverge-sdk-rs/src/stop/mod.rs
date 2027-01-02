@@ -1,7 +1,7 @@
 //! How a Diverge program is told to stop, by another on its host.
 //!
-//! The civilization, the provider and the viewer each hold a lock file in
-//! their root for as long as they run — see [`file_lock`](crate::file_lock).
+//! The civilization and the provider each hold a lock file in their root
+//! for as long as they run — see [`file_lock`](crate::file_lock).
 //! Beside it each hears its stop: [`listen`] is the program's side, and
 //! [`ask`] the stopper's. Nothing of it is on a port, so nothing of it is
 //! reached from another host, or from a proxy that stands before one. The

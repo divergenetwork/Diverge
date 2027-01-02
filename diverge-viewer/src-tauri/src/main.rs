@@ -18,9 +18,10 @@
 //!
 //! One viewer runs on a root, as one civilization and one provider do: the
 //! app holds the root's `viewer.lock` for its life, with its process
-//! id inside, and hears its [`stop`](diverge_sdk::stop) beside it — which is how `diverge viewer start` knows it is up,
-//! how `diverge viewer stop` ends it, and why a setting is not
-//! written while it runs.
+//! id inside — which is how `diverge viewer start` knows it is up, how
+//! `diverge viewer stop` finds the process it kills, and why a setting is
+//! not written while it runs. The app listens for no stop: it has nothing
+//! to take down.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -47,10 +48,9 @@ fn main() {
             // its lock, taken before anything else and kept for the
             // app's life, so a second viewer on the root is refused
             // here; the settings in it, and the civilization and the account
-            // this start is; the root's identities; and what the
-            // stop is heard on. Any of them failing stops the
-            // start, saying why.
-            let (selected, redial, identities, held, hearing) = tauri::async_runtime::block_on(async {
+            // this start is; and the root's identities. Any of them
+            // failing stops the start, saying why.
+            let (selected, redial, identities, held) = tauri::async_runtime::block_on(async {
                 let arguments = config::arguments(std::env::args_os().skip(1))?;
                 let root = config::root(arguments.config).await?;
                 let lock = root.join(config::LOCK_FILE);
@@ -58,24 +58,21 @@ fn main() {
                     let holder = diverge_sdk::file_lock::holder(&lock).await?.unwrap_or_default();
                     return Err(format!("a viewer is already running on this root, as process {holder}: stop it first, with `diverge viewer stop`").into());
                 };
+                // The id a viewer now gone left, cleared before anything
+                // else: while the lock is held, the file names this
+                // process or none, and never one a stop would kill in
+                // its place.
+                held.write(Vec::new()).await?;
                 let config = config::load(&root).await?;
                 let selected = config::select(&config, arguments.civilization.as_deref(), arguments.account.as_deref())?;
                 let identities = Identities::open(&root).await?;
-                let hearing = diverge_sdk::stop::listen(&lock).await?;
                 // The id last, once everything that can refuse the
                 // start has not: a start that reads it knows the app
                 // is up.
                 held.write(std::process::id().to_string().into_bytes()).await?;
-                Ok::<_, Box<dyn std::error::Error>>((selected, config.redial, identities, held, hearing))
+                Ok::<_, Box<dyn std::error::Error>>((selected, config.redial, identities, held))
             })?;
             app.manage(held);
-            // The app told to exit: the exit closes the window, ends the
-            // connection to the civilization, and lets the root's lock go,
-            // last, with the process, which is what the asker waits for.
-            tauri::async_runtime::spawn(hearing.serve({
-                let app = app.handle().clone();
-                move || app.exit(0)
-            }));
             // The civilization's connection, held for the page: the SDK's
             // runner, presenting the account's identity and its key,
             // holding the civilization to the key its own token names — and

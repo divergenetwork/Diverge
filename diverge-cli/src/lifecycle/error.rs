@@ -56,6 +56,12 @@ pub enum Error {
     },
     /// The program could not be asked to stop.
     Stop(stop::Error),
+    /// The program to be killed has not written its process id in the
+    /// lock file yet: it is still starting.
+    Starting,
+    /// The operating system would not have the program killed: it is
+    /// another user's, among the rest.
+    Kill(io::Error),
     /// Stdout could not be written.
     Stdout(io::Error),
 }
@@ -99,6 +105,8 @@ impl fmt::Display for Error {
                 }
             }
             Error::Stop(error) => write!(f, "{error}"),
+            Error::Starting => write!(f, "the program is still starting, and cannot be stopped yet"),
+            Error::Kill(error) => write!(f, "the program could not be killed: {error}"),
             Error::Stdout(error) => write!(f, "stdout could not be written: {error}"),
         }
     }
@@ -110,10 +118,11 @@ impl std::error::Error for Error {
             Error::Lock(error) => Some(error),
             Error::Executable(error)
             | Error::Wait(error)
+            | Error::Kill(error)
             | Error::Stdout(error) => Some(error),
             Error::Io { source, .. } | Error::Spawn { source, .. } => Some(source),
             Error::Stop(error) => Some(error),
-            Error::Running { .. } | Error::Died { .. } => None,
+            Error::Running { .. } | Error::Died { .. } | Error::Starting => None,
         }
     }
 }

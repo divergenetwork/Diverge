@@ -16,7 +16,9 @@ use super::{Error, POLL, Program, beside, say};
 ///   already held is [`Error::Running`], with what the holder wrote
 ///   in the lock file, its process id, so that a second start is
 ///   refused here with a name rather than by the program with an
-///   exit.
+///   exit. While the probe holds the lock, the process id a program now
+///   gone left in the file is cleared: what the file names from here on
+///   is this start's program, or nothing yet.
 /// - The log file is made, truncating what an earlier run left, and
 ///   handed to the child as both its stdout and its stderr, the one
 ///   handle cloned; the child's stdin is nothing. The programs print
@@ -48,7 +50,10 @@ use super::{Error, POLL, Program, beside, say};
 pub async fn start(root: &Path, program: Program, arguments: &[OsString]) -> Result<(), Error> {
     let lock = program.lock(root);
     match file_lock::try_exclusive(&lock).await.map_err(Error::Lock)? {
-        Some(probe) => drop(probe),
+        Some(probe) => {
+            probe.write(Vec::new()).await.map_err(Error::Lock)?;
+            drop(probe);
+        }
         None => {
             let holder = file_lock::holder(&lock).await.map_err(Error::Lock)?;
             return Err(Error::Running { program, holder });
