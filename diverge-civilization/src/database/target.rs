@@ -104,6 +104,14 @@ impl Target {
         })
     }
 
+    /// Whether a connection to it proves the server is the one the URL
+    /// names: `verify-full` alone. `verify-ca` does not, since the
+    /// store's driver, by which the civilization's own statements go,
+    /// then leaves the host name unchecked.
+    pub fn proven(&self) -> bool {
+        self.ssl == Ssl::VerifyFull
+    }
+
     /// The mode as a get answers it: local, or the remote URL with its
     /// password taken out.
     pub fn reported(&self) -> Mode {

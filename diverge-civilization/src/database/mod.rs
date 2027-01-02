@@ -33,7 +33,7 @@
 //! [`connect`], held by a [`Holder`]. The
 //! making is its record and its role together, in one transaction
 //! under the compartment's advisory lock — the role with a
-//! SCRAM-SHA-256 verifier, a member of nothing, able to make no role
+//! password of its own, a member of nothing, able to make no role
 //! and no database, with no setting of its own — and then its
 //! database, under the same lock, since no transaction may make one.
 //! Every statement states what is to be, whatever was there: a role of

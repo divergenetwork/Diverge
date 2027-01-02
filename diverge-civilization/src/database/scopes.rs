@@ -204,7 +204,7 @@ async fn make(conn: &mut PgConnection, compartment: &Compartment, kind: Of, cont
             continue;
         }
         postgres_compartments::register(&mut tx, compartment, kind).await.map_err(failed)?;
-        provision::role(&mut tx, &scope.role, &scope.password).await.map_err(failed)?;
+        provision::role(&mut tx, &scope.role, &scope.password, target).await.map_err(failed)?;
         tx.commit().await.map_err(|error| failed(error.into()))?;
         provision::database(conn, &scope.role).await.map_err(failed)?;
         return Ok(());

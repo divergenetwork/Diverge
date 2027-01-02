@@ -3,7 +3,7 @@
 //! Run on the civilization's own connection, as the URL's role, which holds
 //! `CREATEROLE` and `CREATEDB`, on Postgres 16 or newer, and nothing
 //! more. The role name is structurally `[a-z0-9_]`, so it is written
-//! bare, as the role's name and as its database's; the verifier is a
+//! bare, as the role's name and as its database's; the password is a
 //! quoted literal.
 //!
 //! Every statement states what is to be, whatever was there: a role of
@@ -82,7 +82,7 @@ pub async fn unlock(conn: &mut PgConnection, role: &str) -> Result<(), store::Er
 
 /// Make the role, or find it made and put it in the civilization's state: a
 /// login, a member of nothing, able to make no role and no database,
-/// given the SCRAM-SHA-256 verifier of `password`, with no setting of
+/// given `password`, with no setting of
 /// its own; and the civilization's role a member of it, with `SET`, which
 /// makes a database it owns, and `INHERIT`, which drops that database,
 /// what the role owns and its sessions. Inside the caller's
@@ -91,16 +91,28 @@ pub async fn unlock(conn: &mut PgConnection, role: &str) -> Result<(), store::Er
 /// Superuser, replication and bypassing row security are stated at the
 /// making and not again: only a superuser may state them of a role
 /// that is there.
-pub async fn role(conn: &mut PgConnection, role: &str, password: &str) -> Result<(), store::Error> {
+///
+/// How the password is written in the statement:
+///
+/// 1. **As itself**, where the connection proves the server is the one
+///    the URL names, [`Target::proven`]. Any Postgres takes it so, and a
+///    hosted one may take it no other way.
+/// 2. **As its SCRAM-SHA-256 verifier**, everywhere else: what reads the
+///    connection, or answers in the server's place, learns no password.
+pub async fn role(conn: &mut PgConnection, role: &str, password: &str, target: &Target) -> Result<(), store::Error> {
     sqlx::query(sqlx::AssertSqlSafe(format!(
         "DO $$ BEGIN CREATE ROLE {role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS; \
          EXCEPTION WHEN duplicate_object THEN NULL; END $$"
     )))
     .execute(&mut *conn)
     .await?;
-    let verifier = escape_literal(&scram_sha_256(password.as_bytes()));
+    let password = if target.proven() {
+        escape_literal(password)
+    } else {
+        escape_literal(&scram_sha_256(password.as_bytes()))
+    };
     sqlx::query(sqlx::AssertSqlSafe(format!(
-        "ALTER ROLE {role} LOGIN NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD {verifier}"
+        "ALTER ROLE {role} LOGIN NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD {password}"
     )))
     .execute(&mut *conn)
     .await?;

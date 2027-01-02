@@ -109,6 +109,10 @@ diverge civilization postgres set remote --url postgres://diverge@db.example.com
   `CREATEDB`** (or be a superuser): the civilization makes a role and a database of its own for every
   compartment (see `postgres` in `diverge-storage`). **One civilization per Postgres server**: two civilizations on
   one server are not supported.
+- **A `remote` Postgres reached over a network should have `sslmode=verify-full` in its URL.** Only then does
+  the civilization check that the server is the one the URL names, and only then does it send a compartment's
+  password as it is; under any other `sslmode` it sends a hash. A server that takes no hashed password, as Neon
+  does not, works with `verify-full` alone: under another, no compartment can be made there.
 - Another civilization reaches this one by dialling its `port`, as one of its accounts or administrators. Which
   civilizations this one reaches is not a setting: each is a record (`diverge run civilizations add`, skill
   `diverge-civilizations`).
